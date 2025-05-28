@@ -137,6 +137,21 @@ export const liveSessions = pgTable("live_sessions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Chapters for markdown-based book creation
+export const chapters = pgTable("chapters", {
+  id: serial("id").primaryKey(),
+  bookId: integer("book_id").notNull().references(() => books.id),
+  title: varchar("title").notNull(),
+  content: text("content").notNull(), // markdown content
+  chapterNumber: integer("chapter_number").notNull(),
+  wordCount: integer("word_count").default(0),
+  isPublished: boolean("is_published").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique().on(table.bookId, table.chapterNumber)
+]);
+
 // Define relations
 export const usersRelations = relations(users, ({ many }) => ({
   ownedBooks: many(bookOwnerships),
@@ -159,6 +174,7 @@ export const booksRelations = relations(books, ({ one, many }) => ({
   forumPosts: many(forumPosts),
   readingProgress: many(readingProgress),
   liveSessions: many(liveSessions),
+  chapters: many(chapters),
 }));
 
 export const bookOwnershipsRelations = relations(bookOwnerships, ({ one }) => ({
@@ -239,6 +255,13 @@ export const liveSessionsRelations = relations(liveSessions, ({ one }) => ({
   }),
 }));
 
+export const chaptersRelations = relations(chapters, ({ one }) => ({
+  book: one(books, {
+    fields: [chapters.bookId],
+    references: [books.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   createdAt: true,
@@ -285,6 +308,12 @@ export const insertLiveSessionSchema = createInsertSchema(liveSessions).omit({
   createdAt: true,
 });
 
+export const insertChapterSchema = createInsertSchema(chapters).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type UpsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -295,6 +324,7 @@ export type ForumPost = typeof forumPosts.$inferSelect;
 export type ForumReply = typeof forumReplies.$inferSelect;
 export type ReadingProgress = typeof readingProgress.$inferSelect;
 export type LiveSession = typeof liveSessions.$inferSelect;
+export type Chapter = typeof chapters.$inferSelect;
 
 export type InsertBook = z.infer<typeof insertBookSchema>;
 export type InsertBookOwnership = z.infer<typeof insertBookOwnershipSchema>;
@@ -303,3 +333,4 @@ export type InsertForumPost = z.infer<typeof insertForumPostSchema>;
 export type InsertForumReply = z.infer<typeof insertForumReplySchema>;
 export type InsertReadingProgress = z.infer<typeof insertReadingProgressSchema>;
 export type InsertLiveSession = z.infer<typeof insertLiveSessionSchema>;
+export type InsertChapter = z.infer<typeof insertChapterSchema>;

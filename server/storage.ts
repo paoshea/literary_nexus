@@ -7,6 +7,7 @@ import {
   forumReplies,
   readingProgress,
   liveSessions,
+  chapters,
   type User,
   type UpsertUser,
   type Book,
@@ -16,6 +17,7 @@ import {
   type ForumReply,
   type ReadingProgress,
   type LiveSession,
+  type Chapter,
   type InsertBook,
   type InsertBookOwnership,
   type InsertMessage,
@@ -23,6 +25,7 @@ import {
   type InsertForumReply,
   type InsertReadingProgress,
   type InsertLiveSession,
+  type InsertChapter,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, like, sql, count } from "drizzle-orm";
@@ -68,6 +71,16 @@ export interface IStorage {
   createLiveSession(session: InsertLiveSession): Promise<LiveSession>;
   getLiveSessions(authorId?: string, bookId?: number): Promise<(LiveSession & { author: User; book?: Book })[]>;
   updateLiveSessionAttendees(sessionId: number, attendeeCount: number): Promise<void>;
+  
+  // Chapter operations
+  createChapter(chapter: InsertChapter): Promise<Chapter>;
+  getChapter(id: number): Promise<Chapter | undefined>;
+  getBookChapters(bookId: number): Promise<Chapter[]>;
+  updateChapter(id: number, updates: Partial<InsertChapter>): Promise<Chapter>;
+  deleteChapter(id: number): Promise<void>;
+  reorderChapters(bookId: number, chapterOrders: { id: number; chapterNumber: number }[]): Promise<void>;
+  publishChapter(id: number): Promise<Chapter>;
+  getBookMarkdown(bookId: number): Promise<string>;
 }
 
 export class DatabaseStorage implements IStorage {
