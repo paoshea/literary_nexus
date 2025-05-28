@@ -1,0 +1,402 @@
+import {
+  users,
+  books,
+  bookOwnerships,
+  messages,
+  forumPosts,
+  forumReplies,
+  readingProgress,
+  liveSessions,
+  type User,
+  type UpsertUser,
+  type Book,
+  type BookOwnership,
+  type Message,
+  type ForumPost,
+  type ForumReply,
+  type ReadingProgress,
+  type LiveSession,
+  type InsertBook,
+  type InsertBookOwnership,
+  type InsertMessage,
+  type InsertForumPost,
+  type InsertForumReply,
+  type InsertReadingProgress,
+  type InsertLiveSession,
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, and, like, sql, count } from "drizzle-orm";
+
+export interface IStorage {
+  // User operations (required for Replit Auth)
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
+  updateUserSubscription(userId: string, tier: string, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User>;
+  
+  // Book operations
+  createBook(book: InsertBook): Promise<Book>;
+  getBook(id: number): Promise<Book | undefined>;
+  getBookByISBN(isbn: string): Promise<Book | undefined>;
+  searchBooks(query: string): Promise<Book[]>;
+  getBooksByAuthor(authorId: string): Promise<Book[]>;
+  
+  // Book ownership operations
+  verifyBookOwnership(ownership: InsertBookOwnership): Promise<BookOwnership>;
+  getUserOwnedBooks(userId: string): Promise<(BookOwnership & { book: Book })[]>;
+  getBookOwnership(userId: string, bookId: number): Promise<BookOwnership | undefined>;
+  
+  // Message operations
+  createMessage(message: InsertMessage): Promise<Message>;
+  getMessageThread(userId1: string, userId2: string, bookId?: number): Promise<Message[]>;
+  getUserMessages(userId: string): Promise<Message[]>;
+  markMessageAsRead(messageId: number): Promise<void>;
+  
+  // Forum operations
+  createForumPost(post: InsertForumPost): Promise<ForumPost>;
+  getForumPosts(bookId: number, limit?: number, offset?: number): Promise<(ForumPost & { user: User; replyCount: number })[]>;
+  getForumPost(id: number): Promise<(ForumPost & { user: User }) | undefined>;
+  createForumReply(reply: InsertForumReply): Promise<ForumReply>;
+  getForumReplies(postId: number): Promise<(ForumReply & { user: User })[]>;
+  likeForumPost(postId: number): Promise<void>;
+  
+  // Reading progress operations
+  updateReadingProgress(progress: InsertReadingProgress): Promise<ReadingProgress>;
+  getReadingProgress(userId: string, bookId: number): Promise<ReadingProgress | undefined>;
+  getUserReadingProgress(userId: string): Promise<(ReadingProgress & { book: Book })[]>;
+  
+  // Live session operations
+  createLiveSession(session: InsertLiveSession): Promise<LiveSession>;
+  getLiveSessions(authorId?: string, bookId?: number): Promise<(LiveSession & { author: User; book?: Book })[]>;
+  updateLiveSessionAttendees(sessionId: number, attendeeCount: number): Promise<void>;
+}
+
+export class DatabaseStorage implements IStorage {
+  // User operations
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
+  async updateUserSubscription(userId: string, tier: string, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ 
+        subscriptionTier: tier,
+        stripeCustomerId,
+        stripeSubscriptionId,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
+
+  // Book operations
+  async createBook(book: InsertBook): Promise<Book> {
+    const [newBook] = await db.insert(books).values(book).returning();
+    return newBook;
+  }
+
+  async getBook(id: number): Promise<Book | undefined> {
+    const [book] = await db.select().from(books).where(eq(books.id, id));
+    return book;
+  }
+
+  async getBookByISBN(isbn: string): Promise<Book | undefined> {
+    const [book] = await db.select().from(books).where(eq(books.isbn, isbn));
+    return book;
+  }
+
+  async searchBooks(query: string): Promise<Book[]> {
+    return await db
+      .select()
+      .from(books)
+      .where(
+        sql`${books.title} ILIKE ${`%${query}%`} OR ${books.author} ILIKE ${`%${query}%`}`
+      )
+      .limit(50);
+  }
+
+  async getBooksByAuthor(authorId: string): Promise<Book[]> {
+    return await db
+      .select()
+      .from(books)
+      .where(eq(books.authorUserId, authorId))
+      .orderBy(desc(books.createdAt));
+  }
+
+  // Book ownership operations
+  async verifyBookOwnership(ownership: InsertBookOwnership): Promise<BookOwnership> {
+    const [newOwnership] = await db
+      .insert(bookOwnerships)
+      .values(ownership)
+      .onConflictDoUpdate({
+        target: [bookOwnerships.userId, bookOwnerships.bookId],
+        set: {
+          verificationMethod: ownership.verificationMethod,
+          verificationData: ownership.verificationData,
+          verifiedAt: new Date(),
+          isVerified: true,
+        },
+      })
+      .returning();
+    return newOwnership;
+  }
+
+  async getUserOwnedBooks(userId: string): Promise<(BookOwnership & { book: Book })[]> {
+    return await db
+      .select({
+        id: bookOwnerships.id,
+        userId: bookOwnerships.userId,
+        bookId: bookOwnerships.bookId,
+        verificationMethod: bookOwnerships.verificationMethod,
+        verificationData: bookOwnerships.verificationData,
+        verifiedAt: bookOwnerships.verifiedAt,
+        isVerified: bookOwnerships.isVerified,
+        book: books,
+      })
+      .from(bookOwnerships)
+      .innerJoin(books, eq(bookOwnerships.bookId, books.id))
+      .where(and(eq(bookOwnerships.userId, userId), eq(bookOwnerships.isVerified, true)))
+      .orderBy(desc(bookOwnerships.verifiedAt));
+  }
+
+  async getBookOwnership(userId: string, bookId: number): Promise<BookOwnership | undefined> {
+    const [ownership] = await db
+      .select()
+      .from(bookOwnerships)
+      .where(and(eq(bookOwnerships.userId, userId), eq(bookOwnerships.bookId, bookId)));
+    return ownership;
+  }
+
+  // Message operations
+  async createMessage(message: InsertMessage): Promise<Message> {
+    const [newMessage] = await db.insert(messages).values(message).returning();
+    return newMessage;
+  }
+
+  async getMessageThread(userId1: string, userId2: string, bookId?: number): Promise<Message[]> {
+    let query = db
+      .select()
+      .from(messages)
+      .where(
+        and(
+          sql`(${messages.fromUserId} = ${userId1} AND ${messages.toUserId} = ${userId2}) OR (${messages.fromUserId} = ${userId2} AND ${messages.toUserId} = ${userId1})`,
+          bookId ? eq(messages.bookId, bookId) : undefined
+        )
+      )
+      .orderBy(messages.createdAt);
+
+    return await query;
+  }
+
+  async getUserMessages(userId: string): Promise<Message[]> {
+    return await db
+      .select()
+      .from(messages)
+      .where(sql`${messages.fromUserId} = ${userId} OR ${messages.toUserId} = ${userId}`)
+      .orderBy(desc(messages.createdAt))
+      .limit(100);
+  }
+
+  async markMessageAsRead(messageId: number): Promise<void> {
+    await db
+      .update(messages)
+      .set({ isRead: true })
+      .where(eq(messages.id, messageId));
+  }
+
+  // Forum operations
+  async createForumPost(post: InsertForumPost): Promise<ForumPost> {
+    const [newPost] = await db.insert(forumPosts).values(post).returning();
+    return newPost;
+  }
+
+  async getForumPosts(bookId: number, limit = 20, offset = 0): Promise<(ForumPost & { user: User; replyCount: number })[]> {
+    return await db
+      .select({
+        id: forumPosts.id,
+        userId: forumPosts.userId,
+        bookId: forumPosts.bookId,
+        title: forumPosts.title,
+        content: forumPosts.content,
+        likes: forumPosts.likes,
+        replyCount: forumPosts.replyCount,
+        isPinned: forumPosts.isPinned,
+        createdAt: forumPosts.createdAt,
+        user: users,
+      })
+      .from(forumPosts)
+      .innerJoin(users, eq(forumPosts.userId, users.id))
+      .where(eq(forumPosts.bookId, bookId))
+      .orderBy(desc(forumPosts.isPinned), desc(forumPosts.createdAt))
+      .limit(limit)
+      .offset(offset);
+  }
+
+  async getForumPost(id: number): Promise<(ForumPost & { user: User }) | undefined> {
+    const [post] = await db
+      .select({
+        id: forumPosts.id,
+        userId: forumPosts.userId,
+        bookId: forumPosts.bookId,
+        title: forumPosts.title,
+        content: forumPosts.content,
+        likes: forumPosts.likes,
+        replyCount: forumPosts.replyCount,
+        isPinned: forumPosts.isPinned,
+        createdAt: forumPosts.createdAt,
+        user: users,
+      })
+      .from(forumPosts)
+      .innerJoin(users, eq(forumPosts.userId, users.id))
+      .where(eq(forumPosts.id, id));
+    return post;
+  }
+
+  async createForumReply(reply: InsertForumReply): Promise<ForumReply> {
+    const [newReply] = await db.insert(forumReplies).values(reply).returning();
+    
+    // Update reply count
+    await db
+      .update(forumPosts)
+      .set({ replyCount: sql`${forumPosts.replyCount} + 1` })
+      .where(eq(forumPosts.id, reply.postId));
+    
+    return newReply;
+  }
+
+  async getForumReplies(postId: number): Promise<(ForumReply & { user: User })[]> {
+    return await db
+      .select({
+        id: forumReplies.id,
+        postId: forumReplies.postId,
+        userId: forumReplies.userId,
+        content: forumReplies.content,
+        likes: forumReplies.likes,
+        createdAt: forumReplies.createdAt,
+        user: users,
+      })
+      .from(forumReplies)
+      .innerJoin(users, eq(forumReplies.userId, users.id))
+      .where(eq(forumReplies.postId, postId))
+      .orderBy(forumReplies.createdAt);
+  }
+
+  async likeForumPost(postId: number): Promise<void> {
+    await db
+      .update(forumPosts)
+      .set({ likes: sql`${forumPosts.likes} + 1` })
+      .where(eq(forumPosts.id, postId));
+  }
+
+  // Reading progress operations
+  async updateReadingProgress(progress: InsertReadingProgress): Promise<ReadingProgress> {
+    const [updatedProgress] = await db
+      .insert(readingProgress)
+      .values({ ...progress, updatedAt: new Date() })
+      .onConflictDoUpdate({
+        target: [readingProgress.userId, readingProgress.bookId],
+        set: {
+          currentChapter: progress.currentChapter,
+          totalChapters: progress.totalChapters,
+          progressPercentage: progress.progressPercentage,
+          conceptsApplied: progress.conceptsApplied,
+          lastReadAt: new Date(),
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return updatedProgress;
+  }
+
+  async getReadingProgress(userId: string, bookId: number): Promise<ReadingProgress | undefined> {
+    const [progress] = await db
+      .select()
+      .from(readingProgress)
+      .where(and(eq(readingProgress.userId, userId), eq(readingProgress.bookId, bookId)));
+    return progress;
+  }
+
+  async getUserReadingProgress(userId: string): Promise<(ReadingProgress & { book: Book })[]> {
+    return await db
+      .select({
+        id: readingProgress.id,
+        userId: readingProgress.userId,
+        bookId: readingProgress.bookId,
+        currentChapter: readingProgress.currentChapter,
+        totalChapters: readingProgress.totalChapters,
+        progressPercentage: readingProgress.progressPercentage,
+        conceptsApplied: readingProgress.conceptsApplied,
+        lastReadAt: readingProgress.lastReadAt,
+        updatedAt: readingProgress.updatedAt,
+        book: books,
+      })
+      .from(readingProgress)
+      .innerJoin(books, eq(readingProgress.bookId, books.id))
+      .where(eq(readingProgress.userId, userId))
+      .orderBy(desc(readingProgress.lastReadAt));
+  }
+
+  // Live session operations
+  async createLiveSession(session: InsertLiveSession): Promise<LiveSession> {
+    const [newSession] = await db.insert(liveSessions).values(session).returning();
+    return newSession;
+  }
+
+  async getLiveSessions(authorId?: string, bookId?: number): Promise<(LiveSession & { author: User; book?: Book })[]> {
+    let query = db
+      .select({
+        id: liveSessions.id,
+        authorId: liveSessions.authorId,
+        bookId: liveSessions.bookId,
+        title: liveSessions.title,
+        description: liveSessions.description,
+        scheduledAt: liveSessions.scheduledAt,
+        duration: liveSessions.duration,
+        maxAttendees: liveSessions.maxAttendees,
+        currentAttendees: liveSessions.currentAttendees,
+        sessionUrl: liveSessions.sessionUrl,
+        status: liveSessions.status,
+        createdAt: liveSessions.createdAt,
+        author: users,
+        book: books,
+      })
+      .from(liveSessions)
+      .innerJoin(users, eq(liveSessions.authorId, users.id))
+      .leftJoin(books, eq(liveSessions.bookId, books.id));
+
+    if (authorId) {
+      query = query.where(eq(liveSessions.authorId, authorId));
+    }
+    if (bookId) {
+      query = query.where(eq(liveSessions.bookId, bookId));
+    }
+
+    return await query.orderBy(liveSessions.scheduledAt);
+  }
+
+  async updateLiveSessionAttendees(sessionId: number, attendeeCount: number): Promise<void> {
+    await db
+      .update(liveSessions)
+      .set({ currentAttendees: attendeeCount })
+      .where(eq(liveSessions.id, sessionId));
+  }
+}
+
+export const storage = new DatabaseStorage();

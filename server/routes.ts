@@ -1,0 +1,391 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { z } from "zod";
+import { insertBookSchema, insertBookOwnershipSchema, insertMessageSchema, insertForumPostSchema, insertForumReplySchema, insertReadingProgressSchema } from "@shared/schema";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Book routes
+  app.post('/api/books', isAuthenticated, async (req: any, res) => {
+    try {
+      const bookData = insertBookSchema.parse(req.body);
+      const userId = req.user.claims.sub;
+      
+      // Set the author to the current user if they're an author
+      const user = await storage.getUser(userId);
+      if (user?.isAuthor) {
+        bookData.authorUserId = userId;
+      }
+      
+      const book = await storage.createBook(bookData);
+      res.json(book);
+    } catch (error) {
+      console.error("Error creating book:", error);
+      res.status(500).json({ message: "Failed to create book" });
+    }
+  });
+
+  app.get('/api/books/search', async (req, res) => {
+    try {
+      const query = req.query.q as string;
+      if (!query) {
+        return res.status(400).json({ message: "Search query required" });
+      }
+      
+      const books = await storage.searchBooks(query);
+      res.json(books);
+    } catch (error) {
+      console.error("Error searching books:", error);
+      res.status(500).json({ message: "Failed to search books" });
+    }
+  });
+
+  app.get('/api/books/isbn/:isbn', async (req, res) => {
+    try {
+      const { isbn } = req.params;
+      const book = await storage.getBookByISBN(isbn);
+      
+      if (!book) {
+        // In a real implementation, you might want to fetch from an external API like Google Books
+        return res.status(404).json({ message: "Book not found" });
+      }
+      
+      res.json(book);
+    } catch (error) {
+      console.error("Error fetching book by ISBN:", error);
+      res.status(500).json({ message: "Failed to fetch book" });
+    }
+  });
+
+  app.get('/api/books/:id', async (req, res) => {
+    try {
+      const bookId = parseInt(req.params.id);
+      const book = await storage.getBook(bookId);
+      
+      if (!book) {
+        return res.status(404).json({ message: "Book not found" });
+      }
+      
+      res.json(book);
+    } catch (error) {
+      console.error("Error fetching book:", error);
+      res.status(500).json({ message: "Failed to fetch book" });
+    }
+  });
+
+  // Book ownership routes
+  app.post('/api/book-ownership', isAuthenticated, async (req: any, res) => {
+    try {
+      const ownershipData = insertBookOwnershipSchema.parse(req.body);
+      const userId = req.user.claims.sub;
+      
+      ownershipData.userId = userId;
+      
+      const ownership = await storage.verifyBookOwnership(ownershipData);
+      res.json(ownership);
+    } catch (error) {
+      console.error("Error verifying book ownership:", error);
+      res.status(500).json({ message: "Failed to verify book ownership" });
+    }
+  });
+
+  app.get('/api/my-books', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const ownedBooks = await storage.getUserOwnedBooks(userId);
+      res.json(ownedBooks);
+    } catch (error) {
+      console.error("Error fetching owned books:", error);
+      res.status(500).json({ message: "Failed to fetch owned books" });
+    }
+  });
+
+  // Message routes
+  app.post('/api/messages', isAuthenticated, async (req: any, res) => {
+    try {
+      const messageData = insertMessageSchema.parse(req.body);
+      const userId = req.user.claims.sub;
+      
+      messageData.fromUserId = userId;
+      
+      const message = await storage.createMessage(messageData);
+      res.json(message);
+    } catch (error) {
+      console.error("Error creating message:", error);
+      res.status(500).json({ message: "Failed to create message" });
+    }
+  });
+
+  app.get('/api/messages/thread/:userId/:bookId?', isAuthenticated, async (req: any, res) => {
+    try {
+      const currentUserId = req.user.claims.sub;
+      const { userId, bookId } = req.params;
+      
+      const thread = await storage.getMessageThread(
+        currentUserId, 
+        userId, 
+        bookId ? parseInt(bookId) : undefined
+      );
+      res.json(thread);
+    } catch (error) {
+      console.error("Error fetching message thread:", error);
+      res.status(500).json({ message: "Failed to fetch message thread" });
+    }
+  });
+
+  app.get('/api/messages', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const messages = await storage.getUserMessages(userId);
+      res.json(messages);
+    } catch (error) {
+      console.error("Error fetching messages:", error);
+      res.status(500).json({ message: "Failed to fetch messages" });
+    }
+  });
+
+  app.patch('/api/messages/:id/read', isAuthenticated, async (req: any, res) => {
+    try {
+      const messageId = parseInt(req.params.id);
+      await storage.markMessageAsRead(messageId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error marking message as read:", error);
+      res.status(500).json({ message: "Failed to mark message as read" });
+    }
+  });
+
+  // Forum routes
+  app.post('/api/forum/posts', isAuthenticated, async (req: any, res) => {
+    try {
+      const postData = insertForumPostSchema.parse(req.body);
+      const userId = req.user.claims.sub;
+      
+      postData.userId = userId;
+      
+      const post = await storage.createForumPost(postData);
+      res.json(post);
+    } catch (error) {
+      console.error("Error creating forum post:", error);
+      res.status(500).json({ message: "Failed to create forum post" });
+    }
+  });
+
+  app.get('/api/forum/posts/book/:bookId', async (req, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const limit = parseInt(req.query.limit as string) || 20;
+      const offset = parseInt(req.query.offset as string) || 0;
+      
+      const posts = await storage.getForumPosts(bookId, limit, offset);
+      res.json(posts);
+    } catch (error) {
+      console.error("Error fetching forum posts:", error);
+      res.status(500).json({ message: "Failed to fetch forum posts" });
+    }
+  });
+
+  app.get('/api/forum/posts/:id', async (req, res) => {
+    try {
+      const postId = parseInt(req.params.id);
+      const post = await storage.getForumPost(postId);
+      
+      if (!post) {
+        return res.status(404).json({ message: "Post not found" });
+      }
+      
+      res.json(post);
+    } catch (error) {
+      console.error("Error fetching forum post:", error);
+      res.status(500).json({ message: "Failed to fetch forum post" });
+    }
+  });
+
+  app.post('/api/forum/posts/:id/replies', isAuthenticated, async (req: any, res) => {
+    try {
+      const postId = parseInt(req.params.id);
+      const replyData = insertForumReplySchema.parse(req.body);
+      const userId = req.user.claims.sub;
+      
+      replyData.postId = postId;
+      replyData.userId = userId;
+      
+      const reply = await storage.createForumReply(replyData);
+      res.json(reply);
+    } catch (error) {
+      console.error("Error creating forum reply:", error);
+      res.status(500).json({ message: "Failed to create forum reply" });
+    }
+  });
+
+  app.get('/api/forum/posts/:id/replies', async (req, res) => {
+    try {
+      const postId = parseInt(req.params.id);
+      const replies = await storage.getForumReplies(postId);
+      res.json(replies);
+    } catch (error) {
+      console.error("Error fetching forum replies:", error);
+      res.status(500).json({ message: "Failed to fetch forum replies" });
+    }
+  });
+
+  app.post('/api/forum/posts/:id/like', isAuthenticated, async (req: any, res) => {
+    try {
+      const postId = parseInt(req.params.id);
+      await storage.likeForumPost(postId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error liking forum post:", error);
+      res.status(500).json({ message: "Failed to like forum post" });
+    }
+  });
+
+  // Reading progress routes
+  app.post('/api/reading-progress', isAuthenticated, async (req: any, res) => {
+    try {
+      const progressData = insertReadingProgressSchema.parse(req.body);
+      const userId = req.user.claims.sub;
+      
+      progressData.userId = userId;
+      
+      const progress = await storage.updateReadingProgress(progressData);
+      res.json(progress);
+    } catch (error) {
+      console.error("Error updating reading progress:", error);
+      res.status(500).json({ message: "Failed to update reading progress" });
+    }
+  });
+
+  app.get('/api/reading-progress/:bookId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const bookId = parseInt(req.params.bookId);
+      
+      const progress = await storage.getReadingProgress(userId, bookId);
+      res.json(progress || { progressPercentage: 0, currentChapter: 1, conceptsApplied: 0 });
+    } catch (error) {
+      console.error("Error fetching reading progress:", error);
+      res.status(500).json({ message: "Failed to fetch reading progress" });
+    }
+  });
+
+  app.get('/api/my-reading-progress', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const progress = await storage.getUserReadingProgress(userId);
+      res.json(progress);
+    } catch (error) {
+      console.error("Error fetching user reading progress:", error);
+      res.status(500).json({ message: "Failed to fetch reading progress" });
+    }
+  });
+
+  // Live session routes
+  app.get('/api/live-sessions', async (req, res) => {
+    try {
+      const authorId = req.query.authorId as string;
+      const bookId = req.query.bookId ? parseInt(req.query.bookId as string) : undefined;
+      
+      const sessions = await storage.getLiveSessions(authorId, bookId);
+      res.json(sessions);
+    } catch (error) {
+      console.error("Error fetching live sessions:", error);
+      res.status(500).json({ message: "Failed to fetch live sessions" });
+    }
+  });
+
+  // AI Chat endpoint (mock implementation)
+  app.post('/api/ai-chat', isAuthenticated, async (req: any, res) => {
+    try {
+      const { question, bookId } = req.body;
+      const userId = req.user.claims.sub;
+      
+      // Verify user owns the book
+      if (bookId) {
+        const ownership = await storage.getBookOwnership(userId, bookId);
+        if (!ownership) {
+          return res.status(403).json({ message: "You must own this book to ask AI questions about it" });
+        }
+      }
+      
+      // Mock AI response - in production this would integrate with an AI service
+      const mockResponses = [
+        "That's an excellent question! Based on the concepts in this book, here's what the author suggests...",
+        "This relates directly to Chapter 3 where the author discusses...",
+        "Great insight! The author emphasizes this principle because...",
+        "This is a common question that readers have. The key concept to understand is...",
+        "According to the author's methodology, you should consider..."
+      ];
+      
+      const response = mockResponses[Math.floor(Math.random() * mockResponses.length)];
+      
+      res.json({
+        response,
+        sources: bookId ? [`Chapter ${Math.floor(Math.random() * 10) + 1}`] : [],
+        followUpSuggestions: [
+          "Can you elaborate on this concept?",
+          "How can I apply this in practice?",
+          "What are the common mistakes to avoid?"
+        ]
+      });
+    } catch (error) {
+      console.error("Error in AI chat:", error);
+      res.status(500).json({ message: "Failed to get AI response" });
+    }
+  });
+
+  // Author routes
+  app.patch('/api/user/make-author', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.upsertUser({
+        id: userId,
+        email: req.user.claims.email,
+        firstName: req.user.claims.first_name,
+        lastName: req.user.claims.last_name,
+        profileImageUrl: req.user.claims.profile_image_url,
+        isAuthor: true,
+      });
+      res.json(user);
+    } catch (error) {
+      console.error("Error making user an author:", error);
+      res.status(500).json({ message: "Failed to make user an author" });
+    }
+  });
+
+  app.get('/api/author/books', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.isAuthor) {
+        return res.status(403).json({ message: "User is not an author" });
+      }
+      
+      const books = await storage.getBooksByAuthor(userId);
+      res.json(books);
+    } catch (error) {
+      console.error("Error fetching author books:", error);
+      res.status(500).json({ message: "Failed to fetch author books" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

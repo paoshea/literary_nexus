@@ -1,0 +1,305 @@
+import {
+  pgTable,
+  text,
+  varchar,
+  timestamp,
+  jsonb,
+  index,
+  serial,
+  integer,
+  decimal,
+  boolean,
+  unique,
+} from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+// Session storage table (required for Replit Auth)
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// User storage table (required for Replit Auth)
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().notNull(),
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  isAuthor: boolean("is_author").default(false),
+  stripeCustomerId: varchar("stripe_customer_id"),
+  stripeSubscriptionId: varchar("stripe_subscription_id"),
+  subscriptionTier: varchar("subscription_tier").default("free"), // free, premium, vip, enterprise
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Books table
+export const books = pgTable("books", {
+  id: serial("id").primaryKey(),
+  isbn: varchar("isbn").unique().notNull(),
+  title: varchar("title").notNull(),
+  author: varchar("author").notNull(),
+  description: text("description"),
+  coverImageUrl: varchar("cover_image_url"),
+  publishedYear: integer("published_year"),
+  category: varchar("category"),
+  authorUserId: varchar("author_user_id").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Book ownership verification
+export const bookOwnerships = pgTable("book_ownerships", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  bookId: integer("book_id").references(() => books.id).notNull(),
+  verificationMethod: varchar("verification_method").notNull(), // isbn_scan, receipt_upload, digital_link
+  verificationData: jsonb("verification_data"), // Store receipt URLs, purchase links, etc.
+  verifiedAt: timestamp("verified_at").defaultNow(),
+  isVerified: boolean("is_verified").default(true),
+}, (table) => [
+  unique().on(table.userId, table.bookId)
+]);
+
+// Messages between readers and authors
+export const messages = pgTable("messages", {
+  id: serial("id").primaryKey(),
+  fromUserId: varchar("from_user_id").references(() => users.id).notNull(),
+  toUserId: varchar("to_user_id").references(() => users.id).notNull(),
+  bookId: integer("book_id").references(() => books.id),
+  content: text("content").notNull(),
+  messageType: varchar("message_type").default("direct"), // direct, ai_assisted, consultation
+  price: decimal("price", { precision: 10, scale: 2 }).default("0"),
+  isPaid: boolean("is_paid").default(false),
+  isRead: boolean("is_read").default(false),
+  parentMessageId: integer("parent_message_id").references(() => messages.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Community forum posts
+export const forumPosts = pgTable("forum_posts", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  bookId: integer("book_id").references(() => books.id).notNull(),
+  title: varchar("title").notNull(),
+  content: text("content").notNull(),
+  likes: integer("likes").default(0),
+  replyCount: integer("reply_count").default(0),
+  isPinned: boolean("is_pinned").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Forum post replies
+export const forumReplies = pgTable("forum_replies", {
+  id: serial("id").primaryKey(),
+  postId: integer("post_id").references(() => forumPosts.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  content: text("content").notNull(),
+  likes: integer("likes").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Reading progress tracking
+export const readingProgress = pgTable("reading_progress", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  bookId: integer("book_id").references(() => books.id).notNull(),
+  currentChapter: integer("current_chapter").default(1),
+  totalChapters: integer("total_chapters"),
+  progressPercentage: integer("progress_percentage").default(0),
+  conceptsApplied: integer("concepts_applied").default(0),
+  lastReadAt: timestamp("last_read_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique().on(table.userId, table.bookId)
+]);
+
+// Live sessions/broadcasts
+export const liveSessions = pgTable("live_sessions", {
+  id: serial("id").primaryKey(),
+  authorId: varchar("author_id").references(() => users.id).notNull(),
+  bookId: integer("book_id").references(() => books.id),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  scheduledAt: timestamp("scheduled_at").notNull(),
+  duration: integer("duration_minutes").default(60),
+  maxAttendees: integer("max_attendees"),
+  currentAttendees: integer("current_attendees").default(0),
+  sessionUrl: varchar("session_url"),
+  status: varchar("status").default("scheduled"), // scheduled, live, completed, cancelled
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Define relations
+export const usersRelations = relations(users, ({ many }) => ({
+  ownedBooks: many(bookOwnerships),
+  authoredBooks: many(books),
+  sentMessages: many(messages, { relationName: "sentMessages" }),
+  receivedMessages: many(messages, { relationName: "receivedMessages" }),
+  forumPosts: many(forumPosts),
+  forumReplies: many(forumReplies),
+  readingProgress: many(readingProgress),
+  liveSessions: many(liveSessions),
+}));
+
+export const booksRelations = relations(books, ({ one, many }) => ({
+  author: one(users, {
+    fields: [books.authorUserId],
+    references: [users.id],
+  }),
+  ownerships: many(bookOwnerships),
+  messages: many(messages),
+  forumPosts: many(forumPosts),
+  readingProgress: many(readingProgress),
+  liveSessions: many(liveSessions),
+}));
+
+export const bookOwnershipsRelations = relations(bookOwnerships, ({ one }) => ({
+  user: one(users, {
+    fields: [bookOwnerships.userId],
+    references: [users.id],
+  }),
+  book: one(books, {
+    fields: [bookOwnerships.bookId],
+    references: [books.id],
+  }),
+}));
+
+export const messagesRelations = relations(messages, ({ one, many }) => ({
+  fromUser: one(users, {
+    fields: [messages.fromUserId],
+    references: [users.id],
+    relationName: "sentMessages",
+  }),
+  toUser: one(users, {
+    fields: [messages.toUserId],
+    references: [users.id],
+    relationName: "receivedMessages",
+  }),
+  book: one(books, {
+    fields: [messages.bookId],
+    references: [books.id],
+  }),
+  parentMessage: one(messages, {
+    fields: [messages.parentMessageId],
+    references: [messages.id],
+  }),
+  replies: many(messages),
+}));
+
+export const forumPostsRelations = relations(forumPosts, ({ one, many }) => ({
+  user: one(users, {
+    fields: [forumPosts.userId],
+    references: [users.id],
+  }),
+  book: one(books, {
+    fields: [forumPosts.bookId],
+    references: [books.id],
+  }),
+  replies: many(forumReplies),
+}));
+
+export const forumRepliesRelations = relations(forumReplies, ({ one }) => ({
+  post: one(forumPosts, {
+    fields: [forumReplies.postId],
+    references: [forumPosts.id],
+  }),
+  user: one(users, {
+    fields: [forumReplies.userId],
+    references: [users.id],
+  }),
+}));
+
+export const readingProgressRelations = relations(readingProgress, ({ one }) => ({
+  user: one(users, {
+    fields: [readingProgress.userId],
+    references: [users.id],
+  }),
+  book: one(books, {
+    fields: [readingProgress.bookId],
+    references: [books.id],
+  }),
+}));
+
+export const liveSessionsRelations = relations(liveSessions, ({ one }) => ({
+  author: one(users, {
+    fields: [liveSessions.authorId],
+    references: [users.id],
+  }),
+  book: one(books, {
+    fields: [liveSessions.bookId],
+    references: [books.id],
+  }),
+}));
+
+// Insert schemas
+export const insertUserSchema = createInsertSchema(users).omit({
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertBookSchema = createInsertSchema(books).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertBookOwnershipSchema = createInsertSchema(bookOwnerships).omit({
+  id: true,
+  verifiedAt: true,
+});
+
+export const insertMessageSchema = createInsertSchema(messages).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertForumPostSchema = createInsertSchema(forumPosts).omit({
+  id: true,
+  likes: true,
+  replyCount: true,
+  createdAt: true,
+});
+
+export const insertForumReplySchema = createInsertSchema(forumReplies).omit({
+  id: true,
+  likes: true,
+  createdAt: true,
+});
+
+export const insertReadingProgressSchema = createInsertSchema(readingProgress).omit({
+  id: true,
+  lastReadAt: true,
+  updatedAt: true,
+});
+
+export const insertLiveSessionSchema = createInsertSchema(liveSessions).omit({
+  id: true,
+  currentAttendees: true,
+  createdAt: true,
+});
+
+// Types
+export type UpsertUser = z.infer<typeof insertUserSchema>;
+export type User = typeof users.$inferSelect;
+export type Book = typeof books.$inferSelect;
+export type BookOwnership = typeof bookOwnerships.$inferSelect;
+export type Message = typeof messages.$inferSelect;
+export type ForumPost = typeof forumPosts.$inferSelect;
+export type ForumReply = typeof forumReplies.$inferSelect;
+export type ReadingProgress = typeof readingProgress.$inferSelect;
+export type LiveSession = typeof liveSessions.$inferSelect;
+
+export type InsertBook = z.infer<typeof insertBookSchema>;
+export type InsertBookOwnership = z.infer<typeof insertBookOwnershipSchema>;
+export type InsertMessage = z.infer<typeof insertMessageSchema>;
+export type InsertForumPost = z.infer<typeof insertForumPostSchema>;
+export type InsertForumReply = z.infer<typeof insertForumReplySchema>;
+export type InsertReadingProgress = z.infer<typeof insertReadingProgressSchema>;
+export type InsertLiveSession = z.infer<typeof insertLiveSessionSchema>;

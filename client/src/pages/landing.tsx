@@ -1,0 +1,599 @@
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { CheckCircle, BookOpen, MessageCircle, Users, GraduationCap, DollarSign, TrendingUp, BarChart3, Play } from "lucide-react";
+
+export default function Landing() {
+  const handleLogin = () => {
+    window.location.href = "/api/login";
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Navigation */}
+      <nav className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-2">
+                <BookOpen className="text-primary text-2xl" />
+                <span className="font-serif text-xl font-semibold text-neutral-900">Bridging Books</span>
+              </div>
+            </div>
+            
+            <div className="hidden md:flex items-center space-x-8">
+              <a href="#how-it-works" className="text-gray-600 hover:text-primary transition-colors">How It Works</a>
+              <a href="#for-authors" className="text-gray-600 hover:text-primary transition-colors">For Authors</a>
+              <a href="#for-readers" className="text-gray-600 hover:text-primary transition-colors">For Readers</a>
+              <a href="#pricing" className="text-gray-600 hover:text-primary transition-colors">Pricing</a>
+            </div>
+            
+            <div className="flex items-center space-x-4">
+              <Button variant="ghost" onClick={handleLogin}>Sign In</Button>
+              <Button onClick={handleLogin}>Get Started</Button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      {/* Hero Section */}
+      <section className="relative bg-gradient-to-br from-blue-50 via-white to-purple-50 py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            <div className="space-y-8">
+              <div className="space-y-4">
+                <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif font-bold text-neutral-900 leading-tight">
+                  Transform Books into 
+                  <span className="text-primary"> Living Knowledge</span>
+                </h1>
+                <p className="text-xl text-gray-600 leading-relaxed">
+                  Connect directly with authors, join vibrant communities, and turn every book you own into an interactive learning experience with AI-powered assistance.
+                </p>
+              </div>
+              
+              <div className="flex flex-col sm:flex-row gap-4">
+                <Button size="lg" onClick={handleLogin}>
+                  Verify Your First Book
+                </Button>
+                <Button variant="outline" size="lg" onClick={handleLogin}>
+                  I'm an Author
+                </Button>
+              </div>
+              
+              <div className="flex items-center space-x-6 text-sm text-gray-500">
+                <div className="flex items-center space-x-2">
+                  <CheckCircle className="w-4 h-4 text-green-500" />
+                  <span>Free book verification</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <CheckCircle className="w-4 h-4 text-green-500" />
+                  <span>AI-powered assistance</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <CheckCircle className="w-4 h-4 text-green-500" />
+                  <span>Direct author access</span>
+                </div>
+              </div>
+            </div>
+            
+            <div className="relative">
+              <div className="grid grid-cols-2 gap-4 transform rotate-3">
+                <div className="space-y-4">
+                  <Card className="bg-gradient-to-br from-blue-900 to-blue-700 text-white transform -rotate-2 hover:rotate-0 transition-transform">
+                    <CardContent className="p-6">
+                      <Badge variant="secondary" className="mb-2">Business Classic</Badge>
+                      <h3 className="font-serif text-lg font-bold mb-1">The Intelligent Investor</h3>
+                      <p className="text-sm opacity-80">Benjamin Graham</p>
+                      <div className="mt-4 flex items-center text-xs">
+                        <Users className="w-3 h-3 mr-1" />
+                        <span>2.3k readers</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card className="bg-gradient-to-br from-purple-600 to-pink-500 text-white transform rotate-1 hover:rotate-0 transition-transform">
+                    <CardContent className="p-6">
+                      <Badge variant="secondary" className="mb-2">Personal Growth</Badge>
+                      <h3 className="font-serif text-lg font-bold mb-1">Atomic Habits</h3>
+                      <p className="text-sm opacity-80">James Clear</p>
+                      <div className="mt-4 flex items-center text-xs">
+                        <Users className="w-3 h-3 mr-1" />
+                        <span>5.7k readers</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+                
+                <div className="space-y-4 mt-8">
+                  <Card className="bg-gradient-to-br from-green-600 to-teal-500 text-white transform rotate-2 hover:rotate-0 transition-transform">
+                    <CardContent className="p-6">
+                      <Badge variant="secondary" className="mb-2">Technology</Badge>
+                      <h3 className="font-serif text-lg font-bold mb-1">The Lean Startup</h3>
+                      <p className="text-sm opacity-80">Eric Ries</p>
+                      <div className="mt-4 flex items-center text-xs">
+                        <Users className="w-3 h-3 mr-1" />
+                        <span>1.9k readers</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card className="bg-gradient-to-br from-orange-500 to-red-500 text-white transform -rotate-1 hover:rotate-0 transition-transform">
+                    <CardContent className="p-6">
+                      <Badge variant="secondary" className="mb-2">Creativity</Badge>
+                      <h3 className="font-serif text-lg font-bold mb-1">Big Magic</h3>
+                      <p className="text-sm opacity-80">Elizabeth Gilbert</p>
+                      <div className="mt-4 flex items-center text-xs">
+                        <Users className="w-3 h-3 mr-1" />
+                        <span>3.1k readers</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works */}
+      <section id="how-it-works" className="py-20 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-4xl font-serif font-bold text-neutral-900 mb-4">How It Works</h2>
+            <p className="text-xl text-gray-600 max-w-3xl mx-auto">Transform your reading experience in three simple steps</p>
+          </div>
+          
+          <div className="grid md:grid-cols-3 gap-8">
+            <div className="text-center group">
+              <div className="bg-blue-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 group-hover:bg-primary group-hover:scale-110 transition-all">
+                <BookOpen className="w-8 h-8 text-primary group-hover:text-white" />
+              </div>
+              <h3 className="text-xl font-semibold text-neutral-900 mb-4">1. Verify Your Book</h3>
+              <p className="text-gray-600 mb-6">Scan ISBN, upload receipt, or link your digital purchase. We support all major book formats and retailers globally.</p>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="space-y-2 text-sm">
+                    <div className="flex items-center space-x-2">
+                      <CheckCircle className="w-4 h-4 text-green-500" />
+                      <span>ISBN Barcode Scan</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <CheckCircle className="w-4 h-4 text-green-500" />
+                      <span>Purchase Receipt Upload</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <CheckCircle className="w-4 h-4 text-green-500" />
+                      <span>Digital Library Link</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+            
+            <div className="text-center group">
+              <div className="bg-purple-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 group-hover:bg-secondary group-hover:scale-110 transition-all">
+                <MessageCircle className="w-8 h-8 text-secondary group-hover:text-white" />
+              </div>
+              <h3 className="text-xl font-semibold text-neutral-900 mb-4">2. Connect & Chat</h3>
+              <p className="text-gray-600 mb-6">Get instant answers from AI trained on the author's knowledge, or message the author directly for personalized guidance.</p>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="space-y-3">
+                    <div className="bg-white rounded-lg p-3 shadow-sm border">
+                      <div className="flex items-start space-x-2">
+                        <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
+                          <span className="text-white text-xs">AI</span>
+                        </div>
+                        <div className="flex-1">
+                          <div className="text-xs text-gray-500 mb-1">AI Assistant</div>
+                          <div className="text-sm">In Chapter 5, the author emphasizes diversification. Here's how to apply it...</div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-xs text-gray-500 text-center">+ Direct author messaging available</div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+            
+            <div className="text-center group">
+              <div className="bg-amber-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 group-hover:bg-amber-500 group-hover:scale-110 transition-all">
+                <GraduationCap className="w-8 h-8 text-amber-600 group-hover:text-white" />
+              </div>
+              <h3 className="text-xl font-semibold text-neutral-900 mb-4">3. Learn & Apply</h3>
+              <p className="text-gray-600 mb-6">Join live sessions, participate in community discussions, and track your progress as you apply the book's concepts.</p>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="space-y-2 text-sm">
+                    <div className="flex items-center justify-between">
+                      <span>Reading Progress</span>
+                      <span className="text-primary font-semibold">78%</span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div className="bg-primary h-2 rounded-full" style={{ width: "78%" }}></div>
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-gray-500">
+                      <span>Next: Live Q&A - Jan 15</span>
+                      <span>12 concepts applied</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* For Authors */}
+      <section id="for-authors" className="py-20 bg-gradient-to-br from-purple-50 to-blue-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            <div className="space-y-8">
+              <div className="space-y-4">
+                <h2 className="text-3xl md:text-4xl font-serif font-bold text-neutral-900">Amplify Your Impact as an Author</h2>
+                <p className="text-xl text-gray-600">Turn your published books into thriving communities. Connect with readers worldwide and create sustainable revenue streams.</p>
+              </div>
+              
+              <div className="space-y-6">
+                <div className="flex items-start space-x-4">
+                  <div className="bg-primary w-12 h-12 rounded-lg flex items-center justify-center">
+                    <DollarSign className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-neutral-900 mb-2">Monetize Your Expertise</h3>
+                    <p className="text-gray-600">Earn 60% of all engagement revenue from your books. Get paid for messages, consultations, and premium content.</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-start space-x-4">
+                  <div className="bg-secondary w-12 h-12 rounded-lg flex items-center justify-center">
+                    <Users className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-neutral-900 mb-2">Scale Your Reach</h3>
+                    <p className="text-gray-600">AI assistant handles routine questions while you focus on high-value interactions. Reach thousands without burnout.</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-start space-x-4">
+                  <div className="bg-amber-500 w-12 h-12 rounded-lg flex items-center justify-center">
+                    <TrendingUp className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-neutral-900 mb-2">Track Your Impact</h3>
+                    <p className="text-gray-600">See how readers apply your concepts with detailed analytics. Measure your real-world influence beyond book sales.</p>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="flex flex-col sm:flex-row gap-4">
+                <Button onClick={handleLogin}>Claim Your Books</Button>
+                <Button variant="outline" onClick={handleLogin}>Author Success Stories</Button>
+              </div>
+            </div>
+            
+            <div className="relative">
+              <Card className="shadow-2xl">
+                <CardContent className="p-6 space-y-6">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-lg font-semibold text-neutral-900">Author Dashboard</h3>
+                    <div className="flex items-center space-x-2 text-green-600">
+                      <TrendingUp className="w-4 h-4" />
+                      <span className="text-sm font-semibold">+23% this month</span>
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="bg-blue-50 rounded-lg p-4">
+                      <div className="text-primary text-2xl font-bold">$3,247</div>
+                      <div className="text-sm text-gray-600">Monthly Revenue</div>
+                    </div>
+                    <div className="bg-purple-50 rounded-lg p-4">
+                      <div className="text-secondary text-2xl font-bold">1,432</div>
+                      <div className="text-sm text-gray-600">Active Readers</div>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-gray-600">Recent Messages</span>
+                      <span className="text-primary">View All</span>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <div className="bg-gray-50 rounded-lg p-3 flex items-start space-x-3">
+                        <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
+                          <span className="text-white text-xs font-semibold">JS</span>
+                        </div>
+                        <div className="flex-1">
+                          <div className="text-sm font-medium">John Smith</div>
+                          <div className="text-xs text-gray-600">Question about Chapter 7's investment strategy...</div>
+                          <div className="text-xs text-amber-600 font-semibold mt-1">$25 Premium Message</div>
+                        </div>
+                      </div>
+                      
+                      <div className="bg-gray-50 rounded-lg p-3 flex items-start space-x-3">
+                        <div className="w-8 h-8 bg-secondary rounded-full flex items-center justify-center">
+                          <span className="text-white text-xs font-semibold">MJ</span>
+                        </div>
+                        <div className="flex-1">
+                          <div className="text-sm font-medium">Maria Johnson</div>
+                          <div className="text-xs text-gray-600">Loved your live session on risk management...</div>
+                          <div className="text-xs text-gray-500 mt-1">Free Community Post</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="border-t pt-4">
+                    <div className="text-sm text-gray-600 mb-2">Upcoming Live Session</div>
+                    <div className="bg-amber-50 rounded-lg p-3">
+                      <div className="text-sm font-semibold text-neutral-900">Advanced Portfolio Strategies</div>
+                      <div className="text-xs text-gray-600">January 20, 2024 • 3:00 PM EST</div>
+                      <div className="text-xs text-amber-600 mt-1">47 registered attendees</div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Pricing */}
+      <section id="pricing" className="py-20 bg-gray-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-4xl font-serif font-bold text-neutral-900 mb-4">Choose Your Learning Level</h2>
+            <p className="text-xl text-gray-600">Start free and upgrade as you dive deeper into your favorite books</p>
+          </div>
+          
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+            {/* Free Tier */}
+            <Card className="border-2 border-gray-200 relative">
+              <CardContent className="p-6">
+                <div className="text-center mb-6">
+                  <h3 className="text-xl font-semibold text-neutral-900 mb-2">Book Verified</h3>
+                  <div className="text-3xl font-bold text-neutral-900 mb-1">Free</div>
+                  <div className="text-gray-600">Forever</div>
+                </div>
+                
+                <ul className="space-y-3 mb-8">
+                  <li className="flex items-center space-x-3">
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                    <span className="text-sm">5 AI questions/month</span>
+                  </li>
+                  <li className="flex items-center space-x-3">
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                    <span className="text-sm">Community forum access</span>
+                  </li>
+                  <li className="flex items-center space-x-3">
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                    <span className="text-sm">Basic progress tracking</span>
+                  </li>
+                  <li className="flex items-center space-x-3">
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                    <span className="text-sm">Recorded broadcast library</span>
+                  </li>
+                </ul>
+                
+                <Button variant="outline" className="w-full" onClick={handleLogin}>
+                  Start Free
+                </Button>
+              </CardContent>
+            </Card>
+            
+            {/* Premium Tier */}
+            <Card className="border-2 border-primary relative">
+              <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
+                <Badge className="bg-primary text-white">Most Popular</Badge>
+              </div>
+              <CardContent className="p-6">
+                <div className="text-center mb-6">
+                  <h3 className="text-xl font-semibold text-neutral-900 mb-2">Author Connected</h3>
+                  <div className="text-3xl font-bold text-neutral-900 mb-1">$19.99</div>
+                  <div className="text-gray-600">per month</div>
+                </div>
+                
+                <ul className="space-y-3 mb-8">
+                  <li className="flex items-center space-x-3">
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                    <span className="text-sm">Unlimited AI questions</span>
+                  </li>
+                  <li className="flex items-center space-x-3">
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                    <span className="text-sm">3 author messages/month</span>
+                  </li>
+                  <li className="flex items-center space-x-3">
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                    <span className="text-sm">Live broadcast priority</span>
+                  </li>
+                  <li className="flex items-center space-x-3">
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                    <span className="text-sm">Advanced analytics</span>
+                  </li>
+                  <li className="flex items-center space-x-3">
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                    <span className="text-sm">Template library access</span>
+                  </li>
+                </ul>
+                
+                <Button className="w-full" onClick={handleLogin}>
+                  Get Started
+                </Button>
+              </CardContent>
+            </Card>
+            
+            {/* VIP Tier */}
+            <Card className="border-2 border-secondary relative">
+              <CardContent className="p-6">
+                <div className="text-center mb-6">
+                  <h3 className="text-xl font-semibold text-neutral-900 mb-2">Inner Circle</h3>
+                  <div className="text-3xl font-bold text-neutral-900 mb-1">$99.99</div>
+                  <div className="text-gray-600">per month</div>
+                </div>
+                
+                <ul className="space-y-3 mb-8">
+                  <li className="flex items-center space-x-3">
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                    <span className="text-sm">Video calls with authors</span>
+                  </li>
+                  <li className="flex items-center space-x-3">
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                    <span className="text-sm">Private community access</span>
+                  </li>
+                  <li className="flex items-center space-x-3">
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                    <span className="text-sm">First access to new content</span>
+                  </li>
+                  <li className="flex items-center space-x-3">
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                    <span className="text-sm">Personal learning plans</span>
+                  </li>
+                  <li className="flex items-center space-x-3">
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                    <span className="text-sm">1-on-1 guidance sessions</span>
+                  </li>
+                </ul>
+                
+                <Button variant="secondary" className="w-full" onClick={handleLogin}>
+                  Join Inner Circle
+                </Button>
+              </CardContent>
+            </Card>
+            
+            {/* Enterprise Tier */}
+            <Card className="border-2 border-amber-500 relative">
+              <CardContent className="p-6">
+                <div className="text-center mb-6">
+                  <h3 className="text-xl font-semibold text-neutral-900 mb-2">Enterprise</h3>
+                  <div className="text-3xl font-bold text-neutral-900 mb-1">Custom</div>
+                  <div className="text-gray-600">pricing</div>
+                </div>
+                
+                <ul className="space-y-3 mb-8">
+                  <li className="flex items-center space-x-3">
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                    <span className="text-sm">Bulk team licenses</span>
+                  </li>
+                  <li className="flex items-center space-x-3">
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                    <span className="text-sm">Custom author sessions</span>
+                  </li>
+                  <li className="flex items-center space-x-3">
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                    <span className="text-sm">White-label options</span>
+                  </li>
+                  <li className="flex items-center space-x-3">
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                    <span className="text-sm">Advanced reporting</span>
+                  </li>
+                  <li className="flex items-center space-x-3">
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                    <span className="text-sm">Priority support</span>
+                  </li>
+                </ul>
+                
+                <Button variant="outline" className="w-full border-amber-500 text-amber-600 hover:bg-amber-50" onClick={handleLogin}>
+                  Contact Sales
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="py-20 bg-gradient-to-r from-primary to-secondary">
+        <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
+          <h2 className="text-3xl md:text-4xl font-serif font-bold text-white mb-4">
+            Ready to Transform Your Reading?
+          </h2>
+          <p className="text-xl text-blue-100 mb-8">
+            Join thousands of readers and hundreds of authors who are already experiencing books in a whole new way.
+          </p>
+          
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+            <Button size="lg" variant="secondary" onClick={handleLogin}>
+              Start Reading Smarter
+            </Button>
+            <Button size="lg" variant="outline" className="border-white text-white hover:bg-white hover:text-primary" onClick={handleLogin}>
+              Claim Your Books
+            </Button>
+          </div>
+          
+          <div className="mt-8 flex items-center justify-center space-x-8 text-blue-100 text-sm">
+            <div className="flex items-center space-x-2">
+              <CheckCircle className="w-4 h-4" />
+              <span>Secure Book Verification</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <MessageCircle className="w-4 h-4" />
+              <span>24/7 AI Assistance</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Users className="w-4 h-4" />
+              <span>Global Community</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-neutral-900 text-white py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid md:grid-cols-4 gap-8">
+            <div className="space-y-4">
+              <div className="flex items-center space-x-2">
+                <BookOpen className="text-primary text-xl" />
+                <span className="font-serif text-xl font-semibold">Bridging Books</span>
+              </div>
+              <p className="text-gray-400 text-sm">
+                Transforming static books into dynamic, interactive learning experiences that connect readers with authors worldwide.
+              </p>
+            </div>
+            
+            <div>
+              <h3 className="font-semibold mb-4">For Readers</h3>
+              <ul className="space-y-2 text-sm text-gray-400">
+                <li><a href="#" className="hover:text-white">Verify Books</a></li>
+                <li><a href="#" className="hover:text-white">Browse Authors</a></li>
+                <li><a href="#" className="hover:text-white">Join Communities</a></li>
+                <li><a href="#" className="hover:text-white">Live Sessions</a></li>
+              </ul>
+            </div>
+            
+            <div>
+              <h3 className="font-semibold mb-4">For Authors</h3>
+              <ul className="space-y-2 text-sm text-gray-400">
+                <li><a href="#" className="hover:text-white">Claim Your Books</a></li>
+                <li><a href="#" className="hover:text-white">Author Dashboard</a></li>
+                <li><a href="#" className="hover:text-white">Revenue Analytics</a></li>
+                <li><a href="#" className="hover:text-white">Success Stories</a></li>
+              </ul>
+            </div>
+            
+            <div>
+              <h3 className="font-semibold mb-4">Company</h3>
+              <ul className="space-y-2 text-sm text-gray-400">
+                <li><a href="#" className="hover:text-white">About Us</a></li>
+                <li><a href="#" className="hover:text-white">Privacy Policy</a></li>
+                <li><a href="#" className="hover:text-white">Terms of Service</a></li>
+                <li><a href="#" className="hover:text-white">Contact Us</a></li>
+              </ul>
+            </div>
+          </div>
+          
+          <div className="border-t border-gray-700 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center">
+            <p className="text-gray-400 text-sm">© 2024 Bridging Books. All rights reserved.</p>
+            <div className="flex items-center space-x-6 text-sm text-gray-400 mt-4 md:mt-0">
+              <span>🌍 Available in 25+ languages</span>
+              <span>📚 2000+ authors</span>
+              <span>👥 500k+ readers</span>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
