@@ -25,6 +25,7 @@ function Router() {
           <Route path="/" component={Home} />
           <Route path="/author-dashboard" component={AuthorDashboard} />
           <Route path="/verify-book" component={BookVerification} />
+          <Route path="/book-editor/:bookId" component={BookEditor} />
           <Route path="/chat/:userId/:bookId?" component={Chat} />
           <Route path="/community/:bookId" component={Community} />
         </>
