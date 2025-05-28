@@ -29,11 +29,15 @@ import {
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, like, sql, count } from "drizzle-orm";
+import bcrypt from "bcryptjs";
 
 export interface IStorage {
   // User operations (required for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
+  createUser(userData: { email: string; password: string; firstName?: string; lastName?: string }): Promise<User>;
+  validateUser(email: string, password: string): Promise<User | null>;
   updateUserSubscription(userId: string, tier: string, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User>;
   updateUserRole(userId: string, roleData: { isAuthor?: boolean; platformRole?: string; isPlatformAdmin?: boolean }): Promise<User>;
   
@@ -110,6 +114,49 @@ export class DatabaseStorage implements IStorage {
           updatedAt: new Date(),
         },
       })
+      .returning();
+    return user;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  async createUser(userData: { email: string; password: string; firstName?: string; lastName?: string }): Promise<User> {
+    const hashedPassword = await bcrypt.hash(userData.password, 10);
+    const userId = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    
+    const [user] = await db
+      .insert(users)
+      .values({
+        id: userId,
+        email: userData.email,
+        password: hashedPassword,
+        firstName: userData.firstName,
+        lastName: userData.lastName,
+        platformRole: "user",
+      })
+      .returning();
+    return user;
+  }
+
+  async validateUser(email: string, password: string): Promise<User | null> {
+    const user = await this.getUserByEmail(email);
+    if (!user || !user.password) return null;
+    
+    const isValid = await bcrypt.compare(password, user.password);
+    return isValid ? user : null;
+  }
+
+  async updateUserRole(userId: string, roleData: { isAuthor?: boolean; platformRole?: string; isPlatformAdmin?: boolean }): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({
+        ...roleData,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
       .returning();
     return user;
   }
