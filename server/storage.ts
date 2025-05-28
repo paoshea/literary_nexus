@@ -36,27 +36,35 @@ export interface IStorage {
   upsertUser(user: UpsertUser): Promise<User>;
   updateUserSubscription(userId: string, tier: string, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User>;
   
+  // Organization operations
+  createOrganization(organization: InsertOrganization): Promise<Organization>;
+  getOrganization(id: number): Promise<Organization | undefined>;
+  getUserOrganizations(userId: string): Promise<Organization[]>;
+  addOrganizationMember(membership: InsertOrganizationMembership): Promise<OrganizationMembership>;
+  getOrganizationMembers(organizationId: number): Promise<(OrganizationMembership & { user: User })[]>;
+  
   // Book operations
   createBook(book: InsertBook): Promise<Book>;
   getBook(id: number): Promise<Book | undefined>;
   getBookByISBN(isbn: string): Promise<Book | undefined>;
-  searchBooks(query: string): Promise<Book[]>;
-  getBooksByAuthor(authorId: string): Promise<Book[]>;
+  searchBooks(query: string, organizationId?: number): Promise<Book[]>;
+  getBooksByAuthor(authorId: string, organizationId?: number): Promise<Book[]>;
+  getOrganizationBooks(organizationId: number): Promise<Book[]>;
   
   // Book ownership operations
   verifyBookOwnership(ownership: InsertBookOwnership): Promise<BookOwnership>;
-  getUserOwnedBooks(userId: string): Promise<(BookOwnership & { book: Book })[]>;
+  getUserOwnedBooks(userId: string, organizationId?: number): Promise<(BookOwnership & { book: Book })[]>;
   getBookOwnership(userId: string, bookId: number): Promise<BookOwnership | undefined>;
   
   // Message operations
   createMessage(message: InsertMessage): Promise<Message>;
-  getMessageThread(userId1: string, userId2: string, bookId?: number): Promise<Message[]>;
-  getUserMessages(userId: string): Promise<Message[]>;
+  getMessageThread(userId1: string, userId2: string, bookId?: number, organizationId?: number): Promise<Message[]>;
+  getUserMessages(userId: string, organizationId?: number): Promise<Message[]>;
   markMessageAsRead(messageId: number): Promise<void>;
   
   // Forum operations
   createForumPost(post: InsertForumPost): Promise<ForumPost>;
-  getForumPosts(bookId: number, limit?: number, offset?: number): Promise<(ForumPost & { user: User; replyCount: number })[]>;
+  getForumPosts(bookId: number, organizationId?: number, limit?: number, offset?: number): Promise<(ForumPost & { user: User; replyCount: number })[]>;
   getForumPost(id: number): Promise<(ForumPost & { user: User }) | undefined>;
   createForumReply(reply: InsertForumReply): Promise<ForumReply>;
   getForumReplies(postId: number): Promise<(ForumReply & { user: User })[]>;
@@ -65,11 +73,11 @@ export interface IStorage {
   // Reading progress operations
   updateReadingProgress(progress: InsertReadingProgress): Promise<ReadingProgress>;
   getReadingProgress(userId: string, bookId: number): Promise<ReadingProgress | undefined>;
-  getUserReadingProgress(userId: string): Promise<(ReadingProgress & { book: Book })[]>;
+  getUserReadingProgress(userId: string, organizationId?: number): Promise<(ReadingProgress & { book: Book })[]>;
   
   // Live session operations
   createLiveSession(session: InsertLiveSession): Promise<LiveSession>;
-  getLiveSessions(authorId?: string, bookId?: number): Promise<(LiveSession & { author: User; book?: Book })[]>;
+  getLiveSessions(authorId?: string, bookId?: number, organizationId?: number): Promise<(LiveSession & { author: User; book?: Book })[]>;
   updateLiveSessionAttendees(sessionId: number, attendeeCount: number): Promise<void>;
   
   // Chapter operations

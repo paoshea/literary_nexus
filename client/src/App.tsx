@@ -11,6 +11,7 @@ import BookVerification from "@/pages/book-verification";
 import BookEditor from "@/pages/book-editor";
 import Chat from "@/pages/chat";
 import Community from "@/pages/community";
+import PlatformAdmin from "@/pages/platform-admin";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -28,6 +29,7 @@ function Router() {
           <Route path="/book-editor/:bookId" component={BookEditor} />
           <Route path="/chat/:userId/:bookId?" component={Chat} />
           <Route path="/community/:bookId" component={Community} />
+          <Route path="/platform-admin" component={PlatformAdmin} />
         </>
       )}
       <Route component={NotFound} />
