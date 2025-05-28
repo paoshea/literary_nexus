@@ -33,6 +33,9 @@ export const users = pgTable("users", {
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
+  primaryOrganizationId: integer("primary_organization_id").references(() => organizations.id),
+  platformRole: varchar("platform_role").default("user"), // 'platform_owner', 'user'
+  isPlatformAdmin: boolean("is_platform_admin").default(false),
   isAuthor: boolean("is_author").default(false),
   stripeCustomerId: varchar("stripe_customer_id"),
   stripeSubscriptionId: varchar("stripe_subscription_id"),
@@ -52,6 +55,8 @@ export const books = pgTable("books", {
   publishedYear: integer("published_year"),
   category: varchar("category"),
   authorUserId: varchar("author_user_id").references(() => users.id),
+  organizationId: integer("organization_id").references(() => organizations.id),
+  visibility: varchar("visibility").default("public"), // 'public', 'organization', 'private'
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -60,6 +65,7 @@ export const bookOwnerships = pgTable("book_ownerships", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").references(() => users.id).notNull(),
   bookId: integer("book_id").references(() => books.id).notNull(),
+  organizationId: integer("organization_id").references(() => organizations.id),
   verificationMethod: varchar("verification_method").notNull(), // isbn_scan, receipt_upload, digital_link
   verificationData: jsonb("verification_data"), // Store receipt URLs, purchase links, etc.
   verifiedAt: timestamp("verified_at").defaultNow(),
@@ -74,6 +80,7 @@ export const messages = pgTable("messages", {
   fromUserId: varchar("from_user_id").references(() => users.id).notNull(),
   toUserId: varchar("to_user_id").references(() => users.id).notNull(),
   bookId: integer("book_id").references(() => books.id),
+  organizationId: integer("organization_id").references(() => organizations.id),
   content: text("content").notNull(),
   messageType: varchar("message_type").default("direct"), // direct, ai_assisted, consultation
   price: decimal("price", { precision: 10, scale: 2 }).default("0"),
@@ -88,6 +95,7 @@ export const forumPosts = pgTable("forum_posts", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").references(() => users.id).notNull(),
   bookId: integer("book_id").references(() => books.id).notNull(),
+  organizationId: integer("organization_id").references(() => organizations.id),
   title: varchar("title").notNull(),
   content: text("content").notNull(),
   likes: integer("likes").default(0),
@@ -101,6 +109,7 @@ export const forumReplies = pgTable("forum_replies", {
   id: serial("id").primaryKey(),
   postId: integer("post_id").references(() => forumPosts.id).notNull(),
   userId: varchar("user_id").references(() => users.id).notNull(),
+  organizationId: integer("organization_id").references(() => organizations.id),
   content: text("content").notNull(),
   likes: integer("likes").default(0),
   createdAt: timestamp("created_at").defaultNow(),
@@ -111,6 +120,7 @@ export const readingProgress = pgTable("reading_progress", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").references(() => users.id).notNull(),
   bookId: integer("book_id").references(() => books.id).notNull(),
+  organizationId: integer("organization_id").references(() => organizations.id),
   currentChapter: integer("current_chapter").default(1),
   totalChapters: integer("total_chapters"),
   progressPercentage: integer("progress_percentage").default(0),
@@ -126,6 +136,7 @@ export const liveSessions = pgTable("live_sessions", {
   id: serial("id").primaryKey(),
   authorId: varchar("author_id").references(() => users.id).notNull(),
   bookId: integer("book_id").references(() => books.id),
+  organizationId: integer("organization_id").references(() => organizations.id),
   title: varchar("title").notNull(),
   description: text("description"),
   scheduledAt: timestamp("scheduled_at").notNull(),
@@ -137,10 +148,59 @@ export const liveSessions = pgTable("live_sessions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Organizations for multi-tenant architecture
+export const organizations = pgTable("organizations", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  type: varchar("type").notNull(), // 'publisher', 'independent_author'
+  slug: varchar("slug").unique().notNull(),
+  domain: varchar("domain").unique(),
+  subscriptionTier: varchar("subscription_tier").notNull().default("starter"),
+  subscriptionStatus: varchar("subscription_status").notNull().default("active"),
+  billingEmail: varchar("billing_email").notNull(),
+  stripeCustomerId: varchar("stripe_customer_id"),
+  stripeSubscriptionId: varchar("stripe_subscription_id"),
+  settings: jsonb("settings").default({}),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Organization memberships for role-based access
+export const organizationMemberships = pgTable("organization_memberships", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  role: varchar("role").notNull(), // 'owner', 'admin', 'author', 'reader'
+  permissions: jsonb("permissions").default({}),
+  invitedBy: varchar("invited_by").references(() => users.id),
+  joinedAt: timestamp("joined_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique().on(table.organizationId, table.userId)
+]);
+
+// Subscription plans for billing
+export const subscriptionPlans = pgTable("subscription_plans", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  type: varchar("type").notNull(), // 'publisher', 'author', 'reader'
+  priceMonthly: integer("price_monthly"), // in cents
+  priceYearly: integer("price_yearly"), // in cents
+  features: jsonb("features").default({}),
+  maxBooks: integer("max_books"),
+  maxAuthors: integer("max_authors"),
+  maxReaders: integer("max_readers"),
+  stripePriceIdMonthly: varchar("stripe_price_id_monthly"),
+  stripePriceIdYearly: varchar("stripe_price_id_yearly"),
+  active: boolean("active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Chapters for markdown-based book creation
 export const chapters = pgTable("chapters", {
   id: serial("id").primaryKey(),
   bookId: integer("book_id").notNull().references(() => books.id),
+  organizationId: integer("organization_id").references(() => organizations.id),
   title: varchar("title").notNull(),
   content: text("content").notNull(), // markdown content
   chapterNumber: integer("chapter_number").notNull(),
@@ -153,7 +213,12 @@ export const chapters = pgTable("chapters", {
 ]);
 
 // Define relations
-export const usersRelations = relations(users, ({ many }) => ({
+export const usersRelations = relations(users, ({ one, many }) => ({
+  primaryOrganization: one(organizations, {
+    fields: [users.primaryOrganizationId],
+    references: [organizations.id],
+  }),
+  organizationMemberships: many(organizationMemberships),
   ownedBooks: many(bookOwnerships),
   authoredBooks: many(books),
   sentMessages: many(messages, { relationName: "sentMessages" }),
@@ -162,6 +227,33 @@ export const usersRelations = relations(users, ({ many }) => ({
   forumReplies: many(forumReplies),
   readingProgress: many(readingProgress),
   liveSessions: many(liveSessions),
+}));
+
+export const organizationsRelations = relations(organizations, ({ many }) => ({
+  members: many(organizationMemberships),
+  books: many(books),
+  chapters: many(chapters),
+  messages: many(messages),
+  forumPosts: many(forumPosts),
+  forumReplies: many(forumReplies),
+  readingProgress: many(readingProgress),
+  liveSessions: many(liveSessions),
+  primaryUsers: many(users),
+}));
+
+export const organizationMembershipsRelations = relations(organizationMemberships, ({ one }) => ({
+  organization: one(organizations, {
+    fields: [organizationMemberships.organizationId],
+    references: [organizations.id],
+  }),
+  user: one(users, {
+    fields: [organizationMemberships.userId],
+    references: [users.id],
+  }),
+  inviter: one(users, {
+    fields: [organizationMemberships.invitedBy],
+    references: [users.id],
+  }),
 }));
 
 export const booksRelations = relations(books, ({ one, many }) => ({
@@ -314,9 +406,28 @@ export const insertChapterSchema = createInsertSchema(chapters).omit({
   updatedAt: true,
 });
 
+export const insertOrganizationSchema = createInsertSchema(organizations).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertOrganizationMembershipSchema = createInsertSchema(organizationMemberships).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertSubscriptionPlanSchema = createInsertSchema(subscriptionPlans).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type UpsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+export type Organization = typeof organizations.$inferSelect;
+export type OrganizationMembership = typeof organizationMemberships.$inferSelect;
+export type SubscriptionPlan = typeof subscriptionPlans.$inferSelect;
 export type Book = typeof books.$inferSelect;
 export type BookOwnership = typeof bookOwnerships.$inferSelect;
 export type Message = typeof messages.$inferSelect;
@@ -326,6 +437,9 @@ export type ReadingProgress = typeof readingProgress.$inferSelect;
 export type LiveSession = typeof liveSessions.$inferSelect;
 export type Chapter = typeof chapters.$inferSelect;
 
+export type InsertOrganization = z.infer<typeof insertOrganizationSchema>;
+export type InsertOrganizationMembership = z.infer<typeof insertOrganizationMembershipSchema>;
+export type InsertSubscriptionPlan = z.infer<typeof insertSubscriptionPlanSchema>;
 export type InsertBook = z.infer<typeof insertBookSchema>;
 export type InsertBookOwnership = z.infer<typeof insertBookOwnershipSchema>;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
