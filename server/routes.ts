@@ -2,6 +2,8 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+import passport from "passport";
+import { Strategy as LocalStrategy } from "passport-local";
 import { z } from "zod";
 import { insertBookSchema, insertBookOwnershipSchema, insertMessageSchema, insertForumPostSchema, insertForumReplySchema, insertReadingProgressSchema } from "@shared/schema";
 
