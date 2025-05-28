@@ -34,9 +34,9 @@ function Router() {
   if (!isAuthenticated) {
     return (
       <Switch>
-        <Route path="/" component={Landing} />
+        <Route path="/" component={DemoOnboarding} />
         <Route path="/demo" component={DemoOnboarding} />
-        <Route component={Landing} />
+        <Route component={DemoOnboarding} />
       </Switch>
     );
   }
