@@ -15,6 +15,7 @@ import Chat from "@/pages/chat";
 import Community from "@/pages/community";
 import PlatformAdmin from "@/pages/platform-admin";
 import OnboardingFlow from "@/pages/onboarding-flow";
+import DemoOnboarding from "@/pages/demo-onboarding";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -34,6 +35,7 @@ function Router() {
     return (
       <Switch>
         <Route path="/" component={Landing} />
+        <Route path="/demo" component={DemoOnboarding} />
         <Route component={Landing} />
       </Switch>
     );
