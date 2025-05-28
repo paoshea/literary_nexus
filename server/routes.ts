@@ -21,6 +21,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // User role setup
+  app.post('/api/user/setup-role', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { role, isAuthor, platformRole } = req.body;
+
+      const user = await storage.updateUserRole(userId, {
+        isAuthor: isAuthor || false,
+        platformRole: platformRole || 'user'
+      });
+
+      res.json({ success: true, user });
+    } catch (error) {
+      console.error("Error setting up user role:", error);
+      res.status(500).json({ message: "Failed to set up user role" });
+    }
+  });
+
   // Book routes
   app.post('/api/books', isAuthenticated, async (req: any, res) => {
     try {

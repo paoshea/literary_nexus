@@ -7,31 +7,73 @@ import { useAuth } from "@/hooks/useAuth";
 import Landing from "@/pages/landing";
 import Home from "@/pages/home";
 import AuthorDashboard from "@/pages/author-dashboard";
+import ReaderDashboard from "@/pages/reader-dashboard";
+import PublisherDashboard from "@/pages/publisher-dashboard";
 import BookVerification from "@/pages/book-verification";
 import BookEditor from "@/pages/book-editor";
 import Chat from "@/pages/chat";
 import Community from "@/pages/community";
 import PlatformAdmin from "@/pages/platform-admin";
+import OnboardingFlow from "@/pages/onboarding-flow";
 import NotFound from "@/pages/not-found";
 
 function Router() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
+
+  // Show loading state
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      </div>
+    );
+  }
+
+  // Show landing page for unauthenticated users
+  if (!isAuthenticated) {
+    return (
+      <Switch>
+        <Route path="/" component={Landing} />
+        <Route component={Landing} />
+      </Switch>
+    );
+  }
+
+  // Check if user needs onboarding (no role set yet)
+  const needsOnboarding = !user?.platformRole || user.platformRole === 'user';
+  
+  if (needsOnboarding) {
+    return (
+      <Switch>
+        <Route path="/" component={OnboardingFlow} />
+        <Route component={OnboardingFlow} />
+      </Switch>
+    );
+  }
+
+  // Role-based routing for authenticated users
+  const getUserDashboard = () => {
+    if (user?.isPlatformAdmin) return PlatformAdmin;
+    if (user?.platformRole === 'publisher') return PublisherDashboard;
+    if (user?.isAuthor) return AuthorDashboard;
+    return ReaderDashboard;
+  };
+
+  const DashboardComponent = getUserDashboard();
 
   return (
     <Switch>
-      {isLoading || !isAuthenticated ? (
-        <Route path="/" component={Landing} />
-      ) : (
-        <>
-          <Route path="/" component={Home} />
-          <Route path="/author-dashboard" component={AuthorDashboard} />
-          <Route path="/verify-book" component={BookVerification} />
-          <Route path="/book-editor/:bookId" component={BookEditor} />
-          <Route path="/chat/:userId/:bookId?" component={Chat} />
-          <Route path="/community/:bookId" component={Community} />
-          <Route path="/platform-admin" component={PlatformAdmin} />
-        </>
-      )}
+      <Route path="/" component={DashboardComponent} />
+      <Route path="/dashboard" component={DashboardComponent} />
+      <Route path="/author-dashboard" component={AuthorDashboard} />
+      <Route path="/reader-dashboard" component={ReaderDashboard} />
+      <Route path="/publisher-dashboard" component={PublisherDashboard} />
+      <Route path="/platform-admin" component={PlatformAdmin} />
+      <Route path="/verify-book" component={BookVerification} />
+      <Route path="/book-editor/:bookId" component={BookEditor} />
+      <Route path="/chat/:userId/:bookId?" component={Chat} />
+      <Route path="/community/:bookId" component={Community} />
+      <Route path="/onboarding" component={OnboardingFlow} />
       <Route component={NotFound} />
     </Switch>
   );
