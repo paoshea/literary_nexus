@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -6,8 +7,18 @@ import { BookOpen, Users, Building2, ArrowRight, CheckCircle } from "lucide-reac
 
 // Simplified demo component that works without authentication
 export default function DemoOnboarding() {
+  const [location] = useLocation();
   const [demoStep, setDemoStep] = useState<'onboarding' | 'reader' | 'author' | 'publisher'>('onboarding');
   const [selectedRole, setSelectedRole] = useState<string>('');
+
+  useEffect(() => {
+    // Check if there's a role in the URL path
+    const roleFromUrl = location.split('/').pop();
+    if (roleFromUrl && ['reader', 'author', 'publisher'].includes(roleFromUrl)) {
+      setSelectedRole(roleFromUrl);
+      setDemoStep(roleFromUrl as any);
+    }
+  }, [location]);
 
   const handleRoleSelect = (role: string) => {
     setSelectedRole(role);

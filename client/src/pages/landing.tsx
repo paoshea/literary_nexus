@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle, BookOpen, MessageCircle, Users, GraduationCap, DollarSign, TrendingUp, BarChart3, Play } from "lucide-react";
+import { CheckCircle, BookOpen, MessageCircle, Users, GraduationCap, DollarSign, TrendingUp, BarChart3, Play, Building2 } from "lucide-react";
 
 export default function Landing() {
   const handleLogin = () => {
@@ -52,11 +52,24 @@ export default function Landing() {
               </div>
               
               <div className="flex flex-col sm:flex-row gap-4">
-                <Button size="lg" onClick={handleLogin}>
-                  Verify Your First Book
+                <Button size="lg" asChild>
+                  <a href="/demo/reader">
+                    Experience Reader Demo
+                  </a>
                 </Button>
-                <Button variant="outline" size="lg" onClick={handleLogin}>
-                  I'm an Author
+                <Button variant="outline" size="lg" asChild>
+                  <a href="/demo/author">
+                    Try Author Dashboard
+                  </a>
+                </Button>
+              </div>
+              
+              <div className="flex items-center justify-center">
+                <Button variant="ghost" size="sm" asChild>
+                  <a href="/demo/publisher" className="text-gray-500 hover:text-primary">
+                    <Building2 className="w-4 h-4 mr-2" />
+                    Publishers & Organizations
+                  </a>
                 </Button>
               </div>
               
@@ -267,8 +280,12 @@ export default function Landing() {
               </div>
               
               <div className="flex flex-col sm:flex-row gap-4">
-                <Button onClick={handleLogin}>Claim Your Books</Button>
-                <Button variant="outline" onClick={handleLogin}>Author Success Stories</Button>
+                <Button asChild>
+                  <a href="/demo/author">Try Author Dashboard</a>
+                </Button>
+                <Button variant="outline" asChild>
+                  <a href="/demo/publisher">Publisher Demo</a>
+                </Button>
               </div>
             </div>
             
