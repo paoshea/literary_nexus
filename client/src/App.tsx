@@ -8,6 +8,7 @@ import Landing from "@/pages/landing";
 import Home from "@/pages/home";
 import AuthorDashboard from "@/pages/author-dashboard";
 import BookVerification from "@/pages/book-verification";
+import BookEditor from "@/pages/book-editor";
 import Chat from "@/pages/chat";
 import Community from "@/pages/community";
 import NotFound from "@/pages/not-found";

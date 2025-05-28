@@ -1,0 +1,425 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation, useParams } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { PlusCircle, Edit, Trash2, Eye, FileText, Save, Download } from "lucide-react";
+
+interface Chapter {
+  id: number;
+  bookId: number;
+  title: string;
+  content: string;
+  chapterNumber: number;
+  wordCount: number;
+  isPublished: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface Book {
+  id: number;
+  title: string;
+  author: string;
+  description: string;
+  authorUserId: string;
+}
+
+export default function BookEditor() {
+  const { bookId } = useParams();
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
+  const [editingChapter, setEditingChapter] = useState<Chapter | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
+  const [chapterForm, setChapterForm] = useState({
+    title: "",
+    content: "",
+    chapterNumber: 1
+  });
+
+  // Fetch book details
+  const { data: book, isLoading: bookLoading } = useQuery({
+    queryKey: ["/api/books", bookId],
+    enabled: !!bookId,
+  });
+
+  // Fetch chapters
+  const { data: chapters = [], isLoading: chaptersLoading } = useQuery({
+    queryKey: ["/api/books", bookId, "chapters"],
+    enabled: !!bookId,
+  });
+
+  // Create chapter mutation
+  const createChapterMutation = useMutation({
+    mutationFn: (data: any) => apiRequest("POST", `/api/books/${bookId}/chapters`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/books", bookId, "chapters"] });
+      setIsCreating(false);
+      setChapterForm({ title: "", content: "", chapterNumber: chapters.length + 1 });
+      toast({ title: "Success", description: "Chapter created successfully!" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    }
+  });
+
+  // Update chapter mutation
+  const updateChapterMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: any }) => 
+      apiRequest("PUT", `/api/chapters/${id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/books", bookId, "chapters"] });
+      setEditingChapter(null);
+      toast({ title: "Success", description: "Chapter updated successfully!" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    }
+  });
+
+  // Delete chapter mutation
+  const deleteChapterMutation = useMutation({
+    mutationFn: (id: number) => apiRequest("DELETE", `/api/chapters/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/books", bookId, "chapters"] });
+      toast({ title: "Success", description: "Chapter deleted successfully!" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    }
+  });
+
+  // Publish chapter mutation
+  const publishChapterMutation = useMutation({
+    mutationFn: (id: number) => apiRequest("POST", `/api/chapters/${id}/publish`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/books", bookId, "chapters"] });
+      toast({ title: "Success", description: "Chapter published successfully!" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    }
+  });
+
+  const handleCreateChapter = () => {
+    if (!chapterForm.title.trim() || !chapterForm.content.trim()) {
+      toast({ title: "Error", description: "Please fill in all fields", variant: "destructive" });
+      return;
+    }
+
+    createChapterMutation.mutate(chapterForm);
+  };
+
+  const handleUpdateChapter = () => {
+    if (!editingChapter) return;
+
+    updateChapterMutation.mutate({
+      id: editingChapter.id,
+      data: {
+        title: editingChapter.title,
+        content: editingChapter.content,
+        chapterNumber: editingChapter.chapterNumber
+      }
+    });
+  };
+
+  const handleDeleteChapter = (id: number) => {
+    if (confirm("Are you sure you want to delete this chapter?")) {
+      deleteChapterMutation.mutate(id);
+    }
+  };
+
+  const handlePublishChapter = (id: number) => {
+    publishChapterMutation.mutate(id);
+  };
+
+  const downloadMarkdown = async () => {
+    try {
+      const response = await apiRequest("GET", `/api/books/${bookId}/markdown`);
+      const data = await response.json();
+      
+      const blob = new Blob([data.markdown], { type: "text/markdown" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${book?.title || "book"}.md`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to download markdown", variant: "destructive" });
+    }
+  };
+
+  if (bookLoading || chaptersLoading) {
+    return (
+      <div className="h-screen flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      </div>
+    );
+  }
+
+  if (!book) {
+    return (
+      <div className="h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-xl font-semibold mb-2">Book not found</h2>
+          <Button onClick={() => setLocation("/author-dashboard")}>
+            Back to Dashboard
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
+      <div className="container mx-auto px-4 py-8">
+        {/* Header */}
+        <div className="mb-8">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
+                {book.title}
+              </h1>
+              <p className="text-gray-600 dark:text-gray-400">
+                Chapter-by-chapter book editor
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                onClick={downloadMarkdown}
+                variant="outline"
+                disabled={chapters.filter((c: Chapter) => c.isPublished).length === 0}
+              >
+                <Download className="h-4 w-4 mr-2" />
+                Download Book
+              </Button>
+              <Button onClick={() => setLocation("/author-dashboard")}>
+                Back to Dashboard
+              </Button>
+            </div>
+          </div>
+          
+          <div className="flex gap-4 text-sm text-gray-600 dark:text-gray-400">
+            <span>{chapters.length} chapters total</span>
+            <span>{chapters.filter((c: Chapter) => c.isPublished).length} published</span>
+            <span>{chapters.reduce((sum: number, c: Chapter) => sum + c.wordCount, 0)} words</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Chapter List */}
+          <div className="lg:col-span-1">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between">
+                  Chapters
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setIsCreating(true);
+                      setChapterForm({ 
+                        title: "", 
+                        content: "", 
+                        chapterNumber: chapters.length + 1 
+                      });
+                    }}
+                  >
+                    <PlusCircle className="h-4 w-4 mr-1" />
+                    Add
+                  </Button>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="space-y-2">
+                  {chapters.map((chapter: Chapter) => (
+                    <div
+                      key={chapter.id}
+                      className="p-4 border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="font-medium text-sm">
+                          Chapter {chapter.chapterNumber}: {chapter.title}
+                        </h4>
+                        <div className="flex gap-1">
+                          {chapter.isPublished && (
+                            <Badge variant="secondary" className="text-xs">
+                              Published
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                      
+                      <div className="text-xs text-gray-500 dark:text-gray-400 mb-3">
+                        {chapter.wordCount} words
+                      </div>
+                      
+                      <div className="flex gap-1">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setEditingChapter(chapter)}
+                        >
+                          <Edit className="h-3 w-3" />
+                        </Button>
+                        
+                        {!chapter.isPublished && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handlePublishChapter(chapter.id)}
+                          >
+                            <Eye className="h-3 w-3" />
+                          </Button>
+                        )}
+                        
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleDeleteChapter(chapter.id)}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                  
+                  {chapters.length === 0 && (
+                    <div className="p-8 text-center text-gray-500 dark:text-gray-400">
+                      <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                      <p>No chapters yet</p>
+                      <p className="text-sm">Create your first chapter to get started</p>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Editor */}
+          <div className="lg:col-span-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  {isCreating ? "Create New Chapter" : editingChapter ? "Edit Chapter" : "Markdown Editor"}
+                </CardTitle>
+                <CardDescription>
+                  {isCreating || editingChapter ? 
+                    "Write your chapter content in markdown format" : 
+                    "Select a chapter to edit or create a new one"
+                  }
+                </CardDescription>
+              </CardHeader>
+              
+              {(isCreating || editingChapter) && (
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Chapter Title</label>
+                      <Input
+                        value={isCreating ? chapterForm.title : editingChapter?.title || ""}
+                        onChange={(e) => {
+                          if (isCreating) {
+                            setChapterForm({ ...chapterForm, title: e.target.value });
+                          } else if (editingChapter) {
+                            setEditingChapter({ ...editingChapter, title: e.target.value });
+                          }
+                        }}
+                        placeholder="Enter chapter title"
+                      />
+                    </div>
+                    
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Chapter Number</label>
+                      <Input
+                        type="number"
+                        value={isCreating ? chapterForm.chapterNumber : editingChapter?.chapterNumber || 1}
+                        onChange={(e) => {
+                          const num = parseInt(e.target.value) || 1;
+                          if (isCreating) {
+                            setChapterForm({ ...chapterForm, chapterNumber: num });
+                          } else if (editingChapter) {
+                            setEditingChapter({ ...editingChapter, chapterNumber: num });
+                          }
+                        }}
+                        min="1"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Content (Markdown)</label>
+                    <Textarea
+                      value={isCreating ? chapterForm.content : editingChapter?.content || ""}
+                      onChange={(e) => {
+                        if (isCreating) {
+                          setChapterForm({ ...chapterForm, content: e.target.value });
+                        } else if (editingChapter) {
+                          setEditingChapter({ ...editingChapter, content: e.target.value });
+                        }
+                      }}
+                      placeholder="# Chapter Title
+
+Write your chapter content here using markdown formatting...
+
+## Section Header
+
+- Bullet points
+- **Bold text**
+- *Italic text*
+
+> Blockquotes for important notes"
+                      className="min-h-[400px] font-mono text-sm"
+                    />
+                  </div>
+                  
+                  <div className="flex gap-2 justify-end">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setIsCreating(false);
+                        setEditingChapter(null);
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                    
+                    <Button
+                      onClick={isCreating ? handleCreateChapter : handleUpdateChapter}
+                      disabled={createChapterMutation.isPending || updateChapterMutation.isPending}
+                    >
+                      <Save className="h-4 w-4 mr-2" />
+                      {isCreating ? "Create Chapter" : "Update Chapter"}
+                    </Button>
+                  </div>
+                </CardContent>
+              )}
+              
+              {!isCreating && !editingChapter && (
+                <CardContent className="py-16 text-center text-gray-500 dark:text-gray-400">
+                  <FileText className="h-16 w-16 mx-auto mb-4 opacity-50" />
+                  <h3 className="text-lg font-medium mb-2">Ready to write?</h3>
+                  <p className="mb-4">Select a chapter to edit or create a new one to start writing your book</p>
+                  <Button onClick={() => setIsCreating(true)}>
+                    <PlusCircle className="h-4 w-4 mr-2" />
+                    Create First Chapter
+                  </Button>
+                </CardContent>
+              )}
+            </Card>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

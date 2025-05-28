@@ -410,6 +410,84 @@ export class DatabaseStorage implements IStorage {
       .set({ currentAttendees: attendeeCount })
       .where(eq(liveSessions.id, sessionId));
   }
+
+  // Chapter operations
+  async createChapter(chapter: InsertChapter): Promise<Chapter> {
+    const wordCount = chapter.content.split(/\s+/).filter(word => word.length > 0).length;
+    const [newChapter] = await db
+      .insert(chapters)
+      .values({ ...chapter, wordCount })
+      .returning();
+    return newChapter;
+  }
+
+  async getChapter(id: number): Promise<Chapter | undefined> {
+    const [chapter] = await db.select().from(chapters).where(eq(chapters.id, id));
+    return chapter;
+  }
+
+  async getBookChapters(bookId: number): Promise<Chapter[]> {
+    return await db
+      .select()
+      .from(chapters)
+      .where(eq(chapters.bookId, bookId))
+      .orderBy(chapters.chapterNumber);
+  }
+
+  async updateChapter(id: number, updates: Partial<InsertChapter>): Promise<Chapter> {
+    const updateData = { ...updates };
+    if (updates.content) {
+      updateData.wordCount = updates.content.split(/\s+/).filter(word => word.length > 0).length;
+    }
+    updateData.updatedAt = new Date();
+
+    const [updatedChapter] = await db
+      .update(chapters)
+      .set(updateData)
+      .where(eq(chapters.id, id))
+      .returning();
+    return updatedChapter;
+  }
+
+  async deleteChapter(id: number): Promise<void> {
+    await db.delete(chapters).where(eq(chapters.id, id));
+  }
+
+  async reorderChapters(bookId: number, chapterOrders: { id: number; chapterNumber: number }[]): Promise<void> {
+    for (const { id, chapterNumber } of chapterOrders) {
+      await db
+        .update(chapters)
+        .set({ chapterNumber, updatedAt: new Date() })
+        .where(and(eq(chapters.id, id), eq(chapters.bookId, bookId)));
+    }
+  }
+
+  async publishChapter(id: number): Promise<Chapter> {
+    const [publishedChapter] = await db
+      .update(chapters)
+      .set({ isPublished: true, updatedAt: new Date() })
+      .where(eq(chapters.id, id))
+      .returning();
+    return publishedChapter;
+  }
+
+  async getBookMarkdown(bookId: number): Promise<string> {
+    const bookChapters = await this.getBookChapters(bookId);
+    const publishedChapters = bookChapters.filter(chapter => chapter.isPublished);
+    
+    if (publishedChapters.length === 0) {
+      return "";
+    }
+
+    let markdown = "";
+    for (const chapter of publishedChapters) {
+      markdown += `# ${chapter.title}\n\n`;
+      markdown += `${chapter.content}\n\n`;
+      markdown += "---\n\n";
+    }
+    
+    return markdown.trim();
+  }
 }
 
 export const storage = new DatabaseStorage();

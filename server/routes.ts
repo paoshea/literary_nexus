@@ -386,6 +386,136 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Chapter management routes
+  app.post("/api/books/:bookId/chapters", isAuthenticated, async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const userId = req.user.claims.sub;
+      
+      // Verify user owns this book or is the author
+      const book = await storage.getBook(bookId);
+      if (!book || book.authorUserId !== userId) {
+        return res.status(403).json({ message: "Not authorized to add chapters to this book" });
+      }
+
+      const chapterData = {
+        ...req.body,
+        bookId
+      };
+
+      const chapter = await storage.createChapter(chapterData);
+      res.json(chapter);
+    } catch (error: any) {
+      console.error("Error creating chapter:", error);
+      res.status(500).json({ message: "Failed to create chapter" });
+    }
+  });
+
+  app.get("/api/books/:bookId/chapters", async (req, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const chapters = await storage.getBookChapters(bookId);
+      res.json(chapters);
+    } catch (error: any) {
+      console.error("Error fetching chapters:", error);
+      res.status(500).json({ message: "Failed to fetch chapters" });
+    }
+  });
+
+  app.get("/api/chapters/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const chapter = await storage.getChapter(id);
+      if (!chapter) {
+        return res.status(404).json({ message: "Chapter not found" });
+      }
+      res.json(chapter);
+    } catch (error: any) {
+      console.error("Error fetching chapter:", error);
+      res.status(500).json({ message: "Failed to fetch chapter" });
+    }
+  });
+
+  app.put("/api/chapters/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      
+      const chapter = await storage.getChapter(id);
+      if (!chapter) {
+        return res.status(404).json({ message: "Chapter not found" });
+      }
+
+      const book = await storage.getBook(chapter.bookId);
+      if (!book || book.authorUserId !== userId) {
+        return res.status(403).json({ message: "Not authorized to edit this chapter" });
+      }
+
+      const updatedChapter = await storage.updateChapter(id, req.body);
+      res.json(updatedChapter);
+    } catch (error: any) {
+      console.error("Error updating chapter:", error);
+      res.status(500).json({ message: "Failed to update chapter" });
+    }
+  });
+
+  app.delete("/api/chapters/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      
+      const chapter = await storage.getChapter(id);
+      if (!chapter) {
+        return res.status(404).json({ message: "Chapter not found" });
+      }
+
+      const book = await storage.getBook(chapter.bookId);
+      if (!book || book.authorUserId !== userId) {
+        return res.status(403).json({ message: "Not authorized to delete this chapter" });
+      }
+
+      await storage.deleteChapter(id);
+      res.json({ message: "Chapter deleted successfully" });
+    } catch (error: any) {
+      console.error("Error deleting chapter:", error);
+      res.status(500).json({ message: "Failed to delete chapter" });
+    }
+  });
+
+  app.post("/api/chapters/:id/publish", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      
+      const chapter = await storage.getChapter(id);
+      if (!chapter) {
+        return res.status(404).json({ message: "Chapter not found" });
+      }
+
+      const book = await storage.getBook(chapter.bookId);
+      if (!book || book.authorUserId !== userId) {
+        return res.status(403).json({ message: "Not authorized to publish this chapter" });
+      }
+
+      const publishedChapter = await storage.publishChapter(id);
+      res.json(publishedChapter);
+    } catch (error: any) {
+      console.error("Error publishing chapter:", error);
+      res.status(500).json({ message: "Failed to publish chapter" });
+    }
+  });
+
+  app.get("/api/books/:bookId/markdown", async (req, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const markdown = await storage.getBookMarkdown(bookId);
+      res.json({ markdown });
+    } catch (error: any) {
+      console.error("Error generating book markdown:", error);
+      res.status(500).json({ message: "Failed to generate book markdown" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
