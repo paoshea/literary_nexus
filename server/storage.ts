@@ -278,6 +278,7 @@ export class DatabaseStorage implements IStorage {
     return await db
       .select({
         id: bookOwnerships.id,
+        organizationId: bookOwnerships.organizationId,
         userId: bookOwnerships.userId,
         bookId: bookOwnerships.bookId,
         verificationMethod: bookOwnerships.verificationMethod,
@@ -347,6 +348,7 @@ export class DatabaseStorage implements IStorage {
     return await db
       .select({
         id: forumPosts.id,
+        organizationId: forumPosts.organizationId,
         userId: forumPosts.userId,
         bookId: forumPosts.bookId,
         title: forumPosts.title,
@@ -369,6 +371,7 @@ export class DatabaseStorage implements IStorage {
     const [post] = await db
       .select({
         id: forumPosts.id,
+        organizationId: forumPosts.organizationId,
         userId: forumPosts.userId,
         bookId: forumPosts.bookId,
         title: forumPosts.title,
