@@ -14,6 +14,7 @@ import ReaderDashboard from "@/pages/reader-dashboard";
 import PublisherDashboard from "@/pages/publisher-dashboard";
 import BookVerification from "@/pages/book-verification";
 import BookEditor from "@/pages/book-editor";
+import BookReader from "@/pages/book-reader";
 import Chat from "@/pages/chat";
 import Community from "@/pages/community";
 import PlatformAdmin from "@/pages/platform-admin";
@@ -77,6 +78,7 @@ function Router() {
       <Route path="/platform-admin" component={PlatformAdmin} />
       <Route path="/verify-book" component={BookVerification} />
       <Route path="/book-editor/:bookId" component={BookEditor} />
+      <Route path="/books/:bookId/read" component={BookReader} />
       <Route path="/chat/:userId/:bookId?" component={Chat} />
       <Route path="/community/:bookId" component={Community} />
       <Route path="/onboarding" component={OnboardingFlow} />

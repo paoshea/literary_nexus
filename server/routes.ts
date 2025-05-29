@@ -283,6 +283,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get book details
+  app.get('/api/books/:bookId', async (req, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const book = await storage.getBook(bookId);
+      
+      if (!book) {
+        return res.status(404).json({ message: "Book not found" });
+      }
+      
+      res.json(book);
+    } catch (error) {
+      console.error("Error fetching book:", error);
+      res.status(500).json({ message: "Failed to fetch book" });
+    }
+  });
+
+  // Get book chapters
+  app.get('/api/books/:bookId/chapters', async (req, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const chapters = await storage.getBookChapters(bookId);
+      res.json(chapters);
+    } catch (error) {
+      console.error("Error fetching chapters:", error);
+      res.status(500).json({ message: "Failed to fetch chapters" });
+    }
+  });
+
+  // Get reading progress
+  app.get('/api/books/:bookId/progress', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = getUserId(req);
+      const bookId = parseInt(req.params.bookId);
+      const progress = await storage.getReadingProgress(userId, bookId);
+      res.json(progress);
+    } catch (error) {
+      console.error("Error fetching reading progress:", error);
+      res.status(500).json({ message: "Failed to fetch reading progress" });
+    }
+  });
+
+  // Update reading progress
+  app.post('/api/books/:bookId/progress', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = getUserId(req);
+      const bookId = parseInt(req.params.bookId);
+      const { chapterNumber, progressPercentage } = req.body;
+
+      const progress = await storage.updateReadingProgress({
+        userId,
+        bookId,
+        currentChapter: chapterNumber,
+        progressPercentage,
+        lastReadAt: new Date(),
+        organizationId: null
+      });
+
+      res.json(progress);
+    } catch (error) {
+      console.error("Error updating reading progress:", error);
+      res.status(500).json({ message: "Failed to update reading progress" });
+    }
+  });
+
   app.get('/api/books/:id', async (req, res) => {
     try {
       const bookId = parseInt(req.params.id);
