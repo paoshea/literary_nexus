@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { CheckCircle, BookOpen, MessageCircle, Users, GraduationCap, DollarSign, TrendingUp, BarChart3, Play, Building2 } from "lucide-react";
 
 export default function Landing() {
@@ -26,6 +27,7 @@ export default function Landing() {
               <a href="#for-authors" className="text-gray-600 hover:text-primary transition-colors">For Authors</a>
               <a href="#for-readers" className="text-gray-600 hover:text-primary transition-colors">For Readers</a>
               <a href="#pricing" className="text-gray-600 hover:text-primary transition-colors">Pricing</a>
+              <ThemeToggle />
             </div>
             
             <div className="flex items-center space-x-4">
