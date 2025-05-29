@@ -3,8 +3,22 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 
 const app = express();
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+
+// Security headers middleware
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
+// Enhanced JSON parsing with better error handling
+app.use(express.json({ 
+  limit: '10mb',
+  type: ['application/json', 'text/plain']
+}));
+app.use(express.urlencoded({ extended: false, limit: '10mb' }));
 
 app.use((req, res, next) => {
   const start = Date.now();
@@ -39,12 +53,44 @@ app.use((req, res, next) => {
 (async () => {
   const server = await registerRoutes(app);
 
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
+    let message = "Internal Server Error";
+    
+    // Handle specific error types
+    if (err.type === 'entity.parse.failed') {
+      return res.status(400).json({ message: "Invalid JSON in request body" });
+    }
+    
+    if (err.type === 'entity.too.large') {
+      return res.status(413).json({ message: "Request entity too large" });
+    }
+    
+    if (err.code === 'EBADCSRFTOKEN') {
+      return res.status(403).json({ message: "Invalid CSRF token" });
+    }
+    
+    if (status < 500) {
+      message = err.message || "Bad Request";
+    }
+    
+    // Log server errors but not client errors
+    if (status >= 500) {
+      log(`Error ${status}: ${err.message} - ${req.method} ${req.path}`);
+      console.error('Server Error Details:', {
+        error: err.message,
+        stack: process.env.NODE_ENV === 'development' ? err.stack : undefined,
+        url: req.url,
+        method: req.method
+      });
+    }
 
-    res.status(status).json({ message });
-    throw err;
+    res.status(status).json({ 
+      message,
+      ...(process.env.NODE_ENV === 'development' && status >= 500 && { 
+        stack: err.stack 
+      })
+    });
   });
 
   // importantly only setup vite in development and after
