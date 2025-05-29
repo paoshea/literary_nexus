@@ -99,10 +99,19 @@ export default function BookEditor() {
 
   // Create book mutation
   const createBookMutation = useMutation({
-    mutationFn: (data: any) => apiRequest("POST", "/api/books", data),
+    mutationFn: async (data: any) => {
+      const response = await apiRequest("POST", "/api/books", data);
+      return response.json();
+    },
     onSuccess: (newBook: any) => {
+      console.log("Created book:", newBook);
       setIsCreatingBook(false);
-      setLocation(`/book-editor/${newBook.id}`);
+      if (newBook && newBook.id) {
+        setLocation(`/book-editor/${newBook.id}`);
+      } else {
+        console.error("Book created but no ID returned:", newBook);
+        setLocation("/author-dashboard");
+      }
       toast({ title: "Success", description: "Book created successfully!" });
     },
     onError: (error: any) => {
