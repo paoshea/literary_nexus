@@ -91,6 +91,7 @@ function Router() {
         <Route path="/live-sessions" component={LiveSessionsPage} />
         <Route path="/messages" component={MessagingPage} />
         <Route path="/submissions" component={SubmissionWorkflowPage} />
+        <Route path="/submission-workflow-page" component={SubmissionWorkflowPage} />
         <Route path="/analytics" component={ReadingAnalyticsPage} />
         <Route path="/books/:bookId/read" component={BookReader} />
         <Route path="/chat/:userId/:bookId?" component={Chat} />
