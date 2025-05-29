@@ -50,7 +50,7 @@ export class FileProcessor {
           content = await this.processMarkdown(fileBuffer);
           break;
         case '.txt':
-          content = await this.processText(fileBuffer);
+          content = this.processText(fileBuffer);
           break;
         default:
           throw new Error(`Unsupported file format: ${ext}. Please use DOCX, Markdown, or TXT files.`);
