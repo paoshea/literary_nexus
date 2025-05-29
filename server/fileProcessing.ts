@@ -14,42 +14,131 @@ export interface ProcessedFile {
 
 export class FileProcessor {
   static async processFile(filePath: string, originalName: string): Promise<ProcessedFile> {
-    const ext = path.extname(originalName).toLowerCase();
-    const fileBuffer = fs.readFileSync(filePath);
-    
-    let content = '';
-    
-    switch (ext) {
-      case '.pdf':
-        throw new Error('PDF processing temporarily unavailable. Please use DOCX, Markdown, or TXT files.');
-      case '.docx':
-        content = await this.processDocx(fileBuffer);
-        break;
-      case '.md':
-      case '.markdown':
-        content = await this.processMarkdown(fileBuffer);
-        break;
-      case '.txt':
-        content = fileBuffer.toString('utf-8');
-        break;
-      default:
-        throw new Error(`Unsupported file format: ${ext}. Please use DOCX, Markdown, or TXT files.`);
+    try {
+      // Validate file exists and is accessible
+      if (!fs.existsSync(filePath)) {
+        throw new Error('Uploaded file not found. Please try uploading again.');
+      }
+      
+      const stats = fs.statSync(filePath);
+      if (stats.size === 0) {
+        throw new Error('File is empty. Please upload a file with content.');
+      }
+      
+      if (stats.size > 10 * 1024 * 1024) {
+        throw new Error('File size exceeds 10MB limit.');
+      }
+      
+      const ext = path.extname(originalName).toLowerCase();
+      const fileBuffer = fs.readFileSync(filePath);
+      
+      // Validate file is not corrupted
+      if (fileBuffer.length === 0) {
+        throw new Error('File appears to be corrupted. Please try uploading again.');
+      }
+      
+      let content = '';
+      
+      switch (ext) {
+        case '.pdf':
+          throw new Error('PDF processing temporarily unavailable. Please use DOCX, Markdown, or TXT files.');
+        case '.docx':
+          content = await this.processDocx(fileBuffer);
+          break;
+        case '.md':
+        case '.markdown':
+          content = await this.processMarkdown(fileBuffer);
+          break;
+        case '.txt':
+          content = await this.processText(fileBuffer);
+          break;
+        default:
+          throw new Error(`Unsupported file format: ${ext}. Please use DOCX, Markdown, or TXT files.`);
+      }
+      
+      // Validate extracted content
+      if (!content || content.trim().length === 0) {
+        throw new Error('No readable content found in the file. Please check the file format and try again.');
+      }
+      
+      if (content.length > 1000000) { // 1MB of text content
+        throw new Error('File content is too large. Please split into smaller chapters.');
+      }
+      
+      const wordCount = this.countWords(content);
+      
+      if (wordCount === 0) {
+        throw new Error('No words found in the file content.');
+      }
+      
+      return {
+        content: content.trim(),
+        wordCount,
+        format: ext.substring(1)
+      };
+    } catch (error) {
+      // Clean up uploaded file on error
+      if (fs.existsSync(filePath)) {
+        try {
+          fs.unlinkSync(filePath);
+        } catch (cleanupError) {
+          console.error('Failed to cleanup file:', cleanupError);
+        }
+      }
+      throw error;
     }
-    
-    const wordCount = this.countWords(content);
-    
-    return {
-      content,
-      wordCount,
-      format: ext.substring(1)
-    };
   }
   
   // PDF processing removed due to library issues
   
   private static async processDocx(buffer: Buffer): Promise<string> {
-    const result = await mammoth.extractRawText({ buffer });
-    return result.value;
+    try {
+      const result = await mammoth.extractRawText({ buffer });
+      
+      if (!result.value || result.value.trim().length === 0) {
+        throw new Error('Could not extract text from DOCX file. The file may be corrupted or empty.');
+      }
+      
+      // Check for extraction warnings
+      if (result.messages && result.messages.length > 0) {
+        console.warn('DOCX processing warnings:', result.messages);
+      }
+      
+      return result.value;
+    } catch (error) {
+      if (error instanceof Error) {
+        throw new Error(`Failed to process DOCX file: ${error.message}`);
+      }
+      throw new Error('Failed to process DOCX file. Please ensure the file is not corrupted.');
+    }
+  }
+
+  private static processText(buffer: Buffer): string {
+    try {
+      // Try UTF-8 first
+      let content = buffer.toString('utf-8');
+      
+      // Check for valid UTF-8 content
+      if (content.includes('\uFFFD')) {
+        // If UTF-8 failed, try other encodings
+        try {
+          content = buffer.toString('latin1');
+        } catch {
+          throw new Error('Could not decode text file. Please ensure the file uses UTF-8 or Latin-1 encoding.');
+        }
+      }
+      
+      if (!content || content.trim().length === 0) {
+        throw new Error('Text file appears to be empty.');
+      }
+      
+      return content;
+    } catch (error) {
+      if (error instanceof Error) {
+        throw error;
+      }
+      throw new Error('Failed to process text file.');
+    }
   }
   
   private static async processMarkdown(buffer: Buffer): Promise<string> {

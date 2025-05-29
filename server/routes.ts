@@ -26,20 +26,50 @@ const storage_config = multer.diskStorage({
   }
 });
 
+// Enhanced file validation with security checks
+const fileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+  const allowedTypes = ['.docx', '.md', '.markdown', '.txt']; // Removed PDF for now
+  const fileExt = path.extname(file.originalname).toLowerCase();
+  
+  // Check file extension
+  if (!allowedTypes.includes(fileExt)) {
+    return cb(new Error(`Invalid file type. Only ${allowedTypes.join(', ')} files are allowed.`));
+  }
+  
+  // Security checks for filename
+  if (file.originalname.includes('..') || 
+      file.originalname.includes('/') || 
+      file.originalname.includes('\\') ||
+      file.originalname.includes('<') ||
+      file.originalname.includes('>') ||
+      file.originalname.includes('|') ||
+      file.originalname.includes('*') ||
+      file.originalname.includes('?')) {
+    return cb(new Error('Invalid filename. Filename contains prohibited characters.'));
+  }
+  
+  // Check filename length
+  if (file.originalname.length > 255) {
+    return cb(new Error('Filename too long. Maximum 255 characters allowed.'));
+  }
+  
+  // Check for empty filename
+  if (!file.originalname.trim()) {
+    return cb(new Error('Filename cannot be empty.'));
+  }
+  
+  cb(null, true);
+};
+
 const upload = multer({
   storage: storage_config,
   limits: {
     fileSize: 10 * 1024 * 1024, // 10MB limit
+    files: 1, // Only allow 1 file per upload
+    fieldSize: 1024, // Limit field size
+    fieldNameSize: 100 // Limit field name size
   },
-  fileFilter: (req, file, cb) => {
-    const allowedTypes = ['.pdf', '.docx', '.md', '.markdown', '.txt'];
-    const ext = path.extname(file.originalname).toLowerCase();
-    if (allowedTypes.includes(ext)) {
-      cb(null, true);
-    } else {
-      cb(new Error('Unsupported file type. Please upload PDF, DOCX, Markdown, or TXT files.'));
-    }
-  }
+  fileFilter
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -571,53 +601,123 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Chapter file upload route
-  app.post("/api/books/:bookId/chapters/upload", isAuthenticated, upload.single('chapterFile'), async (req: any, res) => {
+  // Chapter file upload route with enhanced error handling
+  app.post("/api/books/:bookId/chapters/upload", isAuthenticated, (req: any, res, next) => {
+    upload.single('chapterFile')(req, res, (err) => {
+      if (err) {
+        // Handle multer errors specifically
+        if (err instanceof multer.MulterError) {
+          switch (err.code) {
+            case 'LIMIT_FILE_SIZE':
+              return res.status(400).json({ message: "File size too large. Maximum 10MB allowed." });
+            case 'LIMIT_UNEXPECTED_FILE':
+              return res.status(400).json({ message: "Unexpected file field. Please use 'chapterFile' field name." });
+            case 'LIMIT_FILE_COUNT':
+              return res.status(400).json({ message: "Too many files. Please upload one file at a time." });
+            default:
+              return res.status(400).json({ message: `Upload error: ${err.message}` });
+          }
+        }
+        return res.status(400).json({ message: err.message || "File upload failed." });
+      }
+      next();
+    });
+  }, async (req: any, res) => {
+    let uploadedFilePath: string | null = null;
+    
     try {
       const bookId = parseInt(req.params.bookId);
       const userId = req.user.claims.sub;
       
+      // Validate bookId
+      if (isNaN(bookId) || bookId <= 0) {
+        return res.status(400).json({ message: "Invalid book ID provided." });
+      }
+      
       // Verify user owns this book
       const book = await storage.getBook(bookId);
-      if (!book || book.authorUserId !== userId) {
-        return res.status(403).json({ message: "Not authorized to upload chapters to this book" });
+      if (!book) {
+        return res.status(404).json({ message: "Book not found." });
+      }
+      
+      if (book.authorUserId !== userId) {
+        return res.status(403).json({ message: "Not authorized to upload chapters to this book." });
       }
 
       if (!req.file) {
-        return res.status(400).json({ message: "No file uploaded" });
+        return res.status(400).json({ message: "No file uploaded. Please select a file." });
       }
 
+      uploadedFilePath = req.file.path;
       const { title, chapterNumber } = req.body;
       
-      try {
-        // Process the uploaded file
-        const processed = await FileProcessor.processFile(req.file.path, req.file.originalname);
-        
-        // Create chapter with processed content
-        const chapterData = {
-          bookId,
-          title: title || `Chapter ${chapterNumber}`,
-          content: processed.content,
-          chapterNumber: parseInt(chapterNumber),
-          wordCount: processed.wordCount,
-          sourceFormat: processed.format,
-          originalFileName: req.file.originalname,
-          filePath: req.file.path,
-          fileSize: req.file.size
-        };
-
-        const chapter = await storage.createChapter(chapterData);
-        res.json(chapter);
-      } catch (processingError: any) {
-        // Clean up uploaded file if processing fails
-        if (fs.existsSync(req.file.path)) {
-          fs.unlinkSync(req.file.path);
-        }
-        throw processingError;
+      // Validate input data
+      if (!title || title.trim().length === 0) {
+        throw new Error("Chapter title is required.");
       }
+      
+      if (title.length > 200) {
+        throw new Error("Chapter title too long. Maximum 200 characters allowed.");
+      }
+      
+      const parsedChapterNumber = parseInt(chapterNumber);
+      if (isNaN(parsedChapterNumber) || parsedChapterNumber < 1 || parsedChapterNumber > 9999) {
+        throw new Error("Invalid chapter number. Must be between 1 and 9999.");
+      }
+      
+      // Check if chapter number already exists for this book
+      const existingChapters = await storage.getBookChapters(bookId);
+      const chapterExists = existingChapters.some(ch => ch.chapterNumber === parsedChapterNumber);
+      if (chapterExists) {
+        throw new Error(`Chapter ${parsedChapterNumber} already exists. Please use a different chapter number.`);
+      }
+      
+      // Process the uploaded file
+      const processed = await FileProcessor.processFile(req.file.path, req.file.originalname);
+      
+      // Create chapter with processed content
+      const chapterData = {
+        bookId,
+        title: title.trim(),
+        content: processed.content,
+        chapterNumber: parsedChapterNumber,
+        wordCount: processed.wordCount,
+        sourceFormat: processed.format,
+        originalFileName: req.file.originalname,
+        filePath: req.file.path,
+        fileSize: req.file.size
+      };
+
+      const chapter = await storage.createChapter(chapterData);
+      
+      // Success - don't clean up file
+      uploadedFilePath = null;
+      
+      res.json({
+        ...chapter,
+        message: `Chapter "${title}" uploaded successfully with ${processed.wordCount} words.`
+      });
+      
     } catch (error: any) {
       console.error("Error uploading chapter:", error);
-      res.status(500).json({ message: error.message || "Failed to upload chapter" });
+      
+      // Clean up uploaded file on any error
+      if (uploadedFilePath && fs.existsSync(uploadedFilePath)) {
+        try {
+          fs.unlinkSync(uploadedFilePath);
+        } catch (cleanupError) {
+          console.error('Failed to cleanup uploaded file:', cleanupError);
+        }
+      }
+      
+      // Send appropriate error response
+      const statusCode = error.message?.includes('not authorized') ? 403 :
+                        error.message?.includes('not found') ? 404 : 
+                        error.message?.includes('already exists') ? 409 : 400;
+      
+      res.status(statusCode).json({ 
+        message: error.message || "Failed to upload chapter. Please try again." 
+      });
     }
   });
 
