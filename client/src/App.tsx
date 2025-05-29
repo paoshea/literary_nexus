@@ -54,7 +54,7 @@ function Router() {
   }
 
   // Check if user needs onboarding (no role set yet)
-  const needsOnboarding = !user?.platformRole || user.platformRole === 'user';
+  const needsOnboarding = !user?.platformRole || (user.platformRole === 'user' && !user.isAuthor);
   
   if (needsOnboarding) {
     return (
