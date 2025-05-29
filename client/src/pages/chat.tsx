@@ -1,7 +1,6 @@
 import { useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { Navbar } from "@/components/navbar";
-import { MessageThread } from "@/components/message-thread";
+import { EnhancedMessaging } from "@/components/enhanced-messaging";
 import { AIChat } from "@/components/ai-chat";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -108,61 +107,8 @@ export default function Chat() {
           )}
         </div>
 
-        {/* Chat Interface */}
-        <div className="grid lg:grid-cols-2 gap-8">
-          {/* AI Chat */}
-          <div>
-            <div className="flex items-center space-x-2 mb-4">
-              <Bot className="w-5 h-5 text-primary" />
-              <h2 className="text-lg font-semibold text-neutral-900">AI Assistant</h2>
-              <Badge variant="outline">Instant Response</Badge>
-            </div>
-            <AIChat bookId={bookId} bookTitle={book?.title} />
-          </div>
-
-          {/* Direct Messages */}
-          <div>
-            <div className="flex items-center space-x-2 mb-4">
-              <MessageCircle className="w-5 h-5 text-secondary" />
-              <h2 className="text-lg font-semibold text-neutral-900">
-                Direct Messages
-              </h2>
-              {recipient?.isAuthor && (
-                <Badge variant="secondary">With Author</Badge>
-              )}
-            </div>
-            <MessageThread 
-              recipientId={userId} 
-              bookId={bookId} 
-              recipientName={recipientName}
-            />
-          </div>
-        </div>
-
-        {/* Tips */}
-        <Card className="mt-8">
-          <CardContent className="p-6">
-            <h3 className="font-semibold text-neutral-900 mb-3">💡 Chat Tips</h3>
-            <div className="grid md:grid-cols-2 gap-4 text-sm text-gray-600">
-              <div>
-                <h4 className="font-medium text-neutral-900 mb-1">AI Assistant</h4>
-                <ul className="space-y-1">
-                  <li>• Get instant answers about book concepts</li>
-                  <li>• Available 24/7 for all verified books</li>
-                  <li>• Trained on the author's writing style</li>
-                </ul>
-              </div>
-              <div>
-                <h4 className="font-medium text-neutral-900 mb-1">Direct Messages</h4>
-                <ul className="space-y-1">
-                  <li>• Free quick messages for simple questions</li>
-                  <li>• Premium consultations ($25) for detailed guidance</li>
-                  <li>• Authors typically respond within 24-48 hours</li>
-                </ul>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        {/* Enhanced Messaging Interface */}
+        <EnhancedMessaging initialUserId={userId} initialBookId={bookId} />
       </div>
     </div>
   );
