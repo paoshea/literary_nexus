@@ -5,15 +5,20 @@ This document outlines the prioritized roadmap for "Bridging Books to Living Kno
 
 ## Current Project Status
 - ✅ Multi-tenant architecture with organization hierarchy
-- ✅ Email/password authentication system
+- ✅ Email/password and Replit OAuth authentication systems
 - ✅ Role-based dashboards (Reader, Author, Publisher, Platform Admin)
 - ✅ Chapter upload functionality (DOCX, Markdown, Text)
 - ✅ Book compilation (PDF, HTML output)
 - ✅ Basic database schema with relationships
+- ✅ Complete notification system with WebSocket support
+- ✅ Author-to-publisher submission workflow (8-stage process)
+- ✅ Submission workflow integration in author and publisher dashboards
+- ✅ Dark mode implementation across all components
+- ✅ Stripe payment processing infrastructure ready
 - ⚠️ PDF processing temporarily disabled
-- ❌ AI integration not implemented
-- ❌ Payment processing not implemented
+- ❌ AI integration not implemented (roadmap documented)
 - ❌ Live sessions not implemented
+- 📋 Self-publishing workflow documented and ready for implementation
 
 ---
 
@@ -44,7 +49,7 @@ This document outlines the prioritized roadmap for "Bridging Books to Living Kno
 - [ ] **Responsive Design**: Ensure mobile-first responsive design for all dashboards (IN PROGRESS)
 - [x] **Loading States**: Add skeleton loading states and progress indicators
 - [ ] **Search Functionality**: Implement global search across books, authors, and content
-- [ ] **Notification System**: Real-time notifications for messages, updates, and activities
+- [x] **Notification System**: Real-time notifications with WebSocket, user preferences, and database storage
 
 ### 2.2 For Readers
 **Priority: MEDIUM**
@@ -60,12 +65,12 @@ This document outlines the prioritized roadmap for "Bridging Books to Living Kno
 - [ ] **Version Control**: Track chapter revisions and allow rollback functionality
 - [ ] **Collaboration Tools**: Allow co-authors and editor permissions
 - [ ] **Analytics Dashboard**: Chapter engagement metrics and reader analytics
-- [ ] **Publishing Workflow**: Draft → Review → Publish status management
+- [x] **Publishing Workflow**: 8-stage submission workflow (Draft → Ready → Submitted → Under Review → Approved/Rejected → Published)
 
 ### 2.4 For Publishers
 **Priority: MEDIUM**
 - [ ] **Author Management**: Invite, manage, and monitor author activities
-- [ ] **Content Moderation**: Review and approve author submissions
+- [x] **Content Moderation**: Review and approve author submissions with 8-stage workflow
 - [ ] **Revenue Analytics**: Track subscription metrics and author performance
 - [ ] **Bulk Operations**: Mass book management and organization tools
 - [ ] **White-label Options**: Customize platform branding per organization
