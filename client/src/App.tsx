@@ -23,6 +23,7 @@ import DemoOnboarding from "@/pages/demo-onboarding";
 import AuthLogin from "@/pages/auth-login";
 import AuthRegister from "@/pages/auth-register";
 import Search from "@/pages/search";
+import Notifications from "@/pages/notifications";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -80,6 +81,7 @@ function Router() {
       <Route path="/verify-book" component={BookVerification} />
       <Route path="/book-editor/:bookId" component={BookEditor} />
       <Route path="/search" component={Search} />
+      <Route path="/notifications" component={Notifications} />
       <Route path="/books/:bookId/read" component={BookReader} />
       <Route path="/chat/:userId/:bookId?" component={Chat} />
       <Route path="/community/:bookId" component={Community} />
