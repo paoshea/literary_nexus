@@ -65,8 +65,8 @@ export default function BookEditor() {
   });
 
   // Fetch chapters
-  const { data: chapters = [], isLoading: chaptersLoading } = useQuery({
-    queryKey: ["/api/books", bookId, "chapters"],
+  const { data: chapters = [], isLoading: chaptersLoading, refetch: refetchChapters } = useQuery({
+    queryKey: [`/api/books/${bookId}/chapters`],
     enabled: !!bookId,
   });
 
@@ -74,7 +74,8 @@ export default function BookEditor() {
   const createChapterMutation = useMutation({
     mutationFn: (data: any) => apiRequest("POST", `/api/books/${bookId}/chapters`, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/books", bookId, "chapters"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/books/${bookId}/chapters`] });
+      refetchChapters();
       setIsCreating(false);
       setChapterForm({ title: "", content: "", chapterNumber: chapters.length + 1 });
       toast({ title: "Success", description: "Chapter created successfully!" });
@@ -158,7 +159,8 @@ export default function BookEditor() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/books", bookId, "chapters"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/books/${bookId}/chapters`] });
+      refetchChapters();
       setShowUploadModal(false);
       setUploadForm({ title: "", chapterNumber: 1, file: null });
       toast({ title: "Success", description: "Chapter uploaded successfully!" });
