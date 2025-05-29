@@ -24,6 +24,7 @@ import AuthLogin from "@/pages/auth-login";
 import AuthRegister from "@/pages/auth-register";
 import Search from "@/pages/search";
 import Notifications from "@/pages/notifications";
+import { AppLayout } from "@/components/app-layout";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -71,23 +72,25 @@ function Router() {
   const DashboardComponent = getUserDashboard();
 
   return (
-    <Switch>
-      <Route path="/" component={DashboardComponent} />
-      <Route path="/dashboard" component={DashboardComponent} />
-      <Route path="/author-dashboard" component={AuthorDashboard} />
-      <Route path="/reader-dashboard" component={ReaderDashboard} />
-      <Route path="/publisher-dashboard" component={PublisherDashboard} />
-      <Route path="/platform-admin" component={PlatformAdmin} />
-      <Route path="/verify-book" component={BookVerification} />
-      <Route path="/book-editor/:bookId" component={BookEditor} />
-      <Route path="/search" component={Search} />
-      <Route path="/notifications" component={Notifications} />
-      <Route path="/books/:bookId/read" component={BookReader} />
-      <Route path="/chat/:userId/:bookId?" component={Chat} />
-      <Route path="/community/:bookId" component={Community} />
-      <Route path="/onboarding" component={OnboardingFlow} />
-      <Route component={NotFound} />
-    </Switch>
+    <AppLayout>
+      <Switch>
+        <Route path="/" component={DashboardComponent} />
+        <Route path="/dashboard" component={DashboardComponent} />
+        <Route path="/author-dashboard" component={AuthorDashboard} />
+        <Route path="/reader-dashboard" component={ReaderDashboard} />
+        <Route path="/publisher-dashboard" component={PublisherDashboard} />
+        <Route path="/platform-admin" component={PlatformAdmin} />
+        <Route path="/verify-book" component={BookVerification} />
+        <Route path="/book-editor/:bookId" component={BookEditor} />
+        <Route path="/search" component={Search} />
+        <Route path="/notifications" component={Notifications} />
+        <Route path="/books/:bookId/read" component={BookReader} />
+        <Route path="/chat/:userId/:bookId?" component={Chat} />
+        <Route path="/community/:bookId" component={Community} />
+        <Route path="/onboarding" component={OnboardingFlow} />
+        <Route component={NotFound} />
+      </Switch>
+    </AppLayout>
   );
 }
 
