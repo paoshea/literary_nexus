@@ -91,31 +91,34 @@ export default function BookViewer() {
       {/* Header */}
       <div className="bg-white dark:bg-gray-800 border-b sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2 sm:gap-4">
               <Link href={`/book-editor/${bookId}`}>
                 <Button variant="ghost" size="sm">
                   <ArrowLeft className="h-4 w-4 mr-2" />
-                  Back to Editor
+                  <span className="hidden xs:inline">Back to Editor</span>
+                  <span className="xs:hidden">Back</span>
                 </Button>
               </Link>
-              <div>
-                <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
+              <div className="min-w-0 flex-1">
+                <h1 className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white truncate">
                   {book?.title || "Book Preview"}
                 </h1>
-                <p className="text-sm text-gray-500 dark:text-gray-400">
+                <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
                   Compiled HTML Version
                 </p>
               </div>
             </div>
-            <div className="flex gap-2">
-              <Button onClick={openInNewTab} variant="outline" size="sm">
+            <div className="flex gap-2 flex-shrink-0">
+              <Button onClick={openInNewTab} variant="outline" size="sm" className="flex-1 sm:flex-none">
                 <ExternalLink className="h-4 w-4 mr-2" />
-                Open in New Tab
+                <span className="hidden sm:inline">Open in New Tab</span>
+                <span className="sm:hidden">Open</span>
               </Button>
-              <Button onClick={handleDownload} variant="outline" size="sm">
+              <Button onClick={handleDownload} variant="outline" size="sm" className="flex-1 sm:flex-none">
                 <Download className="h-4 w-4 mr-2" />
-                Download HTML
+                <span className="hidden sm:inline">Download HTML</span>
+                <span className="sm:hidden">Download</span>
               </Button>
             </div>
           </div>

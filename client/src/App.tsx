@@ -16,6 +16,8 @@ import BookVerification from "@/pages/book-verification";
 import BookEditor from "@/pages/book-editor";
 import BookViewer from "@/pages/book-viewer";
 import BookReader from "@/pages/book-reader";
+import Profile from "@/pages/profile";
+import Settings from "@/pages/settings";
 import Chat from "@/pages/chat";
 import Community from "@/pages/community";
 import PlatformAdmin from "@/pages/platform-admin";
@@ -89,6 +91,8 @@ function Router() {
         <Route path="/book-editor/:bookId" component={BookEditor} />
         <Route path="/book-editor" component={BookEditor} />
         <Route path="/book/:bookId/view" component={BookViewer} />
+        <Route path="/profile" component={Profile} />
+        <Route path="/settings" component={Settings} />
         <Route path="/search" component={Search} />
         <Route path="/notifications" component={Notifications} />
         <Route path="/live-sessions" component={LiveSessionsPage} />

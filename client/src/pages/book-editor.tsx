@@ -439,20 +439,23 @@ export default function BookEditor() {
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
               Generate your complete book in different formats from all published chapters.
             </p>
-            <div className="flex flex-wrap gap-2">
-              <Link href={`/book/${bookId}/view`}>
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+              <Link href={`/book/${bookId}/view`} className="col-span-2 sm:col-span-1">
                 <Button
                   variant="default"
                   disabled={chapters.filter((c: Chapter) => c.isPublished).length === 0}
+                  className="w-full sm:w-auto"
                 >
                   <Eye className="h-4 w-4 mr-2" />
-                  View Book
+                  <span className="hidden xs:inline">View Book</span>
+                  <span className="xs:hidden">View</span>
                 </Button>
               </Link>
               <Button
                 onClick={() => handleCompileBook('pdf')}
                 variant="outline"
                 disabled={chapters.filter((c: Chapter) => c.isPublished).length === 0 || compileBookMutation.isPending}
+                className="w-full sm:w-auto"
               >
                 <FileDown className="h-4 w-4 mr-2" />
                 PDF
@@ -461,14 +464,17 @@ export default function BookEditor() {
                 onClick={() => handleCompileBook('astro-pdf')}
                 variant="outline"
                 disabled={chapters.filter((c: Chapter) => c.isPublished).length === 0 || compileBookMutation.isPending}
+                className="w-full sm:w-auto"
               >
                 <BookOpen className="h-4 w-4 mr-2" />
-                Astro PDF
+                <span className="hidden xs:inline">Astro PDF</span>
+                <span className="xs:hidden">Astro</span>
               </Button>
               <Button
                 onClick={() => handleCompileBook('html')}
                 variant="outline"
                 disabled={chapters.filter((c: Chapter) => c.isPublished).length === 0 || compileBookMutation.isPending}
+                className="w-full sm:w-auto"
               >
                 <FileText className="h-4 w-4 mr-2" />
                 HTML
