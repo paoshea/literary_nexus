@@ -1,15 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRoute } from "wouter";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Download, ExternalLink, FileText, FileDown, BookOpen } from "lucide-react";
+import { ArrowLeft, Download, ExternalLink, FileText, FileDown, BookOpen, CheckCircle } from "lucide-react";
 import { Link } from "wouter";
 import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function BookViewer() {
   const [, params] = useRoute("/book/:bookId/view");
   const bookId = params?.bookId;
   const [format, setFormat] = useState<'html' | 'pdf' | 'astro-pdf'>('html');
   const [downloading, setDownloading] = useState<string | null>(null);
+  const { toast } = useToast();
 
   const { data: bookHtml, isLoading: htmlLoading, error: htmlError } = useQuery({
     queryKey: [`/api/books/${bookId}/compile/html`],
@@ -68,9 +70,21 @@ export default function BookViewer() {
         document.body.removeChild(a);
         window.URL.revokeObjectURL(url);
       }
+      
+      // Show success notification
+      toast({
+        title: "Download Complete",
+        description: `${book.title || 'Book'} downloaded as ${downloadFormat.toUpperCase()}`,
+        duration: 3000,
+      });
     } catch (error) {
       console.error(`Failed to download ${downloadFormat}:`, error);
-      alert(`Failed to download ${downloadFormat.toUpperCase()}. Please try again.`);
+      toast({
+        title: "Download Failed",
+        description: `Failed to download ${downloadFormat.toUpperCase()}. Please try again.`,
+        variant: "destructive",
+        duration: 5000,
+      });
     } finally {
       setDownloading(null);
     }
