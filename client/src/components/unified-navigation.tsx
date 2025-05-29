@@ -1,0 +1,292 @@
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/hooks/useAuth";
+import { SearchTrigger } from "@/components/search-trigger";
+import { NotificationSystem } from "@/components/notification-system";
+import { 
+  BookOpen, 
+  Bell, 
+  Settings, 
+  LogOut, 
+  User, 
+  Crown,
+  Home,
+  Search,
+  MessageCircle,
+  Menu,
+  X
+} from "lucide-react";
+import { Link, useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+
+export function UnifiedNavigation() {
+  const { user } = useAuth();
+  const [location] = useLocation();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  // Get unread notification count for badge
+  const { data: unreadCount } = useQuery({
+    queryKey: ["/api/notifications/unread-count"],
+    refetchInterval: 30000,
+  });
+
+  const unreadCountData = unreadCount as { count: number } | undefined;
+  const totalUnread = unreadCountData?.count || 0;
+
+  const handleLogout = () => {
+    window.location.href = "/api/logout";
+  };
+
+  const navItems = [
+    {
+      href: "/",
+      label: "Home",
+      icon: Home,
+      active: location === "/" || location === "/dashboard"
+    },
+    {
+      href: "/search",
+      label: "Search",
+      icon: Search,
+      active: location === "/search"
+    },
+    {
+      href: "/messages",
+      label: "Messages",
+      icon: MessageCircle,
+      active: location === "/messages"
+    },
+    {
+      href: "/live-sessions",
+      label: "Sessions",
+      icon: BookOpen,
+      active: location === "/live-sessions"
+    },
+    {
+      href: "/notifications",
+      label: "Alerts",
+      icon: Bell,
+      active: location === "/notifications",
+      badge: totalUnread
+    }
+  ];
+
+  return (
+    <>
+      {/* Main Header */}
+      <header className="bg-white dark:bg-gray-900 shadow-sm border-b border-gray-200 dark:border-gray-800 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            {/* Logo */}
+            <Link href="/">
+              <div className="flex items-center space-x-2 cursor-pointer">
+                <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+                  <BookOpen className="text-white text-lg" />
+                </div>
+                <span className="font-serif text-xl font-semibold text-gray-900 dark:text-gray-100">
+                  BookBridge
+                </span>
+              </div>
+            </Link>
+
+            {/* Desktop Navigation */}
+            <div className="hidden md:flex items-center space-x-6">
+              {navItems.map((item) => {
+                const IconComponent = item.icon;
+                return (
+                  <Link key={item.href} href={item.href}>
+                    <div className={`flex items-center space-x-1 px-3 py-2 rounded-md text-sm font-medium transition-colors cursor-pointer relative ${
+                      item.active 
+                        ? "text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20" 
+                        : "text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-50 dark:hover:bg-gray-800"
+                    }`}>
+                      <IconComponent className="h-4 w-4" />
+                      <span>{item.label}</span>
+                      {item.badge && item.badge > 0 && (
+                        <Badge 
+                          variant="destructive" 
+                          className="ml-1 h-4 w-4 flex items-center justify-center p-0 text-xs"
+                        >
+                          {item.badge > 99 ? '99+' : item.badge}
+                        </Badge>
+                      )}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+
+            {/* Actions */}
+            <div className="flex items-center space-x-3">
+              {/* Search - Hidden on mobile */}
+              <div className="hidden sm:block">
+                <SearchTrigger />
+              </div>
+
+              {/* Notifications - Desktop only, mobile uses nav */}
+              <div className="hidden md:block">
+                <NotificationSystem />
+              </div>
+
+              {/* Mobile Menu Button */}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="md:hidden"
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              >
+                {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </Button>
+
+              {/* User Menu */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={user?.profileImageUrl || ""} alt={user?.firstName || ""} />
+                      <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white">
+                        {user?.firstName?.charAt(0)}{user?.lastName?.charAt(0)}
+                      </AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="end" forceMount>
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm font-medium leading-none">
+                        {user?.firstName} {user?.lastName}
+                      </p>
+                      <p className="text-xs leading-none text-muted-foreground">
+                        {user?.email}
+                      </p>
+                      {user?.isAuthor && (
+                        <div className="flex items-center space-x-1 mt-1">
+                          <Crown className="w-3 h-3 text-amber-500" />
+                          <span className="text-xs text-amber-600 font-medium">Author</span>
+                        </div>
+                      )}
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/profile">
+                      <User className="mr-2 h-4 w-4" />
+                      <span>Profile</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/settings">
+                      <Settings className="mr-2 h-4 w-4" />
+                      <span>Settings</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem className="md:hidden" asChild>
+                    <Link href="/notifications">
+                      <Bell className="mr-2 h-4 w-4" />
+                      <span>Notifications</span>
+                      {totalUnread > 0 && (
+                        <Badge variant="destructive" className="ml-auto">
+                          {totalUnread > 99 ? '99+' : totalUnread}
+                        </Badge>
+                      )}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout}>
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Log out</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
+
+          {/* Mobile Menu */}
+          {isMobileMenuOpen && (
+            <div className="md:hidden border-t border-gray-200 dark:border-gray-800 py-4">
+              <div className="space-y-2">
+                {/* Mobile Search */}
+                <div className="px-2 pb-3 border-b border-gray-200 dark:border-gray-800 mb-3">
+                  <SearchTrigger />
+                </div>
+                
+                {/* Mobile Navigation Items */}
+                {navItems.map((item) => {
+                  const IconComponent = item.icon;
+                  return (
+                    <Link key={item.href} href={item.href}>
+                      <div 
+                        className={`flex items-center space-x-3 px-4 py-3 rounded-md text-base font-medium transition-colors cursor-pointer relative ${
+                          item.active 
+                            ? "text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20" 
+                            : "text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-50 dark:hover:bg-gray-800"
+                        }`}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                      >
+                        <IconComponent className="h-5 w-5" />
+                        <span className="flex-1">{item.label}</span>
+                        {item.badge && item.badge > 0 && (
+                          <Badge 
+                            variant="destructive" 
+                            className="h-5 w-5 flex items-center justify-center p-0 text-xs"
+                          >
+                            {item.badge > 99 ? '99+' : item.badge}
+                          </Badge>
+                        )}
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* Mobile Bottom Navigation (Alternative) */}
+      <footer className="bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 sticky bottom-0 z-40 md:hidden">
+        <div className="flex items-center justify-around py-2">
+          {navItems.map((item) => {
+            const IconComponent = item.icon;
+            return (
+              <Link key={item.href} href={item.href}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={`flex flex-col items-center space-y-1 relative px-3 py-2 ${
+                    item.active 
+                      ? "text-blue-600 dark:text-blue-400" 
+                      : "text-gray-600 dark:text-gray-400"
+                  }`}
+                >
+                  <div className="relative">
+                    <IconComponent className="h-5 w-5" />
+                    {item.badge && item.badge > 0 && (
+                      <Badge 
+                        variant="destructive" 
+                        className="absolute -top-2 -right-2 h-4 w-4 flex items-center justify-center p-0 text-xs"
+                      >
+                        {item.badge > 99 ? '99+' : item.badge}
+                      </Badge>
+                    )}
+                  </div>
+                  <span className="text-xs font-medium">{item.label}</span>
+                </Button>
+              </Link>
+            );
+          })}
+        </div>
+      </footer>
+    </>
+  );
+}
