@@ -91,7 +91,7 @@ export default function OnboardingFlow() {
         } else {
           setLocation('/');
         }
-      }, 1000); // Small delay to ensure user data is updated
+      }, 200); // Quick delay to ensure user data is updated
     },
     onError: (error: any) => {
       toast({
