@@ -1127,7 +1127,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/books/:bookId/compile/pdf", isAuthenticated, async (req: any, res) => {
     try {
       const bookId = parseInt(req.params.bookId);
-      const userId = req.user.claims.sub;
+      // Handle both OAuth and email/password sessions
+      let userId;
+      if (req.user?.claims?.sub) {
+        // OAuth user
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        // Email/password user
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
       
       const book = await storage.getBook(bookId);
       if (!book || book.authorUserId !== userId) {
@@ -1155,7 +1165,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/books/:bookId/compile/astro-pdf", isAuthenticated, async (req: any, res) => {
     try {
       const bookId = parseInt(req.params.bookId);
-      const userId = req.user.claims.sub;
+      // Handle both OAuth and email/password sessions
+      let userId;
+      if (req.user?.claims?.sub) {
+        // OAuth user
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        // Email/password user
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
       
       const book = await storage.getBook(bookId);
       if (!book || book.authorUserId !== userId) {
@@ -1183,7 +1203,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/books/:bookId/compile/html", isAuthenticated, async (req: any, res) => {
     try {
       const bookId = parseInt(req.params.bookId);
-      const userId = req.user.claims.sub;
+      // Handle both OAuth and email/password sessions
+      let userId;
+      if (req.user?.claims?.sub) {
+        // OAuth user
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        // Email/password user
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
       
       const book = await storage.getBook(bookId);
       if (!book || book.authorUserId !== userId) {
