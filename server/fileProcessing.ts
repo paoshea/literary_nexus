@@ -1,10 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import pdfParse from 'pdf-parse';
 import mammoth from 'mammoth';
 import MarkdownIt from 'markdown-it';
 import jsPDF from 'jspdf';
-import htmlPdf from 'html-pdf-node';
 
 const md = new MarkdownIt();
 
@@ -23,8 +21,7 @@ export class FileProcessor {
     
     switch (ext) {
       case '.pdf':
-        content = await this.processPDF(fileBuffer);
-        break;
+        throw new Error('PDF processing temporarily unavailable. Please use DOCX, Markdown, or TXT files.');
       case '.docx':
         content = await this.processDocx(fileBuffer);
         break;
@@ -36,7 +33,7 @@ export class FileProcessor {
         content = fileBuffer.toString('utf-8');
         break;
       default:
-        throw new Error(`Unsupported file format: ${ext}`);
+        throw new Error(`Unsupported file format: ${ext}. Please use DOCX, Markdown, or TXT files.`);
     }
     
     const wordCount = this.countWords(content);
@@ -48,10 +45,7 @@ export class FileProcessor {
     };
   }
   
-  private static async processPDF(buffer: Buffer): Promise<string> {
-    const data = await pdfParse(buffer);
-    return data.text;
-  }
+  // PDF processing removed due to library issues
   
   private static async processDocx(buffer: Buffer): Promise<string> {
     const result = await mammoth.extractRawText({ buffer });
@@ -122,16 +116,7 @@ export class FileProcessor {
   }
   
   static async generateAstroPDF(chapters: Array<{ title: string; content: string }>): Promise<Buffer> {
-    const html = await this.generateBookHTML(chapters);
-    
-    const options = {
-      format: 'A4',
-      printBackground: true,
-      margin: { top: '20mm', bottom: '20mm', left: '15mm', right: '15mm' }
-    };
-    
-    const file = { content: html };
-    const pdfBuffer = await htmlPdf.generatePdf(file, options);
-    return pdfBuffer;
+    // Simplified PDF generation - returns same as basic PDF for now
+    return this.generateBookPDF(chapters);
   }
 }

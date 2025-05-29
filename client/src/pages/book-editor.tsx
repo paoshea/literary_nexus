@@ -575,10 +575,10 @@ Write your chapter content here using markdown formatting...
                   <Input
                     type="file"
                     onChange={handleFileChange}
-                    accept=".pdf,.docx,.md,.markdown,.txt"
+                    accept=".docx,.md,.markdown,.txt"
                   />
                   <p className="text-xs text-gray-500 mt-1">
-                    Supported formats: PDF, DOCX, Markdown (.md), Text (.txt)
+                    Supported formats: DOCX, Markdown (.md), Text (.txt)
                   </p>
                 </div>
                 
