@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/useAuth";
+import { SearchTrigger } from "@/components/search-trigger";
 import { BookOpen, Bell, Settings, LogOut, User, Crown } from "lucide-react";
 import { Link, useLocation } from "wouter";
 
@@ -61,6 +62,9 @@ export function Navbar() {
 
           {/* User Menu */}
           <div className="flex items-center space-x-4">
+            {/* Search */}
+            <SearchTrigger />
+
             {/* Notifications */}
             <Button variant="ghost" size="sm">
               <Bell className="w-4 h-4" />
