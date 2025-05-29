@@ -24,6 +24,10 @@ import AuthLogin from "@/pages/auth-login";
 import AuthRegister from "@/pages/auth-register";
 import Search from "@/pages/search";
 import Notifications from "@/pages/notifications";
+import LiveSessionsPage from "@/pages/live-sessions-page";
+import MessagingPage from "@/pages/messaging-page";
+import SubmissionWorkflowPage from "@/pages/submission-workflow-page";
+import ReadingAnalyticsPage from "@/pages/reading-analytics-page";
 import { AppLayout } from "@/components/app-layout";
 import NotFound from "@/pages/not-found";
 
@@ -84,6 +88,10 @@ function Router() {
         <Route path="/book-editor/:bookId" component={BookEditor} />
         <Route path="/search" component={Search} />
         <Route path="/notifications" component={Notifications} />
+        <Route path="/live-sessions" component={LiveSessionsPage} />
+        <Route path="/messages" component={MessagingPage} />
+        <Route path="/submissions" component={SubmissionWorkflowPage} />
+        <Route path="/analytics" component={ReadingAnalyticsPage} />
         <Route path="/books/:bookId/read" component={BookReader} />
         <Route path="/chat/:userId/:bookId?" component={Chat} />
         <Route path="/community/:bookId" component={Community} />
