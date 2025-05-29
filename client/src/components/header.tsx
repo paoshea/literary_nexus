@@ -58,6 +58,24 @@ export function Header() {
                 Search
               </a>
             </Link>
+            <Link href="/messages">
+              <a className={`text-sm font-medium transition-colors ${
+                location === "/messages" 
+                  ? "text-blue-600 dark:text-blue-400" 
+                  : "text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
+              }`}>
+                Messages
+              </a>
+            </Link>
+            <Link href="/live-sessions">
+              <a className={`text-sm font-medium transition-colors ${
+                location === "/live-sessions" 
+                  ? "text-blue-600 dark:text-blue-400" 
+                  : "text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
+              }`}>
+                Sessions
+              </a>
+            </Link>
           </div>
 
           {/* Actions */}

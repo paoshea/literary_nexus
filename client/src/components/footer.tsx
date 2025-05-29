@@ -41,23 +41,23 @@ export function Footer() {
       active: location === "/search"
     },
     {
+      href: "/messages",
+      label: "Messages",
+      icon: MessageCircle,
+      active: location === "/messages"
+    },
+    {
+      href: "/live-sessions",
+      label: "Sessions",
+      icon: BookOpen,
+      active: location === "/live-sessions"
+    },
+    {
       href: "/notifications",
-      label: "Notifications",
+      label: "Alerts",
       icon: Bell,
       active: location === "/notifications",
       badge: totalUnread
-    },
-    ...(user?.isAuthor ? [{
-      href: "/author-dashboard",
-      label: "Author",
-      icon: Crown,
-      active: location === "/author-dashboard"
-    }] : []),
-    {
-      href: "/profile",
-      label: "Profile",
-      icon: User,
-      active: location === "/profile"
     }
   ];
 
