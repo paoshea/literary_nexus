@@ -19,6 +19,8 @@ import Community from "@/pages/community";
 import PlatformAdmin from "@/pages/platform-admin";
 import OnboardingFlow from "@/pages/onboarding-flow";
 import DemoOnboarding from "@/pages/demo-onboarding";
+import AuthLogin from "@/pages/auth-login";
+import AuthRegister from "@/pages/auth-register";
 import NotFound from "@/pages/not-found";
 
 function Router() {
