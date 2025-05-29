@@ -10,6 +10,7 @@ import {
   chapters,
   organizations,
   organizationMemberships,
+  notifications,
   type User,
   type UpsertUser,
   type Book,
@@ -32,6 +33,8 @@ import {
   type InsertChapter,
   type InsertOrganization,
   type InsertOrganizationMembership,
+  type Notification,
+  type InsertNotification,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, like, sql, count } from "drizzle-orm";
