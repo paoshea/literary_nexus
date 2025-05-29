@@ -997,7 +997,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     try {
       const bookId = parseInt(req.params.bookId);
-      const userId = req.user.claims.sub;
+      // Handle both OAuth and email/password sessions
+      let userId;
+      if (req.user?.claims?.sub) {
+        // OAuth user
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        // Email/password user
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
       
       // Validate bookId
       if (isNaN(bookId) || bookId <= 0) {
