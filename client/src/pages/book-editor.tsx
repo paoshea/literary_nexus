@@ -230,6 +230,13 @@ export default function BookEditor() {
     publishChapterMutation.mutate(id);
   };
 
+  const handlePublishAllChapters = () => {
+    const unpublishedChapters = chapters.filter((c: any) => !c.isPublished);
+    unpublishedChapters.forEach((chapter: any) => {
+      publishChapterMutation.mutate(chapter.id);
+    });
+  };
+
   const handleUploadChapter = () => {
     if (!uploadForm.file || !uploadForm.title.trim()) {
       toast({ title: "Error", description: "Please provide a title and select a file", variant: "destructive" });
@@ -452,20 +459,33 @@ export default function BookEditor() {
               <CardHeader>
                 <CardTitle className="flex items-center justify-between">
                   Chapters
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      setIsCreating(true);
-                      setChapterForm({ 
-                        title: "", 
-                        content: "", 
-                        chapterNumber: chapters.length + 1 
-                      });
-                    }}
-                  >
-                    <PlusCircle className="h-4 w-4 mr-1" />
-                    Add
-                  </Button>
+                  <div className="flex gap-2">
+                    {chapters.some((c: any) => !c.isPublished) && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={handlePublishAllChapters}
+                        disabled={publishChapterMutation.isPending}
+                      >
+                        <Eye className="h-4 w-4 mr-1" />
+                        Publish All
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        setIsCreating(true);
+                        setChapterForm({ 
+                          title: "", 
+                          content: "", 
+                          chapterNumber: chapters.length + 1 
+                        });
+                      }}
+                    >
+                      <PlusCircle className="h-4 w-4 mr-1" />
+                      Add
+                    </Button>
+                  </div>
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
