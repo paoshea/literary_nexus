@@ -9,6 +9,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { SubmissionWorkflow } from "@/components/submission-workflow";
 import { LiveSessions } from "@/components/live-sessions";
 import { SubmissionWorkflowUI } from "@/components/submission-workflow-ui";
+import { Link } from "wouter";
 import { 
   DollarSign, 
   Users, 
