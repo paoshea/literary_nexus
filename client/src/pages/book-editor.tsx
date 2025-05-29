@@ -162,7 +162,7 @@ export default function BookEditor() {
       queryClient.invalidateQueries({ queryKey: [`/api/books/${bookId}/chapters`] });
       refetchChapters();
       setShowUploadModal(false);
-      setUploadForm({ title: "", chapterNumber: 1, file: null });
+      setUploadForm({ title: "", chapterNumber: chapters.length + 2, file: null });
       toast({ title: "Success", description: "Chapter uploaded successfully!" });
     },
     onError: (error: any) => {
@@ -381,7 +381,10 @@ export default function BookEditor() {
             </div>
             <div className="flex gap-2">
               <Button
-                onClick={() => setShowUploadModal(true)}
+                onClick={() => {
+                  setUploadForm({ title: "", chapterNumber: chapters.length + 1, file: null });
+                  setShowUploadModal(true);
+                }}
                 variant="outline"
               >
                 <Upload className="h-4 w-4 mr-2" />
