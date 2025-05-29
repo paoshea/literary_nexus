@@ -1,14 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRoute } from "wouter";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Download, ExternalLink } from "lucide-react";
+import { ArrowLeft, Download, ExternalLink, FileText, FileDown, BookOpen } from "lucide-react";
 import { Link } from "wouter";
+import { useState } from "react";
 
 export default function BookViewer() {
   const [, params] = useRoute("/book/:bookId/view");
   const bookId = params?.bookId;
+  const [format, setFormat] = useState<'html' | 'pdf' | 'astro-pdf'>('html');
 
-  const { data: bookHtml, isLoading, error } = useQuery({
+  const { data: bookHtml, isLoading: htmlLoading, error: htmlError } = useQuery({
     queryKey: [`/api/books/${bookId}/compile/html`],
     queryFn: async () => {
       const response = await fetch(`/api/books/${bookId}/compile/html`);
@@ -17,7 +19,7 @@ export default function BookViewer() {
       }
       return response.text();
     },
-    enabled: !!bookId,
+    enabled: !!bookId && format === 'html',
   });
 
   const { data: book } = useQuery({
@@ -25,28 +27,67 @@ export default function BookViewer() {
     enabled: !!bookId,
   });
 
-  const handleDownload = () => {
-    if (bookHtml && book) {
-      const blob = new Blob([bookHtml], { type: 'text/html' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${book.title || 'book'}.html`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
+  const handleDownload = async (downloadFormat: 'html' | 'pdf' | 'astro-pdf') => {
+    if (!book || !bookId) return;
+
+    try {
+      if (downloadFormat === 'html') {
+        if (bookHtml) {
+          const blob = new Blob([bookHtml], { type: 'text/html' });
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${book.title || 'book'}.html`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          window.URL.revokeObjectURL(url);
+        }
+      } else {
+        // For PDF and Astro PDF, fetch the binary data
+        const response = await fetch(`/api/books/${bookId}/compile/${downloadFormat}`);
+        if (!response.ok) {
+          throw new Error(`Failed to generate ${downloadFormat.toUpperCase()}`);
+        }
+        
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${book.title || 'book'}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      }
+    } catch (error) {
+      console.error(`Failed to download ${downloadFormat}:`, error);
+      alert(`Failed to download ${downloadFormat.toUpperCase()}. Please try again.`);
     }
   };
 
-  const openInNewTab = () => {
-    if (bookHtml) {
-      const blob = new Blob([bookHtml], { type: 'text/html' });
-      const url = window.URL.createObjectURL(blob);
-      window.open(url, '_blank');
-      window.URL.revokeObjectURL(url);
+  const openInNewTab = async (openFormat: 'html' | 'pdf' | 'astro-pdf') => {
+    if (!bookId) return;
+
+    try {
+      if (openFormat === 'html' && bookHtml) {
+        const blob = new Blob([bookHtml], { type: 'text/html' });
+        const url = window.URL.createObjectURL(blob);
+        window.open(url, '_blank');
+        window.URL.revokeObjectURL(url);
+      } else {
+        // For PDF and Astro PDF, open the API endpoint directly
+        const url = `/api/books/${bookId}/compile/${openFormat}`;
+        window.open(url, '_blank');
+      }
+    } catch (error) {
+      console.error(`Failed to open ${openFormat}:`, error);
+      alert(`Failed to open ${openFormat.toUpperCase()}. Please try again.`);
     }
   };
+
+  const isLoading = htmlLoading;
+  const error = htmlError;
 
   if (isLoading) {
     return (
@@ -105,19 +146,48 @@ export default function BookViewer() {
                   {book?.title || "Book Preview"}
                 </h1>
                 <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-                  Compiled HTML Version
+                  Compiled {format.toUpperCase()} Version
                 </p>
               </div>
             </div>
+            
+            {/* Format Selection */}
+            <div className="flex gap-2 mb-4">
+              <Button 
+                onClick={() => setFormat('html')} 
+                variant={format === 'html' ? 'default' : 'outline'} 
+                size="sm"
+              >
+                <FileText className="h-4 w-4 mr-2" />
+                HTML
+              </Button>
+              <Button 
+                onClick={() => setFormat('pdf')} 
+                variant={format === 'pdf' ? 'default' : 'outline'} 
+                size="sm"
+              >
+                <FileDown className="h-4 w-4 mr-2" />
+                PDF
+              </Button>
+              <Button 
+                onClick={() => setFormat('astro-pdf')} 
+                variant={format === 'astro-pdf' ? 'default' : 'outline'} 
+                size="sm"
+              >
+                <BookOpen className="h-4 w-4 mr-2" />
+                Astro PDF
+              </Button>
+            </div>
+            
             <div className="flex gap-2 flex-shrink-0">
-              <Button onClick={openInNewTab} variant="outline" size="sm" className="flex-1 sm:flex-none">
+              <Button onClick={() => openInNewTab(format)} variant="outline" size="sm" className="flex-1 sm:flex-none">
                 <ExternalLink className="h-4 w-4 mr-2" />
-                <span className="hidden sm:inline">Open in New Tab</span>
+                <span className="hidden sm:inline">Open</span>
                 <span className="sm:hidden">Open</span>
               </Button>
-              <Button onClick={handleDownload} variant="outline" size="sm" className="flex-1 sm:flex-none">
+              <Button onClick={() => handleDownload(format)} variant="outline" size="sm" className="flex-1 sm:flex-none">
                 <Download className="h-4 w-4 mr-2" />
-                <span className="hidden sm:inline">Download HTML</span>
+                <span className="hidden sm:inline">Download</span>
                 <span className="sm:hidden">Download</span>
               </Button>
             </div>
