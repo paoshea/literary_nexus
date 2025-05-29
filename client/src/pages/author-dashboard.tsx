@@ -2,7 +2,6 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -92,380 +91,272 @@ export default function AuthorDashboard() {
   const stats = {
     monthlyRevenue: 3247,
     activeReaders: 1432,
-    totalBooks: authorBooks.length,
-    messagesSent: messages.filter((m: any) => m.fromUserId === user.id).length,
-    messagesReceived: messages.filter((m: any) => m.toUserId === user.id).length,
-    upcomingSessions: liveSessions.filter((s: any) => new Date(s.scheduledAt) > new Date()).length
+    totalBooks: (authorBooks as any[]).length,
+    messagesSent: (messages as any[]).filter((m: any) => m.fromUserId === user.id).length,
+    messagesReceived: (messages as any[]).filter((m: any) => m.toUserId === user.id).length,
+    upcomingSessions: (liveSessions as any[]).filter((s: any) => new Date(s.scheduledAt) > new Date()).length
   };
 
-  const recentMessages = messages
+  const recentMessages = (messages as any[])
     .filter((m: any) => m.toUserId === user.id)
     .slice(0, 5);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-serif font-bold text-neutral-900 mb-2">
-            Author Dashboard
-          </h1>
-          <p className="text-gray-600">Manage your books, connect with readers, and track your impact</p>
-        </div>
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-serif font-bold text-neutral-900 mb-2">
+          Author Dashboard
+        </h1>
+        <p className="text-gray-600">Manage your books, connect with readers, and track your impact</p>
+      </div>
 
-        {/* Author Tools */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 hover:shadow-md transition-shadow cursor-pointer">
-            <Link href="/submissions">
-              <CardContent className="p-6">
-                <div className="flex items-center space-x-4">
-                  <div className="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center">
-                    <FileText className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-blue-900">Submissions</h3>
-                    <p className="text-sm text-blue-700">Track book review status</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Link>
-          </Card>
-
-          <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200 hover:shadow-md transition-shadow cursor-pointer">
-            <Link href="/live-sessions">
-              <CardContent className="p-6">
-                <div className="flex items-center space-x-4">
-                  <div className="w-12 h-12 bg-purple-500 rounded-lg flex items-center justify-center">
-                    <Calendar className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-purple-900">Live Sessions</h3>
-                    <p className="text-sm text-purple-700">Schedule reader Q&As</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Link>
-          </Card>
-
-          <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200 hover:shadow-md transition-shadow cursor-pointer">
-            <Link href="/messages">
-              <CardContent className="p-6">
-                <div className="flex items-center space-x-4">
-                  <div className="w-12 h-12 bg-green-500 rounded-lg flex items-center justify-center">
-                    <MessageCircle className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-green-900">Messages</h3>
-                    <p className="text-sm text-green-700">Connect with readers</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Link>
-          </Card>
-
-          <Card className="bg-gradient-to-br from-orange-50 to-orange-100 border-orange-200 hover:shadow-md transition-shadow cursor-pointer">
-            <Link href="/analytics">
-              <CardContent className="p-6">
-                <div className="flex items-center space-x-4">
-                  <div className="w-12 h-12 bg-orange-500 rounded-lg flex items-center justify-center">
-                    <TrendingUp className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-orange-900">Analytics</h3>
-                    <p className="text-sm text-orange-700">Track reader engagement</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Link>
-          </Card>
-        </div>
-
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <Card>
+      {/* Author Tools */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 hover:shadow-md transition-shadow cursor-pointer">
+          <Link href="/submissions">
             <CardContent className="p-6">
-              <div className="flex items-center space-x-2">
-                <DollarSign className="w-8 h-8 text-green-500" />
+              <div className="flex items-center space-x-4">
+                <div className="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center">
+                  <FileText className="w-6 h-6 text-white" />
+                </div>
                 <div>
-                  <div className="text-2xl font-bold text-neutral-900">${stats.monthlyRevenue.toLocaleString()}</div>
-                  <div className="text-sm text-gray-600">Monthly Revenue</div>
-                  <div className="text-xs text-green-600 flex items-center mt-1">
-                    <TrendingUp className="w-3 h-3 mr-1" />
-                    +23% this month
-                  </div>
+                  <h3 className="font-semibold text-blue-900">Submissions</h3>
+                  <p className="text-sm text-blue-700">Track book review status</p>
                 </div>
               </div>
             </CardContent>
-          </Card>
+          </Link>
+        </Card>
 
-          <Card>
+        <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200 hover:shadow-md transition-shadow cursor-pointer">
+          <Link href="/live-sessions">
             <CardContent className="p-6">
-              <div className="flex items-center space-x-2">
-                <Users className="w-8 h-8 text-purple-500" />
+              <div className="flex items-center space-x-4">
+                <div className="w-12 h-12 bg-purple-500 rounded-lg flex items-center justify-center">
+                  <Calendar className="w-6 h-6 text-white" />
+                </div>
                 <div>
-                  <div className="text-2xl font-bold text-neutral-900">{stats.activeReaders.toLocaleString()}</div>
-                  <div className="text-sm text-gray-600">Active Readers</div>
-                  <div className="text-xs text-green-600 flex items-center mt-1">
-                    <TrendingUp className="w-3 h-3 mr-1" />
-                    +12% this week
-                  </div>
+                  <h3 className="font-semibold text-purple-900">Live Sessions</h3>
+                  <p className="text-sm text-purple-700">Schedule reader Q&As</p>
                 </div>
               </div>
             </CardContent>
-          </Card>
+          </Link>
+        </Card>
 
-          <Card>
+        <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200 hover:shadow-md transition-shadow cursor-pointer">
+          <Link href="/messages">
             <CardContent className="p-6">
-              <div className="flex items-center space-x-2">
-                <BookOpen className="w-8 h-8 text-primary" />
+              <div className="flex items-center space-x-4">
+                <div className="w-12 h-12 bg-green-500 rounded-lg flex items-center justify-center">
+                  <MessageCircle className="w-6 h-6 text-white" />
+                </div>
                 <div>
-                  <div className="text-2xl font-bold text-neutral-900">{stats.totalBooks}</div>
-                  <div className="text-sm text-gray-600">Books Claimed</div>
-                  <div className="text-xs text-gray-500 mt-1">On platform</div>
+                  <h3 className="font-semibold text-green-900">Messages</h3>
+                  <p className="text-sm text-green-700">Connect with readers</p>
                 </div>
               </div>
             </CardContent>
-          </Card>
+          </Link>
+        </Card>
 
-          <Card>
+        <Card className="bg-gradient-to-br from-amber-50 to-amber-100 border-amber-200 hover:shadow-md transition-shadow cursor-pointer">
+          <Link href="/book-editor">
             <CardContent className="p-6">
-              <div className="flex items-center space-x-2">
-                <MessageCircle className="w-8 h-8 text-amber-500" />
+              <div className="flex items-center space-x-4">
+                <div className="w-12 h-12 bg-amber-500 rounded-lg flex items-center justify-center">
+                  <BookOpen className="w-6 h-6 text-white" />
+                </div>
                 <div>
-                  <div className="text-2xl font-bold text-neutral-900">{stats.messagesReceived}</div>
-                  <div className="text-sm text-gray-600">New Messages</div>
-                  <div className="text-xs text-gray-500 mt-1">This week</div>
+                  <h3 className="font-semibold text-amber-900">New Book</h3>
+                  <p className="text-sm text-amber-700">Create new content</p>
                 </div>
               </div>
             </CardContent>
-          </Card>
-        </div>
+          </Link>
+        </Card>
+      </div>
 
-        <div className="grid lg:grid-cols-3 gap-8">
-          {/* Main Content */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* Recent Messages */}
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center space-x-2">
-                    <MessageCircle className="w-5 h-5" />
-                    <span>Recent Messages</span>
-                  </CardTitle>
-                  <Badge variant="outline">{stats.messagesReceived} unread</Badge>
+      {/* Stats Overview */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600 mb-1">Monthly Revenue</p>
+                <p className="text-2xl font-bold text-green-600">${stats.monthlyRevenue}</p>
+              </div>
+              <DollarSign className="w-8 h-8 text-green-500" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600 mb-1">Active Readers</p>
+                <p className="text-2xl font-bold text-blue-600">{stats.activeReaders}</p>
+              </div>
+              <Users className="w-8 h-8 text-blue-500" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600 mb-1">Published Books</p>
+                <p className="text-2xl font-bold text-purple-600">{stats.totalBooks}</p>
+              </div>
+              <BookOpen className="w-8 h-8 text-purple-500" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600 mb-1">Messages</p>
+                <p className="text-2xl font-bold text-orange-600">{stats.messagesReceived}</p>
+              </div>
+              <MessageCircle className="w-8 h-8 text-orange-500" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Main Content Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Books Overview */}
+        <div className="lg:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center justify-between">
+                Your Books
+                <Link href="/book-editor">
+                  <Button size="sm">
+                    <BookOpen className="w-4 h-4 mr-2" />
+                    New Book
+                  </Button>
+                </Link>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {booksLoading ? (
+                <div className="space-y-4">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="animate-pulse">
+                      <div className="h-4 bg-gray-200 rounded mb-2"></div>
+                      <div className="h-3 bg-gray-200 rounded w-3/4"></div>
+                    </div>
+                  ))}
                 </div>
-              </CardHeader>
-              <CardContent>
-                {messagesLoading ? (
-                  <div className="animate-pulse space-y-4">
-                    {[1, 2, 3].map((i) => (
-                      <div key={i} className="flex space-x-3">
-                        <div className="w-10 h-10 bg-gray-200 rounded-full"></div>
-                        <div className="flex-1">
-                          <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
-                          <div className="h-3 bg-gray-200 rounded w-1/2"></div>
-                        </div>
+              ) : (authorBooks as any[]).length > 0 ? (
+                <div className="space-y-4">
+                  {(authorBooks as any[]).map((book: any) => (
+                    <div key={book.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50">
+                      <div className="flex-1">
+                        <h4 className="font-medium text-gray-900">{book.title}</h4>
+                        <p className="text-sm text-gray-600">
+                          Status: <Badge variant={book.status === 'published' ? 'default' : 'secondary'}>
+                            {book.status}
+                          </Badge>
+                        </p>
+                        <p className="text-xs text-gray-500 mt-1">
+                          Created: {new Date(book.createdAt).toLocaleDateString()}
+                        </p>
                       </div>
-                    ))}
-                  </div>
-                ) : recentMessages.length > 0 ? (
-                  <div className="space-y-4">
-                    {recentMessages.map((message: any) => (
-                      <div key={message.id} className="flex items-start space-x-3 p-3 border rounded-lg hover:bg-gray-50">
-                        <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center">
-                          <span className="text-white text-sm font-semibold">
-                            {message.fromUserId?.charAt(0)}
-                          </span>
-                        </div>
-                        <div className="flex-1">
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="font-medium text-sm">Reader</span>
-                            <span className="text-xs text-gray-500">
-                              {new Date(message.createdAt).toLocaleDateString()}
-                            </span>
-                          </div>
-                          <p className="text-sm text-gray-600 mb-2">{message.content}</p>
-                          {message.price && parseFloat(message.price) > 0 && (
-                            <Badge variant="outline" className="text-xs">
-                              ${message.price} Premium Message
-                            </Badge>
-                          )}
-                        </div>
+                      <div className="flex items-center space-x-2">
+                        <Link href={`/book-editor/${book.id}`}>
+                          <Button variant="outline" size="sm">
+                            <FileText className="w-4 h-4 mr-1" />
+                            Edit
+                          </Button>
+                        </Link>
+                        <Link href={`/book/${book.id}/view`}>
+                          <Button variant="outline" size="sm">
+                            <Eye className="w-4 h-4 mr-1" />
+                            View
+                          </Button>
+                        </Link>
                       </div>
-                    ))}
-                    <Button variant="outline" className="w-full">
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <BookOpen className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">No books yet</h3>
+                  <p className="text-gray-600 mb-4">Create your first book to get started</p>
+                  <Link href="/book-editor">
+                    <Button>
+                      <BookOpen className="w-4 h-4 mr-2" />
+                      Create Your First Book
+                    </Button>
+                  </Link>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-6">
+          {/* Recent Messages */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Recent Messages</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {messagesLoading ? (
+                <div className="space-y-3">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="animate-pulse">
+                      <div className="h-3 bg-gray-200 rounded mb-1"></div>
+                      <div className="h-2 bg-gray-200 rounded w-2/3"></div>
+                    </div>
+                  ))}
+                </div>
+              ) : recentMessages.length > 0 ? (
+                <div className="space-y-3">
+                  {recentMessages.map((message: any) => (
+                    <div key={message.id} className="text-sm">
+                      <p className="font-medium text-gray-900">{message.subject}</p>
+                      <p className="text-gray-600 truncate">{message.content}</p>
+                    </div>
+                  ))}
+                  <Link href="/messages">
+                    <Button variant="outline" className="w-full mt-3">
                       View All Messages
                     </Button>
-                  </div>
-                ) : (
-                  <div className="text-center py-8">
-                    <MessageCircle className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                    <p className="text-gray-600">No messages yet</p>
-                    <p className="text-sm text-gray-500">Start engaging with your readers!</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+                  </Link>
+                </div>
+              ) : (
+                <p className="text-gray-600 text-sm">No messages yet</p>
+              )}
+            </CardContent>
+          </Card>
 
-            {/* Your Books */}
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center space-x-2">
-                    <BookOpen className="w-5 h-5" />
-                    <span>Your Books</span>
-                  </CardTitle>
-                  <Button variant="outline" size="sm">
-                    Claim More Books
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent>
-                {booksLoading ? (
-                  <div className="animate-pulse space-y-4">
-                    {[1, 2].map((i) => (
-                      <div key={i} className="h-20 bg-gray-200 rounded"></div>
-                    ))}
-                  </div>
-                ) : authorBooks.length > 0 ? (
-                  <div className="space-y-6">
-                    {authorBooks.map((book: any) => (
-                      <div key={book.id} className="space-y-4">
-                        <div className="flex items-start space-x-4 p-4 border rounded-lg">
-                          <div className="w-16 h-20 bg-gradient-to-br from-primary to-secondary rounded flex items-center justify-center">
-                            <BookOpen className="w-6 h-6 text-white" />
-                          </div>
-                          <div className="flex-1">
-                            <h3 className="font-semibold text-neutral-900">{book.title}</h3>
-                            <p className="text-sm text-gray-600 mb-2">{book.description}</p>
-                            <div className="flex items-center space-x-4 text-sm text-gray-500">
-                              <span className="flex items-center">
-                                <Eye className="w-3 h-3 mr-1" />
-                                {Math.floor(Math.random() * 1000) + 100} readers
-                              </span>
-                              <span className="flex items-center">
-                                <MessageCircle className="w-3 h-3 mr-1" />
-                                {Math.floor(Math.random() * 50) + 5} messages
-                              </span>
-                              <span className="flex items-center">
-                                <Star className="w-3 h-3 mr-1" />
-                                {(Math.random() * 2 + 3).toFixed(1)}
-                              </span>
-                            </div>
-                          </div>
-                          <div className="text-right">
-                            <div className="text-lg font-semibold text-green-600">
-                              ${(Math.random() * 500 + 100).toFixed(0)}
-                            </div>
-                            <div className="text-xs text-gray-500">This month</div>
-                          </div>
-                        </div>
-                        <SubmissionWorkflow book={book} userRole="author" />
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-8">
-                    <BookOpen className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                    <p className="text-gray-600 mb-4">No books claimed yet</p>
-                    <Button>Claim Your First Book</Button>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Sidebar */}
-          <div className="space-y-6">
-            {/* Performance Overview */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <BarChart3 className="w-5 h-5" />
-                  <span>Performance</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-gray-600">Response Rate</span>
-                  <span className="font-semibold">94%</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-gray-600">Avg Response Time</span>
-                  <span className="font-semibold">2.4 hours</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-gray-600">Reader Satisfaction</span>
-                  <span className="font-semibold">4.8/5</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-gray-600">This Month Growth</span>
-                  <span className="font-semibold text-green-600">+18%</span>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Upcoming Sessions */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Calendar className="w-5 h-5" />
-                  <span>Live Sessions</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {sessionsLoading ? (
-                  <div className="animate-pulse space-y-3">
-                    <div className="h-4 bg-gray-200 rounded"></div>
-                    <div className="h-3 bg-gray-200 rounded w-3/4"></div>
-                  </div>
-                ) : stats.upcomingSessions > 0 ? (
-                  <div className="space-y-3">
-                    <div className="p-3 bg-amber-50 rounded-lg">
-                      <h4 className="font-semibold text-sm text-neutral-900 mb-1">Advanced Portfolio Strategies</h4>
-                      <p className="text-xs text-gray-600 mb-2">January 20, 2024 • 3:00 PM EST</p>
-                      <Badge variant="secondary" className="text-xs">47 registered</Badge>
-                    </div>
-                    <Button variant="outline" size="sm" className="w-full">
-                      Schedule New Session
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="text-center py-6">
-                    <Calendar className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                    <p className="text-sm text-gray-600 mb-3">No upcoming sessions</p>
-                    <Button size="sm" className="w-full">
-                      Schedule Session
-                    </Button>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Quick Actions */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Quick Actions</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <Button variant="outline" className="w-full justify-start">
-                  <MessageCircle className="w-4 h-4 mr-2" />
-                  Reply to Messages
-                </Button>
-                <Button variant="outline" className="w-full justify-start">
-                  <Calendar className="w-4 h-4 mr-2" />
-                  Schedule Live Session
-                </Button>
-                <Button variant="outline" className="w-full justify-start">
-                  <BookOpen className="w-4 h-4 mr-2" />
-                  Update Book Info
-                </Button>
-                <Button variant="outline" className="w-full justify-start">
-                  <BarChart3 className="w-4 h-4 mr-2" />
-                  View Analytics
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
+          {/* Quick Actions */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Quick Actions</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Button variant="outline" className="w-full justify-start">
+                <BookOpen className="w-4 h-4 mr-2" />
+                Update Book Info
+              </Button>
+              <Button variant="outline" className="w-full justify-start">
+                <BarChart3 className="w-4 h-4 mr-2" />
+                View Analytics
+              </Button>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>
