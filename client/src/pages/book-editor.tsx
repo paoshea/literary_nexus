@@ -183,14 +183,30 @@ export default function BookEditor() {
       return response.blob();
     },
     onSuccess: (blob, format) => {
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${book?.title || 'book'}.${format === 'astro-pdf' ? 'pdf' : format}`;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
+      if (format === 'html') {
+        // For HTML, open in new window and also provide download
+        const url = window.URL.createObjectURL(blob);
+        window.open(url, '_blank');
+        
+        // Also provide download option
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${book?.title || 'book'}.html`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      } else {
+        // For PDF files, just download
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${book?.title || 'book'}.${format === 'astro-pdf' ? 'pdf' : format}`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+      }
       toast({ title: "Success", description: `Book compiled to ${format.toUpperCase()} successfully!` });
     },
     onError: (error: any) => {

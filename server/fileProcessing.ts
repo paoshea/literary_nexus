@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import mammoth from 'mammoth';
 import MarkdownIt from 'markdown-it';
-import jsPDF from 'jspdf';
+import { jsPDF } from 'jspdf';
 
 const md = new MarkdownIt();
 
