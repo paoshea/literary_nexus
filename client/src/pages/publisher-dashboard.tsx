@@ -3,8 +3,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Building2, Users, BookOpen, DollarSign, Plus, TrendingUp, BarChart3, Settings } from "lucide-react";
+import { Building2, Users, BookOpen, DollarSign, Plus, TrendingUp, BarChart3, Settings, Send } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { SubmissionWorkflow } from "@/components/submission-workflow";
 
 export default function PublisherDashboard() {
   const { user } = useAuth();
@@ -23,6 +24,10 @@ export default function PublisherDashboard() {
 
   const { data: revenue } = useQuery({
     queryKey: ["/api/organization/revenue"],
+  });
+
+  const { data: submissions = [] } = useQuery({
+    queryKey: ["/api/submissions", { organizationId: 3 }], // Using test org ID
   });
 
   return (
@@ -96,6 +101,7 @@ export default function PublisherDashboard() {
         <TabsList>
           <TabsTrigger value="authors">Authors</TabsTrigger>
           <TabsTrigger value="books">Books</TabsTrigger>
+          <TabsTrigger value="submissions">Submissions</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
           <TabsTrigger value="billing">Billing</TabsTrigger>
         </TabsList>
@@ -247,6 +253,55 @@ export default function PublisherDashboard() {
               </Card>
             )}
           </div>
+        </TabsContent>
+
+        <TabsContent value="submissions" className="space-y-6">
+          <div className="flex justify-between items-center">
+            <div>
+              <h2 className="text-2xl font-semibold">Book Submissions</h2>
+              <p className="text-muted-foreground">Review and manage author submissions</p>
+            </div>
+            <Badge variant="outline" className="flex items-center gap-2">
+              <Send className="h-4 w-4" />
+              {submissions.length} Pending
+            </Badge>
+          </div>
+
+          {submissions.length > 0 ? (
+            <div className="space-y-6">
+              {submissions.map((book: any) => (
+                <div key={book.id} className="space-y-4">
+                  <Card>
+                    <CardHeader>
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <CardTitle className="text-lg">{book.title}</CardTitle>
+                          <p className="text-muted-foreground">by {book.author}</p>
+                        </div>
+                        <Badge variant="secondary">
+                          Submitted {new Date(book.submittedAt).toLocaleDateString()}
+                        </Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-sm text-muted-foreground mb-4">
+                        {book.description}
+                      </p>
+                    </CardContent>
+                  </Card>
+                  <SubmissionWorkflow book={book} userRole="publisher" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <Card>
+              <CardContent className="flex flex-col items-center justify-center py-12">
+                <Send className="h-12 w-12 text-muted-foreground mb-4" />
+                <h3 className="text-lg font-semibold mb-2">No pending submissions</h3>
+                <p className="text-muted-foreground">Authors haven't submitted any books for review yet</p>
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
 
         <TabsContent value="analytics" className="space-y-6">

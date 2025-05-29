@@ -6,6 +6,7 @@ import { Navbar } from "@/components/navbar";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { SubmissionWorkflow } from "@/components/submission-workflow";
 import { 
   DollarSign, 
   Users, 
@@ -261,36 +262,39 @@ export default function AuthorDashboard() {
                     ))}
                   </div>
                 ) : authorBooks.length > 0 ? (
-                  <div className="space-y-4">
+                  <div className="space-y-6">
                     {authorBooks.map((book: any) => (
-                      <div key={book.id} className="flex items-start space-x-4 p-4 border rounded-lg">
-                        <div className="w-16 h-20 bg-gradient-to-br from-primary to-secondary rounded flex items-center justify-center">
-                          <BookOpen className="w-6 h-6 text-white" />
-                        </div>
-                        <div className="flex-1">
-                          <h3 className="font-semibold text-neutral-900">{book.title}</h3>
-                          <p className="text-sm text-gray-600 mb-2">{book.description}</p>
-                          <div className="flex items-center space-x-4 text-sm text-gray-500">
-                            <span className="flex items-center">
-                              <Eye className="w-3 h-3 mr-1" />
-                              {Math.floor(Math.random() * 1000) + 100} readers
-                            </span>
-                            <span className="flex items-center">
-                              <MessageCircle className="w-3 h-3 mr-1" />
-                              {Math.floor(Math.random() * 50) + 5} messages
-                            </span>
-                            <span className="flex items-center">
-                              <Star className="w-3 h-3 mr-1" />
-                              {(Math.random() * 2 + 3).toFixed(1)}
-                            </span>
+                      <div key={book.id} className="space-y-4">
+                        <div className="flex items-start space-x-4 p-4 border rounded-lg">
+                          <div className="w-16 h-20 bg-gradient-to-br from-primary to-secondary rounded flex items-center justify-center">
+                            <BookOpen className="w-6 h-6 text-white" />
+                          </div>
+                          <div className="flex-1">
+                            <h3 className="font-semibold text-neutral-900">{book.title}</h3>
+                            <p className="text-sm text-gray-600 mb-2">{book.description}</p>
+                            <div className="flex items-center space-x-4 text-sm text-gray-500">
+                              <span className="flex items-center">
+                                <Eye className="w-3 h-3 mr-1" />
+                                {Math.floor(Math.random() * 1000) + 100} readers
+                              </span>
+                              <span className="flex items-center">
+                                <MessageCircle className="w-3 h-3 mr-1" />
+                                {Math.floor(Math.random() * 50) + 5} messages
+                              </span>
+                              <span className="flex items-center">
+                                <Star className="w-3 h-3 mr-1" />
+                                {(Math.random() * 2 + 3).toFixed(1)}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-lg font-semibold text-green-600">
+                              ${(Math.random() * 500 + 100).toFixed(0)}
+                            </div>
+                            <div className="text-xs text-gray-500">This month</div>
                           </div>
                         </div>
-                        <div className="text-right">
-                          <div className="text-lg font-semibold text-green-600">
-                            ${(Math.random() * 500 + 100).toFixed(0)}
-                          </div>
-                          <div className="text-xs text-gray-500">This month</div>
-                        </div>
+                        <SubmissionWorkflow book={book} userRole="author" />
                       </div>
                     ))}
                   </div>
