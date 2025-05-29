@@ -404,6 +404,7 @@ export class DatabaseStorage implements IStorage {
     return await db
       .select({
         id: forumReplies.id,
+        organizationId: forumReplies.organizationId,
         postId: forumReplies.postId,
         userId: forumReplies.userId,
         content: forumReplies.content,
@@ -456,6 +457,7 @@ export class DatabaseStorage implements IStorage {
     return await db
       .select({
         id: readingProgress.id,
+        organizationId: readingProgress.organizationId,
         userId: readingProgress.userId,
         bookId: readingProgress.bookId,
         currentChapter: readingProgress.currentChapter,
