@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useLocation, useParams } from "wouter";
+import { useLocation, useParams, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -439,7 +439,16 @@ export default function BookEditor() {
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
               Generate your complete book in different formats from all published chapters.
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <Link href={`/book/${bookId}/view`}>
+                <Button
+                  variant="default"
+                  disabled={chapters.filter((c: Chapter) => c.isPublished).length === 0}
+                >
+                  <Eye className="h-4 w-4 mr-2" />
+                  View Book
+                </Button>
+              </Link>
               <Button
                 onClick={() => handleCompileBook('pdf')}
                 variant="outline"
