@@ -81,13 +81,17 @@ export default function OnboardingFlow() {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       
       // Navigate to appropriate dashboard based on role
-      if (selectedRole === 'author') {
-        setLocation('/author-dashboard');
-      } else if (selectedRole === 'publisher') {
-        setLocation('/publisher-dashboard');
-      } else {
-        setLocation('/');
-      }
+      setTimeout(() => {
+        if (selectedRole === 'author') {
+          setLocation('/author-dashboard');
+        } else if (selectedRole === 'publisher') {
+          setLocation('/publisher-dashboard');
+        } else if (selectedRole === 'reader') {
+          setLocation('/reader-dashboard');
+        } else {
+          setLocation('/');
+        }
+      }, 1000); // Small delay to ensure user data is updated
     },
     onError: (error: any) => {
       toast({
