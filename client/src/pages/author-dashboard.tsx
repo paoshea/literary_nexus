@@ -19,7 +19,8 @@ import {
   Calendar,
   BarChart3,
   Eye,
-  Star
+  Star,
+  FileText
 } from "lucide-react";
 
 export default function AuthorDashboard() {
