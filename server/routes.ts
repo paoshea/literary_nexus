@@ -940,7 +940,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/chapters/:id/publish", isAuthenticated, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
-      const userId = req.user.claims.sub;
+      // Handle both OAuth and email/password sessions
+      let userId;
+      if (req.user?.claims?.sub) {
+        // OAuth user
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        // Email/password user
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
       
       const chapter = await storage.getChapter(id);
       if (!chapter) {
