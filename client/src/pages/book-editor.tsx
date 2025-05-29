@@ -306,6 +306,40 @@ export default function BookEditor() {
             <span>{chapters.filter((c: Chapter) => c.isPublished).length} published</span>
             <span>{chapters.reduce((sum: number, c: Chapter) => sum + c.wordCount, 0)} words</span>
           </div>
+
+          {/* Book Compilation Section */}
+          <div className="mt-6 p-4 bg-white dark:bg-gray-800 rounded-lg border">
+            <h3 className="text-lg font-semibold mb-3">Compile Complete Book</h3>
+            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+              Generate your complete book in different formats from all published chapters.
+            </p>
+            <div className="flex gap-2">
+              <Button
+                onClick={() => handleCompileBook('pdf')}
+                variant="outline"
+                disabled={chapters.filter((c: Chapter) => c.isPublished).length === 0 || compileBookMutation.isPending}
+              >
+                <FileDown className="h-4 w-4 mr-2" />
+                PDF
+              </Button>
+              <Button
+                onClick={() => handleCompileBook('astro-pdf')}
+                variant="outline"
+                disabled={chapters.filter((c: Chapter) => c.isPublished).length === 0 || compileBookMutation.isPending}
+              >
+                <BookOpen className="h-4 w-4 mr-2" />
+                Astro PDF
+              </Button>
+              <Button
+                onClick={() => handleCompileBook('html')}
+                variant="outline"
+                disabled={chapters.filter((c: Chapter) => c.isPublished).length === 0 || compileBookMutation.isPending}
+              >
+                <FileText className="h-4 w-4 mr-2" />
+                HTML
+              </Button>
+            </div>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -510,6 +544,70 @@ Write your chapter content here using markdown formatting...
             </Card>
           </div>
         </div>
+
+        {/* Upload Chapter Modal */}
+        {showUploadModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white dark:bg-gray-800 rounded-lg p-6 w-full max-w-md">
+              <h3 className="text-lg font-semibold mb-4">Upload Chapter</h3>
+              <div className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Chapter Title</label>
+                  <Input
+                    value={uploadForm.title}
+                    onChange={(e) => setUploadForm(prev => ({ ...prev, title: e.target.value }))}
+                    placeholder="Enter chapter title"
+                  />
+                </div>
+                
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Chapter Number</label>
+                  <Input
+                    type="number"
+                    value={uploadForm.chapterNumber}
+                    onChange={(e) => setUploadForm(prev => ({ ...prev, chapterNumber: parseInt(e.target.value) || 1 }))}
+                    min="1"
+                  />
+                </div>
+                
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Chapter File</label>
+                  <Input
+                    type="file"
+                    onChange={handleFileChange}
+                    accept=".pdf,.docx,.md,.markdown,.txt"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">
+                    Supported formats: PDF, DOCX, Markdown (.md), Text (.txt)
+                  </p>
+                </div>
+                
+                {uploadForm.file && (
+                  <div className="text-sm text-gray-600 dark:text-gray-400">
+                    Selected: {uploadForm.file.name} ({Math.round(uploadForm.file.size / 1024)} KB)
+                  </div>
+                )}
+              </div>
+              
+              <div className="flex gap-2 mt-6">
+                <Button
+                  onClick={() => setShowUploadModal(false)}
+                  variant="outline"
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleUploadChapter}
+                  disabled={uploadChapterMutation.isPending || !uploadForm.file || !uploadForm.title.trim()}
+                  className="flex-1"
+                >
+                  {uploadChapterMutation.isPending ? "Uploading..." : "Upload Chapter"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
