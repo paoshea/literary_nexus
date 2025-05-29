@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { format } from "date-fns";
+import { Link } from "wouter";
 import { 
   BookOpen, 
   Send,
@@ -192,10 +193,12 @@ export function SubmissionWorkflowUI() {
             <p className="text-gray-600 dark:text-gray-400 mb-4">
               Create your first book to start the submission process.
             </p>
-            <Button>
-              <BookOpen className="w-4 h-4 mr-2" />
-              Create Book
-            </Button>
+            <Link href="/book-editor">
+              <Button>
+                <BookOpen className="w-4 h-4 mr-2" />
+                Create Book
+              </Button>
+            </Link>
           </CardContent>
         </Card>
       ) : (
