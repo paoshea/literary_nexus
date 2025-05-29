@@ -78,10 +78,9 @@ export default function OnboardingFlow() {
         title: "Welcome aboard!",
         description: "Your account has been set up successfully. Let's get started!",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       
-      // Navigate to appropriate dashboard based on role
-      setTimeout(() => {
+      // Refresh user data and navigate
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] }).then(() => {
         if (selectedRole === 'author') {
           setLocation('/author-dashboard');
         } else if (selectedRole === 'publisher') {
@@ -91,7 +90,7 @@ export default function OnboardingFlow() {
         } else {
           setLocation('/');
         }
-      }, 200); // Quick delay to ensure user data is updated
+      });
     },
     onError: (error: any) => {
       toast({
