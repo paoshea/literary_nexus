@@ -27,7 +27,9 @@ A comprehensive multi-tenant collaborative writing platform that transforms stat
 ### Book Management & Publishing
 - **Chapter-Based Authoring** - Markdown-based chapter editing system
 - **Multi-Format Support** - DOCX, TXT, Markdown file processing
-- **Book Compilation** - Generate PDF and HTML from chapters
+- **Advanced Book Compilation** - Generate HTML, PDF, and Astro PDF formats
+- **Enhanced Download System** - Loading indicators and success notifications
+- **Format-Specific Viewing** - Open books in browser or download any format
 - **ISBN Management** - Unique book identification system
 - **Self-Publishing Pathway** - Alternative to traditional publisher submission
 
@@ -144,6 +146,18 @@ A comprehensive multi-tenant collaborative writing platform that transforms stat
 - **Authors:** $19-$49/month based on feature access
 - **Readers:** Free tier with optional $9/month premium features
 
+## 🔮 Future Blockchain Integration
+
+**Revolutionary Copyright Protection & Smart Contracts:**
+- **Immutable Author Verification** - Blockchain-based proof of authorship
+- **Smart Contract Submissions** - Automated author-to-publisher workflows
+- **Copyright Protection** - Decentralized digital rights management
+- **Plagiarism Prevention** - Content fingerprinting and verification
+- **Automated Royalty Distribution** - Blockchain-powered payment systems
+- **Transparent Publishing Agreements** - Smart contract-based terms
+
+*See `/docs/BLOCKCHAIN.md` for comprehensive implementation roadmap*
+
 ## 📈 Platform Impact
 
 BookBridge transforms the traditional publishing model by:
@@ -152,7 +166,8 @@ BookBridge transforms the traditional publishing model by:
 - Building communities around literary works  
 - Providing measurable reading outcomes
 - Supporting both traditional and self-publishing pathways
+- **Future:** Revolutionizing copyright protection through blockchain technology
 
 ---
 
-**Ready for deployment** - The platform includes all core features for a functional multi-tenant collaborative writing and reading ecosystem.
+**Ready for deployment** - The platform includes all core features for a functional multi-tenant collaborative writing and reading ecosystem, with a clear roadmap for blockchain-enhanced copyright protection.
