@@ -7,6 +7,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { SubmissionWorkflow } from "@/components/submission-workflow";
+import { LiveSessions } from "@/components/live-sessions";
+import { SubmissionWorkflowUI } from "@/components/submission-workflow-ui";
 import { 
   DollarSign, 
   Users, 
