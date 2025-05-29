@@ -8,6 +8,8 @@ import {
   readingProgress,
   liveSessions,
   chapters,
+  organizations,
+  organizationMemberships,
   type User,
   type UpsertUser,
   type Book,
@@ -18,6 +20,8 @@ import {
   type ReadingProgress,
   type LiveSession,
   type Chapter,
+  type Organization,
+  type OrganizationMembership,
   type InsertBook,
   type InsertBookOwnership,
   type InsertMessage,
@@ -26,6 +30,8 @@ import {
   type InsertReadingProgress,
   type InsertLiveSession,
   type InsertChapter,
+  type InsertOrganization,
+  type InsertOrganizationMembership,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, like, sql, count } from "drizzle-orm";
@@ -95,6 +101,15 @@ export interface IStorage {
   reorderChapters(bookId: number, chapterOrders: { id: number; chapterNumber: number }[]): Promise<void>;
   publishChapter(id: number): Promise<Chapter>;
   getBookMarkdown(bookId: number): Promise<string>;
+
+  // Search operations
+  globalSearch(query: string, options: { type?: string; limit: number; offset: number }): Promise<{
+    books: (Book & { relevanceScore: number })[];
+    authors: (User & { relevanceScore: number })[];
+    chapters: (Chapter & { book: Pick<Book, 'id' | 'title'> } & { relevanceScore: number })[];
+    totalResults: number;
+  }>;
+  getSearchSuggestions(query: string, limit: number): Promise<string[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -559,6 +574,149 @@ export class DatabaseStorage implements IStorage {
     }
     
     return markdown.trim();
+  }
+
+  // Search operations
+  async globalSearch(query: string, options: { type?: string; limit: number; offset: number }): Promise<{
+    books: (Book & { relevanceScore: number })[];
+    authors: (User & { relevanceScore: number })[];
+    chapters: (Chapter & { book: Pick<Book, 'id' | 'title'> } & { relevanceScore: number })[];
+    totalResults: number;
+  }> {
+    const searchTerm = `%${query.toLowerCase()}%`;
+    let results: any = { books: [], authors: [], chapters: [], totalResults: 0 };
+
+    try {
+      // Search books if no type filter or type is 'books'
+      if (!options.type || options.type === 'books') {
+        const bookResults = await db
+          .select()
+          .from(books)
+          .where(
+            sql`LOWER(${books.title}) LIKE ${searchTerm} 
+                OR LOWER(${books.description}) LIKE ${searchTerm}
+                OR LOWER(${books.isbn}) LIKE ${searchTerm}`
+          )
+          .limit(options.limit)
+          .offset(options.offset);
+        
+        results.books = bookResults.map((book: any) => ({
+          ...book,
+          relevanceScore: book.title.toLowerCase().includes(query.toLowerCase()) ? 3 : 
+                         book.description?.toLowerCase().includes(query.toLowerCase()) ? 2 : 1
+        }));
+      }
+
+      // Search authors if no type filter or type is 'authors'
+      if (!options.type || options.type === 'authors') {
+        const authorResults = await db
+          .select()
+          .from(users)
+          .where(
+            and(
+              eq(users.isAuthor, true),
+              sql`LOWER(${users.firstName}) LIKE ${searchTerm} 
+                  OR LOWER(${users.lastName}) LIKE ${searchTerm}
+                  OR LOWER(${users.email}) LIKE ${searchTerm}`
+            )
+          )
+          .limit(options.limit)
+          .offset(options.offset);
+        
+        results.authors = authorResults.map((author: any) => ({
+          ...author,
+          relevanceScore: (author.firstName?.toLowerCase().includes(query.toLowerCase()) || 
+                          author.lastName?.toLowerCase().includes(query.toLowerCase())) ? 3 : 2
+        }));
+      }
+
+      // Search chapters if no type filter or type is 'chapters'
+      if (!options.type || options.type === 'chapters') {
+        const chapterResults = await db
+          .select({
+            id: chapters.id,
+            title: chapters.title,
+            content: chapters.content,
+            bookId: chapters.bookId,
+            chapterNumber: chapters.chapterNumber,
+            isPublished: chapters.isPublished,
+            createdAt: chapters.createdAt,
+            updatedAt: chapters.updatedAt,
+            organizationId: chapters.organizationId,
+            wordCount: chapters.wordCount,
+            fileFormat: chapters.fileFormat,
+            fileName: chapters.fileName,
+            fileSize: chapters.fileSize,
+            bookTitle: books.title,
+            bookIsbn: books.isbn
+          })
+          .from(chapters)
+          .innerJoin(books, eq(chapters.bookId, books.id))
+          .where(
+            and(
+              eq(chapters.isPublished, true),
+              sql`LOWER(${chapters.title}) LIKE ${searchTerm} 
+                  OR LOWER(${chapters.content}) LIKE ${searchTerm}`
+            )
+          )
+          .limit(options.limit)
+          .offset(options.offset);
+        
+        results.chapters = chapterResults.map((chapter: any) => ({
+          ...chapter,
+          book: { id: chapter.bookId, title: chapter.bookTitle },
+          relevanceScore: chapter.title.toLowerCase().includes(query.toLowerCase()) ? 3 : 2
+        }));
+      }
+
+      // Calculate total results
+      results.totalResults = results.books.length + results.authors.length + results.chapters.length;
+      
+      return results;
+    } catch (error) {
+      console.error('Global search error:', error);
+      return { books: [], authors: [], chapters: [], totalResults: 0 };
+    }
+  }
+
+  async getSearchSuggestions(query: string, limit: number): Promise<string[]> {
+    const searchTerm = `${query.toLowerCase()}%`;
+    
+    try {
+      // Get book title suggestions
+      const bookSuggestions = await db
+        .select({ title: books.title })
+        .from(books)
+        .where(sql`LOWER(${books.title}) LIKE ${searchTerm}`)
+        .limit(Math.floor(limit / 2));
+
+      // Get author name suggestions  
+      const authorSuggestions = await db
+        .select({ 
+          firstName: users.firstName,
+          lastName: users.lastName
+        })
+        .from(users)
+        .where(
+          and(
+            eq(users.isAuthor, true),
+            sql`(LOWER(${users.firstName}) LIKE ${searchTerm} 
+                 OR LOWER(${users.lastName}) LIKE ${searchTerm})`
+          )
+        )
+        .limit(Math.floor(limit / 2));
+
+      // Combine and deduplicate suggestions
+      const allSuggestions = [
+        ...bookSuggestions.map(b => b.title),
+        ...authorSuggestions.map(a => `${a.firstName || ''} ${a.lastName || ''}`.trim())
+      ].filter(s => s.length > 0);
+
+      return Array.from(new Set(allSuggestions)).slice(0, limit);
+    } catch (error) {
+      console.error('Search suggestions error:', error);
+      return [];
+    }
   }
 }
 

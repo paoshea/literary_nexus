@@ -192,6 +192,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Global Search API
+  app.get('/api/search', async (req: any, res) => {
+    try {
+      const { q: query, type, limit = 20, offset = 0 } = req.query;
+      
+      if (!query || query.trim().length < 2) {
+        return res.status(400).json({ message: "Search query must be at least 2 characters long" });
+      }
+
+      const searchResults = await storage.globalSearch(query.trim(), {
+        type,
+        limit: parseInt(limit),
+        offset: parseInt(offset)
+      });
+
+      res.json(searchResults);
+    } catch (error) {
+      console.error("Search error:", error);
+      res.status(500).json({ message: "Search failed" });
+    }
+  });
+
+  // Search suggestions API
+  app.get('/api/search/suggestions', async (req: any, res) => {
+    try {
+      const { q: query, limit = 5 } = req.query;
+      
+      if (!query || query.trim().length < 1) {
+        return res.json({ suggestions: [] });
+      }
+
+      const suggestions = await storage.getSearchSuggestions(query.trim(), parseInt(limit));
+      res.json({ suggestions });
+    } catch (error) {
+      console.error("Search suggestions error:", error);
+      res.status(500).json({ message: "Failed to get search suggestions" });
+    }
+  });
+
   // Book routes
   app.post('/api/books', isAuthenticated, async (req: any, res) => {
     try {
