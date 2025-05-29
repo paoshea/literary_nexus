@@ -395,6 +395,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Submission workflow API routes
+  app.post('/api/books/:bookId/submit', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const bookId = parseInt(req.params.bookId);
+      
+      const submittedBook = await storage.submitBookForReview(bookId, userId);
+      res.json(submittedBook);
+    } catch (error) {
+      console.error("Error submitting book for review:", error);
+      res.status(400).json({ message: error.message || "Failed to submit book for review" });
+    }
+  });
+
+  app.post('/api/books/:bookId/review', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const bookId = parseInt(req.params.bookId);
+      const { status, comments } = req.body;
+      
+      // Validate status
+      const validStatuses = ['under_review', 'approved', 'revision_requested', 'rejected', 'published'];
+      if (!validStatuses.includes(status)) {
+        return res.status(400).json({ message: "Invalid status" });
+      }
+      
+      const updatedBook = await storage.updateBookStatus(bookId, status, userId, comments);
+      res.json(updatedBook);
+    } catch (error) {
+      console.error("Error updating book status:", error);
+      res.status(500).json({ message: "Failed to update book status" });
+    }
+  });
+
+  app.get('/api/submissions', isAuthenticated, async (req: any, res) => {
+    try {
+      const organizationId = parseInt(req.query.organizationId as string);
+      if (!organizationId) {
+        return res.status(400).json({ message: "Organization ID is required" });
+      }
+      
+      const submissions = await storage.getSubmissionsForReview(organizationId);
+      res.json(submissions);
+    } catch (error) {
+      console.error("Error fetching submissions:", error);
+      res.status(500).json({ message: "Failed to fetch submissions" });
+    }
+  });
+
+  app.get('/api/books/:bookId/submission-history', isAuthenticated, async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const history = await storage.getBookSubmissionHistory(bookId);
+      res.json(history);
+    } catch (error) {
+      console.error("Error fetching submission history:", error);
+      res.status(500).json({ message: "Failed to fetch submission history" });
+    }
+  });
+
   app.get('/api/books/:id', async (req, res) => {
     try {
       const bookId = parseInt(req.params.id);

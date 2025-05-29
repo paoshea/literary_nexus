@@ -37,7 +37,7 @@ import {
   type InsertNotification,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and, like, sql, count } from "drizzle-orm";
+import { eq, desc, and, or, like, sql, count } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
 export interface IStorage {
@@ -120,6 +120,12 @@ export interface IStorage {
   markNotificationAsRead(notificationId: number): Promise<void>;
   markAllNotificationsAsRead(userId: string): Promise<void>;
   getUnreadNotificationCount(userId: string): Promise<number>;
+
+  // Submission workflow operations
+  submitBookForReview(bookId: number, authorId: string): Promise<Book>;
+  updateBookStatus(bookId: number, status: string, reviewerUserId?: string, comments?: string): Promise<Book>;
+  getSubmissionsForReview(organizationId: number): Promise<Book[]>;
+  getBookSubmissionHistory(bookId: number): Promise<any[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -775,6 +781,170 @@ export class DatabaseStorage implements IStorage {
       ));
     
     return result[0]?.count || 0;
+  }
+
+  // Submission workflow operations
+  async submitBookForReview(bookId: number, authorId: string): Promise<Book> {
+    // Validate that the book belongs to the author
+    const book = await this.getBook(bookId);
+    if (!book || book.authorUserId !== authorId) {
+      throw new Error("Unauthorized: Book does not belong to this author");
+    }
+
+    // Check if book has required elements for submission
+    const chapters = await this.getBookChapters(bookId);
+    if (chapters.length === 0) {
+      throw new Error("Cannot submit book without chapters");
+    }
+    if (!book.title || !book.description) {
+      throw new Error("Book must have title and description before submission");
+    }
+
+    // Update book status to submitted
+    const [updatedBook] = await db
+      .update(books)
+      .set({
+        status: "submitted",
+        submittedAt: new Date()
+      })
+      .where(eq(books.id, bookId))
+      .returning();
+
+    // Create notification for publishers in the organization
+    if (book.organizationId) {
+      const publishers = await db
+        .select({ userId: users.id })
+        .from(users)
+        .innerJoin(organizationMemberships, eq(users.id, organizationMemberships.userId))
+        .where(and(
+          eq(organizationMemberships.organizationId, book.organizationId),
+          eq(organizationMemberships.role, "admin")
+        ));
+
+      for (const publisher of publishers) {
+        await this.createNotification({
+          userId: publisher.userId,
+          type: "book_submission",
+          title: "New Book Submission",
+          content: `"${book.title}" by ${book.author} has been submitted for review`,
+          actionUrl: `/publisher/submissions/${bookId}`,
+          organizationId: book.organizationId
+        });
+      }
+    }
+
+    return updatedBook;
+  }
+
+  async updateBookStatus(bookId: number, status: string, reviewerUserId?: string, comments?: string): Promise<Book> {
+    const updateData: any = {
+      status,
+      reviewedAt: new Date()
+    };
+
+    if (reviewerUserId) {
+      updateData.reviewerUserId = reviewerUserId;
+    }
+    if (comments) {
+      updateData.reviewComments = comments;
+    }
+    if (status === "published") {
+      updateData.publishedAt = new Date();
+    }
+
+    const [updatedBook] = await db
+      .update(books)
+      .set(updateData)
+      .where(eq(books.id, bookId))
+      .returning();
+
+    // Create notification for the author
+    if (updatedBook.authorUserId) {
+      let notificationContent = "";
+      let notificationTitle = "";
+
+      switch (status) {
+        case "approved":
+          notificationTitle = "Book Approved";
+          notificationContent = `Your book "${updatedBook.title}" has been approved for publication`;
+          break;
+        case "revision_requested":
+          notificationTitle = "Revision Requested";
+          notificationContent = `Your book "${updatedBook.title}" needs revisions before publication`;
+          break;
+        case "rejected":
+          notificationTitle = "Book Rejected";
+          notificationContent = `Your book "${updatedBook.title}" submission has been declined`;
+          break;
+        case "published":
+          notificationTitle = "Book Published";
+          notificationContent = `Your book "${updatedBook.title}" is now live and available to readers`;
+          break;
+      }
+
+      if (notificationTitle) {
+        await this.createNotification({
+          userId: updatedBook.authorUserId,
+          type: "book_status_update",
+          title: notificationTitle,
+          content: notificationContent,
+          actionUrl: `/author/books/${bookId}`,
+          organizationId: updatedBook.organizationId
+        });
+      }
+    }
+
+    return updatedBook;
+  }
+
+  async getSubmissionsForReview(organizationId: number): Promise<Book[]> {
+    return await db
+      .select()
+      .from(books)
+      .where(and(
+        eq(books.organizationId, organizationId),
+        or(
+          eq(books.status, "submitted"),
+          eq(books.status, "under_review")
+        )
+      ))
+      .orderBy(desc(books.submittedAt));
+  }
+
+  async getBookSubmissionHistory(bookId: number): Promise<any[]> {
+    // This would typically involve a separate submission_history table
+    // For now, we'll return the current book status info
+    const book = await this.getBook(bookId);
+    if (!book) return [];
+
+    const history = [];
+    
+    if (book.submittedAt) {
+      history.push({
+        status: "submitted",
+        timestamp: book.submittedAt,
+        userId: book.authorUserId
+      });
+    }
+    
+    if (book.reviewedAt) {
+      history.push({
+        status: book.status,
+        timestamp: book.reviewedAt,
+        userId: book.reviewerUserId,
+        comments: book.reviewComments
+      });
+    }
+    
+    if (book.publishedAt) {
+      history.push({
+        status: "published",
+        timestamp: book.publishedAt,
+        userId: book.reviewerUserId
+      });
+    }
+
+    return history.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
   }
 }
 

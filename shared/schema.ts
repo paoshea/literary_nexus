@@ -58,6 +58,12 @@ export const books = pgTable("books", {
   authorUserId: varchar("author_user_id").references(() => users.id),
   organizationId: integer("organization_id").references(() => organizations.id),
   visibility: varchar("visibility").default("public"), // 'public', 'organization', 'private'
+  status: varchar("status").default("draft"), // 'draft', 'ready_for_submission', 'submitted', 'under_review', 'revision_requested', 'approved', 'published', 'rejected'
+  submittedAt: timestamp("submitted_at"),
+  reviewedAt: timestamp("reviewed_at"),
+  publishedAt: timestamp("published_at"),
+  reviewerUserId: varchar("reviewer_user_id").references(() => users.id),
+  reviewComments: text("review_comments"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
