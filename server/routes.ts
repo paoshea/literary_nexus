@@ -834,7 +834,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const books = await storage.getBooksByAuthor(userId);
-      res.json(books);
+      
+      // Add chapter count to each book
+      const booksWithChapterCount = await Promise.all(
+        books.map(async (book) => {
+          const chapters = await storage.getBookChapters(book.id);
+          return {
+            ...book,
+            chapterCount: chapters.length
+          };
+        })
+      );
+      
+      res.json(booksWithChapterCount);
     } catch (error) {
       console.error("Error fetching author books:", error);
       res.status(500).json({ message: "Failed to fetch author books" });
