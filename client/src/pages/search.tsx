@@ -31,6 +31,11 @@ export default function SearchPage() {
     totalResults?: number;
   } | undefined;
 
+  // Safe accessors with fallbacks
+  const books = typedResults?.books || [];
+  const authors = typedResults?.authors || [];
+  const chapters = typedResults?.chapters || [];
+
   // Search suggestions
   useEffect(() => {
     const fetchSuggestions = async () => {
@@ -63,10 +68,7 @@ export default function SearchPage() {
     setShowSuggestions(false);
   };
 
-  const totalResults = searchResults ? 
-    (searchResults.books?.length || 0) + 
-    (searchResults.authors?.length || 0) + 
-    (searchResults.chapters?.length || 0) : 0;
+  const totalResults = books.length + authors.length + chapters.length;
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-6xl">
@@ -139,15 +141,15 @@ export default function SearchPage() {
               </TabsTrigger>
               <TabsTrigger value="books">
                 <Book className="h-4 w-4 mr-1" />
-                Books {searchResults?.books?.length > 0 && `(${searchResults.books.length})`}
+                Books {books.length > 0 && `(${books.length})`}
               </TabsTrigger>
               <TabsTrigger value="authors">
                 <User className="h-4 w-4 mr-1" />
-                Authors {searchResults?.authors?.length > 0 && `(${searchResults.authors.length})`}
+                Authors {authors.length > 0 && `(${authors.length})`}
               </TabsTrigger>
               <TabsTrigger value="chapters">
                 <FileText className="h-4 w-4 mr-1" />
-                Chapters {searchResults?.chapters?.length > 0 && `(${searchResults.chapters.length})`}
+                Chapters {chapters.length > 0 && `(${chapters.length})`}
               </TabsTrigger>
             </TabsList>
 
@@ -156,72 +158,72 @@ export default function SearchPage() {
               {!isLoading && searchResults && (
                 <>
                   {/* Books Section */}
-                  {searchResults.books && searchResults.books.length > 0 && (
+                  {books.length > 0 && (
                     <div>
                       <h3 className="text-xl font-semibold mb-4 flex items-center">
                         <Book className="h-5 w-5 mr-2" />
-                        Books ({searchResults.books.length})
+                        Books ({books.length})
                       </h3>
                       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                        {searchResults.books.slice(0, 6).map((book: any) => (
+                        {books.slice(0, 6).map((book: any) => (
                           <BookCard key={book.id} book={book} />
                         ))}
                       </div>
-                      {searchResults.books.length > 6 && (
+                      {books.length > 6 && (
                         <Button 
                           variant="outline" 
                           className="mt-4"
                           onClick={() => setActiveTab("books")}
                         >
-                          View all {searchResults.books.length} books
+                          View all {books.length} books
                         </Button>
                       )}
                     </div>
                   )}
 
                   {/* Authors Section */}
-                  {searchResults.authors && searchResults.authors.length > 0 && (
+                  {authors.length > 0 && (
                     <div>
                       <h3 className="text-xl font-semibold mb-4 flex items-center">
                         <User className="h-5 w-5 mr-2" />
-                        Authors ({searchResults.authors.length})
+                        Authors ({authors.length})
                       </h3>
                       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                        {searchResults.authors.slice(0, 6).map((author: any) => (
+                        {authors.slice(0, 6).map((author: any) => (
                           <AuthorCard key={author.id} author={author} />
                         ))}
                       </div>
-                      {searchResults.authors.length > 6 && (
+                      {authors.length > 6 && (
                         <Button 
                           variant="outline" 
                           className="mt-4"
                           onClick={() => setActiveTab("authors")}
                         >
-                          View all {searchResults.authors.length} authors
+                          View all {authors.length} authors
                         </Button>
                       )}
                     </div>
                   )}
 
                   {/* Chapters Section */}
-                  {searchResults.chapters && searchResults.chapters.length > 0 && (
+                  {chapters.length > 0 && (
                     <div>
                       <h3 className="text-xl font-semibold mb-4 flex items-center">
                         <FileText className="h-5 w-5 mr-2" />
-                        Chapters ({searchResults.chapters.length})
+                        Chapters ({chapters.length})
                       </h3>
                       <div className="space-y-4">
-                        {searchResults.chapters.slice(0, 5).map((chapter: any) => (
+                        {chapters.slice(0, 5).map((chapter: any) => (
                           <ChapterCard key={chapter.id} chapter={chapter} />
                         ))}
                       </div>
-                      {searchResults.chapters.length > 5 && (
+                      {chapters.length > 5 && (
                         <Button 
                           variant="outline" 
                           className="mt-4"
                           onClick={() => setActiveTab("chapters")}
                         >
-                          View all {searchResults.chapters.length} chapters
+                          View all {chapters.length} chapters
                         </Button>
                       )}
                     </div>
@@ -232,9 +234,9 @@ export default function SearchPage() {
 
             {/* Books Tab */}
             <TabsContent value="books">
-              {searchResults?.books && searchResults.books.length > 0 ? (
+              {books.length > 0 ? (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  {searchResults.books.map((book: any) => (
+                  {books.map((book: any) => (
                     <BookCard key={book.id} book={book} />
                   ))}
                 </div>
@@ -247,9 +249,9 @@ export default function SearchPage() {
 
             {/* Authors Tab */}
             <TabsContent value="authors">
-              {searchResults?.authors && searchResults.authors.length > 0 ? (
+              {authors.length > 0 ? (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  {searchResults.authors.map((author: any) => (
+                  {authors.map((author: any) => (
                     <AuthorCard key={author.id} author={author} />
                   ))}
                 </div>
@@ -262,9 +264,9 @@ export default function SearchPage() {
 
             {/* Chapters Tab */}
             <TabsContent value="chapters">
-              {searchResults?.chapters && searchResults.chapters.length > 0 ? (
+              {chapters.length > 0 ? (
                 <div className="space-y-4">
-                  {searchResults.chapters.map((chapter: any) => (
+                  {chapters.map((chapter: any) => (
                     <ChapterCard key={chapter.id} chapter={chapter} />
                   ))}
                 </div>
