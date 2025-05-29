@@ -2,7 +2,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Navbar } from "@/components/navbar";
+
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -66,27 +66,24 @@ export default function AuthorDashboard() {
 
   if (!user.isAuthor) {
     return (
-      <div className="min-h-screen bg-gray-50">
-        <Navbar />
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <Card className="text-center">
-            <CardContent className="p-8">
-              <BookOpen className="w-16 h-16 text-primary mx-auto mb-4" />
-              <h1 className="text-2xl font-bold text-neutral-900 mb-4">Become an Author</h1>
-              <p className="text-gray-600 mb-6">
-                Join our platform as an author to connect with readers, monetize your expertise, 
-                and create lasting impact through your books.
-              </p>
-              <Button 
-                onClick={() => makeAuthorMutation.mutate()}
-                disabled={makeAuthorMutation.isPending}
-                size="lg"
-              >
-                {makeAuthorMutation.isPending ? "Registering..." : "Register as Author"}
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <Card className="text-center">
+          <CardContent className="p-8">
+            <BookOpen className="w-16 h-16 text-primary mx-auto mb-4" />
+            <h1 className="text-2xl font-bold text-neutral-900 mb-4">Become an Author</h1>
+            <p className="text-gray-600 mb-6">
+              Join our platform as an author to connect with readers, monetize your expertise, 
+              and create lasting impact through your books.
+            </p>
+            <Button 
+              onClick={() => makeAuthorMutation.mutate()}
+              disabled={makeAuthorMutation.isPending}
+              size="lg"
+            >
+              {makeAuthorMutation.isPending ? "Registering..." : "Register as Author"}
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -106,10 +103,7 @@ export default function AuthorDashboard() {
     .slice(0, 5);
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Navbar />
-      
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-serif font-bold text-neutral-900 mb-2">
