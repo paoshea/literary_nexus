@@ -315,7 +315,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get reading progress
   app.get('/api/books/:bookId/progress', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = getUserId(req);
+      const userId = req.user.claims.sub;
       const bookId = parseInt(req.params.bookId);
       const progress = await storage.getReadingProgress(userId, bookId);
       res.json(progress);
@@ -405,7 +405,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(submittedBook);
     } catch (error) {
       console.error("Error submitting book for review:", error);
-      res.status(400).json({ message: error.message || "Failed to submit book for review" });
+      res.status(400).json({ message: (error as Error).message || "Failed to submit book for review" });
     }
   });
 

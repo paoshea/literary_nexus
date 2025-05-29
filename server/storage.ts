@@ -946,6 +946,60 @@ export class DatabaseStorage implements IStorage {
 
     return history.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
   }
+
+  // Organization operations
+  async createOrganization(organization: InsertOrganization): Promise<Organization> {
+    const [newOrg] = await db
+      .insert(organizations)
+      .values(organization)
+      .returning();
+    return newOrg;
+  }
+
+  async getOrganization(id: number): Promise<Organization | undefined> {
+    const [org] = await db.select().from(organizations).where(eq(organizations.id, id));
+    return org;
+  }
+
+  async getUserOrganizations(userId: string): Promise<Organization[]> {
+    const memberships = await db
+      .select({
+        organization: organizations
+      })
+      .from(organizationMemberships)
+      .innerJoin(organizations, eq(organizationMemberships.organizationId, organizations.id))
+      .where(eq(organizationMemberships.userId, userId));
+    
+    return memberships.map(m => m.organization);
+  }
+
+  async addOrganizationMember(membership: InsertOrganizationMembership): Promise<OrganizationMembership> {
+    const [newMembership] = await db
+      .insert(organizationMemberships)
+      .values(membership)
+      .returning();
+    return newMembership;
+  }
+
+  async getOrganizationMembers(organizationId: number): Promise<(OrganizationMembership & { user: User })[]> {
+    const members = await db
+      .select()
+      .from(organizationMemberships)
+      .innerJoin(users, eq(organizationMemberships.userId, users.id))
+      .where(eq(organizationMemberships.organizationId, organizationId));
+    
+    return members.map(m => ({
+      ...m.organization_memberships,
+      user: m.users
+    }));
+  }
+
+  async getOrganizationBooks(organizationId: number): Promise<Book[]> {
+    return await db
+      .select()
+      .from(books)
+      .where(eq(books.organizationId, organizationId));
+  }
 }
 
 export const storage = new DatabaseStorage();
