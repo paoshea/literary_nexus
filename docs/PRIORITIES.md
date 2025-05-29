@@ -40,9 +40,9 @@ This document outlines the prioritized roadmap for "Bridging Books to Living Kno
 
 ### 2.1 For All Users
 **Priority: HIGH**
-- [ ] **Dark Mode**: Complete dark mode implementation across all components
-- [ ] **Responsive Design**: Ensure mobile-first responsive design for all dashboards
-- [ ] **Loading States**: Add skeleton loading states and progress indicators
+- [x] **Dark Mode**: Complete dark mode implementation across all components
+- [ ] **Responsive Design**: Ensure mobile-first responsive design for all dashboards (IN PROGRESS)
+- [x] **Loading States**: Add skeleton loading states and progress indicators
 - [ ] **Search Functionality**: Implement global search across books, authors, and content
 - [ ] **Notification System**: Real-time notifications for messages, updates, and activities
 

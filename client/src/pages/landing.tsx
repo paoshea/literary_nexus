@@ -10,58 +10,71 @@ export default function Landing() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Navigation */}
-      <nav className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
+      <nav className="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
               <div className="flex items-center space-x-2">
-                <BookOpen className="text-primary text-2xl" />
-                <span className="font-serif text-xl font-semibold text-neutral-900">Bridging Books</span>
+                <BookOpen className="text-primary text-xl sm:text-2xl" />
+                <span className="font-serif text-lg sm:text-xl font-semibold text-gray-900 dark:text-gray-100">
+                  <span className="hidden sm:inline">Bridging Books</span>
+                  <span className="sm:hidden">BB</span>
+                </span>
               </div>
             </div>
             
-            <div className="hidden md:flex items-center space-x-8">
-              <a href="#how-it-works" className="text-gray-600 hover:text-primary transition-colors">How It Works</a>
-              <a href="#for-authors" className="text-gray-600 hover:text-primary transition-colors">For Authors</a>
-              <a href="#for-readers" className="text-gray-600 hover:text-primary transition-colors">For Readers</a>
-              <a href="#pricing" className="text-gray-600 hover:text-primary transition-colors">Pricing</a>
+            <div className="hidden lg:flex items-center space-x-6">
+              <a href="#how-it-works" className="text-gray-600 dark:text-gray-300 hover:text-primary transition-colors">How It Works</a>
+              <a href="#for-authors" className="text-gray-600 dark:text-gray-300 hover:text-primary transition-colors">For Authors</a>
+              <a href="#for-readers" className="text-gray-600 dark:text-gray-300 hover:text-primary transition-colors">For Readers</a>
+              <a href="#pricing" className="text-gray-600 dark:text-gray-300 hover:text-primary transition-colors">Pricing</a>
               <ThemeToggle />
             </div>
             
-            <div className="flex items-center space-x-4">
-              <Button variant="ghost" onClick={handleLogin}>Sign In</Button>
-              <Button onClick={handleLogin}>Get Started</Button>
+            <div className="flex items-center space-x-2 sm:space-x-4">
+              <div className="lg:hidden">
+                <ThemeToggle />
+              </div>
+              <Button variant="ghost" onClick={handleLogin} size="sm" className="hidden sm:inline-flex">
+                Sign In
+              </Button>
+              <Button onClick={handleLogin} size="sm">
+                <span className="hidden sm:inline">Get Started</span>
+                <span className="sm:hidden">Start</span>
+              </Button>
             </div>
           </div>
         </div>
       </nav>
 
       {/* Hero Section */}
-      <section className="relative bg-gradient-to-br from-blue-50 via-white to-purple-50 py-20">
+      <section className="relative bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 py-12 sm:py-16 lg:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <div className="space-y-8">
+          <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
+            <div className="space-y-6 sm:space-y-8 text-center lg:text-left">
               <div className="space-y-4">
-                <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif font-bold text-neutral-900 leading-tight">
+                <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-serif font-bold text-gray-900 dark:text-gray-100 leading-tight">
                   Transform Books into 
                   <span className="text-primary"> Living Knowledge</span>
                 </h1>
-                <p className="text-xl text-gray-600 leading-relaxed">
+                <p className="text-lg sm:text-xl text-gray-600 dark:text-gray-300 leading-relaxed max-w-2xl mx-auto lg:mx-0">
                   Connect directly with authors, join vibrant communities, and turn every book you own into an interactive learning experience with AI-powered assistance.
                 </p>
               </div>
               
-              <div className="flex flex-col sm:flex-row gap-4">
-                <Button size="lg" asChild>
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center lg:justify-start">
+                <Button size="lg" asChild className="w-full sm:w-auto">
                   <a href="/demo/reader">
-                    Experience Reader Demo
+                    <span className="hidden sm:inline">Experience Reader Demo</span>
+                    <span className="sm:hidden">Reader Demo</span>
                   </a>
                 </Button>
-                <Button variant="outline" size="lg" asChild>
+                <Button variant="outline" size="lg" asChild className="w-full sm:w-auto">
                   <a href="/demo/author">
-                    Try Author Dashboard
+                    <span className="hidden sm:inline">Try Author Dashboard</span>
+                    <span className="sm:hidden">Author Demo</span>
                   </a>
                 </Button>
               </div>
