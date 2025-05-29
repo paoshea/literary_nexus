@@ -18,6 +18,7 @@ import {
   CheckCircle,
   XCircle,
   Clock,
+  Edit2 as Edit,
   Eye,
   MessageSquare,
   FileText,
@@ -299,14 +300,25 @@ export function SubmissionWorkflowUI() {
 
                 {/* Actions */}
                 <div className="flex justify-between items-center pt-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setSelectedBook(book)}
-                  >
-                    <Eye className="w-4 h-4 mr-2" />
-                    View History
-                  </Button>
+                  <div className="flex gap-2">
+                    <Link href={`/book-editor/${book.id}`}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                      >
+                        <Edit className="w-4 h-4 mr-2" />
+                        Edit Book
+                      </Button>
+                    </Link>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSelectedBook(book)}
+                    >
+                      <Eye className="w-4 h-4 mr-2" />
+                      View History
+                    </Button>
+                  </div>
                   
                   {canSubmitForReview(book) && (
                     <Dialog open={showSubmissionDialog} onOpenChange={setShowSubmissionDialog}>
