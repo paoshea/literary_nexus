@@ -217,6 +217,20 @@ export const chapters = pgTable("chapters", {
   unique().on(table.bookId, table.chapterNumber)
 ]);
 
+// Notifications for real-time updates
+export const notifications = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  type: varchar("type").notNull(), // 'message', 'book_update', 'author_activity', 'live_session', 'forum_reply'
+  title: varchar("title").notNull(),
+  content: text("content").notNull(),
+  isRead: boolean("is_read").default(false),
+  actionUrl: varchar("action_url"),
+  metadata: jsonb("metadata"), // Store additional data like bookId, authorName, etc.
+  organizationId: integer("organization_id").references(() => organizations.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Define relations
 export const usersRelations = relations(users, ({ one, many }) => ({
   primaryOrganization: one(organizations, {
@@ -232,6 +246,7 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   forumReplies: many(forumReplies),
   readingProgress: many(readingProgress),
   liveSessions: many(liveSessions),
+  notifications: many(notifications),
 }));
 
 export const organizationsRelations = relations(organizations, ({ many }) => ({
@@ -243,6 +258,7 @@ export const organizationsRelations = relations(organizations, ({ many }) => ({
   forumReplies: many(forumReplies),
   readingProgress: many(readingProgress),
   liveSessions: many(liveSessions),
+  notifications: many(notifications),
   primaryUsers: many(users),
 }));
 
@@ -359,6 +375,17 @@ export const chaptersRelations = relations(chapters, ({ one }) => ({
   }),
 }));
 
+export const notificationsRelations = relations(notifications, ({ one }) => ({
+  user: one(users, {
+    fields: [notifications.userId],
+    references: [users.id],
+  }),
+  organization: one(organizations, {
+    fields: [notifications.organizationId],
+    references: [organizations.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   createdAt: true,
@@ -411,6 +438,11 @@ export const insertChapterSchema = createInsertSchema(chapters).omit({
   updatedAt: true,
 });
 
+export const insertNotificationSchema = createInsertSchema(notifications).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertOrganizationSchema = createInsertSchema(organizations).omit({
   id: true,
   createdAt: true,
@@ -441,6 +473,7 @@ export type ForumReply = typeof forumReplies.$inferSelect;
 export type ReadingProgress = typeof readingProgress.$inferSelect;
 export type LiveSession = typeof liveSessions.$inferSelect;
 export type Chapter = typeof chapters.$inferSelect;
+export type Notification = typeof notifications.$inferSelect;
 
 export type InsertOrganization = z.infer<typeof insertOrganizationSchema>;
 export type InsertOrganizationMembership = z.infer<typeof insertOrganizationMembershipSchema>;
@@ -453,3 +486,4 @@ export type InsertForumReply = z.infer<typeof insertForumReplySchema>;
 export type InsertReadingProgress = z.infer<typeof insertReadingProgressSchema>;
 export type InsertLiveSession = z.infer<typeof insertLiveSessionSchema>;
 export type InsertChapter = z.infer<typeof insertChapterSchema>;
+export type InsertNotification = z.infer<typeof insertNotificationSchema>;
