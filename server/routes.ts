@@ -1124,6 +1124,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Book compilation routes
+  // GET endpoint for viewing PDF in browser
+  app.get("/api/books/:bookId/compile/pdf", isAuthenticated, async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      // Handle both OAuth and email/password sessions
+      let userId;
+      if (req.user?.claims?.sub) {
+        // OAuth user
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        // Email/password user
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+      
+      const book = await storage.getBook(bookId);
+      if (!book || book.authorUserId !== userId) {
+        return res.status(403).json({ message: "Not authorized to compile this book" });
+      }
+
+      const chapters = await storage.getBookChapters(bookId);
+      const publishedChapters = chapters.filter(ch => ch.isPublished);
+      
+      if (publishedChapters.length === 0) {
+        return res.status(400).json({ message: "No published chapters found" });
+      }
+
+      const pdfBuffer = await FileProcessor.generateBookPDF(publishedChapters);
+      
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="${book.title}.pdf"`);
+      res.send(pdfBuffer);
+    } catch (error: any) {
+      console.error("Error compiling book to PDF:", error);
+      res.status(500).json({ message: "Failed to compile book to PDF" });
+    }
+  });
+
+  // POST endpoint for downloading PDF
   app.post("/api/books/:bookId/compile/pdf", isAuthenticated, async (req: any, res) => {
     try {
       const bookId = parseInt(req.params.bookId);
@@ -1162,6 +1202,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // GET endpoint for viewing Astro PDF in browser
+  app.get("/api/books/:bookId/compile/astro-pdf", isAuthenticated, async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      // Handle both OAuth and email/password sessions
+      let userId;
+      if (req.user?.claims?.sub) {
+        // OAuth user
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        // Email/password user
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+      
+      const book = await storage.getBook(bookId);
+      if (!book || book.authorUserId !== userId) {
+        return res.status(403).json({ message: "Not authorized to compile this book" });
+      }
+
+      const chapters = await storage.getBookChapters(bookId);
+      const publishedChapters = chapters.filter(ch => ch.isPublished);
+      
+      if (publishedChapters.length === 0) {
+        return res.status(400).json({ message: "No published chapters found" });
+      }
+
+      const pdfBuffer = await FileProcessor.generateAstroPDF(publishedChapters);
+      
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="${book.title}-astro.pdf"`);
+      res.send(pdfBuffer);
+    } catch (error: any) {
+      console.error("Error compiling book to Astro PDF:", error);
+      res.status(500).json({ message: "Failed to compile book to Astro PDF" });
+    }
+  });
+
+  // POST endpoint for downloading Astro PDF
   app.post("/api/books/:bookId/compile/astro-pdf", isAuthenticated, async (req: any, res) => {
     try {
       const bookId = parseInt(req.params.bookId);

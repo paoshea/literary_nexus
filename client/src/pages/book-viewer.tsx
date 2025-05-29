@@ -44,8 +44,14 @@ export default function BookViewer() {
           window.URL.revokeObjectURL(url);
         }
       } else {
-        // For PDF and Astro PDF, fetch the binary data
-        const response = await fetch(`/api/books/${bookId}/compile/${downloadFormat}`);
+        // For PDF and Astro PDF, use POST endpoints for forced download
+        const response = await fetch(`/api/books/${bookId}/compile/${downloadFormat}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        });
+        
         if (!response.ok) {
           throw new Error(`Failed to generate ${downloadFormat.toUpperCase()}`);
         }
@@ -54,7 +60,7 @@ export default function BookViewer() {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `${book.title || 'book'}.pdf`;
+        a.download = `${book.title || 'book'}${downloadFormat === 'astro-pdf' ? '-astro' : ''}.pdf`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -76,7 +82,7 @@ export default function BookViewer() {
         window.open(url, '_blank');
         window.URL.revokeObjectURL(url);
       } else {
-        // For PDF and Astro PDF, open the API endpoint directly
+        // For PDF and Astro PDF, use GET endpoints for viewing in browser
         const url = `/api/books/${bookId}/compile/${openFormat}`;
         window.open(url, '_blank');
       }
@@ -151,45 +157,72 @@ export default function BookViewer() {
               </div>
             </div>
             
-            {/* Format Selection */}
-            <div className="flex gap-2 mb-4">
-              <Button 
-                onClick={() => setFormat('html')} 
-                variant={format === 'html' ? 'default' : 'outline'} 
-                size="sm"
-              >
-                <FileText className="h-4 w-4 mr-2" />
-                HTML
-              </Button>
-              <Button 
-                onClick={() => setFormat('pdf')} 
-                variant={format === 'pdf' ? 'default' : 'outline'} 
-                size="sm"
-              >
-                <FileDown className="h-4 w-4 mr-2" />
-                PDF
-              </Button>
-              <Button 
-                onClick={() => setFormat('astro-pdf')} 
-                variant={format === 'astro-pdf' ? 'default' : 'outline'} 
-                size="sm"
-              >
-                <BookOpen className="h-4 w-4 mr-2" />
-                Astro PDF
-              </Button>
-            </div>
-            
-            <div className="flex gap-2 flex-shrink-0">
-              <Button onClick={() => openInNewTab(format)} variant="outline" size="sm" className="flex-1 sm:flex-none">
-                <ExternalLink className="h-4 w-4 mr-2" />
-                <span className="hidden sm:inline">Open</span>
-                <span className="sm:hidden">Open</span>
-              </Button>
-              <Button onClick={() => handleDownload(format)} variant="outline" size="sm" className="flex-1 sm:flex-none">
-                <Download className="h-4 w-4 mr-2" />
-                <span className="hidden sm:inline">Download</span>
-                <span className="sm:hidden">Download</span>
-              </Button>
+            {/* Format Actions */}
+            <div className="space-y-3">
+              <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">Available Formats</h3>
+              
+              {/* HTML Format */}
+              <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                <div className="flex items-center">
+                  <FileText className="h-5 w-5 mr-3 text-blue-600" />
+                  <div>
+                    <p className="font-medium text-gray-900 dark:text-white">HTML</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Web-friendly format</p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button onClick={() => openInNewTab('html')} variant="outline" size="sm">
+                    <ExternalLink className="h-4 w-4 mr-1" />
+                    Open
+                  </Button>
+                  <Button onClick={() => handleDownload('html')} variant="outline" size="sm">
+                    <Download className="h-4 w-4 mr-1" />
+                    Download
+                  </Button>
+                </div>
+              </div>
+
+              {/* PDF Format */}
+              <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                <div className="flex items-center">
+                  <FileDown className="h-5 w-5 mr-3 text-red-600" />
+                  <div>
+                    <p className="font-medium text-gray-900 dark:text-white">Standard PDF</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Classic PDF format</p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button onClick={() => openInNewTab('pdf')} variant="outline" size="sm">
+                    <ExternalLink className="h-4 w-4 mr-1" />
+                    Open
+                  </Button>
+                  <Button onClick={() => handleDownload('pdf')} variant="outline" size="sm">
+                    <Download className="h-4 w-4 mr-1" />
+                    Download
+                  </Button>
+                </div>
+              </div>
+
+              {/* Astro PDF Format */}
+              <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                <div className="flex items-center">
+                  <BookOpen className="h-5 w-5 mr-3 text-purple-600" />
+                  <div>
+                    <p className="font-medium text-gray-900 dark:text-white">Astro PDF</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Enhanced PDF with styling</p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button onClick={() => openInNewTab('astro-pdf')} variant="outline" size="sm">
+                    <ExternalLink className="h-4 w-4 mr-1" />
+                    Open
+                  </Button>
+                  <Button onClick={() => handleDownload('astro-pdf')} variant="outline" size="sm">
+                    <Download className="h-4 w-4 mr-1" />
+                    Download
+                  </Button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
