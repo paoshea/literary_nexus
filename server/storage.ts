@@ -481,9 +481,18 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getLiveSessions(authorId?: string, bookId?: number): Promise<(LiveSession & { author: User; book?: Book })[]> {
+    let conditions = [];
+    if (authorId) {
+      conditions.push(eq(liveSessions.authorId, authorId));
+    }
+    if (bookId) {
+      conditions.push(eq(liveSessions.bookId, bookId));
+    }
+
     let query = db
       .select({
         id: liveSessions.id,
+        organizationId: liveSessions.organizationId,
         authorId: liveSessions.authorId,
         bookId: liveSessions.bookId,
         title: liveSessions.title,
@@ -502,11 +511,8 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(users, eq(liveSessions.authorId, users.id))
       .leftJoin(books, eq(liveSessions.bookId, books.id));
 
-    if (authorId) {
-      query = query.where(eq(liveSessions.authorId, authorId));
-    }
-    if (bookId) {
-      query = query.where(eq(liveSessions.bookId, bookId));
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions));
     }
 
     return await query.orderBy(liveSessions.scheduledAt);
@@ -547,7 +553,6 @@ export class DatabaseStorage implements IStorage {
     if (updates.content) {
       updateData.wordCount = updates.content.split(/\s+/).filter(word => word.length > 0).length;
     }
-    updateData.updatedAt = new Date();
 
     const [updatedChapter] = await db
       .update(chapters)
@@ -665,8 +670,8 @@ export class DatabaseStorage implements IStorage {
             updatedAt: chapters.updatedAt,
             organizationId: chapters.organizationId,
             wordCount: chapters.wordCount,
-            fileFormat: chapters.fileFormat,
-            fileName: chapters.fileName,
+            sourceFormat: chapters.sourceFormat,
+            originalFileName: chapters.originalFileName,
             fileSize: chapters.fileSize,
             bookTitle: books.title,
             bookIsbn: books.isbn
