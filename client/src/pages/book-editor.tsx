@@ -39,6 +39,11 @@ export default function BookEditor() {
   
   const [editingChapter, setEditingChapter] = useState<Chapter | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [isCreatingBook, setIsCreatingBook] = useState(!bookId);
+  const [bookForm, setBookForm] = useState({
+    title: "",
+    description: ""
+  });
   const [chapterForm, setChapterForm] = useState({
     title: "",
     content: "",
@@ -86,6 +91,19 @@ export default function BookEditor() {
       queryClient.invalidateQueries({ queryKey: ["/api/books", bookId, "chapters"] });
       setEditingChapter(null);
       toast({ title: "Success", description: "Chapter updated successfully!" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    }
+  });
+
+  // Create book mutation
+  const createBookMutation = useMutation({
+    mutationFn: (data: any) => apiRequest("POST", "/api/books", data),
+    onSuccess: (newBook: any) => {
+      setIsCreatingBook(false);
+      setLocation(`/book-editor/${newBook.id}`);
+      toast({ title: "Success", description: "Book created successfully!" });
     },
     onError: (error: any) => {
       toast({ title: "Error", description: error.message, variant: "destructive" });
@@ -248,6 +266,61 @@ export default function BookEditor() {
     return (
       <div className="h-screen flex items-center justify-center">
         <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      </div>
+    );
+  }
+
+  // Show book creation form if no bookId is provided
+  if (isCreatingBook) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
+        <div className="container mx-auto px-4 py-8">
+          <div className="max-w-2xl mx-auto">
+            <Card>
+              <CardHeader>
+                <CardTitle>Create New Book</CardTitle>
+                <CardDescription>
+                  Start your writing journey by creating a new book. You can add chapters and upload content after creation.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium">Book Title</label>
+                  <Input
+                    placeholder="Enter your book title"
+                    value={bookForm.title}
+                    onChange={(e) => setBookForm(prev => ({ ...prev, title: e.target.value }))}
+                  />
+                </div>
+                
+                <div>
+                  <label className="text-sm font-medium">Description</label>
+                  <Textarea
+                    placeholder="Describe your book"
+                    value={bookForm.description}
+                    onChange={(e) => setBookForm(prev => ({ ...prev, description: e.target.value }))}
+                    rows={4}
+                  />
+                </div>
+                
+                <div className="flex gap-3 pt-4">
+                  <Button 
+                    variant="outline" 
+                    onClick={() => setLocation("/author-dashboard")}
+                  >
+                    Cancel
+                  </Button>
+                  <Button 
+                    onClick={() => createBookMutation.mutate(bookForm)}
+                    disabled={!bookForm.title.trim() || createBookMutation.isPending}
+                  >
+                    {createBookMutation.isPending ? "Creating..." : "Create Book"}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       </div>
     );
   }
