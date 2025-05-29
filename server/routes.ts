@@ -75,6 +75,10 @@ const upload = multer({
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
+  
+  // Google OAuth setup
+  const { setupGoogleAuth } = await import("./googleAuth");
+  setupGoogleAuth(app);
 
   // Email/Password Authentication Routes
   app.post('/api/auth/register', async (req, res) => {

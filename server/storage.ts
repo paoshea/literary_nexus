@@ -36,7 +36,8 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
-  createUser(userData: { email: string; password: string; firstName?: string; lastName?: string }): Promise<User>;
+  createUser(userData: { email: string; password?: string; firstName?: string; lastName?: string; profileImageUrl?: string }): Promise<User>;
+  updateUser(userId: string, userData: Partial<UpsertUser>): Promise<User>;
   validateUser(email: string, password: string): Promise<User | null>;
   updateUserSubscription(userId: string, tier: string, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User>;
   updateUserRole(userId: string, roleData: { isAuthor?: boolean; platformRole?: string; isPlatformAdmin?: boolean }): Promise<User>;
@@ -123,9 +124,11 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async createUser(userData: { email: string; password: string; firstName?: string; lastName?: string }): Promise<User> {
-    const hashedPassword = await bcrypt.hash(userData.password, 10);
+  async createUser(userData: { email: string; password?: string; firstName?: string; lastName?: string; profileImageUrl?: string }): Promise<User> {
     const userId = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    
+    // Hash password only if provided (for Google OAuth users, password is optional)
+    const hashedPassword = userData.password ? await bcrypt.hash(userData.password, 10) : null;
     
     const [user] = await db
       .insert(users)
@@ -135,8 +138,21 @@ export class DatabaseStorage implements IStorage {
         password: hashedPassword,
         firstName: userData.firstName,
         lastName: userData.lastName,
+        profileImageUrl: userData.profileImageUrl,
         platformRole: "user",
       })
+      .returning();
+    return user;
+  }
+
+  async updateUser(userId: string, userData: Partial<UpsertUser>): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({
+        ...userData,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
       .returning();
     return user;
   }
