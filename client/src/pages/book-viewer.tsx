@@ -9,6 +9,7 @@ export default function BookViewer() {
   const [, params] = useRoute("/book/:bookId/view");
   const bookId = params?.bookId;
   const [format, setFormat] = useState<'html' | 'pdf' | 'astro-pdf'>('html');
+  const [downloading, setDownloading] = useState<string | null>(null);
 
   const { data: bookHtml, isLoading: htmlLoading, error: htmlError } = useQuery({
     queryKey: [`/api/books/${bookId}/compile/html`],
@@ -30,6 +31,7 @@ export default function BookViewer() {
   const handleDownload = async (downloadFormat: 'html' | 'pdf' | 'astro-pdf') => {
     if (!book || !bookId) return;
 
+    setDownloading(downloadFormat);
     try {
       if (downloadFormat === 'html') {
         if (bookHtml) {
@@ -69,6 +71,8 @@ export default function BookViewer() {
     } catch (error) {
       console.error(`Failed to download ${downloadFormat}:`, error);
       alert(`Failed to download ${downloadFormat.toUpperCase()}. Please try again.`);
+    } finally {
+      setDownloading(null);
     }
   };
 
@@ -175,9 +179,18 @@ export default function BookViewer() {
                     <ExternalLink className="h-4 w-4 mr-1" />
                     Open
                   </Button>
-                  <Button onClick={() => handleDownload('html')} variant="outline" size="sm">
-                    <Download className="h-4 w-4 mr-1" />
-                    Download
+                  <Button 
+                    onClick={() => handleDownload('html')} 
+                    variant="outline" 
+                    size="sm"
+                    disabled={downloading === 'html'}
+                  >
+                    {downloading === 'html' ? (
+                      <div className="h-4 w-4 mr-1 animate-spin border-2 border-current border-t-transparent rounded-full" />
+                    ) : (
+                      <Download className="h-4 w-4 mr-1" />
+                    )}
+                    {downloading === 'html' ? 'Downloading...' : 'Download'}
                   </Button>
                 </div>
               </div>
@@ -196,9 +209,18 @@ export default function BookViewer() {
                     <ExternalLink className="h-4 w-4 mr-1" />
                     Open
                   </Button>
-                  <Button onClick={() => handleDownload('pdf')} variant="outline" size="sm">
-                    <Download className="h-4 w-4 mr-1" />
-                    Download
+                  <Button 
+                    onClick={() => handleDownload('pdf')} 
+                    variant="outline" 
+                    size="sm"
+                    disabled={downloading === 'pdf'}
+                  >
+                    {downloading === 'pdf' ? (
+                      <div className="h-4 w-4 mr-1 animate-spin border-2 border-current border-t-transparent rounded-full" />
+                    ) : (
+                      <Download className="h-4 w-4 mr-1" />
+                    )}
+                    {downloading === 'pdf' ? 'Downloading...' : 'Download'}
                   </Button>
                 </div>
               </div>
@@ -217,9 +239,18 @@ export default function BookViewer() {
                     <ExternalLink className="h-4 w-4 mr-1" />
                     Open
                   </Button>
-                  <Button onClick={() => handleDownload('astro-pdf')} variant="outline" size="sm">
-                    <Download className="h-4 w-4 mr-1" />
-                    Download
+                  <Button 
+                    onClick={() => handleDownload('astro-pdf')} 
+                    variant="outline" 
+                    size="sm"
+                    disabled={downloading === 'astro-pdf'}
+                  >
+                    {downloading === 'astro-pdf' ? (
+                      <div className="h-4 w-4 mr-1 animate-spin border-2 border-current border-t-transparent rounded-full" />
+                    ) : (
+                      <Download className="h-4 w-4 mr-1" />
+                    )}
+                    {downloading === 'astro-pdf' ? 'Downloading...' : 'Download'}
                   </Button>
                 </div>
               </div>
