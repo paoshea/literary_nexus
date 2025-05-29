@@ -58,9 +58,10 @@ export default function BookEditor() {
   const [showUploadModal, setShowUploadModal] = useState(false);
 
   // Fetch book details
-  const { data: book, isLoading: bookLoading } = useQuery({
-    queryKey: ["/api/books", bookId],
+  const { data: book, isLoading: bookLoading, error: bookError } = useQuery({
+    queryKey: [`/api/books/${bookId}`],
     enabled: !!bookId,
+    retry: false,
   });
 
   // Fetch chapters
@@ -343,11 +344,17 @@ export default function BookEditor() {
   }
 
   if (!book) {
+    console.log("Book query error:", bookError);
+    console.log("Book ID:", bookId);
+    console.log("Book loading:", bookLoading);
     return (
       <div className="h-screen flex items-center justify-center">
         <div className="text-center">
           <h2 className="text-xl font-semibold mb-2">Book not found</h2>
-          <p className="text-gray-600 mb-4">Book ID: {bookId}</p>
+          <p className="text-gray-600 mb-2">Book ID: {bookId}</p>
+          {bookError && (
+            <p className="text-red-600 mb-4">Error: {bookError.message}</p>
+          )}
           <Button onClick={() => setLocation("/author-dashboard")}>
             Back to Dashboard
           </Button>
