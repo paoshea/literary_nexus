@@ -86,6 +86,7 @@ function Router() {
         <Route path="/platform-admin" component={PlatformAdmin} />
         <Route path="/verify-book" component={BookVerification} />
         <Route path="/book-editor/:bookId" component={BookEditor} />
+        <Route path="/book-editor" component={BookEditor} />
         <Route path="/search" component={Search} />
         <Route path="/notifications" component={Notifications} />
         <Route path="/live-sessions" component={LiveSessionsPage} />
