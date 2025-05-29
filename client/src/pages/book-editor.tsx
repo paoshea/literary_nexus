@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { PlusCircle, Edit, Trash2, Eye, FileText, Save, Download } from "lucide-react";
+import { PlusCircle, Edit, Trash2, Eye, FileText, Save, Download, Upload, FileDown, BookOpen } from "lucide-react";
 
 interface Chapter {
   id: number;
@@ -44,6 +44,13 @@ export default function BookEditor() {
     content: "",
     chapterNumber: 1
   });
+  const [uploadForm, setUploadForm] = useState({
+    title: "",
+    chapterNumber: 1,
+    file: null as File | null
+  });
+  const [isUploading, setIsUploading] = useState(false);
+  const [showUploadModal, setShowUploadModal] = useState(false);
 
   // Fetch book details
   const { data: book, isLoading: bookLoading } = useQuery({
@@ -109,6 +116,58 @@ export default function BookEditor() {
     }
   });
 
+  // Upload chapter mutation
+  const uploadChapterMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      const response = await fetch(`/api/books/${bookId}/chapters/upload`, {
+        method: 'POST',
+        body: formData,
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Upload failed');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/books", bookId, "chapters"] });
+      setShowUploadModal(false);
+      setUploadForm({ title: "", chapterNumber: 1, file: null });
+      toast({ title: "Success", description: "Chapter uploaded successfully!" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    }
+  });
+
+  // Book compilation mutations
+  const compileBookMutation = useMutation({
+    mutationFn: async (format: string) => {
+      const response = await fetch(`/api/books/${bookId}/compile/${format}`, {
+        method: format === 'html' ? 'GET' : 'POST',
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Compilation failed');
+      }
+      return response.blob();
+    },
+    onSuccess: (blob, format) => {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${book?.title || 'book'}.${format === 'astro-pdf' ? 'pdf' : format}`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      toast({ title: "Success", description: `Book compiled to ${format.toUpperCase()} successfully!` });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    }
+  });
+
   const handleCreateChapter = () => {
     if (!chapterForm.title.trim() || !chapterForm.content.trim()) {
       toast({ title: "Error", description: "Please fill in all fields", variant: "destructive" });
@@ -139,6 +198,31 @@ export default function BookEditor() {
 
   const handlePublishChapter = (id: number) => {
     publishChapterMutation.mutate(id);
+  };
+
+  const handleUploadChapter = () => {
+    if (!uploadForm.file || !uploadForm.title.trim()) {
+      toast({ title: "Error", description: "Please provide a title and select a file", variant: "destructive" });
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('chapterFile', uploadForm.file);
+    formData.append('title', uploadForm.title);
+    formData.append('chapterNumber', uploadForm.chapterNumber.toString());
+
+    uploadChapterMutation.mutate(formData);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setUploadForm(prev => ({ ...prev, file }));
+    }
+  };
+
+  const handleCompileBook = (format: string) => {
+    compileBookMutation.mutate(format);
   };
 
   const downloadMarkdown = async () => {
@@ -197,12 +281,19 @@ export default function BookEditor() {
             </div>
             <div className="flex gap-2">
               <Button
+                onClick={() => setShowUploadModal(true)}
+                variant="outline"
+              >
+                <Upload className="h-4 w-4 mr-2" />
+                Upload Chapter
+              </Button>
+              <Button
                 onClick={downloadMarkdown}
                 variant="outline"
                 disabled={chapters.filter((c: Chapter) => c.isPublished).length === 0}
               >
                 <Download className="h-4 w-4 mr-2" />
-                Download Book
+                Download Markdown
               </Button>
               <Button onClick={() => setLocation("/author-dashboard")}>
                 Back to Dashboard

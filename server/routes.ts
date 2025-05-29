@@ -11,6 +11,37 @@ import path from "path";
 import fs from "fs";
 import { FileProcessor } from "./fileProcessing";
 
+// Configure multer for file uploads
+const storage_config = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const uploadPath = path.join(process.cwd(), 'uploads', 'chapters');
+    if (!fs.existsSync(uploadPath)) {
+      fs.mkdirSync(uploadPath, { recursive: true });
+    }
+    cb(null, uploadPath);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+const upload = multer({
+  storage: storage_config,
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = ['.pdf', '.docx', '.md', '.markdown', '.txt'];
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (allowedTypes.includes(ext)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Unsupported file type. Please upload PDF, DOCX, Markdown, or TXT files.'));
+    }
+  }
+});
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
@@ -537,6 +568,141 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error generating book markdown:", error);
       res.status(500).json({ message: "Failed to generate book markdown" });
+    }
+  });
+
+  // Chapter file upload route
+  app.post("/api/books/:bookId/chapters/upload", isAuthenticated, upload.single('chapterFile'), async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const userId = req.user.claims.sub;
+      
+      // Verify user owns this book
+      const book = await storage.getBook(bookId);
+      if (!book || book.authorUserId !== userId) {
+        return res.status(403).json({ message: "Not authorized to upload chapters to this book" });
+      }
+
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      const { title, chapterNumber } = req.body;
+      
+      try {
+        // Process the uploaded file
+        const processed = await FileProcessor.processFile(req.file.path, req.file.originalname);
+        
+        // Create chapter with processed content
+        const chapterData = {
+          bookId,
+          title: title || `Chapter ${chapterNumber}`,
+          content: processed.content,
+          chapterNumber: parseInt(chapterNumber),
+          wordCount: processed.wordCount,
+          sourceFormat: processed.format,
+          originalFileName: req.file.originalname,
+          filePath: req.file.path,
+          fileSize: req.file.size
+        };
+
+        const chapter = await storage.createChapter(chapterData);
+        res.json(chapter);
+      } catch (processingError: any) {
+        // Clean up uploaded file if processing fails
+        if (fs.existsSync(req.file.path)) {
+          fs.unlinkSync(req.file.path);
+        }
+        throw processingError;
+      }
+    } catch (error: any) {
+      console.error("Error uploading chapter:", error);
+      res.status(500).json({ message: error.message || "Failed to upload chapter" });
+    }
+  });
+
+  // Book compilation routes
+  app.post("/api/books/:bookId/compile/pdf", isAuthenticated, async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const userId = req.user.claims.sub;
+      
+      const book = await storage.getBook(bookId);
+      if (!book || book.authorUserId !== userId) {
+        return res.status(403).json({ message: "Not authorized to compile this book" });
+      }
+
+      const chapters = await storage.getBookChapters(bookId);
+      const publishedChapters = chapters.filter(ch => ch.isPublished);
+      
+      if (publishedChapters.length === 0) {
+        return res.status(400).json({ message: "No published chapters found" });
+      }
+
+      const pdfBuffer = await FileProcessor.generateBookPDF(publishedChapters);
+      
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${book.title}.pdf"`);
+      res.send(pdfBuffer);
+    } catch (error: any) {
+      console.error("Error compiling book to PDF:", error);
+      res.status(500).json({ message: "Failed to compile book to PDF" });
+    }
+  });
+
+  app.post("/api/books/:bookId/compile/astro-pdf", isAuthenticated, async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const userId = req.user.claims.sub;
+      
+      const book = await storage.getBook(bookId);
+      if (!book || book.authorUserId !== userId) {
+        return res.status(403).json({ message: "Not authorized to compile this book" });
+      }
+
+      const chapters = await storage.getBookChapters(bookId);
+      const publishedChapters = chapters.filter(ch => ch.isPublished);
+      
+      if (publishedChapters.length === 0) {
+        return res.status(400).json({ message: "No published chapters found" });
+      }
+
+      const pdfBuffer = await FileProcessor.generateAstroPDF(publishedChapters);
+      
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${book.title}-astro.pdf"`);
+      res.send(pdfBuffer);
+    } catch (error: any) {
+      console.error("Error compiling book to Astro PDF:", error);
+      res.status(500).json({ message: "Failed to compile book to Astro PDF" });
+    }
+  });
+
+  app.get("/api/books/:bookId/compile/html", isAuthenticated, async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const userId = req.user.claims.sub;
+      
+      const book = await storage.getBook(bookId);
+      if (!book || book.authorUserId !== userId) {
+        return res.status(403).json({ message: "Not authorized to compile this book" });
+      }
+
+      const chapters = await storage.getBookChapters(bookId);
+      const publishedChapters = chapters.filter(ch => ch.isPublished);
+      
+      if (publishedChapters.length === 0) {
+        return res.status(400).json({ message: "No published chapters found" });
+      }
+
+      const html = await FileProcessor.generateBookHTML(publishedChapters);
+      
+      res.setHeader('Content-Type', 'text/html');
+      res.setHeader('Content-Disposition', `attachment; filename="${book.title}.html"`);
+      res.send(html);
+    } catch (error: any) {
+      console.error("Error compiling book to HTML:", error);
+      res.status(500).json({ message: "Failed to compile book to HTML" });
     }
   });
 
