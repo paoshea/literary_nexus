@@ -234,16 +234,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Book routes
   app.post('/api/books', isAuthenticated, async (req: any, res) => {
     try {
-      const bookData = insertBookSchema.parse(req.body);
       const userId = req.user.claims.sub;
-      
-      // Set the author to the current user if they're an author
       const user = await storage.getUser(userId);
-      if (user?.isAuthor) {
-        bookData.authorUserId = userId;
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
       }
       
-      const book = await storage.createBook(bookData);
+      // Generate a unique ISBN
+      const isbn = `978-${Date.now()}-${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`;
+      
+      // Prepare book data with required fields
+      const bookData = {
+        ...req.body,
+        isbn,
+        author: `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || 'Unknown Author',
+        authorUserId: userId,
+        organizationId: user.organizationId || null,
+      };
+      
+      const validatedData = insertBookSchema.parse(bookData);
+      const book = await storage.createBook(validatedData);
       res.json(book);
     } catch (error) {
       console.error("Error creating book:", error);
