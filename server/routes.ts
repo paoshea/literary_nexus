@@ -161,10 +161,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // User role setup
-  app.post('/api/user/setup-role', isAuthenticated, async (req: any, res) => {
+  // User role setup - updated to handle both OAuth and email/password auth
+  app.post('/api/user/setup-role', async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      // Handle both OAuth and email/password sessions
+      let userId;
+      if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
       const { role, isAuthor, platformRole } = req.body;
 
       const user = await storage.updateUserRole(userId, {

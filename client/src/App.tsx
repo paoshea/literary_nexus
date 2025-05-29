@@ -36,6 +36,8 @@ function Router() {
     return (
       <Switch>
         <Route path="/" component={Landing} />
+        <Route path="/auth/login" component={AuthLogin} />
+        <Route path="/auth/register" component={AuthRegister} />
         <Route path="/demo" component={DemoOnboarding} />
         <Route path="/demo/:role" component={DemoOnboarding} />
         <Route component={Landing} />

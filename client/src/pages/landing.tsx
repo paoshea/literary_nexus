@@ -37,12 +37,14 @@ export default function Landing() {
               <div className="lg:hidden">
                 <ThemeToggle />
               </div>
-              <Button variant="ghost" onClick={handleLogin} size="sm" className="hidden sm:inline-flex">
-                Sign In
+              <Button variant="ghost" size="sm" className="hidden sm:inline-flex" asChild>
+                <a href="/auth/login">Sign In</a>
               </Button>
-              <Button onClick={handleLogin} size="sm">
-                <span className="hidden sm:inline">Get Started</span>
-                <span className="sm:hidden">Start</span>
+              <Button size="sm" asChild>
+                <a href="/auth/register">
+                  <span className="hidden sm:inline">Get Started</span>
+                  <span className="sm:hidden">Start</span>
+                </a>
               </Button>
             </div>
           </div>
