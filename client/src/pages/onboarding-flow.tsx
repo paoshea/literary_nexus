@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { BookOpen, Users, Building2, Check, ArrowRight, Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useLocation } from "wouter";
 
 const roles = [
   {
@@ -67,17 +68,26 @@ export default function OnboardingFlow() {
   const [step, setStep] = useState(1);
   const { user } = useAuth();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
 
   const setupRoleMutation = useMutation({
     mutationFn: (roleData: { role: string; isAuthor?: boolean; platformRole?: string }) =>
       apiRequest("POST", "/api/user/setup-role", roleData),
     onSuccess: () => {
       toast({
-        title: "Welcome aboard! 🎉",
+        title: "Welcome aboard!",
         description: "Your account has been set up successfully. Let's get started!",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-      // The router will automatically redirect based on the new role
+      
+      // Navigate to appropriate dashboard based on role
+      if (selectedRole === 'author') {
+        setLocation('/author-dashboard');
+      } else if (selectedRole === 'publisher') {
+        setLocation('/publisher-dashboard');
+      } else {
+        setLocation('/');
+      }
     },
     onError: (error: any) => {
       toast({
