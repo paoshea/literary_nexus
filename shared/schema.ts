@@ -197,16 +197,20 @@ export const subscriptionPlans = pgTable("subscription_plans", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Chapters for markdown-based book creation
+// Chapters for multi-format book creation
 export const chapters = pgTable("chapters", {
   id: serial("id").primaryKey(),
   bookId: integer("book_id").notNull().references(() => books.id),
   organizationId: integer("organization_id").references(() => organizations.id),
   title: varchar("title").notNull(),
-  content: text("content").notNull(), // markdown content
+  content: text("content").notNull(), // processed markdown content
   chapterNumber: integer("chapter_number").notNull(),
   wordCount: integer("word_count").default(0),
   isPublished: boolean("is_published").default(false),
+  sourceFormat: varchar("source_format", { length: 50 }).default("markdown"), // pdf, docx, markdown, txt
+  originalFileName: varchar("original_file_name", { length: 255 }),
+  filePath: varchar("file_path", { length: 500 }),
+  fileSize: integer("file_size"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => [

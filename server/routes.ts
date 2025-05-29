@@ -6,6 +6,10 @@ import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import { z } from "zod";
 import { insertBookSchema, insertBookOwnershipSchema, insertMessageSchema, insertForumPostSchema, insertForumReplySchema, insertReadingProgressSchema } from "@shared/schema";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
+import { FileProcessor } from "./fileProcessing";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
