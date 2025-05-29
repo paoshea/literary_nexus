@@ -10,6 +10,13 @@ export default function BookViewer() {
 
   const { data: bookHtml, isLoading, error } = useQuery({
     queryKey: [`/api/books/${bookId}/compile/html`],
+    queryFn: async () => {
+      const response = await fetch(`/api/books/${bookId}/compile/html`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch book HTML');
+      }
+      return response.text();
+    },
     enabled: !!bookId,
   });
 
