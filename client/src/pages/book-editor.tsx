@@ -334,11 +334,20 @@ export default function BookEditor() {
     );
   }
 
+  if (bookLoading) {
+    return (
+      <div className="h-screen flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" aria-label="Loading"/>
+      </div>
+    );
+  }
+
   if (!book) {
     return (
       <div className="h-screen flex items-center justify-center">
         <div className="text-center">
           <h2 className="text-xl font-semibold mb-2">Book not found</h2>
+          <p className="text-gray-600 mb-4">Book ID: {bookId}</p>
           <Button onClick={() => setLocation("/author-dashboard")}>
             Back to Dashboard
           </Button>
