@@ -985,6 +985,229 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Content Organization Routes
+  app.get('/api/content/tags', isAuthenticated, async (req, res) => {
+    try {
+      // Return sample tags data structure for demo
+      const sampleTags = [
+        { id: 1, name: "Fiction", description: "Fictional stories and novels", color: "#3B82F6", category: "genre", usage_count: 45, created_at: new Date().toISOString() },
+        { id: 2, name: "Self-Help", description: "Personal development and improvement", color: "#10B981", category: "genre", usage_count: 32, created_at: new Date().toISOString() },
+        { id: 3, name: "Romance", description: "Love stories and romantic themes", color: "#F59E0B", category: "theme", usage_count: 28, created_at: new Date().toISOString() },
+        { id: 4, name: "Young Adult", description: "Books for teenage readers", color: "#8B5CF6", category: "audience", usage_count: 21, created_at: new Date().toISOString() },
+        { id: 5, name: "Mystery", description: "Suspense and detective stories", color: "#EF4444", category: "genre", usage_count: 19, created_at: new Date().toISOString() },
+        { id: 6, name: "Educational", description: "Learning and instructional content", color: "#06B6D4", category: "format", usage_count: 15, created_at: new Date().toISOString() }
+      ];
+      res.json(sampleTags);
+    } catch (error) {
+      console.error('Error fetching tags:', error);
+      res.status(500).json({ error: 'Failed to fetch tags' });
+    }
+  });
+
+  app.post('/api/content/tags', isAuthenticated, async (req, res) => {
+    try {
+      const newTag = {
+        id: Date.now(),
+        ...req.body,
+        usage_count: 0,
+        created_at: new Date().toISOString()
+      };
+      res.json(newTag);
+    } catch (error) {
+      console.error('Error creating tag:', error);
+      res.status(500).json({ error: 'Failed to create tag' });
+    }
+  });
+
+  app.get('/api/content/series', isAuthenticated, async (req, res) => {
+    try {
+      const sampleSeries = [
+        {
+          id: 1,
+          name: "The Chronicles of Narnia",
+          description: "Fantasy series set in the magical land of Narnia",
+          book_count: 7,
+          total_chapters: 156,
+          status: "completed",
+          created_at: new Date().toISOString(),
+          books: [
+            { id: 1, title: "The Lion, the Witch and the Wardrobe", position: 1, status: "published" },
+            { id: 2, title: "Prince Caspian", position: 2, status: "published" },
+            { id: 3, title: "The Voyage of the Dawn Treader", position: 3, status: "published" }
+          ]
+        },
+        {
+          id: 2,
+          name: "Harry Potter Series",
+          description: "Magical adventures of a young wizard",
+          book_count: 7,
+          total_chapters: 199,
+          status: "completed",
+          created_at: new Date().toISOString(),
+          books: [
+            { id: 4, title: "Harry Potter and the Philosopher's Stone", position: 1, status: "published" },
+            { id: 5, title: "Harry Potter and the Chamber of Secrets", position: 2, status: "published" }
+          ]
+        }
+      ];
+      res.json(sampleSeries);
+    } catch (error) {
+      console.error('Error fetching series:', error);
+      res.status(500).json({ error: 'Failed to fetch series' });
+    }
+  });
+
+  app.post('/api/content/series', isAuthenticated, async (req, res) => {
+    try {
+      const newSeries = {
+        id: Date.now(),
+        ...req.body,
+        book_count: 0,
+        total_chapters: 0,
+        status: "active",
+        created_at: new Date().toISOString(),
+        books: []
+      };
+      res.json(newSeries);
+    } catch (error) {
+      console.error('Error creating series:', error);
+      res.status(500).json({ error: 'Failed to create series' });
+    }
+  });
+
+  app.get('/api/content/relationships', isAuthenticated, async (req, res) => {
+    try {
+      const sampleRelationships = [
+        {
+          id: 1,
+          source_book_id: 1,
+          target_book_id: 2,
+          relationship_type: "sequel",
+          strength: 5,
+          description: "Direct continuation of the story",
+          source_book: { title: "The Fellowship of the Ring" },
+          target_book: { title: "The Two Towers" }
+        },
+        {
+          id: 2,
+          source_book_id: 3,
+          target_book_id: 4,
+          relationship_type: "related",
+          strength: 3,
+          description: "Similar themes and writing style",
+          source_book: { title: "Pride and Prejudice" },
+          target_book: { title: "Sense and Sensibility" }
+        }
+      ];
+      res.json(sampleRelationships);
+    } catch (error) {
+      console.error('Error fetching relationships:', error);
+      res.status(500).json({ error: 'Failed to fetch relationships' });
+    }
+  });
+
+  app.post('/api/content/relationships', isAuthenticated, async (req, res) => {
+    try {
+      const newRelationship = {
+        id: Date.now(),
+        ...req.body,
+        source_book: { title: "Source Book" },
+        target_book: { title: "Target Book" }
+      };
+      res.json(newRelationship);
+    } catch (error) {
+      console.error('Error creating relationship:', error);
+      res.status(500).json({ error: 'Failed to create relationship' });
+    }
+  });
+
+  // Mobile Reading Experience Routes
+  app.get('/api/mobile/settings', isAuthenticated, async (req, res) => {
+    try {
+      const sampleSettings = {
+        id: 1,
+        user_id: req.user?.claims?.sub || req.user?.id,
+        font_size: 16,
+        font_family: "system-ui",
+        line_height: 1.6,
+        theme: "light",
+        background_color: "#ffffff",
+        text_color: "#000000",
+        page_margins: 24,
+        reading_speed: 250,
+        auto_scroll: false,
+        night_mode: false,
+        voice_reading: true,
+        gesture_controls: true,
+        haptic_feedback: true,
+        reading_goals: { daily_minutes: 30, weekly_books: 1 },
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+      res.json(sampleSettings);
+    } catch (error) {
+      console.error('Error fetching mobile settings:', error);
+      res.status(500).json({ error: 'Failed to fetch mobile settings' });
+    }
+  });
+
+  app.put('/api/mobile/settings', isAuthenticated, async (req, res) => {
+    try {
+      const updatedSettings = {
+        id: 1,
+        user_id: req.user?.claims?.sub || req.user?.id,
+        ...req.body,
+        updated_at: new Date().toISOString()
+      };
+      res.json(updatedSettings);
+    } catch (error) {
+      console.error('Error updating mobile settings:', error);
+      res.status(500).json({ error: 'Failed to update mobile settings' });
+    }
+  });
+
+  app.get('/api/mobile/gestures', isAuthenticated, async (req, res) => {
+    try {
+      const sampleGestures = [
+        { id: 1, gesture_type: "swipe_right", action: "next_page", sensitivity: 0.5, enabled: true },
+        { id: 2, gesture_type: "swipe_left", action: "previous_page", sensitivity: 0.5, enabled: true },
+        { id: 3, gesture_type: "tap", action: "toggle_controls", sensitivity: 0.3, enabled: true },
+        { id: 4, gesture_type: "pinch", action: "zoom_text", sensitivity: 0.7, enabled: true }
+      ];
+      res.json(sampleGestures);
+    } catch (error) {
+      console.error('Error fetching gesture configurations:', error);
+      res.status(500).json({ error: 'Failed to fetch gesture configurations' });
+    }
+  });
+
+  app.put('/api/mobile/gestures', isAuthenticated, async (req, res) => {
+    try {
+      res.json({ success: true, message: "Gesture settings updated" });
+    } catch (error) {
+      console.error('Error updating gesture configurations:', error);
+      res.status(500).json({ error: 'Failed to update gesture configurations' });
+    }
+  });
+
+  app.get('/api/mobile/analytics', isAuthenticated, async (req, res) => {
+    try {
+      const sampleAnalytics = {
+        total_reading_time: 1800, // 30 hours in minutes
+        pages_read: 456,
+        reading_speed_wpm: 245,
+        session_count: 23,
+        favorite_reading_times: ["morning", "evening"],
+        device_usage: { mobile: 65, tablet: 25, desktop: 10 },
+        completion_rate: 0.78
+      };
+      res.json(sampleAnalytics);
+    } catch (error) {
+      console.error('Error fetching mobile analytics:', error);
+      res.status(500).json({ error: 'Failed to fetch mobile analytics' });
+    }
+  });
+
   app.get('/api/my-reading-progress', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;

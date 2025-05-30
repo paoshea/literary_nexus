@@ -50,6 +50,7 @@ import SelfPublishingDashboard from "@/pages/self-publishing-dashboard";
 import AiAssistant from "@/pages/ai-assistant";
 import CollaborationDemo from "@/pages/collaboration-demo";
 import EnhancedFeaturesDemo from "@/pages/enhanced-features-demo";
+import PhaseOneFeaturesPage from "@/pages/phase-one-features";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -133,6 +134,7 @@ function Router() {
         <Route path="/ai-assistant" component={AiAssistant} />
         <Route path="/collaboration-demo" component={CollaborationDemo} />
         <Route path="/enhanced-features" component={EnhancedFeaturesDemo} />
+        <Route path="/phase-one" component={PhaseOneFeaturesPage} />
         <Route path="/analytics" component={ReadingAnalyticsPage} />
         <Route path="/books/:bookId/read" component={BookReader} />
         <Route path="/chat/:userId/:bookId?" component={Chat} />
