@@ -677,10 +677,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Forum routes
   app.post('/api/forum/posts', isAuthenticated, async (req: any, res) => {
     try {
-      const postData = insertForumPostSchema.parse(req.body);
       const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
       
-      postData.userId = userId;
+      const postData = insertForumPostSchema.parse({
+        ...req.body,
+        userId: userId,
+        organizationId: user?.primaryOrganizationId || null
+      });
       
       const post = await storage.createForumPost(postData);
       res.json(post);
