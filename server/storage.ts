@@ -283,6 +283,18 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
+  async updateUserSubscriptionRecord(userId: string, updates: Partial<InsertUserSubscription>): Promise<UserSubscription> {
+    const [updatedSubscription] = await db
+      .update(userSubscriptions)
+      .set({
+        ...updates,
+        updatedAt: new Date(),
+      })
+      .where(eq(userSubscriptions.userId, userId))
+      .returning();
+    return updatedSubscription;
+  }
+
   // Book operations
   async createBook(book: InsertBook): Promise<Book> {
     const [newBook] = await db.insert(books).values(book).returning();
