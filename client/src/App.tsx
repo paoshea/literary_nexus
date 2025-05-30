@@ -35,6 +35,8 @@ import About from "@/pages/about";
 import Privacy from "@/pages/privacy";
 import Terms from "@/pages/terms";
 import Contact from "@/pages/contact";
+import ForReaders from "@/pages/for-readers";
+import ForAuthors from "@/pages/for-authors";
 import { AppLayout } from "@/components/app-layout";
 import NotFound from "@/pages/not-found";
 
@@ -59,6 +61,8 @@ function Router() {
         <Route path="/privacy" component={Privacy} />
         <Route path="/terms" component={Terms} />
         <Route path="/contact" component={Contact} />
+        <Route path="/for-readers" component={ForReaders} />
+        <Route path="/for-authors" component={ForAuthors} />
         <Route component={Landing} />
       </Switch>
     );
@@ -116,6 +120,8 @@ function Router() {
         <Route path="/privacy" component={Privacy} />
         <Route path="/terms" component={Terms} />
         <Route path="/contact" component={Contact} />
+        <Route path="/for-readers" component={ForReaders} />
+        <Route path="/for-authors" component={ForAuthors} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>

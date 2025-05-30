@@ -590,7 +590,9 @@ export default function Landing() {
             </div>
             
             <div>
-              <h3 className="font-semibold mb-4">For Readers</h3>
+              <h3 className="font-semibold mb-4">
+                <a href="/for-readers" className="hover:text-white">For Readers</a>
+              </h3>
               <ul className="space-y-2 text-sm text-gray-400">
                 <li><a href="/verify-book" className="hover:text-white">Verify Books</a></li>
                 <li><a href="/search" className="hover:text-white">Browse Authors</a></li>
@@ -600,12 +602,14 @@ export default function Landing() {
             </div>
             
             <div>
-              <h3 className="font-semibold mb-4">For Authors</h3>
+              <h3 className="font-semibold mb-4">
+                <a href="/for-authors" className="hover:text-white">For Authors</a>
+              </h3>
               <ul className="space-y-2 text-sm text-gray-400">
                 <li><a href="/verify-book" className="hover:text-white">Claim Your Books</a></li>
                 <li><a href="/author-dashboard" className="hover:text-white">Author Dashboard</a></li>
                 <li><a href="/analytics" className="hover:text-white">Revenue Analytics</a></li>
-                <li><a href="/about" className="hover:text-white">Success Stories</a></li>
+                <li><a href="/for-authors" className="hover:text-white">Success Stories</a></li>
               </ul>
             </div>
             
