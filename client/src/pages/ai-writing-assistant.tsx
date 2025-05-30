@@ -1,0 +1,550 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { 
+  Sparkles, 
+  FileText, 
+  Eye, 
+  CheckCircle, 
+  XCircle,
+  Lightbulb,
+  BookOpen,
+  MessageSquare,
+  BarChart3,
+  Wand2
+} from "lucide-react";
+
+interface WritingAssistanceRequest {
+  text: string;
+  assistanceType: 'grammar' | 'style' | 'tone' | 'structure' | 'plot_analysis' | 'character_development' | 'pacing' | 'dialogue' | 'scene_setting';
+  context?: string;
+  genre?: string;
+  targetAudience?: string;
+}
+
+interface WritingSuggestion {
+  type: string;
+  original: string;
+  suggestion: string;
+  explanation: string;
+  confidence: number;
+}
+
+interface WritingAssistanceResponse {
+  suggestions: WritingSuggestion[];
+  overallScore: number;
+  summary: string;
+}
+
+interface DocumentAnalysisRequest {
+  content: string;
+  analysisType: 'full_manuscript' | 'chapter_review' | 'character_analysis' | 'plot_structure' | 'genre_consistency';
+  genre?: string;
+  targetWordCount?: number;
+  existingCharacters?: string[];
+}
+
+interface DocumentAnalysisResponse {
+  analysis: {
+    strengths: string[];
+    weaknesses: string[];
+    suggestions: string[];
+  };
+  score: {
+    overall: number;
+    prose: number;
+    plot: number;
+    character: number;
+    pacing: number;
+  };
+  wordCount: number;
+  readingTime: number;
+}
+
+export default function AIWritingAssistant() {
+  const { toast } = useToast();
+  const [currentText, setCurrentText] = useState("");
+  const [assistanceType, setAssistanceType] = useState<WritingAssistanceRequest['assistanceType']>('grammar');
+  const [analysisType, setAnalysisType] = useState<DocumentAnalysisRequest['analysisType']>('chapter_review');
+  const [genre, setGenre] = useState("");
+  const [targetAudience, setTargetAudience] = useState("");
+  const [acceptedSuggestions, setAcceptedSuggestions] = useState<Set<number>>(new Set());
+  const [rejectedSuggestions, setRejectedSuggestions] = useState<Set<number>>(new Set());
+
+  // Fetch AI providers to show available options
+  const { data: providers } = useQuery({
+    queryKey: ["/api/ai/providers"],
+    retry: false,
+  });
+
+  // Writing assistance mutation
+  const assistanceMutation = useMutation({
+    mutationFn: async (request: WritingAssistanceRequest) => {
+      const response = await apiRequest("POST", "/api/ai/writing-assistance", request);
+      return response;
+    },
+    onSuccess: (data: WritingAssistanceResponse) => {
+      toast({
+        title: "Analysis Complete",
+        description: `Found ${data.suggestions.length} suggestions to improve your writing.`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Analysis Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Document analysis mutation
+  const analysisMutation = useMutation({
+    mutationFn: async (request: DocumentAnalysisRequest) => {
+      const response = await apiRequest("POST", "/api/ai/document-analysis", request);
+      return response;
+    },
+    onSuccess: (data: DocumentAnalysisResponse) => {
+      toast({
+        title: "Document Analysis Complete",
+        description: `Overall score: ${data.score.overall}/100`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Analysis Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleWritingAssistance = () => {
+    if (!currentText.trim()) {
+      toast({
+        title: "No Text Provided",
+        description: "Please enter some text to analyze.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const request: WritingAssistanceRequest = {
+      text: currentText,
+      assistanceType,
+      genre: genre || undefined,
+      targetAudience: targetAudience || undefined,
+    };
+
+    assistanceMutation.mutate(request);
+  };
+
+  const handleDocumentAnalysis = () => {
+    if (!currentText.trim()) {
+      toast({
+        title: "No Content Provided",
+        description: "Please enter content to analyze.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const request: DocumentAnalysisRequest = {
+      content: currentText,
+      analysisType,
+      genre: genre || undefined,
+    };
+
+    analysisMutation.mutate(request);
+  };
+
+  const handleSuggestionAction = (index: number, action: 'accept' | 'reject') => {
+    if (action === 'accept') {
+      setAcceptedSuggestions(prev => new Set([...prev, index]));
+      setRejectedSuggestions(prev => {
+        const updated = new Set(prev);
+        updated.delete(index);
+        return updated;
+      });
+    } else {
+      setRejectedSuggestions(prev => new Set([...prev, index]));
+      setAcceptedSuggestions(prev => {
+        const updated = new Set(prev);
+        updated.delete(index);
+        return updated;
+      });
+    }
+  };
+
+  const getAssistanceTypeLabel = (type: string) => {
+    const labels = {
+      grammar: 'Grammar & Spelling',
+      style: 'Writing Style',
+      tone: 'Tone & Voice',
+      structure: 'Structure & Flow',
+      plot_analysis: 'Plot Analysis',
+      character_development: 'Character Development',
+      pacing: 'Pacing & Rhythm',
+      dialogue: 'Dialogue Enhancement',
+      scene_setting: 'Scene & Setting'
+    };
+    return labels[type as keyof typeof labels] || type;
+  };
+
+  const getAnalysisTypeLabel = (type: string) => {
+    const labels = {
+      full_manuscript: 'Full Manuscript',
+      chapter_review: 'Chapter Review',
+      character_analysis: 'Character Analysis',
+      plot_structure: 'Plot Structure',
+      genre_consistency: 'Genre Consistency'
+    };
+    return labels[type as keyof typeof labels] || type;
+  };
+
+  const getConfidenceColor = (confidence: number) => {
+    if (confidence >= 0.8) return 'bg-green-500';
+    if (confidence >= 0.6) return 'bg-yellow-500';
+    return 'bg-red-500';
+  };
+
+  const assistanceData = assistanceMutation.data as WritingAssistanceResponse | undefined;
+  const analysisData = analysisMutation.data as DocumentAnalysisResponse | undefined;
+
+  return (
+    <div className="container mx-auto p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">AI Writing Assistant</h1>
+          <p className="text-gray-600 dark:text-gray-400">Enhance your writing with artificial intelligence</p>
+        </div>
+        {providers && (
+          <Badge variant="secondary" className="text-sm px-3 py-1">
+            <Sparkles className="h-3 w-3 mr-1" />
+            {providers.filter((p: any) => p.isConfigured).length} AI Provider(s) Available
+          </Badge>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Input Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <FileText className="h-5 w-5 mr-2" />
+              Your Content
+            </CardTitle>
+            <CardDescription>Enter the text you want to analyze and improve</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Textarea
+              placeholder="Paste your writing here..."
+              value={currentText}
+              onChange={(e) => setCurrentText(e.target.value)}
+              className="min-h-[300px] resize-y"
+            />
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium mb-2 block">Genre (Optional)</label>
+                <Select value={genre} onValueChange={setGenre}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select genre" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="fiction">Fiction</SelectItem>
+                    <SelectItem value="mystery">Mystery</SelectItem>
+                    <SelectItem value="romance">Romance</SelectItem>
+                    <SelectItem value="scifi">Science Fiction</SelectItem>
+                    <SelectItem value="fantasy">Fantasy</SelectItem>
+                    <SelectItem value="horror">Horror</SelectItem>
+                    <SelectItem value="thriller">Thriller</SelectItem>
+                    <SelectItem value="nonfiction">Non-Fiction</SelectItem>
+                    <SelectItem value="memoir">Memoir</SelectItem>
+                    <SelectItem value="biography">Biography</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div>
+                <label className="text-sm font-medium mb-2 block">Target Audience (Optional)</label>
+                <Select value={targetAudience} onValueChange={setTargetAudience}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select audience" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="children">Children</SelectItem>
+                    <SelectItem value="young_adult">Young Adult</SelectItem>
+                    <SelectItem value="adult">Adult</SelectItem>
+                    <SelectItem value="academic">Academic</SelectItem>
+                    <SelectItem value="professional">Professional</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="text-sm text-gray-600 dark:text-gray-400">
+              Word count: {currentText.trim().split(/\s+/).filter(word => word.length > 0).length}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Analysis Options */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Wand2 className="h-5 w-5 mr-2" />
+              AI Analysis Tools
+            </CardTitle>
+            <CardDescription>Choose the type of assistance you need</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Tabs defaultValue="assistance" className="space-y-4">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="assistance">Writing Assistance</TabsTrigger>
+                <TabsTrigger value="analysis">Document Analysis</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="assistance" className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Assistance Type</label>
+                  <Select value={assistanceType} onValueChange={(value: any) => setAssistanceType(value)}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="grammar">Grammar & Spelling</SelectItem>
+                      <SelectItem value="style">Writing Style</SelectItem>
+                      <SelectItem value="tone">Tone & Voice</SelectItem>
+                      <SelectItem value="structure">Structure & Flow</SelectItem>
+                      <SelectItem value="plot_analysis">Plot Analysis</SelectItem>
+                      <SelectItem value="character_development">Character Development</SelectItem>
+                      <SelectItem value="pacing">Pacing & Rhythm</SelectItem>
+                      <SelectItem value="dialogue">Dialogue Enhancement</SelectItem>
+                      <SelectItem value="scene_setting">Scene & Setting</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <Button 
+                  onClick={handleWritingAssistance}
+                  disabled={assistanceMutation.isPending || !currentText.trim()}
+                  className="w-full"
+                >
+                  {assistanceMutation.isPending ? (
+                    <>
+                      <Sparkles className="h-4 w-4 mr-2 animate-spin" />
+                      Analyzing...
+                    </>
+                  ) : (
+                    <>
+                      <Lightbulb className="h-4 w-4 mr-2" />
+                      Get Writing Suggestions
+                    </>
+                  )}
+                </Button>
+              </TabsContent>
+              
+              <TabsContent value="analysis" className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Analysis Type</label>
+                  <Select value={analysisType} onValueChange={(value: any) => setAnalysisType(value)}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="chapter_review">Chapter Review</SelectItem>
+                      <SelectItem value="full_manuscript">Full Manuscript</SelectItem>
+                      <SelectItem value="character_analysis">Character Analysis</SelectItem>
+                      <SelectItem value="plot_structure">Plot Structure</SelectItem>
+                      <SelectItem value="genre_consistency">Genre Consistency</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <Button 
+                  onClick={handleDocumentAnalysis}
+                  disabled={analysisMutation.isPending || !currentText.trim()}
+                  className="w-full"
+                >
+                  {analysisMutation.isPending ? (
+                    <>
+                      <BarChart3 className="h-4 w-4 mr-2 animate-spin" />
+                      Analyzing...
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="h-4 w-4 mr-2" />
+                      Analyze Document
+                    </>
+                  )}
+                </Button>
+              </TabsContent>
+            </Tabs>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Results Section */}
+      {(assistanceData || analysisData) && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <MessageSquare className="h-5 w-5 mr-2" />
+              Analysis Results
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Tabs defaultValue={assistanceData ? "suggestions" : "analysis"}>
+              <TabsList>
+                {assistanceData && <TabsTrigger value="suggestions">Writing Suggestions</TabsTrigger>}
+                {analysisData && <TabsTrigger value="analysis">Document Analysis</TabsTrigger>}
+              </TabsList>
+
+              {assistanceData && (
+                <TabsContent value="suggestions" className="space-y-4">
+                  <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <div>
+                      <h3 className="font-semibold">Overall Score</h3>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">{assistanceData.summary}</p>
+                    </div>
+                    <div className="text-2xl font-bold">
+                      {assistanceData.overallScore}/100
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    {assistanceData.suggestions.map((suggestion, index) => (
+                      <div key={index} className="border rounded-lg p-4 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <Badge variant="secondary">{suggestion.type}</Badge>
+                          <div className="flex items-center space-x-2">
+                            <div className={`w-2 h-2 rounded-full ${getConfidenceColor(suggestion.confidence)}`} />
+                            <span className="text-sm text-gray-600 dark:text-gray-400">
+                              {Math.round(suggestion.confidence * 100)}% confidence
+                            </span>
+                          </div>
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <div>
+                            <span className="text-sm font-medium text-red-600 dark:text-red-400">Original:</span>
+                            <p className="text-sm bg-red-50 dark:bg-red-950 p-2 rounded">{suggestion.original}</p>
+                          </div>
+                          <div>
+                            <span className="text-sm font-medium text-green-600 dark:text-green-400">Suggestion:</span>
+                            <p className="text-sm bg-green-50 dark:bg-green-950 p-2 rounded">{suggestion.suggestion}</p>
+                          </div>
+                          <div>
+                            <span className="text-sm font-medium">Explanation:</span>
+                            <p className="text-sm text-gray-600 dark:text-gray-400">{suggestion.explanation}</p>
+                          </div>
+                        </div>
+
+                        <div className="flex space-x-2">
+                          <Button
+                            size="sm"
+                            variant={acceptedSuggestions.has(index) ? "default" : "outline"}
+                            onClick={() => handleSuggestionAction(index, 'accept')}
+                          >
+                            <CheckCircle className="h-3 w-3 mr-1" />
+                            Accept
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant={rejectedSuggestions.has(index) ? "destructive" : "outline"}
+                            onClick={() => handleSuggestionAction(index, 'reject')}
+                          >
+                            <XCircle className="h-3 w-3 mr-1" />
+                            Reject
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </TabsContent>
+              )}
+
+              {analysisData && (
+                <TabsContent value="analysis" className="space-y-4">
+                  <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                    <div className="text-center p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                      <div className="text-2xl font-bold">{analysisData.score.overall}</div>
+                      <div className="text-sm text-gray-600 dark:text-gray-400">Overall</div>
+                    </div>
+                    <div className="text-center p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                      <div className="text-2xl font-bold">{analysisData.score.prose}</div>
+                      <div className="text-sm text-gray-600 dark:text-gray-400">Prose</div>
+                    </div>
+                    <div className="text-center p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                      <div className="text-2xl font-bold">{analysisData.score.plot}</div>
+                      <div className="text-sm text-gray-600 dark:text-gray-400">Plot</div>
+                    </div>
+                    <div className="text-center p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                      <div className="text-2xl font-bold">{analysisData.score.character}</div>
+                      <div className="text-sm text-gray-600 dark:text-gray-400">Character</div>
+                    </div>
+                    <div className="text-center p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                      <div className="text-2xl font-bold">{analysisData.score.pacing}</div>
+                      <div className="text-sm text-gray-600 dark:text-gray-400">Pacing</div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="space-y-2">
+                      <h3 className="font-semibold text-green-600 dark:text-green-400">Strengths</h3>
+                      <ul className="space-y-1">
+                        {analysisData.analysis.strengths.map((strength, index) => (
+                          <li key={index} className="text-sm bg-green-50 dark:bg-green-950 p-2 rounded">
+                            {strength}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <h3 className="font-semibold text-red-600 dark:text-red-400">Areas for Improvement</h3>
+                      <ul className="space-y-1">
+                        {analysisData.analysis.weaknesses.map((weakness, index) => (
+                          <li key={index} className="text-sm bg-red-50 dark:bg-red-950 p-2 rounded">
+                            {weakness}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <h3 className="font-semibold text-blue-600 dark:text-blue-400">Suggestions</h3>
+                      <ul className="space-y-1">
+                        {analysisData.analysis.suggestions.map((suggestion, index) => (
+                          <li key={index} className="text-sm bg-blue-50 dark:bg-blue-950 p-2 rounded">
+                            {suggestion}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  <Separator />
+
+                  <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400">
+                    <span>Word Count: {analysisData.wordCount.toLocaleString()}</span>
+                    <span>Reading Time: {Math.round(analysisData.readingTime)} minutes</span>
+                  </div>
+                </TabsContent>
+              )}
+            </Tabs>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

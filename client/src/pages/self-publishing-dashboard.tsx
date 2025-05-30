@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -6,28 +7,39 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useLocation } from "wouter";
 import { 
-  Book, 
-  Users, 
+  BookOpen, 
+  TrendingUp, 
   DollarSign, 
-  Star, 
-  Download, 
-  TrendingUp,
-  FileText,
-  Globe,
-  Settings,
-  Plus,
-  Eye
+  Users, 
+  FileText, 
+  BarChart3,
+  Sparkles,
+  Crown,
+  Zap,
+  Download,
+  Eye,
+  Heart
 } from "lucide-react";
 
-interface SelfPublishingLimits {
-  canPublish: boolean;
-  remainingBooks: number;
-  currentTier: string;
-  totalPublished: number;
-  monthlyLimit: number;
-  message?: string;
+interface SelfPublishingPlan {
+  id: number;
+  name: string;
+  monthlyPrice: number;
+  yearlyPrice: number;
+  bookLimit: number;
+  features: Record<string, any>;
+  isActive: boolean;
+}
+
+interface UserSubscription {
+  id: number;
+  userId: string;
+  planId: number;
+  status: string;
+  currentPeriodStart: string;
+  currentPeriodEnd: string;
+  plan: SelfPublishingPlan;
 }
 
 interface PublishingAnalytics {
@@ -41,136 +53,115 @@ interface PublishingAnalytics {
   monthlyStats: Array<{ month: string; books: number; revenue: number }>;
 }
 
-interface Book {
-  id: number;
-  title: string;
-  author: string;
-  status: string;
-  publishingType?: string;
-  selfPublishedAt?: string;
-  isbn: string;
-  description?: string;
-  category?: string;
-  createdAt: string;
-}
-
 export default function SelfPublishingDashboard() {
-  const [, navigate] = useLocation();
   const { toast } = useToast();
+  const [selectedPlan, setSelectedPlan] = useState<number | null>(null);
 
-  const { data: limits, isLoading: limitsLoading } = useQuery<SelfPublishingLimits>({
-    queryKey: ['/api/self-publishing/limits'],
+  // Fetch user's current subscription
+  const { data: subscription, isLoading: subscriptionLoading } = useQuery({
+    queryKey: ["/api/self-publishing/subscription"],
     retry: false,
   });
 
-  const { data: analytics, isLoading: analyticsLoading } = useQuery<PublishingAnalytics>({
-    queryKey: ['/api/self-publishing/dashboard'],
+  // Fetch available plans
+  const { data: plans = [], isLoading: plansLoading } = useQuery({
+    queryKey: ["/api/self-publishing/plans"],
     retry: false,
   });
 
-  const { data: books, isLoading: booksLoading } = useQuery<Book[]>({
-    queryKey: ['/api/books'],
+  // Fetch publishing analytics
+  const { data: analytics, isLoading: analyticsLoading } = useQuery({
+    queryKey: ["/api/self-publishing/analytics"],
     retry: false,
   });
 
-  const publishMutation = useMutation({
-    mutationFn: (bookId: number) => 
-      apiRequest("POST", "/api/books/self-publish", { bookId }),
+  // Fetch publishing limits
+  const { data: limits, isLoading: limitsLoading } = useQuery({
+    queryKey: ["/api/self-publishing/limits"],
+    retry: false,
+  });
+
+  // Subscription mutation
+  const subscribeMutation = useMutation({
+    mutationFn: async (planId: number) => {
+      await apiRequest("POST", "/api/self-publishing/subscribe", { planId });
+    },
     onSuccess: () => {
       toast({
-        title: "Book Published Successfully!",
-        description: "Your book is now available to readers.",
+        title: "Subscription Updated",
+        description: "Your subscription has been successfully updated.",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/self-publishing/subscription"] });
       queryClient.invalidateQueries({ queryKey: ["/api/self-publishing/limits"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/self-publishing/dashboard"] });
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       toast({
-        title: "Publishing Failed",
-        description: error.message || "Failed to publish book. Please try again.",
+        title: "Subscription Failed",
+        description: error.message,
         variant: "destructive",
       });
     },
   });
 
-  const generateFormatsMutation = useMutation({
-    mutationFn: ({ bookId, formats }: { bookId: number; formats: string[] }) =>
-      apiRequest("POST", `/api/books/${bookId}/generate-formats`, { formats }),
-    onSuccess: (data) => {
-      toast({
-        title: "Formats Generated",
-        description: "Book formats have been generated successfully.",
-      });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Generation Failed",
-        description: error.message || "Failed to generate formats.",
-        variant: "destructive",
-      });
-    },
-  });
+  const getPlanIcon = (planName: string) => {
+    switch (planName.toLowerCase()) {
+      case 'basic': return <FileText className="h-5 w-5" />;
+      case 'professional': return <Zap className="h-5 w-5" />;
+      case 'enterprise': return <Crown className="h-5 w-5" />;
+      default: return <BookOpen className="h-5 w-5" />;
+    }
+  };
 
-  const selfPublishedBooks = books?.filter(book => 
-    book.publishingType === 'self' && book.status === 'published'
-  ) || [];
+  const getPlanColor = (planName: string) => {
+    switch (planName.toLowerCase()) {
+      case 'basic': return 'bg-blue-500';
+      case 'professional': return 'bg-purple-500';
+      case 'enterprise': return 'bg-gold-500';
+      default: return 'bg-gray-500';
+    }
+  };
 
-  const draftBooks = books?.filter(book => 
-    book.status === 'draft' || book.status === 'in_progress'
-  ) || [];
-
-  if (limitsLoading || analyticsLoading || booksLoading) {
+  if (subscriptionLoading || plansLoading) {
     return (
-      <div className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          {[1, 2, 3, 4].map((i) => (
-            <Card key={i} className="animate-pulse">
-              <CardHeader>
-                <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4" />
-              </CardHeader>
-              <CardContent>
-                <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/2" />
-              </CardContent>
-            </Card>
-          ))}
+      <div className="container mx-auto p-6">
+        <div className="space-y-6">
+          <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-32 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
+            ))}
+          </div>
         </div>
       </div>
     );
   }
 
-  const getUsagePercentage = () => {
-    if (!limits || limits.monthlyLimit === -1) return 0;
-    return (limits.totalPublished / limits.monthlyLimit) * 100;
-  };
-
   return (
-    <div className="space-y-6">
-      {/* Header */}
+    <div className="container mx-auto p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Self-Publishing Dashboard</h1>
-          <p className="text-muted-foreground">
-            Manage your self-published books and track your success
-          </p>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Self-Publishing Dashboard</h1>
+          <p className="text-gray-600 dark:text-gray-400">Manage your books, subscriptions, and publishing analytics</p>
         </div>
-        <Button onClick={() => navigate("/book-editor")}>
-          <Plus className="w-4 h-4 mr-2" />
-          New Book
-        </Button>
+        {subscription && (
+          <Badge variant="secondary" className="text-lg px-4 py-2">
+            <div className={`w-3 h-3 rounded-full ${getPlanColor(subscription.plan?.name)} mr-2`} />
+            {subscription.plan?.name} Plan
+          </Badge>
+        )}
       </div>
 
-      {/* Stats Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      {/* Overview Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Books</CardTitle>
-            <Book className="h-4 w-4 text-muted-foreground" />
+            <BookOpen className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{analytics?.totalBooks || 0}</div>
             <p className="text-xs text-muted-foreground">
-              Published self-published books
+              {limits?.remainingBooks !== undefined ? `${limits.remainingBooks} remaining` : ''}
             </p>
           </CardContent>
         </Card>
@@ -182,9 +173,7 @@ export default function SelfPublishingDashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{analytics?.totalReaders || 0}</div>
-            <p className="text-xs text-muted-foreground">
-              Across all your books
-            </p>
+            <p className="text-xs text-muted-foreground">Across all books</p>
           </CardContent>
         </Card>
 
@@ -194,202 +183,142 @@ export default function SelfPublishingDashboard() {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              ${analytics?.monthlyRevenue?.toFixed(2) || '0.00'}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              This month's earnings
-            </p>
+            <div className="text-2xl font-bold">${analytics?.monthlyRevenue?.toFixed(2) || '0.00'}</div>
+            <p className="text-xs text-muted-foreground">This month</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Avg. Rating</CardTitle>
-            <Star className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Average Rating</CardTitle>
+            <Heart className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {analytics?.averageRating?.toFixed(1) || '0.0'}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Reader feedback score
-            </p>
+            <div className="text-2xl font-bold">{analytics?.averageRating?.toFixed(1) || '0.0'}</div>
+            <p className="text-xs text-muted-foreground">Out of 5.0</p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Publishing Limits */}
-      {limits && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center justify-between">
-              Publishing Limits
-              <Badge variant="outline">{limits.currentTier}</Badge>
-            </CardTitle>
-            <CardDescription>
-              Track your monthly publishing usage
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">
-                  Books Published This Month
-                </span>
-                <span className="text-sm text-muted-foreground">
-                  {limits.totalPublished} / {limits.monthlyLimit === -1 ? 'Unlimited' : limits.monthlyLimit}
-                </span>
-              </div>
-              
-              {limits.monthlyLimit !== -1 && (
-                <Progress value={getUsagePercentage()} className="h-2" />
-              )}
-              
-              {!limits.canPublish && limits.message && (
-                <div className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/20 p-3 rounded">
-                  {limits.message}
-                  <Button 
-                    variant="link" 
-                    className="ml-2 p-0 h-auto"
-                    onClick={() => navigate("/subscription")}
-                  >
-                    Upgrade Plan
-                  </Button>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Main Content Tabs */}
-      <Tabs defaultValue="books" className="space-y-6">
+      <Tabs defaultValue="subscription" className="space-y-6">
         <TabsList>
-          <TabsTrigger value="books">My Books</TabsTrigger>
-          <TabsTrigger value="drafts">Drafts</TabsTrigger>
+          <TabsTrigger value="subscription">Subscription</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
-          <TabsTrigger value="marketing">Marketing</TabsTrigger>
+          <TabsTrigger value="ai-tools">AI Tools</TabsTrigger>
+          <TabsTrigger value="publishing">Publishing</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="books" className="space-y-6">
+        <TabsContent value="subscription" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Published Books</CardTitle>
-              <CardDescription>
-                Your self-published books available to readers
-              </CardDescription>
+              <CardTitle>Current Subscription</CardTitle>
+              <CardDescription>Manage your self-publishing plan and billing</CardDescription>
             </CardHeader>
             <CardContent>
-              {selfPublishedBooks.length === 0 ? (
-                <div className="text-center py-8">
-                  <Book className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">No published books yet</h3>
-                  <p className="text-muted-foreground mb-4">
-                    Start by creating your first book and publishing it.
-                  </p>
-                  <Button onClick={() => navigate("/book-editor")}>
-                    Create Your First Book
-                  </Button>
-                </div>
-              ) : (
-                <div className="grid gap-4">
-                  {selfPublishedBooks.map((book) => (
-                    <div key={book.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="flex-1">
-                        <h3 className="font-semibold">{book.title}</h3>
-                        <p className="text-sm text-muted-foreground">
-                          Published on {new Date(book.selfPublishedAt!).toLocaleDateString()}
+              {subscription ? (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between p-4 border rounded-lg">
+                    <div className="flex items-center space-x-3">
+                      {getPlanIcon(subscription.plan?.name)}
+                      <div>
+                        <h3 className="font-semibold">{subscription.plan?.name} Plan</h3>
+                        <p className="text-sm text-gray-600 dark:text-gray-400">
+                          ${subscription.plan?.monthlyPrice}/month
                         </p>
-                        <p className="text-sm text-muted-foreground">
-                          ISBN: {book.isbn}
-                        </p>
-                      </div>
-                      <div className="flex gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => navigate(`/book/${book.id}/view`)}
-                        >
-                          <Eye className="w-4 h-4 mr-1" />
-                          View
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => generateFormatsMutation.mutate({
-                            bookId: book.id,
-                            formats: ['pdf', 'epub']
-                          })}
-                          disabled={generateFormatsMutation.isPending}
-                        >
-                          <Download className="w-4 h-4 mr-1" />
-                          Export
-                        </Button>
                       </div>
                     </div>
-                  ))}
+                    <Badge variant={subscription.status === 'active' ? 'default' : 'secondary'}>
+                      {subscription.status}
+                    </Badge>
+                  </div>
+                  
+                  {limits && (
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span>Books Published</span>
+                        <span>{limits.totalPublished} / {limits.monthlyLimit === 0 ? '∞' : limits.monthlyLimit}</span>
+                      </div>
+                      {limits.monthlyLimit > 0 && (
+                        <Progress 
+                          value={(limits.totalPublished / limits.monthlyLimit) * 100} 
+                          className="h-2"
+                        />
+                      )}
+                    </div>
+                  )}
                 </div>
+              ) : (
+                <p className="text-gray-600 dark:text-gray-400">No active subscription</p>
               )}
             </CardContent>
           </Card>
-        </TabsContent>
 
-        <TabsContent value="drafts" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Draft Books</CardTitle>
-              <CardDescription>
-                Books you're working on that haven't been published yet
-              </CardDescription>
+              <CardTitle>Available Plans</CardTitle>
+              <CardDescription>Choose the plan that fits your publishing needs</CardDescription>
             </CardHeader>
             <CardContent>
-              {draftBooks.length === 0 ? (
-                <div className="text-center py-8">
-                  <FileText className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">No drafts found</h3>
-                  <p className="text-muted-foreground mb-4">
-                    Create a new book to start writing.
-                  </p>
-                  <Button onClick={() => navigate("/book-editor")}>
-                    Start Writing
-                  </Button>
-                </div>
-              ) : (
-                <div className="grid gap-4">
-                  {draftBooks.map((book) => (
-                    <div key={book.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="flex-1">
-                        <h3 className="font-semibold">{book.title}</h3>
-                        <p className="text-sm text-muted-foreground">
-                          Last modified: {new Date(book.createdAt).toLocaleDateString()}
-                        </p>
-                        <Badge variant="secondary" className="mt-1">
-                          {book.status === 'draft' ? 'Draft' : 'In Progress'}
-                        </Badge>
-                      </div>
-                      <div className="flex gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => navigate(`/book-editor/${book.id}`)}
-                        >
-                          Continue Writing
-                        </Button>
-                        {limits?.canPublish && (
-                          <Button
-                            size="sm"
-                            onClick={() => publishMutation.mutate(book.id)}
-                            disabled={publishMutation.isPending}
-                          >
-                            Publish Now
-                          </Button>
-                        )}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {plans.map((plan: SelfPublishingPlan) => (
+                  <div
+                    key={plan.id}
+                    className={`border rounded-lg p-6 cursor-pointer transition-all ${
+                      selectedPlan === plan.id ? 'border-blue-500 bg-blue-50 dark:bg-blue-950' : 'hover:border-gray-300'
+                    }`}
+                    onClick={() => setSelectedPlan(plan.id)}
+                  >
+                    <div className="flex items-center space-x-2 mb-4">
+                      {getPlanIcon(plan.name)}
+                      <h3 className="font-semibold">{plan.name}</h3>
+                    </div>
+                    
+                    <div className="space-y-2 mb-4">
+                      <div className="text-2xl font-bold">${plan.monthlyPrice}</div>
+                      <div className="text-sm text-gray-600 dark:text-gray-400">per month</div>
+                      <div className="text-sm">
+                        {plan.bookLimit === 0 ? 'Unlimited books' : `${plan.bookLimit} books/month`}
                       </div>
                     </div>
-                  ))}
-                </div>
-              )}
+
+                    <div className="space-y-1 mb-4">
+                      {plan.features.ai_queries && (
+                        <div className="text-sm flex items-center">
+                          <Sparkles className="h-3 w-3 mr-1" />
+                          {plan.features.ai_queries === -1 ? 'Unlimited' : plan.features.ai_queries} AI queries
+                        </div>
+                      )}
+                      {plan.features.formats && (
+                        <div className="text-sm flex items-center">
+                          <Download className="h-3 w-3 mr-1" />
+                          {Array.isArray(plan.features.formats) 
+                            ? plan.features.formats.join(', ') 
+                            : 'All formats'}
+                        </div>
+                      )}
+                      {plan.features.analytics && (
+                        <div className="text-sm flex items-center">
+                          <BarChart3 className="h-3 w-3 mr-1" />
+                          {plan.features.analytics} analytics
+                        </div>
+                      )}
+                    </div>
+
+                    {subscription?.plan?.id !== plan.id && (
+                      <Button
+                        className="w-full"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          subscribeMutation.mutate(plan.id);
+                        }}
+                        disabled={subscribeMutation.isPending}
+                      >
+                        {subscribeMutation.isPending ? 'Processing...' : 'Select Plan'}
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -398,106 +327,89 @@ export default function SelfPublishingDashboard() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center">
-                  <TrendingUp className="w-4 h-4 mr-2" />
-                  Reader Engagement
-                </CardTitle>
+                <CardTitle>Reader Engagement</CardTitle>
+                <CardDescription>How readers interact with your content</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold mb-2">
-                  {analytics?.readerEngagement || 0}%
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span>Total Downloads</span>
+                    <span className="font-semibold">{analytics?.totalDownloads || 0}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span>Engagement Score</span>
+                    <span className="font-semibold">{analytics?.readerEngagement?.toFixed(1) || '0.0'}%</span>
+                  </div>
+                  <Progress value={analytics?.readerEngagement || 0} className="h-2" />
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Average engagement across your books
-                </p>
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <Download className="w-4 h-4 mr-2" />
-                  Total Downloads
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold mb-2">
-                  {analytics?.totalDownloads || 0}
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Across all formats and books
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-
-          {analytics?.topGenres && analytics.topGenres.length > 0 && (
             <Card>
               <CardHeader>
                 <CardTitle>Top Genres</CardTitle>
+                <CardDescription>Your most popular book categories</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-2">
-                  {analytics.topGenres.map((genre, index) => (
-                    <div key={genre.genre} className="flex items-center justify-between">
+                  {analytics?.topGenres?.slice(0, 5).map((genre, index) => (
+                    <div key={genre.genre} className="flex justify-between items-center">
                       <span className="text-sm">{genre.genre}</span>
-                      <Badge variant="secondary">{genre.count} books</Badge>
+                      <Badge variant="secondary">{genre.count}</Badge>
                     </div>
-                  ))}
+                  )) || <p className="text-gray-500">No data available</p>}
                 </div>
               </CardContent>
             </Card>
-          )}
+          </div>
         </TabsContent>
 
-        <TabsContent value="marketing" className="space-y-6">
+        <TabsContent value="ai-tools" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center">
-                <Globe className="w-4 h-4 mr-2" />
-                Marketing Tools
-              </CardTitle>
-              <CardDescription>
-                Promote your books and reach more readers
-              </CardDescription>
+              <CardTitle>AI-Powered Publishing Tools</CardTitle>
+              <CardDescription>Enhance your content with artificial intelligence</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4">
-                <div className="flex items-center justify-between p-4 border rounded-lg">
-                  <div>
-                    <h3 className="font-semibold">Book Landing Pages</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Create custom pages to market your books
-                    </p>
-                  </div>
-                  <Button variant="outline" disabled>
-                    Coming Soon
-                  </Button>
-                </div>
-                
-                <div className="flex items-center justify-between p-4 border rounded-lg">
-                  <div>
-                    <h3 className="font-semibold">Social Media Integration</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Share your books across social platforms
-                    </p>
-                  </div>
-                  <Button variant="outline" disabled>
-                    Coming Soon
-                  </Button>
-                </div>
-                
-                <div className="flex items-center justify-between p-4 border rounded-lg">
-                  <div>
-                    <h3 className="font-semibold">Email Campaigns</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Reach your readers with newsletters and updates
-                    </p>
-                  </div>
-                  <Button variant="outline" disabled>
-                    Coming Soon
-                  </Button>
-                </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Button variant="outline" className="h-20 flex flex-col items-center space-y-2">
+                  <Sparkles className="h-6 w-6" />
+                  <span>Generate Metadata</span>
+                </Button>
+                <Button variant="outline" className="h-20 flex flex-col items-center space-y-2">
+                  <FileText className="h-6 w-6" />
+                  <span>Writing Assistance</span>
+                </Button>
+                <Button variant="outline" className="h-20 flex flex-col items-center space-y-2">
+                  <Eye className="h-6 w-6" />
+                  <span>Content Review</span>
+                </Button>
+                <Button variant="outline" className="h-20 flex flex-col items-center space-y-2">
+                  <TrendingUp className="h-6 w-6" />
+                  <span>Market Analysis</span>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="publishing" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Publishing Status</CardTitle>
+              <CardDescription>Manage your published and draft books</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="text-center py-8">
+                <BookOpen className="h-12 w-12 mx-auto text-gray-400 mb-4" />
+                <h3 className="text-lg font-medium mb-2">No books published yet</h3>
+                <p className="text-gray-600 dark:text-gray-400 mb-4">
+                  Start your self-publishing journey by creating your first book
+                </p>
+                <Button>
+                  <BookOpen className="h-4 w-4 mr-2" />
+                  Create New Book
+                </Button>
               </div>
             </CardContent>
           </Card>

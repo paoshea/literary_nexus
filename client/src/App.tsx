@@ -47,6 +47,7 @@ import Subscription from "@/pages/subscription";
 import { AppLayout } from "@/components/app-layout";
 import { UsageDashboard } from "@/components/usage-dashboard";
 import SelfPublishingDashboard from "@/pages/self-publishing-dashboard";
+import AIWritingAssistant from "@/pages/ai-writing-assistant";
 import AiAssistant from "@/pages/ai-assistant";
 import CollaborationDemo from "@/pages/collaboration-demo";
 import EnhancedFeaturesDemo from "@/pages/enhanced-features-demo";
@@ -132,6 +133,7 @@ function Router() {
         <Route path="/subscription" component={Subscription} />
         <Route path="/usage" component={() => <UsageDashboard />} />
         <Route path="/self-publishing" component={SelfPublishingDashboard} />
+        <Route path="/ai-writing" component={AIWritingAssistant} />
         <Route path="/ai-assistant" component={AiAssistant} />
         <Route path="/collaboration-demo" component={CollaborationDemo} />
         <Route path="/enhanced-features" component={EnhancedFeaturesDemo} />
