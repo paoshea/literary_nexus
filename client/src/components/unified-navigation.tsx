@@ -12,12 +12,13 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import { SearchTrigger } from "@/components/search-trigger";
 import { NotificationCenter } from "@/components/notification-center";
+import type { User as UserType } from "@shared/schema";
 import { 
   BookOpen, 
   Bell, 
   Settings, 
   LogOut, 
-  User, 
+  User as UserIcon, 
   Crown,
   Home,
   Search,
@@ -188,7 +189,7 @@ export function UnifiedNavigation() {
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/profile">
-                      <User className="mr-2 h-4 w-4" />
+                      <UserIcon className="mr-2 h-4 w-4" />
                       <span>Profile</span>
                     </Link>
                   </DropdownMenuItem>
