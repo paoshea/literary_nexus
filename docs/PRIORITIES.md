@@ -28,6 +28,11 @@ This document outlines the prioritized roadmap for "Bridging Books to Living Kno
 **Priority: CRITICAL**
 - [ ] **Fix PDF Processing**: Resolve pdf-parse library issues to restore PDF upload capability
 - [ ] **Enhanced File Processing**: Implement html-pdf-node for better PDF compilation
+- [ ] **Live Sessions Critical Fixes**: 
+  - Fix SelectItem value prop error in book selection dropdown
+  - Resolve isPast2 function error in session scheduling
+  - Fix session creation API endpoint failures
+  - Add proper form validation and error handling
 - [ ] **Error Handling**: Add comprehensive error boundaries and user-friendly error messages
 - [ ] **File Validation**: Strengthen upload validation (file corruption, content verification)
 - [ ] **Database Optimization**: Add indexes for performance-critical queries
@@ -53,11 +58,11 @@ This document outlines the prioritized roadmap for "Bridging Books to Living Kno
 
 ### 2.1A Backend-Complete Features Needing Frontend Interfaces
 **Priority: URGENT - HIGH IMPACT**
-- [ ] **Notifications Center**: Notification bell, notification center, real-time toast notifications
-- [ ] **Live Sessions Interface**: Session scheduling UI, session viewer, attendee management
-- [ ] **Forum Enhancement**: Complete forum interface with posts, replies, likes (community.tsx needs expansion)
-- [ ] **Enhanced Messaging**: Improved messaging interface and thread management
-- [ ] **Submission Workflow UI**: Author submission interface and review status tracking
+- [x] **Enhanced Messaging**: Complete messaging interface with conversation management, real-time updates, and user discovery
+- [x] **Notifications Center**: Notification bell, notification center, real-time toast notifications (COMPLETE)
+- [ ] **Live Sessions Interface**: Fix critical bugs and complete session scheduling UI, session viewer, attendee management
+- [x] **Forum Enhancement**: Complete forum interface with posts, replies, likes (community.tsx functional)
+- [x] **Submission Workflow UI**: Author submission interface and review status tracking (COMPLETE)
 - [ ] **Reading Analytics**: Progress visualization and reading analytics dashboard
 
 ### 2.2 For Readers
