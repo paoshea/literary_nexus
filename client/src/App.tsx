@@ -45,6 +45,7 @@ import BookSubmission from "@/pages/book-submission";
 import EnhancedMessaging from "@/pages/enhanced-messaging";
 import Subscription from "@/pages/subscription";
 import { AppLayout } from "@/components/app-layout";
+import { UsageDashboard } from "@/components/usage-dashboard";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -123,6 +124,7 @@ function Router() {
         <Route path="/submissions" component={BookSubmission} />
         <Route path="/book-submission" component={BookSubmission} />
         <Route path="/subscription" component={Subscription} />
+        <Route path="/usage" component={() => <UsageDashboard />} />
         <Route path="/analytics" component={ReadingAnalyticsPage} />
         <Route path="/books/:bookId/read" component={BookReader} />
         <Route path="/chat/:userId/:bookId?" component={Chat} />
