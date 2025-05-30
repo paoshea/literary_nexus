@@ -23,7 +23,8 @@ import {
   Search,
   MessageCircle,
   Menu,
-  X
+  X,
+  LayoutDashboard
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -52,7 +53,7 @@ export function UnifiedNavigation() {
       href: "/",
       label: "Home",
       icon: Home,
-      active: location === "/" || location === "/dashboard"
+      active: location === "/"
     },
     {
       href: "/search",
@@ -178,6 +179,12 @@ export function UnifiedNavigation() {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/dashboard">
+                      <LayoutDashboard className="mr-2 h-4 w-4" />
+                      <span>Dashboard</span>
+                    </Link>
+                  </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/profile">
                       <User className="mr-2 h-4 w-4" />

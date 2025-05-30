@@ -81,7 +81,7 @@ function Router() {
   return (
     <AppLayout>
       <Switch>
-        <Route path="/" component={DashboardComponent} />
+        <Route path="/" component={Home} />
         <Route path="/dashboard" component={DashboardComponent} />
         <Route path="/author-dashboard" component={AuthorDashboard} />
         <Route path="/reader-dashboard" component={ReaderDashboard} />
