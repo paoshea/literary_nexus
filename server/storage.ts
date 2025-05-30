@@ -11,6 +11,13 @@ import {
   organizations,
   organizationMemberships,
   notifications,
+  subscriptionPlans,
+  userSubscriptions,
+  usageTracking,
+  demoSessions,
+  selfPublishingAnalytics,
+  advanceReaderCopies,
+  aiUsageLogs,
   type User,
   type UpsertUser,
   type Book,
@@ -23,6 +30,14 @@ import {
   type Chapter,
   type Organization,
   type OrganizationMembership,
+  type Notification,
+  type SubscriptionPlan,
+  type UserSubscription,
+  type UsageTracking,
+  type DemoSession,
+  type SelfPublishingAnalytics,
+  type AdvanceReaderCopy,
+  type AiUsageLog,
   type InsertBook,
   type InsertBookOwnership,
   type InsertMessage,
@@ -33,8 +48,14 @@ import {
   type InsertChapter,
   type InsertOrganization,
   type InsertOrganizationMembership,
-  type Notification,
   type InsertNotification,
+  type InsertSubscriptionPlan,
+  type InsertUserSubscription,
+  type InsertUsageTracking,
+  type InsertDemoSession,
+  type InsertSelfPublishingAnalytics,
+  type InsertAdvanceReaderCopy,
+  type InsertAiUsageLog,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, asc, and, or, like, sql, count } from "drizzle-orm";
@@ -130,6 +151,42 @@ export interface IStorage {
   updateBookStatus(bookId: number, status: string, reviewerUserId?: string, comments?: string): Promise<Book>;
   getSubmissionsForReview(organizationId: number): Promise<Book[]>;
   getBookSubmissionHistory(bookId: number): Promise<any[]>;
+
+  // Subscription management operations
+  createSubscriptionPlan(plan: InsertSubscriptionPlan): Promise<SubscriptionPlan>;
+  getSubscriptionPlans(type?: string): Promise<SubscriptionPlan[]>;
+  getSubscriptionPlan(id: number): Promise<SubscriptionPlan | undefined>;
+  
+  // User subscription operations
+  createUserSubscription(subscription: InsertUserSubscription): Promise<UserSubscription>;
+  getUserSubscription(userId: string): Promise<UserSubscription | undefined>;
+  updateUserSubscription(userId: string, updates: Partial<InsertUserSubscription>): Promise<UserSubscription>;
+  cancelUserSubscription(userId: string): Promise<UserSubscription>;
+  
+  // Usage tracking operations
+  getUsageTracking(userId: string, period: string): Promise<UsageTracking | undefined>;
+  updateUsageTracking(usage: InsertUsageTracking): Promise<UsageTracking>;
+  checkUsageLimit(userId: string, limitType: string): Promise<{ canProceed: boolean; currentUsage: number; limit: number }>;
+  
+  // Demo session operations
+  createDemoSession(session: InsertDemoSession): Promise<DemoSession>;
+  getDemoSession(sessionId: string): Promise<DemoSession | undefined>;
+  updateDemoSession(sessionId: string, updates: Partial<InsertDemoSession>): Promise<DemoSession>;
+  cleanupExpiredDemoSessions(): Promise<void>;
+  
+  // Self-publishing analytics operations
+  recordSelfPublishingAnalytics(analytics: InsertSelfPublishingAnalytics): Promise<SelfPublishingAnalytics>;
+  getSelfPublishingAnalytics(userId: string, bookId?: number, period?: string): Promise<SelfPublishingAnalytics[]>;
+  
+  // ARC management operations
+  createAdvanceReaderCopy(arc: InsertAdvanceReaderCopy): Promise<AdvanceReaderCopy>;
+  getAdvanceReaderCopy(accessToken: string): Promise<AdvanceReaderCopy | undefined>;
+  getAuthorARCs(authorId: string): Promise<AdvanceReaderCopy[]>;
+  updateARCFeedback(accessToken: string, rating: number, feedback: string): Promise<AdvanceReaderCopy>;
+  
+  // AI usage tracking operations
+  logAiUsage(usage: InsertAiUsageLog): Promise<AiUsageLog>;
+  getUserAiUsage(userId: string, period?: string): Promise<{ totalQueries: number; totalCost: number; usageByFeature: any[] }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1151,6 +1208,315 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(books)
       .where(eq(books.organizationId, organizationId));
+  }
+
+  // Subscription management operations
+  async createSubscriptionPlan(plan: InsertSubscriptionPlan): Promise<SubscriptionPlan> {
+    const [newPlan] = await db
+      .insert(subscriptionPlans)
+      .values(plan)
+      .returning();
+    return newPlan;
+  }
+
+  async getSubscriptionPlans(type?: string): Promise<SubscriptionPlan[]> {
+    let query = db.select().from(subscriptionPlans).where(eq(subscriptionPlans.active, true));
+    
+    if (type) {
+      query = query.where(eq(subscriptionPlans.type, type));
+    }
+    
+    return await query.orderBy(asc(subscriptionPlans.priceMonthly));
+  }
+
+  async getSubscriptionPlan(id: number): Promise<SubscriptionPlan | undefined> {
+    const [plan] = await db
+      .select()
+      .from(subscriptionPlans)
+      .where(eq(subscriptionPlans.id, id));
+    return plan;
+  }
+
+  // User subscription operations
+  async createUserSubscription(subscription: InsertUserSubscription): Promise<UserSubscription> {
+    const [newSubscription] = await db
+      .insert(userSubscriptions)
+      .values(subscription)
+      .returning();
+    return newSubscription;
+  }
+
+  async getUserSubscription(userId: string): Promise<UserSubscription | undefined> {
+    const [subscription] = await db
+      .select()
+      .from(userSubscriptions)
+      .where(eq(userSubscriptions.userId, userId));
+    return subscription;
+  }
+
+  async updateUserSubscription(userId: string, updates: Partial<InsertUserSubscription>): Promise<UserSubscription> {
+    const [updatedSubscription] = await db
+      .update(userSubscriptions)
+      .set({
+        ...updates,
+        updatedAt: new Date(),
+      })
+      .where(eq(userSubscriptions.userId, userId))
+      .returning();
+    return updatedSubscription;
+  }
+
+  async cancelUserSubscription(userId: string): Promise<UserSubscription> {
+    const [cancelledSubscription] = await db
+      .update(userSubscriptions)
+      .set({
+        status: 'cancelled',
+        cancelAtPeriodEnd: true,
+        updatedAt: new Date(),
+      })
+      .where(eq(userSubscriptions.userId, userId))
+      .returning();
+    return cancelledSubscription;
+  }
+
+  // Usage tracking operations
+  async getUsageTracking(userId: string, period: string): Promise<UsageTracking | undefined> {
+    const now = new Date();
+    const startOfPeriod = period === 'monthly' 
+      ? new Date(now.getFullYear(), now.getMonth(), 1)
+      : new Date(now.getFullYear(), 0, 1);
+
+    const [usage] = await db
+      .select()
+      .from(usageTracking)
+      .where(and(
+        eq(usageTracking.userId, userId),
+        eq(usageTracking.period, period),
+        eq(usageTracking.periodStart, startOfPeriod)
+      ));
+    return usage;
+  }
+
+  async updateUsageTracking(usage: InsertUsageTracking): Promise<UsageTracking> {
+    const [updatedUsage] = await db
+      .insert(usageTracking)
+      .values(usage)
+      .onConflictDoUpdate({
+        target: [usageTracking.userId, usageTracking.period, usageTracking.periodStart],
+        set: {
+          booksPublished: usage.booksPublished,
+          aiQueriesUsed: usage.aiQueriesUsed,
+          storageUsed: usage.storageUsed,
+          readerEngagements: usage.readerEngagements,
+          lastUpdated: new Date(),
+        },
+      })
+      .returning();
+    return updatedUsage;
+  }
+
+  async checkUsageLimit(userId: string, limitType: string): Promise<{ canProceed: boolean; currentUsage: number; limit: number }> {
+    const subscription = await this.getUserSubscription(userId);
+    if (!subscription) {
+      return { canProceed: false, currentUsage: 0, limit: 0 };
+    }
+
+    const plan = await this.getSubscriptionPlan(subscription.planId);
+    if (!plan) {
+      return { canProceed: false, currentUsage: 0, limit: 0 };
+    }
+
+    const currentUsage = await this.getUsageTracking(userId, 'monthly');
+    
+    let limit = 0;
+    let current = 0;
+
+    switch (limitType) {
+      case 'books':
+        limit = plan.maxBooks || 0;
+        current = currentUsage?.booksPublished || 0;
+        break;
+      case 'ai_queries':
+        const features = plan.features as any;
+        limit = features?.aiQueries || 0;
+        current = currentUsage?.aiQueriesUsed || 0;
+        break;
+      default:
+        return { canProceed: false, currentUsage: 0, limit: 0 };
+    }
+
+    return {
+      canProceed: current < limit,
+      currentUsage: current,
+      limit: limit
+    };
+  }
+
+  // Demo session operations
+  async createDemoSession(session: InsertDemoSession): Promise<DemoSession> {
+    const [newSession] = await db
+      .insert(demoSessions)
+      .values(session)
+      .returning();
+    return newSession;
+  }
+
+  async getDemoSession(sessionId: string): Promise<DemoSession | undefined> {
+    const [session] = await db
+      .select()
+      .from(demoSessions)
+      .where(eq(demoSessions.sessionId, sessionId));
+    return session;
+  }
+
+  async updateDemoSession(sessionId: string, updates: Partial<InsertDemoSession>): Promise<DemoSession> {
+    const [updatedSession] = await db
+      .update(demoSessions)
+      .set({
+        ...updates,
+        lastActivity: new Date(),
+      })
+      .where(eq(demoSessions.sessionId, sessionId))
+      .returning();
+    return updatedSession;
+  }
+
+  async cleanupExpiredDemoSessions(): Promise<void> {
+    await db
+      .delete(demoSessions)
+      .where(sql`${demoSessions.expiresAt} < NOW()`);
+  }
+
+  // Self-publishing analytics operations
+  async recordSelfPublishingAnalytics(analytics: InsertSelfPublishingAnalytics): Promise<SelfPublishingAnalytics> {
+    const [newAnalytics] = await db
+      .insert(selfPublishingAnalytics)
+      .values(analytics)
+      .onConflictDoUpdate({
+        target: [selfPublishingAnalytics.bookId, selfPublishingAnalytics.period, selfPublishingAnalytics.periodDate],
+        set: {
+          views: sql`${selfPublishingAnalytics.views} + ${analytics.views || 0}`,
+          downloads: sql`${selfPublishingAnalytics.downloads} + ${analytics.downloads || 0}`,
+          readingTime: sql`${selfPublishingAnalytics.readingTime} + ${analytics.readingTime || 0}`,
+          readerRetention: analytics.readerRetention || sql`${selfPublishingAnalytics.readerRetention}`,
+          revenueGenerated: sql`${selfPublishingAnalytics.revenueGenerated} + ${analytics.revenueGenerated || 0}`,
+          aiAssistanceUsed: sql`${selfPublishingAnalytics.aiAssistanceUsed} + ${analytics.aiAssistanceUsed || 0}`,
+        },
+      })
+      .returning();
+    return newAnalytics;
+  }
+
+  async getSelfPublishingAnalytics(userId: string, bookId?: number, period?: string): Promise<SelfPublishingAnalytics[]> {
+    let query = db
+      .select()
+      .from(selfPublishingAnalytics)
+      .where(eq(selfPublishingAnalytics.userId, userId));
+
+    if (bookId) {
+      query = query.where(eq(selfPublishingAnalytics.bookId, bookId));
+    }
+
+    if (period) {
+      query = query.where(eq(selfPublishingAnalytics.period, period));
+    }
+
+    return await query.orderBy(desc(selfPublishingAnalytics.periodDate));
+  }
+
+  // ARC management operations
+  async createAdvanceReaderCopy(arc: InsertAdvanceReaderCopy): Promise<AdvanceReaderCopy> {
+    const [newARC] = await db
+      .insert(advanceReaderCopies)
+      .values(arc)
+      .returning();
+    return newARC;
+  }
+
+  async getAdvanceReaderCopy(accessToken: string): Promise<AdvanceReaderCopy | undefined> {
+    const [arc] = await db
+      .select()
+      .from(advanceReaderCopies)
+      .where(eq(advanceReaderCopies.accessToken, accessToken));
+    return arc;
+  }
+
+  async getAuthorARCs(authorId: string): Promise<AdvanceReaderCopy[]> {
+    return await db
+      .select()
+      .from(advanceReaderCopies)
+      .where(eq(advanceReaderCopies.authorId, authorId))
+      .orderBy(desc(advanceReaderCopies.createdAt));
+  }
+
+  async updateARCFeedback(accessToken: string, rating: number, feedback: string): Promise<AdvanceReaderCopy> {
+    const [updatedARC] = await db
+      .update(advanceReaderCopies)
+      .set({
+        feedbackSubmitted: true,
+        feedbackRating: rating,
+        feedbackText: feedback,
+      })
+      .where(eq(advanceReaderCopies.accessToken, accessToken))
+      .returning();
+    return updatedARC;
+  }
+
+  // AI usage tracking operations
+  async logAiUsage(usage: InsertAiUsageLog): Promise<AiUsageLog> {
+    const [newUsage] = await db
+      .insert(aiUsageLogs)
+      .values(usage)
+      .returning();
+    return newUsage;
+  }
+
+  async getUserAiUsage(userId: string, period?: string): Promise<{ totalQueries: number; totalCost: number; usageByFeature: any[] }> {
+    let query = db
+      .select({
+        featureType: aiUsageLogs.featureType,
+        totalQueries: sql<number>`COUNT(*)`,
+        totalCost: sql<number>`SUM(${aiUsageLogs.cost})`,
+      })
+      .from(aiUsageLogs)
+      .where(eq(aiUsageLogs.userId, userId))
+      .groupBy(aiUsageLogs.featureType);
+
+    if (period) {
+      const startDate = period === 'month' 
+        ? sql`DATE_TRUNC('month', CURRENT_DATE)`
+        : sql`DATE_TRUNC('year', CURRENT_DATE)`;
+      query = query.where(sql`${aiUsageLogs.createdAt} >= ${startDate}`);
+    }
+
+    const usageByFeature = await query;
+
+    const totalResult = await db
+      .select({
+        totalQueries: sql<number>`COUNT(*)`,
+        totalCost: sql<number>`COALESCE(SUM(${aiUsageLogs.cost}), 0)`,
+      })
+      .from(aiUsageLogs)
+      .where(
+        period 
+          ? and(
+              eq(aiUsageLogs.userId, userId),
+              sql`${aiUsageLogs.createdAt} >= ${period === 'month' 
+                ? sql`DATE_TRUNC('month', CURRENT_DATE)` 
+                : sql`DATE_TRUNC('year', CURRENT_DATE)`}`
+            )
+          : eq(aiUsageLogs.userId, userId)
+      );
+
+    return {
+      totalQueries: totalResult[0]?.totalQueries || 0,
+      totalCost: Number(totalResult[0]?.totalCost || 0),
+      usageByFeature: usageByFeature.map(item => ({
+        featureType: item.featureType,
+        queries: item.totalQueries,
+        cost: Number(item.totalCost),
+      })),
+    };
   }
 }
 

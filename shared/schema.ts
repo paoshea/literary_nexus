@@ -237,6 +237,112 @@ export const notifications = pgTable("notifications", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// User subscriptions for individual users
+export const userSubscriptions = pgTable("user_subscriptions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  planId: integer("plan_id").notNull().references(() => subscriptionPlans.id),
+  stripeSubscriptionId: varchar("stripe_subscription_id").unique(),
+  stripeCustomerId: varchar("stripe_customer_id"),
+  status: varchar("status").default("active"), // 'active', 'cancelled', 'past_due', 'paused'
+  currentPeriodStart: timestamp("current_period_start"),
+  currentPeriodEnd: timestamp("current_period_end"),
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").default(false),
+  trialEnd: timestamp("trial_end"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique().on(table.userId)
+]);
+
+// Usage tracking for subscription limits
+export const usageTracking = pgTable("usage_tracking", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  subscriptionId: integer("subscription_id").notNull().references(() => userSubscriptions.id),
+  period: varchar("period").notNull(), // 'monthly' or 'yearly'
+  periodStart: timestamp("period_start").notNull(),
+  periodEnd: timestamp("period_end").notNull(),
+  booksPublished: integer("books_published").default(0),
+  aiQueriesUsed: integer("ai_queries_used").default(0),
+  storageUsed: integer("storage_used_mb").default(0), // in MB
+  readerEngagements: integer("reader_engagements").default(0),
+  lastUpdated: timestamp("last_updated").defaultNow(),
+}, (table) => [
+  unique().on(table.userId, table.period, table.periodStart)
+]);
+
+// Demo sessions for guest users
+export const demoSessions = pgTable("demo_sessions", {
+  id: serial("id").primaryKey(),
+  sessionId: varchar("session_id").notNull().unique(),
+  ipAddress: varchar("ip_address"),
+  userAgent: text("user_agent"),
+  startedAt: timestamp("started_at").defaultNow(),
+  expiresAt: timestamp("expires_at").notNull(),
+  lastActivity: timestamp("last_activity").defaultNow(),
+  isConverted: boolean("is_converted").default(false),
+  conversionPlan: varchar("conversion_plan"),
+  metadata: jsonb("metadata").default({}),
+});
+
+// Self-publishing analytics
+export const selfPublishingAnalytics = pgTable("self_publishing_analytics", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  bookId: integer("book_id").notNull().references(() => books.id),
+  period: varchar("period").notNull(), // 'daily', 'weekly', 'monthly'
+  periodDate: timestamp("period_date").notNull(),
+  views: integer("views").default(0),
+  downloads: integer("downloads").default(0),
+  readingTime: integer("reading_time_minutes").default(0),
+  readerRetention: decimal("reader_retention", { precision: 5, scale: 2 }).default("0"), // percentage
+  revenueGenerated: decimal("revenue_generated", { precision: 10, scale: 2 }).default("0"),
+  aiAssistanceUsed: integer("ai_assistance_used").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique().on(table.bookId, table.period, table.periodDate)
+]);
+
+// ARC (Advance Reader Copy) management
+export const advanceReaderCopies = pgTable("advance_reader_copies", {
+  id: serial("id").primaryKey(),
+  bookId: integer("book_id").notNull().references(() => books.id),
+  authorId: varchar("author_id").notNull().references(() => users.id),
+  reviewerId: varchar("reviewer_id").references(() => users.id),
+  reviewerEmail: varchar("reviewer_email"),
+  reviewerName: varchar("reviewer_name"),
+  accessToken: varchar("access_token").notNull().unique(),
+  isWatermarked: boolean("is_watermarked").default(true),
+  watermarkText: varchar("watermark_text"),
+  expiresAt: timestamp("expires_at").notNull(),
+  downloadCount: integer("download_count").default(0),
+  maxDownloads: integer("max_downloads").default(5),
+  feedbackSubmitted: boolean("feedback_submitted").default(false),
+  feedbackRating: integer("feedback_rating"), // 1-5 stars
+  feedbackText: text("feedback_text"),
+  ndaSigned: boolean("nda_signed").default(false),
+  ndaSignedAt: timestamp("nda_signed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// AI usage tracking for detailed analytics
+export const aiUsageLogs = pgTable("ai_usage_logs", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  subscriptionId: integer("subscription_id").references(() => userSubscriptions.id),
+  bookId: integer("book_id").references(() => books.id),
+  featureType: varchar("feature_type").notNull(), // 'writing_assistant', 'metadata_generation', 'editing_help', 'analytics'
+  queryType: varchar("query_type").notNull(), // 'grammar_check', 'style_suggestion', 'plot_analysis', etc.
+  inputTokens: integer("input_tokens").default(0),
+  outputTokens: integer("output_tokens").default(0),
+  cost: decimal("cost", { precision: 10, scale: 4 }).default("0"), // in dollars
+  responseTime: integer("response_time_ms"),
+  wasSuccessful: boolean("was_successful").default(true),
+  errorMessage: text("error_message"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Define relations
 export const usersRelations = relations(users, ({ one, many }) => ({
   primaryOrganization: one(organizations, {
@@ -253,6 +359,12 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   readingProgress: many(readingProgress),
   liveSessions: many(liveSessions),
   notifications: many(notifications),
+  subscription: one(userSubscriptions),
+  usageTracking: many(usageTracking),
+  selfPublishingAnalytics: many(selfPublishingAnalytics),
+  authoredARCs: many(advanceReaderCopies, { relationName: "authoredARCs" }),
+  reviewerARCs: many(advanceReaderCopies, { relationName: "reviewerARCs" }),
+  aiUsageLogs: many(aiUsageLogs),
 }));
 
 export const organizationsRelations = relations(organizations, ({ many }) => ({
@@ -392,6 +504,78 @@ export const notificationsRelations = relations(notifications, ({ one }) => ({
   }),
 }));
 
+// New table relations
+export const userSubscriptionsRelations = relations(userSubscriptions, ({ one, many }) => ({
+  user: one(users, {
+    fields: [userSubscriptions.userId],
+    references: [users.id],
+  }),
+  plan: one(subscriptionPlans, {
+    fields: [userSubscriptions.planId],
+    references: [subscriptionPlans.id],
+  }),
+  usageTracking: many(usageTracking),
+  aiUsageLogs: many(aiUsageLogs),
+}));
+
+export const subscriptionPlansRelations = relations(subscriptionPlans, ({ many }) => ({
+  userSubscriptions: many(userSubscriptions),
+}));
+
+export const usageTrackingRelations = relations(usageTracking, ({ one }) => ({
+  user: one(users, {
+    fields: [usageTracking.userId],
+    references: [users.id],
+  }),
+  subscription: one(userSubscriptions, {
+    fields: [usageTracking.subscriptionId],
+    references: [userSubscriptions.id],
+  }),
+}));
+
+export const selfPublishingAnalyticsRelations = relations(selfPublishingAnalytics, ({ one }) => ({
+  user: one(users, {
+    fields: [selfPublishingAnalytics.userId],
+    references: [users.id],
+  }),
+  book: one(books, {
+    fields: [selfPublishingAnalytics.bookId],
+    references: [books.id],
+  }),
+}));
+
+export const advanceReaderCopiesRelations = relations(advanceReaderCopies, ({ one }) => ({
+  book: one(books, {
+    fields: [advanceReaderCopies.bookId],
+    references: [books.id],
+  }),
+  author: one(users, {
+    fields: [advanceReaderCopies.authorId],
+    references: [users.id],
+    relationName: "authoredARCs",
+  }),
+  reviewer: one(users, {
+    fields: [advanceReaderCopies.reviewerId],
+    references: [users.id],
+    relationName: "reviewerARCs",
+  }),
+}));
+
+export const aiUsageLogsRelations = relations(aiUsageLogs, ({ one }) => ({
+  user: one(users, {
+    fields: [aiUsageLogs.userId],
+    references: [users.id],
+  }),
+  subscription: one(userSubscriptions, {
+    fields: [aiUsageLogs.subscriptionId],
+    references: [userSubscriptions.id],
+  }),
+  book: one(books, {
+    fields: [aiUsageLogs.bookId],
+    references: [books.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   createdAt: true,
@@ -465,12 +649,50 @@ export const insertSubscriptionPlanSchema = createInsertSchema(subscriptionPlans
   createdAt: true,
 });
 
+export const insertUserSubscriptionSchema = createInsertSchema(userSubscriptions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertUsageTrackingSchema = createInsertSchema(usageTracking).omit({
+  id: true,
+  lastUpdated: true,
+});
+
+export const insertDemoSessionSchema = createInsertSchema(demoSessions).omit({
+  id: true,
+  startedAt: true,
+  lastActivity: true,
+});
+
+export const insertSelfPublishingAnalyticsSchema = createInsertSchema(selfPublishingAnalytics).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAdvanceReaderCopySchema = createInsertSchema(advanceReaderCopies).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAiUsageLogSchema = createInsertSchema(aiUsageLogs).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type UpsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type Organization = typeof organizations.$inferSelect;
 export type OrganizationMembership = typeof organizationMemberships.$inferSelect;
 export type SubscriptionPlan = typeof subscriptionPlans.$inferSelect;
+export type UserSubscription = typeof userSubscriptions.$inferSelect;
+export type UsageTracking = typeof usageTracking.$inferSelect;
+export type DemoSession = typeof demoSessions.$inferSelect;
+export type SelfPublishingAnalytics = typeof selfPublishingAnalytics.$inferSelect;
+export type AdvanceReaderCopy = typeof advanceReaderCopies.$inferSelect;
+export type AiUsageLog = typeof aiUsageLogs.$inferSelect;
 export type Book = typeof books.$inferSelect;
 export type BookOwnership = typeof bookOwnerships.$inferSelect;
 export type Message = typeof messages.$inferSelect;
@@ -484,6 +706,12 @@ export type Notification = typeof notifications.$inferSelect;
 export type InsertOrganization = z.infer<typeof insertOrganizationSchema>;
 export type InsertOrganizationMembership = z.infer<typeof insertOrganizationMembershipSchema>;
 export type InsertSubscriptionPlan = z.infer<typeof insertSubscriptionPlanSchema>;
+export type InsertUserSubscription = z.infer<typeof insertUserSubscriptionSchema>;
+export type InsertUsageTracking = z.infer<typeof insertUsageTrackingSchema>;
+export type InsertDemoSession = z.infer<typeof insertDemoSessionSchema>;
+export type InsertSelfPublishingAnalytics = z.infer<typeof insertSelfPublishingAnalyticsSchema>;
+export type InsertAdvanceReaderCopy = z.infer<typeof insertAdvanceReaderCopySchema>;
+export type InsertAiUsageLog = z.infer<typeof insertAiUsageLogSchema>;
 export type InsertBook = z.infer<typeof insertBookSchema>;
 export type InsertBookOwnership = z.infer<typeof insertBookOwnershipSchema>;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
