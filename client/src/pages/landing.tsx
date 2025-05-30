@@ -69,16 +69,14 @@ export default function Landing() {
               </div>
               
               <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center lg:justify-start">
-                <Button size="lg" asChild className="w-full sm:w-auto">
-                  <a href="/demo/reader">
-                    <span className="hidden sm:inline">Experience Reader Demo</span>
-                    <span className="sm:hidden">Reader Demo</span>
-                  </a>
+                <Button size="lg" className="w-full sm:w-auto" onClick={() => window.location.href = "/api/login"}>
+                  <span className="hidden sm:inline">Login to Get Started</span>
+                  <span className="sm:hidden">Login</span>
                 </Button>
                 <Button variant="outline" size="lg" asChild className="w-full sm:w-auto">
-                  <a href="/demo/author">
-                    <span className="hidden sm:inline">Try Author Dashboard</span>
-                    <span className="sm:hidden">Author Demo</span>
+                  <a href="/demo/reader">
+                    <span className="hidden sm:inline">Try Demo First</span>
+                    <span className="sm:hidden">Demo</span>
                   </a>
                 </Button>
               </div>
