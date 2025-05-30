@@ -634,7 +634,7 @@ export function EnhancedLiveSessions() {
                   <SelectValue placeholder="Select a book" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">No specific book</SelectItem>
+                  <SelectItem value="none">No specific book</SelectItem>
                   {userBooks.map((book: any) => (
                     <SelectItem key={book.id} value={book.id.toString()}>
                       {book.title}
