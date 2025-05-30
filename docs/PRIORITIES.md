@@ -35,6 +35,10 @@ This document outlines the prioritized roadmap for "Bridging Books to Living Kno
 - ✅ **Community Engagement Platform Completed**
   - Discussion forums, book clubs, and social features
   - Leaderboards, trending topics, and reader-author interaction tools
+- ✅ **Book Clubs Management System Completed**
+  - Complete club discovery, membership management, and discussion forums
+  - Reading schedules, progress tracking, and virtual events with role-based permissions
+  - Comprehensive documentation guide created with future enhancement roadmap
 - ⚠️ PDF processing temporarily disabled
 
 ## 🚧 System Features with Complete Backend but Pending Frontend Implementation
@@ -79,6 +83,32 @@ These features have complete database schemas and backend API implementations bu
   - Backend: Usage tracking, billing analytics, promotional campaign management
   - Schema: detailed_usage_logs, billing_history, promotional_codes, subscription_analytics
   - Missing: Usage analytics dashboard, billing management interface, campaign management tools
+
+#### AI-Enhanced Self-Publishing Workflow
+- **AI Metadata & Blurb Generation**
+  - Backend: Automatic title, subtitle, and blurb generation from chapter content
+  - Schema: ai_generated_metadata, genre_classifications, seo_optimizations
+  - Missing: Metadata generation interface, genre classification dashboard, SEO optimization tools
+
+- **AI Editing Assistant**
+  - Backend: Real-time grammar, style, and plagiarism detection
+  - Schema: editing_suggestions, style_recommendations, plagiarism_reports
+  - Missing: Editing assistant interface, suggestion review dashboard, style preference settings
+
+- **AI-Powered Review Preparation**
+  - Backend: Automated ARC generation, reviewer matching, watermarking system
+  - Schema: arc_distributions, reviewer_profiles, review_terms, watermark_settings
+  - Missing: ARC generation interface, reviewer matching dashboard, watermark management tools
+
+- **AI Reader Analytics & Insights**
+  - Backend: Reading heatmaps, sentiment analysis, conversion prediction models
+  - Schema: reading_heatmaps, sentiment_scores, conversion_predictions, reader_behavior
+  - Missing: Analytics visualization interface, sentiment dashboard, conversion optimization tools
+
+- **AI Audiobook Generation**
+  - Backend: Text-to-speech integration, voice cloning, audio format management
+  - Schema: audiobook_generations, voice_profiles, audio_settings, tts_configurations
+  - Missing: Audiobook generation interface, voice selection tools, audio quality management
 
 #### Mobile & Offline Capabilities
 - **Progressive Web App Infrastructure**
