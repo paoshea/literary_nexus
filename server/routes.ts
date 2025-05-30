@@ -2818,6 +2818,288 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Self-publishing plans endpoints
+  app.get('/api/self-publishing/plans', async (req, res) => {
+    try {
+      const plans = await storage.getSelfPublishingPlans();
+      res.json(plans);
+    } catch (error) {
+      console.error("Error fetching self-publishing plans:", error);
+      res.status(500).json({ message: "Failed to fetch plans" });
+    }
+  });
+
+  app.post('/api/self-publishing/plans', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      // Check if user is platform admin
+      const user = await storage.getUser(userId);
+      if (!user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const plan = await storage.createSelfPublishingPlan(req.body);
+      res.json(plan);
+    } catch (error) {
+      console.error("Error creating self-publishing plan:", error);
+      res.status(500).json({ message: "Failed to create plan" });
+    }
+  });
+
+  // Self-publishing subscription endpoints
+  app.get('/api/self-publishing/subscription', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const subscription = await storage.getSelfPublishingSubscription(userId);
+      res.json(subscription || null);
+    } catch (error) {
+      console.error("Error fetching subscription:", error);
+      res.status(500).json({ message: "Failed to fetch subscription" });
+    }
+  });
+
+  app.post('/api/self-publishing/subscribe', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const { planId, billingPeriod = 'monthly' } = req.body;
+      
+      // Get the plan details
+      const plan = await storage.getSelfPublishingPlan(planId);
+      if (!plan) {
+        return res.status(404).json({ message: "Plan not found" });
+      }
+
+      // Create subscription data
+      const subscriptionData = {
+        userId,
+        planId,
+        status: 'active',
+        currentPeriodStart: new Date(),
+        currentPeriodEnd: new Date(Date.now() + (billingPeriod === 'yearly' ? 365 : 30) * 24 * 60 * 60 * 1000),
+        booksPublishedThisMonth: 0,
+        totalBooksPublished: 0
+      };
+
+      const subscription = await storage.createSelfPublishingSubscription(subscriptionData);
+      res.json(subscription);
+    } catch (error) {
+      console.error("Error creating subscription:", error);
+      res.status(500).json({ message: "Failed to create subscription" });
+    }
+  });
+
+  // AI-generated metadata endpoints
+  app.post('/api/books/:bookId/ai-metadata', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const bookId = parseInt(req.params.bookId);
+      const { metadataType, originalContent } = req.body;
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      // Verify book ownership
+      const book = await storage.getBook(bookId);
+      if (!book || book.authorUserId !== userId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Create AI metadata generation request
+      const metadataData = {
+        bookId,
+        userId,
+        metadataType,
+        originalContent: originalContent || null,
+        generatedContent: `AI-generated ${metadataType} for ${book.title}`, // Placeholder - would use actual AI service
+        aiProvider: 'openai',
+        aiModel: 'gpt-4',
+        confidence: 0.85,
+        tokensUsed: 150,
+        cost: 0.003
+      };
+
+      const metadata = await storage.createAiGeneratedMetadata(metadataData);
+      res.json(metadata);
+    } catch (error) {
+      console.error("Error generating AI metadata:", error);
+      res.status(500).json({ message: "Failed to generate metadata" });
+    }
+  });
+
+  app.get('/api/books/:bookId/ai-metadata', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const bookId = parseInt(req.params.bookId);
+      const { type } = req.query;
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const metadata = await storage.getAiGeneratedMetadata(bookId, type);
+      res.json(metadata);
+    } catch (error) {
+      console.error("Error fetching AI metadata:", error);
+      res.status(500).json({ message: "Failed to fetch metadata" });
+    }
+  });
+
+  app.patch('/api/ai-metadata/:id/accept', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const metadataId = parseInt(req.params.id);
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const metadata = await storage.acceptAiGeneratedMetadata(metadataId);
+      res.json(metadata);
+    } catch (error) {
+      console.error("Error accepting AI metadata:", error);
+      res.status(500).json({ message: "Failed to accept metadata" });
+    }
+  });
+
+  // AI editing suggestions endpoints
+  app.post('/api/chapters/:chapterId/ai-suggestions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const chapterId = parseInt(req.params.chapterId);
+      const { originalText, suggestionType, startPosition, endPosition } = req.body;
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      // Create AI editing suggestion
+      const suggestionData = {
+        chapterId,
+        userId,
+        suggestionType,
+        originalText,
+        suggestedText: `Improved ${suggestionType}: ${originalText}`, // Placeholder - would use actual AI service
+        explanation: `AI-suggested improvement for ${suggestionType}`,
+        confidence: 0.75,
+        startPosition,
+        endPosition,
+        aiProvider: 'openai',
+        tokensUsed: 200
+      };
+
+      const suggestion = await storage.createAiEditingSuggestion(suggestionData);
+      res.json(suggestion);
+    } catch (error) {
+      console.error("Error creating AI suggestion:", error);
+      res.status(500).json({ message: "Failed to create suggestion" });
+    }
+  });
+
+  app.get('/api/chapters/:chapterId/ai-suggestions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const chapterId = parseInt(req.params.chapterId);
+      const { status } = req.query;
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const suggestions = await storage.getAiEditingSuggestions(chapterId, status);
+      res.json(suggestions);
+    } catch (error) {
+      console.error("Error fetching AI suggestions:", error);
+      res.status(500).json({ message: "Failed to fetch suggestions" });
+    }
+  });
+
+  app.patch('/api/ai-suggestions/:id/accept', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const suggestionId = parseInt(req.params.id);
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const suggestion = await storage.acceptAiEditingSuggestion(suggestionId);
+      res.json(suggestion);
+    } catch (error) {
+      console.error("Error accepting suggestion:", error);
+      res.status(500).json({ message: "Failed to accept suggestion" });
+    }
+  });
+
+  app.patch('/api/ai-suggestions/:id/reject', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const suggestionId = parseInt(req.params.id);
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const suggestion = await storage.rejectAiEditingSuggestion(suggestionId);
+      res.json(suggestion);
+    } catch (error) {
+      console.error("Error rejecting suggestion:", error);
+      res.status(500).json({ message: "Failed to reject suggestion" });
+    }
+  });
+
+  // Reading analytics endpoints
+  app.post('/api/books/:bookId/reading-heatmap', async (req, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const heatmapData = {
+        bookId,
+        ...req.body
+      };
+
+      const heatmap = await storage.recordReadingHeatmap(heatmapData);
+      res.json(heatmap);
+    } catch (error) {
+      console.error("Error recording reading heatmap:", error);
+      res.status(500).json({ message: "Failed to record heatmap" });
+    }
+  });
+
+  app.get('/api/books/:bookId/engagement-metrics', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const bookId = parseInt(req.params.bookId);
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      // Verify book ownership for detailed metrics
+      const book = await storage.getBook(bookId);
+      if (!book || book.authorUserId !== userId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const metrics = await storage.getBookEngagementMetrics(bookId);
+      res.json(metrics);
+    } catch (error) {
+      console.error("Error fetching engagement metrics:", error);
+      res.status(500).json({ message: "Failed to fetch metrics" });
+    }
+  });
+
   // Initialize subscription plans endpoint
   app.post('/api/admin/initialize-plans', async (req, res) => {
     try {

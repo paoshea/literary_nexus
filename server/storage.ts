@@ -20,6 +20,11 @@ import {
   aiUsageLogs,
   readerQuestions,
   collaborationSessions,
+  selfPublishingPlans,
+  selfPublishingSubscriptions,
+  aiGeneratedMetadata,
+  aiEditingSuggestions,
+  readingHeatmaps,
   type User,
   type UpsertUser,
   type Book,
@@ -40,6 +45,11 @@ import {
   type SelfPublishingAnalytics,
   type AdvanceReaderCopy,
   type AiUsageLog,
+  type SelfPublishingPlan,
+  type SelfPublishingSubscription,
+  type AiGeneratedMetadata,
+  type AiEditingSuggestion,
+  type ReadingHeatmap,
   type InsertBook,
   type InsertBookOwnership,
   type InsertMessage,
@@ -1666,6 +1676,264 @@ export class DatabaseStorage implements IStorage {
       .from(readingProgress)
       .where(eq(readingProgress.userId, userId))
       .orderBy(desc(readingProgress.lastReadAt));
+  }
+
+  // Self-publishing plan operations
+  async createSelfPublishingPlan(planData: any): Promise<SelfPublishingPlan> {
+    const [plan] = await db
+      .insert(selfPublishingPlans)
+      .values(planData)
+      .returning();
+    return plan;
+  }
+
+  async getSelfPublishingPlans(activeOnly = true): Promise<SelfPublishingPlan[]> {
+    let query = db.select().from(selfPublishingPlans);
+    
+    if (activeOnly) {
+      query = query.where(eq(selfPublishingPlans.isActive, true));
+    }
+    
+    return await query.orderBy(selfPublishingPlans.monthlyPrice);
+  }
+
+  async getSelfPublishingPlan(id: number): Promise<SelfPublishingPlan | undefined> {
+    const [plan] = await db
+      .select()
+      .from(selfPublishingPlans)
+      .where(eq(selfPublishingPlans.id, id));
+    return plan;
+  }
+
+  async updateSelfPublishingPlan(id: number, updates: any): Promise<SelfPublishingPlan> {
+    const [plan] = await db
+      .update(selfPublishingPlans)
+      .set(updates)
+      .where(eq(selfPublishingPlans.id, id))
+      .returning();
+    return plan;
+  }
+
+  // Self-publishing subscription operations
+  async createSelfPublishingSubscription(subscriptionData: any): Promise<SelfPublishingSubscription> {
+    const [subscription] = await db
+      .insert(selfPublishingSubscriptions)
+      .values(subscriptionData)
+      .returning();
+    return subscription;
+  }
+
+  async getSelfPublishingSubscription(userId: string): Promise<SelfPublishingSubscription | undefined> {
+    const [subscription] = await db
+      .select()
+      .from(selfPublishingSubscriptions)
+      .where(eq(selfPublishingSubscriptions.userId, userId));
+    return subscription;
+  }
+
+  async updateSelfPublishingSubscription(userId: string, updates: any): Promise<SelfPublishingSubscription> {
+    const [subscription] = await db
+      .update(selfPublishingSubscriptions)
+      .set({
+        ...updates,
+        updatedAt: new Date()
+      })
+      .where(eq(selfPublishingSubscriptions.userId, userId))
+      .returning();
+    return subscription;
+  }
+
+  async cancelSelfPublishingSubscription(userId: string): Promise<SelfPublishingSubscription> {
+    const [subscription] = await db
+      .update(selfPublishingSubscriptions)
+      .set({
+        status: 'cancelled',
+        updatedAt: new Date()
+      })
+      .where(eq(selfPublishingSubscriptions.userId, userId))
+      .returning();
+    return subscription;
+  }
+
+  async getSelfPublishingSubscriptionByStripeId(stripeSubscriptionId: string): Promise<SelfPublishingSubscription | undefined> {
+    const [subscription] = await db
+      .select()
+      .from(selfPublishingSubscriptions)
+      .where(eq(selfPublishingSubscriptions.stripeSubscriptionId, stripeSubscriptionId));
+    return subscription;
+  }
+
+  // AI-generated metadata operations
+  async createAiGeneratedMetadata(metadataData: any): Promise<AiGeneratedMetadata> {
+    const [metadata] = await db
+      .insert(aiGeneratedMetadata)
+      .values(metadataData)
+      .returning();
+    return metadata;
+  }
+
+  async getAiGeneratedMetadata(bookId: number, metadataType?: string): Promise<AiGeneratedMetadata[]> {
+    let query = db
+      .select()
+      .from(aiGeneratedMetadata)
+      .where(eq(aiGeneratedMetadata.bookId, bookId));
+
+    if (metadataType) {
+      query = query.where(eq(aiGeneratedMetadata.metadataType, metadataType));
+    }
+
+    return await query.orderBy(desc(aiGeneratedMetadata.createdAt));
+  }
+
+  async updateAiGeneratedMetadata(id: number, updates: any): Promise<AiGeneratedMetadata> {
+    const [metadata] = await db
+      .update(aiGeneratedMetadata)
+      .set(updates)
+      .where(eq(aiGeneratedMetadata.id, id))
+      .returning();
+    return metadata;
+  }
+
+  async acceptAiGeneratedMetadata(id: number): Promise<AiGeneratedMetadata> {
+    const [metadata] = await db
+      .update(aiGeneratedMetadata)
+      .set({ isAccepted: true })
+      .where(eq(aiGeneratedMetadata.id, id))
+      .returning();
+    return metadata;
+  }
+
+  // AI editing suggestions operations
+  async createAiEditingSuggestion(suggestionData: any): Promise<AiEditingSuggestion> {
+    const [suggestion] = await db
+      .insert(aiEditingSuggestions)
+      .values(suggestionData)
+      .returning();
+    return suggestion;
+  }
+
+  async getAiEditingSuggestions(chapterId: number, status?: string): Promise<AiEditingSuggestion[]> {
+    let query = db
+      .select()
+      .from(aiEditingSuggestions)
+      .where(eq(aiEditingSuggestions.chapterId, chapterId));
+
+    if (status === 'pending') {
+      query = query.where(
+        and(
+          eq(aiEditingSuggestions.isAccepted, false),
+          eq(aiEditingSuggestions.isRejected, false)
+        )
+      );
+    } else if (status === 'accepted') {
+      query = query.where(eq(aiEditingSuggestions.isAccepted, true));
+    } else if (status === 'rejected') {
+      query = query.where(eq(aiEditingSuggestions.isRejected, true));
+    }
+
+    return await query.orderBy(aiEditingSuggestions.startPosition);
+  }
+
+  async updateAiEditingSuggestion(id: number, updates: any): Promise<AiEditingSuggestion> {
+    const [suggestion] = await db
+      .update(aiEditingSuggestions)
+      .set(updates)
+      .where(eq(aiEditingSuggestions.id, id))
+      .returning();
+    return suggestion;
+  }
+
+  async acceptAiEditingSuggestion(id: number): Promise<AiEditingSuggestion> {
+    const [suggestion] = await db
+      .update(aiEditingSuggestions)
+      .set({ isAccepted: true, isRejected: false })
+      .where(eq(aiEditingSuggestions.id, id))
+      .returning();
+    return suggestion;
+  }
+
+  async rejectAiEditingSuggestion(id: number): Promise<AiEditingSuggestion> {
+    const [suggestion] = await db
+      .update(aiEditingSuggestions)
+      .set({ isRejected: true, isAccepted: false })
+      .where(eq(aiEditingSuggestions.id, id))
+      .returning();
+    return suggestion;
+  }
+
+  // Reading heatmap operations
+  async recordReadingHeatmap(heatmapData: any): Promise<ReadingHeatmap> {
+    const [heatmap] = await db
+      .insert(readingHeatmaps)
+      .values(heatmapData)
+      .returning();
+    return heatmap;
+  }
+
+  async getReadingHeatmaps(bookId: number, chapterId?: number, userId?: string): Promise<ReadingHeatmap[]> {
+    let query = db
+      .select()
+      .from(readingHeatmaps)
+      .where(eq(readingHeatmaps.bookId, bookId));
+
+    if (chapterId) {
+      query = query.where(eq(readingHeatmaps.chapterId, chapterId));
+    }
+
+    if (userId) {
+      query = query.where(eq(readingHeatmaps.userId, userId));
+    }
+
+    return await query.orderBy(readingHeatmaps.paragraphIndex);
+  }
+
+  async getBookEngagementMetrics(bookId: number): Promise<{
+    averageTimeSpent: number;
+    averageEngagementScore: number;
+    totalReaders: number;
+    hotspots: { paragraphIndex: number; engagementScore: number }[];
+  }> {
+    const heatmaps = await this.getReadingHeatmaps(bookId);
+    
+    if (heatmaps.length === 0) {
+      return {
+        averageTimeSpent: 0,
+        averageEngagementScore: 0,
+        totalReaders: 0,
+        hotspots: []
+      };
+    }
+
+    const uniqueUsers = new Set(heatmaps.map(h => h.userId).filter(Boolean));
+    const totalTimeSpent = heatmaps.reduce((sum, h) => sum + (h.timeSpent || 0), 0);
+    const totalEngagementScore = heatmaps.reduce((sum, h) => sum + (Number(h.engagementScore) || 0), 0);
+
+    // Calculate hotspots by paragraph
+    const paragraphEngagement = new Map();
+    heatmaps.forEach(h => {
+      if (h.paragraphIndex !== null) {
+        const current = paragraphEngagement.get(h.paragraphIndex) || { total: 0, count: 0 };
+        paragraphEngagement.set(h.paragraphIndex, {
+          total: current.total + (Number(h.engagementScore) || 0),
+          count: current.count + 1
+        });
+      }
+    });
+
+    const hotspots = Array.from(paragraphEngagement.entries())
+      .map(([paragraphIndex, data]) => ({
+        paragraphIndex,
+        engagementScore: data.total / data.count
+      }))
+      .sort((a, b) => b.engagementScore - a.engagementScore)
+      .slice(0, 10); // Top 10 hotspots
+
+    return {
+      averageTimeSpent: totalTimeSpent / heatmaps.length,
+      averageEngagementScore: totalEngagementScore / heatmaps.length,
+      totalReaders: uniqueUsers.size,
+      hotspots
+    };
   }
 }
 
