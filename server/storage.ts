@@ -93,7 +93,10 @@ export interface IStorage {
   // Live session operations
   createLiveSession(session: InsertLiveSession): Promise<LiveSession>;
   getLiveSessions(authorId?: string, bookId?: number, organizationId?: number): Promise<(LiveSession & { author: User; book?: Book })[]>;
+  updateLiveSession(sessionId: number, updates: Partial<InsertLiveSession>): Promise<LiveSession>;
+  deleteLiveSession(sessionId: number): Promise<void>;
   updateLiveSessionAttendees(sessionId: number, attendeeCount: number): Promise<void>;
+  updateLiveSessionStatus(sessionId: number, status: string, sessionUrl?: string): Promise<void>;
   
   // Chapter operations
   createChapter(chapter: InsertChapter): Promise<Chapter>;

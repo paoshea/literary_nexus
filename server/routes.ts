@@ -756,6 +756,164 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post('/api/live-sessions', isAuthenticated, async (req: any, res) => {
+    try {
+      let userId;
+      if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user?.isAuthor) {
+        return res.status(403).json({ message: "Only authors can create live sessions" });
+      }
+
+      const sessionData = {
+        ...req.body,
+        authorId: userId,
+        organizationId: user.primaryOrganizationId,
+        status: 'scheduled',
+        currentAttendees: 0,
+        sessionUrl: null, // Will be generated when session goes live
+      };
+
+      const session = await storage.createLiveSession(sessionData);
+      res.json(session);
+    } catch (error) {
+      console.error("Error creating live session:", error);
+      res.status(500).json({ message: "Failed to create live session" });
+    }
+  });
+
+  app.put('/api/live-sessions/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const sessionId = parseInt(req.params.id);
+      let userId;
+      if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      // Check if user owns this session
+      const sessions = await storage.getLiveSessions(userId);
+      const session = sessions.find((s: any) => s.id === sessionId);
+      
+      if (!session) {
+        return res.status(404).json({ message: "Session not found or not authorized" });
+      }
+
+      const updatedData = {
+        ...req.body,
+        id: sessionId,
+      };
+
+      const updatedSession = await storage.updateLiveSession(sessionId, updatedData);
+      res.json(updatedSession);
+    } catch (error) {
+      console.error("Error updating live session:", error);
+      res.status(500).json({ message: "Failed to update live session" });
+    }
+  });
+
+  app.delete('/api/live-sessions/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const sessionId = parseInt(req.params.id);
+      let userId;
+      if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      // Check if user owns this session
+      const sessions = await storage.getLiveSessions(userId);
+      const session = sessions.find((s: any) => s.id === sessionId);
+      
+      if (!session) {
+        return res.status(404).json({ message: "Session not found or not authorized" });
+      }
+
+      await storage.deleteLiveSession(sessionId);
+      res.json({ message: "Session deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting live session:", error);
+      res.status(500).json({ message: "Failed to delete live session" });
+    }
+  });
+
+  app.post('/api/live-sessions/:id/join', isAuthenticated, async (req: any, res) => {
+    try {
+      const sessionId = parseInt(req.params.id);
+      let userId;
+      if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      // Get session details
+      const sessions = await storage.getLiveSessions();
+      const session = sessions.find((s: any) => s.id === sessionId);
+      
+      if (!session) {
+        return res.status(404).json({ message: "Session not found" });
+      }
+
+      const sessionTime = new Date(session.scheduledAt);
+      const now = new Date();
+      const endTime = new Date(sessionTime.getTime() + session.duration * 60000);
+
+      // Check if session is live or about to start (5 minutes early)
+      const fiveMinutesEarly = new Date(sessionTime.getTime() - 5 * 60000);
+      
+      if (now < fiveMinutesEarly) {
+        return res.status(400).json({ message: "Session has not started yet" });
+      }
+
+      if (now > endTime) {
+        return res.status(400).json({ message: "Session has ended" });
+      }
+
+      // Check capacity
+      if (session.maxAttendees && session.currentAttendees >= session.maxAttendees) {
+        return res.status(400).json({ message: "Session is full" });
+      }
+
+      // Generate session URL if not exists (mock implementation)
+      let sessionUrl = session.sessionUrl;
+      if (!sessionUrl) {
+        // In a real implementation, this would integrate with video conferencing APIs
+        // like Zoom, Google Meet, or a custom WebRTC solution
+        sessionUrl = `https://meet.bookbridge.com/session/${sessionId}?token=${Math.random().toString(36)}`;
+        
+        // Update session with URL and set to live
+        await storage.updateLiveSessionStatus(sessionId, 'live', sessionUrl);
+      }
+
+      // Increment attendee count
+      await storage.updateLiveSessionAttendees(sessionId, session.currentAttendees + 1);
+
+      res.json({ 
+        sessionUrl,
+        message: "Joined session successfully"
+      });
+    } catch (error) {
+      console.error("Error joining live session:", error);
+      res.status(500).json({ message: "Failed to join live session" });
+    }
+  });
+
   // AI Chat endpoint (mock implementation)
   app.post('/api/ai-chat', isAuthenticated, async (req: any, res) => {
     try {
