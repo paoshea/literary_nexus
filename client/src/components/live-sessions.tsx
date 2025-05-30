@@ -70,13 +70,13 @@ export function LiveSessions() {
   const [selectedSession, setSelectedSession] = useState<LiveSession | null>(null);
 
   // Get user's books for session creation
-  const { data: authorBooks = [] } = useQuery({
+  const { data: authorBooks = [] } = useQuery<any[]>({
     queryKey: ["/api/author/books"],
-    enabled: user?.isAuthor,
+    enabled: !!user?.isAuthor,
   });
 
   // Get live sessions
-  const { data: liveSessions = [], isLoading: sessionsLoading } = useQuery({
+  const { data: liveSessions = [], isLoading: sessionsLoading } = useQuery<any[]>({
     queryKey: ["/api/live-sessions", user?.id],
   });
 

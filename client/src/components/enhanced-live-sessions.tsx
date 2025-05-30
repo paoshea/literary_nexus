@@ -355,13 +355,13 @@ export function EnhancedLiveSessions() {
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [activeTab, setActiveTab] = useState(user?.isAuthor ? "my-sessions" : "discover");
 
-  const { data: liveSessions = [], isLoading } = useQuery({
+  const { data: liveSessions = [], isLoading } = useQuery<any[]>({
     queryKey: ["/api/live-sessions"],
   });
 
-  const { data: userBooks = [] } = useQuery({
+  const { data: userBooks = [] } = useQuery<any[]>({
     queryKey: ["/api/author/books"],
-    enabled: user?.isAuthor === true,
+    enabled: !!user?.isAuthor,
   });
 
   const createSessionMutation = useMutation({
