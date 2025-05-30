@@ -176,6 +176,7 @@ export function NotificationCenter() {
       toast({
         title: "All notifications marked as read",
         description: "All your notifications have been marked as read.",
+        duration: 3000,
       });
     },
     onError: () => {

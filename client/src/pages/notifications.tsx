@@ -80,6 +80,7 @@ export default function NotificationsPage() {
       toast({
         title: "Success",
         description: "All notifications marked as read",
+        duration: 3000,
       });
     },
     onError: () => {
