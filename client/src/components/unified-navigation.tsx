@@ -158,10 +158,11 @@ export function UnifiedNavigation() {
                 {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </Button>
 
-              {/* Desktop User Menu */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+              {/* Desktop User Menu - Hidden on mobile */}
+              <div className="hidden md:block">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="relative h-8 w-8 rounded-full">
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={user?.profileImageUrl || ""} alt={user?.firstName || ""} />
                       <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white">
@@ -237,8 +238,8 @@ export function UnifiedNavigation() {
                     <span>Log out</span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
+                </DropdownMenu>
+              </div>
           </div>
 
           {/* Mobile Menu */}
