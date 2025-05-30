@@ -1,275 +1,343 @@
-import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState, useRef, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { useAuth } from "@/hooks/useAuth";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Bot, Send, Sparkles, Book, User } from "lucide-react";
-
-interface AIChatProps {
-  bookId?: number;
-  bookTitle?: string;
-}
+import { useAuth } from "@/hooks/useAuth";
+import { Bot, Send, User, Settings, Zap, DollarSign, Clock } from "lucide-react";
 
 interface ChatMessage {
-  id: string;
-  type: "user" | "ai";
+  id: number;
+  role: 'user' | 'assistant';
   content: string;
   timestamp: Date;
-  sources?: string[];
-  followUpSuggestions?: string[];
+  tokensUsed?: number;
+  cost?: number;
+  responseTime?: number;
 }
 
-export function AIChat({ bookId, bookTitle }: AIChatProps) {
+interface AiProvider {
+  name: string;
+  models: string[];
+  isConfigured: boolean;
+}
+
+interface ConversationStats {
+  totalMessages: number;
+  totalTokens: number;
+  totalCost: number;
+  averageResponseTime: number;
+}
+
+export default function AiChat() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [newQuestion, setNewQuestion] = useState("");
+  const queryClient = useQueryClient();
+  const [message, setMessage] = useState("");
+  const [selectedProvider, setSelectedProvider] = useState("openai");
+  const [selectedModel, setSelectedModel] = useState("");
+  const [conversationId, setConversationId] = useState<number | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const aiChatMutation = useMutation({
-    mutationFn: (questionData: any) => apiRequest("POST", "/api/ai-chat", questionData),
-    onSuccess: (response: any) => {
-      const aiMessage: ChatMessage = {
-        id: Date.now().toString() + "-ai",
-        type: "ai",
-        content: response.response,
-        timestamp: new Date(),
-        sources: response.sources,
-        followUpSuggestions: response.followUpSuggestions,
-      };
-      setMessages(prev => [...prev, aiMessage]);
+  // Fetch available AI providers
+  const { data: providers, isLoading: providersLoading } = useQuery({
+    queryKey: ["/api/ai/providers"],
+    enabled: !!user,
+  });
+
+  // Fetch conversation messages
+  const { data: messages, isLoading: messagesLoading } = useQuery({
+    queryKey: ["/api/ai/messages", conversationId],
+    enabled: !!conversationId,
+  });
+
+  // Fetch conversation stats
+  const { data: stats } = useQuery({
+    queryKey: ["/api/ai/stats", conversationId],
+    enabled: !!conversationId,
+  });
+
+  // Create new conversation
+  const createConversationMutation = useMutation({
+    mutationFn: async (data: { title: string; provider: string; model: string }) => {
+      return apiRequest("POST", "/api/ai/conversations", data);
+    },
+    onSuccess: (data) => {
+      setConversationId(data.id);
+      queryClient.invalidateQueries({ queryKey: ["/api/ai/conversations"] });
+    },
+  });
+
+  // Send message mutation
+  const sendMessageMutation = useMutation({
+    mutationFn: async (data: { message: string; provider?: string; model?: string }) => {
+      if (!conversationId) {
+        // Create new conversation first
+        const conversation = await apiRequest("POST", "/api/ai/conversations", {
+          title: data.message.slice(0, 50) + "...",
+          provider: selectedProvider,
+          model: selectedModel,
+          conversationType: "general"
+        });
+        setConversationId(conversation.id);
+        return apiRequest("POST", `/api/ai/conversations/${conversation.id}/messages`, data);
+      }
+      return apiRequest("POST", `/api/ai/conversations/${conversationId}/messages`, data);
+    },
+    onSuccess: () => {
+      setMessage("");
+      queryClient.invalidateQueries({ queryKey: ["/api/ai/messages", conversationId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/ai/stats", conversationId] });
+      scrollToBottom();
     },
     onError: (error: any) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to get AI response",
+        description: error.message || "Failed to send message",
         variant: "destructive",
       });
     },
   });
 
-  const handleSendQuestion = () => {
-    if (!newQuestion.trim()) return;
-
-    // Add user message
-    const userMessage: ChatMessage = {
-      id: Date.now().toString(),
-      type: "user",
-      content: newQuestion,
-      timestamp: new Date(),
-    };
-    setMessages(prev => [...prev, userMessage]);
-
-    // Send to AI
-    aiChatMutation.mutate({
-      question: newQuestion,
-      bookId: bookId || null,
-    });
-
-    setNewQuestion("");
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const handleFollowUpClick = (suggestion: string) => {
-    setNewQuestion(suggestion);
-  };
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
 
-  const canAskQuestions = () => {
-    if (user?.subscriptionTier === "free") {
-      // In a real app, you'd track the user's monthly question count
-      return true; // For demo purposes
+  // Set default model when provider changes
+  useEffect(() => {
+    if (providers && selectedProvider) {
+      const provider = providers.find((p: AiProvider) => p.name === selectedProvider);
+      if (provider && provider.models.length > 0) {
+        setSelectedModel(provider.models[0]);
+      }
     }
-    return true;
+  }, [selectedProvider, providers]);
+
+  const handleSendMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!message.trim()) return;
+
+    const configuredProviders = providers?.filter((p: AiProvider) => p.isConfigured) || [];
+    if (configuredProviders.length === 0) {
+      toast({
+        title: "AI Not Configured",
+        description: "Please configure your AI API keys in Settings",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    sendMessageMutation.mutate({
+      message: message.trim(),
+      provider: selectedProvider,
+      model: selectedModel,
+    });
   };
 
-  const formatTime = (date: Date) => {
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const formatCost = (cost: number) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 4,
+    }).format(cost);
   };
+
+  const formatResponseTime = (time: number) => {
+    return `${(time / 1000).toFixed(2)}s`;
+  };
+
+  if (providersLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      </div>
+    );
+  }
+
+  const configuredProviders = providers?.filter((p: AiProvider) => p.isConfigured) || [];
+
+  if (configuredProviders.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Bot className="w-5 h-5" />
+            AI Assistant
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="text-center py-8">
+          <Bot className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
+          <h3 className="text-lg font-semibold mb-2">AI Not Configured</h3>
+          <p className="text-muted-foreground mb-4">
+            To start using AI features, please configure your API keys in Settings.
+          </p>
+          <Button onClick={() => window.location.href = '/settings'}>
+            <Settings className="w-4 h-4 mr-2" />
+            Configure AI
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
-    <Card className="h-[600px] flex flex-col">
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center space-x-2">
-          <Bot className="w-5 h-5 text-primary" />
-          <span>AI Assistant</span>
-          {bookTitle && (
-            <Badge variant="outline" className="ml-2 flex items-center space-x-1">
-              <Book className="w-3 h-3" />
-              <span>{bookTitle}</span>
-            </Badge>
-          )}
-        </CardTitle>
-        <div className="text-sm text-gray-600">
-          Ask questions about {bookTitle ? "this book" : "any verified book"}. 
-          {user?.subscriptionTier === "free" && (
-            <span className="text-amber-600 ml-1">
-              (5 questions/month on free plan)
-            </span>
-          )}
-        </div>
-      </CardHeader>
-
-      <CardContent className="flex-1 flex flex-col p-0">
-        {/* Messages */}
-        <ScrollArea className="flex-1 px-4">
-          {messages.length === 0 ? (
-            <div className="flex items-center justify-center h-full text-gray-500">
-              <div className="text-center max-w-md">
-                <Sparkles className="w-12 h-12 mx-auto mb-4 text-primary" />
-                <h3 className="font-medium mb-2">AI-Powered Book Assistant</h3>
-                <p className="text-sm">
-                  Ask any question about {bookTitle ? "this book" : "your verified books"}. 
-                  The AI has been trained on the author's knowledge and writing style.
-                </p>
-                {bookTitle && (
-                  <div className="mt-4 space-y-2">
-                    <p className="text-xs font-medium text-gray-700">Try asking:</p>
-                    <div className="space-y-1">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-full text-left justify-start text-xs"
-                        onClick={() => setNewQuestion("What is the main concept in Chapter 1?")}
-                      >
-                        "What is the main concept in Chapter 1?"
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-full text-left justify-start text-xs"
-                        onClick={() => setNewQuestion("How can I apply this book's principles?")}
-                      >
-                        "How can I apply this book's principles?"
-                      </Button>
-                    </div>
-                  </div>
-                )}
+    <div className="space-y-4">
+      {/* AI Provider Selection */}
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <Bot className="w-5 h-5" />
+              AI Assistant
+            </CardTitle>
+            {stats && (
+              <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                <div className="flex items-center gap-1">
+                  <Zap className="w-4 h-4" />
+                  {stats.totalTokens} tokens
+                </div>
+                <div className="flex items-center gap-1">
+                  <DollarSign className="w-4 h-4" />
+                  {formatCost(stats.totalCost)}
+                </div>
+                <div className="flex items-center gap-1">
+                  <Clock className="w-4 h-4" />
+                  {formatResponseTime(stats.averageResponseTime)} avg
+                </div>
               </div>
-            </div>
-          ) : (
-            <div className="space-y-4 py-4">
-              {messages.map((message) => (
-                <div
-                  key={message.id}
-                  className={`flex ${message.type === "user" ? "justify-end" : "justify-start"}`}
-                >
-                  <div className={`max-w-xs lg:max-w-md ${message.type === "user" ? "ml-12" : "mr-12"}`}>
-                    <div className="flex items-center space-x-2 mb-1">
-                      {message.type === "ai" ? (
-                        <Bot className="w-4 h-4 text-primary" />
-                      ) : (
-                        <User className="w-4 h-4 text-gray-600" />
-                      )}
-                      <span className="text-xs text-gray-500">
-                        {message.type === "ai" ? "AI Assistant" : "You"}
-                      </span>
-                      <span className="text-xs text-gray-400">
-                        {formatTime(message.timestamp)}
-                      </span>
-                    </div>
-                    
-                    <div className={`px-4 py-2 rounded-lg ${
-                      message.type === "user" 
-                        ? "bg-primary text-primary-foreground" 
-                        : "bg-blue-50 text-blue-900 border border-blue-200"
-                    }`}>
-                      <p className="text-sm">{message.content}</p>
-                      
-                      {message.sources && message.sources.length > 0 && (
-                        <div className="mt-2 pt-2 border-t border-current border-opacity-20">
-                          <p className="text-xs font-medium mb-1">Sources:</p>
-                          <div className="flex flex-wrap gap-1">
-                            {message.sources.map((source, index) => (
-                              <Badge key={index} variant="secondary" className="text-xs">
-                                {source}
-                              </Badge>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                    
-                    {message.followUpSuggestions && message.followUpSuggestions.length > 0 && (
-                      <div className="mt-2 space-y-1">
-                        <p className="text-xs text-gray-500">Follow-up questions:</p>
-                        {message.followUpSuggestions.map((suggestion, index) => (
-                          <Button
-                            key={index}
-                            variant="ghost"
-                            size="sm"
-                            className="w-full text-left justify-start text-xs h-auto py-1 px-2"
-                            onClick={() => handleFollowUpClick(suggestion)}
-                          >
-                            {suggestion}
-                          </Button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-              
-              {aiChatMutation.isPending && (
-                <div className="flex justify-start mr-12">
-                  <div className="flex items-center space-x-2 px-4 py-2 bg-blue-50 rounded-lg">
-                    <Bot className="w-4 h-4 text-primary animate-pulse" />
-                    <span className="text-sm text-blue-700">AI is thinking...</span>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </ScrollArea>
-
-        {/* Question Input */}
-        <div className="p-4 border-t">
-          <div className="flex space-x-2">
-            <Textarea
-              placeholder={
-                bookTitle 
-                  ? `Ask a question about "${bookTitle}"...`
-                  : "Ask a question about any of your verified books..."
-              }
-              value={newQuestion}
-              onChange={(e) => setNewQuestion(e.target.value)}
-              className="flex-1 min-h-[60px] resize-none"
-              disabled={!canAskQuestions()}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  handleSendQuestion();
-                }
-              }}
-            />
-            <Button
-              onClick={handleSendQuestion}
-              disabled={!newQuestion.trim() || aiChatMutation.isPending || !canAskQuestions()}
-              size="sm"
-              className="px-3"
-            >
-              <Send className="w-4 h-4" />
-            </Button>
+            )}
           </div>
-          
-          {!canAskQuestions() && (
-            <p className="text-xs text-red-500 mt-2">
-              You've reached your monthly question limit. Upgrade for unlimited questions.
-            </p>
-          )}
-          
-          {user?.subscriptionTier === "free" && (
-            <p className="text-xs text-gray-500 mt-2">
-              Free plan: 5 questions per month. 
-              <Button variant="link" className="p-0 h-auto text-xs text-primary">
-                Upgrade for unlimited questions
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex gap-4">
+            <div className="flex-1">
+              <label className="text-sm font-medium mb-2 block">Provider</label>
+              <Select value={selectedProvider} onValueChange={setSelectedProvider}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {configuredProviders.map((provider: AiProvider) => (
+                    <SelectItem key={provider.name} value={provider.name}>
+                      <div className="flex items-center gap-2">
+                        {provider.name.charAt(0).toUpperCase() + provider.name.slice(1)}
+                        <Badge variant="secondary" className="text-xs">
+                          {provider.models.length} models
+                        </Badge>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex-1">
+              <label className="text-sm font-medium mb-2 block">Model</label>
+              <Select value={selectedModel} onValueChange={setSelectedModel}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {providers
+                    ?.find((p: AiProvider) => p.name === selectedProvider)
+                    ?.models.map((model: string) => (
+                      <SelectItem key={model} value={model}>
+                        {model}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Chat Messages */}
+      <Card className="h-96">
+        <CardContent className="p-0 h-full flex flex-col">
+          <ScrollArea className="flex-1 p-4">
+            {messagesLoading ? (
+              <div className="flex items-center justify-center h-full">
+                <div className="animate-spin w-6 h-6 border-4 border-primary border-t-transparent rounded-full" />
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {messages?.map((msg: ChatMessage) => (
+                  <div
+                    key={msg.id}
+                    className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                  >
+                    <div
+                      className={`max-w-[80%] rounded-lg p-3 ${
+                        msg.role === 'user'
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-muted'
+                      }`}
+                    >
+                      <div className="flex items-start gap-2">
+                        {msg.role === 'user' ? (
+                          <User className="w-4 h-4 mt-0.5" />
+                        ) : (
+                          <Bot className="w-4 h-4 mt-0.5" />
+                        )}
+                        <div className="flex-1">
+                          <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                          {msg.role === 'assistant' && (msg.tokensUsed || msg.cost || msg.responseTime) && (
+                            <div className="flex items-center gap-3 mt-2 text-xs opacity-70">
+                              {msg.tokensUsed && (
+                                <span>{msg.tokensUsed} tokens</span>
+                              )}
+                              {msg.cost && (
+                                <span>{formatCost(msg.cost)}</span>
+                              )}
+                              {msg.responseTime && (
+                                <span>{formatResponseTime(msg.responseTime)}</span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                <div ref={messagesEndRef} />
+              </div>
+            )}
+          </ScrollArea>
+
+          {/* Message Input */}
+          <div className="p-4 border-t">
+            <form onSubmit={handleSendMessage} className="flex gap-2">
+              <Input
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="Type your message..."
+                disabled={sendMessageMutation.isPending}
+                className="flex-1"
+              />
+              <Button
+                type="submit"
+                disabled={!message.trim() || sendMessageMutation.isPending}
+                size="icon"
+              >
+                {sendMessageMutation.isPending ? (
+                  <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                ) : (
+                  <Send className="w-4 h-4" />
+                )}
               </Button>
-            </p>
-          )}
-        </div>
-      </CardContent>
-    </Card>
+            </form>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

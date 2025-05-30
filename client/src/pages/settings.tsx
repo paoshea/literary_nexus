@@ -6,10 +6,11 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
-import { Bell, Shield, Moon, Globe, Trash2 } from "lucide-react";
+import { Bell, Shield, Moon, Globe, Trash2, Bot, Key, Eye, EyeOff } from "lucide-react";
 
 export default function Settings() {
   const { user } = useAuth();
@@ -24,6 +25,20 @@ export default function Settings() {
     timezone: "UTC",
   });
 
+  const [aiSettings, setAiSettings] = useState({
+    openaiApiKey: "",
+    anthropicApiKey: "",
+    deepseekApiKey: "",
+    preferredAiProvider: "openai",
+    aiUsageEnabled: true,
+  });
+
+  const [showApiKeys, setShowApiKeys] = useState({
+    openai: false,
+    anthropic: false,
+    deepseek: false,
+  });
+
   const updateSettingsMutation = useMutation({
     mutationFn: async (data: typeof settings) => {
       return apiRequest("PATCH", "/api/settings", data);
@@ -35,6 +50,23 @@ export default function Settings() {
       toast({ 
         title: "Error", 
         description: error.message || "Failed to update settings",
+        variant: "destructive" 
+      });
+    }
+  });
+
+  const updateAiSettingsMutation = useMutation({
+    mutationFn: async (data: typeof aiSettings) => {
+      return apiRequest("PATCH", "/api/ai/settings", data);
+    },
+    onSuccess: () => {
+      toast({ title: "Success", description: "AI settings updated successfully!" });
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error", 
+        description: error.message || "Failed to update AI settings",
         variant: "destructive" 
       });
     }
@@ -64,9 +96,23 @@ export default function Settings() {
   });
 
   const handleSettingsChange = (key: string, value: any) => {
-    const newSettings = { ...settings, [key]: value };
-    setSettings(newSettings);
-    updateSettingsMutation.mutate(newSettings);
+    setSettings(prev => ({ ...prev, [key]: value }));
+  };
+
+  const handleAiSettingsChange = (key: string, value: any) => {
+    setAiSettings(prev => ({ ...prev, [key]: value }));
+  };
+
+  const handleSaveSettings = () => {
+    updateSettingsMutation.mutate(settings);
+  };
+
+  const handleSaveAiSettings = () => {
+    updateAiSettingsMutation.mutate(aiSettings);
+  };
+
+  const toggleApiKeyVisibility = (provider: string) => {
+    setShowApiKeys(prev => ({ ...prev, [provider]: !prev[provider as keyof typeof prev] }));
   };
 
   const handlePasswordSubmit = (e: React.FormEvent) => {
