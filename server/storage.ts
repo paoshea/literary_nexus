@@ -162,6 +162,8 @@ export interface IStorage {
   getUserSubscription(userId: string): Promise<UserSubscription | undefined>;
   updateUserSubscription(userId: string, updates: Partial<InsertUserSubscription>): Promise<UserSubscription>;
   cancelUserSubscription(userId: string): Promise<UserSubscription>;
+  getUserSubscriptionByStripeId(stripeSubscriptionId: string): Promise<UserSubscription | undefined>;
+  getSubscriptionPlan(planId: number): Promise<SubscriptionPlan | undefined>;
   
   // Usage tracking operations
   getUsageTracking(userId: string, period: string): Promise<UsageTracking | undefined>;

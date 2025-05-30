@@ -245,6 +245,7 @@ export const userSubscriptions = pgTable("user_subscriptions", {
   stripeSubscriptionId: varchar("stripe_subscription_id").unique(),
   stripeCustomerId: varchar("stripe_customer_id"),
   status: varchar("status").default("active"), // 'active', 'cancelled', 'past_due', 'paused'
+  billingPeriod: varchar("billing_period").default("monthly"), // 'monthly', 'yearly'
   currentPeriodStart: timestamp("current_period_start"),
   currentPeriodEnd: timestamp("current_period_end"),
   cancelAtPeriodEnd: boolean("cancel_at_period_end").default(false),
