@@ -73,25 +73,25 @@ export function ContentOrganization() {
   const queryClient = useQueryClient();
 
   // Fetch tags
-  const { data: tags = [], isLoading: tagsLoading } = useQuery({
+  const { data: tags = [], isLoading: tagsLoading } = useQuery<Tag[]>({
     queryKey: ["/api/content/tags"],
     retry: false,
   });
 
   // Fetch book series
-  const { data: series = [], isLoading: seriesLoading } = useQuery({
+  const { data: series = [], isLoading: seriesLoading } = useQuery<BookSeries[]>({
     queryKey: ["/api/content/series"],
     retry: false,
   });
 
   // Fetch content relationships
-  const { data: relationships = [], isLoading: relationshipsLoading } = useQuery({
+  const { data: relationships = [], isLoading: relationshipsLoading } = useQuery<ContentRelationship[]>({
     queryKey: ["/api/content/relationships"],
     retry: false,
   });
 
   // Fetch books for dropdowns
-  const { data: books = [] } = useQuery({
+  const { data: books = [] } = useQuery<Array<{ id: number; title: string }>>({
     queryKey: ["/api/books"],
     retry: false,
   });
@@ -133,7 +133,7 @@ export function ContentOrganization() {
   });
 
   // Filter tags based on search and category
-  const filteredTags = tags.filter((tag: Tag) => {
+  const filteredTags = tags.filter((tag) => {
     const matchesSearch = tag.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          tag.description?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory = filterCategory === "all" || tag.category === filterCategory;
@@ -141,7 +141,12 @@ export function ContentOrganization() {
   });
 
   // Get unique categories for filter
-  const categories = [...new Set(tags.map((tag: Tag) => tag.category))];
+  const categories = tags.reduce((acc: string[], tag) => {
+    if (!acc.includes(tag.category)) {
+      acc.push(tag.category);
+    }
+    return acc;
+  }, []);
 
   return (
     <div className="max-w-7xl mx-auto p-6 space-y-6">

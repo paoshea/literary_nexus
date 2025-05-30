@@ -81,19 +81,19 @@ export function MobileReadingExperience() {
   const queryClient = useQueryClient();
 
   // Fetch mobile reading settings
-  const { data: mobileSettings, isLoading: settingsLoading } = useQuery({
+  const { data: mobileSettings, isLoading: settingsLoading } = useQuery<MobileSettings>({
     queryKey: ["/api/mobile/settings"],
     retry: false,
   });
 
   // Fetch gesture configurations
-  const { data: gestureConfigs = [], isLoading: gesturesLoading } = useQuery({
+  const { data: gestureConfigs = [], isLoading: gesturesLoading } = useQuery<GestureConfig[]>({
     queryKey: ["/api/mobile/gestures"],
     retry: false,
   });
 
   // Fetch reading analytics
-  const { data: analytics, isLoading: analyticsLoading } = useQuery({
+  const { data: analytics, isLoading: analyticsLoading } = useQuery<ReadingAnalytics>({
     queryKey: ["/api/mobile/analytics"],
     retry: false,
   });
@@ -158,13 +158,13 @@ export function MobileReadingExperience() {
 
   // Auto-scroll functionality
   useEffect(() => {
-    if (mobileSettings?.auto_scroll && isReading) {
+    if (mobileSettings && mobileSettings.auto_scroll && isReading) {
       const interval = setInterval(() => {
         // Implement auto-scroll based on reading speed
       }, 1000);
       return () => clearInterval(interval);
     }
-  }, [mobileSettings?.auto_scroll, isReading]);
+  }, [mobileSettings, isReading]);
 
   const sampleContent = `
     Chapter 1: Introduction to Mobile Reading
@@ -296,12 +296,12 @@ export function MobileReadingExperience() {
                 ref={readerRef}
                 className="p-6 min-h-[500px] touch-pan-y"
                 style={{
-                  fontSize: `${mobileSettings?.font_size || 16}px`,
-                  fontFamily: mobileSettings?.font_family || 'system-ui',
-                  lineHeight: mobileSettings?.line_height || 1.6,
-                  backgroundColor: mobileSettings?.background_color || '#ffffff',
-                  color: mobileSettings?.text_color || '#000000',
-                  padding: `${mobileSettings?.page_margins || 24}px`,
+                  fontSize: `${mobileSettings ? mobileSettings.font_size : 16}px`,
+                  fontFamily: mobileSettings ? mobileSettings.font_family : 'system-ui',
+                  lineHeight: mobileSettings ? mobileSettings.line_height : 1.6,
+                  backgroundColor: mobileSettings ? mobileSettings.background_color : '#ffffff',
+                  color: mobileSettings ? mobileSettings.text_color : '#000000',
+                  padding: `${mobileSettings ? mobileSettings.page_margins : 24}px`,
                 }}
               >
                 <div className="prose max-w-none">
@@ -361,11 +361,11 @@ export function MobileReadingExperience() {
                 <div className="flex items-center justify-between">
                   <label className="text-sm font-medium">Font Size</label>
                   <span className="text-sm text-muted-foreground">
-                    {mobileSettings?.font_size || 16}px
+                    {mobileSettings ? mobileSettings.font_size : 16}px
                   </span>
                 </div>
                 <Slider
-                  value={[mobileSettings?.font_size || 16]}
+                  value={[mobileSettings ? mobileSettings.font_size : 16]}
                   onValueChange={([value]) => {
                     updateSettingsMutation.mutate({ font_size: value });
                   }}
@@ -379,7 +379,7 @@ export function MobileReadingExperience() {
               <div className="space-y-3">
                 <label className="text-sm font-medium">Font Family</label>
                 <Select 
-                  value={mobileSettings?.font_family || 'system-ui'}
+                  value={mobileSettings ? mobileSettings.font_family : 'system-ui'}
                   onValueChange={(value) => {
                     updateSettingsMutation.mutate({ font_family: value });
                   }}
@@ -402,11 +402,11 @@ export function MobileReadingExperience() {
                 <div className="flex items-center justify-between">
                   <label className="text-sm font-medium">Line Height</label>
                   <span className="text-sm text-muted-foreground">
-                    {mobileSettings?.line_height || 1.6}
+                    {mobileSettings ? mobileSettings.line_height : 1.6}
                   </span>
                 </div>
                 <Slider
-                  value={[mobileSettings?.line_height || 1.6]}
+                  value={[mobileSettings ? mobileSettings.line_height : 1.6]}
                   onValueChange={([value]) => {
                     updateSettingsMutation.mutate({ line_height: value });
                   }}
