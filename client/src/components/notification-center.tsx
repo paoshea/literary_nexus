@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import type { Notification as NotificationType } from "@shared/schema";
 import { formatDistanceToNow, format } from "date-fns";
 import { 
   Bell, 
@@ -138,7 +139,7 @@ export function NotificationCenter() {
   });
 
   // Fetch unread count
-  const { data: unreadCountData } = useQuery({
+  const { data: unreadCountData } = useQuery<{ count: number }>({
     queryKey: ["/api/notifications/unread-count"],
     refetchInterval: 10000, // Refetch every 10 seconds
   });
