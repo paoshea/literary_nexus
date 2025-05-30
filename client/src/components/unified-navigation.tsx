@@ -28,7 +28,8 @@ import {
   Settings,
   Users,
   Crown,
-  Bot
+  Bot,
+  FileText
 } from "lucide-react";
 import { NotificationCenter } from "./notification-center";
 import { SearchTrigger } from "./search-trigger";
@@ -65,6 +66,12 @@ export function UnifiedNavigation() {
       label: "Search",
       icon: Search,
       active: location === "/search"
+    },
+    {
+      href: "/self-publishing",
+      label: "Self-Publishing",
+      icon: FileText,
+      active: location === "/self-publishing"
     },
     {
       href: "/ai-assistant",
