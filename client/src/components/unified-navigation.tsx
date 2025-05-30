@@ -26,7 +26,8 @@ import {
   MessageSquare,
   Menu,
   X,
-  LayoutDashboard
+  LayoutDashboard,
+  Bot
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -62,6 +63,12 @@ export function UnifiedNavigation() {
       label: "Search",
       icon: Search,
       active: location === "/search"
+    },
+    {
+      href: "/ai-assistant",
+      label: "AI Assistant",
+      icon: Bot,
+      active: location === "/ai-assistant"
     },
     {
       href: "/messages",
