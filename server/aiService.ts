@@ -2,7 +2,7 @@ import OpenAI from "openai";
 import Anthropic from "@anthropic-ai/sdk";
 import { User, AiConversation, AiMessage, InsertAiConversation, InsertAiMessage } from "@shared/schema";
 import { storage } from "./storage";
-import { UsageLimitsService } from "./usageLimits";
+import { UsageLimitService } from "./usageLimits";
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 // the newest Anthropic model is "claude-3-7-sonnet-20250219" which was released February 24, 2025

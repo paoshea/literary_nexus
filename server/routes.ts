@@ -12,6 +12,7 @@ import fs from "fs";
 import { FileProcessor } from "./fileProcessing";
 import { UsageLimitService, UsageLimitError } from "./usageLimits";
 import { SelfPublishingService } from "./selfPublishing";
+import { aiService } from "./aiService";
 import Stripe from "stripe";
 
 if (!process.env.STRIPE_SECRET_KEY) {

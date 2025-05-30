@@ -129,8 +129,10 @@ export default function AiAssistant() {
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="chat">Chat</TabsTrigger>
+          <TabsTrigger value="writing">Writing</TabsTrigger>
+          <TabsTrigger value="document">Analysis</TabsTrigger>
           <TabsTrigger value="features">Features</TabsTrigger>
           <TabsTrigger value="history">History</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
@@ -138,6 +140,14 @@ export default function AiAssistant() {
 
         <TabsContent value="chat" className="space-y-6">
           <AiChat />
+        </TabsContent>
+
+        <TabsContent value="writing" className="space-y-6">
+          <WritingAssistance />
+        </TabsContent>
+
+        <TabsContent value="document" className="space-y-6">
+          <DocumentAnalysis />
         </TabsContent>
 
         <TabsContent value="features" className="space-y-6">
