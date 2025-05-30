@@ -247,7 +247,7 @@ export function UnifiedNavigation() {
 
           {/* Mobile Menu */}
           {isMobileMenuOpen && (
-            <div className="md:hidden border-t border-gray-200 dark:border-gray-800 py-4">
+            <div className="md:hidden border-t border-gray-200 dark:border-gray-800 py-4 max-h-[80vh] overflow-y-auto">
               <div className="space-y-2">
                 {/* Mobile Search */}
                 <div className="px-2 pb-3 border-b border-gray-200 dark:border-gray-800 mb-3">
