@@ -92,9 +92,11 @@ export default function AIWritingAssistant() {
       return response;
     },
     onSuccess: (data: WritingAssistanceResponse) => {
+      // Safely handle the response data
+      const suggestionCount = data?.suggestions?.length || 0;
       toast({
         title: "Analysis Complete",
-        description: `Found ${data.suggestions.length} suggestions to improve your writing.`,
+        description: `Found ${suggestionCount} suggestions to improve your writing.`,
       });
     },
     onError: (error: Error) => {
