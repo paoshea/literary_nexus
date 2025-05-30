@@ -677,7 +677,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Forum routes
   app.post('/api/forum/posts', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      // Handle both OAuth and email/password authentication
+      const userId = req.user.claims?.sub || req.user.id;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User ID not found" });
+      }
       
       const postData = {
         ...req.body,
