@@ -260,7 +260,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isbn,
         author: `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || 'Unknown Author',
         authorUserId: userId,
-        organizationId: user.organizationId || null,
+        organizationId: (user as any).organizationId || null,
       };
       
       const validatedData = insertBookSchema.parse(bookData);
@@ -437,7 +437,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "Test notifications created successfully", count: testNotifications.length });
     } catch (error) {
       console.error("Error creating test notifications:", error);
-      res.status(500).json({ message: "Failed to create test notifications", error: error.message });
+      res.status(500).json({ message: "Failed to create test notifications", error: (error as Error).message });
     }
   });
 
@@ -629,7 +629,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         toUserId,
         content: content.trim(),
         bookId,
-        isRead: false
+        isRead: false as boolean,
+        organizationId: null,
+        messageType: null,
+        price: null,
+        isPaid: null,
+        parentMessageId: null
       });
       
       res.json(message);

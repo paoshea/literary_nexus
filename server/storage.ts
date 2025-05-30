@@ -308,6 +308,9 @@ export class DatabaseStorage implements IStorage {
   // Message operations
   async createMessage(message: InsertMessage): Promise<Message> {
     const result = await db.insert(messages).values(message).returning();
+    if (!result || result.length === 0) {
+      throw new Error('Failed to create message');
+    }
     return result[0] as Message;
   }
 
