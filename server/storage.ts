@@ -1074,50 +1074,7 @@ export class DatabaseStorage implements IStorage {
     return Array.from(conversationMap.values());
   }
 
-  async getMessageThread(userId1: string, userId2: string): Promise<any[]> {
-    const result = await db
-      .select({
-        id: messages.id,
-        fromUserId: messages.fromUserId,
-        toUserId: messages.toUserId,
-        content: messages.content,
-        bookId: messages.bookId,
-        isRead: messages.isRead,
-        createdAt: messages.createdAt,
-        fromUser: {
-          id: users.id,
-          firstName: users.firstName,
-          lastName: users.lastName,
-          profileImageUrl: users.profileImageUrl
-        }
-      })
-      .from(messages)
-      .innerJoin(users, eq(messages.fromUserId, users.id))
-      .where(
-        or(
-          and(eq(messages.fromUserId, userId1), eq(messages.toUserId, userId2)),
-          and(eq(messages.fromUserId, userId2), eq(messages.toUserId, userId1))
-        )
-      )
-      .orderBy(asc(messages.createdAt));
 
-    return result;
-  }
-
-  async createMessage(messageData: {
-    fromUserId: string;
-    toUserId: string;
-    content: string;
-    bookId?: number;
-    isRead: boolean;
-  }): Promise<any> {
-    const [message] = await db
-      .insert(messages)
-      .values({
-        ...messageData,
-        createdAt: new Date()
-      })
-      .returning();
 
     // Get the complete message with user info
     const [completeMessage] = await db
