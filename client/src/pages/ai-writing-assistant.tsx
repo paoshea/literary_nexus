@@ -176,12 +176,30 @@ export default function AIWritingAssistant() {
         updated.delete(index);
         return updated;
       });
+
+      // Apply the suggestion to the current text
+      const suggestion = assistanceMutation.data?.suggestions[index];
+      if (suggestion) {
+        setCurrentText(prevText => {
+          return prevText.replace(suggestion.original, suggestion.suggestion);
+        });
+        
+        toast({
+          title: "Suggestion Applied",
+          description: "Your text has been updated with the accepted suggestion.",
+        });
+      }
     } else {
       setRejectedSuggestions(prev => new Set([...prev, index]));
       setAcceptedSuggestions(prev => {
         const updated = new Set(prev);
         updated.delete(index);
         return updated;
+      });
+      
+      toast({
+        title: "Suggestion Rejected",
+        description: "The suggestion has been dismissed.",
       });
     }
   };
