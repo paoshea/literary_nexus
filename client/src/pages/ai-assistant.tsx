@@ -6,7 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import AiChat from "@/components/ai-chat";
-import { Bot, MessageSquare, Zap, Settings, BookOpen, Edit3, Users } from "lucide-react";
+import { DocumentAnalysis } from "@/components/document-analysis";
+import { WritingAssistance } from "@/components/writing-assistance";
+import { Bot, MessageSquare, Zap, Settings, BookOpen, Edit3, Users, FileText, PenTool } from "lucide-react";
 
 export default function AiAssistant() {
   const { user } = useAuth();
@@ -36,8 +38,15 @@ export default function AiAssistant() {
       id: "writing",
       title: "Writing Assistant", 
       description: "Get help with grammar, style, tone, and structure",
-      icon: Edit3,
+      icon: PenTool,
       color: "bg-green-500",
+    },
+    {
+      id: "document",
+      title: "Document Analysis",
+      description: "Comprehensive manuscript review and scoring",
+      icon: FileText,
+      color: "bg-indigo-500",
     },
     {
       id: "book",

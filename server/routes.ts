@@ -1209,6 +1209,83 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Enhanced AI endpoints for document analysis
+  app.post('/api/ai/analyze-document', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const { content, analysisType, genre, targetWordCount, existingCharacters } = req.body;
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      if (!content || !analysisType) {
+        return res.status(400).json({ message: "Content and analysis type are required" });
+      }
+
+      // Get user for AI service
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const analysisRequest = {
+        content,
+        analysisType,
+        genre,
+        targetWordCount,
+        existingCharacters
+      };
+
+      const analysis = await aiService.analyzeDocument(user, analysisRequest);
+      res.json(analysis);
+
+    } catch (error: any) {
+      console.error("Error in document analysis:", error);
+      res.status(500).json({ 
+        message: error.message || "Failed to analyze document"
+      });
+    }
+  });
+
+  app.post('/api/ai/writing-assistance', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const { text, assistanceType, context, genre, targetAudience } = req.body;
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      if (!text || !assistanceType) {
+        return res.status(400).json({ message: "Text and assistance type are required" });
+      }
+
+      // Get user for AI service
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const assistanceRequest = {
+        text,
+        assistanceType,
+        context,
+        genre,
+        targetAudience
+      };
+
+      const assistance = await aiService.getWritingAssistance(user, assistanceRequest);
+      res.json(assistance);
+
+    } catch (error: any) {
+      console.error("Error in writing assistance:", error);
+      res.status(500).json({ 
+        message: error.message || "Failed to get writing assistance"
+      });
+    }
+  });
+
   // Author routes
   app.patch('/api/user/make-author', isAuthenticated, async (req: any, res) => {
     try {
