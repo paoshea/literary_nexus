@@ -387,13 +387,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Test route to create sample notifications
   app.post('/api/notifications/create-test', isAuthenticated, async (req: any, res) => {
     try {
+      console.log("Creating test notifications, user:", req.user);
+      
       // Handle both OAuth and email/password sessions
       let userId;
       if (req.user?.claims?.sub) {
         userId = req.user.claims.sub;
+        console.log("Using OAuth user ID:", userId);
       } else if (req.user?.id) {
         userId = req.user.id;
+        console.log("Using email/password user ID:", userId);
       } else {
+        console.log("No user found in request");
         return res.status(401).json({ message: "Unauthorized" });
       }
 
@@ -422,14 +427,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       ];
 
+      console.log("Creating notifications for user:", userId);
       for (const notification of testNotifications) {
+        console.log("Creating notification:", notification);
         await storage.createNotification(notification);
       }
 
-      res.json({ message: "Test notifications created successfully" });
+      console.log("Test notifications created successfully");
+      res.json({ message: "Test notifications created successfully", count: testNotifications.length });
     } catch (error) {
       console.error("Error creating test notifications:", error);
-      res.status(500).json({ message: "Failed to create test notifications" });
+      res.status(500).json({ message: "Failed to create test notifications", error: error.message });
     }
   });
 
