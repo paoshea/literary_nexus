@@ -80,6 +80,7 @@ export interface IStorage {
   // Forum operations
   createForumPost(post: InsertForumPost): Promise<ForumPost>;
   getForumPosts(bookId: number, organizationId?: number, limit?: number, offset?: number): Promise<(ForumPost & { user: User; replyCount: number })[]>;
+  getAllForumPosts(limit?: number, offset?: number): Promise<(ForumPost & { user: User; replyCount: number })[]>;
   getForumPost(id: number): Promise<(ForumPost & { user: User }) | undefined>;
   createForumReply(reply: InsertForumReply): Promise<ForumReply>;
   getForumReplies(postId: number): Promise<(ForumReply & { user: User })[]>;
