@@ -11,6 +11,7 @@ import path from "path";
 import fs from "fs";
 import { FileProcessor } from "./fileProcessing";
 import { UsageLimitService, UsageLimitError } from "./usageLimits";
+import { SelfPublishingService } from "./selfPublishing";
 import Stripe from "stripe";
 
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -2034,6 +2035,101 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (err: any) {
       console.error('Webhook error:', err.message);
       res.status(400).send(`Webhook Error: ${err.message}`);
+    }
+  });
+
+  // Self-publishing endpoints
+  app.post('/api/books/self-publish', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { bookId } = req.body;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      if (!bookId) {
+        return res.status(400).json({ message: "Book ID is required" });
+      }
+
+      const publishedBook = await SelfPublishingService.publishBookDirectly(bookId, userId);
+      res.json(publishedBook);
+    } catch (error: any) {
+      console.error("Error self-publishing book:", error);
+      res.status(500).json({ message: error.message || "Failed to publish book" });
+    }
+  });
+
+  app.get('/api/self-publishing/limits', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const limits = await SelfPublishingService.checkPublishingLimits(userId);
+      res.json(limits);
+    } catch (error) {
+      console.error("Error checking self-publishing limits:", error);
+      res.status(500).json({ message: "Failed to check publishing limits" });
+    }
+  });
+
+  app.get('/api/self-publishing/dashboard', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const analytics = await SelfPublishingService.getPublishingAnalytics(userId);
+      res.json(analytics);
+    } catch (error) {
+      console.error("Error fetching self-publishing analytics:", error);
+      res.status(500).json({ message: "Failed to fetch analytics" });
+    }
+  });
+
+  app.post('/api/books/:bookId/generate-formats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const bookId = parseInt(req.params.bookId);
+      const { formats } = req.body;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      // Verify book ownership
+      const book = await storage.getBook(bookId);
+      if (!book || book.authorUserId !== userId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const generatedFormats = await SelfPublishingService.generateBookFormats(bookId, formats);
+      res.json(generatedFormats);
+    } catch (error: any) {
+      console.error("Error generating book formats:", error);
+      res.status(500).json({ message: error.message || "Failed to generate formats" });
+    }
+  });
+
+  app.post('/api/books/:bookId/landing-page', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const bookId = parseInt(req.params.bookId);
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const landingPageUrl = await SelfPublishingService.createBookLandingPage(bookId, userId);
+      res.json({ url: landingPageUrl });
+    } catch (error: any) {
+      console.error("Error creating book landing page:", error);
+      res.status(500).json({ message: error.message || "Failed to create landing page" });
     }
   });
 
