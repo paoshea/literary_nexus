@@ -204,6 +204,27 @@ export default function AIWritingAssistant() {
     }
   };
 
+  const handleAcceptAll = () => {
+    const suggestions = assistanceMutation.data?.suggestions || [];
+    if (suggestions.length === 0) return;
+
+    let updatedText = currentText;
+    
+    // Apply all suggestions to the text
+    suggestions.forEach((suggestion, index) => {
+      updatedText = updatedText.replace(suggestion.original, suggestion.suggestion);
+      setAcceptedSuggestions(prev => new Set([...prev, index]));
+    });
+    
+    setCurrentText(updatedText);
+    setRejectedSuggestions(new Set());
+    
+    toast({
+      title: "All Suggestions Applied",
+      description: `Applied ${suggestions.length} suggestions to your text.`,
+    });
+  };
+
   const getAssistanceTypeLabel = (type: string) => {
     const labels = {
       grammar: 'Grammar & Spelling',
@@ -440,6 +461,22 @@ export default function AIWritingAssistant() {
                       {assistanceData.overallScore}/100
                     </div>
                   </div>
+
+                  {assistanceData.suggestions.length > 1 && (
+                    <div className="flex justify-between items-center">
+                      <div className="text-sm text-gray-600 dark:text-gray-400">
+                        {assistanceData.suggestions.length} suggestions found
+                      </div>
+                      <Button
+                        size="sm"
+                        onClick={handleAcceptAll}
+                        className="bg-green-600 hover:bg-green-700"
+                      >
+                        <CheckCircle className="h-3 w-3 mr-1" />
+                        Accept All
+                      </Button>
+                    </div>
+                  )}
 
                   <div className="space-y-3">
                     {assistanceData.suggestions.map((suggestion, index) => (
