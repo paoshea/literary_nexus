@@ -276,7 +276,7 @@ const SubscriptionPage = () => {
       <div className="container mx-auto px-4 py-8">
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">Please log in to view subscription plans</h1>
-          <Button onClick={() => window.location.href = '/api/login'}>
+          <Button onClick={() => window.location.href = '/auth/login'}>
             Log In
           </Button>
         </div>
