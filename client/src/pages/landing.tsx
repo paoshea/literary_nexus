@@ -592,30 +592,30 @@ export default function Landing() {
             <div>
               <h3 className="font-semibold mb-4">For Readers</h3>
               <ul className="space-y-2 text-sm text-gray-400">
-                <li><a href="#" className="hover:text-white">Verify Books</a></li>
-                <li><a href="#" className="hover:text-white">Browse Authors</a></li>
-                <li><a href="#" className="hover:text-white">Join Communities</a></li>
-                <li><a href="#" className="hover:text-white">Live Sessions</a></li>
+                <li><a href="/verify-book" className="hover:text-white">Verify Books</a></li>
+                <li><a href="/search" className="hover:text-white">Browse Authors</a></li>
+                <li><a href="/community" className="hover:text-white">Join Communities</a></li>
+                <li><a href="/live-sessions" className="hover:text-white">Live Sessions</a></li>
               </ul>
             </div>
             
             <div>
               <h3 className="font-semibold mb-4">For Authors</h3>
               <ul className="space-y-2 text-sm text-gray-400">
-                <li><a href="#" className="hover:text-white">Claim Your Books</a></li>
-                <li><a href="#" className="hover:text-white">Author Dashboard</a></li>
-                <li><a href="#" className="hover:text-white">Revenue Analytics</a></li>
-                <li><a href="#" className="hover:text-white">Success Stories</a></li>
+                <li><a href="/verify-book" className="hover:text-white">Claim Your Books</a></li>
+                <li><a href="/author-dashboard" className="hover:text-white">Author Dashboard</a></li>
+                <li><a href="/analytics" className="hover:text-white">Revenue Analytics</a></li>
+                <li><a href="/about" className="hover:text-white">Success Stories</a></li>
               </ul>
             </div>
             
             <div>
               <h3 className="font-semibold mb-4">Company</h3>
               <ul className="space-y-2 text-sm text-gray-400">
-                <li><a href="#" className="hover:text-white">About Us</a></li>
-                <li><a href="#" className="hover:text-white">Privacy Policy</a></li>
-                <li><a href="#" className="hover:text-white">Terms of Service</a></li>
-                <li><a href="#" className="hover:text-white">Contact Us</a></li>
+                <li><a href="/about" className="hover:text-white">About Us</a></li>
+                <li><a href="/privacy" className="hover:text-white">Privacy Policy</a></li>
+                <li><a href="/terms" className="hover:text-white">Terms of Service</a></li>
+                <li><a href="/contact" className="hover:text-white">Contact Us</a></li>
               </ul>
             </div>
           </div>

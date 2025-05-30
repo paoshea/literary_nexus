@@ -31,6 +31,10 @@ import LiveSessionsPage from "@/pages/live-sessions-page";
 import MessagingPage from "@/pages/messaging-page";
 import SubmissionWorkflowPage from "@/pages/submission-workflow-page";
 import ReadingAnalyticsPage from "@/pages/reading-analytics-page";
+import About from "@/pages/about";
+import Privacy from "@/pages/privacy";
+import Terms from "@/pages/terms";
+import Contact from "@/pages/contact";
 import { AppLayout } from "@/components/app-layout";
 import NotFound from "@/pages/not-found";
 
@@ -51,6 +55,10 @@ function Router() {
         <Route path="/auth/register" component={AuthRegister} />
         <Route path="/demo" component={DemoOnboarding} />
         <Route path="/demo/:role" component={DemoOnboarding} />
+        <Route path="/about" component={About} />
+        <Route path="/privacy" component={Privacy} />
+        <Route path="/terms" component={Terms} />
+        <Route path="/contact" component={Contact} />
         <Route component={Landing} />
       </Switch>
     );
@@ -104,6 +112,10 @@ function Router() {
         <Route path="/chat/:userId/:bookId?" component={Chat} />
         <Route path="/community/:bookId" component={Community} />
         <Route path="/onboarding" component={OnboardingFlow} />
+        <Route path="/about" component={About} />
+        <Route path="/privacy" component={Privacy} />
+        <Route path="/terms" component={Terms} />
+        <Route path="/contact" component={Contact} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
