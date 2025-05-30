@@ -1208,6 +1208,332 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Book Clubs Management Routes
+  app.get('/api/book-clubs', isAuthenticated, async (req, res) => {
+    try {
+      const sampleClubs = [
+        {
+          id: 1,
+          name: "Classic Literature Society",
+          description: "Exploring timeless works of literature with passionate readers who appreciate the depth and beauty of classic novels.",
+          privacy: "public",
+          member_count: 28,
+          max_members: 50,
+          created_at: new Date().toISOString(),
+          creator_id: "user123",
+          current_book: {
+            id: 1,
+            title: "Pride and Prejudice",
+            author: "Jane Austen",
+            cover_url: "/book-covers/pride-prejudice.jpg"
+          },
+          reading_schedule: {
+            start_date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+            end_date: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000).toISOString(),
+            chapters_per_week: 3
+          },
+          status: "active",
+          category: "fiction",
+          is_member: true,
+          is_moderator: false,
+          member_role: "member"
+        },
+        {
+          id: 2,
+          name: "Sci-Fi Enthusiasts",
+          description: "Dive into futuristic worlds and explore the boundaries of science and imagination with fellow sci-fi lovers.",
+          privacy: "public",
+          member_count: 42,
+          max_members: 75,
+          created_at: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
+          creator_id: "user456",
+          current_book: {
+            id: 2,
+            title: "Dune",
+            author: "Frank Herbert",
+            cover_url: "/book-covers/dune.jpg"
+          },
+          reading_schedule: {
+            start_date: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString(),
+            end_date: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
+            chapters_per_week: 2
+          },
+          status: "active",
+          category: "sci-fi",
+          is_member: false,
+          is_moderator: false
+        },
+        {
+          id: 3,
+          name: "Mystery & Thriller Club",
+          description: "Unravel mysteries and experience heart-pounding thrillers with readers who love suspense and plot twists.",
+          privacy: "invite_only",
+          member_count: 15,
+          max_members: 25,
+          created_at: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString(),
+          creator_id: "user789",
+          current_book: {
+            id: 3,
+            title: "The Girl with the Dragon Tattoo",
+            author: "Stieg Larsson",
+            cover_url: "/book-covers/dragon-tattoo.jpg"
+          },
+          reading_schedule: {
+            start_date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
+            end_date: new Date(Date.now() + 18 * 24 * 60 * 60 * 1000).toISOString(),
+            chapters_per_week: 4
+          },
+          status: "active",
+          category: "mystery",
+          is_member: true,
+          is_moderator: true,
+          member_role: "moderator"
+        }
+      ];
+      res.json(sampleClubs);
+    } catch (error) {
+      console.error('Error fetching book clubs:', error);
+      res.status(500).json({ error: 'Failed to fetch book clubs' });
+    }
+  });
+
+  app.get('/api/book-clubs/my-clubs', isAuthenticated, async (req, res) => {
+    try {
+      const sampleMyClubs = [
+        {
+          id: 1,
+          name: "Classic Literature Society",
+          description: "Exploring timeless works of literature with passionate readers.",
+          privacy: "public",
+          member_count: 28,
+          max_members: 50,
+          created_at: new Date().toISOString(),
+          creator_id: "user123",
+          current_book: {
+            id: 1,
+            title: "Pride and Prejudice",
+            author: "Jane Austen"
+          },
+          reading_schedule: {
+            start_date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+            end_date: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000).toISOString(),
+            chapters_per_week: 3
+          },
+          status: "active",
+          category: "fiction",
+          is_member: true,
+          is_moderator: false,
+          member_role: "member"
+        },
+        {
+          id: 3,
+          name: "Mystery & Thriller Club",
+          description: "Unravel mysteries and experience heart-pounding thrillers.",
+          privacy: "invite_only",
+          member_count: 15,
+          max_members: 25,
+          created_at: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString(),
+          creator_id: "user789",
+          current_book: {
+            id: 3,
+            title: "The Girl with the Dragon Tattoo",
+            author: "Stieg Larsson"
+          },
+          reading_schedule: {
+            start_date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
+            end_date: new Date(Date.now() + 18 * 24 * 60 * 60 * 1000).toISOString(),
+            chapters_per_week: 4
+          },
+          status: "active",
+          category: "mystery",
+          is_member: true,
+          is_moderator: true,
+          member_role: "moderator"
+        }
+      ];
+      res.json(sampleMyClubs);
+    } catch (error) {
+      console.error('Error fetching user clubs:', error);
+      res.status(500).json({ error: 'Failed to fetch user clubs' });
+    }
+  });
+
+  app.post('/api/book-clubs', isAuthenticated, async (req, res) => {
+    try {
+      const newClub = {
+        id: Date.now(),
+        ...req.body,
+        member_count: 1,
+        created_at: new Date().toISOString(),
+        creator_id: req.user?.claims?.sub || req.user?.id,
+        current_book: null,
+        reading_schedule: null,
+        status: "active",
+        is_member: true,
+        is_moderator: true,
+        member_role: "admin"
+      };
+      res.json(newClub);
+    } catch (error) {
+      console.error('Error creating book club:', error);
+      res.status(500).json({ error: 'Failed to create book club' });
+    }
+  });
+
+  app.post('/api/book-clubs/:id/join', isAuthenticated, async (req, res) => {
+    try {
+      const clubId = parseInt(req.params.id);
+      res.json({ success: true, message: "Successfully joined book club" });
+    } catch (error) {
+      console.error('Error joining book club:', error);
+      res.status(500).json({ error: 'Failed to join book club' });
+    }
+  });
+
+  app.post('/api/book-clubs/:id/leave', isAuthenticated, async (req, res) => {
+    try {
+      const clubId = parseInt(req.params.id);
+      res.json({ success: true, message: "Successfully left book club" });
+    } catch (error) {
+      console.error('Error leaving book club:', error);
+      res.status(500).json({ error: 'Failed to leave book club' });
+    }
+  });
+
+  app.get('/api/book-clubs/:id/members', isAuthenticated, async (req, res) => {
+    try {
+      const sampleMembers = [
+        {
+          id: "user123",
+          username: "BookLover42",
+          profile_image_url: "/avatars/user1.jpg",
+          role: "admin",
+          joined_at: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString(),
+          reading_progress: 75,
+          contributions: 28,
+          last_active: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
+        },
+        {
+          id: "user456",
+          username: "LiteraryMind",
+          profile_image_url: "/avatars/user2.jpg",
+          role: "moderator",
+          joined_at: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString(),
+          reading_progress: 82,
+          contributions: 35,
+          last_active: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString()
+        },
+        {
+          id: "user789",
+          username: "PageTurner",
+          profile_image_url: "/avatars/user3.jpg",
+          role: "member",
+          joined_at: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
+          reading_progress: 68,
+          contributions: 15,
+          last_active: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString()
+        }
+      ];
+      res.json(sampleMembers);
+    } catch (error) {
+      console.error('Error fetching club members:', error);
+      res.status(500).json({ error: 'Failed to fetch club members' });
+    }
+  });
+
+  app.get('/api/book-clubs/:id/discussions', isAuthenticated, async (req, res) => {
+    try {
+      const sampleDiscussions = [
+        {
+          id: 1,
+          club_id: parseInt(req.params.id),
+          title: "Character Analysis: Elizabeth Bennet's Development",
+          content: "I found Elizabeth's character arc fascinating in the first few chapters. Her initial prejudice against Darcy really sets up the entire narrative...",
+          author: {
+            id: "user456",
+            username: "LiteraryMind",
+            profile_image_url: "/avatars/user2.jpg"
+          },
+          created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+          replies_count: 12,
+          likes_count: 8,
+          is_pinned: true,
+          chapter_reference: 3
+        },
+        {
+          id: 2,
+          club_id: parseInt(req.params.id),
+          title: "Themes of Social Class in Regency England",
+          content: "The way Austen weaves social commentary into the romance is brilliant. The class distinctions really drive the conflict...",
+          author: {
+            id: "user789",
+            username: "PageTurner",
+            profile_image_url: "/avatars/user3.jpg"
+          },
+          created_at: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
+          replies_count: 7,
+          likes_count: 15,
+          is_pinned: false,
+          chapter_reference: 5
+        }
+      ];
+      res.json(sampleDiscussions);
+    } catch (error) {
+      console.error('Error fetching discussions:', error);
+      res.status(500).json({ error: 'Failed to fetch discussions' });
+    }
+  });
+
+  app.get('/api/book-clubs/:id/events', isAuthenticated, async (req, res) => {
+    try {
+      const sampleEvents = [
+        {
+          id: 1,
+          club_id: parseInt(req.params.id),
+          title: "Virtual Discussion: Pride & Prejudice Chapters 1-5",
+          description: "Join us for an in-depth discussion of the opening chapters, character introductions, and initial impressions.",
+          event_type: "discussion",
+          scheduled_at: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+          duration_minutes: 90,
+          attendees_count: 12,
+          max_attendees: 25,
+          is_attending: true,
+          meeting_link: "https://meet.example.com/book-club-1"
+        },
+        {
+          id: 2,
+          club_id: parseInt(req.params.id),
+          title: "Reading Marathon: Finish Chapters 10-15",
+          description: "A focused reading session where we'll read together and share thoughts in real-time.",
+          event_type: "reading_session",
+          scheduled_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+          duration_minutes: 120,
+          attendees_count: 8,
+          max_attendees: 15,
+          is_attending: false,
+          meeting_link: "https://meet.example.com/reading-session-2"
+        },
+        {
+          id: 3,
+          club_id: parseInt(req.params.id),
+          title: "Author Spotlight: Jane Austen's Writing Style",
+          description: "Literary expert Dr. Sarah Johnson will discuss Austen's unique narrative techniques and historical context.",
+          event_type: "author_qa",
+          scheduled_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
+          duration_minutes: 60,
+          attendees_count: 22,
+          max_attendees: 50,
+          is_attending: true,
+          meeting_link: "https://meet.example.com/author-qa-3"
+        }
+      ];
+      res.json(sampleEvents);
+    } catch (error) {
+      console.error('Error fetching events:', error);
+      res.status(500).json({ error: 'Failed to fetch events' });
+    }
+  });
+
   app.get('/api/my-reading-progress', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
