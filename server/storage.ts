@@ -18,6 +18,8 @@ import {
   selfPublishingAnalytics,
   advanceReaderCopies,
   aiUsageLogs,
+  readerQuestions,
+  collaborationSessions,
   type User,
   type UpsertUser,
   type Book,

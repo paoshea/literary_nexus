@@ -48,6 +48,7 @@ import { AppLayout } from "@/components/app-layout";
 import { UsageDashboard } from "@/components/usage-dashboard";
 import SelfPublishingDashboard from "@/pages/self-publishing-dashboard";
 import AiAssistant from "@/pages/ai-assistant";
+import CollaborationDemo from "@/pages/collaboration-demo";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -129,6 +130,7 @@ function Router() {
         <Route path="/usage" component={() => <UsageDashboard />} />
         <Route path="/self-publishing" component={SelfPublishingDashboard} />
         <Route path="/ai-assistant" component={AiAssistant} />
+        <Route path="/collaboration-demo" component={CollaborationDemo} />
         <Route path="/analytics" component={ReadingAnalyticsPage} />
         <Route path="/books/:bookId/read" component={BookReader} />
         <Route path="/chat/:userId/:bookId?" component={Chat} />
