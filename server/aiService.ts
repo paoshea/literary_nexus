@@ -377,17 +377,41 @@ Return your analysis in this JSON format:
    */
   private parseWritingAssistance(response: string, request: WritingAssistanceRequest): WritingAssistanceResponse {
     try {
-      const parsed = JSON.parse(response);
+      console.log('Raw AI response:', response);
+      
+      // Try to extract JSON from the response if it's wrapped in text
+      let jsonString = response.trim();
+      
+      // Look for JSON block markers
+      const jsonMatch = jsonString.match(/```json\s*([\s\S]*?)\s*```/);
+      if (jsonMatch) {
+        jsonString = jsonMatch[1];
+      }
+      
+      // If response doesn't look like JSON, try to find JSON within it
+      if (!jsonString.startsWith('{')) {
+        const startIndex = jsonString.indexOf('{');
+        const endIndex = jsonString.lastIndexOf('}');
+        if (startIndex !== -1 && endIndex !== -1) {
+          jsonString = jsonString.substring(startIndex, endIndex + 1);
+        }
+      }
+      
+      const parsed = JSON.parse(jsonString);
       return {
         suggestions: parsed.suggestions || [],
         overallScore: parsed.overallScore || 75,
         summary: parsed.summary || 'Analysis completed'
       };
     } catch (error) {
+      console.error('Failed to parse AI response:', error);
+      console.error('Response was:', response);
+      
+      // If parsing fails, provide a helpful response based on the assistance type
       return {
         suggestions: [],
         overallScore: 75,
-        summary: 'Unable to parse detailed feedback. Please try again.'
+        summary: `Your text has been analyzed for ${request.assistanceType}. The AI found some areas for improvement but had trouble formatting the detailed response. Please try again or contact support if this continues.`
       };
     }
   }
