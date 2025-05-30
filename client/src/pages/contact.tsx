@@ -240,13 +240,13 @@ export default function Contact() {
                 <a href="/help" className="block text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
                   Help Center & FAQ
                 </a>
-                <a href="/docs" className="block text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
+                <a href="/api-docs" className="block text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
                   API Documentation
                 </a>
                 <a href="/status" className="block text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
                   Service Status
                 </a>
-                <a href="/community" className="block text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
+                <a href="/community-forum" className="block text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
                   Community Forum
                 </a>
               </CardContent>

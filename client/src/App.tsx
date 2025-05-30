@@ -37,6 +37,10 @@ import Terms from "@/pages/terms";
 import Contact from "@/pages/contact";
 import ForReaders from "@/pages/for-readers";
 import ForAuthors from "@/pages/for-authors";
+import Help from "@/pages/help";
+import ApiDocs from "@/pages/api-docs";
+import ServiceStatus from "@/pages/service-status";
+import CommunityForum from "@/pages/community-forum";
 import { AppLayout } from "@/components/app-layout";
 import NotFound from "@/pages/not-found";
 
@@ -63,6 +67,10 @@ function Router() {
         <Route path="/contact" component={Contact} />
         <Route path="/for-readers" component={ForReaders} />
         <Route path="/for-authors" component={ForAuthors} />
+        <Route path="/help" component={Help} />
+        <Route path="/api-docs" component={ApiDocs} />
+        <Route path="/status" component={ServiceStatus} />
+        <Route path="/community-forum" component={CommunityForum} />
         <Route component={Landing} />
       </Switch>
     );
@@ -122,6 +130,10 @@ function Router() {
         <Route path="/contact" component={Contact} />
         <Route path="/for-readers" component={ForReaders} />
         <Route path="/for-authors" component={ForAuthors} />
+        <Route path="/help" component={Help} />
+        <Route path="/api-docs" component={ApiDocs} />
+        <Route path="/status" component={ServiceStatus} />
+        <Route path="/community-forum" component={CommunityForum} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
