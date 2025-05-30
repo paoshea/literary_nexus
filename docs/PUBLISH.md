@@ -4,6 +4,13 @@
 
 This document outlines the comprehensive self-publishing options available to authors within the platform, providing alternatives to the traditional publisher-mediated workflow. Authors can choose between publisher submission or direct self-publishing based on their needs and goals.
 
+### Publishing Workflow Comparison
+
+| Workflow              | Control | Time to Publish | Revenue Share     | Best For                        |
+|-----------------------|---------|------------------|--------------------|----------------------------------|
+| Publisher-Mediated    | Low     | 2–4 weeks        | Shared (Platform + Publisher + Author) | Literary authors, high-end polish |
+| Direct Self-Publishing| High    | <24 hours        | Mostly Author      | Indie authors, fast turnaround   |
+
 ## Publishing Models
 
 ### 1. Publisher-Mediated Publishing (Current Implementation)
@@ -106,16 +113,32 @@ ALTER TABLE books ADD COLUMN self_published_at TIMESTAMP DEFAULT NULL;
 ### Phase 3: Enterprise Features (Weeks 5-6)
 
 #### Organization Management
-- Author collective support
-- Rights and royalty management
+- Multi-author organization management
+- Rights and royalty tracking
+- User permission layers
 - Collaborative workflows
-- Multi-user permissions
 
 #### Advanced Integrations
-- External platform APIs (Amazon KDP, Apple Books)
-- Payment processing (Stripe Connect for direct payments)
-- Marketing automation
-- Customer relationship management
+- Amazon KDP, Apple Books integrations
+- Stripe Connect for payments
+- CRM and marketing automation hooks
+- API access for integrations
+
+### Phase 4: Author Monetization Tools (Weeks 7-8)
+
+#### Reader Engagement & Revenue
+- Reader tipping system
+- Serialized content monetization
+- Pay-what-you-want pricing models
+- Crowdfunding pre-order system
+
+### Phase 5: AI & Automation Tools (Week 9+)
+
+#### AI-Powered Features
+- AI metadata & blurb generation
+- Grammar and tone analysis
+- AI narration for audiobooks
+- Auto-layout genre-specific templates
 
 ## Technical Implementation Steps
 
@@ -260,26 +283,33 @@ export default function SelfPublishingDashboard() {
 }
 ```
 
-## Business Model Integration
-
-### Revenue Streams
-1. **Self-Publishing Subscriptions**: Monthly recurring revenue from authors
-2. **Transaction Fees**: 5% fee on all book sales (lower than publisher model)
-3. **Premium Services**: Add-on services (professional editing, marketing)
-4. **API Access**: Enterprise integrations and custom solutions
-
-### Pricing Strategy
-- **Freemium Model**: Basic features free, premium tiers for advanced tools
-- **Graduated Pricing**: Scale with author success and needs
-- **Enterprise Solutions**: Custom pricing for large organizations
-
 ## Quality Assurance
 
 ### Content Guidelines
-- Automated content screening for inappropriate material
-- Community reporting and moderation
+- AI moderation for offensive/infringing content
+- User reporting tools
 - Optional professional review services
-- Copyright verification tools
+- Copyright verification layer
+
+### Reviewer Management
+- NDA template generation
+- Watermarked ARC delivery
+- Review tracking and embargo scheduling
+- Encrypted ARC sharing
+
+## Business Model Integration
+
+### Revenue Streams
+- Monthly subscriptions
+- 5% transaction fee on book sales
+- Add-on services (e.g., editing, cover design)
+- API access and enterprise tools
+
+### Pricing Strategy
+- Freemium base, tiered upgrades
+- Annual discounts (2 months free)
+- Referral program
+- White-label storefronts for Tier 3
 
 ### Technical Standards
 - Automated format validation
@@ -345,7 +375,7 @@ export default function SelfPublishingDashboard() {
 
 ## Future Enhancements
 
-### Advanced Features
+### Phase 6+: Advanced Features
 - AI-powered editing assistance
 - Voice narration and audiobook creation
 - Interactive content support
@@ -357,4 +387,72 @@ export default function SelfPublishingDashboard() {
 - Educational institution licensing
 - International distribution
 
-This comprehensive self-publishing system provides authors with complete autonomy while maintaining platform quality and generating sustainable revenue streams.
+## Appendix
+
+### A. Reviewer Terms Template
+
+Simple legal agreement authors can customize to restrict sharing, enforce embargoes, and retain IP control:
+
+```
+ADVANCE READER COPY AGREEMENT
+
+This Advance Reader Copy (ARC) is provided for review purposes only. By accepting this ARC, you agree to:
+
+1. Keep the content confidential until the official publication date
+2. Not distribute, copy, or share this material in any form
+3. Provide feedback by [REVIEW DEADLINE]
+4. Respect the author's intellectual property rights
+
+Violation of these terms may result in legal action.
+
+Author: [AUTHOR NAME]
+Date: [DATE]
+Publication Embargo: [EMBARGO DATE]
+```
+
+### B. Platform Content Guidelines
+
+#### Acceptable Content
+- Original works by the author
+- Properly attributed collaborative works
+- Content that complies with copyright laws
+- Age-appropriate material with proper content warnings
+
+#### Prohibited Content
+- Plagiarized or copyright-infringing material
+- Hate speech or discriminatory content
+- Explicit content without proper age restrictions
+- AI-generated content without clear disclosure
+- Illegal or harmful material
+
+#### Content Review Process
+1. Automated screening for prohibited content
+2. Community reporting mechanism
+3. Manual review for flagged content
+4. Appeal process for content decisions
+
+### C. Payments & Royalties FAQ
+
+#### Payment Structure
+- **Author Revenue Share**: 85% of net sales (after platform fees)
+- **Platform Fee**: 5% transaction fee + payment processing costs
+- **Minimum Payout**: $25 threshold for payments
+- **Payment Schedule**: Monthly payouts on the 15th of each month
+
+#### Tax Considerations
+- Authors responsible for their own tax obligations
+- Form 1099 issued for US authors earning $600+ annually
+- International authors may be subject to withholding taxes
+- Platform provides detailed earning reports for tax purposes
+
+#### Royalty Tracking
+- Real-time sales dashboard
+- Detailed analytics on reader engagement
+- Geographic sales breakdown
+- Revenue optimization recommendations
+
+---
+
+*Last updated: May 30, 2025*
+
+This comprehensive self-publishing system provides authors with complete autonomy while maintaining platform quality and generating sustainable revenue streams through a tiered subscription model and value-added services.
