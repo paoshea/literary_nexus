@@ -134,8 +134,8 @@ export function UnifiedNavigation() {
                 <SearchTrigger />
               </div>
 
-              {/* Notifications - Desktop only, mobile uses nav */}
-              <div className="hidden md:block">
+              {/* Notifications - Show on all devices */}
+              <div className="block">
                 <NotificationCenter />
               </div>
 
