@@ -372,19 +372,35 @@ export default function SelfPublishingDashboard() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Button variant="outline" className="h-20 flex flex-col items-center space-y-2">
+                <Button 
+                  variant="outline" 
+                  className="h-20 flex flex-col items-center space-y-2"
+                  onClick={() => window.location.href = '/ai-writing'}
+                >
                   <Sparkles className="h-6 w-6" />
                   <span>Generate Metadata</span>
                 </Button>
-                <Button variant="outline" className="h-20 flex flex-col items-center space-y-2">
+                <Button 
+                  variant="outline" 
+                  className="h-20 flex flex-col items-center space-y-2"
+                  onClick={() => window.location.href = '/ai-writing'}
+                >
                   <FileText className="h-6 w-6" />
                   <span>Writing Assistance</span>
                 </Button>
-                <Button variant="outline" className="h-20 flex flex-col items-center space-y-2">
+                <Button 
+                  variant="outline" 
+                  className="h-20 flex flex-col items-center space-y-2"
+                  onClick={() => window.location.href = '/ai-writing'}
+                >
                   <Eye className="h-6 w-6" />
                   <span>Content Review</span>
                 </Button>
-                <Button variant="outline" className="h-20 flex flex-col items-center space-y-2">
+                <Button 
+                  variant="outline" 
+                  className="h-20 flex flex-col items-center space-y-2"
+                  onClick={() => window.location.href = '/ai-writing'}
+                >
                   <TrendingUp className="h-6 w-6" />
                   <span>Market Analysis</span>
                 </Button>
@@ -406,7 +422,7 @@ export default function SelfPublishingDashboard() {
                 <p className="text-gray-600 dark:text-gray-400 mb-4">
                   Start your self-publishing journey by creating your first book
                 </p>
-                <Button>
+                <Button onClick={() => window.location.href = '/create-book'}>
                   <BookOpen className="h-4 w-4 mr-2" />
                   Create New Book
                 </Button>
