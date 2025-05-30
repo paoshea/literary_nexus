@@ -13,7 +13,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { format, formatDistanceToNow, isPast, isToday, isTomorrow } from "date-fns";
+import { format, formatDistanceToNow, isPast as isDatePast, isToday, isTomorrow } from "date-fns";
 import { 
   Calendar, 
   Clock, 
@@ -88,7 +88,7 @@ function SessionCard({ session, user, onJoin, onEdit, onDelete, isPast = false }
       return `Today at ${format(sessionTime, "h:mm a")}`;
     } else if (isTomorrow(sessionTime)) {
       return `Tomorrow at ${format(sessionTime, "h:mm a")}`;
-    } else if (isPast(sessionTime)) {
+    } else if (isDatePast(sessionTime)) {
       return `${formatDistanceToNow(sessionTime)} ago`;
     } else {
       return format(sessionTime, "MMM d 'at' h:mm a");
