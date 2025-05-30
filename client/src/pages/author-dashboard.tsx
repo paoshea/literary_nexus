@@ -178,6 +178,44 @@ export default function AuthorDashboard() {
         </Card>
       </div>
 
+      {/* Publishing Options */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <Card className="bg-gradient-to-br from-indigo-50 to-indigo-100 border-indigo-200 hover:shadow-md transition-shadow cursor-pointer">
+          <Link href="/self-publishing">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-4">
+                  <div className="w-12 h-12 bg-indigo-500 rounded-lg flex items-center justify-center">
+                    <TrendingUp className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-indigo-900">Self-Publishing</h3>
+                    <p className="text-sm text-indigo-700">Publish directly to readers</p>
+                  </div>
+                </div>
+                <Badge className="bg-indigo-600 text-white">New</Badge>
+              </div>
+            </CardContent>
+          </Link>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-rose-50 to-rose-100 border-rose-200 hover:shadow-md transition-shadow cursor-pointer">
+          <Link href="/analytics">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-4">
+                <div className="w-12 h-12 bg-rose-500 rounded-lg flex items-center justify-center">
+                  <BarChart3 className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-rose-900">Analytics</h3>
+                  <p className="text-sm text-rose-700">Track performance</p>
+                </div>
+              </div>
+            </CardContent>
+          </Link>
+        </Card>
+      </div>
+
       {/* Stats Overview */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <Card>
