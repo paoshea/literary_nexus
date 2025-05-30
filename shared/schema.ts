@@ -41,6 +41,12 @@ export const users = pgTable("users", {
   stripeCustomerId: varchar("stripe_customer_id"),
   stripeSubscriptionId: varchar("stripe_subscription_id"),
   subscriptionTier: varchar("subscription_tier").default("free"), // free, premium, vip, enterprise
+  // AI Settings
+  openaiApiKey: varchar("openai_api_key"),
+  anthropicApiKey: varchar("anthropic_api_key"),
+  deepseekApiKey: varchar("deepseek_api_key"),
+  preferredAiProvider: varchar("preferred_ai_provider").default("openai"), // 'openai', 'anthropic', 'deepseek'
+  aiUsageEnabled: boolean("ai_usage_enabled").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -344,6 +350,51 @@ export const aiUsageLogs = pgTable("ai_usage_logs", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// AI Conversations table for chat history
+export const aiConversations = pgTable("ai_conversations", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  bookId: integer("book_id").references(() => books.id),
+  title: varchar("title").notNull(),
+  provider: varchar("provider").notNull(), // 'openai', 'anthropic', 'deepseek'
+  model: varchar("model").notNull(),
+  conversationType: varchar("conversation_type").notNull(), // 'book_discussion', 'writing_assistance', 'general_chat'
+  isActive: boolean("is_active").default(true),
+  totalMessages: integer("total_messages").default(0),
+  totalTokens: integer("total_tokens").default(0),
+  lastMessageAt: timestamp("last_message_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// AI Messages table for individual chat messages
+export const aiMessages = pgTable("ai_messages", {
+  id: serial("id").primaryKey(),
+  conversationId: integer("conversation_id").notNull().references(() => aiConversations.id),
+  role: varchar("role").notNull(), // 'user', 'assistant', 'system'
+  content: text("content").notNull(),
+  tokensUsed: integer("tokens_used"),
+  cost: decimal("cost", { precision: 10, scale: 4 }),
+  metadata: jsonb("metadata"), // Response time, model parameters, etc.
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// AI Features table for tracking available AI capabilities
+export const aiFeatures = pgTable("ai_features", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull().unique(),
+  description: text("description"),
+  category: varchar("category").notNull(), // 'writing', 'analysis', 'communication', 'publishing'
+  isEnabled: boolean("is_enabled").default(true),
+  requiredTier: varchar("required_tier").default("free"), // 'free', 'premium', 'professional', 'enterprise'
+  costPerUse: decimal("cost_per_use", { precision: 10, scale: 4 }),
+  dailyLimit: integer("daily_limit"),
+  monthlyLimit: integer("monthly_limit"),
+  supportedProviders: text("supported_providers").array(), // ['openai', 'anthropic', 'deepseek']
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Define relations
 export const usersRelations = relations(users, ({ one, many }) => ({
   primaryOrganization: one(organizations, {
@@ -577,6 +628,25 @@ export const aiUsageLogsRelations = relations(aiUsageLogs, ({ one }) => ({
   }),
 }));
 
+export const aiConversationsRelations = relations(aiConversations, ({ one, many }) => ({
+  user: one(users, {
+    fields: [aiConversations.userId],
+    references: [users.id],
+  }),
+  book: one(books, {
+    fields: [aiConversations.bookId],
+    references: [books.id],
+  }),
+  messages: many(aiMessages),
+}));
+
+export const aiMessagesRelations = relations(aiMessages, ({ one }) => ({
+  conversation: one(aiConversations, {
+    fields: [aiMessages.conversationId],
+    references: [aiConversations.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   createdAt: true,
@@ -682,6 +752,26 @@ export const insertAiUsageLogSchema = createInsertSchema(aiUsageLogs).omit({
   createdAt: true,
 });
 
+export const insertAiConversationSchema = createInsertSchema(aiConversations).omit({
+  id: true,
+  totalMessages: true,
+  totalTokens: true,
+  lastMessageAt: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertAiMessageSchema = createInsertSchema(aiMessages).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAiFeaturesSchema = createInsertSchema(aiFeatures).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type UpsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -703,6 +793,9 @@ export type ReadingProgress = typeof readingProgress.$inferSelect;
 export type LiveSession = typeof liveSessions.$inferSelect;
 export type Chapter = typeof chapters.$inferSelect;
 export type Notification = typeof notifications.$inferSelect;
+export type AiConversation = typeof aiConversations.$inferSelect;
+export type AiMessage = typeof aiMessages.$inferSelect;
+export type AiFeature = typeof aiFeatures.$inferSelect;
 
 export type InsertOrganization = z.infer<typeof insertOrganizationSchema>;
 export type InsertOrganizationMembership = z.infer<typeof insertOrganizationMembershipSchema>;
@@ -722,3 +815,6 @@ export type InsertReadingProgress = z.infer<typeof insertReadingProgressSchema>;
 export type InsertLiveSession = z.infer<typeof insertLiveSessionSchema>;
 export type InsertChapter = z.infer<typeof insertChapterSchema>;
 export type InsertNotification = z.infer<typeof insertNotificationSchema>;
+export type InsertAiConversation = z.infer<typeof insertAiConversationSchema>;
+export type InsertAiMessage = z.infer<typeof insertAiMessageSchema>;
+export type InsertAiFeature = z.infer<typeof insertAiFeaturesSchema>;
