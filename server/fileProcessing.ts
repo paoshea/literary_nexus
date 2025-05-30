@@ -3,6 +3,7 @@ import path from 'path';
 import mammoth from 'mammoth';
 import MarkdownIt from 'markdown-it';
 import { jsPDF } from 'jspdf';
+// Using dynamic import for pdf-parse to avoid module loading issues
 
 const md = new MarkdownIt();
 
@@ -41,7 +42,8 @@ export class FileProcessor {
       
       switch (ext) {
         case '.pdf':
-          throw new Error('PDF processing temporarily unavailable. Please use DOCX, Markdown, or TXT files.');
+          throw new Error('PDF processing is temporarily unavailable due to library conflicts. Please use DOCX, Markdown, or TXT files for now.');
+          break;
         case '.docx':
           content = await this.processDocx(fileBuffer);
           break;
@@ -53,7 +55,7 @@ export class FileProcessor {
           content = this.processText(fileBuffer);
           break;
         default:
-          throw new Error(`Unsupported file format: ${ext}. Please use DOCX, Markdown, or TXT files.`);
+          throw new Error(`Unsupported file format: ${ext}. Please use PDF, DOCX, Markdown, or TXT files.`);
       }
       
       // Validate extracted content
@@ -89,7 +91,34 @@ export class FileProcessor {
     }
   }
   
-  // PDF processing removed due to library issues
+  private static async processPdf(buffer: Buffer): Promise<string> {
+    try {
+      // Dynamic import to handle pdf-parse module loading issues
+      const pdfParse = (await import('pdf-parse')).default;
+      const data = await pdfParse(buffer);
+      
+      if (!data.text || data.text.trim().length === 0) {
+        throw new Error('Could not extract text from PDF file. The file may be scanned, corrupted, or contain only images.');
+      }
+      
+      // Clean up the extracted text
+      let cleanText = data.text
+        .replace(/\r\n/g, '\n')  // Normalize line endings
+        .replace(/\n{3,}/g, '\n\n')  // Reduce multiple line breaks
+        .trim();
+      
+      if (cleanText.length === 0) {
+        throw new Error('PDF appears to contain no readable text content.');
+      }
+      
+      return cleanText;
+    } catch (error) {
+      if (error instanceof Error) {
+        throw new Error(`Failed to process PDF file: ${error.message}`);
+      }
+      throw new Error('Failed to process PDF file. Please ensure the file is not corrupted or password-protected.');
+    }
+  }
   
   private static async processDocx(buffer: Buffer): Promise<string> {
     try {
