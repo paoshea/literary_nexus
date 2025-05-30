@@ -110,6 +110,60 @@ These features have complete database schemas and backend API implementations bu
   - Schema: audiobook_generations, voice_profiles, audio_settings, tts_configurations
   - Missing: Audiobook generation interface, voice selection tools, audio quality management
 
+#### Self-Publishing Infrastructure & Tools
+- **Tiered Self-Publishing Plans**
+  - Backend: Three-tier subscription system (Basic $19, Professional $49, Enterprise $99)
+  - Schema: self_publishing_plans, self_publishing_subscriptions, usage_limits
+  - Missing: Plan selection interface, subscription management dashboard, usage tracking display
+
+- **Advanced Publishing Tools**
+  - Backend: Real-time multi-author collaboration, enhanced markdown with CSS templates
+  - Schema: collaboration_sessions, template_libraries, media_management
+  - Missing: Collaborative editor interface, template selection tools, media upload manager
+
+- **Format Export Engine**
+  - Backend: PDF, EPUB, Mobi, and print-ready format generation
+  - Schema: export_jobs, format_configurations, print_specifications
+  - Missing: Export wizard interface, format preview tools, print settings manager
+
+- **Author Monetization Tools**
+  - Backend: Reader tipping, serialized content monetization, pay-what-you-want pricing
+  - Schema: tip_transactions, serialized_releases, flexible_pricing, crowdfunding_campaigns
+  - Missing: Monetization dashboard, pricing strategy tools, tip collection interface
+
+#### Content Quality & Review Management
+- **Reviewer Management System**
+  - Backend: NDA template generation, watermarked ARC delivery, review tracking
+  - Schema: reviewer_profiles, nda_templates, arc_distributions, embargo_schedules
+  - Missing: Reviewer invitation interface, ARC generation tools, embargo management dashboard
+
+- **Content Guidelines & Moderation**
+  - Backend: AI content moderation, user reporting tools, copyright verification
+  - Schema: moderation_logs, content_flags, copyright_claims, review_queues
+  - Missing: Moderation dashboard, content flag review interface, copyright verification tools
+
+#### Marketing & Discovery Features
+- **Landing Page Builder**
+  - Backend: Customizable book landing pages, promotional code system
+  - Schema: landing_pages, promotional_codes, marketing_campaigns
+  - Missing: Page builder interface, promotion management tools, campaign analytics
+
+- **Distribution & Integration**
+  - Backend: Amazon KDP, Apple Books integrations, print-on-demand services
+  - Schema: distribution_channels, platform_integrations, fulfillment_orders
+  - Missing: Integration setup interface, distribution management dashboard, fulfillment tracking
+
+#### Enterprise & White-Label Features
+- **Multi-Author Organization Management**
+  - Backend: Author collectives, publishing cooperatives, permission layers
+  - Schema: author_organizations, role_permissions, revenue_sharing_agreements
+  - Missing: Organization management interface, permission assignment tools, revenue split calculator
+
+- **White-Label Publishing Portal**
+  - Backend: Custom branding, themes, API access for integrations
+  - Schema: brand_configurations, custom_themes, api_access_tokens
+  - Missing: Branding customization interface, theme editor, API management dashboard
+
 #### Mobile & Offline Capabilities
 - **Progressive Web App Infrastructure**
   - Backend: Offline content management, device synchronization, push notifications
