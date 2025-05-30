@@ -247,6 +247,35 @@ export function UnifiedNavigation() {
                     </Link>
                   );
                 })}
+                
+                {/* Mobile User Info and Logout */}
+                {user && (
+                  <div className="px-4 pt-4 border-t border-gray-200 dark:border-gray-800 mt-4">
+                    <div className="flex items-center space-x-3 mb-4">
+                      <img
+                        src={user.profileImageUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.firstName || 'User')}&background=3b82f6&color=fff`}
+                        alt="Profile"
+                        className="w-8 h-8 rounded-full object-cover"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+                          {user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : 'User'}
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{user.email}</p>
+                        {user.isAuthor && (
+                          <Badge variant="secondary" className="text-xs mt-1">Author</Badge>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      onClick={handleLogout}
+                      className="flex items-center space-x-3 w-full px-4 py-3 text-left text-base font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-md transition-colors"
+                    >
+                      <LogOut className="h-5 w-5" />
+                      <span>Log out</span>
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           )}
