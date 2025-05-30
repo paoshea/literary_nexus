@@ -94,6 +94,9 @@ export default function EnhancedMessaging() {
   const [messageText, setMessageText] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterType, setFilterType] = useState<"all" | "unread" | "pinned" | "authors">("all");
+  const [showNewMessage, setShowNewMessage] = useState(false);
+  const [newMessageRecipient, setNewMessageRecipient] = useState("");
+  const [newMessageContent, setNewMessageContent] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Fetch conversations
@@ -277,14 +280,90 @@ export default function EnhancedMessaging() {
         </p>
       </div>
 
+      {/* New Message Dialog */}
+      <Dialog open={showNewMessage} onOpenChange={setShowNewMessage}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>New Message</DialogTitle>
+            <DialogDescription>
+              Send a message to another user on the platform
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="recipient">Recipient User ID</Label>
+              <Input
+                id="recipient"
+                placeholder="Enter user ID (e.g., admin-user-1, test-user-2)"
+                value={newMessageRecipient}
+                onChange={(e) => setNewMessageRecipient(e.target.value)}
+              />
+              <p className="text-sm text-muted-foreground mt-1">
+                Try: "admin-user-1" or "test-user-2" for testing
+              </p>
+            </div>
+            <div>
+              <Label htmlFor="message">Message</Label>
+              <Textarea
+                id="message"
+                placeholder="Type your message..."
+                value={newMessageContent}
+                onChange={(e) => setNewMessageContent(e.target.value)}
+                rows={4}
+              />
+            </div>
+            <div className="flex space-x-2">
+              <Button
+                onClick={() => {
+                  if (newMessageRecipient.trim() && newMessageContent.trim()) {
+                    sendMessageMutation.mutate({
+                      toUserId: newMessageRecipient.trim(),
+                      content: newMessageContent.trim()
+                    });
+                    setNewMessageRecipient("");
+                    setNewMessageContent("");
+                    setShowNewMessage(false);
+                  }
+                }}
+                disabled={!newMessageRecipient.trim() || !newMessageContent.trim() || sendMessageMutation.isPending}
+                className="flex-1"
+              >
+                {sendMessageMutation.isPending ? "Sending..." : "Send Message"}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowNewMessage(false);
+                  setNewMessageRecipient("");
+                  setNewMessageContent("");
+                }}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-6 min-h-0">
         {/* Conversations Sidebar */}
         <div className="lg:col-span-1 flex flex-col">
           <Card className="flex-1 flex flex-col">
             <CardHeader className="pb-3">
-              <div className="flex items-center space-x-2">
-                <MessageCircle className="w-5 h-5" />
-                <CardTitle className="text-lg">Conversations</CardTitle>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <MessageCircle className="w-5 h-5" />
+                  <CardTitle className="text-lg">Conversations</CardTitle>
+                </div>
+                <Button
+                  size="sm"
+                  onClick={() => setShowNewMessage(true)}
+                  className="flex items-center space-x-1"
+                >
+                  <Users className="w-4 h-4" />
+                  <span>New</span>
+                </Button>
               </div>
               
               {/* Search and Filter */}
