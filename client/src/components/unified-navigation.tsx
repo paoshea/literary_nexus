@@ -148,7 +148,7 @@ export function UnifiedNavigation() {
                 <NotificationCenter />
               </div>
 
-              {/* Mobile Menu Button */}
+              {/* Mobile Menu Button - consolidates all navigation */}
               <Button
                 variant="ghost"
                 size="sm"
@@ -158,7 +158,7 @@ export function UnifiedNavigation() {
                 {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </Button>
 
-              {/* User Menu */}
+              {/* Desktop User Menu */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="relative h-8 w-8 rounded-full">
@@ -278,25 +278,52 @@ export function UnifiedNavigation() {
                   );
                 })}
                 
-                {/* Mobile User Info and Logout */}
+                {/* User Profile Section in Mobile */}
                 {user && (
                   <div className="px-4 pt-4 border-t border-gray-200 dark:border-gray-800 mt-4">
                     <div className="flex items-center space-x-3 mb-4">
-                      <img
-                        src={user.profileImageUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.firstName || 'User')}&background=3b82f6&color=fff`}
-                        alt="Profile"
-                        className="w-8 h-8 rounded-full object-cover"
-                      />
+                      <Avatar className="h-8 w-8">
+                        <AvatarImage src={user?.profileImageUrl || ""} alt={user?.firstName || ""} />
+                        <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white">
+                          {user?.firstName?.charAt(0)}{user?.lastName?.charAt(0)}
+                        </AvatarFallback>
+                      </Avatar>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
                           {user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : 'User'}
                         </p>
                         <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{user.email}</p>
                         {user.isAuthor && (
-                          <Badge variant="secondary" className="text-xs mt-1">Author</Badge>
+                          <div className="flex items-center space-x-1 mt-1">
+                            <Crown className="w-3 h-3 text-amber-500" />
+                            <span className="text-xs text-amber-600 font-medium">Author</span>
+                          </div>
                         )}
                       </div>
                     </div>
+                    
+                    {/* Mobile User Menu Items */}
+                    <div className="space-y-1 mb-4">
+                      <Link href="/dashboard">
+                        <div className="flex items-center space-x-3 px-4 py-3 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-md transition-colors cursor-pointer" onClick={() => setIsMobileMenuOpen(false)}>
+                          <LayoutDashboard className="h-5 w-5" />
+                          <span>Dashboard</span>
+                        </div>
+                      </Link>
+                      <Link href="/profile">
+                        <div className="flex items-center space-x-3 px-4 py-3 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-md transition-colors cursor-pointer" onClick={() => setIsMobileMenuOpen(false)}>
+                          <UserIcon className="h-5 w-5" />
+                          <span>Profile</span>
+                        </div>
+                      </Link>
+                      <Link href="/settings">
+                        <div className="flex items-center space-x-3 px-4 py-3 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-md transition-colors cursor-pointer" onClick={() => setIsMobileMenuOpen(false)}>
+                          <Settings className="h-5 w-5" />
+                          <span>Settings</span>
+                        </div>
+                      </Link>
+                    </div>
+                    
                     <button
                       onClick={handleLogout}
                       className="flex items-center space-x-3 w-full px-4 py-3 text-left text-base font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-md transition-colors"
