@@ -183,6 +183,89 @@ export const collaborationSessions = pgTable("collaboration_sessions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Self-publishing plans for tiered subscription system
+export const selfPublishingPlans = pgTable("self_publishing_plans", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 50 }).notNull(), // 'Basic', 'Professional', 'Enterprise'
+  monthlyPrice: decimal("monthly_price", { precision: 10, scale: 2 }).notNull(),
+  yearlyPrice: decimal("yearly_price", { precision: 10, scale: 2 }),
+  bookLimit: integer("book_limit").default(0), // 0 = unlimited
+  features: jsonb("features").notNull().default({}),
+  stripePriceIdMonthly: varchar("stripe_price_id_monthly"),
+  stripePriceIdYearly: varchar("stripe_price_id_yearly"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Self-publishing subscriptions for user plan tracking
+export const selfPublishingSubscriptions = pgTable("self_publishing_subscriptions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  planId: integer("plan_id").references(() => selfPublishingPlans.id).notNull(),
+  stripeSubscriptionId: varchar("stripe_subscription_id"),
+  stripeCustomerId: varchar("stripe_customer_id"),
+  status: varchar("status", { length: 20 }).notNull(), // 'active', 'cancelled', 'past_due'
+  currentPeriodStart: timestamp("current_period_start").notNull(),
+  currentPeriodEnd: timestamp("current_period_end").notNull(),
+  booksPublishedThisMonth: integer("books_published_this_month").default(0),
+  totalBooksPublished: integer("total_books_published").default(0),
+  trialEnd: timestamp("trial_end"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// AI generated metadata for automated content generation
+export const aiGeneratedMetadata = pgTable("ai_generated_metadata", {
+  id: serial("id").primaryKey(),
+  bookId: integer("book_id").references(() => books.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  metadataType: varchar("metadata_type").notNull(), // 'title', 'subtitle', 'blurb', 'genre', 'keywords'
+  originalContent: text("original_content"),
+  generatedContent: text("generated_content").notNull(),
+  aiProvider: varchar("ai_provider").notNull(), // 'openai', 'anthropic'
+  aiModel: varchar("ai_model").notNull(),
+  confidence: decimal("confidence", { precision: 3, scale: 2 }),
+  isAccepted: boolean("is_accepted").default(false),
+  tokensUsed: integer("tokens_used"),
+  cost: decimal("cost", { precision: 10, scale: 4 }),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// AI editing suggestions for writing assistance
+export const aiEditingSuggestions = pgTable("ai_editing_suggestions", {
+  id: serial("id").primaryKey(),
+  chapterId: integer("chapter_id").references(() => chapters.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  suggestionType: varchar("suggestion_type").notNull(), // 'grammar', 'style', 'tone', 'structure'
+  originalText: text("original_text").notNull(),
+  suggestedText: text("suggested_text").notNull(),
+  explanation: text("explanation"),
+  confidence: decimal("confidence", { precision: 3, scale: 2 }),
+  startPosition: integer("start_position"),
+  endPosition: integer("end_position"),
+  isAccepted: boolean("is_accepted").default(false),
+  isRejected: boolean("is_rejected").default(false),
+  aiProvider: varchar("ai_provider").notNull(),
+  tokensUsed: integer("tokens_used"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Reading heatmaps for engagement tracking
+export const readingHeatmaps = pgTable("reading_heatmaps", {
+  id: serial("id").primaryKey(),
+  bookId: integer("book_id").references(() => books.id).notNull(),
+  chapterId: integer("chapter_id").references(() => chapters.id),
+  userId: varchar("user_id").references(() => users.id),
+  pageNumber: integer("page_number"),
+  paragraphIndex: integer("paragraph_index"),
+  timeSpent: integer("time_spent"), // In seconds
+  engagementScore: decimal("engagement_score", { precision: 3, scale: 2 }),
+  readingSpeed: decimal("reading_speed", { precision: 5, scale: 2 }), // Words per minute
+  sessionId: varchar("session_id"),
+  deviceType: varchar("device_type"), // 'mobile', 'tablet', 'desktop'
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Live sessions/broadcasts
 export const liveSessions = pgTable("live_sessions", {
   id: serial("id").primaryKey(),
@@ -722,6 +805,58 @@ export const collaborationSessionsRelations = relations(collaborationSessions, (
   }),
 }));
 
+export const selfPublishingPlansRelations = relations(selfPublishingPlans, ({ many }) => ({
+  subscriptions: many(selfPublishingSubscriptions),
+}));
+
+export const selfPublishingSubscriptionsRelations = relations(selfPublishingSubscriptions, ({ one }) => ({
+  user: one(users, {
+    fields: [selfPublishingSubscriptions.userId],
+    references: [users.id],
+  }),
+  plan: one(selfPublishingPlans, {
+    fields: [selfPublishingSubscriptions.planId],
+    references: [selfPublishingPlans.id],
+  }),
+}));
+
+export const aiGeneratedMetadataRelations = relations(aiGeneratedMetadata, ({ one }) => ({
+  book: one(books, {
+    fields: [aiGeneratedMetadata.bookId],
+    references: [books.id],
+  }),
+  user: one(users, {
+    fields: [aiGeneratedMetadata.userId],
+    references: [users.id],
+  }),
+}));
+
+export const aiEditingSuggestionsRelations = relations(aiEditingSuggestions, ({ one }) => ({
+  chapter: one(chapters, {
+    fields: [aiEditingSuggestions.chapterId],
+    references: [chapters.id],
+  }),
+  user: one(users, {
+    fields: [aiEditingSuggestions.userId],
+    references: [users.id],
+  }),
+}));
+
+export const readingHeatmapsRelations = relations(readingHeatmaps, ({ one }) => ({
+  book: one(books, {
+    fields: [readingHeatmaps.bookId],
+    references: [books.id],
+  }),
+  chapter: one(chapters, {
+    fields: [readingHeatmaps.chapterId],
+    references: [chapters.id],
+  }),
+  user: one(users, {
+    fields: [readingHeatmaps.userId],
+    references: [users.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   createdAt: true,
@@ -858,6 +993,32 @@ export const insertCollaborationSessionSchema = createInsertSchema(collaboration
   createdAt: true,
 });
 
+export const insertSelfPublishingPlanSchema = createInsertSchema(selfPublishingPlans).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertSelfPublishingSubscriptionSchema = createInsertSchema(selfPublishingSubscriptions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertAiGeneratedMetadataSchema = createInsertSchema(aiGeneratedMetadata).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAiEditingSuggestionSchema = createInsertSchema(aiEditingSuggestions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertReadingHeatmapSchema = createInsertSchema(readingHeatmaps).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type UpsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -884,6 +1045,11 @@ export type AiMessage = typeof aiMessages.$inferSelect;
 export type AiFeature = typeof aiFeatures.$inferSelect;
 export type ReaderQuestion = typeof readerQuestions.$inferSelect;
 export type CollaborationSession = typeof collaborationSessions.$inferSelect;
+export type SelfPublishingPlan = typeof selfPublishingPlans.$inferSelect;
+export type SelfPublishingSubscription = typeof selfPublishingSubscriptions.$inferSelect;
+export type AiGeneratedMetadata = typeof aiGeneratedMetadata.$inferSelect;
+export type AiEditingSuggestion = typeof aiEditingSuggestions.$inferSelect;
+export type ReadingHeatmap = typeof readingHeatmaps.$inferSelect;
 
 export type InsertOrganization = z.infer<typeof insertOrganizationSchema>;
 export type InsertOrganizationMembership = z.infer<typeof insertOrganizationMembershipSchema>;
@@ -906,3 +1072,8 @@ export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 export type InsertAiConversation = z.infer<typeof insertAiConversationSchema>;
 export type InsertAiMessage = z.infer<typeof insertAiMessageSchema>;
 export type InsertAiFeature = z.infer<typeof insertAiFeaturesSchema>;
+export type InsertSelfPublishingPlan = z.infer<typeof insertSelfPublishingPlanSchema>;
+export type InsertSelfPublishingSubscription = z.infer<typeof insertSelfPublishingSubscriptionSchema>;
+export type InsertAiGeneratedMetadata = z.infer<typeof insertAiGeneratedMetadataSchema>;
+export type InsertAiEditingSuggestion = z.infer<typeof insertAiEditingSuggestionSchema>;
+export type InsertReadingHeatmap = z.infer<typeof insertReadingHeatmapSchema>;
