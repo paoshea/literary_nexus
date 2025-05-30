@@ -775,7 +775,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const sessionData = {
         ...req.body,
         authorId: userId,
-        organizationId: 1, // Default organization for now
+        organizationId: null, // Authors can create sessions independently
         status: 'scheduled',
         currentAttendees: 0,
         sessionUrl: null, // Will be generated when session goes live
