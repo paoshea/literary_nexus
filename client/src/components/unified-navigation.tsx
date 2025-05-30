@@ -92,10 +92,10 @@ export function UnifiedNavigation() {
       active: location === "/sessions"
     },
     {
-      href: "/community",
+      href: "/community-forum",
       label: "Community Forum",
       icon: Users,
-      active: location === "/community"
+      active: location === "/community-forum"
     },
     {
       href: "/notifications",
