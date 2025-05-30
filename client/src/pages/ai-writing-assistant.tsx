@@ -464,15 +464,15 @@ export default function AIWritingAssistant() {
                     <div className="text-xs text-gray-600 dark:text-gray-400 mb-1">
                       Select a document or use the text area above
                     </div>
-                    <Select value={selectedBookId?.toString() || ""} onValueChange={(value) => {
-                      setSelectedBookId(value ? parseInt(value) : null);
+                    <Select value={selectedBookId?.toString() || "text-area"} onValueChange={(value) => {
+                      setSelectedBookId(value === "text-area" ? null : parseInt(value));
                       setSelectedChapterId(null);
                     }}>
                       <SelectTrigger>
                         <SelectValue placeholder="Choose a book" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">Use text area content</SelectItem>
+                        <SelectItem value="text-area">Use text area content</SelectItem>
                         {books?.map((book: any) => (
                           <SelectItem key={book.id} value={book.id.toString()}>
                             {book.title}
