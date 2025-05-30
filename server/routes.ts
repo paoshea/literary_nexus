@@ -2419,5 +2419,328 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   const httpServer = createServer(app);
+  
+  // WebSocket server for real-time collaboration
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+  
+  // Store active collaboration sessions
+  const collaborationSessions = new Map<string, Set<WebSocket>>();
+  const userSessions = new Map<WebSocket, { userId: string; sessionId: string; role: string }>();
+  
+  wss.on('connection', (ws: WebSocket, req) => {
+    console.log('New WebSocket connection established');
+    
+    ws.on('message', async (data: Buffer) => {
+      try {
+        const message = JSON.parse(data.toString());
+        
+        switch (message.type) {
+          case 'join_session':
+            await handleJoinSession(ws, message);
+            break;
+            
+          case 'leave_session':
+            await handleLeaveSession(ws, message);
+            break;
+            
+          case 'live_edit':
+            await handleLiveEdit(ws, message);
+            break;
+            
+          case 'typing_indicator':
+            await handleTypingIndicator(ws, message);
+            break;
+            
+          case 'reader_question':
+            await handleReaderQuestion(ws, message);
+            break;
+            
+          case 'author_response':
+            await handleAuthorResponse(ws, message);
+            break;
+            
+          case 'reading_progress':
+            await handleReadingProgress(ws, message);
+            break;
+            
+          case 'live_discussion':
+            await handleLiveDiscussion(ws, message);
+            break;
+            
+          default:
+            ws.send(JSON.stringify({ type: 'error', message: 'Unknown message type' }));
+        }
+      } catch (error) {
+        console.error('WebSocket message error:', error);
+        ws.send(JSON.stringify({ type: 'error', message: 'Invalid message format' }));
+      }
+    });
+    
+    ws.on('close', () => {
+      handleDisconnect(ws);
+    });
+    
+    ws.on('error', (error) => {
+      console.error('WebSocket error:', error);
+      handleDisconnect(ws);
+    });
+  });
+  
+  // WebSocket event handlers
+  async function handleJoinSession(ws: WebSocket, message: any) {
+    const { sessionId, userId, role, sessionType } = message;
+    
+    if (!sessionId || !userId || !role) {
+      ws.send(JSON.stringify({ type: 'error', message: 'Missing required fields' }));
+      return;
+    }
+    
+    // Store user session info
+    userSessions.set(ws, { userId, sessionId, role });
+    
+    // Add to collaboration session
+    if (!collaborationSessions.has(sessionId)) {
+      collaborationSessions.set(sessionId, new Set());
+    }
+    collaborationSessions.get(sessionId)!.add(ws);
+    
+    // Notify others in the session
+    broadcastToSession(sessionId, {
+      type: 'user_joined',
+      userId,
+      role,
+      sessionType,
+      timestamp: new Date().toISOString()
+    }, ws);
+    
+    // Send confirmation to joining user
+    ws.send(JSON.stringify({
+      type: 'session_joined',
+      sessionId,
+      participants: Array.from(collaborationSessions.get(sessionId)!)
+        .map(client => userSessions.get(client))
+        .filter(Boolean)
+    }));
+    
+    console.log(`User ${userId} (${role}) joined session ${sessionId}`);
+  }
+  
+  async function handleLeaveSession(ws: WebSocket, message: any) {
+    const userSession = userSessions.get(ws);
+    if (!userSession) return;
+    
+    const { sessionId, userId, role } = userSession;
+    
+    // Remove from collaboration session
+    const session = collaborationSessions.get(sessionId);
+    if (session) {
+      session.delete(ws);
+      if (session.size === 0) {
+        collaborationSessions.delete(sessionId);
+      }
+    }
+    
+    // Notify others
+    broadcastToSession(sessionId, {
+      type: 'user_left',
+      userId,
+      role,
+      timestamp: new Date().toISOString()
+    });
+    
+    userSessions.delete(ws);
+    console.log(`User ${userId} left session ${sessionId}`);
+  }
+  
+  async function handleLiveEdit(ws: WebSocket, message: any) {
+    const userSession = userSessions.get(ws);
+    if (!userSession) return;
+    
+    const { sessionId } = userSession;
+    const { chapterId, content, cursorPosition, changeType } = message;
+    
+    // Save the edit to database
+    try {
+      if (chapterId) {
+        await storage.updateChapter(chapterId, { content });
+      }
+      
+      // Broadcast edit to all session participants
+      broadcastToSession(sessionId, {
+        type: 'live_edit_update',
+        chapterId,
+        content,
+        cursorPosition,
+        changeType,
+        userId: userSession.userId,
+        timestamp: new Date().toISOString()
+      }, ws);
+      
+    } catch (error) {
+      console.error('Error saving live edit:', error);
+      ws.send(JSON.stringify({ type: 'error', message: 'Failed to save edit' }));
+    }
+  }
+  
+  async function handleTypingIndicator(ws: WebSocket, message: any) {
+    const userSession = userSessions.get(ws);
+    if (!userSession) return;
+    
+    const { sessionId } = userSession;
+    const { isTyping, chapterId } = message;
+    
+    broadcastToSession(sessionId, {
+      type: 'typing_indicator',
+      userId: userSession.userId,
+      isTyping,
+      chapterId,
+      timestamp: new Date().toISOString()
+    }, ws);
+  }
+  
+  async function handleReaderQuestion(ws: WebSocket, message: any) {
+    const userSession = userSessions.get(ws);
+    if (!userSession) return;
+    
+    const { sessionId } = userSession;
+    const { question, chapterId, bookId, context } = message;
+    
+    // Save question to database
+    try {
+      const questionRecord = await storage.createReaderQuestion({
+        userId: userSession.userId,
+        bookId: parseInt(bookId),
+        chapterId: chapterId ? parseInt(chapterId) : null,
+        question,
+        context: context || null,
+        isAnswered: false
+      });
+      
+      // Broadcast to authors in the session
+      broadcastToSession(sessionId, {
+        type: 'new_reader_question',
+        questionId: questionRecord.id,
+        question,
+        chapterId,
+        bookId,
+        context,
+        userId: userSession.userId,
+        timestamp: new Date().toISOString()
+      }, ws);
+      
+      ws.send(JSON.stringify({
+        type: 'question_submitted',
+        questionId: questionRecord.id
+      }));
+      
+    } catch (error) {
+      console.error('Error saving reader question:', error);
+      ws.send(JSON.stringify({ type: 'error', message: 'Failed to submit question' }));
+    }
+  }
+  
+  async function handleAuthorResponse(ws: WebSocket, message: any) {
+    const userSession = userSessions.get(ws);
+    if (!userSession || userSession.role !== 'author') return;
+    
+    const { sessionId } = userSession;
+    const { questionId, response } = message;
+    
+    try {
+      // Update question with response
+      await storage.updateReaderQuestion(questionId, {
+        response,
+        answeredBy: userSession.userId,
+        answeredAt: new Date(),
+        isAnswered: true
+      });
+      
+      // Broadcast response to all session participants
+      broadcastToSession(sessionId, {
+        type: 'author_response',
+        questionId,
+        response,
+        authorId: userSession.userId,
+        timestamp: new Date().toISOString()
+      });
+      
+    } catch (error) {
+      console.error('Error saving author response:', error);
+      ws.send(JSON.stringify({ type: 'error', message: 'Failed to save response' }));
+    }
+  }
+  
+  async function handleReadingProgress(ws: WebSocket, message: any) {
+    const userSession = userSessions.get(ws);
+    if (!userSession) return;
+    
+    const { sessionId } = userSession;
+    const { bookId, chapterId, progress, timeSpent } = message;
+    
+    try {
+      // Update reading progress
+      await storage.updateReadingProgress({
+        userId: userSession.userId,
+        bookId: parseInt(bookId),
+        chapterId: chapterId ? parseInt(chapterId) : null,
+        progress: parseFloat(progress),
+        timeSpent: timeSpent || 0,
+        lastRead: new Date()
+      });
+      
+      // Broadcast progress to authors in the session
+      broadcastToSession(sessionId, {
+        type: 'reading_progress_update',
+        userId: userSession.userId,
+        bookId,
+        chapterId,
+        progress,
+        timeSpent,
+        timestamp: new Date().toISOString()
+      }, ws);
+      
+    } catch (error) {
+      console.error('Error updating reading progress:', error);
+    }
+  }
+  
+  async function handleLiveDiscussion(ws: WebSocket, message: any) {
+    const userSession = userSessions.get(ws);
+    if (!userSession) return;
+    
+    const { sessionId } = userSession;
+    const { message: discussionMessage, chapterId, bookId } = message;
+    
+    // Broadcast discussion message to all participants
+    broadcastToSession(sessionId, {
+      type: 'live_discussion_message',
+      message: discussionMessage,
+      userId: userSession.userId,
+      role: userSession.role,
+      chapterId,
+      bookId,
+      timestamp: new Date().toISOString()
+    });
+  }
+  
+  function broadcastToSession(sessionId: string, message: any, exclude?: WebSocket) {
+    const session = collaborationSessions.get(sessionId);
+    if (!session) return;
+    
+    const messageStr = JSON.stringify(message);
+    session.forEach(client => {
+      if (client !== exclude && client.readyState === WebSocket.OPEN) {
+        client.send(messageStr);
+      }
+    });
+  }
+  
+  function handleDisconnect(ws: WebSocket) {
+    const userSession = userSessions.get(ws);
+    if (userSession) {
+      handleLeaveSession(ws, userSession);
+    }
+  }
+
   return httpServer;
 }

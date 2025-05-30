@@ -128,21 +128,60 @@ export const forumReplies = pgTable("forum_replies", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Reading progress tracking
+// Reading progress tracking (enhanced for real-time collaboration)
 export const readingProgress = pgTable("reading_progress", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").references(() => users.id).notNull(),
   bookId: integer("book_id").references(() => books.id).notNull(),
+  chapterId: integer("chapter_id").references(() => chapters.id),
   organizationId: integer("organization_id").references(() => organizations.id),
   currentChapter: integer("current_chapter").default(1),
   totalChapters: integer("total_chapters"),
-  progressPercentage: integer("progress_percentage").default(0),
+  progressPercentage: decimal("progress_percentage", { precision: 5, scale: 2 }).default("0"),
+  timeSpent: integer("time_spent_seconds").default(0), // Time spent reading in seconds
   conceptsApplied: integer("concepts_applied").default(0),
   lastReadAt: timestamp("last_read_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => [
   unique().on(table.userId, table.bookId)
 ]);
+
+// Reader questions for real-time Q&A sessions
+export const readerQuestions = pgTable("reader_questions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  bookId: integer("book_id").references(() => books.id).notNull(),
+  chapterId: integer("chapter_id").references(() => chapters.id),
+  organizationId: integer("organization_id").references(() => organizations.id),
+  question: text("question").notNull(),
+  context: text("context"), // Optional context or quote from book
+  response: text("response"), // Author's response
+  isAnswered: boolean("is_answered").default(false),
+  answeredBy: varchar("answered_by").references(() => users.id),
+  answeredAt: timestamp("answered_at"),
+  sessionId: varchar("session_id"), // For live session questions
+  priority: varchar("priority").default("normal"), // 'urgent', 'normal', 'low'
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Collaboration sessions for real-time editing and engagement
+export const collaborationSessions = pgTable("collaboration_sessions", {
+  id: serial("id").primaryKey(),
+  sessionId: varchar("session_id").unique().notNull(),
+  bookId: integer("book_id").references(() => books.id),
+  chapterId: integer("chapter_id").references(() => chapters.id),
+  authorId: varchar("author_id").references(() => users.id).notNull(),
+  sessionType: varchar("session_type").notNull(), // 'writing', 'reading', 'qa', 'discussion'
+  title: varchar("title").notNull(),
+  description: text("description"),
+  isActive: boolean("is_active").default(true),
+  maxParticipants: integer("max_participants").default(50),
+  currentParticipants: integer("current_participants").default(0),
+  scheduledAt: timestamp("scheduled_at"),
+  startedAt: timestamp("started_at"),
+  endedAt: timestamp("ended_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
 
 // Live sessions/broadcasts
 export const liveSessions = pgTable("live_sessions", {
@@ -417,6 +456,8 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   authoredARCs: many(advanceReaderCopies, { relationName: "authoredARCs" }),
   reviewerARCs: many(advanceReaderCopies, { relationName: "reviewerARCs" }),
   aiUsageLogs: many(aiUsageLogs),
+  readerQuestions: many(readerQuestions),
+  collaborationSessions: many(collaborationSessions),
 }));
 
 export const organizationsRelations = relations(organizations, ({ many }) => ({
@@ -647,6 +688,40 @@ export const aiMessagesRelations = relations(aiMessages, ({ one }) => ({
   }),
 }));
 
+export const readerQuestionsRelations = relations(readerQuestions, ({ one }) => ({
+  user: one(users, {
+    fields: [readerQuestions.userId],
+    references: [users.id],
+  }),
+  book: one(books, {
+    fields: [readerQuestions.bookId],
+    references: [books.id],
+  }),
+  chapter: one(chapters, {
+    fields: [readerQuestions.chapterId],
+    references: [chapters.id],
+  }),
+  answeredByUser: one(users, {
+    fields: [readerQuestions.answeredBy],
+    references: [users.id],
+  }),
+}));
+
+export const collaborationSessionsRelations = relations(collaborationSessions, ({ one }) => ({
+  author: one(users, {
+    fields: [collaborationSessions.authorId],
+    references: [users.id],
+  }),
+  book: one(books, {
+    fields: [collaborationSessions.bookId],
+    references: [books.id],
+  }),
+  chapter: one(chapters, {
+    fields: [collaborationSessions.chapterId],
+    references: [chapters.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   createdAt: true,
@@ -772,6 +847,17 @@ export const insertAiFeaturesSchema = createInsertSchema(aiFeatures).omit({
   updatedAt: true,
 });
 
+export const insertReaderQuestionSchema = createInsertSchema(readerQuestions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCollaborationSessionSchema = createInsertSchema(collaborationSessions).omit({
+  id: true,
+  currentParticipants: true,
+  createdAt: true,
+});
+
 // Types
 export type UpsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -796,6 +882,8 @@ export type Notification = typeof notifications.$inferSelect;
 export type AiConversation = typeof aiConversations.$inferSelect;
 export type AiMessage = typeof aiMessages.$inferSelect;
 export type AiFeature = typeof aiFeatures.$inferSelect;
+export type ReaderQuestion = typeof readerQuestions.$inferSelect;
+export type CollaborationSession = typeof collaborationSessions.$inferSelect;
 
 export type InsertOrganization = z.infer<typeof insertOrganizationSchema>;
 export type InsertOrganizationMembership = z.infer<typeof insertOrganizationMembershipSchema>;

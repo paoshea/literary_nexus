@@ -1560,6 +1560,111 @@ export class DatabaseStorage implements IStorage {
       })),
     };
   }
+
+  // Real-time collaboration methods
+  async createReaderQuestion(questionData: any): Promise<any> {
+    const [question] = await db
+      .insert(readerQuestions)
+      .values(questionData)
+      .returning();
+    return question;
+  }
+
+  async updateReaderQuestion(questionId: number, updates: any): Promise<any> {
+    const [question] = await db
+      .update(readerQuestions)
+      .set(updates)
+      .where(eq(readerQuestions.id, questionId))
+      .returning();
+    return question;
+  }
+
+  async getReaderQuestions(bookId: number, userId?: string): Promise<any[]> {
+    let query = db
+      .select()
+      .from(readerQuestions)
+      .where(eq(readerQuestions.bookId, bookId));
+
+    if (userId) {
+      query = query.where(eq(readerQuestions.userId, userId));
+    }
+
+    return await query.orderBy(desc(readerQuestions.createdAt));
+  }
+
+  async createCollaborationSession(sessionData: any): Promise<any> {
+    const [session] = await db
+      .insert(collaborationSessions)
+      .values(sessionData)
+      .returning();
+    return session;
+  }
+
+  async updateCollaborationSession(sessionId: string, updates: any): Promise<any> {
+    const [session] = await db
+      .update(collaborationSessions)
+      .set(updates)
+      .where(eq(collaborationSessions.sessionId, sessionId))
+      .returning();
+    return session;
+  }
+
+  async getActiveCollaborationSessions(authorId?: string): Promise<any[]> {
+    let query = db
+      .select()
+      .from(collaborationSessions)
+      .where(eq(collaborationSessions.isActive, true));
+
+    if (authorId) {
+      query = query.where(eq(collaborationSessions.authorId, authorId));
+    }
+
+    return await query.orderBy(desc(collaborationSessions.createdAt));
+  }
+
+  async updateReadingProgress(progressData: any): Promise<any> {
+    const { userId, bookId, ...updates } = progressData;
+    
+    const [progress] = await db
+      .insert(readingProgress)
+      .values({
+        userId,
+        bookId,
+        ...updates,
+        updatedAt: new Date()
+      })
+      .onConflictDoUpdate({
+        target: [readingProgress.userId, readingProgress.bookId],
+        set: {
+          ...updates,
+          updatedAt: new Date()
+        }
+      })
+      .returning();
+    
+    return progress;
+  }
+
+  async getReadingProgress(userId: string, bookId: number): Promise<any> {
+    const [progress] = await db
+      .select()
+      .from(readingProgress)
+      .where(
+        and(
+          eq(readingProgress.userId, userId),
+          eq(readingProgress.bookId, bookId)
+        )
+      );
+    return progress;
+  }
+
+  async getAllReadingProgress(userId: string): Promise<any[]> {
+    return await db
+      .select()
+      .from(readingProgress)
+      .where(eq(readingProgress.userId, userId))
+      .orderBy(desc(readingProgress.lastReadAt));
+  }
 }
 
 export const storage = new DatabaseStorage();
