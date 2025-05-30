@@ -192,6 +192,12 @@ export function UnifiedNavigation() {
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
+                    <Link href="/community-forum">
+                      <MessageSquare className="mr-2 h-4 w-4" />
+                      <span>Community Forum</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
                     <Link href="/settings">
                       <Settings className="mr-2 h-4 w-4" />
                       <span>Settings</span>
