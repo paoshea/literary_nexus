@@ -432,13 +432,14 @@ export function EnhancedLiveSessions() {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     
+    const bookIdValue = formData.get("bookId") as string;
     const sessionData = {
       title: formData.get("title") as string,
       description: formData.get("description") as string,
       scheduledAt: formData.get("scheduledAt") as string,
       duration: parseInt(formData.get("duration") as string),
       maxAttendees: formData.get("maxAttendees") ? parseInt(formData.get("maxAttendees") as string) : undefined,
-      bookId: formData.get("bookId") ? parseInt(formData.get("bookId") as string) : undefined,
+      bookId: bookIdValue && bookIdValue !== "none" ? parseInt(bookIdValue) : undefined,
     };
 
     createSessionMutation.mutate(sessionData);
@@ -450,6 +451,7 @@ export function EnhancedLiveSessions() {
 
     const formData = new FormData(e.currentTarget);
     
+    const bookIdValue = formData.get("bookId") as string;
     const sessionData = {
       id: editingSession.id,
       title: formData.get("title") as string,
@@ -457,7 +459,7 @@ export function EnhancedLiveSessions() {
       scheduledAt: formData.get("scheduledAt") as string,
       duration: parseInt(formData.get("duration") as string),
       maxAttendees: formData.get("maxAttendees") ? parseInt(formData.get("maxAttendees") as string) : undefined,
-      bookId: formData.get("bookId") ? parseInt(formData.get("bookId") as string) : undefined,
+      bookId: bookIdValue && bookIdValue !== "none" ? parseInt(bookIdValue) : undefined,
     };
 
     updateSessionMutation.mutate(sessionData);
@@ -723,12 +725,12 @@ export function EnhancedLiveSessions() {
 
               <div className="space-y-2">
                 <Label htmlFor="edit-bookId">Related Book</Label>
-                <Select name="bookId" defaultValue={editingSession.bookId?.toString() || ""}>
+                <Select name="bookId" defaultValue={editingSession.bookId?.toString() || "none"}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">No specific book</SelectItem>
+                    <SelectItem value="none">No specific book</SelectItem>
                     {userBooks.map((book: any) => (
                       <SelectItem key={book.id} value={book.id.toString()}>
                         {book.title}
