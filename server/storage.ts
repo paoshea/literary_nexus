@@ -1074,32 +1074,6 @@ export class DatabaseStorage implements IStorage {
     return Array.from(conversationMap.values());
   }
 
-
-
-    // Get the complete message with user info
-    const [completeMessage] = await db
-      .select({
-        id: messages.id,
-        fromUserId: messages.fromUserId,
-        toUserId: messages.toUserId,
-        content: messages.content,
-        bookId: messages.bookId,
-        isRead: messages.isRead,
-        createdAt: messages.createdAt,
-        fromUser: {
-          id: users.id,
-          firstName: users.firstName,
-          lastName: users.lastName,
-          profileImageUrl: users.profileImageUrl
-        }
-      })
-      .from(messages)
-      .innerJoin(users, eq(messages.fromUserId, users.id))
-      .where(eq(messages.id, message.id));
-
-    return completeMessage;
-  }
-
   async markMessageAsRead(messageId: number, userId: string): Promise<any> {
     // Only allow marking as read if the user is the recipient
     const [updatedMessage] = await db
