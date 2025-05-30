@@ -354,20 +354,32 @@ export class AiService {
 
     prompt += `
 
-Return your analysis in this JSON format:
+Text to analyze: "${request.text}"
+
+IMPORTANT: You must always respond with valid JSON in this exact format, even if no text is provided or there are no suggestions:
+
 {
   "suggestions": [
     {
-      "type": "grammar",
-      "original": "original text",
-      "suggestion": "improved text",
-      "explanation": "why this is better",
-      "confidence": 0.9
+      "type": "${request.assistanceType}",
+      "original": "original text fragment",
+      "suggestion": "improved text fragment", 
+      "explanation": "explanation of the improvement",
+      "confidence": 0.95
     }
   ],
-  "overallScore": 85,
-  "summary": "Overall assessment of the text"
-}`;
+  "overallScore": 75,
+  "summary": "Brief summary of the analysis"
+}
+
+If no text is provided, return:
+{
+  "suggestions": [],
+  "overallScore": 0,
+  "summary": "No text provided for analysis. Please enter some text to get writing suggestions."
+}
+
+Do not include any text outside the JSON response.`;
 
     return prompt;
   }
