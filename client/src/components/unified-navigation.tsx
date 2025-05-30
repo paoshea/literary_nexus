@@ -1,4 +1,9 @@
+import { useState } from "react";
+import { Link, useLocation } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -8,48 +13,45 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Badge } from "@/components/ui/badge";
-import { useAuth } from "@/hooks/useAuth";
-import { SearchTrigger } from "@/components/search-trigger";
-import { NotificationCenter } from "@/components/notification-center";
-import type { User as UserType } from "@shared/schema";
-import { 
-  BookOpen, 
-  Bell, 
-  Settings, 
-  LogOut, 
-  User as UserIcon, 
-  Crown,
+import {
+  BookOpen,
   Home,
   Search,
-  MessageCircle,
   MessageSquare,
+  Calendar,
+  Bell,
   Menu,
   X,
+  LogOut,
   LayoutDashboard,
+  User as UserIcon,
+  Settings,
+  Users,
+  Crown,
   Bot
 } from "lucide-react";
-import { Link, useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { NotificationCenter } from "./notification-center";
+import { SearchTrigger } from "./search-trigger";
 
 export function UnifiedNavigation() {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // Get unread notification count for badge
+  // Get unread notification count
   const { data: unreadCount } = useQuery({
-    queryKey: ["/api/notifications/unread-count"],
-    refetchInterval: 30000,
+    queryKey: ['/api/notifications/unread-count'],
+    enabled: isAuthenticated,
   });
-
-  const unreadCountData = unreadCount as { count: number } | undefined;
-  const totalUnread = unreadCountData?.count || 0;
+  const totalUnread = (unreadCount as any)?.count || 0;
 
   const handleLogout = () => {
     window.location.href = "/api/logout";
   };
+
+  if (!isAuthenticated || !user) {
+    return null;
+  }
 
   const navItems = [
     {
@@ -73,14 +75,14 @@ export function UnifiedNavigation() {
     {
       href: "/messages",
       label: "Messages",
-      icon: MessageCircle,
+      icon: MessageSquare,
       active: location === "/messages"
     },
     {
-      href: "/live-sessions",
+      href: "/sessions",
       label: "Sessions",
-      icon: BookOpen,
-      active: location === "/live-sessions"
+      icon: Calendar,
+      active: location === "/sessions"
     },
     {
       href: "/notifications",
@@ -125,7 +127,7 @@ export function UnifiedNavigation() {
                       {item.badge && item.badge > 0 && (
                         <Badge 
                           variant="destructive" 
-                          className="ml-1 h-4 w-4 flex items-center justify-center p-0 text-xs"
+                          className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs"
                         >
                           {item.badge > 99 ? '99+' : item.badge}
                         </Badge>
@@ -136,19 +138,19 @@ export function UnifiedNavigation() {
               })}
             </div>
 
-            {/* Actions */}
-            <div className="flex items-center space-x-3">
-              {/* Search - Hidden on mobile */}
-              <div className="hidden sm:block">
-                <SearchTrigger />
-              </div>
+            {/* Desktop Search */}
+            <div className="hidden md:flex items-center flex-1 max-w-md mx-6">
+              <SearchTrigger />
+            </div>
 
-              {/* Notifications - Show on all devices */}
-              <div className="block">
+            {/* Right side - User Actions */}
+            <div className="flex items-center space-x-4">
+              {/* Notifications - Hidden on mobile */}
+              <div className="hidden md:block">
                 <NotificationCenter />
               </div>
 
-              {/* Mobile Menu Button - consolidates all navigation */}
+              {/* Mobile Menu Button */}
               <Button
                 variant="ghost"
                 size="sm"
@@ -158,88 +160,70 @@ export function UnifiedNavigation() {
                 {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </Button>
 
-              {/* Desktop User Menu - Hidden on mobile */}
+              {/* Desktop User Menu */}
               <div className="hidden md:block">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-                    <Avatar className="h-8 w-8">
-                      <AvatarImage src={user?.profileImageUrl || ""} alt={user?.firstName || ""} />
-                      <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white">
-                        {user?.firstName?.charAt(0)}{user?.lastName?.charAt(0)}
-                      </AvatarFallback>
-                    </Avatar>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56" align="end" forceMount>
-                  <DropdownMenuLabel className="font-normal">
-                    <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-medium leading-none">
-                        {user?.firstName} {user?.lastName}
-                      </p>
-                      <p className="text-xs leading-none text-muted-foreground">
-                        {user?.email}
-                      </p>
-                      {user?.isAuthor && (
-                        <div className="flex items-center space-x-1 mt-1">
-                          <Crown className="w-3 h-3 text-amber-500" />
-                          <span className="text-xs text-amber-600 font-medium">Author</span>
-                        </div>
-                      )}
-                    </div>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link href="/dashboard">
-                      <LayoutDashboard className="mr-2 h-4 w-4" />
-                      <span>Dashboard</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/profile">
-                      <UserIcon className="mr-2 h-4 w-4" />
-                      <span>Profile</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/community-forum">
-                      <MessageSquare className="mr-2 h-4 w-4" />
-                      <span>Community Forum</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  {user?.isAuthor && (
+                      <Avatar className="h-8 w-8">
+                        <AvatarImage src={user?.profileImageUrl || ""} alt={user?.firstName || ""} />
+                        <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white">
+                          {user?.firstName?.charAt(0)}{user?.lastName?.charAt(0)}
+                        </AvatarFallback>
+                      </Avatar>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-56" align="end" forceMount>
+                    <DropdownMenuLabel className="font-normal">
+                      <div className="flex flex-col space-y-1">
+                        <p className="text-sm font-medium leading-none">
+                          {user?.firstName} {user?.lastName}
+                        </p>
+                        <p className="text-xs leading-none text-muted-foreground">
+                          {user?.email}
+                        </p>
+                        {user?.isAuthor && (
+                          <div className="flex items-center space-x-1 mt-1">
+                            <Crown className="w-3 h-3 text-amber-500" />
+                            <span className="text-xs text-amber-600 font-medium">Author</span>
+                          </div>
+                        )}
+                      </div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem asChild>
-                      <Link href="/submissions">
-                        <BookOpen className="mr-2 h-4 w-4" />
-                        <span>Submit Book</span>
+                      <Link href="/dashboard">
+                        <LayoutDashboard className="mr-2 h-4 w-4" />
+                        <span>Dashboard</span>
                       </Link>
                     </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem asChild>
-                    <Link href="/settings">
-                      <Settings className="mr-2 h-4 w-4" />
-                      <span>Settings</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className="md:hidden" asChild>
-                    <Link href="/notifications">
-                      <Bell className="mr-2 h-4 w-4" />
-                      <span>Notifications</span>
-                      {totalUnread > 0 && (
-                        <Badge variant="destructive" className="ml-auto">
-                          {totalUnread > 99 ? '99+' : totalUnread}
-                        </Badge>
-                      )}
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout}>
-                    <LogOut className="mr-2 h-4 w-4" />
-                    <span>Log out</span>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
+                    <DropdownMenuItem asChild>
+                      <Link href="/profile">
+                        <UserIcon className="mr-2 h-4 w-4" />
+                        <span>Profile</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/community">
+                        <Users className="mr-2 h-4 w-4" />
+                        <span>Community Forum</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/settings">
+                        <Settings className="mr-2 h-4 w-4" />
+                        <span>Settings</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleLogout}>
+                      <LogOut className="mr-2 h-4 w-4" />
+                      <span>Log out</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
                 </DropdownMenu>
               </div>
+            </div>
           </div>
 
           {/* Mobile Menu */}
@@ -339,8 +323,6 @@ export function UnifiedNavigation() {
           )}
         </div>
       </header>
-
-
     </>
   );
 }
