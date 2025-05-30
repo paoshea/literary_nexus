@@ -1697,6 +1697,275 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Subscription management routes
+  app.get('/api/subscription-plans', async (req, res) => {
+    try {
+      const type = req.query.type as string;
+      const plans = await storage.getSubscriptionPlans(type);
+      res.json(plans);
+    } catch (error) {
+      console.error("Error fetching subscription plans:", error);
+      res.status(500).json({ message: "Failed to fetch subscription plans" });
+    }
+  });
+
+  app.post('/api/subscription-plans', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Only platform admins can create subscription plans" });
+      }
+      
+      const plan = await storage.createSubscriptionPlan(req.body);
+      res.json(plan);
+    } catch (error) {
+      console.error("Error creating subscription plan:", error);
+      res.status(500).json({ message: "Failed to create subscription plan" });
+    }
+  });
+
+  app.get('/api/user/subscription', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const subscription = await storage.getUserSubscription(userId);
+      res.json(subscription);
+    } catch (error) {
+      console.error("Error fetching user subscription:", error);
+      res.status(500).json({ message: "Failed to fetch subscription" });
+    }
+  });
+
+  app.post('/api/user/subscription', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const subscriptionData = {
+        ...req.body,
+        userId
+      };
+      
+      const subscription = await storage.createUserSubscription(subscriptionData);
+      res.json(subscription);
+    } catch (error) {
+      console.error("Error creating user subscription:", error);
+      res.status(500).json({ message: "Failed to create subscription" });
+    }
+  });
+
+  app.get('/api/user/usage', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const period = req.query.period as string || 'monthly';
+      const usage = await storage.getUsageTracking(userId, period);
+      res.json(usage || { booksPublished: 0, aiQueriesUsed: 0, storageUsed: 0, readerEngagements: 0 });
+    } catch (error) {
+      console.error("Error fetching usage tracking:", error);
+      res.status(500).json({ message: "Failed to fetch usage data" });
+    }
+  });
+
+  app.get('/api/user/usage-limits/:limitType', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const limitType = req.params.limitType;
+      const limit = await storage.checkUsageLimit(userId, limitType);
+      res.json(limit);
+    } catch (error) {
+      console.error("Error checking usage limit:", error);
+      res.status(500).json({ message: "Failed to check usage limit" });
+    }
+  });
+
+  // Demo session management
+  app.post('/api/demo/start', async (req, res) => {
+    try {
+      const sessionId = `demo_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes from now
+      
+      const session = await storage.createDemoSession({
+        sessionId,
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent'),
+        expiresAt
+      });
+      
+      res.json({ sessionId: session.sessionId, expiresAt: session.expiresAt });
+    } catch (error) {
+      console.error("Error starting demo session:", error);
+      res.status(500).json({ message: "Failed to start demo session" });
+    }
+  });
+
+  app.get('/api/demo/:sessionId', async (req, res) => {
+    try {
+      const sessionId = req.params.sessionId;
+      const session = await storage.getDemoSession(sessionId);
+      
+      if (!session) {
+        return res.status(404).json({ message: "Demo session not found" });
+      }
+      
+      if (new Date() > session.expiresAt) {
+        return res.status(410).json({ message: "Demo session expired" });
+      }
+      
+      res.json(session);
+    } catch (error) {
+      console.error("Error fetching demo session:", error);
+      res.status(500).json({ message: "Failed to fetch demo session" });
+    }
+  });
+
+  // Initialize subscription plans endpoint
+  app.post('/api/admin/initialize-plans', async (req, res) => {
+    try {
+      const plans = [
+        // Reader Plans
+        {
+          name: 'Free Reader',
+          type: 'reader',
+          priceMonthly: 0,
+          priceYearly: 0,
+          features: {
+            basicReading: true,
+            communityAccess: true,
+            readingProgress: true,
+            basicAnnotations: true,
+            aiQueries: 10
+          },
+          maxBooks: null,
+          maxAuthors: null,
+          maxReaders: null,
+          stripePriceIdMonthly: null,
+          stripePriceIdYearly: null,
+          active: true
+        },
+        {
+          name: 'Premium Reader',
+          type: 'reader',
+          priceMonthly: 900,
+          priceYearly: 9000,
+          features: {
+            basicReading: true,
+            communityAccess: true,
+            readingProgress: true,
+            advancedAnnotations: true,
+            aiQueries: -1,
+            bookDownloads: true,
+            authorMessaging: true,
+            exclusiveContent: true,
+            arcAccess: true
+          },
+          maxBooks: null,
+          maxAuthors: null,
+          maxReaders: null,
+          stripePriceIdMonthly: 'price_premium_reader_monthly',
+          stripePriceIdYearly: 'price_premium_reader_yearly',
+          active: true
+        },
+        // Author Plans
+        {
+          name: 'Basic Author',
+          type: 'author',
+          priceMonthly: 1900,
+          priceYearly: 19000,
+          features: {
+            selfPublishing: true,
+            communityAccess: true,
+            readerMessaging: true,
+            basicAnalytics: true,
+            aiQueries: 50,
+            chapterUploads: true,
+            basicExports: true
+          },
+          maxBooks: 2,
+          maxAuthors: null,
+          maxReaders: null,
+          stripePriceIdMonthly: 'price_basic_author_monthly',
+          stripePriceIdYearly: 'price_basic_author_yearly',
+          active: true
+        },
+        {
+          name: 'Professional Author',
+          type: 'author',
+          priceMonthly: 4900,
+          priceYearly: 49000,
+          features: {
+            selfPublishing: true,
+            communityAccess: true,
+            readerMessaging: true,
+            advancedAnalytics: true,
+            aiQueries: 200,
+            chapterUploads: true,
+            advancedExports: true,
+            publisherSubmission: true,
+            arcGeneration: true,
+            marketingTools: true,
+            liveSessionHosting: true,
+            reviewerManagement: true
+          },
+          maxBooks: 10,
+          maxAuthors: null,
+          maxReaders: null,
+          stripePriceIdMonthly: 'price_professional_author_monthly',
+          stripePriceIdYearly: 'price_professional_author_yearly',
+          active: true
+        },
+        {
+          name: 'Enterprise Author',
+          type: 'author',
+          priceMonthly: 9900,
+          priceYearly: 99000,
+          features: {
+            selfPublishing: true,
+            communityAccess: true,
+            readerMessaging: true,
+            premiumAnalytics: true,
+            aiQueries: -1,
+            chapterUploads: true,
+            allExports: true,
+            publisherSubmission: true,
+            arcGeneration: true,
+            advancedMarketingTools: true,
+            liveSessionHosting: true,
+            reviewerManagement: true,
+            whiteLabelPortal: true,
+            multiAuthorManagement: true,
+            apiAccess: true,
+            prioritySupport: true,
+            customBranding: true
+          },
+          maxBooks: -1,
+          maxAuthors: null,
+          maxReaders: null,
+          stripePriceIdMonthly: 'price_enterprise_author_monthly',
+          stripePriceIdYearly: 'price_enterprise_author_yearly',
+          active: true
+        }
+      ];
+
+      const createdPlans = [];
+      for (const planData of plans) {
+        try {
+          const plan = await storage.createSubscriptionPlan(planData);
+          createdPlans.push(plan);
+        } catch (error) {
+          // Plan might already exist, continue with next
+          console.log(`Plan ${planData.name} may already exist`);
+        }
+      }
+
+      res.json({ 
+        message: 'Subscription plans initialized successfully',
+        plans: createdPlans 
+      });
+    } catch (error) {
+      console.error("Error initializing subscription plans:", error);
+      res.status(500).json({ message: "Failed to initialize subscription plans" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
