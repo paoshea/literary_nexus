@@ -779,6 +779,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         status: 'scheduled',
         currentAttendees: 0,
         sessionUrl: null, // Will be generated when session goes live
+        scheduledAt: new Date(req.body.scheduledAt), // Convert string to Date object
       };
 
       const session = await storage.createLiveSession(sessionData);
@@ -812,6 +813,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const updatedData = {
         ...req.body,
         id: sessionId,
+        scheduledAt: req.body.scheduledAt ? new Date(req.body.scheduledAt) : undefined,
       };
 
       const updatedSession = await storage.updateLiveSession(sessionId, updatedData);
