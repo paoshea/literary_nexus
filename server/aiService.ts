@@ -340,6 +340,21 @@ export class AiService {
       case 'structure':
         prompt += ' Focus on paragraph organization, logical flow, and overall structure.';
         break;
+      case 'plot_analysis':
+        prompt += ' Focus on plot development, story arc, pacing, conflict, and narrative structure.';
+        break;
+      case 'character_development':
+        prompt += ' Focus on character consistency, development, motivation, and dialogue authenticity.';
+        break;
+      case 'pacing':
+        prompt += ' Focus on story pacing, scene transitions, tension building, and narrative rhythm.';
+        break;
+      case 'dialogue':
+        prompt += ' Focus on dialogue naturalness, character voice distinctiveness, and conversation flow.';
+        break;
+      case 'scene_setting':
+        prompt += ' Focus on scene description, setting establishment, atmosphere, and sensory details.';
+        break;
       default:
         prompt += ` Focus on ${request.assistanceType} improvements.`;
     }
