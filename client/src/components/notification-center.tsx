@@ -185,6 +185,26 @@ export function NotificationCenter() {
     },
   });
 
+  // Create test notifications
+  const createTestMutation = useMutation({
+    mutationFn: () => apiRequest("POST", "/api/notifications/create-test"),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
+      toast({
+        title: "Test notifications created",
+        description: "Sample notifications have been added for testing.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create test notifications.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleMarkRead = (notificationId: number) => {
     markReadMutation.mutate(notificationId);
   };
@@ -239,18 +259,31 @@ export function NotificationCenter() {
               )}
             </DialogTitle>
             
-            {unreadCount > 0 && (
+            <div className="flex items-center space-x-2">
               <Button
                 variant="outline"
                 size="sm"
-                onClick={handleMarkAllRead}
-                disabled={markAllReadMutation.isPending}
+                onClick={() => createTestMutation.mutate()}
+                disabled={createTestMutation.isPending}
                 className="flex items-center space-x-1"
               >
-                <CheckCheck className="h-4 w-4" />
-                <span>Mark all read</span>
+                <Plus className="h-4 w-4" />
+                <span>Test</span>
               </Button>
-            )}
+              
+              {unreadCount > 0 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleMarkAllRead}
+                  disabled={markAllReadMutation.isPending}
+                  className="flex items-center space-x-1"
+                >
+                  <CheckCheck className="h-4 w-4" />
+                  <span>Mark all read</span>
+                </Button>
+              )}
+            </div>
           </div>
         </DialogHeader>
 
