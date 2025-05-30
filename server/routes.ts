@@ -503,7 +503,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/notifications/mark-all-read', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      // Handle both OAuth and email/password sessions
+      let userId;
+      if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+      
       await storage.markAllNotificationsAsRead(userId);
       res.json({ success: true });
     } catch (error) {
