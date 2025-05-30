@@ -25,6 +25,62 @@ The platform has evolved into a sophisticated multi-tenant publishing ecosystem 
 
 ---
 
+## 🚧 Pending System Features (Architecture Complete, Implementation Needed)
+
+### Backend Features with Complete Schema but Missing Frontend Implementation
+These features exist in the database schema and have partial or complete backend API implementations but need frontend interfaces:
+
+#### Community & Social Features
+- **Book Clubs System**: Database tables exist (book_clubs, club_memberships) but no frontend interface
+  - Schema includes: club creation, member management, discussion threads, reading schedules
+  - Missing: Club discovery UI, member dashboard, discussion interface
+  
+- **Advanced Forum Features**: Extended forum functionality beyond basic community engagement
+  - Schema includes: post categories, advanced moderation, threaded discussions, voting system
+  - Missing: Category management UI, moderation dashboard, advanced threading interface
+
+- **Reader Analytics Dashboard**: Comprehensive reading behavior tracking
+  - Schema includes: reading_progress, time_spent, chapter_analytics, engagement_metrics
+  - Missing: Visual analytics dashboard, progress charts, reading insights interface
+
+#### Content Management Features
+- **Chapter Collaboration System**: Multi-author editing and review workflow
+  - Schema includes: collaboration_sessions, edit_permissions, version_tracking, review_assignments
+  - Missing: Real-time collaborative editor, permission management UI, review workflow interface
+
+- **Advanced Content Organization**: Enhanced book and chapter management
+  - Schema includes: content_tags, book_series, chapter_dependencies, content_relationships
+  - Missing: Tag management interface, series organization UI, content relationship mapping
+
+#### Monetization & Business Features
+- **Advanced Subscription Management**: Enhanced payment and subscription features
+  - Schema includes: subscription_tiers, usage_tracking, billing_history, promotional_codes
+  - Missing: Advanced billing dashboard, usage analytics UI, promotional campaign management
+
+- **Revenue Sharing System**: Author-publisher revenue distribution
+  - Schema includes: revenue_splits, payment_schedules, earning_reports, tax_information
+  - Missing: Revenue dashboard, payment management UI, tax reporting interface
+
+#### Communication & Engagement Features
+- **Enhanced Messaging System**: Advanced communication beyond basic messaging
+  - Schema includes: message_threads, group_messaging, message_attachments, read_receipts
+  - Missing: Enhanced messaging UI, group chat interface, file sharing capabilities
+
+- **Notification Preferences**: Granular notification control system
+  - Schema includes: notification_settings, delivery_preferences, notification_categories
+  - Missing: Notification preference center, delivery scheduling UI, category management
+
+#### Mobile & Offline Features
+- **Mobile Reading Experience**: Enhanced mobile-specific features
+  - Schema includes: mobile_settings, offline_content, device_sync, mobile_analytics
+  - Missing: Mobile-optimized reader, offline sync interface, device management dashboard
+
+- **Progressive Web App Features**: PWA capabilities for enhanced mobile experience
+  - Schema includes: app_settings, offline_storage, push_notifications, app_analytics
+  - Missing: PWA configuration interface, offline content manager, push notification setup
+
+---
+
 ## 🔄 High Priority Pending Tasks
 
 ### Critical Technical Fixes
