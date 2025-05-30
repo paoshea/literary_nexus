@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import Anthropic from "@anthropic-ai/sdk";
-import { User, AiConversation, AiMessage, InsertAiConversation, InsertAiMessage } from "@shared/schema";
+import { User } from "@shared/schema";
 import { storage } from "./storage";
 import { UsageLimitService } from "./usageLimits";
 
@@ -60,24 +60,6 @@ export interface DocumentAnalysisResponse {
     strengths: string[];
     weaknesses: string[];
     suggestions: string[];
-    characterConsistency?: {
-      character: string;
-      issues: string[];
-      suggestions: string[];
-    }[];
-    plotStructure?: {
-      act: string;
-      present: boolean;
-      feedback: string;
-    }[];
-    pacing?: {
-      overall: 'too_fast' | 'good' | 'too_slow';
-      sections: Array<{
-        section: string;
-        pacing: string;
-        suggestion: string;
-      }>;
-    };
   };
   score: {
     overall: number;
@@ -93,22 +75,28 @@ export interface DocumentAnalysisResponse {
 export class AiService {
   private openaiClient: OpenAI | null = null;
   private anthropicClient: Anthropic | null = null;
-  
+
   constructor() {
-    // Clients will be initialized when API keys are provided
+    // Initialize clients with environment variables if available
+    if (process.env.OPENAI_API_KEY) {
+      this.openaiClient = new OpenAI({
+        apiKey: process.env.OPENAI_API_KEY,
+      });
+    }
+
+    if (process.env.ANTHROPIC_API_KEY) {
+      this.anthropicClient = new Anthropic({
+        apiKey: process.env.ANTHROPIC_API_KEY,
+      });
+    }
   }
 
   /**
    * Initialize AI clients based on user's API keys
    */
   async initializeClients(user: User): Promise<void> {
-    if (user.openaiApiKey) {
-      this.openaiClient = new OpenAI({ apiKey: user.openaiApiKey });
-    }
-    
-    if (user.anthropicApiKey) {
-      this.anthropicClient = new Anthropic({ apiKey: user.anthropicApiKey });
-    }
+    // For now, use environment variables
+    // In the future, this could use user-specific API keys from storage
   }
 
   /**
@@ -118,18 +106,13 @@ export class AiService {
     const providers: AiProvider[] = [
       {
         name: 'openai',
-        models: ['gpt-4o', 'gpt-4o-mini', 'gpt-4-turbo'],
-        isConfigured: !!user.openaiApiKey
+        models: ['gpt-4o', 'gpt-4', 'gpt-3.5-turbo'],
+        isConfigured: !!this.openaiClient || !!process.env.OPENAI_API_KEY
       },
       {
         name: 'anthropic',
         models: ['claude-3-7-sonnet-20250219', 'claude-3-5-haiku-20241022', 'claude-3-opus-20240229'],
-        isConfigured: !!user.anthropicApiKey
-      },
-      {
-        name: 'deepseek',
-        models: ['deepseek-chat', 'deepseek-coder'],
-        isConfigured: !!user.deepseekApiKey
+        isConfigured: !!this.anthropicClient || !!process.env.ANTHROPIC_API_KEY
       }
     ];
 
@@ -140,116 +123,42 @@ export class AiService {
    * Send a chat message and get AI response
    */
   async sendChatMessage(
-    userId: string,
-    conversationId: number,
-    message: string,
-    provider?: string,
-    model?: string
+    user: User,
+    messages: ChatMessage[],
+    model?: string,
+    provider?: string
   ): Promise<AiResponse> {
-    const user = await storage.getUser(userId);
-    if (!user) throw new Error('User not found');
+    await this.initializeClients(user);
 
-    // Check usage limits
-    const limits = await UsageLimitsService.checkAiUsageLimits(userId);
-    if (!limits.canUseAi) {
+    // Check usage limits first
+    const limits = await UsageLimitService.checkAIQueryLimit(user.id);
+    if (!limits.allowed) {
       throw new Error(limits.message || 'AI usage limit exceeded');
     }
 
-    await this.initializeClients(user);
+    const selectedProvider = provider || 'openai';
+    const selectedModel = model || this.getDefaultModel(selectedProvider);
 
-    // Use preferred provider if not specified
-    const targetProvider = provider || user.preferredAiProvider || 'openai';
-    const targetModel = model || this.getDefaultModel(targetProvider);
-
-    const startTime = Date.now();
     let response: AiResponse;
 
     try {
-      // Get conversation history
-      const conversation = await storage.getAiConversation(conversationId);
-      if (!conversation || conversation.userId !== userId) {
-        throw new Error('Conversation not found or access denied');
+      switch (selectedProvider) {
+        case 'openai':
+          response = await this.callOpenAI(messages, selectedModel);
+          break;
+        case 'anthropic':
+          response = await this.callAnthropic(messages, selectedModel);
+          break;
+        default:
+          throw new Error(`Unsupported provider: ${selectedProvider}`);
       }
 
-      const messages = await storage.getAiMessages(conversationId);
-      const chatHistory: ChatMessage[] = messages.map(msg => ({
-        role: msg.role as 'user' | 'assistant' | 'system',
-        content: msg.content
-      }));
-
-      // Add the new user message
-      chatHistory.push({ role: 'user', content: message });
-
-      if (targetProvider === 'openai') {
-        response = await this.callOpenAI(chatHistory, targetModel);
-      } else if (targetProvider === 'anthropic') {
-        response = await this.callAnthropic(chatHistory, targetModel);
-      } else if (targetProvider === 'deepseek') {
-        response = await this.callDeepSeek(chatHistory, targetModel, user.deepseekApiKey);
-      } else {
-        throw new Error(`Unsupported AI provider: ${targetProvider}`);
-      }
-
-      response.responseTime = Date.now() - startTime;
-      response.provider = targetProvider;
-      response.model = targetModel;
-
-      // Save user message
-      await storage.createAiMessage({
-        conversationId,
-        role: 'user',
-        content: message,
-        tokensUsed: this.estimateTokens(message),
-        cost: 0
-      });
-
-      // Save AI response
-      await storage.createAiMessage({
-        conversationId,
-        role: 'assistant',
-        content: response.content,
-        tokensUsed: response.tokensUsed,
-        cost: response.cost,
-        metadata: {
-          responseTime: response.responseTime,
-          model: response.model,
-          provider: response.provider
-        }
-      });
-
-      // Update conversation stats
-      await storage.updateAiConversation(conversationId, {
-        totalMessages: chatHistory.length + 1,
-        totalTokens: (conversation.totalTokens || 0) + response.tokensUsed,
-        lastMessageAt: new Date()
-      });
-
-      // Log usage
-      await UsageLimitsService.logAiUsage(userId, {
-        featureType: 'chat',
-        queryType: 'conversation',
-        inputTokens: this.estimateTokens(message),
-        outputTokens: response.tokensUsed,
-        cost: response.cost,
-        responseTime: response.responseTime,
-        wasSuccessful: true
-      });
+      // Track usage
+      await UsageLimitService.recordAIQuery(user.id, 1);
 
       return response;
-
     } catch (error) {
-      // Log failed usage
-      await UsageLimitsService.logAiUsage(userId, {
-        featureType: 'chat',
-        queryType: 'conversation',
-        inputTokens: this.estimateTokens(message),
-        outputTokens: 0,
-        cost: 0,
-        responseTime: Date.now() - startTime,
-        wasSuccessful: false,
-        errorMessage: error instanceof Error ? error.message : 'Unknown error'
-      });
-
+      console.error('AI service error:', error);
       throw error;
     }
   }
@@ -258,61 +167,38 @@ export class AiService {
    * Provide writing assistance
    */
   async getWritingAssistance(
-    userId: string,
+    user: User,
     request: WritingAssistanceRequest
   ): Promise<WritingAssistanceResponse> {
-    const user = await storage.getUser(userId);
-    if (!user) throw new Error('User not found');
-
-    const limits = await UsageLimitsService.checkAiUsageLimits(userId);
-    if (!limits.canUseAi) {
+    // Check usage limits first
+    const limits = await UsageLimitService.checkAIQueryLimit(user.id);
+    if (!limits.allowed) {
       throw new Error(limits.message || 'AI usage limit exceeded');
     }
 
-    await this.initializeClients(user);
-
-    const provider = user.preferredAiProvider || 'openai';
-    const startTime = Date.now();
+    const prompt = this.buildWritingAssistancePrompt(request);
+    const messages: ChatMessage[] = [
+      { role: 'system', content: prompt },
+      { role: 'user', content: request.text }
+    ];
 
     try {
-      let prompt = this.buildWritingAssistancePrompt(request);
       let response: AiResponse;
-
-      if (provider === 'openai') {
-        response = await this.callOpenAI([{ role: 'user', content: prompt }], 'gpt-4o');
-      } else if (provider === 'anthropic') {
-        response = await this.callAnthropic([{ role: 'user', content: prompt }], 'claude-3-7-sonnet-20250219');
+      
+      if (this.openaiClient) {
+        response = await this.callOpenAI(messages, 'gpt-4o');
+      } else if (this.anthropicClient) {
+        response = await this.callAnthropic(messages, 'claude-3-7-sonnet-20250219');
       } else {
-        throw new Error(`Writing assistance not supported for provider: ${provider}`);
+        throw new Error('No AI provider configured');
       }
 
-      const result = JSON.parse(response.content) as WritingAssistanceResponse;
+      // Track usage
+      await UsageLimitService.recordAIQuery(user.id, 1);
 
-      // Log usage
-      await UsageLimitsService.logAiUsage(userId, {
-        featureType: 'writing_assistant',
-        queryType: request.assistanceType,
-        inputTokens: this.estimateTokens(prompt),
-        outputTokens: response.tokensUsed,
-        cost: response.cost,
-        responseTime: Date.now() - startTime,
-        wasSuccessful: true
-      });
-
-      return result;
-
+      return this.parseWritingAssistance(response.content, request);
     } catch (error) {
-      await UsageLimitsService.logAiUsage(userId, {
-        featureType: 'writing_assistant',
-        queryType: request.assistanceType,
-        inputTokens: this.estimateTokens(request.text),
-        outputTokens: 0,
-        cost: 0,
-        responseTime: Date.now() - startTime,
-        wasSuccessful: false,
-        errorMessage: error instanceof Error ? error.message : 'Unknown error'
-      });
-
+      console.error('Writing assistance error:', error);
       throw error;
     }
   }
@@ -324,93 +210,36 @@ export class AiService {
     user: User,
     request: DocumentAnalysisRequest
   ): Promise<DocumentAnalysisResponse> {
-    const startTime = Date.now();
-    const userId = user.id;
-
-    // Check usage limits
-    const limits = await UsageLimitService.checkLimits(userId);
-    if (!limits.canUseAi) {
-      throw new Error('AI usage limit exceeded. Please upgrade your plan.');
+    // Check usage limits first
+    const limits = await UsageLimitService.checkAIQueryLimit(user.id);
+    if (!limits.allowed) {
+      throw new Error(limits.message || 'AI usage limit exceeded');
     }
 
-    await this.initializeClients(user);
-
-    const providers = await this.getAvailableProviders(user);
-    if (providers.length === 0) {
-      throw new Error('No AI providers configured. Please add API keys in settings.');
-    }
-
-    const provider = providers[0].name.toLowerCase();
     const prompt = this.buildDocumentAnalysisPrompt(request);
+    const messages: ChatMessage[] = [
+      { role: 'system', content: prompt }
+    ];
 
     try {
       let response: AiResponse;
-
-      if (provider === 'openai') {
-        response = await this.callOpenAI([{ role: 'user', content: prompt }], 'gpt-4o');
-      } else if (provider === 'anthropic') {
-        response = await this.callAnthropic([{ role: 'user', content: prompt }], 'claude-3-7-sonnet-20250219');
+      
+      if (this.openaiClient) {
+        response = await this.callOpenAI(messages, 'gpt-4o');
+      } else if (this.anthropicClient) {
+        response = await this.callAnthropic(messages, 'claude-3-7-sonnet-20250219');
       } else {
-        throw new Error(`Document analysis not supported for provider: ${provider}`);
+        throw new Error('No AI provider configured');
       }
 
-      const result = this.parseDocumentAnalysis(response.content, request);
+      // Track usage
+      await UsageLimitService.recordAIQuery(user.id, 1);
 
-      // Log usage
-      await UsageLimitService.logAiUsage(userId, {
-        featureType: 'document_analysis',
-        queryType: request.analysisType,
-        inputTokens: this.estimateTokens(prompt),
-        outputTokens: response.tokensUsed,
-        cost: response.cost,
-        responseTime: Date.now() - startTime,
-        wasSuccessful: true
-      });
-
-      return result;
-
+      return this.parseDocumentAnalysis(response.content, request);
     } catch (error) {
-      await UsageLimitService.logAiUsage(userId, {
-        featureType: 'document_analysis',
-        queryType: request.analysisType,
-        inputTokens: this.estimateTokens(request.content),
-        outputTokens: 0,
-        cost: 0,
-        responseTime: Date.now() - startTime,
-        wasSuccessful: false,
-        errorMessage: error instanceof Error ? error.message : 'Unknown error'
-      });
-
+      console.error('Document analysis error:', error);
       throw error;
     }
-  }
-
-  /**
-   * Create a new AI conversation
-   */
-  async createConversation(
-    userId: string,
-    title: string,
-    conversationType: string,
-    bookId?: number,
-    provider?: string,
-    model?: string
-  ): Promise<AiConversation> {
-    const user = await storage.getUser(userId);
-    if (!user) throw new Error('User not found');
-
-    const targetProvider = provider || user.preferredAiProvider || 'openai';
-    const targetModel = model || this.getDefaultModel(targetProvider);
-
-    return await storage.createAiConversation({
-      userId,
-      bookId,
-      title,
-      provider: targetProvider,
-      model: targetModel,
-      conversationType,
-      isActive: true
-    });
   }
 
   /**
@@ -418,27 +247,25 @@ export class AiService {
    */
   private async callOpenAI(messages: ChatMessage[], model: string): Promise<AiResponse> {
     if (!this.openaiClient) {
-      throw new Error('OpenAI client not configured. Please provide your OpenAI API key in settings.');
+      throw new Error('OpenAI client not initialized');
     }
 
+    const startTime = Date.now();
     const response = await this.openaiClient.chat.completions.create({
       model,
-      messages: messages.map(msg => ({
-        role: msg.role,
-        content: msg.content
-      })),
+      messages: messages as any,
       temperature: 0.7,
-      max_tokens: 2000
     });
 
-    const choice = response.choices[0];
-    const usage = response.usage;
+    const responseTime = Date.now() - startTime;
+    const tokensUsed = response.usage?.total_tokens || 0;
+    const content = response.choices[0]?.message?.content || '';
 
     return {
-      content: choice.message.content || '',
-      tokensUsed: usage?.total_tokens || 0,
-      cost: this.calculateOpenAICost(model, usage?.prompt_tokens || 0, usage?.completion_tokens || 0),
-      responseTime: 0,
+      content,
+      tokensUsed,
+      cost: this.calculateOpenAICost(model, response.usage?.prompt_tokens || 0, response.usage?.completion_tokens || 0),
+      responseTime,
       model,
       provider: 'openai'
     };
@@ -449,65 +276,34 @@ export class AiService {
    */
   private async callAnthropic(messages: ChatMessage[], model: string): Promise<AiResponse> {
     if (!this.anthropicClient) {
-      throw new Error('Anthropic client not configured. Please provide your Anthropic API key in settings.');
+      throw new Error('Anthropic client not initialized');
     }
+
+    const startTime = Date.now();
+    const systemMessage = messages.find(m => m.role === 'system');
+    const userMessages = messages.filter(m => m.role !== 'system');
 
     const response = await this.anthropicClient.messages.create({
       model,
-      max_tokens: 2000,
-      temperature: 0.7,
-      messages: messages.filter(msg => msg.role !== 'system').map(msg => ({
-        role: msg.role === 'user' ? 'user' : 'assistant',
-        content: msg.content
+      max_tokens: 4000,
+      system: systemMessage?.content || '',
+      messages: userMessages.map(m => ({
+        role: m.role as 'user' | 'assistant',
+        content: m.content
       }))
     });
 
-    const content = response.content[0];
+    const responseTime = Date.now() - startTime;
     const tokensUsed = response.usage.input_tokens + response.usage.output_tokens;
+    const content = response.content[0]?.type === 'text' ? response.content[0].text : '';
 
     return {
-      content: content.type === 'text' ? content.text : '',
+      content,
       tokensUsed,
       cost: this.calculateAnthropicCost(model, response.usage.input_tokens, response.usage.output_tokens),
-      responseTime: 0,
+      responseTime,
       model,
       provider: 'anthropic'
-    };
-  }
-
-  /**
-   * DeepSeek API call (using OpenAI-compatible API)
-   */
-  private async callDeepSeek(messages: ChatMessage[], model: string, apiKey?: string): Promise<AiResponse> {
-    if (!apiKey) {
-      throw new Error('DeepSeek API key not configured. Please provide your DeepSeek API key in settings.');
-    }
-
-    const deepseekClient = new OpenAI({
-      apiKey,
-      baseURL: 'https://api.deepseek.com'
-    });
-
-    const response = await deepseekClient.chat.completions.create({
-      model,
-      messages: messages.map(msg => ({
-        role: msg.role,
-        content: msg.content
-      })),
-      temperature: 0.7,
-      max_tokens: 2000
-    });
-
-    const choice = response.choices[0];
-    const usage = response.usage;
-
-    return {
-      content: choice.message.content || '',
-      tokensUsed: usage?.total_tokens || 0,
-      cost: this.calculateDeepSeekCost(model, usage?.prompt_tokens || 0, usage?.completion_tokens || 0),
-      responseTime: 0,
-      model,
-      provider: 'deepseek'
     };
   }
 
@@ -516,10 +312,12 @@ export class AiService {
    */
   private getDefaultModel(provider: string): string {
     switch (provider) {
-      case 'openai': return 'gpt-4o';
-      case 'anthropic': return 'claude-3-7-sonnet-20250219';
-      case 'deepseek': return 'deepseek-chat';
-      default: return 'gpt-4o';
+      case 'openai':
+        return 'gpt-4o';
+      case 'anthropic':
+        return 'claude-3-7-sonnet-20250219';
+      default:
+        return 'gpt-4o';
     }
   }
 
@@ -527,58 +325,71 @@ export class AiService {
    * Build writing assistance prompt
    */
   private buildWritingAssistancePrompt(request: WritingAssistanceRequest): string {
-    const basePrompt = `Analyze the following text and provide writing assistance for ${request.assistanceType}.`;
-    
-    let specificInstructions = '';
+    let prompt = `You are an expert writing coach and editor. Analyze the following text for ${request.assistanceType} improvements.`;
+
     switch (request.assistanceType) {
       case 'grammar':
-        specificInstructions = 'Focus on grammar errors, punctuation, and spelling mistakes.';
+        prompt += ' Focus on grammar, spelling, punctuation, and syntax errors.';
         break;
       case 'style':
-        specificInstructions = 'Analyze writing style, word choice, and sentence structure.';
+        prompt += ' Focus on writing style, word choice, sentence structure, and flow.';
         break;
       case 'tone':
-        specificInstructions = 'Evaluate the tone and suggest improvements for consistency.';
+        prompt += ' Focus on tone consistency, voice, and appropriateness for the intended audience.';
         break;
       case 'structure':
-        specificInstructions = 'Review paragraph structure, flow, and organization.';
+        prompt += ' Focus on paragraph organization, logical flow, and overall structure.';
         break;
-      case 'plot_analysis':
-        specificInstructions = 'Analyze plot development, pacing, and narrative structure.';
-        break;
-      case 'character_development':
-        specificInstructions = 'Review character development, dialogue, and consistency.';
-        break;
+      default:
+        prompt += ` Focus on ${request.assistanceType} improvements.`;
     }
 
-    return `${basePrompt} ${specificInstructions}
+    if (request.genre) {
+      prompt += ` Consider this is ${request.genre} writing.`;
+    }
 
-Context: ${request.context || 'No additional context provided'}
+    if (request.targetAudience) {
+      prompt += ` The target audience is ${request.targetAudience}.`;
+    }
 
-Text to analyze:
-${request.text}
+    prompt += `
 
-Please respond in JSON format with the following structure:
+Return your analysis in this JSON format:
 {
   "suggestions": [
     {
-      "type": "grammar|style|tone|structure|plot|character",
+      "type": "grammar",
       "original": "original text",
-      "suggestion": "suggested improvement",
-      "explanation": "explanation of why this improvement is suggested",
-      "confidence": 0.95
+      "suggestion": "improved text",
+      "explanation": "why this is better",
+      "confidence": 0.9
     }
   ],
   "overallScore": 85,
-  "summary": "Overall assessment and key recommendations"
+  "summary": "Overall assessment of the text"
 }`;
+
+    return prompt;
   }
 
   /**
-   * Estimate token count (rough approximation)
+   * Parse writing assistance response
    */
-  private estimateTokens(text: string): number {
-    return Math.ceil(text.length / 4);
+  private parseWritingAssistance(response: string, request: WritingAssistanceRequest): WritingAssistanceResponse {
+    try {
+      const parsed = JSON.parse(response);
+      return {
+        suggestions: parsed.suggestions || [],
+        overallScore: parsed.overallScore || 75,
+        summary: parsed.summary || 'Analysis completed'
+      };
+    } catch (error) {
+      return {
+        suggestions: [],
+        overallScore: 75,
+        summary: 'Unable to parse detailed feedback. Please try again.'
+      };
+    }
   }
 
   /**
@@ -586,9 +397,9 @@ Please respond in JSON format with the following structure:
    */
   private calculateOpenAICost(model: string, promptTokens: number, completionTokens: number): number {
     const costs = {
-      'gpt-4o': { prompt: 0.0050, completion: 0.0150 },
-      'gpt-4o-mini': { prompt: 0.00015, completion: 0.0006 },
-      'gpt-4-turbo': { prompt: 0.01, completion: 0.03 }
+      'gpt-4o': { prompt: 0.0025, completion: 0.01 },
+      'gpt-4': { prompt: 0.03, completion: 0.06 },
+      'gpt-3.5-turbo': { prompt: 0.0015, completion: 0.002 }
     };
 
     const modelCost = costs[model as keyof typeof costs] || costs['gpt-4o'];
@@ -607,20 +418,6 @@ Please respond in JSON format with the following structure:
 
     const modelCost = costs[model as keyof typeof costs] || costs['claude-3-7-sonnet-20250219'];
     return (inputTokens * modelCost.input + outputTokens * modelCost.output) / 1000;
-  }
-
-  /**
-   * Calculate DeepSeek costs
-   */
-  private calculateDeepSeekCost(model: string, promptTokens: number, completionTokens: number): number {
-    // DeepSeek pricing (approximate)
-    const costs = {
-      'deepseek-chat': { prompt: 0.0014, completion: 0.0028 },
-      'deepseek-coder': { prompt: 0.0014, completion: 0.0028 }
-    };
-
-    const modelCost = costs[model as keyof typeof costs] || costs['deepseek-chat'];
-    return (promptTokens * modelCost.prompt + completionTokens * modelCost.completion) / 1000;
   }
 
   /**
@@ -708,7 +505,6 @@ ${content}`;
         readingTime: parsed.readingTime || Math.ceil(this.countWords(request.content) / 250)
       };
     } catch (error) {
-      // Fallback if JSON parsing fails
       return {
         analysis: {
           strengths: ["Analysis completed"],
