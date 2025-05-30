@@ -510,7 +510,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Submission workflow API routes
   app.post('/api/books/:bookId/submit', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      // Handle both OAuth and email/password authentication
+      const userId = req.user.claims?.sub || req.user.id;
       const bookId = parseInt(req.params.bookId);
       
       const submittedBook = await storage.submitBookForReview(bookId, userId);

@@ -41,6 +41,7 @@ import Help from "@/pages/help";
 import ApiDocs from "@/pages/api-docs";
 import ServiceStatus from "@/pages/service-status";
 import CommunityForum from "@/pages/community-forum";
+import BookSubmission from "@/pages/book-submission";
 import { AppLayout } from "@/components/app-layout";
 import NotFound from "@/pages/not-found";
 
@@ -117,8 +118,8 @@ function Router() {
         <Route path="/notifications" component={Notifications} />
         <Route path="/live-sessions" component={LiveSessionsPage} />
         <Route path="/messages" component={MessagingPage} />
-        <Route path="/submissions" component={SubmissionWorkflowPage} />
-        <Route path="/submission-workflow-page" component={SubmissionWorkflowPage} />
+        <Route path="/submissions" component={BookSubmission} />
+        <Route path="/book-submission" component={BookSubmission} />
         <Route path="/analytics" component={ReadingAnalyticsPage} />
         <Route path="/books/:bookId/read" component={BookReader} />
         <Route path="/chat/:userId/:bookId?" component={Chat} />
