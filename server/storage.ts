@@ -528,6 +528,33 @@ export class DatabaseStorage implements IStorage {
       .where(eq(liveSessions.id, sessionId));
   }
 
+  async updateLiveSession(sessionId: number, updates: Partial<InsertLiveSession>): Promise<LiveSession> {
+    const [updatedSession] = await db
+      .update(liveSessions)
+      .set(updates)
+      .where(eq(liveSessions.id, sessionId))
+      .returning();
+    return updatedSession;
+  }
+
+  async deleteLiveSession(sessionId: number): Promise<void> {
+    await db
+      .delete(liveSessions)
+      .where(eq(liveSessions.id, sessionId));
+  }
+
+  async updateLiveSessionStatus(sessionId: number, status: string, sessionUrl?: string): Promise<void> {
+    const updateData: any = { status };
+    if (sessionUrl) {
+      updateData.sessionUrl = sessionUrl;
+    }
+    
+    await db
+      .update(liveSessions)
+      .set(updateData)
+      .where(eq(liveSessions.id, sessionId));
+  }
+
   // Chapter operations
   async createChapter(chapter: InsertChapter): Promise<Chapter> {
     const wordCount = chapter.content.split(/\s+/).filter(word => word.length > 0).length;

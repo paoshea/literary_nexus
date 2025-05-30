@@ -775,7 +775,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const sessionData = {
         ...req.body,
         authorId: userId,
-        organizationId: user.primaryOrganizationId,
+        organizationId: 1, // Default organization for now
         status: 'scheduled',
         currentAttendees: 0,
         sessionUrl: null, // Will be generated when session goes live
@@ -872,7 +872,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const sessionTime = new Date(session.scheduledAt);
       const now = new Date();
-      const endTime = new Date(sessionTime.getTime() + session.duration * 60000);
+      const duration = session.duration || 60; // Default to 60 minutes
+      const endTime = new Date(sessionTime.getTime() + duration * 60000);
 
       // Check if session is live or about to start (5 minutes early)
       const fiveMinutesEarly = new Date(sessionTime.getTime() - 5 * 60000);
@@ -886,7 +887,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Check capacity
-      if (session.maxAttendees && session.currentAttendees >= session.maxAttendees) {
+      const currentAttendees = session.currentAttendees || 0;
+      if (session.maxAttendees && currentAttendees >= session.maxAttendees) {
         return res.status(400).json({ message: "Session is full" });
       }
 
@@ -902,7 +904,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Increment attendee count
-      await storage.updateLiveSessionAttendees(sessionId, session.currentAttendees + 1);
+      await storage.updateLiveSessionAttendees(sessionId, currentAttendees + 1);
 
       res.json({ 
         sessionUrl,
