@@ -430,7 +430,7 @@ export function MobileReadingExperience() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-3 gap-3">
                 <Button 
-                  variant={mobileSettings?.theme === "light" ? "default" : "outline"}
+                  variant={mobileSettings && mobileSettings.theme === "light" ? "default" : "outline"}
                   size="sm"
                   onClick={() => updateSettingsMutation.mutate({ theme: "light" })}
                 >
@@ -438,7 +438,7 @@ export function MobileReadingExperience() {
                   Light
                 </Button>
                 <Button 
-                  variant={mobileSettings?.theme === "dark" ? "default" : "outline"}
+                  variant={mobileSettings && mobileSettings.theme === "dark" ? "default" : "outline"}
                   size="sm"
                   onClick={() => updateSettingsMutation.mutate({ theme: "dark" })}
                 >
@@ -446,7 +446,7 @@ export function MobileReadingExperience() {
                   Dark
                 </Button>
                 <Button 
-                  variant={mobileSettings?.theme === "sepia" ? "default" : "outline"}
+                  variant={mobileSettings && mobileSettings.theme === "sepia" ? "default" : "outline"}
                   size="sm"
                   onClick={() => updateSettingsMutation.mutate({ theme: "sepia" })}
                 >
@@ -458,7 +458,7 @@ export function MobileReadingExperience() {
               <div className="flex items-center justify-between">
                 <label className="text-sm font-medium">Night Mode</label>
                 <Switch
-                  checked={mobileSettings?.night_mode || false}
+                  checked={mobileSettings ? mobileSettings.night_mode : false}
                   onCheckedChange={(checked) => {
                     updateSettingsMutation.mutate({ night_mode: checked });
                   }}
@@ -484,7 +484,7 @@ export function MobileReadingExperience() {
                   </p>
                 </div>
                 <Switch
-                  checked={mobileSettings?.auto_scroll || false}
+                  checked={mobileSettings ? mobileSettings.auto_scroll : false}
                   onCheckedChange={(checked) => {
                     updateSettingsMutation.mutate({ auto_scroll: checked });
                   }}
@@ -499,7 +499,7 @@ export function MobileReadingExperience() {
                   </p>
                 </div>
                 <Switch
-                  checked={mobileSettings?.voice_reading || false}
+                  checked={mobileSettings ? mobileSettings.voice_reading : false}
                   onCheckedChange={(checked) => {
                     updateSettingsMutation.mutate({ voice_reading: checked });
                   }}
@@ -514,7 +514,7 @@ export function MobileReadingExperience() {
                   </p>
                 </div>
                 <Switch
-                  checked={mobileSettings?.gesture_controls || false}
+                  checked={mobileSettings ? mobileSettings.gesture_controls : false}
                   onCheckedChange={(checked) => {
                     updateSettingsMutation.mutate({ gesture_controls: checked });
                   }}
@@ -529,7 +529,7 @@ export function MobileReadingExperience() {
                   </p>
                 </div>
                 <Switch
-                  checked={mobileSettings?.haptic_feedback || false}
+                  checked={mobileSettings ? mobileSettings.haptic_feedback : false}
                   onCheckedChange={(checked) => {
                     updateSettingsMutation.mutate({ haptic_feedback: checked });
                   }}
@@ -567,7 +567,7 @@ export function MobileReadingExperience() {
                       <div>
                         <p className="text-sm text-muted-foreground">Reading Time</p>
                         <p className="text-2xl font-bold">
-                          {Math.round((analytics?.total_reading_time || 0) / 60)}h
+                          {Math.round((analytics ? analytics.total_reading_time : 0) / 60)}h
                         </p>
                       </div>
                     </div>
@@ -582,7 +582,7 @@ export function MobileReadingExperience() {
                       </div>
                       <div>
                         <p className="text-sm text-muted-foreground">Pages Read</p>
-                        <p className="text-2xl font-bold">{analytics?.pages_read || 0}</p>
+                        <p className="text-2xl font-bold">{analytics ? analytics.pages_read : 0}</p>
                       </div>
                     </div>
                   </CardContent>
@@ -597,7 +597,7 @@ export function MobileReadingExperience() {
                       <div>
                         <p className="text-sm text-muted-foreground">Reading Speed</p>
                         <p className="text-2xl font-bold">
-                          {analytics?.reading_speed_wpm || 0} <span className="text-sm">WPM</span>
+                          {analytics ? analytics.reading_speed_wpm : 0} <span className="text-sm">WPM</span>
                         </p>
                       </div>
                     </div>
@@ -613,7 +613,7 @@ export function MobileReadingExperience() {
                       <div>
                         <p className="text-sm text-muted-foreground">Completion Rate</p>
                         <p className="text-2xl font-bold">
-                          {Math.round((analytics?.completion_rate || 0) * 100)}%
+                          {Math.round((analytics ? analytics.completion_rate : 0) * 100)}%
                         </p>
                       </div>
                     </div>
@@ -632,21 +632,21 @@ export function MobileReadingExperience() {
                       <Smartphone className="h-8 w-8 mx-auto mb-2 text-blue-600" />
                       <p className="font-medium">Mobile</p>
                       <p className="text-sm text-muted-foreground">
-                        {analytics?.device_usage?.mobile || 0}%
+                        {analytics && analytics.device_usage ? analytics.device_usage.mobile : 0}%
                       </p>
                     </div>
                     <div className="text-center p-4 bg-muted rounded-lg">
                       <Tablet className="h-8 w-8 mx-auto mb-2 text-green-600" />
                       <p className="font-medium">Tablet</p>
                       <p className="text-sm text-muted-foreground">
-                        {analytics?.device_usage?.tablet || 0}%
+                        {analytics && analytics.device_usage ? analytics.device_usage.tablet : 0}%
                       </p>
                     </div>
                     <div className="text-center p-4 bg-muted rounded-lg">
                       <Monitor className="h-8 w-8 mx-auto mb-2 text-purple-600" />
                       <p className="font-medium">Desktop</p>
                       <p className="text-sm text-muted-foreground">
-                        {analytics?.device_usage?.desktop || 0}%
+                        {analytics && analytics.device_usage ? analytics.device_usage.desktop : 0}%
                       </p>
                     </div>
                   </div>
