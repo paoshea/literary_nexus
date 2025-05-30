@@ -1010,6 +1010,150 @@ export class DatabaseStorage implements IStorage {
     return history.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
   }
 
+  // Enhanced Messaging Methods
+  async getConversations(userId: string): Promise<any[]> {
+    // Get all messages where user is either sender or receiver
+    const result = await db
+      .select({
+        id: messages.id,
+        fromUserId: messages.fromUserId,
+        toUserId: messages.toUserId,
+        content: messages.content,
+        bookId: messages.bookId,
+        isRead: messages.isRead,
+        createdAt: messages.createdAt,
+        fromUser: {
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          profileImageUrl: users.profileImageUrl,
+          isAuthor: users.isAuthor
+        }
+      })
+      .from(messages)
+      .innerJoin(users, eq(messages.fromUserId, users.id))
+      .where(or(eq(messages.fromUserId, userId), eq(messages.toUserId, userId)))
+      .orderBy(desc(messages.createdAt));
+
+    // Group messages by conversation partner
+    const conversationMap = new Map();
+    
+    for (const message of result) {
+      const partnerId = message.fromUserId === userId ? message.toUserId : message.fromUserId;
+      
+      if (!conversationMap.has(partnerId)) {
+        // Get partner's user info
+        const partner = await this.getUser(partnerId);
+        if (partner) {
+          conversationMap.set(partnerId, {
+            userId: partnerId,
+            user: {
+              id: partner.id,
+              firstName: partner.firstName,
+              lastName: partner.lastName,
+              profileImageUrl: partner.profileImageUrl,
+              isAuthor: partner.isAuthor
+            },
+            lastMessage: message,
+            unreadCount: 0,
+            isPinned: false,
+            bookId: message.bookId
+          });
+        }
+      }
+      
+      // Count unread messages for this user
+      if (!message.isRead && message.toUserId === userId) {
+        const conversation = conversationMap.get(partnerId);
+        if (conversation) {
+          conversation.unreadCount++;
+        }
+      }
+    }
+
+    return Array.from(conversationMap.values());
+  }
+
+  async getMessageThread(userId1: string, userId2: string): Promise<any[]> {
+    const result = await db
+      .select({
+        id: messages.id,
+        fromUserId: messages.fromUserId,
+        toUserId: messages.toUserId,
+        content: messages.content,
+        bookId: messages.bookId,
+        isRead: messages.isRead,
+        createdAt: messages.createdAt,
+        fromUser: {
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          profileImageUrl: users.profileImageUrl
+        }
+      })
+      .from(messages)
+      .innerJoin(users, eq(messages.fromUserId, users.id))
+      .where(
+        or(
+          and(eq(messages.fromUserId, userId1), eq(messages.toUserId, userId2)),
+          and(eq(messages.fromUserId, userId2), eq(messages.toUserId, userId1))
+        )
+      )
+      .orderBy(asc(messages.createdAt));
+
+    return result;
+  }
+
+  async createMessage(messageData: {
+    fromUserId: string;
+    toUserId: string;
+    content: string;
+    bookId?: number;
+    isRead: boolean;
+  }): Promise<any> {
+    const [message] = await db
+      .insert(messages)
+      .values({
+        ...messageData,
+        createdAt: new Date()
+      })
+      .returning();
+
+    // Get the complete message with user info
+    const [completeMessage] = await db
+      .select({
+        id: messages.id,
+        fromUserId: messages.fromUserId,
+        toUserId: messages.toUserId,
+        content: messages.content,
+        bookId: messages.bookId,
+        isRead: messages.isRead,
+        createdAt: messages.createdAt,
+        fromUser: {
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          profileImageUrl: users.profileImageUrl
+        }
+      })
+      .from(messages)
+      .innerJoin(users, eq(messages.fromUserId, users.id))
+      .where(eq(messages.id, message.id));
+
+    return completeMessage;
+  }
+
+  async markMessageAsRead(messageId: number, userId: string): Promise<any> {
+    // Only allow marking as read if the user is the recipient
+    const [updatedMessage] = await db
+      .update(messages)
+      .set({ isRead: true })
+      .where(and(eq(messages.id, messageId), eq(messages.toUserId, userId)))
+      .returning();
+
+    return updatedMessage;
+  }
+
   // Organization operations
   async createOrganization(organization: InsertOrganization): Promise<Organization> {
     const [newOrg] = await db

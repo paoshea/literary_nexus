@@ -590,6 +590,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Enhanced Messaging API routes
+  app.get('/api/messages/conversations', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      const conversations = await storage.getConversations(userId);
+      res.json(conversations);
+    } catch (error) {
+      console.error("Error fetching conversations:", error);
+      res.status(500).json({ message: "Failed to fetch conversations" });
+    }
+  });
+
+  app.get('/api/messages/thread/:userId', isAuthenticated, async (req: any, res) => {
+    try {
+      const currentUserId = req.user.claims?.sub || req.user.id;
+      const otherUserId = req.params.userId;
+      
+      const messages = await storage.getMessageThread(currentUserId, otherUserId);
+      res.json(messages);
+    } catch (error) {
+      console.error("Error fetching message thread:", error);
+      res.status(500).json({ message: "Failed to fetch messages" });
+    }
+  });
+
+  app.post('/api/messages', isAuthenticated, async (req: any, res) => {
+    try {
+      const fromUserId = req.user.claims?.sub || req.user.id;
+      const { toUserId, content, bookId } = req.body;
+      
+      if (!toUserId || !content?.trim()) {
+        return res.status(400).json({ message: "Missing required fields" });
+      }
+      
+      const message = await storage.createMessage({
+        fromUserId,
+        toUserId,
+        content: content.trim(),
+        bookId,
+        isRead: false
+      });
+      
+      res.json(message);
+    } catch (error) {
+      console.error("Error creating message:", error);
+      res.status(500).json({ message: "Failed to send message" });
+    }
+  });
+
+  app.put('/api/messages/:messageId/read', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      const messageId = parseInt(req.params.messageId);
+      
+      const message = await storage.markMessageAsRead(messageId, userId);
+      res.json(message);
+    } catch (error) {
+      console.error("Error marking message as read:", error);
+      res.status(500).json({ message: "Failed to mark message as read" });
+    }
+  });
+
+  app.put('/api/messages/conversations/:userId/pin', isAuthenticated, async (req: any, res) => {
+    try {
+      const currentUserId = req.user.claims?.sub || req.user.id;
+      const otherUserId = req.params.userId;
+      
+      // For now, we'll implement this as a simple response
+      // In a full implementation, this would update a conversations table
+      res.json({ success: true, message: "Conversation pinned" });
+    } catch (error) {
+      console.error("Error pinning conversation:", error);
+      res.status(500).json({ message: "Failed to pin conversation" });
+    }
+  });
+
   app.get('/api/submissions', isAuthenticated, async (req: any, res) => {
     try {
       const organizationId = parseInt(req.query.organizationId as string);

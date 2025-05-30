@@ -42,6 +42,7 @@ import ApiDocs from "@/pages/api-docs";
 import ServiceStatus from "@/pages/service-status";
 import CommunityForum from "@/pages/community-forum";
 import BookSubmission from "@/pages/book-submission";
+import EnhancedMessaging from "@/pages/enhanced-messaging";
 import { AppLayout } from "@/components/app-layout";
 import NotFound from "@/pages/not-found";
 
@@ -117,7 +118,7 @@ function Router() {
         <Route path="/search" component={Search} />
         <Route path="/notifications" component={Notifications} />
         <Route path="/live-sessions" component={LiveSessionsPage} />
-        <Route path="/messages" component={MessagingPage} />
+        <Route path="/messages" component={EnhancedMessaging} />
         <Route path="/submissions" component={BookSubmission} />
         <Route path="/book-submission" component={BookSubmission} />
         <Route path="/analytics" component={ReadingAnalyticsPage} />
