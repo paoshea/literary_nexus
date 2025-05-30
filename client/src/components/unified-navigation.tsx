@@ -11,7 +11,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import { SearchTrigger } from "@/components/search-trigger";
-import { NotificationSystem } from "@/components/notification-system";
+import { NotificationCenter } from "@/components/notification-center";
 import { 
   BookOpen, 
   Bell, 
@@ -136,7 +136,7 @@ export function UnifiedNavigation() {
 
               {/* Notifications - Desktop only, mobile uses nav */}
               <div className="hidden md:block">
-                <NotificationSystem />
+                <NotificationCenter />
               </div>
 
               {/* Mobile Menu Button */}
