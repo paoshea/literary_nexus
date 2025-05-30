@@ -31,7 +31,18 @@ A comprehensive multi-tenant collaborative writing platform that transforms stat
 - **Enhanced Download System** - Loading indicators and success notifications
 - **Format-Specific Viewing** - Open books in browser or download any format
 - **ISBN Management** - Unique book identification system
-- **Self-Publishing Pathway** - Alternative to traditional publisher submission
+- **Self-Publishing System** – Fully integrated publishing suite for independent authors
+
+### ✅ New: Self-Publishing System
+- **Direct Publishing Workflow** - Authors can bypass publishers and go live instantly
+- **Three Subscription Tiers:**
+  - Basic ($19/month): Publish up to 3 books/month, export to PDF/EPUB
+  - Professional ($49/month): Unlimited publishing, analytics, marketing tools
+  - Enterprise ($99/month): Multi-author orgs, API access, white-label portals
+- **Real-Time Dashboard** - Publishing stats, revenue tracking, plan limits
+- **Secure Reviewer Sharing** - NDA templates, ARC watermarking, and embargo support
+- **Print-Ready Export** - High-quality formats for print-on-demand
+- **Future Integrations** - One-click distribution to Amazon KDP, Apple Books
 
 ### Enhanced Messaging System ✅
 - **Real-Time Messaging** - WebSocket-powered instant communication
@@ -138,12 +149,13 @@ A comprehensive multi-tenant collaborative writing platform that transforms stat
 - **Communication Channels:** Direct messaging, forum discussions, live sessions
 - **File Formats:** 3 supported upload formats (DOCX, TXT, Markdown)
 - **Analytics Tracking:** Reading progress, engagement metrics, concept application
+- **Self-Publishing Activity:** Tiered adoption, publication velocity, ARC share metrics
 
 ## 🎯 Business Model
 
 - **Platform Owner:** Revenue from organization subscriptions
 - **Publishers:** $99-$999/month based on author capacity
-- **Authors:** $19-$49/month based on feature access
+- **Authors:** $19-$99/month based on self-publishing features
 - **Readers:** Free tier with optional $9/month premium features
 
 ## 🔮 Future Blockchain Integration
@@ -170,4 +182,4 @@ BookBridge transforms the traditional publishing model by:
 
 ---
 
-**Ready for deployment** - The platform includes all core features for a functional multi-tenant collaborative writing and reading ecosystem, with a clear roadmap for blockchain-enhanced copyright protection.
+**Ready for deployment** – BookBridge now offers a complete end-to-end system for traditional and self-publishing authors, empowering literary innovation with collaborative tools, analytics, and monetization capabilities.

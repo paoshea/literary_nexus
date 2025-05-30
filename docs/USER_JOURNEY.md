@@ -91,7 +91,7 @@ Transform passive reading into active learning through AI assistance, author int
 ## Author Dashboard Experience
 
 ### 🎯 Core Value Proposition
-Enable direct reader engagement and revenue generation through interactive publishing and community building.
+Enable direct reader engagement and revenue generation through interactive publishing and community building, with comprehensive self-publishing capabilities for complete creative control.
 
 ### ✅ Implemented Features
 
@@ -132,37 +132,143 @@ Enable direct reader engagement and revenue generation through interactive publi
 - **Word Count Tracking**: Progress metrics for writing goals
 - **File Processing**: Advanced document processing with validation and security
 
+### ✅ Self-Publishing Author Journey
+
+#### Phase 1: Subscription Selection & Setup
+1. **Tier Selection**: Choose from Basic ($19/mo), Professional ($49/mo), or Enterprise ($99/mo) based on publishing needs
+2. **Payment Setup**: Secure Stripe integration for subscription management
+3. **Publishing Dashboard**: Access dedicated self-publishing analytics and management tools
+4. **Plan Limits**: View monthly book limits and feature access based on selected tier
+
+#### Phase 2: Book Creation & Preparation
+1. **Direct Book Creation**: Bypass publisher submission and create books directly
+2. **Enhanced Chapter Editor**: Advanced markdown editor with collaborative features (Pro/Enterprise)
+3. **Multi-Format Processing**: Upload and process DOCX, TXT, and Markdown files
+4. **Content Organization**: Drag-and-drop chapter reordering and management
+5. **Preview System**: Real-time preview of book formatting and layout
+6. **Word Count & Analytics**: Track writing progress and content metrics
+
+#### Phase 3: Pre-Publication Review & Quality Control
+1. **Internal Review System**: Optional self-review workflow with personal checklists
+2. **ARC (Advance Reader Copy) Generation**: Create watermarked preview copies for beta readers
+3. **Reviewer Management**: Send secure, embargo-controlled copies to trusted reviewers
+   - NDA template generation and acceptance
+   - Watermarked PDF delivery with tracking
+   - Review deadline and embargo date management
+   - Encrypted sharing with access controls
+4. **Feedback Integration**: Collect and organize reviewer feedback for final edits
+5. **Content Guidelines Check**: Automated screening for policy compliance
+
+#### Phase 4: Publication & Distribution
+1. **Direct Publishing**: One-click publication without publisher approval
+2. **Multi-Format Generation**: 
+   - Standard formats: PDF, EPUB for digital distribution
+   - Print-ready formats: High-resolution PDF for print-on-demand
+   - Web formats: HTML for online reading
+3. **ISBN Assignment**: Automatic unique book identification
+4. **Metadata Management**: Title, description, keywords, and category optimization
+5. **Cover Image Upload**: Professional cover image integration
+6. **Publication Analytics**: Real-time publication status and reader access tracking
+
+#### Phase 5: Marketing & Promotion
+1. **Book Landing Pages**: Custom promotional pages with purchase/download links (Pro/Enterprise)
+2. **Social Media Integration**: Automated sharing and promotion tools
+3. **Reader Engagement**: Direct messaging and communication with readers
+4. **Live Sessions**: Schedule author Q&A sessions and book discussions
+5. **Community Building**: Forum integration for book-specific discussions
+6. **Promotional Codes**: Discount and promotional campaign management (Pro/Enterprise)
+
+#### Phase 6: Analytics & Revenue Tracking
+1. **Sales Dashboard**: Real-time revenue tracking and payment analytics
+2. **Reader Analytics**: Engagement metrics, reading progress, and demographics
+3. **Performance Insights**: Chapter-level engagement and completion rates
+4. **Revenue Optimization**: Pricing recommendations and conversion analytics
+5. **Geographic Analytics**: Reader distribution and market insights (Pro/Enterprise)
+6. **Financial Reporting**: Detailed earnings reports for tax and business purposes
+
+#### Phase 7: Ongoing Management & Growth
+1. **Subscription Management**: Upgrade/downgrade tiers based on success and needs
+2. **Multi-Book Portfolio**: Manage multiple published books from single dashboard
+3. **Reader Relationship Management**: Maintain ongoing communication with reader base
+4. **Content Updates**: Publish revised editions and additional content
+5. **Cross-Promotion**: Promote new releases to existing reader base
+6. **Platform Integration**: Future connections to Amazon KDP, Apple Books, and other platforms
+
+#### Advanced Features by Subscription Tier
+
+**Basic Tier ($19/month)**:
+- Publish up to 3 books per month
+- Standard PDF and EPUB export
+- Basic analytics dashboard
+- Community forum access
+- Email support
+- Standard ARC sharing
+
+**Professional Tier ($49/month)**:
+- Unlimited book publishing
+- Advanced chapter editor with collaboration
+- Premium export formats (PDF, EPUB, Mobi, Print-ready)
+- Advanced analytics and sales tracking
+- Marketing tools (landing pages, promotional codes)
+- Priority email and chat support
+- Enhanced ARC management with detailed tracking
+
+**Enterprise Tier ($99/month)**:
+- Multi-author organization management
+- White-label publishing portal
+- Advanced collaboration workflows
+- Custom branding and themes
+- API access for integrations
+- Dedicated account manager
+- Advanced distribution options
+- Comprehensive reviewer management system
+
 #### Reader Analytics & Engagement
 - **Reading Analytics Dashboard**: Track reader engagement, progress, and concept application
 - **Message Analytics**: Monitor communication effectiveness and response rates
 - **Engagement Metrics**: Detailed insights into reader behavior and interaction patterns
 - **Performance Insights**: Revenue per reader and conversion tracking
 
-### 📋 Pending Features
+### 📋 Self-Publishing Author: Future Enhancements
 
-#### Advanced Publishing Tools
-- **Collaborative Writing**: Multi-author book projects
-- **Version Control**: Track changes and manage revisions
-- **Content Templates**: Pre-designed chapter structures
-- **SEO Optimization**: Discoverability enhancement tools
+#### Advanced Publishing Tools (Phase 4+)
+- **AI-Powered Writing Assistance**: Grammar checking, tone analysis, and content suggestions
+- **Collaborative Writing**: Multi-author book projects with real-time editing
+- **Version Control**: Complete revision history and change tracking
+- **Content Templates**: Genre-specific chapter structures and formatting
+- **SEO Optimization**: Metadata optimization for discoverability
+- **Automated Narration**: AI-generated audiobook creation
 
-#### Enhanced Analytics
-- **Reader Journey Mapping**: Understanding reader progression
-- **Conversion Funnels**: Optimizing reader-to-subscriber flow
-- **Content Performance**: Chapter-level engagement metrics
-- **A/B Testing**: Content variation performance comparison
+#### Enhanced Marketing & Distribution (Phase 5+)
+- **One-Click Distribution**: Direct publishing to Amazon KDP, Apple Books, and other platforms
+- **Advanced Landing Pages**: Customizable book promotion sites with purchase integration
+- **Email Marketing**: Automated reader communication and newsletter management
+- **Social Media Automation**: Scheduled posts and cross-platform promotion
+- **Reader Tipping System**: Direct reader-to-author micropayments
+- **Crowdfunding Integration**: Pre-order and book funding campaigns
 
-#### Community Management
-- **Live Streaming**: Real-time author-reader sessions
-- **Event Scheduling**: Webinar and Q&A session management
-- **Reader Surveys**: Feedback collection and analysis
-- **Community Moderation**: Advanced discussion management
+#### Premium Analytics & Insights (Phase 6+)
+- **Predictive Analytics**: Revenue forecasting and reader behavior prediction
+- **A/B Testing**: Cover, title, and description optimization testing
+- **Market Intelligence**: Genre trends and competitive analysis
+- **Reader Journey Mapping**: Detailed engagement flow analysis
+- **Conversion Optimization**: Pricing and promotion effectiveness tracking
+- **International Analytics**: Global market penetration and localization insights
 
-#### Monetization Features
-- **Tiered Content**: Premium chapter access levels
-- **Subscription Management**: Flexible pricing models
-- **Affiliate Programs**: Revenue sharing with other authors
-- **Merchandise Integration**: Book-related product sales
+#### Community Management & Engagement
+- **Live Streaming**: Real-time author-reader sessions with video integration
+- **Event Scheduling**: Advanced webinar and Q&A session management
+- **Reader Surveys**: Comprehensive feedback collection and analysis
+- **Community Moderation**: Advanced discussion management and engagement tools
+- **Reader Clubs**: Book-specific discussion groups and reading challenges
+
+#### Advanced Monetization Features
+- **Tiered Content**: Premium chapter access and exclusive content levels
+- **Dynamic Pricing**: Flexible and responsive pricing models based on demand
+- **Affiliate Programs**: Revenue sharing partnerships with other authors
+- **Merchandise Integration**: Book-related product sales and branded items
+- **Serialized Publishing**: Chapter-by-chapter release monetization
+- **Pay-What-You-Want**: Reader-determined pricing models
 
 ---
 
@@ -296,6 +402,7 @@ Maintain platform health, manage organizations, and optimize system-wide perform
 - **Submission Workflow**: Complete 8-stage book review process with visual progress tracking
 - **Live Sessions**: Author-reader interaction scheduling and management system
 - **Community Forums**: Enhanced discussion interface with threaded replies and engagement features
+- **Self-Publishing System**: Complete independent publishing workflow with tiered subscriptions and advanced features
 
 ### 📋 Pending
 - **AI Integration**: OpenAI-powered chat and content assistance for book-specific Q&A
