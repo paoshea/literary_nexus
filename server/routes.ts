@@ -10,6 +10,7 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import { FileProcessor } from "./fileProcessing";
+import { UsageLimitService, UsageLimitError } from "./usageLimits";
 import Stripe from "stripe";
 
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -247,6 +248,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (req.user?.claims?.sub) {
         // OAuth user
         userId = req.user.claims.sub;
+      
+      // Check book publishing limits before creating
+      const limitCheck = await UsageLimitService.checkBookPublishingLimit(userId);
+      if (!limitCheck.allowed) {
+        return res.status(403).json({ 
+          message: limitCheck.message,
+          limitType: 'book_publishing',
+          currentUsage: limitCheck.currentUsage,
+          limit: limitCheck.limit
+        });
+      }
       } else if (req.user?.id) {
         // Email/password user
         userId = req.user.id;
@@ -273,6 +285,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const validatedData = insertBookSchema.parse(bookData);
       const book = await storage.createBook(validatedData);
+      
+      // Record the book publication in usage tracking
+      await UsageLimitService.recordBookPublication(userId);
+      
       res.json(book);
     } catch (error) {
       console.error("Error creating book:", error);
@@ -2018,6 +2034,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (err: any) {
       console.error('Webhook error:', err.message);
       res.status(400).send(`Webhook Error: ${err.message}`);
+    }
+  });
+
+  // Usage limit endpoints
+  app.get('/api/user/usage-summary', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+      
+      const usageSummary = await UsageLimitService.getUserUsageSummary(userId);
+      res.json(usageSummary);
+    } catch (error) {
+      console.error("Error fetching usage summary:", error);
+      res.status(500).json({ message: "Failed to fetch usage summary" });
+    }
+  });
+
+  app.get('/api/user/check-limits/:limitType', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const limitType = req.params.limitType;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      let result;
+      switch (limitType) {
+        case 'books':
+          result = await UsageLimitService.checkBookPublishingLimit(userId);
+          break;
+        case 'ai':
+          result = await UsageLimitService.checkAIQueryLimit(userId);
+          break;
+        case 'storage':
+          result = await UsageLimitService.checkStorageLimit(userId, 0);
+          break;
+        default:
+          return res.status(400).json({ message: "Invalid limit type" });
+      }
+
+      res.json(result);
+    } catch (error) {
+      console.error("Error checking usage limits:", error);
+      res.status(500).json({ message: "Failed to check usage limits" });
     }
   });
 
