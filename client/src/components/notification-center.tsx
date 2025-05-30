@@ -23,6 +23,7 @@ import {
   AlertCircle,
   Info,
   CheckCircle,
+  Plus,
   X
 } from "lucide-react";
 
