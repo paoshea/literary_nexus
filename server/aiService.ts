@@ -29,8 +29,10 @@ export interface AiResponse {
 
 export interface WritingAssistanceRequest {
   text: string;
-  assistanceType: 'grammar' | 'style' | 'tone' | 'structure' | 'plot_analysis' | 'character_development';
+  assistanceType: 'grammar' | 'style' | 'tone' | 'structure' | 'plot_analysis' | 'character_development' | 'pacing' | 'dialogue' | 'scene_setting';
   context?: string;
+  genre?: string;
+  targetAudience?: string;
 }
 
 export interface WritingAssistanceResponse {
@@ -43,6 +45,49 @@ export interface WritingAssistanceResponse {
   }>;
   overallScore: number;
   summary: string;
+}
+
+export interface DocumentAnalysisRequest {
+  content: string;
+  analysisType: 'full_manuscript' | 'chapter_review' | 'character_analysis' | 'plot_structure' | 'genre_consistency';
+  genre?: string;
+  targetWordCount?: number;
+  existingCharacters?: string[];
+}
+
+export interface DocumentAnalysisResponse {
+  analysis: {
+    strengths: string[];
+    weaknesses: string[];
+    suggestions: string[];
+    characterConsistency?: {
+      character: string;
+      issues: string[];
+      suggestions: string[];
+    }[];
+    plotStructure?: {
+      act: string;
+      present: boolean;
+      feedback: string;
+    }[];
+    pacing?: {
+      overall: 'too_fast' | 'good' | 'too_slow';
+      sections: Array<{
+        section: string;
+        pacing: string;
+        suggestion: string;
+      }>;
+    };
+  };
+  score: {
+    overall: number;
+    prose: number;
+    plot: number;
+    character: number;
+    pacing: number;
+  };
+  wordCount: number;
+  readingTime: number;
 }
 
 export class AiService {
@@ -261,6 +306,74 @@ export class AiService {
         featureType: 'writing_assistant',
         queryType: request.assistanceType,
         inputTokens: this.estimateTokens(request.text),
+        outputTokens: 0,
+        cost: 0,
+        responseTime: Date.now() - startTime,
+        wasSuccessful: false,
+        errorMessage: error instanceof Error ? error.message : 'Unknown error'
+      });
+
+      throw error;
+    }
+  }
+
+  /**
+   * Analyze document for comprehensive feedback
+   */
+  async analyzeDocument(
+    user: User,
+    request: DocumentAnalysisRequest
+  ): Promise<DocumentAnalysisResponse> {
+    const startTime = Date.now();
+    const userId = user.id;
+
+    // Check usage limits
+    const limits = await UsageLimitService.checkLimits(userId);
+    if (!limits.canUseAi) {
+      throw new Error('AI usage limit exceeded. Please upgrade your plan.');
+    }
+
+    await this.initializeClients(user);
+
+    const providers = await this.getAvailableProviders(user);
+    if (providers.length === 0) {
+      throw new Error('No AI providers configured. Please add API keys in settings.');
+    }
+
+    const provider = providers[0].name.toLowerCase();
+    const prompt = this.buildDocumentAnalysisPrompt(request);
+
+    try {
+      let response: AiResponse;
+
+      if (provider === 'openai') {
+        response = await this.callOpenAI([{ role: 'user', content: prompt }], 'gpt-4o');
+      } else if (provider === 'anthropic') {
+        response = await this.callAnthropic([{ role: 'user', content: prompt }], 'claude-3-7-sonnet-20250219');
+      } else {
+        throw new Error(`Document analysis not supported for provider: ${provider}`);
+      }
+
+      const result = this.parseDocumentAnalysis(response.content, request);
+
+      // Log usage
+      await UsageLimitService.logAiUsage(userId, {
+        featureType: 'document_analysis',
+        queryType: request.analysisType,
+        inputTokens: this.estimateTokens(prompt),
+        outputTokens: response.tokensUsed,
+        cost: response.cost,
+        responseTime: Date.now() - startTime,
+        wasSuccessful: true
+      });
+
+      return result;
+
+    } catch (error) {
+      await UsageLimitService.logAiUsage(userId, {
+        featureType: 'document_analysis',
+        queryType: request.analysisType,
+        inputTokens: this.estimateTokens(request.content),
         outputTokens: 0,
         cost: 0,
         responseTime: Date.now() - startTime,
@@ -508,6 +621,118 @@ Please respond in JSON format with the following structure:
 
     const modelCost = costs[model as keyof typeof costs] || costs['deepseek-chat'];
     return (promptTokens * modelCost.prompt + completionTokens * modelCost.completion) / 1000;
+  }
+
+  /**
+   * Build document analysis prompt
+   */
+  private buildDocumentAnalysisPrompt(request: DocumentAnalysisRequest): string {
+    const { content, analysisType, genre, targetWordCount, existingCharacters } = request;
+
+    let systemPrompt = `You are an expert literary critic and writing coach. Analyze the following text and provide comprehensive feedback in JSON format.`;
+
+    switch (analysisType) {
+      case 'full_manuscript':
+        systemPrompt += ` Focus on overall structure, character development, plot consistency, pacing, and writing quality.`;
+        break;
+      case 'chapter_review':
+        systemPrompt += ` Focus on chapter-specific elements like pacing, character development within the chapter, plot advancement, and writing quality.`;
+        break;
+      case 'character_analysis':
+        systemPrompt += ` Focus specifically on character development, consistency, dialogue authenticity, and character arcs.`;
+        break;
+      case 'plot_structure':
+        systemPrompt += ` Focus on plot structure, story pacing, conflict development, and narrative flow.`;
+        break;
+      case 'genre_consistency':
+        systemPrompt += ` Focus on genre conventions, tone consistency, and adherence to ${genre || 'genre'} expectations.`;
+        break;
+    }
+
+    systemPrompt += `
+
+Return your analysis in this exact JSON format:
+{
+  "analysis": {
+    "strengths": ["strength1", "strength2", ...],
+    "weaknesses": ["weakness1", "weakness2", ...],
+    "suggestions": ["suggestion1", "suggestion2", ...]
+  },
+  "score": {
+    "overall": 85,
+    "prose": 80,
+    "plot": 90,
+    "character": 85,
+    "pacing": 80
+  },
+  "wordCount": ${this.countWords(content)},
+  "readingTime": ${Math.ceil(this.countWords(content) / 250)}
+}
+
+Text to analyze:
+${content}`;
+
+    if (genre) {
+      systemPrompt += `\n\nGenre: ${genre}`;
+    }
+    if (targetWordCount) {
+      systemPrompt += `\nTarget word count: ${targetWordCount}`;
+    }
+    if (existingCharacters && existingCharacters.length > 0) {
+      systemPrompt += `\nExisting characters: ${existingCharacters.join(', ')}`;
+    }
+
+    return systemPrompt;
+  }
+
+  /**
+   * Parse document analysis response
+   */
+  private parseDocumentAnalysis(response: string, request: DocumentAnalysisRequest): DocumentAnalysisResponse {
+    try {
+      const parsed = JSON.parse(response);
+      return {
+        analysis: {
+          strengths: parsed.analysis?.strengths || [],
+          weaknesses: parsed.analysis?.weaknesses || [],
+          suggestions: parsed.analysis?.suggestions || []
+        },
+        score: {
+          overall: parsed.score?.overall || 75,
+          prose: parsed.score?.prose || 75,
+          plot: parsed.score?.plot || 75,
+          character: parsed.score?.character || 75,
+          pacing: parsed.score?.pacing || 75
+        },
+        wordCount: parsed.wordCount || this.countWords(request.content),
+        readingTime: parsed.readingTime || Math.ceil(this.countWords(request.content) / 250)
+      };
+    } catch (error) {
+      // Fallback if JSON parsing fails
+      return {
+        analysis: {
+          strengths: ["Analysis completed"],
+          weaknesses: ["Unable to parse detailed feedback"],
+          suggestions: ["Please try again with a shorter text"]
+        },
+        score: {
+          overall: 75,
+          prose: 75,
+          plot: 75,
+          character: 75,
+          pacing: 75
+        },
+        wordCount: this.countWords(request.content),
+        readingTime: Math.ceil(this.countWords(request.content) / 250)
+      };
+    }
+  }
+
+  /**
+   * Count words in text
+   */
+  private countWords(text: string): number {
+    return text.trim().split(/\s+/).filter(word => word.length > 0).length;
   }
 }
 
