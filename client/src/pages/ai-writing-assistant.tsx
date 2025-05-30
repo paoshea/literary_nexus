@@ -87,9 +87,9 @@ export default function AIWritingAssistant() {
 
   // Writing assistance mutation
   const assistanceMutation = useMutation({
-    mutationFn: async (request: WritingAssistanceRequest) => {
+    mutationFn: async (request: WritingAssistanceRequest): Promise<WritingAssistanceResponse> => {
       const response = await apiRequest("POST", "/api/ai/writing-assistance", request);
-      return response;
+      return response.json();
     },
     onSuccess: (data: WritingAssistanceResponse) => {
       // Safely handle the response data

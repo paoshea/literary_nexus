@@ -292,13 +292,26 @@ export class UsageLimitService {
    */
   static async recordStorageUsage(userId: string, additionalStorageMB: number): Promise<void> {
     try {
+      // Get user's subscription to include subscription ID
+      const subscription = await storage.getUserSubscription(userId);
+      if (!subscription) {
+        console.error('No subscription found for user when recording storage usage:', userId);
+        return;
+      }
+
       const usage = await storage.getUsageTracking(userId, 'monthly');
       const currentStorage = usage?.storageUsed || 0;
       
+      const now = new Date();
+      const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      
       await storage.updateUsageTracking({
         userId,
+        subscriptionId: subscription.id,
         period: 'monthly',
-        periodDate: new Date(),
+        periodStart,
+        periodEnd,
         booksPublished: usage?.booksPublished || 0,
         aiQueriesUsed: usage?.aiQueriesUsed || 0,
         storageUsed: currentStorage + additionalStorageMB,
