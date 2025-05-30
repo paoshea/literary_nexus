@@ -49,6 +49,7 @@ import { UsageDashboard } from "@/components/usage-dashboard";
 import SelfPublishingDashboard from "@/pages/self-publishing-dashboard";
 import AIWritingAssistant from "@/pages/ai-writing-assistant";
 import AiAssistant from "@/pages/ai-assistant";
+import CreateBook from "@/pages/create-book";
 import CollaborationDemo from "@/pages/collaboration-demo";
 import EnhancedFeaturesDemo from "@/pages/enhanced-features-demo";
 import PhaseOneFeaturesPage from "@/pages/phase-one-features";
@@ -133,6 +134,7 @@ function Router() {
         <Route path="/subscription" component={Subscription} />
         <Route path="/usage" component={() => <UsageDashboard />} />
         <Route path="/self-publishing" component={SelfPublishingDashboard} />
+        <Route path="/create-book" component={CreateBook} />
         <Route path="/ai-writing" component={AIWritingAssistant} />
         <Route path="/ai-assistant" component={AiAssistant} />
         <Route path="/collaboration-demo" component={CollaborationDemo} />
