@@ -15,10 +15,15 @@ This document outlines the prioritized roadmap for "Bridging Books to Living Kno
 - ✅ Submission workflow integration in author and publisher dashboards
 - ✅ Dark mode implementation across all components
 - ✅ Stripe payment processing infrastructure ready
+- ✅ **Self-publishing system fully implemented**
+  - Complete backend service with usage limit enforcement
+  - Self-publishing dashboard with analytics and revenue tracking
+  - Direct publishing workflow integrated into book editor
+  - Navigation from Author Dashboard to Self-Publishing Dashboard
+  - Subscription tier-based publishing limits (Basic/Professional/Enterprise)
 - ⚠️ PDF processing temporarily disabled
 - ❌ AI integration not implemented (roadmap documented)
 - ❌ Live sessions not implemented
-- 📋 Self-publishing workflow documented and ready for implementation
 
 ---
 
@@ -84,6 +89,11 @@ This document outlines the prioritized roadmap for "Bridging Books to Living Kno
 - [ ] **Collaboration Tools**: Allow co-authors and editor permissions
 - [ ] **Analytics Dashboard**: Chapter engagement metrics and reader analytics
 - [x] **Publishing Workflow**: 8-stage submission workflow (Draft → Ready → Submitted → Under Review → Approved/Rejected → Published)
+- [x] **Self-Publishing System**: Complete direct publishing workflow
+  - Usage limits enforcement based on subscription tiers
+  - Publishing analytics and revenue tracking dashboard
+  - Book format generation (PDF, EPUB, Mobi)
+  - Navigation integration from Author Dashboard
 
 ### 2.4 For Publishers
 **Priority: MEDIUM**
