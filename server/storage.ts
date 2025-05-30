@@ -1293,6 +1293,22 @@ export class DatabaseStorage implements IStorage {
     return cancelledSubscription;
   }
 
+  async getUserSubscriptionByStripeId(stripeSubscriptionId: string): Promise<UserSubscription | undefined> {
+    const [subscription] = await db
+      .select()
+      .from(userSubscriptions)
+      .where(eq(userSubscriptions.stripeSubscriptionId, stripeSubscriptionId));
+    return subscription;
+  }
+
+  async getSubscriptionPlan(planId: number): Promise<SubscriptionPlan | undefined> {
+    const [plan] = await db
+      .select()
+      .from(subscriptionPlans)
+      .where(eq(subscriptionPlans.id, planId));
+    return plan;
+  }
+
   // Usage tracking operations
   async getUsageTracking(userId: string, period: string): Promise<UsageTracking | undefined> {
     const now = new Date();

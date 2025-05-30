@@ -1905,14 +1905,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId,
         planId,
         status: 'pending',
-        billingPeriod,
         stripeCustomerId,
         stripeSubscriptionId: stripeSubscription.id,
         currentPeriodStart: new Date(stripeSubscription.current_period_start * 1000),
         currentPeriodEnd: new Date(stripeSubscription.current_period_end * 1000)
       });
 
-      const paymentIntent = stripeSubscription.latest_invoice?.payment_intent;
+      const latestInvoice = stripeSubscription.latest_invoice;
+      const paymentIntent = typeof latestInvoice === 'object' && latestInvoice ? latestInvoice.payment_intent : null;
       
       res.json({
         subscriptionId: stripeSubscription.id,
@@ -1943,7 +1943,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Update subscription status
-      await storage.updateUserSubscription(subscription.id, {
+      await storage.updateUserSubscription(userId, {
         status: 'canceling'
       });
 
