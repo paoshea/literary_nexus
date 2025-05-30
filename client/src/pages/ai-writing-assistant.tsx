@@ -112,7 +112,8 @@ export default function AIWritingAssistant() {
   const analysisMutation = useMutation({
     mutationFn: async (request: DocumentAnalysisRequest) => {
       const response = await apiRequest("POST", "/api/ai/document-analysis", request);
-      return response;
+      const data = await response.json();
+      return data as DocumentAnalysisResponse;
     },
     onSuccess: (data: DocumentAnalysisResponse) => {
       toast({

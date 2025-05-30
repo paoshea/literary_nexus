@@ -499,12 +499,13 @@ Do not include any text outside the JSON response.`;
 
     systemPrompt += `
 
-Return your analysis in this exact JSON format:
+IMPORTANT: You must always respond with valid JSON in this exact format. Do not include any text outside the JSON response:
+
 {
   "analysis": {
-    "strengths": ["strength1", "strength2", ...],
-    "weaknesses": ["weakness1", "weakness2", ...],
-    "suggestions": ["suggestion1", "suggestion2", ...]
+    "strengths": ["strength1", "strength2"],
+    "weaknesses": ["weakness1", "weakness2"],
+    "suggestions": ["suggestion1", "suggestion2"]
   },
   "score": {
     "overall": 85,
@@ -517,8 +518,7 @@ Return your analysis in this exact JSON format:
   "readingTime": ${Math.ceil(this.countWords(content) / 250)}
 }
 
-Text to analyze:
-${content}`;
+Text to analyze: "${content}"`;
 
     if (genre) {
       systemPrompt += `\n\nGenre: ${genre}`;
