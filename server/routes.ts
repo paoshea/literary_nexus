@@ -690,6 +690,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get all forum posts (general forum)
+  app.get('/api/forum/posts', async (req, res) => {
+    try {
+      const bookId = req.query.bookId ? parseInt(req.query.bookId as string) : undefined;
+      const limit = parseInt(req.query.limit as string) || 20;
+      const offset = parseInt(req.query.offset as string) || 0;
+      
+      if (bookId) {
+        const posts = await storage.getForumPosts(bookId, limit, offset);
+        res.json(posts);
+      } else {
+        // Get all posts across all books
+        const posts = await storage.getAllForumPosts(limit, offset);
+        res.json(posts);
+      }
+    } catch (error) {
+      console.error("Error fetching forum posts:", error);
+      res.status(500).json({ message: "Failed to fetch forum posts" });
+    }
+  });
+
   app.get('/api/forum/posts/book/:bookId', async (req, res) => {
     try {
       const bookId = parseInt(req.params.bookId);

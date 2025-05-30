@@ -1,17 +1,97 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Search, MessageSquare, Users, TrendingUp, Clock, Star, BookOpen } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { formatDistanceToNow } from "date-fns";
+import { Search, MessageSquare, Users, TrendingUp, Clock, Star, BookOpen, Heart, Reply, Plus } from "lucide-react";
 
 export default function CommunityForum() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
+  const [selectedBookId, setSelectedBookId] = useState<number | null>(null);
+  const [newPostTitle, setNewPostTitle] = useState("");
+  const [newPostContent, setNewPostContent] = useState("");
+  const { user, isAuthenticated } = useAuth();
+  const { toast } = useToast();
 
-  // Mock data - in real implementation, this would come from your API
+  // Fetch user's books for post creation
+  const { data: userBooks = [] } = useQuery({
+    queryKey: ["/api/author/books"],
+    enabled: isAuthenticated,
+  });
+
+  // Fetch all forum posts
+  const { data: forumPosts = [], isLoading: postsLoading } = useQuery({
+    queryKey: ["/api/forum/posts", searchTerm],
+    queryFn: () => {
+      const url = selectedBookId 
+        ? `/api/forum/posts/book/${selectedBookId}` 
+        : "/api/forum/posts";
+      return fetch(url).then(res => res.json());
+    },
+  });
+
+  // Create new forum post
+  const createPostMutation = useMutation({
+    mutationFn: (data: { title: string; content: string; bookId: number }) =>
+      apiRequest("POST", "/api/forum/posts", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/forum/posts"] });
+      setIsCreatePostOpen(false);
+      setNewPostTitle("");
+      setNewPostContent("");
+      setSelectedBookId(null);
+      toast({
+        title: "Post created successfully",
+        description: "Your forum post has been published.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create post. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Like a forum post
+  const likePostMutation = useMutation({
+    mutationFn: (postId: number) => apiRequest("POST", `/api/forum/posts/${postId}/like`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/forum/posts"] });
+    },
+  });
+
+  const handleCreatePost = () => {
+    if (!selectedBookId || !newPostTitle.trim() || !newPostContent.trim()) {
+      toast({
+        title: "Missing information",
+        description: "Please fill in all fields and select a book.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    createPostMutation.mutate({
+      title: newPostTitle,
+      content: newPostContent,
+      bookId: selectedBookId,
+    });
+  };
+
+  // Mock categories for now - can be enhanced later with real data
   const forumCategories = [
     {
       id: 1,
@@ -154,10 +234,69 @@ export default function CommunityForum() {
               className="pl-10"
             />
           </div>
-          <Button>
-            <MessageSquare className="h-4 w-4 mr-2" />
-            New Post
-          </Button>
+          <Dialog open={isCreatePostOpen} onOpenChange={setIsCreatePostOpen}>
+            <DialogTrigger asChild>
+              <Button disabled={!isAuthenticated}>
+                <Plus className="h-4 w-4 mr-2" />
+                New Post
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>Create Forum Post</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="book-select">Select Book</Label>
+                  <Select value={selectedBookId?.toString() || ""} onValueChange={(value) => setSelectedBookId(parseInt(value))}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose a book to discuss" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Array.isArray(userBooks) && userBooks.map((book: any) => (
+                        <SelectItem key={book.id} value={book.id.toString()}>
+                          {book.title}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="post-title">Title</Label>
+                  <Input
+                    id="post-title"
+                    value={newPostTitle}
+                    onChange={(e) => setNewPostTitle(e.target.value)}
+                    placeholder="Enter post title..."
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="post-content">Content</Label>
+                  <Textarea
+                    id="post-content"
+                    value={newPostContent}
+                    onChange={(e) => setNewPostContent(e.target.value)}
+                    placeholder="What would you like to discuss?"
+                    rows={6}
+                  />
+                </div>
+                <div className="flex gap-2 justify-end">
+                  <Button
+                    variant="outline"
+                    onClick={() => setIsCreatePostOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={handleCreatePost}
+                    disabled={createPostMutation.isPending}
+                  >
+                    {createPostMutation.isPending ? "Creating..." : "Create Post"}
+                  </Button>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
 
         <Tabs defaultValue="categories" className="space-y-8">
@@ -247,50 +386,97 @@ export default function CommunityForum() {
 
           {/* Recent Posts */}
           <TabsContent value="recent">
-            <div className="space-y-6">
-              {recentPosts.map((post) => (
-                <Card key={post.id} className="hover:shadow-lg transition-shadow cursor-pointer">
-                  <CardHeader>
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-start space-x-3">
-                        <Avatar>
-                          <AvatarImage src={post.avatar || undefined} />
-                          <AvatarFallback>
-                            {post.author.split(' ').map(n => n[0]).join('')}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <CardTitle className="text-lg">{post.title}</CardTitle>
-                          <div className="flex items-center space-x-2 text-sm text-gray-500 dark:text-gray-400">
-                            <span>by {post.author}</span>
-                            <span>•</span>
-                            <span>{post.timestamp}</span>
-                            <Badge variant="outline" className="text-xs">
-                              {post.category}
-                            </Badge>
+            {postsLoading ? (
+              <div className="space-y-6">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <Card key={i} className="animate-pulse">
+                    <CardContent className="p-6 space-y-4">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-10 h-10 bg-gray-200 dark:bg-gray-700 rounded-full" />
+                        <div className="space-y-2">
+                          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-48" />
+                          <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-32" />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded" />
+                        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-5/6" />
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : forumPosts.length === 0 ? (
+              <Card>
+                <CardContent className="text-center py-12">
+                  <MessageSquare className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                    No forum posts yet
+                  </h3>
+                  <p className="text-gray-600 dark:text-gray-400 mb-6">
+                    Start the conversation by creating the first post.
+                  </p>
+                  {isAuthenticated && (
+                    <Button onClick={() => setIsCreatePostOpen(true)}>
+                      <Plus className="h-4 w-4 mr-2" />
+                      Create First Post
+                    </Button>
+                  )}
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-6">
+                {forumPosts.map((post: any) => (
+                  <Card key={post.id} className="hover:shadow-lg transition-shadow cursor-pointer">
+                    <CardHeader>
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-start space-x-3">
+                          <Avatar>
+                            <AvatarImage src={post.user?.profileImageUrl || undefined} />
+                            <AvatarFallback>
+                              {post.user?.firstName && post.user?.lastName
+                                ? `${post.user.firstName[0]}${post.user.lastName[0]}`
+                                : post.user?.email?.[0] || "U"}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <CardTitle className="text-lg">{post.title}</CardTitle>
+                            <div className="flex items-center space-x-2 text-sm text-gray-500 dark:text-gray-400">
+                              <span>by {post.user?.firstName && post.user?.lastName
+                                ? `${post.user.firstName} ${post.user.lastName}`
+                                : post.user?.email || "Unknown"}</span>
+                              <span>•</span>
+                              <span>{formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}</span>
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-gray-700 dark:text-gray-300 mb-4">
-                      {post.content}
-                    </p>
-                    <div className="flex items-center space-x-6 text-sm text-gray-500 dark:text-gray-400">
-                      <div className="flex items-center space-x-1">
-                        <MessageSquare className="h-4 w-4" />
-                        <span>{post.replies} replies</span>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-gray-700 dark:text-gray-300 mb-4">
+                        {post.content}
+                      </p>
+                      <div className="flex items-center space-x-6 text-sm text-gray-500 dark:text-gray-400">
+                        <div className="flex items-center space-x-1">
+                          <MessageSquare className="h-4 w-4" />
+                          <span>{post.replyCount || 0} replies</span>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="flex items-center space-x-1 text-gray-500 hover:text-red-500"
+                          onClick={() => likePostMutation.mutate(post.id)}
+                          disabled={!isAuthenticated}
+                        >
+                          <Heart className="h-4 w-4" />
+                          <span>{post.likes || 0} likes</span>
+                        </Button>
                       </div>
-                      <div className="flex items-center space-x-1">
-                        <Star className="h-4 w-4" />
-                        <span>{post.likes} likes</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
           </TabsContent>
 
           {/* My Posts */}

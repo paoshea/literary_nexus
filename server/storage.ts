@@ -370,6 +370,28 @@ export class DatabaseStorage implements IStorage {
       .offset(offset);
   }
 
+  async getAllForumPosts(limit = 20, offset = 0): Promise<(ForumPost & { user: User; replyCount: number })[]> {
+    return await db
+      .select({
+        id: forumPosts.id,
+        organizationId: forumPosts.organizationId,
+        userId: forumPosts.userId,
+        bookId: forumPosts.bookId,
+        title: forumPosts.title,
+        content: forumPosts.content,
+        likes: forumPosts.likes,
+        replyCount: forumPosts.replyCount,
+        isPinned: forumPosts.isPinned,
+        createdAt: forumPosts.createdAt,
+        user: users,
+      })
+      .from(forumPosts)
+      .innerJoin(users, eq(forumPosts.userId, users.id))
+      .orderBy(desc(forumPosts.isPinned), desc(forumPosts.createdAt))
+      .limit(limit)
+      .offset(offset);
+  }
+
   async getForumPost(id: number): Promise<(ForumPost & { user: User }) | undefined> {
     const [post] = await db
       .select({
