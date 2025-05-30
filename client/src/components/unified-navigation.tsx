@@ -85,11 +85,23 @@ export function UnifiedNavigation() {
       active: location === "/sessions"
     },
     {
+      href: "/community",
+      label: "Community Forum",
+      icon: Users,
+      active: location === "/community"
+    },
+    {
       href: "/notifications",
-      label: "Alerts",
+      label: "Notifications",
       icon: Bell,
       active: location === "/notifications",
       badge: totalUnread
+    },
+    {
+      href: "/settings",
+      label: "Settings",
+      icon: Settings,
+      active: location === "/settings"
     }
   ];
 
@@ -299,12 +311,6 @@ export function UnifiedNavigation() {
                         <div className="flex items-center space-x-3 px-4 py-3 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-md transition-colors cursor-pointer" onClick={() => setIsMobileMenuOpen(false)}>
                           <UserIcon className="h-5 w-5" />
                           <span>Profile</span>
-                        </div>
-                      </Link>
-                      <Link href="/settings">
-                        <div className="flex items-center space-x-3 px-4 py-3 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-md transition-colors cursor-pointer" onClick={() => setIsMobileMenuOpen(false)}>
-                          <Settings className="h-5 w-5" />
-                          <span>Settings</span>
                         </div>
                       </Link>
                     </div>
