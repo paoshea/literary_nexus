@@ -24,7 +24,7 @@ export default function Home() {
             Bridging Books to Living Knowledge - Transform static books into interactive, dynamic experiences
           </p>
           
-          {user && (
+          {user ? (
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link href="/dashboard">
                 <Button size="lg" className="w-full sm:w-auto">
@@ -34,6 +34,17 @@ export default function Home() {
               <Link href="/search">
                 <Button variant="outline" size="lg" className="w-full sm:w-auto">
                   Explore Books
+                </Button>
+              </Link>
+            </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Button size="lg" className="w-full sm:w-auto" onClick={() => window.location.href = "/api/login"}>
+                Login to Get Started
+              </Button>
+              <Link href="/search">
+                <Button variant="outline" size="lg" className="w-full sm:w-auto">
+                  Browse as Guest
                 </Button>
               </Link>
             </div>
@@ -158,7 +169,7 @@ export default function Home() {
             living, breathing knowledge ecosystems.
           </p>
           
-          {user && (
+          {user ? (
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link href="/dashboard">
                 <Button size="lg">
@@ -168,6 +179,17 @@ export default function Home() {
               <Link href="/search">
                 <Button variant="outline" size="lg">
                   Browse Books
+                </Button>
+              </Link>
+            </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Button size="lg" onClick={() => window.location.href = "/api/login"}>
+                Join BookBridge Today
+              </Button>
+              <Link href="/search">
+                <Button variant="outline" size="lg">
+                  Explore Without Account
                 </Button>
               </Link>
             </div>
