@@ -42,7 +42,7 @@ export class FileProcessor {
       
       switch (ext) {
         case '.pdf':
-          throw new Error('PDF processing is temporarily unavailable due to library conflicts. Please use DOCX, Markdown, or TXT files for now.');
+          content = await this.processPdf(fileBuffer);
           break;
         case '.docx':
           content = await this.processDocx(fileBuffer);
@@ -91,8 +91,40 @@ export class FileProcessor {
     }
   }
   
+  private static async processPdf(buffer: Buffer): Promise<string> {
+    try {
+      // Use dynamic import to avoid module loading issues at startup
+      const pdfParse = await import('pdf-parse').then(module => module.default);
+      const data = await pdfParse(buffer);
+      
+      if (!data.text || data.text.trim().length === 0) {
+        throw new Error('Could not extract text from PDF file. The file may be scanned, corrupted, or contain only images.');
+      }
+      
+      // Clean up the extracted text
+      let cleanText = data.text
+        .replace(/\r\n/g, '\n')  // Normalize line endings
+        .replace(/\n{3,}/g, '\n\n')  // Reduce multiple line breaks
+        .replace(/\f/g, '\n')  // Replace form feeds with line breaks
+        .trim();
+      
+      if (cleanText.length === 0) {
+        throw new Error('PDF appears to contain no readable text content.');
+      }
+      
+      return cleanText;
+    } catch (error) {
+      console.error('PDF processing error:', error);
+      if (error instanceof Error) {
+        if (error.message.includes('Cannot find module')) {
+          throw new Error('PDF processing library not available. Please use DOCX, Markdown, or TXT files.');
+        }
+        throw new Error(`Failed to process PDF file: ${error.message}`);
+      }
+      throw new Error('Failed to process PDF file. Please ensure the file is not corrupted or password-protected.');
+    }
+  }
 
-  
   private static async processDocx(buffer: Buffer): Promise<string> {
     try {
       const result = await mammoth.extractRawText({ buffer });
