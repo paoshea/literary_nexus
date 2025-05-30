@@ -58,14 +58,14 @@ export default function BookEditor() {
   const [showUploadModal, setShowUploadModal] = useState(false);
 
   // Fetch book details
-  const { data: book, isLoading: bookLoading, error: bookError } = useQuery({
+  const { data: book, isLoading: bookLoading, error: bookError } = useQuery<any>({
     queryKey: [`/api/books/${bookId}`],
     enabled: !!bookId,
     retry: false,
   });
 
   // Fetch chapters
-  const { data: chapters = [], isLoading: chaptersLoading, refetch: refetchChapters } = useQuery({
+  const { data: chapters = [], isLoading: chaptersLoading, refetch: refetchChapters } = useQuery<any[]>({
     queryKey: [`/api/books/${bookId}/chapters`],
     enabled: !!bookId,
   });

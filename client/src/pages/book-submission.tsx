@@ -34,12 +34,12 @@ export default function BookSubmission() {
   const [submissionMessage, setSubmissionMessage] = useState("");
 
   // Fetch user's books that can be submitted
-  const { data: books, isLoading: booksLoading } = useQuery({
+  const { data: books, isLoading: booksLoading } = useQuery<any[]>({
     queryKey: ["/api/author/books"],
   });
 
   // Fetch submission history
-  const { data: submissions, isLoading: submissionsLoading } = useQuery({
+  const { data: submissions, isLoading: submissionsLoading } = useQuery<any[]>({
     queryKey: ["/api/submissions/history"],
   });
 

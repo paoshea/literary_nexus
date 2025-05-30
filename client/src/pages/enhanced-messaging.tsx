@@ -108,20 +108,20 @@ export default function EnhancedMessaging() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Fetch conversations
-  const { data: conversations, isLoading: conversationsLoading } = useQuery({
+  const { data: conversations, isLoading: conversationsLoading } = useQuery<any[]>({
     queryKey: ["/api/messages/conversations"],
     refetchInterval: 30000, // Refresh every 30 seconds
   });
 
   // Fetch messages for selected conversation
-  const { data: messages, isLoading: messagesLoading } = useQuery({
+  const { data: messages, isLoading: messagesLoading } = useQuery<any[]>({
     queryKey: ["/api/messages/thread", selectedConversation],
     enabled: !!selectedConversation,
     refetchInterval: 5000, // Refresh every 5 seconds when conversation is active
   });
 
   // Fetch user's books for context
-  const { data: userBooks } = useQuery({
+  const { data: userBooks } = useQuery<any[]>({
     queryKey: ["/api/author/books"],
   });
 
