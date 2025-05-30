@@ -524,7 +524,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/books/:bookId/review', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.claims?.sub || req.user.id;
       const bookId = parseInt(req.params.bookId);
       const { status, comments } = req.body;
       
@@ -539,6 +539,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating book status:", error);
       res.status(500).json({ message: "Failed to update book status" });
+    }
+  });
+
+  // Get submission history for all user's books
+  app.get('/api/submissions/history', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      
+      // Get user's books with submission history
+      const books = await storage.getBooksByAuthor(userId);
+      const submissionHistory = [];
+      
+      for (const book of books) {
+        if (book.submittedAt) {
+          submissionHistory.push({
+            action: `"${book.title}" submitted for review`,
+            status: 'submitted',
+            timestamp: book.submittedAt,
+            bookId: book.id
+          });
+        }
+        
+        if (book.reviewedAt) {
+          submissionHistory.push({
+            action: `"${book.title}" ${book.status === 'approved' ? 'approved' : 'reviewed'}`,
+            status: book.status || 'reviewed',
+            timestamp: book.reviewedAt,
+            bookId: book.id
+          });
+        }
+        
+        if (book.publishedAt) {
+          submissionHistory.push({
+            action: `"${book.title}" published`,
+            status: 'published',
+            timestamp: book.publishedAt,
+            bookId: book.id
+          });
+        }
+      }
+      
+      // Sort by timestamp, most recent first
+      submissionHistory.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+      
+      res.json(submissionHistory);
+    } catch (error) {
+      console.error("Error fetching submission history:", error);
+      res.status(500).json({ message: "Failed to fetch submission history" });
     }
   });
 
