@@ -354,7 +354,7 @@ export function NotificationCenter() {
 
 // Notification Bell component for header
 export function NotificationBell() {
-  const { data: unreadCountData } = useQuery({
+  const { data: unreadCountData } = useQuery<{ count: number }>({
     queryKey: ["/api/notifications/unread-count"],
     refetchInterval: 10000, // Refetch every 10 seconds
   });

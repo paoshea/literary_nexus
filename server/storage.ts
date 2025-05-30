@@ -307,8 +307,8 @@ export class DatabaseStorage implements IStorage {
 
   // Message operations
   async createMessage(message: InsertMessage): Promise<Message> {
-    const [newMessage] = await db.insert(messages).values(message).returning();
-    return newMessage;
+    const result = await db.insert(messages).values(message).returning();
+    return result[0] as Message;
   }
 
   async getMessageThread(userId1: string, userId2: string, bookId?: number): Promise<Message[]> {
@@ -323,16 +323,17 @@ export class DatabaseStorage implements IStorage {
       )
       .orderBy(messages.createdAt);
 
-    return await query;
+    return await query as Message[];
   }
 
   async getUserMessages(userId: string): Promise<Message[]> {
-    return await db
+    const result = await db
       .select()
       .from(messages)
       .where(sql`${messages.fromUserId} = ${userId} OR ${messages.toUserId} = ${userId}`)
       .orderBy(desc(messages.createdAt))
       .limit(100);
+    return result as Message[];
   }
 
   async markMessageAsRead(messageId: number): Promise<void> {
@@ -377,7 +378,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllForumPosts(limit = 20, offset = 0): Promise<(ForumPost & { user: User; replyCount: number })[]> {
-    return await db
+    const posts = await db
       .select({
         id: forumPosts.id,
         organizationId: forumPosts.organizationId,
@@ -396,6 +397,11 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(forumPosts.isPinned), desc(forumPosts.createdAt))
       .limit(limit)
       .offset(offset);
+
+    return posts.map(post => ({
+      ...post,
+      replyCount: post.replyCount || 0,
+    }));
   }
 
   async getForumPost(id: number): Promise<(ForumPost & { user: User }) | undefined> {
