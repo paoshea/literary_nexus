@@ -22,6 +22,7 @@ import {
   Home,
   Search,
   MessageCircle,
+  MessageSquare,
   Menu,
   X,
   LayoutDashboard
