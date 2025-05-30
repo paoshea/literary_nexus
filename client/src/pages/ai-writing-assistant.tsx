@@ -76,12 +76,27 @@ export default function AIWritingAssistant() {
   const [analysisType, setAnalysisType] = useState<DocumentAnalysisRequest['analysisType']>('chapter_review');
   const [genre, setGenre] = useState("");
   const [targetAudience, setTargetAudience] = useState("");
+  const [selectedBookId, setSelectedBookId] = useState<number | null>(null);
+  const [selectedChapterId, setSelectedChapterId] = useState<number | null>(null);
   const [acceptedSuggestions, setAcceptedSuggestions] = useState<Set<number>>(new Set());
   const [rejectedSuggestions, setRejectedSuggestions] = useState<Set<number>>(new Set());
 
   // Fetch AI providers to show available options
   const { data: providers } = useQuery({
     queryKey: ["/api/ai/providers"],
+    retry: false,
+  });
+
+  // Fetch user's books for document selection
+  const { data: books } = useQuery({
+    queryKey: ["/api/author/books"],
+    retry: false,
+  });
+
+  // Fetch chapters for selected book
+  const { data: chapters } = useQuery({
+    queryKey: ["/api/chapters", selectedBookId],
+    enabled: !!selectedBookId,
     retry: false,
   });
 
@@ -150,18 +165,49 @@ export default function AIWritingAssistant() {
     assistanceMutation.mutate(request);
   };
 
-  const handleDocumentAnalysis = () => {
-    if (!currentText.trim()) {
+  const handleDocumentAnalysis = async () => {
+    let contentToAnalyze = currentText;
+
+    // If a book/chapter is selected, fetch its content
+    if (selectedBookId && selectedChapterId) {
+      try {
+        const response = await apiRequest("GET", `/api/chapters/${selectedChapterId}`);
+        const chapterData = await response.json();
+        contentToAnalyze = chapterData.content || "";
+      } catch (error) {
+        toast({
+          title: "Error",
+          description: "Failed to load chapter content.",
+          variant: "destructive",
+        });
+        return;
+      }
+    } else if (selectedBookId && analysisType === 'full_manuscript') {
+      try {
+        const response = await apiRequest("GET", `/api/books/${selectedBookId}/content`);
+        const bookData = await response.json();
+        contentToAnalyze = bookData.content || "";
+      } catch (error) {
+        toast({
+          title: "Error",
+          description: "Failed to load book content.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
+    if (!contentToAnalyze.trim()) {
       toast({
         title: "No Content Provided",
-        description: "Please enter content to analyze.",
+        description: selectedBookId ? "The selected document has no content to analyze." : "Please enter content to analyze or select a document.",
         variant: "destructive",
       });
       return;
     }
 
     const request: DocumentAnalysisRequest = {
-      content: currentText,
+      content: contentToAnalyze,
       analysisType,
       genre: genre || undefined,
     };
@@ -396,25 +442,70 @@ export default function AIWritingAssistant() {
               </TabsContent>
               
               <TabsContent value="analysis" className="space-y-4">
-                <div>
-                  <label className="text-sm font-medium mb-2 block">Analysis Type</label>
-                  <Select value={analysisType} onValueChange={(value: any) => setAnalysisType(value)}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="chapter_review">Chapter Review</SelectItem>
-                      <SelectItem value="full_manuscript">Full Manuscript</SelectItem>
-                      <SelectItem value="character_analysis">Character Analysis</SelectItem>
-                      <SelectItem value="plot_structure">Plot Structure</SelectItem>
-                      <SelectItem value="genre_consistency">Genre Consistency</SelectItem>
-                    </SelectContent>
-                  </Select>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Analysis Type</label>
+                    <Select value={analysisType} onValueChange={(value: any) => setAnalysisType(value)}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="chapter_review">Chapter Review</SelectItem>
+                        <SelectItem value="full_manuscript">Full Manuscript</SelectItem>
+                        <SelectItem value="character_analysis">Character Analysis</SelectItem>
+                        <SelectItem value="plot_structure">Plot Structure</SelectItem>
+                        <SelectItem value="genre_consistency">Genre Consistency</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Source</label>
+                    <div className="text-xs text-gray-600 dark:text-gray-400 mb-1">
+                      Select a document or use the text area above
+                    </div>
+                    <Select value={selectedBookId?.toString() || ""} onValueChange={(value) => {
+                      setSelectedBookId(value ? parseInt(value) : null);
+                      setSelectedChapterId(null);
+                    }}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Choose a book" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">Use text area content</SelectItem>
+                        {books?.map((book: any) => (
+                          <SelectItem key={book.id} value={book.id.toString()}>
+                            {book.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
+
+                {selectedBookId && analysisType !== 'full_manuscript' && (
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Chapter</label>
+                    <Select value={selectedChapterId?.toString() || ""} onValueChange={(value) => {
+                      setSelectedChapterId(value ? parseInt(value) : null);
+                    }}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Choose a chapter" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {chapters?.map((chapter: any) => (
+                          <SelectItem key={chapter.id} value={chapter.id.toString()}>
+                            {chapter.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
                 
                 <Button 
                   onClick={handleDocumentAnalysis}
-                  disabled={analysisMutation.isPending || !currentText.trim()}
+                  disabled={analysisMutation.isPending || (!currentText.trim() && !selectedBookId)}
                   className="w-full"
                 >
                   {analysisMutation.isPending ? (
