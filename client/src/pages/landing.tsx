@@ -594,10 +594,10 @@ export default function Landing() {
                 <a href="/for-readers" className="hover:text-white">For Readers</a>
               </h3>
               <ul className="space-y-2 text-sm text-gray-400">
-                <li><a href="/verify-book" className="hover:text-white">Verify Books</a></li>
-                <li><a href="/search" className="hover:text-white">Browse Authors</a></li>
-                <li><a href="/community" className="hover:text-white">Join Communities</a></li>
-                <li><a href="/live-sessions" className="hover:text-white">Live Sessions</a></li>
+                <li><a href="/for-readers#verify-books" className="hover:text-white">Verify Books</a></li>
+                <li><a href="/for-readers#browse-authors" className="hover:text-white">Browse Authors</a></li>
+                <li><a href="/for-readers#join-communities" className="hover:text-white">Join Communities</a></li>
+                <li><a href="/for-readers#live-sessions" className="hover:text-white">Live Sessions</a></li>
               </ul>
             </div>
             
@@ -606,10 +606,10 @@ export default function Landing() {
                 <a href="/for-authors" className="hover:text-white">For Authors</a>
               </h3>
               <ul className="space-y-2 text-sm text-gray-400">
-                <li><a href="/verify-book" className="hover:text-white">Claim Your Books</a></li>
-                <li><a href="/author-dashboard" className="hover:text-white">Author Dashboard</a></li>
-                <li><a href="/analytics" className="hover:text-white">Revenue Analytics</a></li>
-                <li><a href="/for-authors" className="hover:text-white">Success Stories</a></li>
+                <li><a href="/for-authors#claim-books" className="hover:text-white">Claim Your Books</a></li>
+                <li><a href="/for-authors#author-dashboard" className="hover:text-white">Author Dashboard</a></li>
+                <li><a href="/for-authors#revenue-analytics" className="hover:text-white">Revenue Analytics</a></li>
+                <li><a href="/for-authors#success-stories" className="hover:text-white">Success Stories</a></li>
               </ul>
             </div>
             
