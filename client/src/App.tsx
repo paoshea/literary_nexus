@@ -129,6 +129,7 @@ function Router() {
         <Route path="/search" component={Search} />
         <Route path="/notifications" component={Notifications} />
         <Route path="/live-sessions" component={LiveSessionsPage} />
+        <Route path="/sessions" component={LiveSessionsPage} />
         <Route path="/messages" component={EnhancedMessaging} />
         <Route path="/submissions" component={BookSubmission} />
         <Route path="/book-submission" component={BookSubmission} />
