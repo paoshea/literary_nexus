@@ -1297,6 +1297,100 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Organization Author Management Routes
+  app.get('/api/organization/authors', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const authors = await storage.getOrganizationAuthors(userId);
+      res.json(authors);
+    } catch (error) {
+      console.error("Error fetching organization authors:", error);
+      res.status(500).json({ message: "Failed to fetch organization authors" });
+    }
+  });
+
+  app.get('/api/organization/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const stats = await storage.getOrganizationStats(userId);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching organization stats:", error);
+      res.status(500).json({ message: "Failed to fetch organization stats" });
+    }
+  });
+
+  app.get('/api/organization/author-metrics', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const metrics = await storage.getAuthorMetrics(userId);
+      res.json(metrics);
+    } catch (error) {
+      console.error("Error fetching author metrics:", error);
+      res.status(500).json({ message: "Failed to fetch author metrics" });
+    }
+  });
+
+  app.post('/api/organization/invite-author', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const { email, role, message } = req.body;
+      const invitation = await storage.inviteAuthor(userId, email, role, message);
+      res.json(invitation);
+    } catch (error) {
+      console.error("Error inviting author:", error);
+      res.status(500).json({ message: "Failed to invite author" });
+    }
+  });
+
+  app.patch('/api/organization/author-role', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const { userId: targetUserId, role, permissions } = req.body;
+      const result = await storage.updateAuthorRole(userId, targetUserId, role, permissions);
+      res.json(result);
+    } catch (error) {
+      console.error("Error updating author role:", error);
+      res.status(500).json({ message: "Failed to update author role" });
+    }
+  });
+
+  app.delete('/api/organization/authors/:authorId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const { authorId } = req.params;
+      await storage.removeAuthorFromOrganization(userId, authorId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error removing author:", error);
+      res.status(500).json({ message: "Failed to remove author" });
+    }
+  });
+
   app.get('/api/book-clubs/my-clubs', isAuthenticated, async (req, res) => {
     try {
       const sampleMyClubs = [

@@ -91,6 +91,14 @@ export interface IStorage {
   addOrganizationMember(membership: InsertOrganizationMembership): Promise<OrganizationMembership>;
   getOrganizationMembers(organizationId: number): Promise<(OrganizationMembership & { user: User })[]>;
   
+  // Author management operations for Publishers
+  getOrganizationAuthors(publisherUserId: string): Promise<any[]>;
+  getOrganizationStats(publisherUserId: string): Promise<any>;
+  getAuthorMetrics(publisherUserId: string): Promise<any[]>;
+  inviteAuthor(publisherUserId: string, email: string, role: string, message?: string): Promise<any>;
+  updateAuthorRole(publisherUserId: string, targetUserId: string, role: string, permissions?: any): Promise<any>;
+  removeAuthorFromOrganization(publisherUserId: string, authorId: string): Promise<void>;
+  
   // Book operations
   createBook(book: InsertBook): Promise<Book>;
   getBook(id: number): Promise<Book | undefined>;
@@ -1934,6 +1942,371 @@ export class DatabaseStorage implements IStorage {
       totalReaders: uniqueUsers.size,
       hotspots
     };
+  }
+
+  // Author management methods for Publishers
+  async getOrganizationAuthors(publisherUserId: string): Promise<any[]> {
+    try {
+      // Get the publisher's organization
+      const publisherOrgs = await db
+        .select()
+        .from(organizationMemberships)
+        .where(
+          and(
+            eq(organizationMemberships.userId, publisherUserId),
+            or(
+              eq(organizationMemberships.role, 'owner'),
+              eq(organizationMemberships.role, 'admin')
+            )
+          )
+        );
+
+      if (publisherOrgs.length === 0) {
+        return [];
+      }
+
+      const orgId = publisherOrgs[0].organizationId;
+
+      // Get all authors in the organization
+      const result = await db
+        .select({
+          id: users.id,
+          email: users.email,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          profileImageUrl: users.profileImageUrl,
+          role: organizationMemberships.role,
+          joinedAt: organizationMemberships.joinedAt,
+          permissions: organizationMemberships.permissions,
+        })
+        .from(organizationMemberships)
+        .innerJoin(users, eq(organizationMemberships.userId, users.id))
+        .where(eq(organizationMemberships.organizationId, orgId))
+        .orderBy(organizationMemberships.joinedAt);
+
+      return result;
+    } catch (error) {
+      console.error('Error fetching organization authors:', error);
+      return [];
+    }
+  }
+
+  async getOrganizationStats(publisherUserId: string): Promise<any> {
+    try {
+      // Get the publisher's organization
+      const publisherOrgs = await db
+        .select()
+        .from(organizationMemberships)
+        .where(
+          and(
+            eq(organizationMemberships.userId, publisherUserId),
+            or(
+              eq(organizationMemberships.role, 'owner'),
+              eq(organizationMemberships.role, 'admin')
+            )
+          )
+        );
+
+      if (publisherOrgs.length === 0) {
+        return {
+          totalAuthors: 0,
+          activeAuthors: 0,
+          booksInProgress: 0,
+          monthlyRevenue: 0,
+          newAuthorsThisMonth: 0,
+          activeAuthorsPercent: 0,
+          revenueGrowth: 0,
+        };
+      }
+
+      const orgId = publisherOrgs[0].organizationId;
+
+      // Count total authors
+      const totalAuthorsResult = await db
+        .select({ count: count() })
+        .from(organizationMemberships)
+        .where(eq(organizationMemberships.organizationId, orgId));
+
+      // Count active authors (those with recent activity)
+      const activeAuthorsResult = await db
+        .select({ count: count() })
+        .from(organizationMemberships)
+        .innerJoin(books, eq(organizationMemberships.userId, books.authorUserId))
+        .where(
+          and(
+            eq(organizationMemberships.organizationId, orgId),
+            sql`${books.createdAt} >= NOW() - INTERVAL '30 days'`
+          )
+        );
+
+      // Count books in progress
+      const booksInProgressResult = await db
+        .select({ count: count() })
+        .from(books)
+        .where(
+          and(
+            eq(books.organizationId, orgId),
+            or(
+              eq(books.status, 'draft'),
+              eq(books.status, 'ready_for_submission'),
+              eq(books.status, 'under_review')
+            )
+          )
+        );
+
+      // Count new authors this month
+      const newAuthorsResult = await db
+        .select({ count: count() })
+        .from(organizationMemberships)
+        .where(
+          and(
+            eq(organizationMemberships.organizationId, orgId),
+            sql`${organizationMemberships.joinedAt} >= NOW() - INTERVAL '30 days'`
+          )
+        );
+
+      const totalAuthors = totalAuthorsResult[0]?.count || 0;
+      const activeAuthors = activeAuthorsResult[0]?.count || 0;
+      const booksInProgress = booksInProgressResult[0]?.count || 0;
+      const newAuthorsThisMonth = newAuthorsResult[0]?.count || 0;
+
+      return {
+        totalAuthors,
+        activeAuthors,
+        booksInProgress,
+        monthlyRevenue: 0, // TODO: Calculate from actual revenue data
+        newAuthorsThisMonth,
+        activeAuthorsPercent: totalAuthors > 0 ? Math.round((activeAuthors / totalAuthors) * 100) : 0,
+        revenueGrowth: 0, // TODO: Calculate from historical data
+      };
+    } catch (error) {
+      console.error('Error fetching organization stats:', error);
+      return {
+        totalAuthors: 0,
+        activeAuthors: 0,
+        booksInProgress: 0,
+        monthlyRevenue: 0,
+        newAuthorsThisMonth: 0,
+        activeAuthorsPercent: 0,
+        revenueGrowth: 0,
+      };
+    }
+  }
+
+  async getAuthorMetrics(publisherUserId: string): Promise<any[]> {
+    try {
+      // Get the publisher's organization
+      const publisherOrgs = await db
+        .select()
+        .from(organizationMemberships)
+        .where(
+          and(
+            eq(organizationMemberships.userId, publisherUserId),
+            or(
+              eq(organizationMemberships.role, 'owner'),
+              eq(organizationMemberships.role, 'admin')
+            )
+          )
+        );
+
+      if (publisherOrgs.length === 0) {
+        return [];
+      }
+
+      const orgId = publisherOrgs[0].organizationId;
+
+      // Get metrics for each author
+      const authorsMetrics = await db
+        .select({
+          authorId: users.id,
+          booksCount: count(books.id),
+        })
+        .from(organizationMemberships)
+        .innerJoin(users, eq(organizationMemberships.userId, users.id))
+        .leftJoin(books, eq(users.id, books.authorUserId))
+        .where(eq(organizationMemberships.organizationId, orgId))
+        .groupBy(users.id);
+
+      // Add chapter count and other metrics
+      const enrichedMetrics = await Promise.all(
+        authorsMetrics.map(async (author) => {
+          const chaptersResult = await db
+            .select({ count: count() })
+            .from(chapters)
+            .innerJoin(books, eq(chapters.bookId, books.id))
+            .where(eq(books.authorUserId, author.authorId));
+
+          return {
+            ...author,
+            chaptersCount: chaptersResult[0]?.count || 0,
+            revenue: 0, // TODO: Calculate from actual revenue data
+            lastActive: 'Recently', // TODO: Calculate from activity data
+            hasActiveBooks: author.booksCount > 0,
+          };
+        })
+      );
+
+      return enrichedMetrics;
+    } catch (error) {
+      console.error('Error fetching author metrics:', error);
+      return [];
+    }
+  }
+
+  async inviteAuthor(publisherUserId: string, email: string, role: string, message?: string): Promise<any> {
+    try {
+      // Get the publisher's organization
+      const publisherOrgs = await db
+        .select()
+        .from(organizationMemberships)
+        .where(
+          and(
+            eq(organizationMemberships.userId, publisherUserId),
+            or(
+              eq(organizationMemberships.role, 'owner'),
+              eq(organizationMemberships.role, 'admin')
+            )
+          )
+        );
+
+      if (publisherOrgs.length === 0) {
+        throw new Error('Publisher organization not found');
+      }
+
+      const orgId = publisherOrgs[0].organizationId;
+
+      // Check if user already exists
+      let user = await this.getUserByEmail(email);
+      
+      if (!user) {
+        // Create a new user with invitation status
+        user = await this.createUser({
+          email,
+          firstName: '',
+          lastName: '',
+        });
+      }
+
+      // Check if user is already a member
+      const existingMembership = await db
+        .select()
+        .from(organizationMemberships)
+        .where(
+          and(
+            eq(organizationMemberships.organizationId, orgId),
+            eq(organizationMemberships.userId, user.id)
+          )
+        );
+
+      if (existingMembership.length > 0) {
+        throw new Error('User is already a member of this organization');
+      }
+
+      // Add user to organization
+      const membership = await this.addOrganizationMember({
+        organizationId: orgId,
+        userId: user.id,
+        role: role,
+        invitedBy: publisherUserId,
+        permissions: {},
+      });
+
+      // TODO: Send invitation email with message
+
+      return {
+        user,
+        membership,
+        message: 'Author invited successfully',
+      };
+    } catch (error) {
+      console.error('Error inviting author:', error);
+      throw error;
+    }
+  }
+
+  async updateAuthorRole(publisherUserId: string, targetUserId: string, role: string, permissions?: any): Promise<any> {
+    try {
+      // Get the publisher's organization
+      const publisherOrgs = await db
+        .select()
+        .from(organizationMemberships)
+        .where(
+          and(
+            eq(organizationMemberships.userId, publisherUserId),
+            or(
+              eq(organizationMemberships.role, 'owner'),
+              eq(organizationMemberships.role, 'admin')
+            )
+          )
+        );
+
+      if (publisherOrgs.length === 0) {
+        throw new Error('Publisher organization not found');
+      }
+
+      const orgId = publisherOrgs[0].organizationId;
+
+      // Update the author's role
+      const result = await db
+        .update(organizationMemberships)
+        .set({
+          role,
+          permissions: permissions || {},
+        })
+        .where(
+          and(
+            eq(organizationMemberships.organizationId, orgId),
+            eq(organizationMemberships.userId, targetUserId)
+          )
+        )
+        .returning();
+
+      if (result.length === 0) {
+        throw new Error('Author not found in organization');
+      }
+
+      return result[0];
+    } catch (error) {
+      console.error('Error updating author role:', error);
+      throw error;
+    }
+  }
+
+  async removeAuthorFromOrganization(publisherUserId: string, authorId: string): Promise<void> {
+    try {
+      // Get the publisher's organization
+      const publisherOrgs = await db
+        .select()
+        .from(organizationMemberships)
+        .where(
+          and(
+            eq(organizationMemberships.userId, publisherUserId),
+            or(
+              eq(organizationMemberships.role, 'owner'),
+              eq(organizationMemberships.role, 'admin')
+            )
+          )
+        );
+
+      if (publisherOrgs.length === 0) {
+        throw new Error('Publisher organization not found');
+      }
+
+      const orgId = publisherOrgs[0].organizationId;
+
+      // Remove the author from the organization
+      await db
+        .delete(organizationMemberships)
+        .where(
+          and(
+            eq(organizationMemberships.organizationId, orgId),
+            eq(organizationMemberships.userId, authorId)
+          )
+        );
+    } catch (error) {
+      console.error('Error removing author from organization:', error);
+      throw error;
+    }
   }
 }
 
