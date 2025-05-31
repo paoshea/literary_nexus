@@ -3,9 +3,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Building2, Users, BookOpen, DollarSign, Plus, TrendingUp, BarChart3, Settings, Send } from "lucide-react";
+import { Building2, Users, BookOpen, DollarSign, Plus, TrendingUp, BarChart3, Settings, Send, UserCheck } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { SubmissionWorkflow } from "@/components/submission-workflow";
+import { Link } from "wouter";
 
 export default function PublisherDashboard() {
   const { user } = useAuth();
@@ -39,6 +40,12 @@ export default function PublisherDashboard() {
           <p className="text-muted-foreground">Manage your publishing organization</p>
         </div>
         <div className="flex gap-3">
+          <Link href="/author-management">
+            <Button variant="outline">
+              <UserCheck className="h-4 w-4 mr-2" />
+              Author Management
+            </Button>
+          </Link>
           <Button variant="outline">
             <Settings className="h-4 w-4 mr-2" />
             Settings
