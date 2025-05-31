@@ -186,10 +186,28 @@ export default function AuthLogin() {
         {/* Test Credentials Info */}
         <Card className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
           <CardContent className="pt-4">
-            <div className="text-center text-sm text-blue-700 dark:text-blue-300">
-              <p className="font-medium mb-2">Test Credentials</p>
-              <p>Email: test-user@example.com</p>
-              <p>Password: test-password</p>
+            <div className="text-sm text-blue-700 dark:text-blue-300 space-y-3">
+              <p className="font-medium text-center mb-3">Test Credentials</p>
+              
+              <div className="space-y-3">
+                <div className="bg-white dark:bg-blue-900 p-3 rounded border">
+                  <p className="font-medium text-xs text-blue-900 dark:text-blue-200 mb-1">Testing as Author</p>
+                  <p className="text-xs">Email: test-user@example.com</p>
+                  <p className="text-xs">Password: test-password</p>
+                </div>
+                
+                <div className="bg-white dark:bg-blue-900 p-3 rounded border">
+                  <p className="font-medium text-xs text-blue-900 dark:text-blue-200 mb-1">Testing as Publisher</p>
+                  <p className="text-xs">Email: publisher@example.com</p>
+                  <p className="text-xs">Password: publisher-password</p>
+                </div>
+                
+                <div className="bg-white dark:bg-blue-900 p-3 rounded border">
+                  <p className="font-medium text-xs text-blue-900 dark:text-blue-200 mb-1">Testing as Reader</p>
+                  <p className="text-xs">Email: reader@example.com</p>
+                  <p className="text-xs">Password: reader-password</p>
+                </div>
+              </div>
             </div>
           </CardContent>
         </Card>
