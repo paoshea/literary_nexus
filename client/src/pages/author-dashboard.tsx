@@ -19,7 +19,11 @@ import {
   BarChart3,
   Eye,
   Star,
-  FileText
+  FileText,
+  Bot,
+  Sparkles,
+  PenTool,
+  Wand2
 } from "lucide-react";
 
 export default function AuthorDashboard() {
@@ -161,21 +165,75 @@ export default function AuthorDashboard() {
           </Link>
         </Card>
 
-        <Card className="bg-gradient-to-br from-amber-50 to-amber-100 border-amber-200 hover:shadow-md transition-shadow cursor-pointer">
-          <Link href="/book-editor">
+        <Card className="bg-gradient-to-br from-violet-50 to-violet-100 border-violet-200 hover:shadow-md transition-shadow cursor-pointer">
+          <Link href="/ai-assistant">
             <CardContent className="p-6">
               <div className="flex items-center space-x-4">
-                <div className="w-12 h-12 bg-amber-500 rounded-lg flex items-center justify-center">
-                  <BookOpen className="w-6 h-6 text-white" />
+                <div className="w-12 h-12 bg-violet-500 rounded-lg flex items-center justify-center">
+                  <Bot className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-amber-900">New Book</h3>
-                  <p className="text-sm text-amber-700">Create new content</p>
+                  <h3 className="font-semibold text-violet-900">AI Assistant</h3>
+                  <p className="text-sm text-violet-700">Enhance your writing</p>
                 </div>
               </div>
             </CardContent>
           </Link>
         </Card>
+      </div>
+
+      {/* AI Tools Section */}
+      <div className="mb-8">
+        <h2 className="text-2xl font-semibold text-neutral-900 mb-4">AI Writing Tools</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <Card className="bg-gradient-to-br from-cyan-50 to-cyan-100 border-cyan-200 hover:shadow-md transition-shadow cursor-pointer">
+            <Link href="/ai-writing">
+              <CardContent className="p-6">
+                <div className="flex items-center space-x-4">
+                  <div className="w-12 h-12 bg-cyan-500 rounded-lg flex items-center justify-center">
+                    <PenTool className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-cyan-900">Writing Assistant</h3>
+                    <p className="text-sm text-cyan-700">Grammar, style & content enhancement</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Link>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-emerald-50 to-emerald-100 border-emerald-200 hover:shadow-md transition-shadow cursor-pointer">
+            <Link href="/ai-assistant">
+              <CardContent className="p-6">
+                <div className="flex items-center space-x-4">
+                  <div className="w-12 h-12 bg-emerald-500 rounded-lg flex items-center justify-center">
+                    <FileText className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-emerald-900">Document Analysis</h3>
+                    <p className="text-sm text-emerald-700">Comprehensive manuscript review</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Link>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-rose-50 to-rose-100 border-rose-200 hover:shadow-md transition-shadow cursor-pointer">
+            <Link href="/ai-assistant">
+              <CardContent className="p-6">
+                <div className="flex items-center space-x-4">
+                  <div className="w-12 h-12 bg-rose-500 rounded-lg flex items-center justify-center">
+                    <Wand2 className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-rose-900">Content Enhancement</h3>
+                    <p className="text-sm text-rose-700">AI-powered plot & character development</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Link>
+          </Card>
+        </div>
       </div>
 
       {/* Publishing Options */}
