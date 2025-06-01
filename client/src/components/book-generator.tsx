@@ -19,7 +19,7 @@ interface BookGenerationRequest {
   genre: string;
   subgenre?: string;
   targetAudience: 'children' | 'young_adult' | 'adult' | 'general';
-  writingStyle: 'formal' | 'casual' | 'literary' | 'commercial' | 'experimental';
+  writingStyle: 'formal' | 'casual' | 'literary' | 'commercial' | 'experimental' | 'comedic';
   perspective: 'first_person' | 'third_person_limited' | 'third_person_omniscient';
   tense: 'present' | 'past';
   tone: 'serious' | 'humorous' | 'dramatic' | 'light' | 'dark' | 'inspirational';
@@ -383,6 +383,7 @@ export function BookGenerator() {
                       <SelectItem value="formal">Formal</SelectItem>
                       <SelectItem value="casual">Casual</SelectItem>
                       <SelectItem value="experimental">Experimental</SelectItem>
+                      <SelectItem value="comedic">Comedic</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

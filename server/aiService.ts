@@ -812,7 +812,8 @@ Original draft to expand:`;
       
       const chapterPrompt = this.buildChapterPrompt(request, outline, chapterOutline, chapterNumber);
       const chapterMessages: ChatMessage[] = [
-        { role: 'system', content: chapterPrompt }
+        { role: 'system', content: chapterPrompt },
+        { role: 'user', content: `Please write Chapter ${chapterNumber}: ${chapterOutline.title}` }
       ];
 
       let chapterResponse: AiResponse;
@@ -1015,7 +1016,7 @@ export interface BookGenerationRequest {
   genre: string;
   subgenre?: string;
   targetAudience: 'children' | 'young_adult' | 'adult' | 'general';
-  writingStyle: 'formal' | 'casual' | 'literary' | 'commercial' | 'experimental';
+  writingStyle: 'formal' | 'casual' | 'literary' | 'commercial' | 'experimental' | 'comedic';
   perspective: 'first_person' | 'third_person_limited' | 'third_person_omniscient';
   tense: 'present' | 'past';
   tone: 'serious' | 'humorous' | 'dramatic' | 'light' | 'dark' | 'inspirational';
