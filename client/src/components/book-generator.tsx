@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";
@@ -82,7 +83,37 @@ export function BookGenerator() {
   const [plotComplexity, setPlotComplexity] = useState<BookGenerationRequest['plotComplexity']>('moderate');
   const [settingDetails, setSettingDetails] = useState("");
   const [characterNotes, setCharacterNotes] = useState("");
-  const [thematicElements, setThematicElements] = useState("");
+  const [selectedThemes, setSelectedThemes] = useState<string[]>([]);
+
+  const thematicOptions = [
+    // Emotional Themes
+    "Love and Romance", "Friendship", "Family", "Betrayal", "Forgiveness", "Redemption", "Loss and Grief", "Hope",
+    "Coming of Age", "Identity", "Self-Discovery", "Acceptance", "Sacrifice", "Loyalty", "Trust",
+    
+    // Social Themes  
+    "Social Justice", "Inequality", "Prejudice", "Cultural Clash", "Immigration", "Class Struggle", "Power Dynamics",
+    "Corruption", "Revolution", "Freedom", "Oppression", "Community", "Belonging", "Outsider",
+    
+    // Philosophical Themes
+    "Good vs Evil", "Moral Ambiguity", "Ethics", "Free Will vs Fate", "Meaning of Life", "Death and Mortality",
+    "Truth vs Lies", "Reality vs Illusion", "Time", "Memory", "Legacy", "Spirituality", "Faith vs Doubt",
+    
+    // Adventure & Conflict
+    "Hero's Journey", "Quest", "Survival", "Revenge", "Justice", "War", "Peace", "Competition", "Rivalry",
+    "Overcoming Obstacles", "Perseverance", "Courage", "Fear", "Danger", "Mystery",
+    
+    // Modern Themes
+    "Technology", "Artificial Intelligence", "Environment", "Climate Change", "Globalization", "Social Media",
+    "Mental Health", "Addiction", "Capitalism", "Consumerism", "Privacy", "Surveillance",
+    
+    // Fantasy & Sci-Fi
+    "Magic vs Science", "Chosen One", "Prophecy", "Ancient vs Modern", "Alternate Reality", "Time Travel",
+    "Parallel Worlds", "Supernatural", "Mythology", "Cosmic Horror", "Space Exploration",
+    
+    // Style & Tone
+    "Dark Comedy", "Satire", "Absurdist", "Gothic", "Noir", "Psychological Thriller", "Slice of Life",
+    "Epic Scale", "Intimate", "Surreal", "Realistic", "Fantastical", "Gritty", "Whimsical"
+  ];
 
   const [generationProgress, setGenerationProgress] = useState(0);
   const [currentStep, setCurrentStep] = useState("");
@@ -137,7 +168,7 @@ export function BookGenerator() {
       return;
     }
 
-    const thematicArray = thematicElements ? thematicElements.split(',').map(t => t.trim()).filter(t => t) : [];
+    const thematicArray = selectedThemes;
 
     const request: BookGenerationRequest = {
       prompt,
@@ -480,14 +511,47 @@ export function BookGenerator() {
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="themes">Thematic Elements (Optional)</Label>
-                <Input
-                  id="themes"
-                  placeholder="e.g., love, redemption, justice, coming of age (comma-separated)"
-                  value={thematicElements}
-                  onChange={(e) => setThematicElements(e.target.value)}
-                />
+              <div className="space-y-3">
+                <Label>Thematic Elements (Optional)</Label>
+                <div className="text-sm text-muted-foreground mb-3">
+                  Select multiple themes that resonate with your story concept
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-3 max-h-64 overflow-y-auto border rounded-lg p-4">
+                  {thematicOptions.map((theme) => (
+                    <div key={theme} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={theme}
+                        checked={selectedThemes.includes(theme)}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            setSelectedThemes([...selectedThemes, theme]);
+                          } else {
+                            setSelectedThemes(selectedThemes.filter(t => t !== theme));
+                          }
+                        }}
+                      />
+                      <Label 
+                        htmlFor={theme} 
+                        className="text-sm font-normal cursor-pointer hover:text-primary"
+                      >
+                        {theme}
+                      </Label>
+                    </div>
+                  ))}
+                </div>
+                {selectedThemes.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-3">
+                    {selectedThemes.map((theme) => (
+                      <Badge 
+                        key={theme} 
+                        variant="secondary" 
+                        className="text-xs px-2 py-1"
+                      >
+                        {theme}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2">
