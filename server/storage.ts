@@ -2118,12 +2118,12 @@ export class DatabaseStorage implements IStorage {
       if (shouldAward) {
         // Check if user already has this reward
         const existingAchievements = userStats?.achievementsUnlocked || [];
-        if (!existingAchievements.includes(reward.id)) {
+        if (Array.isArray(existingAchievements) && !existingAchievements.includes(reward.id)) {
           earnedRewards.push(reward);
           // Add to user's achievements
           await this.addUserAchievement(userId, reward.id);
           // Award points
-          await this.addUserPoints(userId, reward.pointsAwarded);
+          await this.addUserPoints(userId, reward.pointsValue || reward.pointsAwarded || 0);
         }
       }
     }
@@ -2134,7 +2134,9 @@ export class DatabaseStorage implements IStorage {
   // Helper methods for achievement system
   async addUserAchievement(userId: string, achievementId: number): Promise<void> {
     const currentStats = await this.getUserWritingStats(userId);
-    const achievements = currentStats?.achievementsUnlocked || [];
+    const achievements = Array.isArray(currentStats?.achievementsUnlocked) 
+      ? currentStats.achievementsUnlocked 
+      : [];
     
     if (!achievements.includes(achievementId)) {
       achievements.push(achievementId);

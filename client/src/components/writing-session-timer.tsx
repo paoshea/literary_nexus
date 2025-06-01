@@ -241,11 +241,14 @@ export default function WritingSessionTimer() {
       setIsPaused(false);
       setCurrentSessionId(null);
       
-      // Show rewards earned
+      // Show rewards earned with detailed information
       if (data.rewardsEarned && data.rewardsEarned.length > 0) {
-        toast({
-          title: "Rewards Earned!",
-          description: `You earned ${data.rewardsEarned.length} reward(s)!`,
+        data.rewardsEarned.forEach((reward: any) => {
+          toast({
+            title: "🏆 Achievement Unlocked!",
+            description: `${reward.name} - ${reward.description} (+${reward.pointsValue || 0} points)`,
+            duration: 5000,
+          });
         });
       }
       
