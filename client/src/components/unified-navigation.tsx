@@ -70,17 +70,12 @@ export function UnifiedNavigation() {
       icon: Search,
       active: location === "/search"
     },
+    // Writing section (Top)
     {
-      href: "/self-publishing",
-      label: "Self-Publishing",
+      href: "/create-book",
+      label: "Writing",
       icon: FileText,
-      active: location === "/self-publishing"
-    },
-    {
-      href: "/ai-assistant",
-      label: "AI Assistant",
-      icon: Bot,
-      active: location === "/ai-assistant"
+      active: location === "/create-book"
     },
     {
       href: "/writing-timer",
@@ -88,17 +83,31 @@ export function UnifiedNavigation() {
       icon: Timer,
       active: location === "/writing-timer"
     },
+    // AI section
     {
-      href: "/writing-productivity",
-      label: "Productivity",
-      icon: BarChart3,
-      active: location === "/writing-productivity"
+      href: "/ai-assistant",
+      label: "AI Assistant",
+      icon: Bot,
+      active: location === "/ai-assistant"
     },
     {
       href: "/ai-editing",
       label: "AI Editing",
       icon: PenTool,
       active: location === "/ai-editing"
+    },
+    {
+      href: "/writing-productivity",
+      label: "Productivity",
+      icon: BarChart3,
+      active: location === "/writing-productivity"
+    },
+    // Publishing section (Bottom)
+    {
+      href: "/self-publishing",
+      label: "Self-Publishing",
+      icon: BookOpen,
+      active: location === "/self-publishing"
     },
     {
       href: "/messages",
