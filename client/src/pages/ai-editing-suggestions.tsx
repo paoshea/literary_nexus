@@ -70,7 +70,7 @@ export default function AiEditingSuggestions() {
 
   // Fetch chapters for selected book
   const { data: chapters = [] } = useQuery<Chapter[]>({
-    queryKey: ["/api/books", selectedBookId, "chapters"],
+    queryKey: [`/api/books/${selectedBookId}/chapters`],
     enabled: !!selectedBookId,
   });
 
