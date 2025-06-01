@@ -3505,6 +3505,141 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Writing Session Timer API routes
+  app.get('/api/writing-sessions/active', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      const activeSession = await storage.getActiveWritingSession(userId);
+      res.json(activeSession);
+    } catch (error) {
+      console.error("Error fetching active writing session:", error);
+      res.status(500).json({ message: "Failed to fetch active session" });
+    }
+  });
+
+  app.get('/api/writing-sessions/recent', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      const sessions = await storage.getRecentWritingSessions(userId, 10);
+      res.json(sessions);
+    } catch (error) {
+      console.error("Error fetching recent writing sessions:", error);
+      res.status(500).json({ message: "Failed to fetch recent sessions" });
+    }
+  });
+
+  app.post('/api/writing-sessions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      const { sessionType, targetDuration } = req.body;
+      
+      // Check if user has an active session
+      const activeSession = await storage.getActiveWritingSession(userId);
+      if (activeSession) {
+        return res.status(400).json({ message: "You already have an active writing session" });
+      }
+      
+      const session = await storage.createWritingSession({
+        userId,
+        sessionType,
+        targetDuration,
+        status: 'active'
+      });
+      
+      res.json(session);
+    } catch (error) {
+      console.error("Error creating writing session:", error);
+      res.status(500).json({ message: "Failed to create writing session" });
+    }
+  });
+
+  app.patch('/api/writing-sessions/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      const sessionId = parseInt(req.params.id);
+      const { actualDuration, wordsWritten } = req.body;
+      
+      const session = await storage.updateWritingSession(sessionId, {
+        actualDuration,
+        wordsWritten,
+        updatedAt: new Date()
+      });
+      
+      res.json(session);
+    } catch (error) {
+      console.error("Error updating writing session:", error);
+      res.status(500).json({ message: "Failed to update writing session" });
+    }
+  });
+
+  app.post('/api/writing-sessions/:id/complete', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      const sessionId = parseInt(req.params.id);
+      const { actualDuration, wordsWritten } = req.body;
+      
+      // Complete the session
+      const session = await storage.updateWritingSession(sessionId, {
+        status: 'completed',
+        completedAt: new Date(),
+        actualDuration,
+        wordsWritten
+      });
+      
+      // Check for rewards and update user stats
+      const rewardsEarned = await storage.checkAndAwardWritingRewards(userId, {
+        sessionDuration: actualDuration,
+        wordsWritten,
+        sessionType: session.sessionType
+      });
+      
+      // Update user writing stats
+      await storage.updateUserWritingStats(userId, {
+        totalWritingTime: actualDuration,
+        totalWordsWritten: wordsWritten,
+        totalSessions: 1,
+        lastWritingDate: new Date()
+      });
+      
+      res.json({
+        ...session,
+        rewardsEarned
+      });
+    } catch (error) {
+      console.error("Error completing writing session:", error);
+      res.status(500).json({ message: "Failed to complete writing session" });
+    }
+  });
+
+  app.get('/api/writing-stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      const stats = await storage.getUserWritingStats(userId);
+      res.json(stats || {
+        totalWritingTime: 0,
+        totalWordsWritten: 0,
+        totalSessions: 0,
+        currentStreak: 0,
+        totalPoints: 0,
+        level: 1,
+        achievementsUnlocked: []
+      });
+    } catch (error) {
+      console.error("Error fetching writing stats:", error);
+      res.status(500).json({ message: "Failed to fetch writing stats" });
+    }
+  });
+
+  app.get('/api/writing-rewards', isAuthenticated, async (req: any, res) => {
+    try {
+      const rewards = await storage.getWritingRewards();
+      res.json(rewards);
+    } catch (error) {
+      console.error("Error fetching writing rewards:", error);
+      res.status(500).json({ message: "Failed to fetch writing rewards" });
+    }
+  });
+
   // Initialize subscription plans endpoint
   app.post('/api/admin/initialize-plans', async (req, res) => {
     try {

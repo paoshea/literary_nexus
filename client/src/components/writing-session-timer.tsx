@@ -147,6 +147,7 @@ export default function WritingSessionTimer() {
       return await response.json();
     },
     onSuccess: (data) => {
+      console.log("Session created successfully:", data);
       setCurrentSessionId(data.id);
       setIsActive(true);
       setIsPaused(false);
@@ -156,7 +157,15 @@ export default function WritingSessionTimer() {
       queryClient.invalidateQueries({ queryKey: ["/api/writing-sessions/active"] });
       toast({
         title: "Session Started",
-        description: `Your ${sessionType} session has begun. Good luck!`,
+        description: `Your ${data.sessionType} session has begun. Good luck!`,
+      });
+    },
+    onError: (error) => {
+      console.error("Error creating session:", error);
+      toast({
+        title: "Error",
+        description: "Failed to start writing session. Please try again.",
+        variant: "destructive",
       });
     },
   });
