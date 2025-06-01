@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Wand2, Copy, Download, FileText, BarChart3 } from "lucide-react";
+import { Wand2, Copy, Download, FileText, BarChart3, FileDown } from "lucide-react";
 
 interface ContentGenerationRequest {
   draftText: string;
@@ -108,6 +108,65 @@ export function ContentGeneration() {
     toast({
       title: "Copied to Clipboard",
       description: "Text has been copied to your clipboard.",
+    });
+  };
+
+  const downloadAsFormat = (text: string, format: 'txt' | 'md' | 'docx' | 'html') => {
+    let content = text;
+    let mimeType = 'text/plain';
+    let fileName = `generated-content.${format}`;
+
+    switch (format) {
+      case 'md':
+        // Convert to markdown format
+        content = `# Generated Content\n\n${text}`;
+        mimeType = 'text/markdown';
+        break;
+      case 'html':
+        // Convert to HTML format
+        content = `<!DOCTYPE html>
+<html>
+<head>
+    <title>Generated Content</title>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: serif; line-height: 1.6; max-width: 800px; margin: 0 auto; padding: 20px; }
+        p { margin-bottom: 1em; }
+    </style>
+</head>
+<body>
+    <h1>Generated Content</h1>
+    ${text.split('\n\n').map(para => `<p>${para.replace(/\n/g, '<br>')}</p>`).join('\n    ')}
+</body>
+</html>`;
+        mimeType = 'text/html';
+        break;
+      case 'docx':
+        // For DOCX, we'll provide RTF format which most word processors can open
+        content = `{\\rtf1\\ansi\\deff0 {\\fonttbl {\\f0 Times New Roman;}}
+\\f0\\fs24 \\b Generated Content\\b0\\par\\par
+${text.replace(/\n\n/g, '\\par\\par ').replace(/\n/g, '\\par ')}
+}`;
+        mimeType = 'application/rtf';
+        fileName = 'generated-content.rtf';
+        break;
+      default:
+        content = text;
+    }
+
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    toast({
+      title: "Download Started",
+      description: `Content saved as ${fileName}`,
     });
   };
 
@@ -336,7 +395,7 @@ export function ContentGeneration() {
                   <FileText className="h-5 w-5" />
                   Enhanced Content
                 </CardTitle>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button
                     variant="outline"
                     size="sm"
@@ -345,6 +404,44 @@ export function ContentGeneration() {
                     <Copy className="h-4 w-4 mr-2" />
                     Copy
                   </Button>
+                  <div className="flex gap-1">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => downloadAsFormat(generationData.generatedContent, 'txt')}
+                      title="Download as Text"
+                    >
+                      <FileDown className="h-4 w-4 mr-1" />
+                      TXT
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => downloadAsFormat(generationData.generatedContent, 'md')}
+                      title="Download as Markdown"
+                    >
+                      <FileDown className="h-4 w-4 mr-1" />
+                      MD
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => downloadAsFormat(generationData.generatedContent, 'html')}
+                      title="Download as HTML"
+                    >
+                      <FileDown className="h-4 w-4 mr-1" />
+                      HTML
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => downloadAsFormat(generationData.generatedContent, 'docx')}
+                      title="Download as RTF (opens in Word)"
+                    >
+                      <FileDown className="h-4 w-4 mr-1" />
+                      RTF
+                    </Button>
+                  </div>
                 </div>
               </div>
             </CardHeader>
