@@ -2116,11 +2116,95 @@ export class DatabaseStorage implements IStorage {
       }
 
       if (shouldAward) {
-        earnedRewards.push(reward);
+        // Check if user already has this reward
+        const existingAchievements = userStats?.achievementsUnlocked || [];
+        if (!existingAchievements.includes(reward.id)) {
+          earnedRewards.push(reward);
+          // Add to user's achievements
+          await this.addUserAchievement(userId, reward.id);
+          // Award points
+          await this.addUserPoints(userId, reward.pointsAwarded);
+        }
       }
     }
 
     return earnedRewards;
+  }
+
+  // Helper methods for achievement system
+  async addUserAchievement(userId: string, achievementId: number): Promise<void> {
+    const currentStats = await this.getUserWritingStats(userId);
+    const achievements = currentStats?.achievementsUnlocked || [];
+    
+    if (!achievements.includes(achievementId)) {
+      achievements.push(achievementId);
+      
+      await db
+        .update(userWritingStats)
+        .set({ 
+          achievementsUnlocked: achievements,
+          updatedAt: new Date() 
+        })
+        .where(eq(userWritingStats.userId, userId));
+    }
+  }
+
+  async addUserPoints(userId: string, points: number): Promise<void> {
+    const currentStats = await this.getUserWritingStats(userId);
+    const currentPoints = currentStats?.totalPoints || 0;
+    const newPoints = currentPoints + points;
+    
+    // Calculate level based on points (every 1000 points = 1 level)
+    const newLevel = Math.floor(newPoints / 1000) + 1;
+    
+    await db
+      .update(userWritingStats)
+      .set({ 
+        totalPoints: newPoints,
+        level: newLevel,
+        updatedAt: new Date() 
+      })
+      .where(eq(userWritingStats.userId, userId));
+  }
+
+  async calculateUserLevel(points: number): Promise<number> {
+    return Math.floor(points / 1000) + 1;
+  }
+
+  async updateWritingStreak(userId: string): Promise<void> {
+    const currentStats = await this.getUserWritingStats(userId);
+    const lastWritingDate = currentStats?.lastWritingDate;
+    const today = new Date();
+    const todayStr = today.toDateString();
+    
+    let newStreak = 1;
+    
+    if (lastWritingDate) {
+      const lastDateStr = new Date(lastWritingDate).toDateString();
+      const yesterday = new Date(today);
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yesterdayStr = yesterday.toDateString();
+      
+      if (lastDateStr === todayStr) {
+        // Already wrote today, keep existing streak
+        newStreak = currentStats?.currentStreak || 1;
+      } else if (lastDateStr === yesterdayStr) {
+        // Wrote yesterday, increment streak
+        newStreak = (currentStats?.currentStreak || 0) + 1;
+      } else {
+        // Broke streak, reset to 1
+        newStreak = 1;
+      }
+    }
+    
+    await db
+      .update(userWritingStats)
+      .set({ 
+        currentStreak: newStreak,
+        lastWritingDate: today,
+        updatedAt: new Date() 
+      })
+      .where(eq(userWritingStats.userId, userId));
   }
 
   // Author management methods for Publishers
