@@ -89,11 +89,20 @@ export function BookGenerator() {
 
   const bookMutation = useMutation({
     mutationFn: async (request: BookGenerationRequest) => {
-      const response = await apiRequest("POST", "/api/ai/generate-book", request);
-      const data = await response.json();
-      return data as BookGenerationResponse;
+      console.log("Starting book generation request:", request);
+      try {
+        const response = await apiRequest("POST", "/api/ai/generate-book", request);
+        console.log("Book generation response received:", response.status);
+        const data = await response.json();
+        console.log("Book generation data:", data);
+        return data as BookGenerationResponse;
+      } catch (error) {
+        console.error("Book generation error:", error);
+        throw error;
+      }
     },
     onSuccess: (data: BookGenerationResponse) => {
+      console.log("Book generation successful:", data);
       toast({
         title: "Book Generated Successfully",
         description: `"${data.title}" completed with ${data.totalWordCount.toLocaleString()} words`,
@@ -102,6 +111,7 @@ export function BookGenerator() {
       setCurrentStep("Generation complete!");
     },
     onError: (error: Error) => {
+      console.error("Book generation mutation error:", error);
       toast({
         title: "Generation Failed",
         description: error.message,
