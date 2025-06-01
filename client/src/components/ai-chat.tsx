@@ -78,18 +78,30 @@ export default function AiChat() {
   // Send message mutation
   const sendMessageMutation = useMutation({
     mutationFn: async (data: { message: string; provider?: string; model?: string }) => {
-      if (!conversationId) {
-        // Create new conversation first
-        const conversation = await apiRequest("POST", "/api/ai/conversations", {
-          title: data.message.slice(0, 50) + "...",
-          provider: selectedProvider,
-          model: selectedModel,
-          conversationType: "general"
-        });
-        setConversationId(conversation.id);
-        return apiRequest("POST", `/api/ai/conversations/${conversation.id}/messages`, data);
+      console.log("Sending AI chat message:", data);
+      try {
+        if (!conversationId) {
+          console.log("Creating new conversation...");
+          // Create new conversation first
+          const conversationResponse = await apiRequest("POST", "/api/ai/conversations", {
+            title: data.message.slice(0, 50) + "...",
+            provider: selectedProvider,
+            model: selectedModel,
+            conversationType: "general"
+          });
+          const conversation = await conversationResponse.json();
+          console.log("New conversation created:", conversation.id);
+          setConversationId(conversation.id);
+          const messageResponse = await apiRequest("POST", `/api/ai/conversations/${conversation.id}/messages`, data);
+          return await messageResponse.json();
+        }
+        console.log("Sending to existing conversation:", conversationId);
+        const messageResponse = await apiRequest("POST", `/api/ai/conversations/${conversationId}/messages`, data);
+        return await messageResponse.json();
+      } catch (error) {
+        console.error("AI chat error:", error);
+        throw error;
       }
-      return apiRequest("POST", `/api/ai/conversations/${conversationId}/messages`, data);
     },
     onSuccess: () => {
       setMessage("");
