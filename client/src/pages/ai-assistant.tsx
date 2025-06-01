@@ -131,13 +131,13 @@ export default function AiAssistant() {
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-6">
-          <TabsTrigger value="chat">Chat</TabsTrigger>
-          <TabsTrigger value="writing">Writing</TabsTrigger>
-          <TabsTrigger value="content">Content</TabsTrigger>
-          <TabsTrigger value="book">Book Generator</TabsTrigger>
-          <TabsTrigger value="document">Analysis</TabsTrigger>
-          <TabsTrigger value="history">History</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-3 md:grid-cols-6 gap-1">
+          <TabsTrigger value="chat" className="text-xs md:text-sm">Chat</TabsTrigger>
+          <TabsTrigger value="writing" className="text-xs md:text-sm">Writing</TabsTrigger>
+          <TabsTrigger value="content" className="text-xs md:text-sm">Content</TabsTrigger>
+          <TabsTrigger value="book" className="text-xs md:text-sm">Book Gen</TabsTrigger>
+          <TabsTrigger value="document" className="text-xs md:text-sm">Analysis</TabsTrigger>
+          <TabsTrigger value="history" className="text-xs md:text-sm">History</TabsTrigger>
         </TabsList>
 
         <TabsContent value="chat" className="space-y-6">

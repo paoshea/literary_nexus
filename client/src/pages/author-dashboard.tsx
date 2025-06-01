@@ -241,29 +241,29 @@ export default function AuthorDashboard() {
         <h2 className="text-2xl font-semibold text-neutral-900 mb-4">Premium AI Features</h2>
         <Card className="bg-gradient-to-br from-purple-50 to-indigo-100 border-purple-200 hover:shadow-lg transition-shadow cursor-pointer">
           <Link href="/ai-assistant">
-            <CardContent className="p-8">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-6">
-                  <div className="w-16 h-16 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-xl flex items-center justify-center">
-                    <BookOpen className="w-8 h-8 text-white" />
+            <CardContent className="p-4 md:p-8">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-center space-x-4 md:space-x-6">
+                  <div className="w-12 h-12 md:w-16 md:h-16 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <BookOpen className="w-6 h-6 md:w-8 md:h-8 text-white" />
                   </div>
-                  <div>
-                    <div className="flex items-center gap-3 mb-2">
-                      <h3 className="text-xl font-bold text-purple-900">AI Book Generator</h3>
-                      <Badge className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white">Premium</Badge>
+                  <div className="min-w-0">
+                    <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-3 mb-2">
+                      <h3 className="text-lg md:text-xl font-bold text-purple-900">AI Book Generator</h3>
+                      <Badge className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white w-fit">Premium</Badge>
                     </div>
-                    <p className="text-purple-800 mb-2">Generate complete books from a single prompt with advanced customization</p>
-                    <div className="flex flex-wrap gap-2 text-sm text-purple-700">
-                      <span>• Multiple genres & styles</span>
-                      <span>• Custom chapter count</span>
-                      <span>• Character development</span>
-                      <span>• Multiple export formats</span>
+                    <p className="text-sm md:text-base text-purple-800 mb-2">Generate complete books from a single prompt with advanced customization</p>
+                    <div className="grid grid-cols-2 md:flex md:flex-wrap gap-1 md:gap-2 text-xs md:text-sm text-purple-700">
+                      <span>• Multiple genres</span>
+                      <span>• Custom chapters</span>
+                      <span>• Character dev</span>
+                      <span>• Export formats</span>
                     </div>
                   </div>
                 </div>
-                <div className="text-right">
-                  <div className="text-3xl font-bold text-purple-900">NEW</div>
-                  <div className="text-sm text-purple-700">Click to explore</div>
+                <div className="text-center md:text-right flex-shrink-0">
+                  <div className="text-2xl md:text-3xl font-bold text-purple-900">NEW</div>
+                  <div className="text-xs md:text-sm text-purple-700">Click to explore</div>
                 </div>
               </div>
             </CardContent>

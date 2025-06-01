@@ -291,10 +291,10 @@ export function BookGenerator() {
           </div>
 
           <Tabs defaultValue="basic" className="space-y-4">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="basic">Basic Settings</TabsTrigger>
-              <TabsTrigger value="style">Style & Voice</TabsTrigger>
-              <TabsTrigger value="advanced">Advanced Options</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-3 text-xs md:text-sm">
+              <TabsTrigger value="basic" className="px-2 py-1">Basic</TabsTrigger>
+              <TabsTrigger value="style" className="px-2 py-1">Style</TabsTrigger>
+              <TabsTrigger value="advanced" className="px-2 py-1">Advanced</TabsTrigger>
             </TabsList>
 
             <TabsContent value="basic" className="space-y-4">
@@ -533,29 +533,32 @@ export function BookGenerator() {
                   <FileText className="h-5 w-5" />
                   {bookData.title}
                 </CardTitle>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => downloadBook('txt')}
+                    className="text-xs md:text-sm"
                   >
-                    <Download className="h-4 w-4 mr-2" />
+                    <Download className="h-3 w-3 md:h-4 md:w-4 mr-1 md:mr-2" />
                     TXT
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => downloadBook('md')}
+                    className="text-xs md:text-sm"
                   >
-                    <Download className="h-4 w-4 mr-2" />
+                    <Download className="h-3 w-3 md:h-4 md:w-4 mr-1 md:mr-2" />
                     MD
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => downloadBook('html')}
+                    className="text-xs md:text-sm"
                   >
-                    <Download className="h-4 w-4 mr-2" />
+                    <Download className="h-3 w-3 md:h-4 md:w-4 mr-1 md:mr-2" />
                     HTML
                   </Button>
                 </div>
@@ -589,10 +592,10 @@ export function BookGenerator() {
 
           {/* Book Content */}
           <Tabs defaultValue="outline" className="space-y-4">
-            <TabsList>
-              <TabsTrigger value="outline">Outline</TabsTrigger>
-              <TabsTrigger value="chapters">Chapters</TabsTrigger>
-              <TabsTrigger value="characters">Characters</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="outline" className="text-xs md:text-sm">Outline</TabsTrigger>
+              <TabsTrigger value="chapters" className="text-xs md:text-sm">Chapters</TabsTrigger>
+              <TabsTrigger value="characters" className="text-xs md:text-sm">Characters</TabsTrigger>
             </TabsList>
 
             <TabsContent value="outline">
