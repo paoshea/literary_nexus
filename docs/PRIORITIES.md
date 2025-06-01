@@ -49,6 +49,52 @@ This document outlines the prioritized roadmap for "Bridging Books to Living Kno
 
 ## 🚧 System Features with Complete Backend but Pending Frontend Implementation
 
+### Immediate Priority: Backend APIs Missing Frontend Interfaces
+These backend APIs are fully implemented and functional but lack corresponding user interfaces:
+
+#### Publisher & Organization Management (High Priority)
+1. **Author Oversight Tools**
+   - Backend API: `/api/organization/authors` - Complete author relationship management
+   - Storage Method: `getOrganizationAuthors()` - Retrieves all authors under publisher control
+   - Missing: Publisher author management interface, author performance dashboard, relationship controls
+
+2. **Organization-based Analytics Dashboard**
+   - Backend APIs: `/api/organization/stats`, `/api/organization/author-metrics`
+   - Storage Method: `getSelfPublishingAnalytics()` - Revenue and performance data retrieval
+   - Missing: Visual analytics dashboard, revenue visualization, organization performance metrics interface
+
+3. **Advanced Submission Management**
+   - Backend APIs: `/api/submissions`, `/api/submissions/history`, `/api/books/:bookId/submission-history`
+   - Storage Methods: Enhanced workflow controls beyond basic review process
+   - Missing: Advanced submission workflow interface, batch review tools, submission analytics dashboard
+
+4. **Publisher Notification Preferences**
+   - Backend Infrastructure: Granular notification system for managing multiple authors
+   - Storage Schema: notification_preferences, user_notification_settings
+   - Missing: Publisher-specific notification control panel, author notification management interface
+
+#### Content & Collaboration Infrastructure (Medium Priority)
+5. **Reading Analytics & Heatmap Visualization**
+   - Backend APIs: `/api/books/:bookId/reading-heatmap`, `/api/books/:bookId/engagement-metrics`
+   - Storage Methods: `recordReadingHeatmap()`, engagement metrics collection
+   - Missing: Visual heatmap interface, reader engagement dashboard, analytics visualization tools
+
+6. **AI Editing Suggestions Management**
+   - Backend APIs: `/api/ai-suggestions/:id/accept`, `/api/ai-suggestions/:id/reject`
+   - Storage Methods: AI suggestion processing and response handling
+   - Missing: AI suggestions review interface, batch suggestion management, editing workflow dashboard
+
+#### Content Organization & Discovery (Medium Priority)
+7. **Series & Content Relationship Management**
+   - Backend APIs: `/api/content/series`, `/api/content/relationships`
+   - Storage Schema: content_relationships, book_series tables
+   - Missing: Series creation interface, relationship mapping tools, content organization dashboard
+
+8. **Mobile Reading Experience Configuration**
+   - Backend API: `/api/mobile/settings`
+   - Storage Schema: mobile_settings, reading_preferences
+   - Missing: Mobile reading configuration interface, preference management dashboard
+
 ### High-Impact Features Ready for Frontend Development
 These features have complete database schemas and backend API implementations but need user interfaces:
 

@@ -30,7 +30,8 @@ import {
   Crown,
   Bot,
   FileText,
-  Timer
+  Timer,
+  BarChart3
 } from "lucide-react";
 import { NotificationCenter } from "./notification-center";
 import { SearchTrigger } from "./search-trigger";
