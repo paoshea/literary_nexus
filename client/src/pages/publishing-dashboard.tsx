@@ -113,30 +113,30 @@ export default function PublishingDashboard() {
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="container mx-auto p-4 md:p-6 space-y-4 md:space-y-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Publishing Dashboard</h1>
-          <p className="text-gray-600 dark:text-gray-400">Choose your publishing path and manage your books</p>
+          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">Publishing Dashboard</h1>
+          <p className="text-sm md:text-base text-gray-600 dark:text-gray-400">Choose your publishing path and manage your books</p>
         </div>
         {subscription && (
-          <Badge variant={subscription.status === 'active' ? 'default' : 'secondary'}>
+          <Badge variant={subscription.status === 'active' ? 'default' : 'secondary'} className="self-start md:self-center">
             {subscription.plan?.name || 'Free'} Plan
           </Badge>
         )}
       </div>
 
-      <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="ai-tools">AI Tools</TabsTrigger>
-          <TabsTrigger value="traditional">Traditional Publishing</TabsTrigger>
-          <TabsTrigger value="self-publishing">Self-Publishing</TabsTrigger>
+      <Tabs defaultValue="overview" className="space-y-4 md:space-y-6">
+        <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 gap-1">
+          <TabsTrigger value="overview" className="text-xs md:text-sm">Overview</TabsTrigger>
+          <TabsTrigger value="ai-tools" className="text-xs md:text-sm">AI Tools</TabsTrigger>
+          <TabsTrigger value="traditional" className="text-xs md:text-sm">Traditional</TabsTrigger>
+          <TabsTrigger value="self-publishing" className="text-xs md:text-sm">Self-Pub</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-6">
+        <TabsContent value="overview" className="space-y-4 md:space-y-6">
           {/* Overview Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Total Books</CardTitle>

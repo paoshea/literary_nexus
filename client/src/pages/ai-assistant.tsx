@@ -69,20 +69,20 @@ export default function AiAssistant() {
   ];
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-6xl">
-      <div className="mb-8">
+    <div className="container mx-auto px-4 py-4 md:py-8 max-w-6xl">
+      <div className="mb-6 md:mb-8">
         <div className="flex items-center gap-3 mb-2">
-          <Bot className="w-8 h-8 text-primary" />
-          <h1 className="text-3xl font-bold">AI Assistant</h1>
+          <Bot className="w-6 h-6 md:w-8 md:h-8 text-primary" />
+          <h1 className="text-2xl md:text-3xl font-bold">AI Assistant</h1>
         </div>
-        <p className="text-muted-foreground">
+        <p className="text-sm md:text-base text-muted-foreground">
           Interact with multiple AI models to enhance your writing and engage with your readers
         </p>
       </div>
 
       {/* Usage Stats */}
       {usageStats && (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 md:mb-8">
           <Card>
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
