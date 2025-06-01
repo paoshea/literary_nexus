@@ -353,15 +353,25 @@ export function BookGenerator() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="fiction">Fiction</SelectItem>
-                      <SelectItem value="mystery">Mystery</SelectItem>
+                      <SelectItem value="comedy">Comedy</SelectItem>
                       <SelectItem value="romance">Romance</SelectItem>
+                      <SelectItem value="mystery">Mystery</SelectItem>
+                      <SelectItem value="thriller">Thriller</SelectItem>
                       <SelectItem value="fantasy">Fantasy</SelectItem>
                       <SelectItem value="science_fiction">Science Fiction</SelectItem>
-                      <SelectItem value="thriller">Thriller</SelectItem>
                       <SelectItem value="horror">Horror</SelectItem>
                       <SelectItem value="historical">Historical Fiction</SelectItem>
                       <SelectItem value="literary">Literary Fiction</SelectItem>
+                      <SelectItem value="adventure">Adventure</SelectItem>
+                      <SelectItem value="drama">Drama</SelectItem>
+                      <SelectItem value="crime">Crime</SelectItem>
+                      <SelectItem value="western">Western</SelectItem>
+                      <SelectItem value="dystopian">Dystopian</SelectItem>
+                      <SelectItem value="biographical">Biographical</SelectItem>
+                      <SelectItem value="self_help">Self-Help</SelectItem>
+                      <SelectItem value="memoir">Memoir</SelectItem>
                       <SelectItem value="young_adult">Young Adult</SelectItem>
+                      <SelectItem value="children">Children's</SelectItem>
                       <SelectItem value="non_fiction">Non-Fiction</SelectItem>
                     </SelectContent>
                   </Select>
