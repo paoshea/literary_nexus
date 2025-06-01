@@ -2092,7 +2092,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const response = await aiService.sendChatMessage(user, [{
         role: 'user',
         content: message
-      }], provider, model);
+      }], model, provider);
 
       // Store both user message and AI response
       await storage.addAiMessage({
