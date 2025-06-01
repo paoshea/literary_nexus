@@ -105,7 +105,7 @@ export function UnifiedNavigation() {
     // Publishing section (Bottom)
     {
       href: "/self-publishing",
-      label: "Self-Publishing",
+      label: "Publishing",
       icon: BookOpen,
       active: location === "/self-publishing"
     },
