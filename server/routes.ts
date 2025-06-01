@@ -2313,9 +2313,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Not authorized to add chapters to this book" });
       }
 
+      // Get existing chapters to determine next chapter number
+      const existingChapters = await storage.getBookChapters(bookId);
+      const nextChapterNumber = existingChapters.length + 1;
+
       const chapterData = {
         ...req.body,
-        bookId
+        bookId,
+        chapterNumber: nextChapterNumber
       };
 
       const chapter = await storage.createChapter(chapterData);
