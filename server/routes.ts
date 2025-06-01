@@ -2304,7 +2304,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/books/:bookId/chapters", isAuthenticated, async (req: any, res) => {
     try {
       const bookId = parseInt(req.params.bookId);
-      const userId = req.user.claims.sub;
+      // Handle both OAuth and email/password sessions
+      const userId = req.user?.claims?.sub || req.user?.id;
       
       // Verify user owns this book or is the author
       const book = await storage.getBook(bookId);
