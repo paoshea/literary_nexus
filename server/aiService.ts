@@ -165,7 +165,7 @@ export class AiService {
       throw new Error(limits.message || 'AI usage limit exceeded');
     }
 
-    const selectedProvider = provider || 'openai';
+    const selectedProvider = (provider || 'openai').toLowerCase();
     const selectedModel = model || this.getDefaultModel(selectedProvider);
 
     let response: AiResponse;
