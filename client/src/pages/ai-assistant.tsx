@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import AiChat from "@/components/ai-chat";
 import { DocumentAnalysis } from "@/components/document-analysis";
 import { WritingAssistance } from "@/components/writing-assistance";
+import { ContentGeneration } from "@/components/content-generation";
 import { Bot, MessageSquare, Zap, Settings, BookOpen, Edit3, Users, FileText, PenTool } from "lucide-react";
 
 export default function AiAssistant() {

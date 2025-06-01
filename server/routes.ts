@@ -1933,6 +1933,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post('/api/ai/generate-content', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const { 
+        draftText, 
+        expansionType, 
+        styleOptions, 
+        targetLength, 
+        targetWordCount, 
+        genre, 
+        characterContext, 
+        plotContext 
+      } = req.body;
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      if (!draftText || !expansionType || !styleOptions || !targetLength) {
+        return res.status(400).json({ message: "Draft text, expansion type, style options, and target length are required" });
+      }
+
+      // Get user for AI service
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const contentRequest = {
+        draftText,
+        expansionType,
+        styleOptions,
+        targetLength,
+        targetWordCount,
+        genre,
+        characterContext,
+        plotContext
+      };
+
+      const contentGeneration = await aiService.generateContent(user, contentRequest);
+      res.json(contentGeneration);
+
+    } catch (error: any) {
+      console.error("Error in content generation:", error);
+      res.status(500).json({ 
+        message: error.message || "Failed to generate content"
+      });
+    }
+  });
+
   // Author routes
   app.patch('/api/user/make-author', isAuthenticated, async (req: any, res) => {
     try {

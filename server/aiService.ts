@@ -29,10 +29,39 @@ export interface AiResponse {
 
 export interface WritingAssistanceRequest {
   text: string;
-  assistanceType: 'grammar' | 'style' | 'tone' | 'structure' | 'plot_analysis' | 'character_development' | 'pacing' | 'dialogue' | 'scene_setting';
+  assistanceType: 'grammar' | 'style' | 'tone' | 'structure' | 'plot_analysis' | 'character_development' | 'pacing' | 'dialogue' | 'scene_setting' | 'content_generation';
   context?: string;
   genre?: string;
   targetAudience?: string;
+}
+
+export interface ContentGenerationRequest {
+  draftText: string;
+  expansionType: 'expand_scene' | 'develop_characters' | 'add_dialogue' | 'enhance_description' | 'continue_story' | 'full_chapter';
+  styleOptions: {
+    tone: 'formal' | 'casual' | 'dramatic' | 'humorous' | 'suspenseful' | 'romantic' | 'maintain_original';
+    perspective: 'first_person' | 'third_person' | 'maintain_original';
+    voice: 'active' | 'passive' | 'mixed' | 'maintain_original';
+  };
+  targetLength: 'double' | 'triple' | 'specific_word_count';
+  targetWordCount?: number;
+  genre?: string;
+  characterContext?: string;
+  plotContext?: string;
+}
+
+export interface ContentGenerationResponse {
+  originalText: string;
+  generatedContent: string;
+  wordCountOriginal: number;
+  wordCountGenerated: number;
+  expansionRatio: number;
+  styleAnalysis: {
+    tone: string;
+    complexity: string;
+    readability: number;
+  };
+  suggestions: string[];
 }
 
 export interface WritingAssistanceResponse {
@@ -355,6 +384,9 @@ export class AiService {
       case 'scene_setting':
         prompt += ' Focus on scene description, setting establishment, atmosphere, and sensory details.';
         break;
+      case 'content_generation':
+        prompt += ' Generate expanded, enhanced content based on the provided draft while maintaining the original style and voice.';
+        break;
       default:
         prompt += ` Focus on ${request.assistanceType} improvements.`;
     }
@@ -573,6 +605,163 @@ Text to analyze: "${content}"`;
         readingTime: Math.ceil(this.countWords(request.content) / 250)
       };
     }
+  }
+
+  /**
+   * Generate enhanced content based on initial draft
+   */
+  async generateContent(
+    user: User,
+    request: ContentGenerationRequest
+  ): Promise<ContentGenerationResponse> {
+    await this.initializeClients(user);
+
+    const prompt = this.buildContentGenerationPrompt(request);
+    const messages: ChatMessage[] = [
+      { role: 'system', content: prompt },
+      { role: 'user', content: request.draftText }
+    ];
+
+    let response: AiResponse;
+
+    // Try providers in order of preference
+    if (this.openaiClient) {
+      response = await this.callOpenAI(messages, this.getDefaultModel('openai'));
+    } else if (this.anthropicClient) {
+      response = await this.callAnthropic(messages, this.getDefaultModel('anthropic'));
+    } else {
+      throw new Error('No AI providers configured. Please add your API keys.');
+    }
+
+    return this.parseContentGeneration(response.content, request);
+  }
+
+  /**
+   * Build content generation prompt
+   */
+  private buildContentGenerationPrompt(request: ContentGenerationRequest): string {
+    const { expansionType, styleOptions, targetLength, targetWordCount, genre, characterContext, plotContext } = request;
+
+    let prompt = `You are an expert creative writing assistant. Your task is to expand and enhance the provided draft text based on the following specifications:
+
+EXPANSION TYPE: ${expansionType}
+- expand_scene: Add more descriptive details, sensory information, and atmospheric elements
+- develop_characters: Enhance character depth, motivations, backstory, and personality traits
+- add_dialogue: Include natural, character-appropriate conversations and interactions
+- enhance_description: Improve visual, sensory, and emotional descriptions
+- continue_story: Extend the narrative forward with logical plot progression
+- full_chapter: Develop the draft into a complete chapter with proper structure
+
+STYLE OPTIONS:
+- Tone: ${styleOptions.tone === 'maintain_original' ? 'Keep the original tone' : `Adjust to ${styleOptions.tone} tone`}
+- Perspective: ${styleOptions.perspective === 'maintain_original' ? 'Keep original perspective' : `Write in ${styleOptions.perspective}`}
+- Voice: ${styleOptions.voice === 'maintain_original' ? 'Keep original voice' : `Use ${styleOptions.voice} voice`}
+
+TARGET LENGTH: ${targetLength}${targetWordCount ? ` (${targetWordCount} words)` : ''}`;
+
+    if (genre) {
+      prompt += `\nGENRE: ${genre} - Follow genre conventions and expectations`;
+    }
+
+    if (characterContext) {
+      prompt += `\nCHARACTER CONTEXT: ${characterContext}`;
+    }
+
+    if (plotContext) {
+      prompt += `\nPLOT CONTEXT: ${plotContext}`;
+    }
+
+    prompt += `
+
+REQUIREMENTS:
+1. Maintain narrative consistency and character voice
+2. Enhance the original content without contradicting it
+3. Add depth and richness while preserving the core message
+4. Ensure smooth transitions between original and new content
+5. Keep the writing engaging and appropriate for the target audience
+
+RESPONSE FORMAT: Provide only the enhanced/expanded content. Do not include analysis or commentary.
+
+Original draft to expand:`;
+
+    return prompt;
+  }
+
+  /**
+   * Parse content generation response
+   */
+  private parseContentGeneration(response: string, request: ContentGenerationRequest): ContentGenerationResponse {
+    const originalWordCount = this.countWords(request.draftText);
+    const generatedWordCount = this.countWords(response);
+    const expansionRatio = generatedWordCount / originalWordCount;
+
+    // Simple style analysis based on text characteristics
+    const sentences = response.split(/[.!?]+/).filter(s => s.trim().length > 0);
+    const avgSentenceLength = generatedWordCount / sentences.length;
+    
+    let complexity = 'simple';
+    if (avgSentenceLength > 20) complexity = 'complex';
+    else if (avgSentenceLength > 15) complexity = 'moderate';
+
+    const readability = Math.max(1, Math.min(10, 11 - (avgSentenceLength / 3)));
+
+    return {
+      originalText: request.draftText,
+      generatedContent: response.trim(),
+      wordCountOriginal: originalWordCount,
+      wordCountGenerated: generatedWordCount,
+      expansionRatio: Math.round(expansionRatio * 100) / 100,
+      styleAnalysis: {
+        tone: this.analyzeTone(response),
+        complexity,
+        readability: Math.round(readability * 10) / 10
+      },
+      suggestions: this.generateContentSuggestions(request, expansionRatio)
+    };
+  }
+
+  /**
+   * Analyze tone of generated content
+   */
+  private analyzeTone(text: string): string {
+    const lowerText = text.toLowerCase();
+    
+    if (lowerText.includes('exciting') || lowerText.includes('thrilling') || text.includes('!')) {
+      return 'energetic';
+    } else if (lowerText.includes('gentle') || lowerText.includes('soft') || lowerText.includes('quiet')) {
+      return 'calm';
+    } else if (lowerText.includes('dark') || lowerText.includes('shadow') || lowerText.includes('fear')) {
+      return 'dramatic';
+    } else {
+      return 'balanced';
+    }
+  }
+
+  /**
+   * Generate suggestions for further improvement
+   */
+  private generateContentSuggestions(request: ContentGenerationRequest, expansionRatio: number): string[] {
+    const suggestions: string[] = [];
+
+    if (expansionRatio < 1.5) {
+      suggestions.push('Consider adding more descriptive details to further enhance the scene');
+    }
+
+    if (request.expansionType === 'develop_characters') {
+      suggestions.push('Add internal monologue or character backstory for deeper development');
+    }
+
+    if (request.expansionType === 'add_dialogue') {
+      suggestions.push('Include character reactions and body language to accompany dialogue');
+    }
+
+    if (request.styleOptions.tone === 'maintain_original') {
+      suggestions.push('Consider experimenting with different tones for variation');
+    }
+
+    suggestions.push('Review the flow between original and generated content for seamless integration');
+
+    return suggestions;
   }
 
   /**
