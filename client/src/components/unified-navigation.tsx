@@ -64,12 +64,6 @@ export function UnifiedNavigation() {
       icon: Home,
       active: location === "/"
     },
-    {
-      href: "/search",
-      label: "Search",
-      icon: Search,
-      active: location === "/search"
-    },
     // Writing section (Top)
     {
       href: "/create-book",
@@ -133,6 +127,12 @@ export function UnifiedNavigation() {
       icon: Bell,
       active: location === "/notifications",
       badge: totalUnread
+    },
+    {
+      href: "/search",
+      label: "Search",
+      icon: Search,
+      active: location === "/search"
     },
     {
       href: "/settings",
