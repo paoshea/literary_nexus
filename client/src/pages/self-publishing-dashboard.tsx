@@ -140,8 +140,8 @@ export default function SelfPublishingDashboard() {
     <div className="container mx-auto p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Self-Publishing Dashboard</h1>
-          <p className="text-gray-600 dark:text-gray-400">Manage your books, subscriptions, and publishing analytics</p>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Publishing Dashboard</h1>
+          <p className="text-gray-600 dark:text-gray-400">Choose your publishing path and manage your books</p>
         </div>
         {subscription && (
           <Badge variant="secondary" className="text-lg px-4 py-2">
@@ -151,7 +151,16 @@ export default function SelfPublishingDashboard() {
         )}
       </div>
 
-      {/* Overview Stats */}
+      {/* Publishing Path Tabs */}
+      <Tabs defaultValue="overview" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="traditional">Traditional Publishing</TabsTrigger>
+          <TabsTrigger value="self-publishing">Self-Publishing</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-6">
+          {/* Overview Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -425,6 +434,108 @@ export default function SelfPublishingDashboard() {
                 <Button onClick={() => window.location.href = '/create-book'}>
                   <BookOpen className="h-4 w-4 mr-2" />
                   Create New Book
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="traditional" className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="h-5 w-5" />
+                  Submit to Publishers
+                </CardTitle>
+                <CardDescription>
+                  Submit your manuscripts to traditional publishers and track submission status
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="p-4 bg-blue-50 dark:bg-blue-950 rounded-lg">
+                  <h4 className="font-medium mb-2">Submission Requirements</h4>
+                  <ul className="text-sm space-y-1 text-muted-foreground">
+                    <li>• Complete manuscript (minimum 50,000 words)</li>
+                    <li>• Professional query letter</li>
+                    <li>• Synopsis (1-2 pages)</li>
+                    <li>• Author biography</li>
+                  </ul>
+                </div>
+                <Button className="w-full" disabled>
+                  <Upload className="h-4 w-4 mr-2" />
+                  Submit Manuscript (Coming Soon)
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Submission History</CardTitle>
+                <CardDescription>Track your submissions and responses</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="text-center py-8">
+                  <FileText className="h-12 w-12 mx-auto text-gray-400 mb-4" />
+                  <h3 className="text-lg font-medium mb-2">No submissions yet</h3>
+                  <p className="text-gray-600 dark:text-gray-400">
+                    Your submission history will appear here
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Publishing Partners</CardTitle>
+              <CardDescription>Connect with established publishers and literary agents</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="p-4 border rounded-lg text-center">
+                  <BookOpen className="h-8 w-8 mx-auto mb-2 text-blue-600" />
+                  <h4 className="font-medium">Literary Agents</h4>
+                  <p className="text-sm text-muted-foreground mt-1">Find representation for your work</p>
+                </div>
+                <div className="p-4 border rounded-lg text-center">
+                  <Users className="h-8 w-8 mx-auto mb-2 text-green-600" />
+                  <h4 className="font-medium">Publishing Houses</h4>
+                  <p className="text-sm text-muted-foreground mt-1">Submit directly to publishers</p>
+                </div>
+                <div className="p-4 border rounded-lg text-center">
+                  <TrendingUp className="h-8 w-8 mx-auto mb-2 text-purple-600" />
+                  <h4 className="font-medium">Market Analysis</h4>
+                  <p className="text-sm text-muted-foreground mt-1">Understand market trends</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="self-publishing" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Self-Publishing Tools</CardTitle>
+              <CardDescription>Complete control over your publishing journey</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Button 
+                  variant="outline" 
+                  className="h-20 flex flex-col items-center space-y-2"
+                  onClick={() => window.location.href = '/create-book'}
+                >
+                  <BookOpen className="h-6 w-6" />
+                  <span>Create New Book</span>
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="h-20 flex flex-col items-center space-y-2"
+                  onClick={() => window.location.href = '/ai-writing'}
+                >
+                  <Sparkles className="h-6 w-6" />
+                  <span>AI Writing Assistant</span>
                 </Button>
               </div>
             </CardContent>

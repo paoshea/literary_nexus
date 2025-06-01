@@ -40,8 +40,15 @@ export default function CreateBook() {
         description: "Your book has been created and you can now start writing.",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
-      // Redirect to the book editor or dashboard
-      window.location.href = "/self-publishing";
+      queryClient.invalidateQueries({ queryKey: ["/api/author/books"] });
+      // Stay on the current page to allow creating more books
+      setFormData({
+        title: "",
+        description: "",
+        category: "",
+        targetAudience: "",
+        estimatedLength: ""
+      });
     },
     onError: (error: Error) => {
       toast({
