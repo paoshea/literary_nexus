@@ -64,7 +64,7 @@ export default function AiEditingSuggestions() {
 
   // Fetch user's books
   const { data: books = [] } = useQuery<Book[]>({
-    queryKey: ["/api/books"],
+    queryKey: ["/api/author/books"],
     enabled: !!user,
   });
 
