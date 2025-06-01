@@ -1146,3 +1146,5 @@ export type InsertSelfPublishingSubscription = z.infer<typeof insertSelfPublishi
 export type InsertAiGeneratedMetadata = z.infer<typeof insertAiGeneratedMetadataSchema>;
 export type InsertAiEditingSuggestion = z.infer<typeof insertAiEditingSuggestionSchema>;
 export type InsertReadingHeatmap = z.infer<typeof insertReadingHeatmapSchema>;
+export type InsertWritingSessionTimer = typeof writingSessionTimers.$inferInsert;
+export type InsertUserWritingStats = typeof userWritingStats.$inferInsert;
