@@ -41,8 +41,10 @@ export default function CreateBook() {
       });
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
       queryClient.invalidateQueries({ queryKey: ["/api/author/books"] });
-      // Redirect to book editor to start writing
-      window.location.href = `/book-editor/${response.id}`;
+      // Redirect to book editor to start writing  
+      const bookId = response?.id || response;
+      console.log('Book created:', response, 'Redirecting to:', bookId);
+      window.location.href = `/book-editor/${bookId}`;
     },
     onError: (error: Error) => {
       toast({
