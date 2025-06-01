@@ -2049,6 +2049,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/ai/providers', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      // Get user to check configured API keys
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const providers = [
+        {
+          name: "OpenAI",
+          models: ["gpt-4o", "gpt-4o-mini", "gpt-3.5-turbo"],
+          isConfigured: !!(user.openaiApiKey),
+        },
+        {
+          name: "Anthropic", 
+          models: ["claude-3-7-sonnet-20250219", "claude-3-haiku-20240307"],
+          isConfigured: !!(user.anthropicApiKey),
+        }
+      ];
+
+      res.json(providers);
+
+    } catch (error: any) {
+      console.error("Error fetching AI providers:", error);
+      res.status(500).json({ 
+        message: error.message || "Failed to fetch AI providers"
+      });
+    }
+  });
+
   app.post('/api/ai/configure', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user?.claims?.sub || req.user?.id;
