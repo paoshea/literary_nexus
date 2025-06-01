@@ -188,6 +188,28 @@ export class AiService {
       return response;
     } catch (error) {
       console.error('AI service error:', error);
+      
+      // Try fallback to other provider if available
+      if (selectedProvider === 'openai' && this.anthropicClient) {
+        console.log('OpenAI failed, trying Anthropic fallback...');
+        try {
+          response = await this.callAnthropic(messages, 'claude-3-7-sonnet-20250219');
+          await UsageLimitService.recordAIQuery(user.id, 1);
+          return response;
+        } catch (fallbackError) {
+          console.error('Anthropic fallback also failed:', fallbackError);
+        }
+      } else if (selectedProvider === 'anthropic' && this.openaiClient) {
+        console.log('Anthropic failed, trying OpenAI fallback...');
+        try {
+          response = await this.callOpenAI(messages, 'gpt-4o');
+          await UsageLimitService.recordAIQuery(user.id, 1);
+          return response;
+        } catch (fallbackError) {
+          console.error('OpenAI fallback also failed:', fallbackError);
+        }
+      }
+      
       throw error;
     }
   }
