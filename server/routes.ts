@@ -2049,6 +2049,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post('/api/ai/configure', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const { openaiKey, anthropicKey } = req.body;
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      if (!openaiKey && !anthropicKey) {
+        return res.status(400).json({ message: "At least one API key is required" });
+      }
+
+      // Update user with encrypted API keys
+      const updates: any = {};
+      if (openaiKey) updates.openaiApiKey = openaiKey;
+      if (anthropicKey) updates.anthropicApiKey = anthropicKey;
+
+      await storage.updateUserApiKeys(userId, updates);
+
+      res.json({ 
+        message: "API keys configured successfully",
+        configured: {
+          openai: !!openaiKey,
+          anthropic: !!anthropicKey
+        }
+      });
+
+    } catch (error: any) {
+      console.error("Error configuring API keys:", error);
+      res.status(500).json({ 
+        message: error.message || "Failed to configure API keys"
+      });
+    }
+  });
+
   // Author routes
   app.patch('/api/user/make-author', isAuthenticated, async (req: any, res) => {
     try {

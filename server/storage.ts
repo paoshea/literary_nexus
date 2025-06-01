@@ -209,6 +209,9 @@ export interface IStorage {
   // AI usage tracking operations
   logAiUsage(usage: InsertAiUsageLog): Promise<AiUsageLog>;
   getUserAiUsage(userId: string, period?: string): Promise<{ totalQueries: number; totalCost: number; usageByFeature: any[] }>;
+  
+  // AI configuration operations
+  updateUserApiKeys(userId: string, apiKeys: { openaiApiKey?: string; anthropicApiKey?: string }): Promise<User>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2307,6 +2310,18 @@ export class DatabaseStorage implements IStorage {
       console.error('Error removing author from organization:', error);
       throw error;
     }
+  }
+
+  async updateUserApiKeys(userId: string, apiKeys: { openaiApiKey?: string; anthropicApiKey?: string }): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({
+        ...apiKeys,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
   }
 }
 
