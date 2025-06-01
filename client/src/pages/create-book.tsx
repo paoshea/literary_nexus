@@ -34,21 +34,15 @@ export default function CreateBook() {
     mutationFn: async (data: CreateBookRequest) => {
       return apiRequest("POST", "/api/books", data);
     },
-    onSuccess: () => {
+    onSuccess: (response) => {
       toast({
         title: "Book Created Successfully",
-        description: "Your book has been created and you can now start writing.",
+        description: "Redirecting to the writing canvas...",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
       queryClient.invalidateQueries({ queryKey: ["/api/author/books"] });
-      // Stay on the current page to allow creating more books
-      setFormData({
-        title: "",
-        description: "",
-        category: "",
-        targetAudience: "",
-        estimatedLength: ""
-      });
+      // Redirect to book editor to start writing
+      window.location.href = `/book-editor/${response.id}`;
     },
     onError: (error: Error) => {
       toast({
