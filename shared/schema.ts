@@ -501,6 +501,71 @@ export const aiMessages = pgTable("ai_messages", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Writing Session Timers for collaborative writing with rewards
+export const writingSessionTimers = pgTable("writing_session_timers", {
+  id: serial("id").primaryKey(),
+  collaborationSessionId: integer("collaboration_session_id").references(() => collaborationSessions.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  sessionType: varchar("session_type").notNull(), // 'solo', 'collaborative', 'sprint', 'marathon'
+  targetDuration: integer("target_duration").notNull(), // in minutes
+  actualDuration: integer("actual_duration").default(0), // in minutes
+  wordsWritten: integer("words_written").default(0),
+  status: varchar("status").default('active'), // 'active', 'paused', 'completed', 'failed'
+  startedAt: timestamp("started_at").defaultNow(),
+  pausedAt: timestamp("paused_at"),
+  completedAt: timestamp("completed_at"),
+  rewardsEarned: jsonb("rewards_earned"), // Array of reward objects
+  streakCount: integer("streak_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Writing Session Rewards and Achievements
+export const writingRewards = pgTable("writing_rewards", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  type: varchar("type").notNull(), // 'badge', 'points', 'unlock', 'milestone'
+  category: varchar("category").notNull(), // 'time', 'words', 'consistency', 'collaboration'
+  criteria: jsonb("criteria").notNull(), // Conditions to earn the reward
+  pointsValue: integer("points_value").default(0),
+  iconUrl: varchar("icon_url"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// User Writing Stats and Progress
+export const userWritingStats = pgTable("user_writing_stats", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  totalWritingTime: integer("total_writing_time").default(0), // in minutes
+  totalWordsWritten: integer("total_words_written").default(0),
+  totalSessions: integer("total_sessions").default(0),
+  longestSession: integer("longest_session").default(0), // in minutes
+  currentStreak: integer("current_streak").default(0), // consecutive days
+  longestStreak: integer("longest_streak").default(0),
+  totalPoints: integer("total_points").default(0),
+  level: integer("level").default(1),
+  experiencePoints: integer("experience_points").default(0),
+  achievementsUnlocked: jsonb("achievements_unlocked").default([]),
+  lastWritingDate: timestamp("last_writing_date"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Writing Session Participants for collaborative timers
+export const writingSessionParticipants = pgTable("writing_session_participants", {
+  id: serial("id").primaryKey(),
+  sessionTimerId: integer("session_timer_id").notNull().references(() => writingSessionTimers.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  role: varchar("role").default('participant'), // 'host', 'participant', 'observer'
+  joinedAt: timestamp("joined_at").defaultNow(),
+  leftAt: timestamp("left_at"),
+  wordsContributed: integer("words_contributed").default(0),
+  timeContributed: integer("time_contributed").default(0), // in minutes
+  isActive: boolean("is_active").default(true),
+});
+
 // AI Features table for tracking available AI capabilities
 export const aiFeatures = pgTable("ai_features", {
   id: serial("id").primaryKey(),
