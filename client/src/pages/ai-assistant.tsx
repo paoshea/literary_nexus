@@ -111,7 +111,7 @@ export default function AiAssistant() {
                 <div>
                   <p className="text-sm text-muted-foreground">Total Cost</p>
                   <p className="text-2xl font-bold">
-                    ${(usageStats.totalCost || 0).toFixed(4)}
+                    ${(Number(usageStats.totalCost) || 0).toFixed(4)}
                   </p>
                 </div>
                 <span className="text-2xl">💰</span>
