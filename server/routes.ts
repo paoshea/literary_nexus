@@ -3382,13 +3382,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // AI editing suggestions endpoints
   app.post('/api/chapters/:chapterId/ai-suggestions', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
-      const chapterId = parseInt(req.params.chapterId);
-      const { originalText, suggestionType, startPosition, endPosition } = req.body;
-
-      if (!userId) {
+      // Handle both OAuth and email/password sessions
+      let userId;
+      if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        userId = req.user.id;
+      } else {
         return res.status(401).json({ message: "User not authenticated" });
       }
+      
+      const chapterId = parseInt(req.params.chapterId);
+      const { originalText, suggestionType, startPosition, endPosition } = req.body;
 
       // Create AI editing suggestion
       const suggestionData = {
@@ -3415,13 +3420,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/chapters/:chapterId/ai-suggestions', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
-      const chapterId = parseInt(req.params.chapterId);
-      const { status } = req.query;
-
-      if (!userId) {
+      // Handle both OAuth and email/password sessions
+      let userId;
+      if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        userId = req.user.id;
+      } else {
         return res.status(401).json({ message: "User not authenticated" });
       }
+      
+      const chapterId = parseInt(req.params.chapterId);
+      const { status } = req.query;
 
       const suggestions = await storage.getAiEditingSuggestions(chapterId, status);
       res.json(suggestions);
@@ -3433,12 +3443,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/ai-suggestions/:id/accept', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
-      const suggestionId = parseInt(req.params.id);
-
-      if (!userId) {
+      // Handle both OAuth and email/password sessions
+      let userId;
+      if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        userId = req.user.id;
+      } else {
         return res.status(401).json({ message: "User not authenticated" });
       }
+      
+      const suggestionId = parseInt(req.params.id);
 
       const suggestion = await storage.acceptAiEditingSuggestion(suggestionId);
       res.json(suggestion);
@@ -3450,12 +3465,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/ai-suggestions/:id/reject', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
-      const suggestionId = parseInt(req.params.id);
-
-      if (!userId) {
+      // Handle both OAuth and email/password sessions
+      let userId;
+      if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        userId = req.user.id;
+      } else {
         return res.status(401).json({ message: "User not authenticated" });
       }
+      
+      const suggestionId = parseInt(req.params.id);
 
       const suggestion = await storage.rejectAiEditingSuggestion(suggestionId);
       res.json(suggestion);
