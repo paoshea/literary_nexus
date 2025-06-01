@@ -51,6 +51,7 @@ import AIWritingAssistant from "@/pages/ai-writing-assistant";
 import WritingTimerPage from "@/pages/writing-timer";
 import AiAssistant from "@/pages/ai-assistant";
 import WritingProductivityDashboard from "@/pages/writing-productivity-dashboard";
+import AiEditingSuggestions from "@/pages/ai-editing-suggestions";
 import CreateBook from "@/pages/create-book";
 import CollaborationDemo from "@/pages/collaboration-demo";
 import EnhancedFeaturesDemo from "@/pages/enhanced-features-demo";
@@ -143,6 +144,7 @@ function Router() {
         <Route path="/ai-assistant" component={AiAssistant} />
         <Route path="/writing-timer" component={WritingTimerPage} />
         <Route path="/writing-productivity" component={WritingProductivityDashboard} />
+        <Route path="/ai-editing" component={AiEditingSuggestions} />
         <Route path="/collaboration-demo" component={CollaborationDemo} />
         <Route path="/enhanced-features" component={EnhancedFeaturesDemo} />
         <Route path="/phase-one" component={PhaseOneFeaturesPage} />

@@ -31,7 +31,8 @@ import {
   Bot,
   FileText,
   Timer,
-  BarChart3
+  BarChart3,
+  PenTool
 } from "lucide-react";
 import { NotificationCenter } from "./notification-center";
 import { SearchTrigger } from "./search-trigger";
