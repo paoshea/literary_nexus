@@ -133,8 +133,8 @@ export default function AiAssistant() {
         <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="chat">Chat</TabsTrigger>
           <TabsTrigger value="writing">Writing</TabsTrigger>
+          <TabsTrigger value="content">Content</TabsTrigger>
           <TabsTrigger value="document">Analysis</TabsTrigger>
-          <TabsTrigger value="features">Features</TabsTrigger>
           <TabsTrigger value="history">History</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
@@ -145,6 +145,10 @@ export default function AiAssistant() {
 
         <TabsContent value="writing" className="space-y-6">
           <WritingAssistance />
+        </TabsContent>
+
+        <TabsContent value="content" className="space-y-6">
+          <ContentGeneration />
         </TabsContent>
 
         <TabsContent value="document" className="space-y-6">
