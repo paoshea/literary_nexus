@@ -29,7 +29,8 @@ import {
   Users,
   Crown,
   Bot,
-  FileText
+  FileText,
+  Timer
 } from "lucide-react";
 import { NotificationCenter } from "./notification-center";
 import { SearchTrigger } from "./search-trigger";
@@ -78,6 +79,12 @@ export function UnifiedNavigation() {
       label: "AI Assistant",
       icon: Bot,
       active: location === "/ai-assistant"
+    },
+    {
+      href: "/writing-timer",
+      label: "Writing Timer",
+      icon: Timer,
+      active: location === "/writing-timer"
     },
     {
       href: "/messages",
