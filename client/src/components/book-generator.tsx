@@ -75,8 +75,8 @@ export function BookGenerator() {
   const [perspective, setPerspective] = useState<BookGenerationRequest['perspective']>('third_person_limited');
   const [tense, setTense] = useState<BookGenerationRequest['tense']>('past');
   const [tone, setTone] = useState<BookGenerationRequest['tone']>('serious');
-  const [chapterCount, setChapterCount] = useState(10);
-  const [wordsPerChapter, setWordsPerChapter] = useState(2500);
+  const [chapterCount, setChapterCount] = useState(5);
+  const [wordsPerChapter, setWordsPerChapter] = useState(1000);
   const [includeOutline, setIncludeOutline] = useState(true);
   const [characterDevelopment, setCharacterDevelopment] = useState<BookGenerationRequest['characterDevelopment']>('moderate');
   const [plotComplexity, setPlotComplexity] = useState<BookGenerationRequest['plotComplexity']>('moderate');
@@ -91,13 +91,18 @@ export function BookGenerator() {
     mutationFn: async (request: BookGenerationRequest) => {
       console.log("Starting book generation request:", request);
       try {
+        console.log("Making API request to /api/ai/generate-book");
         const response = await apiRequest("POST", "/api/ai/generate-book", request);
         console.log("Book generation response received:", response.status);
         const data = await response.json();
         console.log("Book generation data:", data);
         return data as BookGenerationResponse;
-      } catch (error) {
-        console.error("Book generation error:", error);
+      } catch (error: any) {
+        console.error("Book generation error details:", {
+          message: error?.message || String(error),
+          stack: error?.stack,
+          error: error
+        });
         throw error;
       }
     },
