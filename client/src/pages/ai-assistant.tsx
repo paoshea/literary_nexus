@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +15,7 @@ import { Bot, MessageSquare, Zap, Settings, BookOpen, Edit3, Users, FileText, Pe
 
 export default function AiAssistant() {
   const { user } = useAuth();
+  const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState("chat");
 
   // Fetch user's AI usage stats
@@ -252,7 +254,7 @@ export default function AiAssistant() {
                 <p className="text-muted-foreground mb-4">
                   Configure your AI providers and preferences in the main settings page
                 </p>
-                <Button onClick={() => window.location.href = '/settings'}>
+                <Button onClick={() => setLocation('/settings')}>
                   <Settings className="w-4 h-4 mr-2" />
                   Open Settings
                 </Button>

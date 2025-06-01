@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,6 +39,7 @@ export default function AiChat() {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
   const [message, setMessage] = useState("");
   const [selectedProvider, setSelectedProvider] = useState("openai");
   const [selectedModel, setSelectedModel] = useState("");
@@ -180,7 +182,7 @@ export default function AiChat() {
           <p className="text-muted-foreground mb-4">
             To start using AI features, please configure your API keys in Settings.
           </p>
-          <Button onClick={() => window.location.href = '/settings'}>
+          <Button onClick={() => setLocation('/settings')}>
             <Settings className="w-4 h-4 mr-2" />
             Configure AI
           </Button>
