@@ -54,7 +54,7 @@ export default function AiChat() {
 
   // Fetch conversation messages
   const { data: messages, isLoading: messagesLoading } = useQuery({
-    queryKey: ["/api/ai/messages", conversationId],
+    queryKey: [`/api/ai/messages/${conversationId}`],
     enabled: !!conversationId,
   });
 
@@ -105,7 +105,7 @@ export default function AiChat() {
     },
     onSuccess: () => {
       setMessage("");
-      queryClient.invalidateQueries({ queryKey: ["/api/ai/messages", conversationId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/ai/messages/${conversationId}`] });
       queryClient.invalidateQueries({ queryKey: ["/api/ai/stats", conversationId] });
       scrollToBottom();
     },
