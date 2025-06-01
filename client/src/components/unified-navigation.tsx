@@ -95,6 +95,12 @@ export function UnifiedNavigation() {
       active: location === "/writing-productivity"
     },
     {
+      href: "/ai-editing",
+      label: "AI Editing",
+      icon: PenTool,
+      active: location === "/ai-editing"
+    },
+    {
       href: "/messages",
       label: "Messages",
       icon: MessageSquare,
