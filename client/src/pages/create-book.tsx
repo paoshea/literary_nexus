@@ -32,19 +32,18 @@ export default function CreateBook() {
 
   const createBookMutation = useMutation({
     mutationFn: async (data: CreateBookRequest) => {
-      return apiRequest("POST", "/api/books", data);
+      const response = await apiRequest("POST", "/api/books", data);
+      return await response.json();
     },
-    onSuccess: (response) => {
+    onSuccess: (book) => {
       toast({
         title: "Book Created Successfully",
         description: "Redirecting to the writing canvas...",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
       queryClient.invalidateQueries({ queryKey: ["/api/author/books"] });
-      // Redirect to book editor to start writing  
-      const bookId = response?.id || response;
-      console.log('Book created:', response, 'Redirecting to:', bookId);
-      window.location.href = `/book-editor/${bookId}`;
+      // Redirect to book editor to start writing
+      window.location.href = `/book-editor/${book.id}`;
     },
     onError: (error: Error) => {
       toast({
