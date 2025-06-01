@@ -9,6 +9,7 @@ import AiChat from "@/components/ai-chat";
 import { DocumentAnalysis } from "@/components/document-analysis";
 import { WritingAssistance } from "@/components/writing-assistance";
 import { ContentGeneration } from "@/components/content-generation";
+import { BookGenerator } from "@/components/book-generator";
 import { Bot, MessageSquare, Zap, Settings, BookOpen, Edit3, Users, FileText, PenTool } from "lucide-react";
 
 export default function AiAssistant() {
@@ -134,9 +135,9 @@ export default function AiAssistant() {
           <TabsTrigger value="chat">Chat</TabsTrigger>
           <TabsTrigger value="writing">Writing</TabsTrigger>
           <TabsTrigger value="content">Content</TabsTrigger>
+          <TabsTrigger value="book">Book Generator</TabsTrigger>
           <TabsTrigger value="document">Analysis</TabsTrigger>
           <TabsTrigger value="history">History</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
 
         <TabsContent value="chat" className="space-y-6">
@@ -149,6 +150,10 @@ export default function AiAssistant() {
 
         <TabsContent value="content" className="space-y-6">
           <ContentGeneration />
+        </TabsContent>
+
+        <TabsContent value="book" className="space-y-6">
+          <BookGenerator />
         </TabsContent>
 
         <TabsContent value="document" className="space-y-6">

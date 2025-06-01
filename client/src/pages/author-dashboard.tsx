@@ -236,6 +236,41 @@ export default function AuthorDashboard() {
         </div>
       </div>
 
+      {/* Premium AI Features */}
+      <div className="mb-8">
+        <h2 className="text-2xl font-semibold text-neutral-900 mb-4">Premium AI Features</h2>
+        <Card className="bg-gradient-to-br from-purple-50 to-indigo-100 border-purple-200 hover:shadow-lg transition-shadow cursor-pointer">
+          <Link href="/ai-assistant">
+            <CardContent className="p-8">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-6">
+                  <div className="w-16 h-16 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-xl flex items-center justify-center">
+                    <BookOpen className="w-8 h-8 text-white" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-3 mb-2">
+                      <h3 className="text-xl font-bold text-purple-900">AI Book Generator</h3>
+                      <Badge className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white">Premium</Badge>
+                    </div>
+                    <p className="text-purple-800 mb-2">Generate complete books from a single prompt with advanced customization</p>
+                    <div className="flex flex-wrap gap-2 text-sm text-purple-700">
+                      <span>• Multiple genres & styles</span>
+                      <span>• Custom chapter count</span>
+                      <span>• Character development</span>
+                      <span>• Multiple export formats</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-3xl font-bold text-purple-900">NEW</div>
+                  <div className="text-sm text-purple-700">Click to explore</div>
+                </div>
+              </div>
+            </CardContent>
+          </Link>
+        </Card>
+      </div>
+
       {/* Publishing Options */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
         <Card className="bg-gradient-to-br from-indigo-50 to-indigo-100 border-indigo-200 hover:shadow-md transition-shadow cursor-pointer">

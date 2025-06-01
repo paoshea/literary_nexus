@@ -1983,6 +1983,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post('/api/ai/generate-book', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const { 
+        prompt,
+        genre,
+        subgenre,
+        targetAudience,
+        writingStyle,
+        perspective,
+        tense,
+        tone,
+        chapterCount,
+        wordsPerChapter,
+        includeOutline,
+        characterDevelopment,
+        plotComplexity,
+        thematicElements,
+        settingDetails,
+        characterNotes
+      } = req.body;
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      if (!prompt || !genre || !targetAudience || !writingStyle || !perspective || !tense || !tone || !chapterCount || !wordsPerChapter) {
+        return res.status(400).json({ message: "Missing required fields for book generation" });
+      }
+
+      // Get user for AI service
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const bookRequest = {
+        prompt,
+        genre,
+        subgenre,
+        targetAudience,
+        writingStyle,
+        perspective,
+        tense,
+        tone,
+        chapterCount: parseInt(chapterCount),
+        wordsPerChapter: parseInt(wordsPerChapter),
+        includeOutline: includeOutline !== false,
+        characterDevelopment,
+        plotComplexity,
+        thematicElements,
+        settingDetails,
+        characterNotes
+      };
+
+      const bookGeneration = await aiService.generateBook(user, bookRequest);
+      res.json(bookGeneration);
+
+    } catch (error: any) {
+      console.error("Error in book generation:", error);
+      res.status(500).json({ 
+        message: error.message || "Failed to generate book"
+      });
+    }
+  });
+
   // Author routes
   app.patch('/api/user/make-author', isAuthenticated, async (req: any, res) => {
     try {

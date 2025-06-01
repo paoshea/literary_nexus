@@ -765,11 +765,300 @@ Original draft to expand:`;
   }
 
   /**
+   * Generate complete book from prompt
+   */
+  async generateBook(
+    user: User,
+    request: BookGenerationRequest
+  ): Promise<BookGenerationResponse> {
+    await this.initializeClients(user);
+
+    const startTime = Date.now();
+    let totalTokensUsed = 0;
+    let totalCost = 0;
+
+    // Step 1: Generate book outline
+    const outlinePrompt = this.buildBookOutlinePrompt(request);
+    const outlineMessages: ChatMessage[] = [
+      { role: 'system', content: outlinePrompt },
+      { role: 'user', content: request.prompt }
+    ];
+
+    let outlineResponse: AiResponse;
+    if (this.openaiClient) {
+      outlineResponse = await this.callOpenAI(outlineMessages, this.getDefaultModel('openai'));
+    } else if (this.anthropicClient) {
+      outlineResponse = await this.callAnthropic(outlineMessages, this.getDefaultModel('anthropic'));
+    } else {
+      throw new Error('No AI providers configured. Please add your API keys.');
+    }
+
+    totalTokensUsed += outlineResponse.tokensUsed;
+    totalCost += outlineResponse.cost;
+
+    const outline = this.parseBookOutline(outlineResponse.content, request);
+
+    // Step 2: Generate each chapter
+    const chapters: Array<{
+      number: number;
+      title: string;
+      content: string;
+      wordCount: number;
+    }> = [];
+
+    for (let i = 0; i < request.chapterCount; i++) {
+      const chapterNumber = i + 1;
+      const chapterOutline = outline.chapters[i];
+      
+      const chapterPrompt = this.buildChapterPrompt(request, outline, chapterOutline, chapterNumber);
+      const chapterMessages: ChatMessage[] = [
+        { role: 'system', content: chapterPrompt }
+      ];
+
+      let chapterResponse: AiResponse;
+      if (this.openaiClient) {
+        chapterResponse = await this.callOpenAI(chapterMessages, this.getDefaultModel('openai'));
+      } else if (this.anthropicClient) {
+        chapterResponse = await this.callAnthropic(chapterMessages, this.getDefaultModel('anthropic'));
+      } else {
+        throw new Error('No AI providers configured.');
+      }
+
+      totalTokensUsed += chapterResponse.tokensUsed;
+      totalCost += chapterResponse.cost;
+
+      const chapterContent = chapterResponse.content.trim();
+      const wordCount = this.countWords(chapterContent);
+
+      chapters.push({
+        number: chapterNumber,
+        title: chapterOutline.title,
+        content: chapterContent,
+        wordCount
+      });
+    }
+
+    const totalWordCount = chapters.reduce((sum, chapter) => sum + chapter.wordCount, 0);
+    const estimatedReadingTime = Math.ceil(totalWordCount / 250);
+    const timeElapsed = Date.now() - startTime;
+
+    return {
+      title: outline.title,
+      outline,
+      chapters,
+      totalWordCount,
+      estimatedReadingTime,
+      generationStats: {
+        timeElapsed,
+        tokensUsed: totalTokensUsed,
+        cost: totalCost
+      }
+    };
+  }
+
+  /**
+   * Build book outline generation prompt
+   */
+  private buildBookOutlinePrompt(request: BookGenerationRequest): string {
+    let prompt = `You are a professional book writing assistant. Create a comprehensive book outline based on the user's prompt.
+
+BOOK SPECIFICATIONS:
+- Genre: ${request.genre}${request.subgenre ? ` (${request.subgenre})` : ''}
+- Target Audience: ${request.targetAudience}
+- Writing Style: ${request.writingStyle}
+- Perspective: ${request.perspective}
+- Tense: ${request.tense}
+- Tone: ${request.tone}
+- Number of Chapters: ${request.chapterCount}
+- Words per Chapter: ${request.wordsPerChapter}
+- Character Development: ${request.characterDevelopment}
+- Plot Complexity: ${request.plotComplexity}`;
+
+    if (request.thematicElements?.length) {
+      prompt += `\n- Themes: ${request.thematicElements.join(', ')}`;
+    }
+
+    if (request.settingDetails) {
+      prompt += `\n- Setting: ${request.settingDetails}`;
+    }
+
+    if (request.characterNotes) {
+      prompt += `\n- Character Notes: ${request.characterNotes}`;
+    }
+
+    prompt += `
+
+RESPONSE FORMAT: Provide a JSON response with this exact structure:
+{
+  "title": "Book Title",
+  "summary": "Brief book summary",
+  "chapters": [
+    {
+      "number": 1,
+      "title": "Chapter Title",
+      "summary": "Chapter summary",
+      "keyEvents": ["Event 1", "Event 2"]
+    }
+  ],
+  "characters": [
+    {
+      "name": "Character Name",
+      "role": "protagonist/antagonist/supporting",
+      "description": "Character description"
+    }
+  ],
+  "themes": ["theme1", "theme2"]
+}
+
+Create exactly ${request.chapterCount} chapters with compelling titles and detailed summaries that build a cohesive narrative arc.`;
+
+    return prompt;
+  }
+
+  /**
+   * Build individual chapter generation prompt
+   */
+  private buildChapterPrompt(
+    request: BookGenerationRequest,
+    outline: any,
+    chapterOutline: any,
+    chapterNumber: number
+  ): string {
+    let prompt = `You are writing Chapter ${chapterNumber} of "${outline.title}".
+
+BOOK CONTEXT:
+${outline.summary}
+
+CHAPTER ${chapterNumber}: ${chapterOutline.title}
+Chapter Summary: ${chapterOutline.summary}
+Key Events: ${chapterOutline.keyEvents.join(', ')}
+
+WRITING SPECIFICATIONS:
+- Target Word Count: ${request.wordsPerChapter} words
+- Genre: ${request.genre}
+- Perspective: ${request.perspective}
+- Tense: ${request.tense}
+- Tone: ${request.tone}
+- Writing Style: ${request.writingStyle}
+- Target Audience: ${request.targetAudience}
+
+CHARACTERS:
+${outline.characters.map((char: any) => `- ${char.name} (${char.role}): ${char.description}`).join('\n')}
+
+WRITING GUIDELINES:
+1. Write in ${request.perspective} perspective using ${request.tense} tense
+2. Maintain a ${request.tone} tone throughout
+3. Include dialogue, action, and description as appropriate
+4. Ensure the chapter advances the plot and develops characters
+5. Create engaging scenes that fit the ${request.genre} genre
+6. Target approximately ${request.wordsPerChapter} words
+7. End with a compelling transition or hook for the next chapter
+
+Write the complete chapter content now:`;
+
+    return prompt;
+  }
+
+  /**
+   * Parse book outline response
+   */
+  private parseBookOutline(response: string, request: BookGenerationRequest): any {
+    try {
+      const parsed = JSON.parse(response);
+      
+      // Ensure we have the right number of chapters
+      while (parsed.chapters.length < request.chapterCount) {
+        const chapterNum = parsed.chapters.length + 1;
+        parsed.chapters.push({
+          number: chapterNum,
+          title: `Chapter ${chapterNum}`,
+          summary: `Chapter ${chapterNum} content`,
+          keyEvents: []
+        });
+      }
+
+      return {
+        title: parsed.title || 'Generated Book',
+        summary: parsed.summary || 'A compelling story generated by AI.',
+        chapters: parsed.chapters.slice(0, request.chapterCount),
+        characters: parsed.characters || [],
+        themes: parsed.themes || []
+      };
+    } catch (error) {
+      // Fallback if JSON parsing fails
+      return {
+        title: 'Generated Book',
+        summary: 'A compelling story generated by AI.',
+        chapters: Array.from({ length: request.chapterCount }, (_, i) => ({
+          number: i + 1,
+          title: `Chapter ${i + 1}`,
+          summary: `Chapter ${i + 1} content`,
+          keyEvents: []
+        })),
+        characters: [],
+        themes: []
+      };
+    }
+  }
+
+  /**
    * Count words in text
    */
   private countWords(text: string): number {
     return text.trim().split(/\s+/).filter(word => word.length > 0).length;
   }
+}
+
+// New interfaces for book generation
+export interface BookGenerationRequest {
+  prompt: string;
+  genre: string;
+  subgenre?: string;
+  targetAudience: 'children' | 'young_adult' | 'adult' | 'general';
+  writingStyle: 'formal' | 'casual' | 'literary' | 'commercial' | 'experimental';
+  perspective: 'first_person' | 'third_person_limited' | 'third_person_omniscient';
+  tense: 'present' | 'past';
+  tone: 'serious' | 'humorous' | 'dramatic' | 'light' | 'dark' | 'inspirational';
+  chapterCount: number;
+  wordsPerChapter: number;
+  includeOutline: boolean;
+  characterDevelopment: 'minimal' | 'moderate' | 'extensive';
+  plotComplexity: 'simple' | 'moderate' | 'complex';
+  thematicElements?: string[];
+  settingDetails?: string;
+  characterNotes?: string;
+}
+
+export interface BookGenerationResponse {
+  title: string;
+  outline: {
+    summary: string;
+    chapters: Array<{
+      number: number;
+      title: string;
+      summary: string;
+      keyEvents: string[];
+    }>;
+    characters: Array<{
+      name: string;
+      role: string;
+      description: string;
+    }>;
+    themes: string[];
+  };
+  chapters: Array<{
+    number: number;
+    title: string;
+    content: string;
+    wordCount: number;
+  }>;
+  totalWordCount: number;
+  estimatedReadingTime: number;
+  generationStats: {
+    timeElapsed: number;
+    tokensUsed: number;
+    cost: number;
+  };
 }
 
 export const aiService = new AiService();
