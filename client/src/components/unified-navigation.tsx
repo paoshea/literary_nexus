@@ -88,6 +88,12 @@ export function UnifiedNavigation() {
       active: location === "/writing-timer"
     },
     {
+      href: "/writing-productivity",
+      label: "Productivity",
+      icon: BarChart3,
+      active: location === "/writing-productivity"
+    },
+    {
       href: "/messages",
       label: "Messages",
       icon: MessageSquare,
