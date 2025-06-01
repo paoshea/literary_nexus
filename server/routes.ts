@@ -3601,6 +3601,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         lastWritingDate: new Date()
       });
       
+      // Update writing streak
+      await storage.updateWritingStreak(userId);
+      
       res.json({
         ...session,
         rewardsEarned

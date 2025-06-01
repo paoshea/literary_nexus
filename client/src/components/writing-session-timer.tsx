@@ -50,6 +50,53 @@ export default function WritingSessionTimer() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isActive, setIsActive] = useState(false);
+
+  // Helper function to calculate progress towards rewards
+  const getRewardProgress = (reward: any, userStats: any) => {
+    if (!userStats || !reward.criteria) return null;
+    
+    const criteria = reward.criteria;
+    
+    switch (reward.category) {
+      case 'time':
+        if (criteria.session_duration) {
+          return `Complete ${criteria.session_duration} minute session`;
+        }
+        if (criteria.sessions_completed) {
+          const current = userStats.totalSessions || 0;
+          return `${current}/${criteria.sessions_completed} sessions`;
+        }
+        break;
+        
+      case 'words':
+        if (criteria.words_in_session) {
+          return `Write ${criteria.words_in_session} words in one session`;
+        }
+        if (criteria.total_words) {
+          const current = userStats.totalWordsWritten || 0;
+          return `${current}/${criteria.total_words} total words`;
+        }
+        if (criteria.words_per_minute) {
+          return `Write ${criteria.words_per_minute} words per minute`;
+        }
+        break;
+        
+      case 'consistency':
+        if (criteria.streak_days) {
+          const current = userStats.currentStreak || 0;
+          return `${current}/${criteria.streak_days} day streak`;
+        }
+        break;
+        
+      case 'collaboration':
+        if (criteria.collaborative_sessions) {
+          return 'Join a collaborative writing session';
+        }
+        break;
+    }
+    
+    return null;
+  };
   const [isPaused, setIsPaused] = useState(false);
   const [timeElapsed, setTimeElapsed] = useState(0);
   const [wordCount, setWordCount] = useState(0);
@@ -448,18 +495,34 @@ export default function WritingSessionTimer() {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {rewards.slice(0, 5).map((reward) => (
-                <div key={reward.id} className="flex items-center justify-between p-3 border rounded-lg">
-                  <div className="flex items-center space-x-3">
-                    <div className="text-2xl">{reward.iconUrl}</div>
-                    <div>
-                      <div className="font-medium">{reward.name}</div>
-                      <div className="text-sm text-muted-foreground">{reward.description}</div>
+              {rewards.slice(0, 5).map((reward) => {
+                const isUnlocked = writingStats?.achievementsUnlocked?.includes(reward.id) || false;
+                const progress = getRewardProgress(reward, writingStats);
+                
+                return (
+                  <div key={reward.id} className={`flex items-center justify-between p-3 border rounded-lg ${isUnlocked ? 'bg-green-50 border-green-200' : ''}`}>
+                    <div className="flex items-center space-x-3">
+                      <div className="text-2xl">{isUnlocked ? '🏆' : reward.iconUrl}</div>
+                      <div>
+                        <div className={`font-medium ${isUnlocked ? 'text-green-700' : ''}`}>
+                          {reward.name} {isUnlocked ? '✓' : ''}
+                        </div>
+                        <div className="text-sm text-muted-foreground">{reward.description}</div>
+                        {!isUnlocked && progress && (
+                          <div className="text-xs text-blue-600 mt-1">
+                            Progress: {progress}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <Badge variant={isUnlocked ? "default" : "secondary"}>
+                        {isUnlocked ? 'Earned' : `${reward.pointsValue} pts`}
+                      </Badge>
                     </div>
                   </div>
-                  <Badge variant="secondary">{reward.pointsValue} pts</Badge>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </CardContent>
         </Card>
