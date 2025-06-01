@@ -2049,6 +2049,127 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI Conversations endpoints
+  app.post('/api/ai/conversations', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const { title, provider, model, conversationType = "general" } = req.body;
+      const conversation = await storage.createAiConversation({
+        userId,
+        title,
+        provider,
+        model,
+        conversationType
+      });
+
+      res.json(conversation);
+    } catch (error: any) {
+      console.error("Error creating AI conversation:", error);
+      res.status(500).json({ message: "Failed to create conversation" });
+    }
+  });
+
+  app.post('/api/ai/conversations/:conversationId/messages', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const conversationId = parseInt(req.params.conversationId);
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const { message, provider, model } = req.body;
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Send message to AI service
+      const response = await aiService.sendChatMessage(user, [{
+        role: 'user',
+        content: message
+      }], provider, model);
+
+      // Store both user message and AI response
+      await storage.addAiMessage({
+        conversationId,
+        role: 'user',
+        content: message,
+        tokensUsed: 0,
+        cost: 0
+      });
+
+      const aiMessage = await storage.addAiMessage({
+        conversationId,
+        role: 'assistant',
+        content: response.content,
+        tokensUsed: response.tokensUsed,
+        cost: response.cost,
+        metadata: {
+          responseTime: response.responseTime,
+          model: response.model,
+          provider: response.provider
+        }
+      });
+
+      res.json(aiMessage);
+    } catch (error: any) {
+      console.error("Error sending AI message:", error);
+      res.status(500).json({ message: error.message || "Failed to send message" });
+    }
+  });
+
+  app.get('/api/ai/conversations', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const conversations = await storage.getUserAiConversations(userId);
+      res.json(conversations);
+    } catch (error: any) {
+      console.error("Error fetching AI conversations:", error);
+      res.status(500).json({ message: "Failed to fetch conversations" });
+    }
+  });
+
+  app.get('/api/ai/messages/:conversationId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const conversationId = parseInt(req.params.conversationId);
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const messages = await storage.getAiConversationMessages(conversationId, userId);
+      res.json(messages);
+    } catch (error: any) {
+      console.error("Error fetching AI messages:", error);
+      res.status(500).json({ message: "Failed to fetch messages" });
+    }
+  });
+
+  app.get('/api/ai/usage-stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const stats = await storage.getAiUsageStats(userId);
+      res.json(stats);
+    } catch (error: any) {
+      console.error("Error fetching AI usage stats:", error);
+      res.status(500).json({ message: "Failed to fetch usage stats" });
+    }
+  });
+
   app.get('/api/ai/providers', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user?.claims?.sub || req.user?.id;

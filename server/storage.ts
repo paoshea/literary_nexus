@@ -25,6 +25,8 @@ import {
   aiGeneratedMetadata,
   aiEditingSuggestions,
   readingHeatmaps,
+  aiConversations,
+  aiMessages,
   type User,
   type UpsertUser,
   type Book,
@@ -212,6 +214,13 @@ export interface IStorage {
   
   // AI configuration operations
   updateUserApiKeys(userId: string, apiKeys: { openaiApiKey?: string; anthropicApiKey?: string }): Promise<User>;
+  
+  // AI conversation operations
+  createAiConversation(conversation: { userId: string; title: string; provider: string; model: string; conversationType: string }): Promise<any>;
+  getUserAiConversations(userId: string): Promise<any[]>;
+  addAiMessage(message: { conversationId: number; role: string; content: string; tokensUsed: number; cost: number; metadata?: any }): Promise<any>;
+  getAiConversationMessages(conversationId: number, userId: string): Promise<any[]>;
+  getAiUsageStats(userId: string): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2322,6 +2331,104 @@ export class DatabaseStorage implements IStorage {
       .where(eq(users.id, userId))
       .returning();
     return user;
+  }
+
+  // AI conversation operations
+  async createAiConversation(conversation: { userId: string; title: string; provider: string; model: string; conversationType: string }): Promise<any> {
+    const [newConversation] = await db
+      .insert(aiConversations)
+      .values({
+        userId: conversation.userId,
+        title: conversation.title,
+        provider: conversation.provider,
+        model: conversation.model,
+        conversationType: conversation.conversationType,
+        isActive: true,
+        totalMessages: 0,
+        totalTokens: 0
+      })
+      .returning();
+    return newConversation;
+  }
+
+  async getUserAiConversations(userId: string): Promise<any[]> {
+    const conversations = await db
+      .select()
+      .from(aiConversations)
+      .where(eq(aiConversations.userId, userId))
+      .orderBy(desc(aiConversations.lastMessageAt));
+    return conversations;
+  }
+
+  async addAiMessage(message: { conversationId: number; role: string; content: string; tokensUsed: number; cost: number; metadata?: any }): Promise<any> {
+    const [newMessage] = await db
+      .insert(aiMessages)
+      .values({
+        conversationId: message.conversationId,
+        role: message.role,
+        content: message.content,
+        tokensUsed: message.tokensUsed,
+        cost: message.cost.toString(),
+        metadata: message.metadata
+      })
+      .returning();
+
+    // Update conversation stats
+    await db
+      .update(aiConversations)
+      .set({
+        totalMessages: sql`${aiConversations.totalMessages} + 1`,
+        totalTokens: sql`${aiConversations.totalTokens} + ${message.tokensUsed}`,
+        lastMessageAt: new Date(),
+        updatedAt: new Date()
+      })
+      .where(eq(aiConversations.id, message.conversationId));
+
+    return newMessage;
+  }
+
+  async getAiConversationMessages(conversationId: number, userId: string): Promise<any[]> {
+    // Verify user owns the conversation
+    const conversation = await db
+      .select()
+      .from(aiConversations)
+      .where(and(
+        eq(aiConversations.id, conversationId),
+        eq(aiConversations.userId, userId)
+      ))
+      .limit(1);
+
+    if (conversation.length === 0) {
+      throw new Error("Conversation not found or access denied");
+    }
+
+    const messages = await db
+      .select()
+      .from(aiMessages)
+      .where(eq(aiMessages.conversationId, conversationId))
+      .orderBy(asc(aiMessages.createdAt));
+    
+    return messages;
+  }
+
+  async getAiUsageStats(userId: string): Promise<any> {
+    const result = await db
+      .select({
+        totalMessages: sql<number>`COUNT(${aiMessages.id})`,
+        totalTokens: sql<number>`SUM(${aiMessages.tokensUsed})`,
+        totalCost: sql<number>`SUM(CAST(${aiMessages.cost} AS DECIMAL))`,
+        avgResponseTime: sql<number>`AVG(CAST(${aiMessages.metadata}->>'responseTime' AS INTEGER))`
+      })
+      .from(aiMessages)
+      .innerJoin(aiConversations, eq(aiMessages.conversationId, aiConversations.id))
+      .where(eq(aiConversations.userId, userId));
+
+    return result[0] || {
+      totalMessages: 0,
+      totalTokens: 0,
+      totalCost: 0,
+      avgResponseTime: 0
+    };
   }
 }
 
