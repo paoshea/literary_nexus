@@ -1115,6 +1115,10 @@ export type SelfPublishingSubscription = typeof selfPublishingSubscriptions.$inf
 export type AiGeneratedMetadata = typeof aiGeneratedMetadata.$inferSelect;
 export type AiEditingSuggestion = typeof aiEditingSuggestions.$inferSelect;
 export type ReadingHeatmap = typeof readingHeatmaps.$inferSelect;
+export type WritingSessionTimer = typeof writingSessionTimers.$inferSelect;
+export type WritingReward = typeof writingRewards.$inferSelect;
+export type UserWritingStats = typeof userWritingStats.$inferSelect;
+export type WritingSessionParticipant = typeof writingSessionParticipants.$inferSelect;
 
 export type InsertOrganization = z.infer<typeof insertOrganizationSchema>;
 export type InsertOrganizationMembership = z.infer<typeof insertOrganizationMembershipSchema>;

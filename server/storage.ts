@@ -27,6 +27,10 @@ import {
   readingHeatmaps,
   aiConversations,
   aiMessages,
+  writingSessionTimers,
+  writingRewards,
+  userWritingStats,
+  writingSessionParticipants,
   type User,
   type UpsertUser,
   type Book,
@@ -48,6 +52,11 @@ import {
   type AdvanceReaderCopy,
   type AiUsageLog,
   type SelfPublishingPlan,
+  type WritingSessionTimer,
+  type InsertWritingSessionTimer,
+  type WritingReward,
+  type UserWritingStats,
+  type InsertUserWritingStats,
   type SelfPublishingSubscription,
   type AiGeneratedMetadata,
   type AiEditingSuggestion,
@@ -1954,6 +1963,164 @@ export class DatabaseStorage implements IStorage {
       totalReaders: uniqueUsers.size,
       hotspots
     };
+  }
+
+  // Writing Session Timer methods
+  async getActiveWritingSession(userId: string): Promise<WritingSessionTimer | null> {
+    const [session] = await db
+      .select()
+      .from(writingSessionTimers)
+      .where(
+        and(
+          eq(writingSessionTimers.userId, userId),
+          inArray(writingSessionTimers.status, ['active', 'paused'])
+        )
+      )
+      .orderBy(desc(writingSessionTimers.startedAt))
+      .limit(1);
+    
+    return session || null;
+  }
+
+  async getRecentWritingSessions(userId: string, limit: number = 10): Promise<WritingSessionTimer[]> {
+    return await db
+      .select()
+      .from(writingSessionTimers)
+      .where(eq(writingSessionTimers.userId, userId))
+      .orderBy(desc(writingSessionTimers.startedAt))
+      .limit(limit);
+  }
+
+  async createWritingSession(data: InsertWritingSessionTimer): Promise<WritingSessionTimer> {
+    const [session] = await db
+      .insert(writingSessionTimers)
+      .values(data)
+      .returning();
+    
+    return session;
+  }
+
+  async updateWritingSession(sessionId: number, updates: Partial<WritingSessionTimer>): Promise<WritingSessionTimer> {
+    const [session] = await db
+      .update(writingSessionTimers)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(writingSessionTimers.id, sessionId))
+      .returning();
+    
+    return session;
+  }
+
+  async getUserWritingStats(userId: string): Promise<UserWritingStats | null> {
+    const [stats] = await db
+      .select()
+      .from(userWritingStats)
+      .where(eq(userWritingStats.userId, userId));
+    
+    return stats || null;
+  }
+
+  async updateUserWritingStats(userId: string, updates: Partial<UserWritingStats>): Promise<UserWritingStats> {
+    // Get current stats or create new
+    let currentStats = await this.getUserWritingStats(userId);
+    
+    if (!currentStats) {
+      const [newStats] = await db
+        .insert(userWritingStats)
+        .values({
+          userId,
+          totalWritingTime: updates.totalWritingTime || 0,
+          totalWordsWritten: updates.totalWordsWritten || 0,
+          totalSessions: updates.totalSessions || 0,
+          lastWritingDate: updates.lastWritingDate || new Date(),
+          updatedAt: new Date()
+        })
+        .returning();
+      
+      return newStats;
+    }
+
+    // Update existing stats incrementally
+    const [updatedStats] = await db
+      .update(userWritingStats)
+      .set({
+        totalWritingTime: currentStats.totalWritingTime + (updates.totalWritingTime || 0),
+        totalWordsWritten: currentStats.totalWordsWritten + (updates.totalWordsWritten || 0),
+        totalSessions: currentStats.totalSessions + (updates.totalSessions || 0),
+        lastWritingDate: updates.lastWritingDate || currentStats.lastWritingDate,
+        updatedAt: new Date()
+      })
+      .where(eq(userWritingStats.userId, userId))
+      .returning();
+    
+    return updatedStats;
+  }
+
+  async getWritingRewards(): Promise<WritingReward[]> {
+    return await db
+      .select()
+      .from(writingRewards)
+      .where(eq(writingRewards.isActive, true))
+      .orderBy(writingRewards.category, writingRewards.pointsValue);
+  }
+
+  async checkAndAwardWritingRewards(userId: string, sessionData: {
+    sessionDuration: number;
+    wordsWritten: number;
+    sessionType: string;
+  }): Promise<WritingReward[]> {
+    const rewards = await this.getWritingRewards();
+    const userStats = await this.getUserWritingStats(userId);
+    const earnedRewards: WritingReward[] = [];
+
+    for (const reward of rewards) {
+      const criteria = reward.criteria as any;
+      let shouldAward = false;
+
+      // Check different reward criteria
+      switch (reward.category) {
+        case 'time':
+          if (criteria.session_duration && sessionData.sessionDuration >= criteria.session_duration) {
+            shouldAward = true;
+          }
+          if (criteria.sessions_completed && userStats && userStats.totalSessions >= criteria.sessions_completed) {
+            shouldAward = true;
+          }
+          break;
+
+        case 'words':
+          if (criteria.words_in_session && sessionData.wordsWritten >= criteria.words_in_session) {
+            shouldAward = true;
+          }
+          if (criteria.total_words && userStats && userStats.totalWordsWritten >= criteria.total_words) {
+            shouldAward = true;
+          }
+          if (criteria.words_per_minute) {
+            const wpm = sessionData.wordsWritten / (sessionData.sessionDuration / 60);
+            if (wpm >= criteria.words_per_minute) {
+              shouldAward = true;
+            }
+          }
+          break;
+
+        case 'consistency':
+          if (criteria.streak_days && userStats && userStats.currentStreak >= criteria.streak_days) {
+            shouldAward = true;
+          }
+          break;
+
+        case 'collaboration':
+          if (criteria.collaborative_sessions && sessionData.sessionType === 'collaborative') {
+            shouldAward = true;
+          }
+          break;
+      }
+
+      if (shouldAward) {
+        earnedRewards.push(reward);
+      }
+    }
+
+    return earnedRewards;
   }
 
   // Author management methods for Publishers
