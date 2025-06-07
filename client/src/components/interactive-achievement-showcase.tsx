@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -119,13 +119,14 @@ export function InteractiveAchievementShowcase() {
   // Claim achievement mutation
   const claimAchievementMutation = useMutation({
     mutationFn: async (achievementId: number) => {
-      return apiRequest('POST', `/api/achievements/${achievementId}/claim`);
+      const response = await apiRequest('POST', `/api/achievements/${achievementId}/claim`);
+      return response.json();
     },
-    onSuccess: (data) => {
+    onSuccess: (data: any) => {
       if (data.claimed) {
         setShowAnimation(data.achievement.id);
         toast({
-          title: "Achievement Unlocked! 🎉",
+          title: "Achievement Unlocked!",
           description: `You earned "${data.achievement.name}" for ${data.achievement.points} points!`,
         });
         
