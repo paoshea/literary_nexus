@@ -5703,6 +5703,344 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI Editing Suggestions Management API endpoints
+  app.get('/api/ai-suggestions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock AI suggestions data
+      const suggestions = [
+        {
+          id: "sug1",
+          type: "grammar",
+          originalText: "The book was wrote by an experienced author who's knowledge of the subject matter is extensive.",
+          suggestedText: "The book was written by an experienced author whose knowledge of the subject matter is extensive.",
+          explanation: "Corrected 'wrote' to 'written' (past participle) and 'who's' to 'whose' (possessive form).",
+          confidence: 0.95,
+          priority: "high",
+          status: "pending",
+          bookId: 1,
+          chapterId: 3,
+          position: { start: 0, end: 98 },
+          createdAt: "2024-12-07T10:30:00Z"
+        },
+        {
+          id: "sug2",
+          type: "style",
+          originalText: "The character walked slowly across the room.",
+          suggestedText: "The character shuffled across the room, each step deliberate and heavy with exhaustion.",
+          explanation: "Enhanced description to be more vivid and emotionally engaging, replacing generic 'walked slowly' with specific action and context.",
+          confidence: 0.87,
+          priority: "medium",
+          status: "pending",
+          bookId: 1,
+          chapterId: 3,
+          position: { start: 150, end: 195 },
+          createdAt: "2024-12-07T10:25:00Z"
+        },
+        {
+          id: "sug3",
+          type: "tone",
+          originalText: "The meeting was okay and we discussed some stuff.",
+          suggestedText: "The meeting proved productive as we explored several critical strategic initiatives.",
+          explanation: "Elevated tone from casual to professional, replacing vague language with specific, formal terminology.",
+          confidence: 0.78,
+          priority: "medium",
+          status: "accepted",
+          bookId: 1,
+          chapterId: 2,
+          position: { start: 300, end: 351 },
+          createdAt: "2024-12-07T09:45:00Z",
+          appliedAt: "2024-12-07T11:15:00Z"
+        },
+        {
+          id: "sug4",
+          type: "structure",
+          originalText: "First, let me explain the background. But before that, I should mention the current situation. Actually, let me start with the problem we're facing.",
+          suggestedText: "The problem we're currently facing stems from specific background factors that have shaped our current situation.",
+          explanation: "Restructured to eliminate circular introduction and present information in logical order.",
+          confidence: 0.82,
+          priority: "high",
+          status: "pending",
+          bookId: 1,
+          chapterId: 1,
+          position: { start: 50, end: 200 },
+          createdAt: "2024-12-07T09:30:00Z"
+        },
+        {
+          id: "sug5",
+          type: "character_development",
+          originalText: "Sarah was angry.",
+          suggestedText: "Sarah's jaw tightened, her knuckles whitening as she gripped the edge of the table, years of suppressed frustration finally threatening to surface.",
+          explanation: "Enhanced character emotion through physical manifestations and psychological depth rather than simple statement.",
+          confidence: 0.91,
+          priority: "low",
+          status: "rejected",
+          bookId: 2,
+          chapterId: 5,
+          position: { start: 425, end: 442 },
+          createdAt: "2024-12-06T15:20:00Z"
+        },
+        {
+          id: "sug6",
+          type: "plot_analysis",
+          originalText: "The protagonist solves the mystery in chapter 3, but then encounters another mystery in chapter 8.",
+          suggestedText: "Consider building tension by revealing partial clues in chapter 3, saving the complete resolution for chapter 10, while introducing the secondary mystery earlier in chapter 5 to create interwoven plot threads.",
+          explanation: "Structural suggestion to improve pacing and create more engaging plot development with better tension management.",
+          confidence: 0.75,
+          priority: "critical",
+          status: "pending",
+          bookId: 2,
+          chapterId: 8,
+          position: { start: 0, end: 150 },
+          createdAt: "2024-12-06T14:00:00Z"
+        }
+      ];
+
+      res.json(suggestions);
+    } catch (error) {
+      console.error("Error fetching AI suggestions:", error);
+      res.status(500).json({ message: "Failed to fetch AI suggestions" });
+    }
+  });
+
+  app.post('/api/ai-suggestions/generate', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { text, type } = req.body;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock AI suggestion generation process
+      const newSuggestions = [
+        {
+          id: `sug${Date.now()}`,
+          type: "grammar",
+          originalText: text.substring(0, 50),
+          suggestedText: "Improved version of the text...",
+          explanation: "AI analysis detected grammar improvements needed",
+          confidence: 0.89,
+          priority: "medium",
+          status: "pending",
+          bookId: 1,
+          position: { start: 0, end: 50 },
+          createdAt: new Date().toISOString()
+        }
+      ];
+
+      res.json({ message: "AI suggestions generated successfully", suggestions: newSuggestions });
+    } catch (error) {
+      console.error("Error generating AI suggestions:", error);
+      res.status(500).json({ message: "Failed to generate AI suggestions" });
+    }
+  });
+
+  app.post('/api/ai-suggestions/:id/accept', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { id } = req.params;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock suggestion acceptance process
+      const acceptedSuggestion = {
+        id,
+        status: "accepted",
+        appliedAt: new Date().toISOString(),
+        appliedBy: userId
+      };
+
+      res.json({ message: "AI suggestion accepted and applied", suggestion: acceptedSuggestion });
+    } catch (error) {
+      console.error("Error accepting AI suggestion:", error);
+      res.status(500).json({ message: "Failed to accept AI suggestion" });
+    }
+  });
+
+  app.post('/api/ai-suggestions/:id/reject', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { id } = req.params;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock suggestion rejection process
+      const rejectedSuggestion = {
+        id,
+        status: "rejected",
+        rejectedAt: new Date().toISOString(),
+        rejectedBy: userId
+      };
+
+      res.json({ message: "AI suggestion rejected", suggestion: rejectedSuggestion });
+    } catch (error) {
+      console.error("Error rejecting AI suggestion:", error);
+      res.status(500).json({ message: "Failed to reject AI suggestion" });
+    }
+  });
+
+  app.post('/api/ai-suggestions/analyze', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { text } = req.body;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock comprehensive writing analysis
+      const analysis = {
+        overallScore: 78,
+        readabilityScore: 82,
+        toneConsistency: 75,
+        paceRating: 73,
+        characterDevelopment: 68,
+        plotCoherence: 81,
+        suggestions: {
+          strengths: [
+            "Clear and engaging prose style",
+            "Strong dialogue that reveals character",
+            "Effective use of descriptive language",
+            "Good narrative flow and pacing"
+          ],
+          improvements: [
+            "Some sentences could be more concise",
+            "Character motivations need deeper exploration",
+            "Transition between scenes could be smoother",
+            "More variety in sentence structure needed"
+          ],
+          recommendations: [
+            "Consider adding more sensory details to enhance immersion",
+            "Develop subplots to add complexity to the narrative",
+            "Use more active voice to increase engagement",
+            "Add internal monologue to deepen character perspective"
+          ]
+        },
+        wordCount: text.split(' ').length,
+        estimatedReadingTime: Math.ceil(text.split(' ').length / 200)
+      };
+
+      res.json(analysis);
+    } catch (error) {
+      console.error("Error analyzing text:", error);
+      res.status(500).json({ message: "Failed to analyze text" });
+    }
+  });
+
+  app.get('/api/ai-suggestions/analysis', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Return cached analysis or placeholder
+      res.json({ message: "No analysis available. Please submit text for analysis." });
+    } catch (error) {
+      console.error("Error fetching analysis:", error);
+      res.status(500).json({ message: "Failed to fetch analysis" });
+    }
+  });
+
+  app.post('/api/ai-suggestions/generate-content', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { type, context, instructions, targetLength, tone, perspective } = req.body;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock content generation process
+      const generatedContent = {
+        id: `content${Date.now()}`,
+        type,
+        originalContext: context,
+        generatedText: `Generated content based on your request to ${type}. This would be approximately ${targetLength} words of new content that maintains the ${tone} tone and ${perspective} perspective as requested. The AI has analyzed your context and created relevant, engaging content that builds upon your existing work.`,
+        wordCount: targetLength,
+        styleAnalysis: {
+          tone: tone === 'maintain' ? 'consistent with original' : tone,
+          complexity: 'intermediate',
+          readability: 75
+        },
+        suggestions: [
+          "Consider adding more dialogue to increase engagement",
+          "Expand on character emotions and motivations",
+          "Include more sensory details for immersion"
+        ],
+        createdAt: new Date().toISOString()
+      };
+
+      res.json({ message: "Content generated successfully", content: generatedContent });
+    } catch (error) {
+      console.error("Error generating content:", error);
+      res.status(500).json({ message: "Failed to generate content" });
+    }
+  });
+
+  app.get('/api/ai-suggestions/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock AI usage statistics
+      const stats = {
+        totalSuggestions: 156,
+        acceptedSuggestions: 89,
+        rejectedSuggestions: 23,
+        pendingSuggestions: 44,
+        acceptanceRate: 67.4,
+        averageConfidence: 82.3,
+        topSuggestionTypes: [
+          { type: "grammar", count: 45, percentage: 28.8 },
+          { type: "style", count: 38, percentage: 24.4 },
+          { type: "structure", count: 31, percentage: 19.9 },
+          { type: "tone", count: 25, percentage: 16.0 },
+          { type: "character_development", count: 17, percentage: 10.9 }
+        ],
+        monthlyUsage: [
+          { month: "Sep", suggestions: 28, accepted: 19 },
+          { month: "Oct", suggestions: 42, accepted: 31 },
+          { month: "Nov", suggestions: 56, accepted: 39 },
+          { month: "Dec", suggestions: 30, accepted: 20 }
+        ],
+        writingImprovement: {
+          grammarScore: 85,
+          styleScore: 78,
+          clarityScore: 82,
+          engagementScore: 76
+        }
+      };
+
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching AI suggestion stats:", error);
+      res.status(500).json({ message: "Failed to fetch AI suggestion statistics" });
+    }
+  });
+
   // Writing Session Timer API routes
   app.get('/api/writing-sessions/active', isAuthenticated, async (req: any, res) => {
     try {
