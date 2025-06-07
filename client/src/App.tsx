@@ -65,6 +65,7 @@ import AuthorManagement from "@/pages/author-management";
 import ChapterCollaboration from "@/pages/chapter-collaboration";
 import RealTimeCollaboration from "@/pages/real-time-collaboration";
 import CollaborationSessions from "@/pages/collaboration-sessions";
+import AdvancedPayment from "@/pages/advanced-payment";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -181,6 +182,7 @@ function Router() {
         <Route path="/collaboration-sessions" component={CollaborationSessions} />
         <Route path="/collaboration/:sessionId" component={RealTimeCollaboration} />
         <Route path="/collaboration" component={CollaborationSessions} />
+        <Route path="/advanced-payment" component={AdvancedPayment} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>

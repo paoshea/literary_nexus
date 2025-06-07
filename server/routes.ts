@@ -4844,6 +4844,477 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Advanced Payment Processing API endpoints
+  app.get('/api/payment/plans', async (req, res) => {
+    try {
+      // Payment plans with comprehensive feature sets
+      const paymentPlans = [
+        {
+          id: "basic-monthly",
+          name: "Basic",
+          price: 19,
+          billingPeriod: "monthly",
+          stripePriceId: "price_basic_monthly",
+          features: [
+            "Up to 3 books per month",
+            "Basic AI writing assistance",
+            "Standard collaboration tools",
+            "PDF & EPUB export",
+            "Community access",
+            "Email support"
+          ]
+        },
+        {
+          id: "professional-monthly",
+          name: "Professional",
+          price: 49,
+          billingPeriod: "monthly",
+          stripePriceId: "price_professional_monthly",
+          popular: true,
+          features: [
+            "Unlimited books",
+            "Advanced AI writing tools",
+            "Real-time collaboration",
+            "All export formats",
+            "Priority support",
+            "Analytics dashboard",
+            "Custom branding",
+            "Advanced editing tools"
+          ]
+        },
+        {
+          id: "enterprise-monthly",
+          name: "Enterprise",
+          price: 99,
+          billingPeriod: "monthly",
+          stripePriceId: "price_enterprise_monthly",
+          features: [
+            "Everything in Professional",
+            "Team management",
+            "White-label solution",
+            "API access",
+            "Custom integrations",
+            "Dedicated support",
+            "Advanced analytics",
+            "Bulk user management"
+          ]
+        },
+        {
+          id: "basic-yearly",
+          name: "Basic",
+          price: 190,
+          billingPeriod: "yearly",
+          stripePriceId: "price_basic_yearly",
+          features: [
+            "Up to 3 books per month",
+            "Basic AI writing assistance",
+            "Standard collaboration tools",
+            "PDF & EPUB export",
+            "Community access",
+            "Email support",
+            "2 months free"
+          ]
+        },
+        {
+          id: "professional-yearly",
+          name: "Professional",
+          price: 490,
+          billingPeriod: "yearly",
+          stripePriceId: "price_professional_yearly",
+          features: [
+            "Unlimited books",
+            "Advanced AI writing tools",
+            "Real-time collaboration",
+            "All export formats",
+            "Priority support",
+            "Analytics dashboard",
+            "Custom branding",
+            "Advanced editing tools",
+            "2 months free"
+          ]
+        },
+        {
+          id: "enterprise-yearly",
+          name: "Enterprise",
+          price: 990,
+          billingPeriod: "yearly",
+          stripePriceId: "price_enterprise_yearly",
+          features: [
+            "Everything in Professional",
+            "Team management",
+            "White-label solution",
+            "API access",
+            "Custom integrations",
+            "Dedicated support",
+            "Advanced analytics",
+            "Bulk user management",
+            "2 months free"
+          ]
+        }
+      ];
+
+      res.json(paymentPlans);
+    } catch (error) {
+      console.error("Error fetching payment plans:", error);
+      res.status(500).json({ message: "Failed to fetch payment plans" });
+    }
+  });
+
+  app.get('/api/payment/gift-subscriptions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Mock gift subscriptions data
+      const giftSubscriptions = [
+        {
+          id: "gift1",
+          gifterId: userId,
+          recipientEmail: "sarah.writer@example.com",
+          planId: "professional-monthly",
+          planName: "Professional Monthly",
+          message: "Happy Birthday! Hope this helps with your writing journey.",
+          status: "claimed",
+          createdAt: "2024-12-01T10:00:00Z",
+          claimedAt: "2024-12-02T14:30:00Z"
+        },
+        {
+          id: "gift2",
+          gifterId: userId,
+          recipientEmail: "john.author@example.com",
+          planId: "basic-yearly",
+          planName: "Basic Yearly",
+          message: "Congratulations on your first published book!",
+          status: "pending",
+          createdAt: "2024-12-05T16:20:00Z"
+        },
+        {
+          id: "gift3",
+          gifterId: userId,
+          recipientEmail: "maria.novelist@example.com",
+          planId: "professional-yearly",
+          planName: "Professional Yearly",
+          message: "For all your amazing writing support. Thank you!",
+          status: "claimed",
+          createdAt: "2024-11-20T09:15:00Z",
+          claimedAt: "2024-11-21T11:45:00Z"
+        }
+      ];
+
+      res.json(giftSubscriptions);
+    } catch (error) {
+      console.error("Error fetching gift subscriptions:", error);
+      res.status(500).json({ message: "Failed to fetch gift subscriptions" });
+    }
+  });
+
+  app.post('/api/payment/gift-subscriptions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { recipientEmail, planId, message, deliveryDate } = req.body;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Mock gift subscription creation
+      const newGift = {
+        id: `gift${Date.now()}`,
+        gifterId: userId,
+        recipientEmail,
+        planId,
+        planName: "Professional Monthly", // Would be looked up from planId
+        message: message || "",
+        status: "pending",
+        createdAt: new Date().toISOString(),
+        deliveryDate: deliveryDate || null
+      };
+
+      res.json({ message: "Gift subscription created successfully", gift: newGift });
+    } catch (error) {
+      console.error("Error creating gift subscription:", error);
+      res.status(500).json({ message: "Failed to create gift subscription" });
+    }
+  });
+
+  app.get('/api/payment/coupons', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      // Mock coupons data
+      const coupons = [
+        {
+          id: "coupon1",
+          code: "WELCOME20",
+          description: "20% off first month for new users",
+          discountType: "percentage",
+          discountValue: 20,
+          expiresAt: "2024-12-31T23:59:59Z",
+          usageLimit: 500,
+          timesUsed: 127,
+          active: true
+        },
+        {
+          id: "coupon2",
+          code: "STUDENT50",
+          description: "50% off yearly plans for students",
+          discountType: "percentage",
+          discountValue: 50,
+          expiresAt: "2025-06-30T23:59:59Z",
+          usageLimit: 200,
+          timesUsed: 43,
+          active: true
+        },
+        {
+          id: "coupon3",
+          code: "HOLIDAY10",
+          description: "$10 off any subscription",
+          discountType: "fixed",
+          discountValue: 10,
+          expiresAt: "2024-12-25T23:59:59Z",
+          usageLimit: 1000,
+          timesUsed: 892,
+          active: false
+        },
+        {
+          id: "coupon4",
+          code: "AUTHOR25",
+          description: "25% off for published authors",
+          discountType: "percentage",
+          discountValue: 25,
+          expiresAt: "2025-03-31T23:59:59Z",
+          usageLimit: 300,
+          timesUsed: 156,
+          active: true
+        }
+      ];
+
+      res.json(coupons);
+    } catch (error) {
+      console.error("Error fetching coupons:", error);
+      res.status(500).json({ message: "Failed to fetch coupons" });
+    }
+  });
+
+  app.post('/api/payment/coupons', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { code, description, discountType, discountValue, expiresAt, usageLimit } = req.body;
+
+      if (!user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      // Mock coupon creation
+      const newCoupon = {
+        id: `coupon${Date.now()}`,
+        code: code.toUpperCase(),
+        description,
+        discountType,
+        discountValue,
+        expiresAt,
+        usageLimit: usageLimit || 100,
+        timesUsed: 0,
+        active: true,
+        createdAt: new Date().toISOString()
+      };
+
+      res.json({ message: "Coupon created successfully", coupon: newCoupon });
+    } catch (error) {
+      console.error("Error creating coupon:", error);
+      res.status(500).json({ message: "Failed to create coupon" });
+    }
+  });
+
+  app.get('/api/payment/team-plans', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Mock team plans data
+      const teamPlans = [
+        {
+          id: "team1",
+          organizationId: "org1",
+          planName: "Acme Publishing Team",
+          seats: 10,
+          usedSeats: 7,
+          pricePerSeat: 39,
+          billingPeriod: "monthly",
+          status: "active",
+          nextBillingDate: "2024-12-15T00:00:00Z",
+          createdAt: "2024-11-15T10:00:00Z"
+        },
+        {
+          id: "team2",
+          organizationId: "org2",
+          planName: "Creative Writers Collective",
+          seats: 25,
+          usedSeats: 18,
+          pricePerSeat: 35,
+          billingPeriod: "yearly",
+          status: "active",
+          nextBillingDate: "2025-03-01T00:00:00Z",
+          createdAt: "2024-03-01T10:00:00Z"
+        },
+        {
+          id: "team3",
+          organizationId: "org3",
+          planName: "University Writing Department",
+          seats: 50,
+          usedSeats: 42,
+          pricePerSeat: 29,
+          billingPeriod: "yearly",
+          status: "active",
+          nextBillingDate: "2025-08-15T00:00:00Z",
+          createdAt: "2024-08-15T10:00:00Z"
+        }
+      ];
+
+      res.json(teamPlans);
+    } catch (error) {
+      console.error("Error fetching team plans:", error);
+      res.status(500).json({ message: "Failed to fetch team plans" });
+    }
+  });
+
+  app.post('/api/payment/team-plans', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { organizationName, seats, billingPeriod } = req.body;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Calculate price per seat based on volume and billing period
+      let pricePerSeat = 45; // Base price
+      if (seats >= 10) pricePerSeat = 39;
+      if (seats >= 25) pricePerSeat = 35;
+      if (seats >= 50) pricePerSeat = 29;
+      
+      // Yearly discount
+      if (billingPeriod === 'yearly') {
+        pricePerSeat = Math.round(pricePerSeat * 0.8); // 20% discount
+      }
+
+      const newTeamPlan = {
+        id: `team${Date.now()}`,
+        organizationId: `org${Date.now()}`,
+        planName: organizationName,
+        seats,
+        usedSeats: 1, // Creator takes first seat
+        pricePerSeat,
+        billingPeriod,
+        status: "active",
+        nextBillingDate: billingPeriod === 'yearly' 
+          ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
+          : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        createdAt: new Date().toISOString()
+      };
+
+      res.json({ message: "Team plan created successfully", teamPlan: newTeamPlan });
+    } catch (error) {
+      console.error("Error creating team plan:", error);
+      res.status(500).json({ message: "Failed to create team plan" });
+    }
+  });
+
+  app.post('/api/payment/validate-coupon', async (req, res) => {
+    try {
+      const { couponCode, planId } = req.body;
+
+      // Mock coupon validation
+      const validCoupons = {
+        'WELCOME20': { discountType: 'percentage', discountValue: 20, valid: true },
+        'STUDENT50': { discountType: 'percentage', discountValue: 50, valid: true },
+        'HOLIDAY10': { discountType: 'fixed', discountValue: 10, valid: false, reason: 'Expired' },
+        'AUTHOR25': { discountType: 'percentage', discountValue: 25, valid: true }
+      };
+
+      const coupon = validCoupons[couponCode.toUpperCase()];
+      
+      if (!coupon) {
+        return res.status(404).json({ message: "Coupon not found", valid: false });
+      }
+
+      if (!coupon.valid) {
+        return res.status(400).json({ 
+          message: `Coupon is ${coupon.reason?.toLowerCase() || 'invalid'}`, 
+          valid: false 
+        });
+      }
+
+      res.json({
+        valid: true,
+        discountType: coupon.discountType,
+        discountValue: coupon.discountValue,
+        message: `Coupon applied successfully! ${coupon.discountType === 'percentage' ? coupon.discountValue + '% off' : '$' + coupon.discountValue + ' off'}`
+      });
+    } catch (error) {
+      console.error("Error validating coupon:", error);
+      res.status(500).json({ message: "Failed to validate coupon" });
+    }
+  });
+
+  app.get('/api/payment/gift/:giftId/claim', async (req, res) => {
+    try {
+      const { giftId } = req.params;
+
+      // Mock gift claim validation
+      const giftDetails = {
+        id: giftId,
+        planName: "Professional Monthly",
+        giftMessage: "Happy Birthday! Hope this helps with your writing journey.",
+        giverName: "Alex Johnson",
+        valid: true,
+        expiresAt: "2025-01-31T23:59:59Z"
+      };
+
+      res.json(giftDetails);
+    } catch (error) {
+      console.error("Error fetching gift details:", error);
+      res.status(500).json({ message: "Failed to fetch gift details" });
+    }
+  });
+
+  app.post('/api/payment/gift/:giftId/claim', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { giftId } = req.params;
+
+      // Mock gift claiming process
+      const claimedGift = {
+        id: giftId,
+        claimedBy: userId,
+        claimedAt: new Date().toISOString(),
+        subscriptionStartDate: new Date().toISOString(),
+        message: "Gift subscription claimed successfully!"
+      };
+
+      res.json({ message: "Gift subscription claimed successfully", gift: claimedGift });
+    } catch (error) {
+      console.error("Error claiming gift subscription:", error);
+      res.status(500).json({ message: "Failed to claim gift subscription" });
+    }
+  });
+
   // Writing Session Timer API routes
   app.get('/api/writing-sessions/active', isAuthenticated, async (req: any, res) => {
     try {
