@@ -36,7 +36,8 @@ import {
   Layers,
   Settings,
   Clock,
-  Globe
+  Globe,
+  Crown
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -401,26 +402,60 @@ export default function PhotoBooks() {
               <CardTitle className="flex items-center gap-2">
                 <Layers className="w-5 h-5" />
                 Storage Usage
+                {storageInfo?.foundingMemberBenefits && (
+                  <Badge variant="default" className="bg-gradient-to-r from-purple-500 to-pink-500 text-white">
+                    <Crown className="w-3 h-3 mr-1" />
+                    Founding Member
+                  </Badge>
+                )}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
                 <div>
                   <div className="flex justify-between text-sm mb-2">
-                    <span>{mockStorageInfo.used}GB used of {mockStorageInfo.total}GB</span>
-                    <span>{mockStorageInfo.percentage}%</span>
+                    <span>{storageInfo?.used || mockStorageInfo.used}GB used of {storageInfo?.total || mockStorageInfo.total}GB</span>
+                    <span>{storageInfo?.percentage || mockStorageInfo.percentage}%</span>
                   </div>
-                  <Progress value={mockStorageInfo.percentage} className="w-full" />
+                  <Progress value={storageInfo?.percentage || mockStorageInfo.percentage} className="w-full" />
                 </div>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Current plan: {mockStorageInfo.plan}</p>
-                    <p className="text-xs text-gray-500">Upgrade to {mockStorageInfo.nextPlan} for more storage</p>
+                
+                {storageInfo?.foundingMemberBenefits ? (
+                  <div className="space-y-3">
+                    <div className="bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 p-4 rounded-lg border border-purple-200 dark:border-purple-700">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Crown className="w-4 h-4 text-purple-600" />
+                        <span className="font-medium text-purple-900 dark:text-purple-100">Founding Member Benefits</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 text-xs text-purple-800 dark:text-purple-200">
+                        <div>✓ {storageInfo.foundingMemberBenefits.storage}</div>
+                        <div>✓ {storageInfo.foundingMemberBenefits.formats}</div>
+                        <div>✓ Priority processing</div>
+                        <div>✓ Custom branding</div>
+                      </div>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-sm font-medium text-gray-900 dark:text-white">
+                        Plan: {storageInfo.plan}
+                      </p>
+                      <p className="text-xs text-gray-500">Lifetime access to all premium features</p>
+                    </div>
                   </div>
-                  <Button variant="outline" size="sm">
-                    Upgrade ({mockStorageInfo.upgradePrice})
-                  </Button>
-                </div>
+                ) : (
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">Current plan: {storageInfo?.plan || mockStorageInfo.plan}</p>
+                      {storageInfo?.nextPlan && (
+                        <p className="text-xs text-gray-500">Upgrade to {storageInfo.nextPlan} for more storage</p>
+                      )}
+                    </div>
+                    {storageInfo?.upgradePrice && (
+                      <Button variant="outline" size="sm">
+                        Upgrade ({storageInfo.upgradePrice})
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>

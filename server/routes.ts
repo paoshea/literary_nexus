@@ -4072,21 +4072,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "User not authenticated" });
       }
 
+      // Check user's founding member status for enhanced benefits
+      const user = await storage.getUser(userId);
+      const isFoundingMember = user?.isFoundingAuthor || user?.isFoundingReader || user?.lifetimeMembership;
+      
       const storageInfo = {
         used: 1.2, // GB
-        total: 5.0, // GB
-        percentage: 24,
-        plan: "Basic",
-        nextPlan: "Pro",
-        upgradePrice: "$9.99/month",
+        total: isFoundingMember ? 100.0 : 5.0, // Founding members get 100GB
+        percentage: isFoundingMember ? Math.round((1.2 / 100) * 100) : 24,
+        plan: isFoundingMember ? "Founding Member (Lifetime)" : "Basic",
+        nextPlan: isFoundingMember ? null : "Pro",
+        upgradePrice: isFoundingMember ? null : "$9.99/month",
+        foundingMemberBenefits: isFoundingMember ? {
+          storage: "100GB Lifetime",
+          photoBooks: "Unlimited",
+          sharing: "All sharing options",
+          formats: "All formats including RAW, TIFF, and professional formats",
+          specialFeatures: [
+            "Priority upload processing",
+            "Advanced metadata extraction",
+            "Professional export options",
+            "Custom branding on shared albums",
+            "API access for bulk operations"
+          ]
+        } : null,
         features: {
           current: {
-            storage: "5GB",
+            storage: isFoundingMember ? "100GB Lifetime" : "5GB",
             photoBooks: "Unlimited",
-            sharing: "Public/Private",
-            formats: "JPEG, PNG"
+            sharing: isFoundingMember ? "All options + Custom branding" : "Public/Private",
+            formats: isFoundingMember ? "All formats including RAW, TIFF" : "JPEG, PNG"
           },
-          next: {
+          next: isFoundingMember ? null : {
             storage: "25GB",
             photoBooks: "Unlimited",
             sharing: "Public/Private + Custom Links",
