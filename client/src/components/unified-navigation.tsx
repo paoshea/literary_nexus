@@ -92,6 +92,12 @@ export function UnifiedNavigation() {
       active: location === "/ai-editing"
     },
     {
+      href: "/content-management",
+      label: "Content Management",
+      icon: FileText,
+      active: location === "/content-management"
+    },
+    {
       href: "/writing-productivity",
       label: "Productivity",
       icon: BarChart3,
@@ -109,6 +115,12 @@ export function UnifiedNavigation() {
       label: "Publishing",
       icon: BookOpen,
       active: location === "/self-publishing"
+    },
+    {
+      href: "/marketplace",
+      label: "Marketplace",
+      icon: ShoppingCart,
+      active: location === "/marketplace"
     },
     {
       href: "/messages",

@@ -1,0 +1,717 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/useAuth";
+import { apiRequest } from "@/lib/queryClient";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
+import {
+  BookOpen,
+  Star,
+  TrendingUp,
+  ShoppingCart,
+  Eye,
+  Download,
+  DollarSign,
+  Users,
+  Filter,
+  Search,
+  Plus,
+  Heart,
+  Share2,
+  Calendar,
+  Clock,
+  Award,
+  Target,
+  BarChart3,
+  Zap
+} from "lucide-react";
+
+interface Book {
+  id: number;
+  title: string;
+  description: string;
+  author: string;
+  authorId: string;
+  genre: string;
+  subgenre?: string;
+  price: number;
+  coverImage?: string;
+  rating: number;
+  reviewCount: number;
+  totalSales: number;
+  publishedAt: string;
+  tags: string[];
+  wordCount: number;
+  status: 'published' | 'featured' | 'bestseller' | 'new_release';
+  downloadUrl?: string;
+  previewUrl?: string;
+}
+
+interface MarketplaceStats {
+  totalBooks: number;
+  totalSales: number;
+  totalRevenue: number;
+  averageRating: number;
+  topGenres: Array<{ genre: string; count: number; revenue: number }>;
+  monthlyTrends: Array<{ month: string; sales: number; revenue: number }>;
+  featuredBooks: Book[];
+  bestsellingBooks: Book[];
+  newReleases: Book[];
+}
+
+export default function SelfPublishingMarketplace() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [selectedTab, setSelectedTab] = useState("browse");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedGenre, setSelectedGenre] = useState<string>("all");
+  const [priceRange, setPriceRange] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<string>("popularity");
+  const [showPublishDialog, setShowPublishDialog] = useState(false);
+
+  // Fetch marketplace data
+  const { data: marketplaceStats, isLoading: statsLoading } = useQuery({
+    queryKey: ['/api/marketplace/stats'],
+    refetchInterval: 300000, // Refresh every 5 minutes
+  });
+
+  const { data: books, isLoading: booksLoading } = useQuery({
+    queryKey: ['/api/marketplace/books', { search: searchQuery, genre: selectedGenre, priceRange, sortBy }],
+    refetchInterval: 60000, // Refresh every minute
+  });
+
+  const { data: userBooks, isLoading: userBooksLoading } = useQuery({
+    queryKey: ['/api/marketplace/my-books'],
+    enabled: !!user,
+  });
+
+  const { data: purchasedBooks, isLoading: purchasedLoading } = useQuery({
+    queryKey: ['/api/marketplace/purchased'],
+    enabled: !!user,
+  });
+
+  const { data: wishlist, isLoading: wishlistLoading } = useQuery({
+    queryKey: ['/api/marketplace/wishlist'],
+    enabled: !!user,
+  });
+
+  // Mutations
+  const purchaseBookMutation = useMutation({
+    mutationFn: async (bookId: number) => {
+      return apiRequest("POST", `/api/marketplace/purchase/${bookId}`);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Purchase Successful",
+        description: "Book has been added to your library!",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/marketplace/purchased'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/marketplace/stats'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Purchase Failed",
+        description: error.message || "Unable to complete purchase. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const addToWishlistMutation = useMutation({
+    mutationFn: async (bookId: number) => {
+      return apiRequest("POST", `/api/marketplace/wishlist/${bookId}`);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Added to Wishlist",
+        description: "Book has been saved to your wishlist.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/marketplace/wishlist'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Unable to add to wishlist.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const publishBookMutation = useMutation({
+    mutationFn: async (bookData: any) => {
+      return apiRequest("POST", "/api/marketplace/publish", bookData);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Book Published",
+        description: "Your book is now available in the marketplace!",
+      });
+      setShowPublishDialog(false);
+      queryClient.invalidateQueries({ queryKey: ['/api/marketplace/my-books'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/marketplace/books'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Publishing Failed",
+        description: error.message || "Unable to publish book. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const stats = marketplaceStats as MarketplaceStats;
+  const booksList = books as Book[];
+  const myBooks = userBooks as Book[];
+  const library = purchasedBooks as Book[];
+  const wishlistBooks = wishlist as Book[];
+
+  const genres = [
+    "Fiction", "Non-Fiction", "Mystery", "Romance", "Science Fiction", 
+    "Fantasy", "Thriller", "Biography", "Self-Help", "History",
+    "Young Adult", "Children's Books", "Poetry", "Drama", "Horror"
+  ];
+
+  const renderBookCard = (book: Book, showAuthorActions = false) => (
+    <Card key={book.id} className="group hover:shadow-lg transition-all duration-300 border-gray-200 dark:border-gray-700">
+      <CardHeader className="pb-3">
+        <div className="flex justify-between items-start">
+          <div className="flex-1">
+            <CardTitle className="text-lg font-semibold text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-2">
+              {book.title}
+            </CardTitle>
+            <CardDescription className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+              by {book.author}
+            </CardDescription>
+          </div>
+          <div className="flex items-center space-x-2 ml-4">
+            <Badge variant={book.status === 'bestseller' ? 'default' : book.status === 'featured' ? 'secondary' : 'outline'}>
+              {book.status === 'bestseller' ? 'Bestseller' : 
+               book.status === 'featured' ? 'Featured' : 
+               book.status === 'new_release' ? 'New' : 'Published'}
+            </Badge>
+            <span className="text-lg font-bold text-green-600 dark:text-green-400">
+              ${book.price.toFixed(2)}
+            </span>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-3">
+          <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-3">
+            {book.description}
+          </p>
+          
+          <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-500">
+            <span className="flex items-center space-x-1">
+              <BookOpen className="h-3 w-3" />
+              <span>{book.wordCount.toLocaleString()} words</span>
+            </span>
+            <span className="flex items-center space-x-1">
+              <Calendar className="h-3 w-3" />
+              <span>{new Date(book.publishedAt).toLocaleDateString()}</span>
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4 text-sm text-gray-600 dark:text-gray-400">
+              <div className="flex items-center space-x-1">
+                <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                <span>{book.rating.toFixed(1)}</span>
+                <span>({book.reviewCount})</span>
+              </div>
+              <div className="flex items-center space-x-1">
+                <ShoppingCart className="h-4 w-4" />
+                <span>{book.totalSales} sales</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-1">
+            {book.tags.slice(0, 3).map((tag) => (
+              <Badge key={tag} variant="outline" className="text-xs">
+                {tag}
+              </Badge>
+            ))}
+            {book.tags.length > 3 && (
+              <Badge variant="outline" className="text-xs">
+                +{book.tags.length - 3} more
+              </Badge>
+            )}
+          </div>
+
+          <div className="flex items-center space-x-2 pt-2">
+            {showAuthorActions ? (
+              <div className="flex items-center space-x-2 w-full">
+                <Button size="sm" variant="outline" className="flex-1">
+                  <BarChart3 className="h-4 w-4 mr-1" />
+                  Analytics
+                </Button>
+                <Button size="sm" variant="outline" className="flex-1">
+                  <Target className="h-4 w-4 mr-1" />
+                  Promote
+                </Button>
+              </div>
+            ) : (
+              <div className="flex items-center space-x-2 w-full">
+                <Button
+                  size="sm"
+                  onClick={() => purchaseBookMutation.mutate(book.id)}
+                  disabled={purchaseBookMutation.isPending}
+                  className="flex-1"
+                >
+                  <ShoppingCart className="h-4 w-4 mr-1" />
+                  Buy Now
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => addToWishlistMutation.mutate(book.id)}
+                  disabled={addToWishlistMutation.isPending}
+                >
+                  <Heart className="h-4 w-4" />
+                </Button>
+                <Button size="sm" variant="outline">
+                  <Eye className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+
+  const renderStatsCards = () => (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <Card className="border-gray-200 dark:border-gray-700">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
+            Total Books
+          </CardTitle>
+          <BookOpen className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+            {stats?.totalBooks?.toLocaleString() || '0'}
+          </div>
+          <p className="text-xs text-gray-500 dark:text-gray-500">
+            Available in marketplace
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card className="border-gray-200 dark:border-gray-700">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
+            Total Sales
+          </CardTitle>
+          <TrendingUp className="h-4 w-4 text-green-600 dark:text-green-400" />
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+            {stats?.totalSales?.toLocaleString() || '0'}
+          </div>
+          <p className="text-xs text-gray-500 dark:text-gray-500">
+            Books sold this month
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card className="border-gray-200 dark:border-gray-700">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
+            Revenue
+          </CardTitle>
+          <DollarSign className="h-4 w-4 text-green-600 dark:text-green-400" />
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+            ${stats?.totalRevenue?.toLocaleString() || '0'}
+          </div>
+          <p className="text-xs text-gray-500 dark:text-gray-500">
+            Platform revenue
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card className="border-gray-200 dark:border-gray-700">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
+            Average Rating
+          </CardTitle>
+          <Star className="h-4 w-4 text-yellow-500 dark:text-yellow-400" />
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+            {stats?.averageRating?.toFixed(1) || '0.0'}
+          </div>
+          <p className="text-xs text-gray-500 dark:text-gray-500">
+            Community rating
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  if (statsLoading) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto px-4 py-8 space-y-8">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
+            Self-Publishing Marketplace
+          </h1>
+          <p className="text-gray-600 dark:text-gray-400 mt-2">
+            Discover, publish, and sell books in our collaborative writing ecosystem
+          </p>
+        </div>
+        <Dialog open={showPublishDialog} onOpenChange={setShowPublishDialog}>
+          <DialogTrigger asChild>
+            <Button>
+              <Plus className="h-4 w-4 mr-2" />
+              Publish Book
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Publish Your Book</DialogTitle>
+              <DialogDescription>
+                Share your work with the community and start earning from your writing.
+              </DialogDescription>
+            </DialogHeader>
+            {/* Publish book form will be added here */}
+            <div className="space-y-4">
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                Publishing form will be implemented in the next iteration.
+              </p>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {/* Stats Overview */}
+      {renderStatsCards()}
+
+      {/* Main Content Tabs */}
+      <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-6">
+        <TabsList className="grid w-full grid-cols-5">
+          <TabsTrigger value="browse">Browse Books</TabsTrigger>
+          <TabsTrigger value="my-books">My Books</TabsTrigger>
+          <TabsTrigger value="library">Library</TabsTrigger>
+          <TabsTrigger value="wishlist">Wishlist</TabsTrigger>
+          <TabsTrigger value="analytics">Analytics</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="browse" className="space-y-6">
+          {/* Search and Filters */}
+          <Card className="border-gray-200 dark:border-gray-700">
+            <CardHeader>
+              <CardTitle className="text-lg">Discover Books</CardTitle>
+              <CardDescription>
+                Find your next great read from our community of authors
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="search">Search</Label>
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Input
+                      id="search"
+                      placeholder="Search books, authors..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="genre">Genre</Label>
+                  <Select value={selectedGenre} onValueChange={setSelectedGenre}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="All Genres" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Genres</SelectItem>
+                      {genres.map((genre) => (
+                        <SelectItem key={genre} value={genre.toLowerCase()}>
+                          {genre}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="price">Price Range</Label>
+                  <Select value={priceRange} onValueChange={setPriceRange}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Any Price" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Any Price</SelectItem>
+                      <SelectItem value="free">Free</SelectItem>
+                      <SelectItem value="under-5">Under $5</SelectItem>
+                      <SelectItem value="5-15">$5 - $15</SelectItem>
+                      <SelectItem value="15-30">$15 - $30</SelectItem>
+                      <SelectItem value="over-30">Over $30</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="sort">Sort By</Label>
+                  <Select value={sortBy} onValueChange={setSortBy}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Popularity" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="popularity">Popularity</SelectItem>
+                      <SelectItem value="newest">Newest</SelectItem>
+                      <SelectItem value="rating">Highest Rated</SelectItem>
+                      <SelectItem value="price-low">Price: Low to High</SelectItem>
+                      <SelectItem value="price-high">Price: High to Low</SelectItem>
+                      <SelectItem value="bestselling">Best Selling</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Featured Books */}
+          {stats?.featuredBooks && stats.featuredBooks.length > 0 && (
+            <div className="space-y-4">
+              <div className="flex items-center space-x-2">
+                <Zap className="h-5 w-5 text-yellow-500" />
+                <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+                  Featured Books
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {stats.featuredBooks.slice(0, 3).map((book) => renderBookCard(book))}
+              </div>
+            </div>
+          )}
+
+          {/* All Books */}
+          <div className="space-y-4">
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+              All Books
+            </h2>
+            {booksLoading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {[...Array(6)].map((_, i) => (
+                  <Card key={i} className="animate-pulse">
+                    <CardHeader>
+                      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4"></div>
+                      <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-1/2"></div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-2">
+                        <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded"></div>
+                        <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-5/6"></div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : booksList && booksList.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {booksList.map((book) => renderBookCard(book))}
+              </div>
+            ) : (
+              <Card className="border-gray-200 dark:border-gray-700">
+                <CardContent className="flex flex-col items-center justify-center py-16">
+                  <BookOpen className="h-12 w-12 text-gray-400 mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                    No books found
+                  </h3>
+                  <p className="text-gray-600 dark:text-gray-400 text-center">
+                    Try adjusting your search criteria or browse different genres.
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="my-books" className="space-y-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+              My Published Books
+            </h2>
+            <Button onClick={() => setShowPublishDialog(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              Publish New Book
+            </Button>
+          </div>
+          
+          {userBooksLoading ? (
+            <div className="animate-pulse space-y-4">
+              {[...Array(3)].map((_, i) => (
+                <Card key={i}>
+                  <CardHeader>
+                    <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4"></div>
+                  </CardHeader>
+                </Card>
+              ))}
+            </div>
+          ) : myBooks && myBooks.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {myBooks.map((book) => renderBookCard(book, true))}
+            </div>
+          ) : (
+            <Card className="border-gray-200 dark:border-gray-700">
+              <CardContent className="flex flex-col items-center justify-center py-16">
+                <BookOpen className="h-12 w-12 text-gray-400 mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                  No published books yet
+                </h3>
+                <p className="text-gray-600 dark:text-gray-400 text-center mb-4">
+                  Start your publishing journey by publishing your first book.
+                </p>
+                <Button onClick={() => setShowPublishDialog(true)}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Publish Your First Book
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="library" className="space-y-6">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+            My Library
+          </h2>
+          
+          {purchasedLoading ? (
+            <div className="animate-pulse space-y-4">
+              {[...Array(3)].map((_, i) => (
+                <Card key={i}>
+                  <CardHeader>
+                    <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4"></div>
+                  </CardHeader>
+                </Card>
+              ))}
+            </div>
+          ) : library && library.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {library.map((book) => (
+                <Card key={book.id} className="border-gray-200 dark:border-gray-700">
+                  <CardHeader>
+                    <CardTitle className="text-lg">{book.title}</CardTitle>
+                    <CardDescription>by {book.author}</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex items-center space-x-2">
+                      <Button size="sm">
+                        <Download className="h-4 w-4 mr-1" />
+                        Download
+                      </Button>
+                      <Button size="sm" variant="outline">
+                        <Eye className="h-4 w-4 mr-1" />
+                        Read
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <Card className="border-gray-200 dark:border-gray-700">
+              <CardContent className="flex flex-col items-center justify-center py-16">
+                <BookOpen className="h-12 w-12 text-gray-400 mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                  Your library is empty
+                </h3>
+                <p className="text-gray-600 dark:text-gray-400 text-center mb-4">
+                  Purchase books from the marketplace to build your library.
+                </p>
+                <Button onClick={() => setSelectedTab("browse")}>
+                  Browse Books
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="wishlist" className="space-y-6">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+            My Wishlist
+          </h2>
+          
+          {wishlistLoading ? (
+            <div className="animate-pulse space-y-4">
+              {[...Array(3)].map((_, i) => (
+                <Card key={i}>
+                  <CardHeader>
+                    <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4"></div>
+                  </CardHeader>
+                </Card>
+              ))}
+            </div>
+          ) : wishlistBooks && wishlistBooks.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {wishlistBooks.map((book) => renderBookCard(book))}
+            </div>
+          ) : (
+            <Card className="border-gray-200 dark:border-gray-700">
+              <CardContent className="flex flex-col items-center justify-center py-16">
+                <Heart className="h-12 w-12 text-gray-400 mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                  Your wishlist is empty
+                </h3>
+                <p className="text-gray-600 dark:text-gray-400 text-center mb-4">
+                  Save books you're interested in for later purchase.
+                </p>
+                <Button onClick={() => setSelectedTab("browse")}>
+                  Browse Books
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="analytics" className="space-y-6">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+            Marketplace Analytics
+          </h2>
+          
+          <Card className="border-gray-200 dark:border-gray-700">
+            <CardContent className="flex flex-col items-center justify-center py-16">
+              <BarChart3 className="h-12 w-12 text-gray-400 mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                Analytics Dashboard
+              </h3>
+              <p className="text-gray-600 dark:text-gray-400 text-center">
+                Detailed analytics will be available in the next update.
+              </p>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
