@@ -236,6 +236,11 @@ export interface IStorage {
   addAiMessage(message: { conversationId: number; role: string; content: string; tokensUsed: number; cost: number; metadata?: any }): Promise<any>;
   getAiConversationMessages(conversationId: number, userId: string): Promise<any[]>;
   getAiUsageStats(userId: string): Promise<any>;
+  
+  // Drill-down analytics operations
+  getOnlineUsers(): Promise<any[]>;
+  getActiveUsersDetail(): Promise<any>;
+  getDetailedRevenueAnalytics(): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2810,6 +2815,199 @@ export class DatabaseStorage implements IStorage {
         tier.tier !== 'free' ? sum + (tier.count || 0) : sum, 0
       )
     };
+  }
+
+  // Drill-down analytics methods
+  async getOnlineUsers(): Promise<any[]> {
+    try {
+      // Get users who have been active in the last 5 minutes
+      const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
+      
+      const onlineUsers = await db
+        .select({
+          id: users.id,
+          email: users.email,
+          organizationId: users.organizationId,
+          lastActivityAt: users.updatedAt,
+          sessionDuration: sql<string>`EXTRACT(EPOCH FROM (NOW() - ${users.updatedAt})) || 'm'`,
+          currentActivity: sql<string>`'Browsing'` // Default activity
+        })
+        .from(users)
+        .where(
+          and(
+            gte(users.updatedAt, fiveMinutesAgo),
+            isNotNull(users.updatedAt)
+          )
+        )
+        .orderBy(desc(users.updatedAt))
+        .limit(50);
+
+      return onlineUsers.map(user => ({
+        ...user,
+        organizationName: user.organizationId ? 'Organization User' : 'Individual User'
+      }));
+    } catch (error) {
+      console.error('Error fetching online users:', error);
+      return [];
+    }
+  }
+
+  async getActiveUsersDetail(): Promise<any> {
+    try {
+      // Get recent user activity from the last 24 hours
+      const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      
+      const recentActivity = await db
+        .select({
+          userEmail: users.email,
+          action: sql<string>`CASE 
+            WHEN ${books.updatedAt} > ${users.updatedAt} THEN 'Updated book: ' || ${books.title}
+            WHEN ${chapters.updatedAt} > ${users.updatedAt} THEN 'Edited chapter'
+            ELSE 'Platform activity'
+          END`,
+          timestamp: sql<Date>`GREATEST(${users.updatedAt}, COALESCE(${books.updatedAt}, ${users.updatedAt}), COALESCE(${chapters.updatedAt}, ${users.updatedAt}))`
+        })
+        .from(users)
+        .leftJoin(books, eq(books.authorUserId, users.id))
+        .leftJoin(chapters, eq(chapters.bookId, books.id))
+        .where(
+          or(
+            gte(users.updatedAt, twentyFourHoursAgo),
+            gte(books.updatedAt, twentyFourHoursAgo),
+            gte(chapters.updatedAt, twentyFourHoursAgo)
+          )
+        )
+        .orderBy(desc(sql`GREATEST(${users.updatedAt}, COALESCE(${books.updatedAt}, ${users.updatedAt}), COALESCE(${chapters.updatedAt}, ${users.updatedAt}))`))
+        .limit(20);
+
+      return {
+        recentActivity: recentActivity.filter(activity => activity.userEmail)
+      };
+    } catch (error) {
+      console.error('Error fetching active users detail:', error);
+      return { recentActivity: [] };
+    }
+  }
+
+  async getDetailedRevenueAnalytics(): Promise<any> {
+    try {
+      // Get current month revenue
+      const currentDate = new Date();
+      const currentMonthStart = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+      const lastMonthStart = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1);
+      const lastMonthEnd = new Date(currentDate.getFullYear(), currentDate.getMonth(), 0);
+
+      // Calculate current month revenue based on subscription tiers
+      const currentMonthRevenue = await db
+        .select({
+          revenue: sql<number>`SUM(CASE 
+            WHEN subscription_tier = 'essential' THEN 19
+            WHEN subscription_tier = 'professional' THEN 49
+            WHEN subscription_tier = 'enterprise' THEN 99
+            ELSE 0
+          END)`
+        })
+        .from(users)
+        .where(
+          and(
+            gte(users.createdAt, currentMonthStart),
+            ne(users.subscriptionTier, 'free')
+          )
+        );
+
+      // Calculate last month revenue
+      const lastMonthRevenue = await db
+        .select({
+          revenue: sql<number>`SUM(CASE 
+            WHEN subscription_tier = 'essential' THEN 19
+            WHEN subscription_tier = 'professional' THEN 49
+            WHEN subscription_tier = 'enterprise' THEN 99
+            ELSE 0
+          END)`
+        })
+        .from(users)
+        .where(
+          and(
+            gte(users.createdAt, lastMonthStart),
+            lte(users.createdAt, lastMonthEnd),
+            ne(users.subscriptionTier, 'free')
+          )
+        );
+
+      const currentMonth = currentMonthRevenue[0]?.revenue || 0;
+      const lastMonth = lastMonthRevenue[0]?.revenue || 0;
+      const growth = lastMonth > 0 ? ((currentMonth - lastMonth) / lastMonth * 100) : 0;
+
+      // Get revenue breakdown by plan
+      const planBreakdown = await db
+        .select({
+          name: users.subscriptionTier,
+          subscribers: count(),
+          revenue: sql<number>`SUM(CASE 
+            WHEN subscription_tier = 'essential' THEN 19
+            WHEN subscription_tier = 'professional' THEN 49
+            WHEN subscription_tier = 'enterprise' THEN 99
+            ELSE 0
+          END)`
+        })
+        .from(users)
+        .where(ne(users.subscriptionTier, 'free'))
+        .groupBy(users.subscriptionTier);
+
+      const totalRevenue = planBreakdown.reduce((sum, plan) => sum + (plan.revenue || 0), 0);
+      
+      const byPlan = planBreakdown.map(plan => ({
+        ...plan,
+        percentage: totalRevenue > 0 ? Math.round((plan.revenue / totalRevenue) * 100) : 0
+      }));
+
+      // Generate 6-month trend data
+      const monthlyTrend = [];
+      for (let i = 5; i >= 0; i--) {
+        const monthStart = new Date(currentDate.getFullYear(), currentDate.getMonth() - i, 1);
+        const monthEnd = new Date(currentDate.getFullYear(), currentDate.getMonth() - i + 1, 0);
+        
+        const monthRevenue = await db
+          .select({
+            revenue: sql<number>`SUM(CASE 
+              WHEN subscription_tier = 'essential' THEN 19
+              WHEN subscription_tier = 'professional' THEN 49
+              WHEN subscription_tier = 'enterprise' THEN 99
+              ELSE 0
+            END)`
+          })
+          .from(users)
+          .where(
+            and(
+              gte(users.createdAt, monthStart),
+              lte(users.createdAt, monthEnd),
+              ne(users.subscriptionTier, 'free')
+            )
+          );
+
+        monthlyTrend.push({
+          month: monthStart.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+          revenue: monthRevenue[0]?.revenue || 0
+        });
+      }
+
+      return {
+        currentMonth,
+        lastMonth,
+        growth: Math.round(growth * 100) / 100,
+        byPlan,
+        monthlyTrend
+      };
+    } catch (error) {
+      console.error('Error fetching detailed revenue analytics:', error);
+      return {
+        currentMonth: 0,
+        lastMonth: 0,
+        growth: 0,
+        byPlan: [],
+        monthlyTrend: []
+      };
+    }
   }
 }
 

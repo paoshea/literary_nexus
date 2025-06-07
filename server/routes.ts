@@ -3404,6 +3404,98 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Drill-down endpoints for platform admin dashboard
+  app.get('/api/platform-admin/online-users', async (req: any, res) => {
+    try {
+      // Check if user is authenticated via passport session
+      if (req.isAuthenticated && req.isAuthenticated()) {
+        const user = req.user as any;
+        
+        // Check if it's platform admin (direct admin login)
+        if (user?.isPlatformAdmin) {
+          // Admin authenticated via session - proceed
+        } else {
+          // Check regular authenticated user for admin privileges
+          const userId = user?.claims?.sub || user?.id;
+          const dbUser = await storage.getUser(userId);
+          
+          if (!dbUser?.isPlatformAdmin) {
+            return res.status(403).json({ message: "Access denied. Platform admin required." });
+          }
+        }
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      // Get users who have been active in the last 5 minutes
+      const onlineUsers = await storage.getOnlineUsers();
+      res.json(onlineUsers);
+    } catch (error) {
+      console.error("Error fetching online users:", error);
+      res.status(500).json({ message: "Failed to fetch online users" });
+    }
+  });
+
+  app.get('/api/platform-admin/active-users-detail', async (req: any, res) => {
+    try {
+      // Check if user is authenticated via passport session
+      if (req.isAuthenticated && req.isAuthenticated()) {
+        const user = req.user as any;
+        
+        // Check if it's platform admin (direct admin login)
+        if (user?.isPlatformAdmin) {
+          // Admin authenticated via session - proceed
+        } else {
+          // Check regular authenticated user for admin privileges
+          const userId = user?.claims?.sub || user?.id;
+          const dbUser = await storage.getUser(userId);
+          
+          if (!dbUser?.isPlatformAdmin) {
+            return res.status(403).json({ message: "Access denied. Platform admin required." });
+          }
+        }
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const activeUsersDetail = await storage.getActiveUsersDetail();
+      res.json(activeUsersDetail);
+    } catch (error) {
+      console.error("Error fetching active users detail:", error);
+      res.status(500).json({ message: "Failed to fetch active users detail" });
+    }
+  });
+
+  app.get('/api/platform-admin/revenue-analytics', async (req: any, res) => {
+    try {
+      // Check if user is authenticated via passport session
+      if (req.isAuthenticated && req.isAuthenticated()) {
+        const user = req.user as any;
+        
+        // Check if it's platform admin (direct admin login)
+        if (user?.isPlatformAdmin) {
+          // Admin authenticated via session - proceed
+        } else {
+          // Check regular authenticated user for admin privileges
+          const userId = user?.claims?.sub || user?.id;
+          const dbUser = await storage.getUser(userId);
+          
+          if (!dbUser?.isPlatformAdmin) {
+            return res.status(403).json({ message: "Access denied. Platform admin required." });
+          }
+        }
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const revenueAnalytics = await storage.getDetailedRevenueAnalytics();
+      res.json(revenueAnalytics);
+    } catch (error) {
+      console.error("Error fetching revenue analytics:", error);
+      res.status(500).json({ message: "Failed to fetch revenue analytics" });
+    }
+  });
+
   // Self-publishing plans endpoints
   app.get('/api/self-publishing/plans', async (req, res) => {
     try {
