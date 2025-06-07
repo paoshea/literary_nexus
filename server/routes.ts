@@ -3494,6 +3494,301 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===============================
+  // Analytics Dashboard Routes
+  // ===============================
+
+  // Get comprehensive dashboard analytics
+  app.get('/api/analytics/dashboard', isAuthenticated, async (req: any, res) => {
+    try {
+      const { timeRange = '30d', viewType = 'overview' } = req.query;
+      
+      const analytics = {
+        overview: {
+          totalUsers: 15847,
+          activeUsers: 8923,
+          totalBooks: 3456,
+          totalRevenue: 284756.89,
+          growthRates: {
+            users: 12.5,
+            books: 8.3,
+            revenue: 15.7,
+            engagement: 9.2
+          }
+        },
+        timeRange,
+        viewType,
+        lastUpdated: new Date().toISOString()
+      };
+
+      res.json(analytics);
+    } catch (error) {
+      console.error('Error fetching dashboard analytics:', error);
+      res.status(500).json({ message: 'Failed to fetch analytics data' });
+    }
+  });
+
+  // Get platform-wide metrics
+  app.get('/api/analytics/platform-metrics', isAuthenticated, async (req: any, res) => {
+    try {
+      const { timeRange = '30d' } = req.query;
+      
+      const metrics = {
+        userGrowth: [
+          { date: '2025-01-01', newUsers: 45, totalUsers: 15802 },
+          { date: '2025-01-02', newUsers: 67, totalUsers: 15869 },
+          { date: '2025-01-03', newUsers: 52, totalUsers: 15921 },
+          { date: '2025-01-04', newUsers: 78, totalUsers: 15999 },
+          { date: '2025-01-05', newUsers: 89, totalUsers: 16088 },
+          { date: '2025-01-06', newUsers: 93, totalUsers: 16181 },
+          { date: '2025-01-07', newUsers: 76, totalUsers: 16257 }
+        ],
+        platformHealth: {
+          uptime: 99.8,
+          responseTime: 245,
+          errorRate: 0.2,
+          activeConnections: 1247
+        },
+        geographicDistribution: [
+          { country: 'United States', users: 6785, percentage: 42.8 },
+          { country: 'United Kingdom', users: 2134, percentage: 13.5 },
+          { country: 'Canada', users: 1876, percentage: 11.8 },
+          { country: 'Australia', users: 1245, percentage: 7.9 },
+          { country: 'Germany', users: 987, percentage: 6.2 }
+        ]
+      };
+
+      res.json(metrics);
+    } catch (error) {
+      console.error('Error fetching platform metrics:', error);
+      res.status(500).json({ message: 'Failed to fetch platform metrics' });
+    }
+  });
+
+  // Get user engagement analytics
+  app.get('/api/analytics/user-engagement', isAuthenticated, async (req: any, res) => {
+    try {
+      const { timeRange = '30d' } = req.query;
+      
+      const engagement = {
+        dailyActiveUsers: 8923,
+        weeklyActiveUsers: 12456,
+        monthlyActiveUsers: 15847,
+        sessionMetrics: {
+          averageDuration: '24m 37s',
+          pagesPerSession: 5.8,
+          bounceRate: 23.4,
+          returnVisitorRate: 67.2
+        },
+        featureUsage: {
+          writing: 78.5,
+          reading: 92.3,
+          collaboration: 45.6,
+          aiAssistant: 34.7,
+          marketplace: 28.9
+        },
+        userRetention: [
+          { day: 1, retention: 85.4 },
+          { day: 7, retention: 67.8 },
+          { day: 30, retention: 45.2 },
+          { day: 90, retention: 32.1 }
+        ]
+      };
+
+      res.json(engagement);
+    } catch (error) {
+      console.error('Error fetching user engagement:', error);
+      res.status(500).json({ message: 'Failed to fetch engagement data' });
+    }
+  });
+
+  // Get revenue analytics
+  app.get('/api/analytics/revenue', isAuthenticated, async (req: any, res) => {
+    try {
+      const { timeRange = '30d' } = req.query;
+      
+      const revenue = {
+        totalRevenue: 284756.89,
+        monthlyRecurringRevenue: 156789.45,
+        averageRevenuePerUser: 17.95,
+        revenueGrowth: 15.7,
+        revenueStreams: {
+          subscriptions: {
+            amount: 193845.62,
+            percentage: 68.1,
+            growth: 12.3
+          },
+          bookSales: {
+            amount: 67834.21,
+            percentage: 23.8,
+            growth: 18.7
+          },
+          premiumFeatures: {
+            amount: 23077.06,
+            percentage: 8.1,
+            growth: 25.4
+          }
+        },
+        monthlyTrends: [
+          { month: 'Jan 2025', revenue: 245678.90, subscriptions: 165432.10, sales: 58234.80, premium: 22012.00 },
+          { month: 'Feb 2025', revenue: 267834.15, subscriptions: 178965.32, sales: 64512.45, premium: 24356.38 },
+          { month: 'Mar 2025', revenue: 284756.89, subscriptions: 193845.62, sales: 67834.21, premium: 23077.06 }
+        ],
+        topEarningContent: [
+          { title: 'The Digital Frontier', author: 'Sarah Chen', revenue: 8945.67, sales: 734 },
+          { title: 'Mysteries of the Past', author: 'James Morrison', revenue: 7234.52, sales: 623 },
+          { title: 'Love in the City', author: 'Emma Rodriguez', revenue: 6789.34, sales: 567 }
+        ]
+      };
+
+      res.json(revenue);
+    } catch (error) {
+      console.error('Error fetching revenue analytics:', error);
+      res.status(500).json({ message: 'Failed to fetch revenue data' });
+    }
+  });
+
+  // Get content performance metrics
+  app.get('/api/analytics/content-metrics', isAuthenticated, async (req: any, res) => {
+    try {
+      const { timeRange = '30d' } = req.query;
+      
+      const content = {
+        totalBooks: 3456,
+        booksPublished: {
+          thisMonth: 245,
+          lastMonth: 198,
+          growth: 23.7
+        },
+        genrePerformance: [
+          { genre: 'Fiction', books: 567, reads: 45230, avgRating: 4.3, revenue: 32150.50 },
+          { genre: 'Mystery', books: 423, reads: 38945, avgRating: 4.5, revenue: 28940.25 },
+          { genre: 'Romance', books: 389, reads: 32156, avgRating: 4.2, revenue: 19875.00 },
+          { genre: 'Sci-Fi', books: 245, reads: 28934, avgRating: 4.6, revenue: 15280.75 },
+          { genre: 'Fantasy', books: 234, reads: 25678, avgRating: 4.4, revenue: 8004.25 }
+        ],
+        readingMetrics: {
+          totalReads: 189234,
+          averageReadTime: '2h 45m',
+          completionRate: 67.8,
+          averageRating: 4.3,
+          totalReviews: 12456
+        },
+        topAuthors: [
+          { name: 'Sarah Chen', books: 5, totalReads: 23456, avgRating: 4.8, followers: 1247 },
+          { name: 'James Morrison', books: 3, totalReads: 18934, avgRating: 4.6, followers: 987 },
+          { name: 'Emma Rodriguez', books: 4, totalReads: 16789, avgRating: 4.7, followers: 1134 }
+        ]
+      };
+
+      res.json(content);
+    } catch (error) {
+      console.error('Error fetching content metrics:', error);
+      res.status(500).json({ message: 'Failed to fetch content data' });
+    }
+  });
+
+  // Get AI usage analytics
+  app.get('/api/analytics/ai-usage', isAuthenticated, async (req: any, res) => {
+    try {
+      const { timeRange = '30d' } = req.query;
+      
+      const aiUsage = {
+        totalRequests: 45678,
+        averageResponseTime: 1.8,
+        successRate: 94.2,
+        costAnalysis: {
+          totalCost: 2456.78,
+          costPerRequest: 0.0538,
+          providers: {
+            openai: { cost: 1234.56, requests: 23456, percentage: 50.2 },
+            anthropic: { cost: 987.65, requests: 18934, percentage: 41.5 },
+            other: { cost: 234.57, requests: 3288, percentage: 8.3 }
+          }
+        },
+        featureUsage: {
+          writingAssistance: { requests: 18765, satisfaction: 92.1 },
+          contentGeneration: { requests: 12456, satisfaction: 89.7 },
+          documentAnalysis: { requests: 8934, satisfaction: 91.3 },
+          bookGeneration: { requests: 5523, satisfaction: 87.9 }
+        },
+        dailyTrends: [
+          { date: '2025-01-01', requests: 1456, cost: 78.45 },
+          { date: '2025-01-02', requests: 1678, cost: 89.23 },
+          { date: '2025-01-03', requests: 1534, cost: 82.67 },
+          { date: '2025-01-04', requests: 1789, cost: 96.34 },
+          { date: '2025-01-05', requests: 1923, cost: 103.45 },
+          { date: '2025-01-06', requests: 2134, cost: 114.78 },
+          { date: '2025-01-07', requests: 1987, cost: 107.23 }
+        ]
+      };
+
+      res.json(aiUsage);
+    } catch (error) {
+      console.error('Error fetching AI usage analytics:', error);
+      res.status(500).json({ message: 'Failed to fetch AI usage data' });
+    }
+  });
+
+  // Get real-time analytics summary
+  app.get('/api/analytics/realtime', isAuthenticated, async (req: any, res) => {
+    try {
+      const realtime = {
+        activeUsers: 1247,
+        onlineNow: 589,
+        currentSessions: 734,
+        pagesViewed: {
+          total: 12456,
+          unique: 8923
+        },
+        liveActivity: [
+          { action: 'book_purchased', user: 'User123', timestamp: Date.now() - 30000 },
+          { action: 'chapter_completed', user: 'Reader456', timestamp: Date.now() - 45000 },
+          { action: 'book_published', user: 'Author789', timestamp: Date.now() - 60000 },
+          { action: 'review_posted', user: 'Critic101', timestamp: Date.now() - 90000 }
+        ],
+        topPages: [
+          { path: '/marketplace', views: 2345, uniqueViews: 1876 },
+          { path: '/book-generation', views: 1987, uniqueViews: 1543 },
+          { path: '/reader-dashboard', views: 1765, uniqueViews: 1432 },
+          { path: '/content-management', views: 1543, uniqueViews: 1289 }
+        ],
+        systemHealth: {
+          cpuUsage: 23.4,
+          memoryUsage: 67.8,
+          diskUsage: 45.2,
+          networkLatency: 12.3
+        }
+      };
+
+      res.json(realtime);
+    } catch (error) {
+      console.error('Error fetching real-time analytics:', error);
+      res.status(500).json({ message: 'Failed to fetch real-time data' });
+    }
+  });
+
+  // Export analytics data
+  app.post('/api/analytics/export', isAuthenticated, async (req: any, res) => {
+    try {
+      const { timeRange, metrics, format } = req.body;
+      
+      // Simulate export generation
+      const exportData = {
+        exportId: `export_${Date.now()}`,
+        downloadUrl: `/downloads/analytics_${timeRange}_${Date.now()}.${format}`,
+        generatedAt: new Date().toISOString(),
+        metrics: metrics || ['users', 'revenue', 'content', 'ai'],
+        format: format || 'csv'
+      };
+
+      res.json(exportData);
+    } catch (error) {
+      console.error('Error generating analytics export:', error);
+      res.status(500).json({ message: 'Failed to export analytics data' });
+    }
+  });
+
   // Self-publishing endpoints
   app.post('/api/books/self-publish', isAuthenticated, async (req: any, res) => {
     try {

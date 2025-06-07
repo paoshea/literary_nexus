@@ -124,6 +124,12 @@ export function UnifiedNavigation() {
       active: location === "/marketplace"
     },
     {
+      href: "/analytics",
+      label: "Analytics",
+      icon: BarChart3,
+      active: location === "/analytics"
+    },
+    {
       href: "/messages",
       label: "Messages",
       icon: MessageSquare,

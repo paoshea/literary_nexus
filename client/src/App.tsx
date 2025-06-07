@@ -71,6 +71,7 @@ import ReaderAuthorInteraction from "@/pages/reader-author-interaction";
 import BookGeneration from "@/pages/book-generation";
 import ContentManagement from "@/pages/content-management";
 import SelfPublishingMarketplace from "@/pages/self-publishing-marketplace";
+import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -194,6 +195,7 @@ function Router() {
         <Route path="/book-generation" component={BookGeneration} />
         <Route path="/content-management" component={ContentManagement} />
         <Route path="/marketplace" component={SelfPublishingMarketplace} />
+        <Route path="/analytics" component={AnalyticsDashboard} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
