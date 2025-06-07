@@ -19,6 +19,7 @@ import {
   advanceReaderCopies,
   aiUsageLogs,
   readerQuestions,
+  emojiReactions,
   collaborationSessions,
   selfPublishingPlans,
   selfPublishingSubscriptions,
@@ -79,6 +80,8 @@ import {
   type InsertSelfPublishingAnalytics,
   type InsertAdvanceReaderCopy,
   type InsertAiUsageLog,
+  type EmojiReaction,
+  type InsertEmojiReaction,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, asc, and, or, like, sql, count, inArray, gte, lte, sum, avg, isNotNull, ne } from "drizzle-orm";
@@ -241,6 +244,14 @@ export interface IStorage {
   getOnlineUsers(): Promise<any[]>;
   getActiveUsersDetail(): Promise<any>;
   getDetailedRevenueAnalytics(): Promise<any>;
+  
+  // Emoji reaction operations
+  createEmojiReaction(reaction: InsertEmojiReaction): Promise<EmojiReaction>;
+  getChapterReactions(chapterId: number): Promise<any>;
+  getUserReactionForChapter(userId: string, chapterId: number): Promise<EmojiReaction[]>;
+  updateEmojiReaction(userId: string, chapterId: number, emoji: string, intensity?: number): Promise<EmojiReaction>;
+  deleteEmojiReaction(userId: string, chapterId: number, emoji: string): Promise<void>;
+  getReactionSummary(chapterId: number): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -3007,6 +3018,146 @@ export class DatabaseStorage implements IStorage {
         byPlan: [],
         monthlyTrend: []
       };
+    }
+  }
+
+  // Emoji reaction methods
+  async createEmojiReaction(reaction: InsertEmojiReaction): Promise<EmojiReaction> {
+    const [newReaction] = await db
+      .insert(emojiReactions)
+      .values({
+        ...reaction,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .onConflictDoUpdate({
+        target: [emojiReactions.userId, emojiReactions.chapterId, emojiReactions.emoji],
+        set: {
+          intensity: reaction.intensity,
+          context: reaction.context,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return newReaction;
+  }
+
+  async getChapterReactions(chapterId: number): Promise<any> {
+    try {
+      // Get all reactions for a chapter with user details
+      const reactions = await db
+        .select({
+          id: emojiReactions.id,
+          userId: emojiReactions.userId,
+          emoji: emojiReactions.emoji,
+          emojiLabel: emojiReactions.emojiLabel,
+          intensity: emojiReactions.intensity,
+          context: emojiReactions.context,
+          createdAt: emojiReactions.createdAt,
+          userEmail: users.email,
+          userFirstName: users.firstName,
+          userLastName: users.lastName,
+        })
+        .from(emojiReactions)
+        .leftJoin(users, eq(emojiReactions.userId, users.id))
+        .where(eq(emojiReactions.chapterId, chapterId))
+        .orderBy(desc(emojiReactions.createdAt));
+
+      // Group reactions by emoji for summary
+      const reactionSummary = await db
+        .select({
+          emoji: emojiReactions.emoji,
+          emojiLabel: emojiReactions.emojiLabel,
+          count: count(),
+          averageIntensity: avg(emojiReactions.intensity),
+        })
+        .from(emojiReactions)
+        .where(eq(emojiReactions.chapterId, chapterId))
+        .groupBy(emojiReactions.emoji, emojiReactions.emojiLabel)
+        .orderBy(desc(count()));
+
+      return {
+        reactions,
+        summary: reactionSummary,
+        totalReactions: reactions.length,
+      };
+    } catch (error) {
+      console.error('Error fetching chapter reactions:', error);
+      return { reactions: [], summary: [], totalReactions: 0 };
+    }
+  }
+
+  async getUserReactionForChapter(userId: string, chapterId: number): Promise<EmojiReaction[]> {
+    return await db
+      .select()
+      .from(emojiReactions)
+      .where(
+        and(
+          eq(emojiReactions.userId, userId),
+          eq(emojiReactions.chapterId, chapterId)
+        )
+      )
+      .orderBy(desc(emojiReactions.createdAt));
+  }
+
+  async updateEmojiReaction(userId: string, chapterId: number, emoji: string, intensity?: number): Promise<EmojiReaction> {
+    const [updatedReaction] = await db
+      .update(emojiReactions)
+      .set({
+        intensity: intensity || 1,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(emojiReactions.userId, userId),
+          eq(emojiReactions.chapterId, chapterId),
+          eq(emojiReactions.emoji, emoji)
+        )
+      )
+      .returning();
+    return updatedReaction;
+  }
+
+  async deleteEmojiReaction(userId: string, chapterId: number, emoji: string): Promise<void> {
+    await db
+      .delete(emojiReactions)
+      .where(
+        and(
+          eq(emojiReactions.userId, userId),
+          eq(emojiReactions.chapterId, chapterId),
+          eq(emojiReactions.emoji, emoji)
+        )
+      );
+  }
+
+  async getReactionSummary(chapterId: number): Promise<any> {
+    try {
+      const summary = await db
+        .select({
+          emoji: emojiReactions.emoji,
+          emojiLabel: emojiReactions.emojiLabel,
+          count: count(),
+          averageIntensity: avg(emojiReactions.intensity),
+          recentReactions: sql<string>`string_agg(${users.firstName} || ' ' || ${users.lastName}, ', ' ORDER BY ${emojiReactions.createdAt} DESC)`,
+        })
+        .from(emojiReactions)
+        .leftJoin(users, eq(emojiReactions.userId, users.id))
+        .where(eq(emojiReactions.chapterId, chapterId))
+        .groupBy(emojiReactions.emoji, emojiReactions.emojiLabel)
+        .orderBy(desc(count()));
+
+      const totalReactions = await db
+        .select({ count: count() })
+        .from(emojiReactions)
+        .where(eq(emojiReactions.chapterId, chapterId));
+
+      return {
+        reactions: summary,
+        totalCount: totalReactions[0]?.count || 0,
+      };
+    } catch (error) {
+      console.error('Error fetching reaction summary:', error);
+      return { reactions: [], totalCount: 0 };
     }
   }
 }
