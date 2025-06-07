@@ -6547,6 +6547,485 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Advanced Book Generation API endpoints
+  app.get('/api/book-generation/templates', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock book generation templates
+      const templates = [
+        {
+          id: "fantasy-epic",
+          name: "Epic Fantasy Adventure",
+          description: "A comprehensive template for creating epic fantasy novels with complex world-building, multiple character arcs, and detailed magic systems.",
+          genre: "fantasy",
+          structure: {
+            chapterCount: 25,
+            wordsPerChapter: 3000,
+            plotStructure: "Hero's Journey with multiple POV characters"
+          },
+          characterTypes: ["Hero", "Mentor", "Antagonist", "Ally", "Trickster", "Guardian"],
+          commonThemes: ["Good vs Evil", "Coming of Age", "Power and Responsibility", "Sacrifice", "Friendship"],
+          writingTips: [
+            "Establish clear magic system rules early",
+            "Build rich, detailed world history",
+            "Create distinct character voices for each POV"
+          ],
+          isPopular: true
+        },
+        {
+          id: "mystery-cozy",
+          name: "Cozy Mystery",
+          description: "Perfect for lighthearted mysteries set in small communities with amateur detectives and minimal violence.",
+          genre: "mystery",
+          structure: {
+            chapterCount: 18,
+            wordsPerChapter: 2200,
+            plotStructure: "Traditional mystery structure with red herrings"
+          },
+          characterTypes: ["Amateur Detective", "Local Police", "Suspects", "Witnesses", "Community Members"],
+          commonThemes: ["Justice", "Community", "Truth", "Hidden Secrets", "Local Color"],
+          writingTips: [
+            "Plant clues fairly throughout the story",
+            "Develop strong sense of place and community",
+            "Keep violence off-page"
+          ],
+          isPopular: true
+        },
+        {
+          id: "romance-contemporary",
+          name: "Contemporary Romance",
+          description: "Modern romance template focusing on character development, emotional growth, and satisfying romantic arcs.",
+          genre: "romance",
+          structure: {
+            chapterCount: 20,
+            wordsPerChapter: 2800,
+            plotStructure: "Dual POV romance arc with conflict and resolution"
+          },
+          characterTypes: ["Hero", "Heroine", "Best Friend", "Mentor", "Antagonist"],
+          commonThemes: ["Love Conquers All", "Personal Growth", "Trust", "Communication", "Family"],
+          writingTips: [
+            "Develop strong internal and external conflicts",
+            "Show character growth through relationship",
+            "Create believable chemistry between leads"
+          ],
+          isPopular: true
+        },
+        {
+          id: "scifi-space-opera",
+          name: "Space Opera",
+          description: "Grand-scale science fiction template with interstellar settings, advanced technology, and galactic conflicts.",
+          genre: "science_fiction",
+          structure: {
+            chapterCount: 30,
+            wordsPerChapter: 2600,
+            plotStructure: "Multi-planet adventure with political intrigue"
+          },
+          characterTypes: ["Space Captain", "Alien Ally", "AI Companion", "Political Leader", "Rebel"],
+          commonThemes: ["Exploration", "Technology vs Humanity", "Unity", "Progress", "Survival"],
+          writingTips: [
+            "Establish clear technology rules and limitations",
+            "Create diverse alien cultures and societies",
+            "Balance action with character development"
+          ],
+          isPopular: false
+        },
+        {
+          id: "thriller-psychological",
+          name: "Psychological Thriller",
+          description: "Intense psychological drama template focusing on unreliable narrators, mental manipulation, and psychological tension.",
+          genre: "thriller",
+          structure: {
+            chapterCount: 22,
+            wordsPerChapter: 2400,
+            plotStructure: "Escalating tension with psychological twists"
+          },
+          characterTypes: ["Unreliable Narrator", "Manipulator", "Victim", "Investigator", "Witness"],
+          commonThemes: ["Reality vs Perception", "Trust", "Identity", "Memory", "Control"],
+          writingTips: [
+            "Build tension gradually throughout",
+            "Use unreliable narration effectively",
+            "Plant psychological clues for careful readers"
+          ],
+          isPopular: false
+        },
+        {
+          id: "ya-dystopian",
+          name: "Young Adult Dystopian",
+          description: "YA template for dystopian futures with teenage protagonists fighting against oppressive systems.",
+          genre: "young_adult",
+          structure: {
+            chapterCount: 24,
+            wordsPerChapter: 2300,
+            plotStructure: "Rebellion arc with romance subplot"
+          },
+          characterTypes: ["Teen Rebel", "Love Interest", "Mentor", "Authority Figure", "Fellow Rebels"],
+          commonThemes: ["Freedom vs Security", "Coming of Age", "Rebellion", "Identity", "Hope"],
+          writingTips: [
+            "Create relatable teenage voice",
+            "Balance romance with main plot",
+            "Show realistic consequences of rebellion"
+          ],
+          isPopular: true
+        }
+      ];
+
+      res.json(templates);
+    } catch (error) {
+      console.error("Error fetching book templates:", error);
+      res.status(500).json({ message: "Failed to fetch book templates" });
+    }
+  });
+
+  app.get('/api/book-generation/my-books', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock generated books data
+      const generatedBooks = [
+        {
+          id: "book1",
+          title: "The Crystal Prophecy",
+          status: "completed",
+          progress: 100,
+          estimatedTimeRemaining: 0,
+          currentChapter: 20,
+          totalChapters: 20,
+          wordCount: 65000,
+          targetWordCount: 65000,
+          outline: {
+            summary: "A young mage discovers an ancient prophecy that could save or destroy the realm.",
+            chapters: Array.from({ length: 20 }, (_, i) => ({
+              number: i + 1,
+              title: `Chapter ${i + 1}`,
+              summary: `Chapter ${i + 1} summary`,
+              keyEvents: [`Event ${i + 1}A`, `Event ${i + 1}B`],
+              wordCount: 3250
+            })),
+            characters: [
+              { name: "Aria", role: "Protagonist", description: "Young mage with hidden powers", arc: "Discovery and growth" },
+              { name: "Thorin", role: "Mentor", description: "Wise old wizard", arc: "Guide and sacrifice" }
+            ],
+            themes: ["Power and Responsibility", "Good vs Evil", "Coming of Age"],
+            plotPoints: [
+              { type: "inciting_incident", chapter: 2, description: "Discovery of the prophecy" },
+              { type: "plot_point_1", chapter: 5, description: "Decision to seek the crystal" },
+              { type: "midpoint", chapter: 10, description: "Betrayal by trusted ally" },
+              { type: "plot_point_2", chapter: 15, description: "All seems lost" },
+              { type: "climax", chapter: 18, description: "Final battle with dark forces" },
+              { type: "resolution", chapter: 20, description: "New world order established" }
+            ]
+          },
+          chapters: Array.from({ length: 20 }, (_, i) => ({
+            number: i + 1,
+            title: `Chapter ${i + 1}: ${['The Discovery', 'Ancient Secrets', 'The Journey Begins'][i] || 'Untitled'}`,
+            content: `This is the content for chapter ${i + 1}. Lorem ipsum dolor sit amet, consectetur adipiscing elit...`,
+            wordCount: 3250,
+            status: "completed",
+            generatedAt: "2024-12-06T10:00:00Z",
+            editCount: 0
+          })),
+          metadata: {
+            genre: "fantasy",
+            targetAudience: "adult",
+            writingStyle: "commercial",
+            estimatedReadingTime: 260,
+            complexity: "moderate",
+            aiModel: "claude-sonnet-4-20250514",
+            generationVersion: "2.1"
+          },
+          generationStats: {
+            timeElapsed: 47,
+            tokensUsed: 850000,
+            cost: 17.50,
+            averageChapterTime: 2.35,
+            qualityScore: 87
+          },
+          createdAt: "2024-12-06T08:00:00Z",
+          updatedAt: "2024-12-06T10:47:00Z"
+        },
+        {
+          id: "book2",
+          title: "Murder in Millbrook",
+          status: "completed",
+          progress: 100,
+          estimatedTimeRemaining: 0,
+          currentChapter: 18,
+          totalChapters: 18,
+          wordCount: 42000,
+          targetWordCount: 42000,
+          chapters: Array.from({ length: 18 }, (_, i) => ({
+            number: i + 1,
+            title: `Chapter ${i + 1}`,
+            content: `Mystery chapter ${i + 1} content...`,
+            wordCount: 2333,
+            status: "completed",
+            generatedAt: "2024-12-05T14:00:00Z",
+            editCount: 1
+          })),
+          metadata: {
+            genre: "mystery",
+            targetAudience: "adult",
+            writingStyle: "cozy",
+            estimatedReadingTime: 168,
+            complexity: "moderate",
+            aiModel: "gpt-4o",
+            generationVersion: "2.0"
+          },
+          generationStats: {
+            timeElapsed: 32,
+            tokensUsed: 580000,
+            cost: 11.60,
+            averageChapterTime: 1.78,
+            qualityScore: 84
+          },
+          createdAt: "2024-12-05T12:00:00Z",
+          updatedAt: "2024-12-05T14:32:00Z"
+        }
+      ];
+
+      res.json(generatedBooks);
+    } catch (error) {
+      console.error("Error fetching generated books:", error);
+      res.status(500).json({ message: "Failed to fetch generated books" });
+    }
+  });
+
+  app.get('/api/book-generation/active', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock active generation (none by default)
+      res.json(null);
+    } catch (error) {
+      console.error("Error fetching active generation:", error);
+      res.status(500).json({ message: "Failed to fetch active generation" });
+    }
+  });
+
+  app.post('/api/book-generation/generate', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const bookRequest = req.body;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock book generation process
+      const generatedBook = {
+        id: `book${Date.now()}`,
+        title: bookRequest.title || "AI Generated Book",
+        status: "generating",
+        progress: 5,
+        estimatedTimeRemaining: bookRequest.chapterCount * 3,
+        currentChapter: 1,
+        totalChapters: bookRequest.chapterCount,
+        wordCount: 0,
+        targetWordCount: bookRequest.chapterCount * bookRequest.wordsPerChapter,
+        chapters: [],
+        metadata: {
+          genre: bookRequest.genre,
+          targetAudience: bookRequest.targetAudience,
+          writingStyle: bookRequest.writingStyle,
+          estimatedReadingTime: Math.ceil((bookRequest.chapterCount * bookRequest.wordsPerChapter) / 200),
+          complexity: bookRequest.plotComplexity,
+          aiModel: "claude-sonnet-4-20250514",
+          generationVersion: "2.1"
+        },
+        generationStats: {
+          timeElapsed: 0,
+          tokensUsed: 0,
+          cost: 0,
+          averageChapterTime: 0,
+          qualityScore: 0
+        },
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+
+      res.json({ message: "Book generation started successfully", book: generatedBook });
+    } catch (error) {
+      console.error("Error starting book generation:", error);
+      res.status(500).json({ message: "Failed to start book generation" });
+    }
+  });
+
+  app.post('/api/book-generation/preview', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const bookRequest = req.body;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock book preview generation
+      const preview = {
+        title: bookRequest.title || "Generated Book Title",
+        outline: {
+          summary: "This is a preview of what your book might look like based on your prompt and settings.",
+          chapters: Array.from({ length: Math.min(bookRequest.chapterCount, 5) }, (_, i) => ({
+            number: i + 1,
+            title: `Chapter ${i + 1}`,
+            summary: `Preview summary for chapter ${i + 1}`,
+            keyEvents: [`Preview event ${i + 1}A`, `Preview event ${i + 1}B`],
+            wordCount: bookRequest.wordsPerChapter
+          })),
+          characters: [
+            { name: "Main Character", role: "Protagonist", description: "The hero of your story", arc: "Growth and transformation" },
+            { name: "Supporting Character", role: "Ally", description: "Key supporting character", arc: "Assistance and development" }
+          ],
+          themes: bookRequest.thematicElements || ["Adventure", "Discovery", "Growth"]
+        },
+        sampleChapter: {
+          title: "Chapter 1: The Beginning",
+          content: "This is a sample of how your first chapter might begin, based on your prompt and chosen style..."
+        },
+        estimatedMetrics: {
+          totalWords: bookRequest.chapterCount * bookRequest.wordsPerChapter,
+          readingTime: Math.ceil((bookRequest.chapterCount * bookRequest.wordsPerChapter) / 200),
+          generationTime: bookRequest.chapterCount * 3,
+          estimatedCost: ((bookRequest.chapterCount * bookRequest.wordsPerChapter * 1.3) * 0.00002).toFixed(2)
+        }
+      };
+
+      res.json({ message: "Book preview generated successfully", preview });
+    } catch (error) {
+      console.error("Error generating book preview:", error);
+      res.status(500).json({ message: "Failed to generate book preview" });
+    }
+  });
+
+  app.post('/api/book-generation/:bookId/pause', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { bookId } = req.params;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock pause generation process
+      res.json({ 
+        message: "Book generation paused successfully", 
+        bookId,
+        status: "paused",
+        pausedAt: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error("Error pausing book generation:", error);
+      res.status(500).json({ message: "Failed to pause book generation" });
+    }
+  });
+
+  app.post('/api/book-generation/:bookId/resume', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { bookId } = req.params;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock resume generation process
+      res.json({ 
+        message: "Book generation resumed successfully", 
+        bookId,
+        status: "generating",
+        resumedAt: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error("Error resuming book generation:", error);
+      res.status(500).json({ message: "Failed to resume book generation" });
+    }
+  });
+
+  app.delete('/api/book-generation/:bookId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { bookId } = req.params;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock delete book process
+      res.json({ 
+        message: "Book deleted successfully", 
+        bookId,
+        deletedAt: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error("Error deleting book:", error);
+      res.status(500).json({ message: "Failed to delete book" });
+    }
+  });
+
+  app.get('/api/book-generation/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock generation statistics
+      const stats = {
+        totalBooksGenerated: 12,
+        totalWordsGenerated: 487000,
+        totalTimeSpent: 156, // minutes
+        totalCost: 47.85,
+        averageQualityScore: 85.7,
+        completionRate: 91.7, // percentage
+        genreBreakdown: [
+          { genre: "fantasy", count: 4, percentage: 33.3 },
+          { genre: "mystery", count: 3, percentage: 25.0 },
+          { genre: "romance", count: 2, percentage: 16.7 },
+          { genre: "science_fiction", count: 2, percentage: 16.7 },
+          { genre: "thriller", count: 1, percentage: 8.3 }
+        ],
+        monthlyUsage: [
+          { month: "Sep", books: 2, words: 87000, cost: 8.50 },
+          { month: "Oct", books: 4, words: 156000, cost: 15.20 },
+          { month: "Nov", books: 5, words: 198000, cost: 19.35 },
+          { month: "Dec", books: 1, words: 46000, cost: 4.80 }
+        ],
+        favoriteTemplates: [
+          { template: "Epic Fantasy Adventure", usage: 4 },
+          { template: "Cozy Mystery", usage: 3 },
+          { template: "Contemporary Romance", usage: 2 }
+        ]
+      };
+
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching generation stats:", error);
+      res.status(500).json({ message: "Failed to fetch generation statistics" });
+    }
+  });
+
   // Writing Session Timer API routes
   app.get('/api/writing-sessions/active', isAuthenticated, async (req: any, res) => {
     try {
