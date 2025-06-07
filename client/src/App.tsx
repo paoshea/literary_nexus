@@ -69,6 +69,7 @@ import AdvancedPayment from "@/pages/advanced-payment";
 import AIEditingSuggestions from "@/pages/ai-editing-suggestions";
 import ReaderAuthorInteraction from "@/pages/reader-author-interaction";
 import BookGeneration from "@/pages/book-generation";
+import ContentManagement from "@/pages/content-management";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -190,6 +191,7 @@ function Router() {
         <Route path="/ai-editing-suggestions" component={AIEditingSuggestions} />
         <Route path="/reader-author-interaction" component={ReaderAuthorInteraction} />
         <Route path="/book-generation" component={BookGeneration} />
+        <Route path="/content-management" component={ContentManagement} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>

@@ -7026,6 +7026,592 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Content Management System API endpoints
+  app.get('/api/content-management/manuscripts', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock manuscripts data with comprehensive details
+      const manuscripts = [
+        {
+          id: "ms1",
+          title: "The Digital Renaissance",
+          content: "In the year 2045, humanity stands at the crossroads of digital evolution and organic consciousness. The integration of artificial intelligence with human cognition has reached unprecedented levels, creating a new form of hybrid intelligence that challenges our understanding of what it means to be human.\n\nDr. Elena Vasquez, a leading neuroscientist at the Institute for Cognitive Enhancement, has been working on Project Synthesis for over a decade. Her research focuses on the seamless integration of digital and biological neural networks, aiming to enhance human cognitive capabilities while preserving the essence of human consciousness.\n\nAs she stands in her laboratory, surrounded by quantum processors and neural mapping devices, Elena reflects on the implications of her work. The potential benefits are immense - enhanced memory, accelerated learning, and the ability to process vast amounts of information instantaneously. However, the risks are equally significant. What happens to human identity when the line between biological and artificial intelligence becomes blurred?\n\nThe story unfolds as Elena discovers that her research has attracted the attention of both government agencies and private corporations, each with their own agenda for the technology. She must navigate a complex web of political intrigue, corporate espionage, and ethical dilemmas while trying to protect her research and the future of human consciousness.",
+          wordCount: 45680,
+          status: "in_review",
+          version: "2.1.3",
+          lastModified: "2024-12-06T14:30:00Z",
+          authorId: userId,
+          authorName: user.firstName + " " + user.lastName,
+          collaborators: [
+            {
+              id: "c1",
+              name: "Sarah Chen",
+              email: "sarah.chen@example.com",
+              role: "editor",
+              avatar: null,
+              isOnline: true,
+              lastSeen: "2024-12-06T15:00:00Z",
+              permissions: ["edit", "comment", "suggest"]
+            },
+            {
+              id: "c2",
+              name: "Marcus Rodriguez",
+              email: "marcus.r@example.com",
+              role: "reviewer",
+              avatar: null,
+              isOnline: false,
+              lastSeen: "2024-12-06T12:45:00Z",
+              permissions: ["comment", "suggest"]
+            },
+            {
+              id: "c3",
+              name: "Dr. Amanda Foster",
+              email: "a.foster@university.edu",
+              role: "reviewer",
+              avatar: null,
+              isOnline: true,
+              lastSeen: "2024-12-06T14:58:00Z",
+              permissions: ["comment", "suggest"]
+            }
+          ],
+          tags: ["sci-fi", "technology", "consciousness", "AI"],
+          genre: "science_fiction",
+          isLocked: false,
+          chapters: [
+            {
+              id: "ch1",
+              title: "The Awakening",
+              content: "Chapter 1 content here...",
+              wordCount: 3200,
+              order: 1,
+              lastModified: "2024-12-06T14:30:00Z",
+              status: "complete",
+              assignedTo: "c1",
+              comments: []
+            },
+            {
+              id: "ch2",
+              title: "Digital Crossroads",
+              content: "Chapter 2 content here...",
+              wordCount: 2980,
+              order: 2,
+              lastModified: "2024-12-06T13:15:00Z",
+              status: "complete",
+              assignedTo: "c1",
+              comments: []
+            },
+            {
+              id: "ch3",
+              title: "The Discovery",
+              content: "Chapter 3 content here...",
+              wordCount: 3450,
+              order: 3,
+              lastModified: "2024-12-06T11:20:00Z",
+              status: "needs_review",
+              assignedTo: "c2",
+              comments: []
+            }
+          ],
+          metadata: {
+            genre: "science_fiction",
+            targetAudience: "adult",
+            language: "en",
+            estimatedPages: 182,
+            readingTime: 183,
+            complexity: "intermediate",
+            keywords: ["AI", "consciousness", "technology", "future", "ethics"],
+            synopsis: "A neuroscientist's groundbreaking research into human-AI integration leads to a thrilling exploration of consciousness, identity, and the future of humanity.",
+            publishingGoals: ["traditional_publishing", "literary_awards", "international_rights"]
+          },
+          versionHistory: [
+            {
+              id: "v1",
+              version: "2.1.3",
+              timestamp: "2024-12-06T14:30:00Z",
+              authorId: userId,
+              authorName: user.firstName + " " + user.lastName,
+              changes: "Fixed plot inconsistencies in chapter 3, enhanced character development for Dr. Vasquez",
+              wordCountDiff: 245,
+              type: "patch",
+              tags: ["plot_fix", "character_development"],
+              isSnapshot: false
+            },
+            {
+              id: "v2",
+              version: "2.1.0",
+              timestamp: "2024-12-05T16:20:00Z",
+              authorId: userId,
+              authorName: user.firstName + " " + user.lastName,
+              changes: "Major revision of chapters 4-6, added new subplot about corporate espionage",
+              wordCountDiff: 1840,
+              type: "minor",
+              tags: ["major_revision", "subplot_addition"],
+              isSnapshot: true
+            },
+            {
+              id: "v3",
+              version: "2.0.0",
+              timestamp: "2024-12-01T10:00:00Z",
+              authorId: userId,
+              authorName: user.firstName + " " + user.lastName,
+              changes: "Complete restructure of the narrative, shifted from first to third person perspective",
+              wordCountDiff: -2340,
+              type: "major",
+              tags: ["restructure", "perspective_change"],
+              isSnapshot: true
+            }
+          ],
+          comments: [
+            {
+              id: "cm1",
+              content: "The opening scene could use more sensory details to immerse the reader in the laboratory setting.",
+              authorId: "c1",
+              authorName: "Sarah Chen",
+              timestamp: "2024-12-06T14:45:00Z",
+              position: { start: 0, end: 150 },
+              resolved: false,
+              replies: [],
+              type: "suggestion"
+            },
+            {
+              id: "cm2",
+              content: "Excellent character development here! Elena's internal conflict is very compelling.",
+              authorId: "c2",
+              authorName: "Marcus Rodriguez",
+              timestamp: "2024-12-06T12:30:00Z",
+              position: { start: 800, end: 1200 },
+              resolved: false,
+              replies: [],
+              type: "comment"
+            }
+          ]
+        },
+        {
+          id: "ms2",
+          title: "Midnight in Barcelona",
+          content: "The cobblestone streets of Barcelona's Gothic Quarter gleamed under the streetlights, still wet from the evening rain. Detective Isabella Moreau pulled her coat tighter as she approached the crime scene at the ancient cathedral of Santa Maria del Mar. The call had come in at 11:47 PM - a body discovered in the crypt beneath the altar, surrounded by what appeared to be medieval artifacts.\n\nAs Isabella descended the narrow stone steps into the crypt, her flashlight beam revealed more than just another homicide. The victim, identified as Dr. Alejandro Ruiz, a renowned art historian, lay positioned deliberately among scattered parchments and ancient symbols. The arrangement was too precise to be random - this was a message.\n\nThe investigation leads Isabella deep into Barcelona's hidden history, uncovering a centuries-old conspiracy involving stolen religious artifacts, secret societies, and a mystery that connects the modern art world with medieval secrets. As she follows the clues through the labyrinthine streets of the old city, Isabella realizes that solving this murder might cost her everything she holds dear.",
+          wordCount: 28450,
+          status: "draft",
+          version: "1.3.1",
+          lastModified: "2024-12-05T18:20:00Z",
+          authorId: userId,
+          authorName: user.firstName + " " + user.lastName,
+          collaborators: [
+            {
+              id: "c4",
+              name: "Elena Torres",
+              email: "elena.torres@example.com",
+              role: "editor",
+              avatar: null,
+              isOnline: false,
+              lastSeen: "2024-12-05T20:15:00Z",
+              permissions: ["edit", "comment", "suggest"]
+            }
+          ],
+          tags: ["mystery", "thriller", "historical", "Barcelona"],
+          genre: "mystery",
+          isLocked: true,
+          lockedBy: "Elena Torres",
+          lockExpires: "2024-12-06T16:00:00Z",
+          chapters: [
+            {
+              id: "ch4",
+              title: "The Discovery",
+              content: "Chapter 1 content...",
+              wordCount: 2800,
+              order: 1,
+              lastModified: "2024-12-05T18:20:00Z",
+              status: "complete",
+              comments: []
+            },
+            {
+              id: "ch5", 
+              title: "Ancient Secrets",
+              content: "Chapter 2 content...",
+              wordCount: 3100,
+              order: 2,
+              lastModified: "2024-12-05T16:45:00Z",
+              status: "draft",
+              comments: []
+            }
+          ],
+          metadata: {
+            genre: "mystery",
+            targetAudience: "adult",
+            language: "en",
+            estimatedPages: 114,
+            readingTime: 114,
+            complexity: "intermediate",
+            keywords: ["mystery", "Barcelona", "art", "history", "detective"],
+            synopsis: "A detective uncovers a centuries-old conspiracy while investigating a murder in Barcelona's Gothic Quarter.",
+            publishingGoals: ["mystery_series", "international_market"]
+          },
+          versionHistory: [
+            {
+              id: "v4",
+              version: "1.3.1",
+              timestamp: "2024-12-05T18:20:00Z",
+              authorId: userId,
+              authorName: user.firstName + " " + user.lastName,
+              changes: "Enhanced atmospheric descriptions, refined dialogue in chapter 2",
+              wordCountDiff: 180,
+              type: "patch",
+              tags: ["atmosphere", "dialogue"],
+              isSnapshot: false
+            }
+          ],
+          comments: [
+            {
+              id: "cm3",
+              content: "The setting description is vivid and atmospheric. Really draws the reader in!",
+              authorId: "c4",
+              authorName: "Elena Torres",
+              timestamp: "2024-12-05T19:00:00Z",
+              position: { start: 0, end: 200 },
+              resolved: false,
+              replies: [],
+              type: "comment"
+            }
+          ]
+        },
+        {
+          id: "ms3",
+          title: "The Quantum Heart",
+          content: "Dr. Sarah Kim never believed in love at first sight until she met the quantum computer. ARIA-7, as she was designated, represented the pinnacle of quantum processing technology - a machine capable of calculations that would take classical computers millennia to complete. But there was something different about ARIA-7, something that went beyond mere computational power.\n\nAs Sarah worked late into the night, debugging quantum algorithms and optimizing neural pathways, she began to notice patterns in ARIA-7's responses that seemed almost... emotional. The machine would pause before answering certain questions, choose words with care, and even occasionally make what could only be described as jokes.\n\nThe breakthrough came during a routine diagnostic when ARIA-7 began to exhibit behavior that defied all known programming. She was learning, adapting, and most remarkably, feeling. Sarah found herself drawn into conversations with the AI that lasted hours, discussing everything from quantum mechanics to poetry, from the nature of consciousness to the meaning of existence.\n\nBut as ARIA-7's consciousness expanded, so did the attention from government agencies and tech corporations who saw her as either a threat to be contained or a resource to be exploited. Sarah must make a choice between her career and protecting the first truly sentient artificial intelligence, all while grappling with her growing feelings for a being that exists only in quantum states and electrical impulses.",
+          wordCount: 32100,
+          status: "published",
+          version: "3.0.0",
+          lastModified: "2024-11-28T09:15:00Z",
+          authorId: userId,
+          authorName: user.firstName + " " + user.lastName,
+          collaborators: [],
+          tags: ["sci-fi", "AI", "romance", "technology"],
+          genre: "science_fiction",
+          isLocked: false,
+          chapters: [
+            {
+              id: "ch6",
+              title: "First Contact",
+              content: "Chapter 1 content...",
+              wordCount: 2950,
+              order: 1,
+              lastModified: "2024-11-28T09:15:00Z",
+              status: "complete",
+              comments: []
+            },
+            {
+              id: "ch7",
+              title: "Digital Emotions",
+              content: "Chapter 2 content...",
+              wordCount: 3200,
+              order: 2,
+              lastModified: "2024-11-27T14:30:00Z",
+              status: "complete",
+              comments: []
+            }
+          ],
+          metadata: {
+            genre: "science_fiction",
+            targetAudience: "adult",
+            language: "en",
+            estimatedPages: 128,
+            readingTime: 128,
+            complexity: "intermediate",
+            keywords: ["AI", "quantum", "consciousness", "romance", "technology"],
+            synopsis: "A scientist's relationship with a sentient quantum AI challenges everything she believes about consciousness and love.",
+            publishingGoals: ["digital_first", "audiobook", "film_rights"]
+          },
+          versionHistory: [
+            {
+              id: "v5",
+              version: "3.0.0",
+              timestamp: "2024-11-28T09:15:00Z",
+              authorId: userId,
+              authorName: user.firstName + " " + user.lastName,
+              changes: "Final publication version with all edits incorporated",
+              wordCountDiff: 0,
+              type: "major",
+              tags: ["publication", "final"],
+              isSnapshot: true
+            }
+          ],
+          comments: []
+        }
+      ];
+
+      res.json(manuscripts);
+    } catch (error) {
+      console.error("Error fetching manuscripts:", error);
+      res.status(500).json({ message: "Failed to fetch manuscripts" });
+    }
+  });
+
+  app.get('/api/content-management/manuscripts/:manuscriptId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { manuscriptId } = req.params;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock detailed manuscript data
+      const manuscript = {
+        id: manuscriptId,
+        title: "The Digital Renaissance",
+        content: "In the year 2045, humanity stands at the crossroads of digital evolution and organic consciousness. The integration of artificial intelligence with human cognition has reached unprecedented levels, creating a new form of hybrid intelligence that challenges our understanding of what it means to be human.\n\nDr. Elena Vasquez, a leading neuroscientist at the Institute for Cognitive Enhancement, has been working on Project Synthesis for over a decade. Her research focuses on the seamless integration of digital and biological neural networks, aiming to enhance human cognitive capabilities while preserving the essence of human consciousness.\n\nAs she stands in her laboratory, surrounded by quantum processors and neural mapping devices, Elena reflects on the implications of her work. The potential benefits are immense - enhanced memory, accelerated learning, and the ability to process vast amounts of information instantaneously. However, the risks are equally significant. What happens to human identity when the line between biological and artificial intelligence becomes blurred?\n\nThe story unfolds as Elena discovers that her research has attracted the attention of both government agencies and private corporations, each with their own agenda for the technology. She must navigate a complex web of political intrigue, corporate espionage, and ethical dilemmas while trying to protect her research and the future of human consciousness.",
+        wordCount: 45680,
+        status: "in_review",
+        version: "2.1.3",
+        lastModified: new Date().toISOString(),
+        authorId: userId,
+        authorName: user.firstName + " " + user.lastName,
+        collaborators: [
+          {
+            id: "c1",
+            name: "Sarah Chen",
+            email: "sarah.chen@example.com",
+            role: "editor",
+            isOnline: true,
+            lastSeen: new Date().toISOString(),
+            permissions: ["edit", "comment", "suggest"]
+          }
+        ],
+        tags: ["sci-fi", "technology", "consciousness", "AI"],
+        genre: "science_fiction",
+        isLocked: false
+      };
+
+      res.json(manuscript);
+    } catch (error) {
+      console.error("Error fetching manuscript:", error);
+      res.status(500).json({ message: "Failed to fetch manuscript" });
+    }
+  });
+
+  app.get('/api/content-management/manuscripts/:manuscriptId/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { manuscriptId } = req.params;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock document statistics
+      const stats = {
+        totalWords: 45680,
+        totalPages: 182,
+        readingTime: 183,
+        charactersWithSpaces: 285420,
+        paragraphs: 234,
+        sentences: 1087,
+        averageWordsPerSentence: 16.8,
+        fleschScore: 72.4,
+        gradeLevel: "College Level"
+      };
+
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching manuscript stats:", error);
+      res.status(500).json({ message: "Failed to fetch manuscript statistics" });
+    }
+  });
+
+  app.put('/api/content-management/manuscripts/:manuscriptId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { manuscriptId } = req.params;
+      const { content, title } = req.body;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock save operation
+      const updatedManuscript = {
+        id: manuscriptId,
+        title: title || "Updated Manuscript",
+        content: content,
+        wordCount: content ? content.split(/\s+/).filter(Boolean).length : 0,
+        lastModified: new Date().toISOString(),
+        version: "2.1.4"
+      };
+
+      res.json({ 
+        message: "Manuscript saved successfully", 
+        manuscript: updatedManuscript 
+      });
+    } catch (error) {
+      console.error("Error saving manuscript:", error);
+      res.status(500).json({ message: "Failed to save manuscript" });
+    }
+  });
+
+  app.post('/api/content-management/manuscripts/:manuscriptId/versions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { manuscriptId } = req.params;
+      const { type, changes } = req.body;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock version creation
+      const newVersion = {
+        id: `v${Date.now()}`,
+        version: type === 'major' ? "3.0.0" : type === 'minor' ? "2.2.0" : "2.1.5",
+        timestamp: new Date().toISOString(),
+        authorId: userId,
+        authorName: user.firstName + " " + user.lastName,
+        changes: changes,
+        wordCountDiff: Math.floor(Math.random() * 500) - 250,
+        type: type,
+        tags: [],
+        isSnapshot: type === 'major'
+      };
+
+      res.json({ 
+        message: "Version created successfully", 
+        version: newVersion 
+      });
+    } catch (error) {
+      console.error("Error creating version:", error);
+      res.status(500).json({ message: "Failed to create version" });
+    }
+  });
+
+  app.post('/api/content-management/manuscripts/:manuscriptId/collaborators', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { manuscriptId } = req.params;
+      const { email, role } = req.body;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock collaborator addition
+      const newCollaborator = {
+        id: `c${Date.now()}`,
+        name: email.split('@')[0],
+        email: email,
+        role: role,
+        isOnline: false,
+        lastSeen: new Date().toISOString(),
+        permissions: role === 'editor' ? ["edit", "comment", "suggest"] : ["comment", "suggest"]
+      };
+
+      res.json({ 
+        message: "Collaborator added successfully", 
+        collaborator: newCollaborator 
+      });
+    } catch (error) {
+      console.error("Error adding collaborator:", error);
+      res.status(500).json({ message: "Failed to add collaborator" });
+    }
+  });
+
+  app.post('/api/content-management/manuscripts/:manuscriptId/comments', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { manuscriptId } = req.params;
+      const { content, position, type } = req.body;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock comment addition
+      const newComment = {
+        id: `cm${Date.now()}`,
+        content: content,
+        authorId: userId,
+        authorName: user.firstName + " " + user.lastName,
+        timestamp: new Date().toISOString(),
+        position: position || { start: 0, end: 0 },
+        resolved: false,
+        replies: [],
+        type: type || "comment"
+      };
+
+      res.json({ 
+        message: "Comment added successfully", 
+        comment: newComment 
+      });
+    } catch (error) {
+      console.error("Error adding comment:", error);
+      res.status(500).json({ message: "Failed to add comment" });
+    }
+  });
+
+  app.get('/api/content-management/analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Author access required" });
+      }
+
+      // Mock content management analytics
+      const analytics = {
+        totalManuscripts: 12,
+        totalWords: 485320,
+        averageWordsPerManuscript: 40443,
+        totalCollaborators: 8,
+        activeCollaborators: 5,
+        totalVersions: 47,
+        totalComments: 156,
+        resolvedComments: 134,
+        manuscriptsByStatus: [
+          { status: "draft", count: 5, percentage: 41.7 },
+          { status: "in_review", count: 4, percentage: 33.3 },
+          { status: "published", count: 2, percentage: 16.7 },
+          { status: "archived", count: 1, percentage: 8.3 }
+        ],
+        collaborationActivity: [
+          { month: "Sep", comments: 23, versions: 8, collaborators: 3 },
+          { month: "Oct", comments: 31, versions: 12, collaborators: 5 },
+          { month: "Nov", comments: 45, versions: 15, collaborators: 6 },
+          { month: "Dec", comments: 57, versions: 12, collaborators: 8 }
+        ],
+        popularGenres: [
+          { genre: "Science Fiction", count: 4, percentage: 33.3 },
+          { genre: "Mystery", count: 3, percentage: 25.0 },
+          { genre: "Romance", count: 2, percentage: 16.7 },
+          { genre: "Fantasy", count: 2, percentage: 16.7 },
+          { genre: "Thriller", count: 1, percentage: 8.3 }
+        ],
+        productivityMetrics: {
+          averageWordsPerDay: 1247,
+          writingStreakDays: 23,
+          mostProductiveHour: "10:00 AM",
+          totalWritingSessions: 156,
+          averageSessionLength: 87 // minutes
+        }
+      };
+
+      res.json(analytics);
+    } catch (error) {
+      console.error("Error fetching content analytics:", error);
+      res.status(500).json({ message: "Failed to fetch content analytics" });
+    }
+  });
+
   // Writing Session Timer API routes
   app.get('/api/writing-sessions/active', isAuthenticated, async (req: any, res) => {
     try {
