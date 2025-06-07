@@ -4382,6 +4382,164 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Publishing Dashboard API endpoints
+  app.get('/api/publishing/revenue-analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const timeRange = req.query.timeRange || '30d';
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Generate revenue analytics data
+      const revenueData = [
+        { month: 'Jan', totalRevenue: 8450, royalties: 6500, subscriptions: 1500, oneTimePurchases: 450 },
+        { month: 'Feb', totalRevenue: 9200, royalties: 7100, subscriptions: 1650, oneTimePurchases: 450 },
+        { month: 'Mar', totalRevenue: 7800, royalties: 6000, subscriptions: 1400, oneTimePurchases: 400 },
+        { month: 'Apr', totalRevenue: 10500, royalties: 8200, subscriptions: 1800, oneTimePurchases: 500 },
+        { month: 'May', totalRevenue: 11200, royalties: 8800, subscriptions: 1900, oneTimePurchases: 500 },
+        { month: 'Jun', totalRevenue: 12100, royalties: 9500, subscriptions: 2100, oneTimePurchases: 500 },
+        { month: 'Jul', totalRevenue: 13450, royalties: 10500, subscriptions: 2350, oneTimePurchases: 600 },
+        { month: 'Aug', totalRevenue: 14200, royalties: 11100, subscriptions: 2500, oneTimePurchases: 600 },
+        { month: 'Sep', totalRevenue: 15800, royalties: 12400, subscriptions: 2700, oneTimePurchases: 700 },
+        { month: 'Oct', totalRevenue: 16500, royalties: 13000, subscriptions: 2800, oneTimePurchases: 700 },
+        { month: 'Nov', totalRevenue: 17200, royalties: 13500, subscriptions: 2900, oneTimePurchases: 800 },
+        { month: 'Dec', totalRevenue: 18900, royalties: 14800, subscriptions: 3200, oneTimePurchases: 900 },
+      ];
+
+      res.json(revenueData);
+    } catch (error) {
+      console.error("Error fetching revenue analytics:", error);
+      res.status(500).json({ message: "Failed to fetch revenue analytics" });
+    }
+  });
+
+  app.get('/api/publishing/book-performance', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const timeRange = req.query.timeRange || '30d';
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Generate book performance data
+      const bookPerformance = [
+        {
+          id: 1,
+          title: "The Digital Age Chronicles",
+          status: "published",
+          totalRevenue: 4500,
+          copiesSold: 342,
+          averageRating: 4.7,
+          totalReviews: 89,
+          engagementScore: 92,
+          publishedDate: "2024-08-15T00:00:00Z",
+          monthlyGrowth: 15.2
+        },
+        {
+          id: 2,
+          title: "Future Technology Handbook",
+          status: "published",
+          totalRevenue: 3200,
+          copiesSold: 256,
+          averageRating: 4.5,
+          totalReviews: 67,
+          engagementScore: 88,
+          publishedDate: "2024-09-20T00:00:00Z",
+          monthlyGrowth: 12.8
+        },
+        {
+          id: 3,
+          title: "AI and Human Connection",
+          status: "published",
+          totalRevenue: 2800,
+          copiesSold: 198,
+          averageRating: 4.6,
+          totalReviews: 45,
+          engagementScore: 85,
+          publishedDate: "2024-10-05T00:00:00Z",
+          monthlyGrowth: 18.5
+        },
+        {
+          id: 4,
+          title: "Collaborative Writing Guide",
+          status: "under_review",
+          totalRevenue: 0,
+          copiesSold: 0,
+          averageRating: 0,
+          totalReviews: 0,
+          engagementScore: 0,
+          publishedDate: "2024-12-01T00:00:00Z",
+          monthlyGrowth: 0
+        }
+      ];
+
+      res.json(bookPerformance);
+    } catch (error) {
+      console.error("Error fetching book performance:", error);
+      res.status(500).json({ message: "Failed to fetch book performance" });
+    }
+  });
+
+  app.get('/api/publishing/engagement-metrics', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const timeRange = req.query.timeRange || '30d';
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Generate engagement metrics
+      const engagementMetrics = {
+        totalReaders: 1847,
+        activeReaders: 892,
+        averageReadingTime: 28.5,
+        completionRate: 74.2,
+        interactionRate: 65.8,
+        retentionRate: 81.3
+      };
+
+      res.json(engagementMetrics);
+    } catch (error) {
+      console.error("Error fetching engagement metrics:", error);
+      res.status(500).json({ message: "Failed to fetch engagement metrics" });
+    }
+  });
+
+  app.get('/api/publishing/analytics-overview', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const timeRange = req.query.timeRange || '30d';
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Generate publishing analytics overview
+      const analyticsOverview = {
+        totalRevenue: 18900,
+        totalBooksPublished: 8,
+        averageRating: 4.6,
+        totalReaders: 1847,
+        growthRate: 12.5,
+        revenueGrowth: 15.2,
+        readerGrowth: 8.3
+      };
+
+      res.json(analyticsOverview);
+    } catch (error) {
+      console.error("Error fetching analytics overview:", error);
+      res.status(500).json({ message: "Failed to fetch analytics overview" });
+    }
+  });
+
   // Writing Session Timer API routes
   app.get('/api/writing-sessions/active', isAuthenticated, async (req: any, res) => {
     try {

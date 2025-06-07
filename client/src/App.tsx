@@ -145,6 +145,7 @@ function Router() {
         <Route path="/subscription" component={Subscription} />
         <Route path="/achievements" component={Achievements} />
         <Route path="/usage" component={() => <UsageDashboard />} />
+        <Route path="/publishing-dashboard" component={PublishingDashboard} />
         <Route path="/self-publishing" component={PublishingDashboard} />
         <Route path="/create-book" component={CreateBook} />
         <Route path="/ai-writing" component={AIWritingAssistant} />

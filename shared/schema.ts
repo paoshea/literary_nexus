@@ -1451,3 +1451,112 @@ export const authorInvitationsRelations = relations(authorInvitations, ({ one })
 export const insertAuthorInvitationSchema = createInsertSchema(authorInvitations);
 export type AuthorInvitation = typeof authorInvitations.$inferSelect;
 export type InsertAuthorInvitation = z.infer<typeof insertAuthorInvitationSchema>;
+
+// Revenue tracking tables for publishing analytics
+export const revenueTransactions = pgTable("revenue_transactions", {
+  id: serial("id").primaryKey(),
+  bookId: integer("book_id").references(() => books.id).notNull(),
+  authorUserId: varchar("author_user_id").references(() => users.id).notNull(),
+  organizationId: integer("organization_id").references(() => organizations.id),
+  transactionType: varchar("transaction_type").notNull(), // 'sale', 'subscription', 'royalty_payout'
+  grossAmount: decimal("gross_amount", { precision: 10, scale: 2 }).notNull(),
+  platformFee: decimal("platform_fee", { precision: 10, scale: 2 }).notNull(),
+  authorEarnings: decimal("author_earnings", { precision: 10, scale: 2 }).notNull(),
+  currency: varchar("currency").default("USD").notNull(),
+  paymentMethod: varchar("payment_method"), // 'stripe', 'paypal', 'bank_transfer'
+  purchaserUserId: varchar("purchaser_user_id").references(() => users.id),
+  metadata: jsonb("metadata"), // Additional transaction details
+  processedAt: timestamp("processed_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const publishingAnalytics = pgTable("publishing_analytics", {
+  id: serial("id").primaryKey(),
+  authorUserId: varchar("author_user_id").references(() => users.id).notNull(),
+  bookId: integer("book_id").references(() => books.id),
+  organizationId: integer("organization_id").references(() => organizations.id),
+  metricType: varchar("metric_type").notNull(), // 'revenue', 'engagement', 'sales', 'reading_time'
+  metricValue: decimal("metric_value", { precision: 15, scale: 4 }).notNull(),
+  timeframe: varchar("timeframe").notNull(), // 'daily', 'weekly', 'monthly', 'yearly'
+  recordDate: timestamp("record_date").notNull(),
+  additionalData: jsonb("additional_data"), // Flexible data storage
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const readerEngagement = pgTable("reader_engagement", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  bookId: integer("book_id").references(() => books.id).notNull(),
+  organizationId: integer("organization_id").references(() => organizations.id),
+  sessionDuration: integer("session_duration"), // in minutes
+  pagesRead: integer("pages_read"),
+  chaptersCompleted: integer("chapters_completed"),
+  interactionType: varchar("interaction_type"), // 'comment', 'rating', 'bookmark', 'share'
+  interactionData: jsonb("interaction_data"),
+  engagementScore: decimal("engagement_score", { precision: 5, scale: 2 }),
+  sessionDate: timestamp("session_date").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Relations for revenue and analytics
+export const revenueTransactionsRelations = relations(revenueTransactions, ({ one }) => ({
+  book: one(books, {
+    fields: [revenueTransactions.bookId],
+    references: [books.id],
+  }),
+  author: one(users, {
+    fields: [revenueTransactions.authorUserId],
+    references: [users.id],
+  }),
+  organization: one(organizations, {
+    fields: [revenueTransactions.organizationId],
+    references: [organizations.id],
+  }),
+  purchaser: one(users, {
+    fields: [revenueTransactions.purchaserUserId],
+    references: [users.id],
+  }),
+}));
+
+export const publishingAnalyticsRelations = relations(publishingAnalytics, ({ one }) => ({
+  author: one(users, {
+    fields: [publishingAnalytics.authorUserId],
+    references: [users.id],
+  }),
+  book: one(books, {
+    fields: [publishingAnalytics.bookId],
+    references: [books.id],
+  }),
+  organization: one(organizations, {
+    fields: [publishingAnalytics.organizationId],
+    references: [organizations.id],
+  }),
+}));
+
+export const readerEngagementRelations = relations(readerEngagement, ({ one }) => ({
+  user: one(users, {
+    fields: [readerEngagement.userId],
+    references: [users.id],
+  }),
+  book: one(books, {
+    fields: [readerEngagement.bookId],
+    references: [books.id],
+  }),
+  organization: one(organizations, {
+    fields: [readerEngagement.organizationId],
+    references: [organizations.id],
+  }),
+}));
+
+// Export schemas and types for publishing analytics
+export const insertRevenueTransactionSchema = createInsertSchema(revenueTransactions);
+export const insertPublishingAnalyticsSchema = createInsertSchema(publishingAnalytics);
+export const insertReaderEngagementSchema = createInsertSchema(readerEngagement);
+
+export type RevenueTransaction = typeof revenueTransactions.$inferSelect;
+export type PublishingAnalytics = typeof publishingAnalytics.$inferSelect;
+export type ReaderEngagement = typeof readerEngagement.$inferSelect;
+
+export type InsertRevenueTransaction = z.infer<typeof insertRevenueTransactionSchema>;
+export type InsertPublishingAnalytics = z.infer<typeof insertPublishingAnalyticsSchema>;
+export type InsertReaderEngagement = z.infer<typeof insertReaderEngagementSchema>;
