@@ -2708,7 +2708,7 @@ export class DatabaseStorage implements IStorage {
 
   // Platform admin analytics methods
   async getPlatformStats(): Promise<any> {
-    const [userStats, bookStats, revenueStats, organizationStats] = await Promise.all([
+    const [userStats, bookStats, revenueStats, organizationStats, foundingMemberStats] = await Promise.all([
       db.select({ count: sql<number>`count(*)` }).from(users),
       db.select({ count: sql<number>`count(*)` }).from(books).where(eq(books.status, 'published')),
       db.select({ 
@@ -2722,7 +2722,12 @@ export class DatabaseStorage implements IStorage {
         ) ELSE 0 END), 0)`,
         activeSubscriptions: sql<number>`count(CASE WHEN subscription_tier != 'free' THEN 1 END)`
       }).from(users),
-      db.select({ count: sql<number>`count(*)` }).from(organizations)
+      db.select({ count: sql<number>`count(*)` }).from(organizations),
+      db.select({ 
+        foundingAuthors: sql<number>`count(CASE WHEN is_founding_author = true THEN 1 END)`,
+        foundingReaders: sql<number>`count(CASE WHEN is_founding_reader = true THEN 1 END)`,
+        lifetimeMembers: sql<number>`count(CASE WHEN lifetime_membership = true THEN 1 END)`
+      }).from(users)
     ]);
 
     return {
@@ -2731,7 +2736,12 @@ export class DatabaseStorage implements IStorage {
       publishedBooks: bookStats[0]?.count || 0,
       monthlyRevenue: revenueStats[0]?.totalRevenue || 0,
       totalOrganizations: organizationStats[0]?.count || 0,
-      activeSubscriptions: revenueStats[0]?.activeSubscriptions || 0
+      activeSubscriptions: revenueStats[0]?.activeSubscriptions || 0,
+      foundingAuthors: foundingMemberStats[0]?.foundingAuthors || 0,
+      foundingReaders: foundingMemberStats[0]?.foundingReaders || 0,
+      lifetimeMembers: foundingMemberStats[0]?.lifetimeMembers || 0,
+      foundingAuthorsRemaining: Math.max(0, 100 - (foundingMemberStats[0]?.foundingAuthors || 0)),
+      foundingReadersRemaining: Math.max(0, 100 - (foundingMemberStats[0]?.foundingReaders || 0))
     };
   }
 

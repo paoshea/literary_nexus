@@ -345,6 +345,75 @@ export default function PlatformAdmin() {
         </Dialog>
       </div>
 
+      {/* Founding Members Section */}
+      <div className="mb-8">
+        <h2 className="text-xl font-semibold mb-4">Lifetime Membership Prize Program</h2>
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+          <Card className="bg-gradient-to-r from-yellow-50 to-amber-50 border-yellow-200">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Founding Authors</CardTitle>
+              <div className="text-yellow-600">👑</div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-yellow-700">{stats?.foundingAuthors || 0}/100</div>
+              <p className="text-xs text-yellow-600">
+                {stats?.foundingAuthorsRemaining || 100} spots remaining
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Founding Readers</CardTitle>
+              <div className="text-blue-600">👑</div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-blue-700">{stats?.foundingReaders || 0}/100</div>
+              <p className="text-xs text-blue-600">
+                {stats?.foundingReadersRemaining || 100} spots remaining
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-r from-purple-50 to-violet-50 border-purple-200">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Lifetime Members</CardTitle>
+              <div className="text-purple-600">💎</div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-purple-700">{stats?.lifetimeMembers || 0}</div>
+              <p className="text-xs text-purple-600">Total lifetime members</p>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-r from-green-50 to-emerald-50 border-green-200">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Program Progress</CardTitle>
+              <div className="text-green-600">📊</div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-green-700">
+                {Math.round(((stats?.foundingAuthors || 0) + (stats?.foundingReaders || 0)) / 2)}%
+              </div>
+              <p className="text-xs text-green-600">Overall completion</p>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-r from-rose-50 to-pink-50 border-rose-200">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Revenue Impact</CardTitle>
+              <div className="text-rose-600">💰</div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-rose-700">
+                ${((stats?.lifetimeMembers || 0) * 99).toLocaleString()}
+              </div>
+              <p className="text-xs text-rose-600">Lifetime value secured</p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
       <Tabs defaultValue="organizations" className="space-y-6">
         <TabsList>
           <TabsTrigger value="organizations">Organizations</TabsTrigger>
