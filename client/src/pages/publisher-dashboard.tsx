@@ -1,428 +1,650 @@
-import { useQuery } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Building2, Users, BookOpen, DollarSign, Plus, TrendingUp, BarChart3, Settings, Send, UserCheck } from "lucide-react";
-import { useAuth } from "@/hooks/useAuth";
-import { SubmissionWorkflow } from "@/components/submission-workflow";
-import { Link } from "wouter";
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Progress } from '@/components/ui/progress';
+import { Separator } from '@/components/ui/separator';
+import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/useAuth';
+import { apiRequest } from '@/lib/queryClient';
+import { 
+  Users, 
+  BookOpen, 
+  TrendingUp, 
+  DollarSign, 
+  Eye, 
+  Star, 
+  Calendar, 
+  Filter,
+  Download,
+  Mail,
+  Settings,
+  BarChart3,
+  PieChart,
+  Activity,
+  Clock,
+  Award,
+  Target,
+  AlertTriangle,
+  CheckCircle2
+} from 'lucide-react';
+
+interface Author {
+  id: string;
+  name: string;
+  email: string;
+  avatar?: string;
+  joinedAt: string;
+  status: 'active' | 'inactive' | 'pending';
+  booksPublished: number;
+  totalRevenue: number;
+  monthlyRevenue: number;
+  readerCount: number;
+  averageRating: number;
+  lastActiveAt: string;
+  subscriptionTier: 'basic' | 'professional' | 'enterprise';
+  lifetimeMember: boolean;
+}
+
+interface OrganizationStats {
+  totalAuthors: number;
+  activeAuthors: number;
+  totalBooks: number;
+  totalReaders: number;
+  monthlyRevenue: number;
+  yearlyRevenue: number;
+  averageRating: number;
+  totalDownloads: number;
+  revenueGrowth: number;
+  authorGrowth: number;
+}
+
+interface BookMetrics {
+  id: number;
+  title: string;
+  author: string;
+  publishedAt: string;
+  status: 'published' | 'draft' | 'under_review';
+  readers: number;
+  revenue: number;
+  rating: number;
+  downloads: number;
+  lastActivity: string;
+}
+
+interface RevenueData {
+  month: string;
+  revenue: number;
+  authors: number;
+  books: number;
+}
 
 export default function PublisherDashboard() {
   const { user } = useAuth();
-
-  const { data: organizationStats } = useQuery({
-    queryKey: ["/api/organization/stats"],
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
+  const [activeTab, setActiveTab] = useState('overview');
+  const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
+  const [filterStatus, setFilterStatus] = useState('all');
+  const [sortBy, setSortBy] = useState('revenue');
+  
+  const [inviteForm, setInviteForm] = useState({
+    email: '',
+    role: 'author' as 'author' | 'editor',
+    message: ''
   });
 
-  const { data: authors } = useQuery({
-    queryKey: ["/api/organization/authors"],
+  // Fetch organization stats
+  const { data: orgStats, isLoading: statsLoading } = useQuery<OrganizationStats>({
+    queryKey: ['/api/organization/stats'],
   });
 
-  const { data: books } = useQuery({
-    queryKey: ["/api/organization/books"],
+  // Fetch organization authors
+  const { data: authors, isLoading: authorsLoading } = useQuery<Author[]>({
+    queryKey: ['/api/organization/authors'],
   });
 
-  const { data: revenue } = useQuery({
-    queryKey: ["/api/organization/revenue"],
+  // Fetch book metrics
+  const { data: bookMetrics } = useQuery<BookMetrics[]>({
+    queryKey: ['/api/organization/book-metrics'],
   });
 
-  const { data: submissions = [] } = useQuery({
-    queryKey: ["/api/submissions", { organizationId: 3 }], // Using test org ID
+  // Fetch revenue data
+  const { data: revenueData } = useQuery<RevenueData[]>({
+    queryKey: ['/api/organization/revenue-data'],
   });
+
+  // Invite author mutation
+  const inviteAuthorMutation = useMutation({
+    mutationFn: async (inviteData: typeof inviteForm) => {
+      return apiRequest('POST', '/api/organization/invite-author', inviteData);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Invitation Sent",
+        description: "Author invitation has been sent successfully",
+      });
+      setIsInviteDialogOpen(false);
+      setInviteForm({ email: '', role: 'author', message: '' });
+      queryClient.invalidateQueries({ queryKey: ['/api/organization/authors'] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Invitation Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const handleInviteAuthor = () => {
+    if (!inviteForm.email) {
+      toast({
+        title: "Validation Error",
+        description: "Please enter an email address",
+        variant: "destructive",
+      });
+      return;
+    }
+    inviteAuthorMutation.mutate(inviteForm);
+  };
+
+  const filteredAuthors = authors?.filter(author => {
+    if (filterStatus === 'all') return true;
+    return author.status === filterStatus;
+  }).sort((a, b) => {
+    switch (sortBy) {
+      case 'revenue':
+        return b.totalRevenue - a.totalRevenue;
+      case 'books':
+        return b.booksPublished - a.booksPublished;
+      case 'readers':
+        return b.readerCount - a.readerCount;
+      case 'rating':
+        return b.averageRating - a.averageRating;
+      default:
+        return 0;
+    }
+  });
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(amount);
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'active':
+        return <Badge className="bg-green-100 text-green-800">Active</Badge>;
+      case 'inactive':
+        return <Badge className="bg-gray-100 text-gray-800">Inactive</Badge>;
+      case 'pending':
+        return <Badge className="bg-yellow-100 text-yellow-800">Pending</Badge>;
+      case 'published':
+        return <Badge className="bg-blue-100 text-blue-800">Published</Badge>;
+      case 'draft':
+        return <Badge className="bg-orange-100 text-orange-800">Draft</Badge>;
+      case 'under_review':
+        return <Badge className="bg-purple-100 text-purple-800">Under Review</Badge>;
+      default:
+        return <Badge variant="outline">{status}</Badge>;
+    }
+  };
+
+  const getTierBadge = (tier: string, isLifetime: boolean) => {
+    if (isLifetime) {
+      return <Badge className="bg-gradient-to-r from-yellow-400 to-yellow-600 text-white"><Award className="h-3 w-3 mr-1" />Lifetime</Badge>;
+    }
+    
+    switch (tier) {
+      case 'enterprise':
+        return <Badge className="bg-purple-100 text-purple-800">Enterprise</Badge>;
+      case 'professional':
+        return <Badge className="bg-blue-100 text-blue-800">Professional</Badge>;
+      case 'basic':
+        return <Badge className="bg-green-100 text-green-800">Basic</Badge>;
+      default:
+        return <Badge variant="outline">{tier}</Badge>;
+    }
+  };
+
+  if (statsLoading || authorsLoading) {
+    return (
+      <div className="container mx-auto py-8 max-w-7xl">
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="container mx-auto px-6 py-8">
+    <div className="container mx-auto py-8 max-w-7xl">
       {/* Header */}
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold">Publisher Dashboard</h1>
-          <p className="text-muted-foreground">Manage your publishing organization</p>
+          <h1 className="text-3xl font-bold tracking-tight">Publisher Dashboard</h1>
+          <p className="text-muted-foreground">
+            Manage your authors, monitor performance, and track organization analytics
+          </p>
         </div>
-        <div className="flex gap-3">
-          <Link href="/author-management">
-            <Button variant="outline">
-              <UserCheck className="h-4 w-4 mr-2" />
-              Author Management
-            </Button>
-          </Link>
+        <div className="flex gap-2">
           <Button variant="outline">
-            <Settings className="h-4 w-4 mr-2" />
-            Settings
+            <Download className="h-4 w-4 mr-2" />
+            Export Report
           </Button>
-          <Button>
-            <Plus className="h-4 w-4 mr-2" />
-            Invite Author
-          </Button>
+          <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Mail className="h-4 w-4 mr-2" />
+                Invite Author
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[500px]">
+              <DialogHeader>
+                <DialogTitle>Invite Author to Organization</DialogTitle>
+                <DialogDescription>
+                  Send an invitation to join your publishing organization
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="email">Email Address</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="author@example.com"
+                    value={inviteForm.email}
+                    onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="role">Role</Label>
+                  <Select value={inviteForm.role} onValueChange={(value: 'author' | 'editor') => setInviteForm({ ...inviteForm, role: value })}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="author">Author</SelectItem>
+                      <SelectItem value="editor">Editor</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="message">Welcome Message (Optional)</Label>
+                  <Input
+                    id="message"
+                    placeholder="Welcome to our publishing team!"
+                    value={inviteForm.message}
+                    onChange={(e) => setInviteForm({ ...inviteForm, message: e.target.value })}
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setIsInviteDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button onClick={handleInviteAuthor} disabled={inviteAuthorMutation.isPending}>
+                  {inviteAuthorMutation.isPending ? 'Sending...' : 'Send Invitation'}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
 
-      {/* Quick Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Authors</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{organizationStats?.totalAuthors || 0}</div>
-            <p className="text-xs text-muted-foreground">Active writers</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Published Books</CardTitle>
-            <BookOpen className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{organizationStats?.totalBooks || 0}</div>
-            <p className="text-xs text-muted-foreground">Live on platform</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Monthly Revenue</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">${organizationStats?.monthlyRevenue || 0}</div>
-            <p className="text-xs text-muted-foreground">+12% from last month</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Reader Engagement</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{organizationStats?.engagement || 0}%</div>
-            <p className="text-xs text-muted-foreground">Average engagement rate</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Tabs defaultValue="authors" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="authors">Authors</TabsTrigger>
-          <TabsTrigger value="books">Books</TabsTrigger>
-          <TabsTrigger value="submissions">Submissions</TabsTrigger>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
-          <TabsTrigger value="billing">Billing</TabsTrigger>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="overview" className="flex items-center gap-2">
+            <BarChart3 className="h-4 w-4" />
+            Overview
+          </TabsTrigger>
+          <TabsTrigger value="authors" className="flex items-center gap-2">
+            <Users className="h-4 w-4" />
+            Authors
+          </TabsTrigger>
+          <TabsTrigger value="books" className="flex items-center gap-2">
+            <BookOpen className="h-4 w-4" />
+            Books
+          </TabsTrigger>
+          <TabsTrigger value="analytics" className="flex items-center gap-2">
+            <PieChart className="h-4 w-4" />
+            Analytics
+          </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="authors" className="space-y-6">
-          <div className="flex justify-between items-center">
-            <h2 className="text-2xl font-semibold">Your Authors</h2>
-            <Button>
-              <Plus className="h-4 w-4 mr-2" />
-              Invite Author
-            </Button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {authors?.length > 0 ? (
-              authors.map((author: any) => (
-                <Card key={author.id} className="hover:shadow-lg transition-shadow">
-                  <CardContent className="p-6">
-                    <div className="flex items-center gap-4 mb-4">
-                      <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-600 rounded-full flex items-center justify-center">
-                        <span className="text-white font-semibold">
-                          {author.firstName?.[0]}{author.lastName?.[0]}
-                        </span>
-                      </div>
-                      <div>
-                        <h3 className="font-semibold">{author.firstName} {author.lastName}</h3>
-                        <p className="text-sm text-muted-foreground">{author.email}</p>
-                      </div>
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <div className="flex justify-between text-sm">
-                        <span>Books Published</span>
-                        <span className="font-medium">{author.bookCount || 0}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span>Monthly Revenue</span>
-                        <span className="font-medium">${author.monthlyRevenue || 0}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span>Reader Engagement</span>
-                        <span className="font-medium">{author.engagement || 0}%</span>
-                      </div>
-                    </div>
-
-                    <div className="flex gap-2 mt-4">
-                      <Button size="sm" variant="outline" className="flex-1">
-                        View Profile
-                      </Button>
-                      <Button size="sm" className="flex-1">
-                        Manage
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))
-            ) : (
-              <Card className="col-span-full">
-                <CardContent className="flex flex-col items-center justify-center py-12">
-                  <Users className="h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">No authors yet</h3>
-                  <p className="text-muted-foreground mb-4">Invite authors to start building your catalog</p>
-                  <Button>
-                    <Plus className="h-4 w-4 mr-2" />
-                    Invite First Author
-                  </Button>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-        </TabsContent>
-
-        <TabsContent value="books" className="space-y-6">
-          <div className="flex justify-between items-center">
-            <h2 className="text-2xl font-semibold">Published Books</h2>
-            <div className="flex gap-2">
-              <Button variant="outline">
-                <BarChart3 className="h-4 w-4 mr-2" />
-                Export Data
-              </Button>
-              <Button>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Book
-              </Button>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            {books?.length > 0 ? (
-              books.map((book: any) => (
-                <Card key={book.id}>
-                  <CardContent className="p-6">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-4">
-                        <div className="w-16 h-20 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
-                          <BookOpen className="h-8 w-8 text-white" />
-                        </div>
-                        <div>
-                          <h3 className="font-semibold text-lg">{book.title}</h3>
-                          <p className="text-muted-foreground">{book.author}</p>
-                          <div className="flex gap-2 mt-2">
-                            <Badge variant="secondary">{book.category}</Badge>
-                            <Badge variant={book.isPublished ? "default" : "outline"}>
-                              {book.isPublished ? "Published" : "Draft"}
-                            </Badge>
-                          </div>
-                        </div>
-                      </div>
-                      
-                      <div className="text-right space-y-2">
-                        <div className="flex gap-4 text-sm">
-                          <div>
-                            <p className="text-muted-foreground">Readers</p>
-                            <p className="font-semibold">{book.readerCount || 0}</p>
-                          </div>
-                          <div>
-                            <p className="text-muted-foreground">Revenue</p>
-                            <p className="font-semibold">${book.revenue || 0}</p>
-                          </div>
-                          <div>
-                            <p className="text-muted-foreground">Rating</p>
-                            <p className="font-semibold">{book.rating || "N/A"}</p>
-                          </div>
-                        </div>
-                        <div className="flex gap-2">
-                          <Button size="sm" variant="outline">
-                            Analytics
-                          </Button>
-                          <Button size="sm">
-                            Manage
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))
-            ) : (
-              <Card>
-                <CardContent className="flex flex-col items-center justify-center py-12">
-                  <BookOpen className="h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">No books published yet</h3>
-                  <p className="text-muted-foreground mb-4">Work with your authors to publish your first book</p>
-                  <Button>
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add First Book
-                  </Button>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-        </TabsContent>
-
-        <TabsContent value="submissions" className="space-y-6">
-          <div className="flex justify-between items-center">
-            <div>
-              <h2 className="text-2xl font-semibold">Book Submissions</h2>
-              <p className="text-muted-foreground">Review and manage author submissions</p>
-            </div>
-            <Badge variant="outline" className="flex items-center gap-2">
-              <Send className="h-4 w-4" />
-              {submissions.length} Pending
-            </Badge>
-          </div>
-
-          {submissions.length > 0 ? (
-            <div className="space-y-6">
-              {submissions.map((book: any) => (
-                <div key={book.id} className="space-y-4">
-                  <Card>
-                    <CardHeader>
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <CardTitle className="text-lg">{book.title}</CardTitle>
-                          <p className="text-muted-foreground">by {book.author}</p>
-                        </div>
-                        <Badge variant="secondary">
-                          Submitted {new Date(book.submittedAt).toLocaleDateString()}
-                        </Badge>
-                      </div>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm text-muted-foreground mb-4">
-                        {book.description}
-                      </p>
-                    </CardContent>
-                  </Card>
-                  <SubmissionWorkflow book={book} userRole="publisher" />
-                </div>
-              ))}
-            </div>
-          ) : (
+        {/* Overview Tab */}
+        <TabsContent value="overview" className="space-y-6">
+          {/* Key Metrics Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <Card>
-              <CardContent className="flex flex-col items-center justify-center py-12">
-                <Send className="h-12 w-12 text-muted-foreground mb-4" />
-                <h3 className="text-lg font-semibold mb-2">No pending submissions</h3>
-                <p className="text-muted-foreground">Authors haven't submitted any books for review yet</p>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Authors</CardTitle>
+                <Users className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{orgStats?.totalAuthors || 0}</div>
+                <p className="text-xs text-muted-foreground">
+                  <span className="text-green-600">+{orgStats?.authorGrowth || 0}%</span> from last month
+                </p>
               </CardContent>
             </Card>
-          )}
-        </TabsContent>
 
-        <TabsContent value="analytics" className="space-y-6">
-          <h2 className="text-2xl font-semibold">Analytics & Insights</h2>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Monthly Revenue</CardTitle>
+                <DollarSign className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{formatCurrency(orgStats?.monthlyRevenue || 0)}</div>
+                <p className="text-xs text-muted-foreground">
+                  <span className="text-green-600">+{orgStats?.revenueGrowth || 0}%</span> from last month
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Books</CardTitle>
+                <BookOpen className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{orgStats?.totalBooks || 0}</div>
+                <p className="text-xs text-muted-foreground">
+                  Active publications
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Average Rating</CardTitle>
+                <Star className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{orgStats?.averageRating?.toFixed(1) || '0.0'}</div>
+                <p className="text-xs text-muted-foreground">
+                  Across all books
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Recent Activity */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card>
               <CardHeader>
-                <CardTitle>Revenue Overview</CardTitle>
+                <CardTitle>Top Performing Authors</CardTitle>
+                <CardDescription>Based on monthly revenue</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  <div className="flex justify-between">
-                    <span>This Month</span>
-                    <span className="font-semibold">${revenue?.thisMonth || 0}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Last Month</span>
-                    <span className="font-semibold">${revenue?.lastMonth || 0}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Growth</span>
-                    <Badge variant={revenue?.growth > 0 ? "default" : "destructive"}>
-                      {revenue?.growth > 0 ? "+" : ""}{revenue?.growth || 0}%
-                    </Badge>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Top Performing Books</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {books?.slice(0, 3).map((book: any) => (
-                    <div key={book.id} className="flex justify-between items-center">
-                      <div>
-                        <p className="font-medium">{book.title}</p>
-                        <p className="text-sm text-muted-foreground">{book.author}</p>
+                  {filteredAuthors?.slice(0, 5).map((author) => (
+                    <div key={author.id} className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
+                          <span className="text-xs font-medium">
+                            {author.name.split(' ').map(n => n[0]).join('')}
+                          </span>
+                        </div>
+                        <div>
+                          <p className="font-medium">{author.name}</p>
+                          <p className="text-sm text-muted-foreground">{author.booksPublished} books</p>
+                        </div>
                       </div>
                       <div className="text-right">
-                        <p className="font-semibold">${book.revenue || 0}</p>
-                        <p className="text-sm text-muted-foreground">{book.readerCount || 0} readers</p>
+                        <p className="font-medium">{formatCurrency(author.monthlyRevenue)}</p>
+                        <p className="text-sm text-muted-foreground">{author.readerCount} readers</p>
                       </div>
                     </div>
-                  )) || (
-                    <p className="text-muted-foreground">No data available yet</p>
-                  )}
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Recent Activity</CardTitle>
+                <CardDescription>Latest organization updates</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3">
+                    <CheckCircle2 className="h-4 w-4 text-green-500" />
+                    <div>
+                      <p className="text-sm">New author joined: Sarah Mitchell</p>
+                      <p className="text-xs text-muted-foreground">2 hours ago</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <BookOpen className="h-4 w-4 text-blue-500" />
+                    <div>
+                      <p className="text-sm">Book published: "Digital Transformation"</p>
+                      <p className="text-xs text-muted-foreground">5 hours ago</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <TrendingUp className="h-4 w-4 text-green-500" />
+                    <div>
+                      <p className="text-sm">Revenue milestone: $10,000 reached</p>
+                      <p className="text-xs text-muted-foreground">1 day ago</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Star className="h-4 w-4 text-yellow-500" />
+                    <div>
+                      <p className="text-sm">5-star review received</p>
+                      <p className="text-xs text-muted-foreground">2 days ago</p>
+                    </div>
+                  </div>
                 </div>
               </CardContent>
             </Card>
           </div>
         </TabsContent>
 
-        <TabsContent value="billing" className="space-y-6">
-          <h2 className="text-2xl font-semibold">Billing & Subscription</h2>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Authors Tab */}
+        <TabsContent value="authors" className="space-y-6">
+          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+            <div className="flex gap-2">
+              <Select value={filterStatus} onValueChange={setFilterStatus}>
+                <SelectTrigger className="w-32">
+                  <SelectValue placeholder="Filter" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="inactive">Inactive</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                </SelectContent>
+              </Select>
+              
+              <Select value={sortBy} onValueChange={setSortBy}>
+                <SelectTrigger className="w-32">
+                  <SelectValue placeholder="Sort by" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="revenue">Revenue</SelectItem>
+                  <SelectItem value="books">Books</SelectItem>
+                  <SelectItem value="readers">Readers</SelectItem>
+                  <SelectItem value="rating">Rating</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <Card>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Author</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Subscription</TableHead>
+                  <TableHead>Books</TableHead>
+                  <TableHead>Readers</TableHead>
+                  <TableHead>Revenue</TableHead>
+                  <TableHead>Rating</TableHead>
+                  <TableHead>Last Active</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredAuthors?.map((author) => (
+                  <TableRow key={author.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
+                          <span className="text-xs font-medium">
+                            {author.name.split(' ').map(n => n[0]).join('')}
+                          </span>
+                        </div>
+                        <div>
+                          <div className="font-medium">{author.name}</div>
+                          <div className="text-sm text-muted-foreground">{author.email}</div>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>{getStatusBadge(author.status)}</TableCell>
+                    <TableCell>{getTierBadge(author.subscriptionTier, author.lifetimeMember)}</TableCell>
+                    <TableCell>{author.booksPublished}</TableCell>
+                    <TableCell>{author.readerCount.toLocaleString()}</TableCell>
+                    <TableCell>{formatCurrency(author.totalRevenue)}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1">
+                        <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                        <span className="text-sm">{author.averageRating.toFixed(1)}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {new Date(author.lastActiveAt).toLocaleDateString()}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex gap-1">
+                        <Button variant="outline" size="sm">
+                          <Eye className="h-3 w-3" />
+                        </Button>
+                        <Button variant="outline" size="sm">
+                          <Settings className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
+        </TabsContent>
+
+        {/* Books Tab */}
+        <TabsContent value="books" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Book Performance</CardTitle>
+              <CardDescription>Track all published books across your organization</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Title</TableHead>
+                    <TableHead>Author</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Readers</TableHead>
+                    <TableHead>Revenue</TableHead>
+                    <TableHead>Rating</TableHead>
+                    <TableHead>Downloads</TableHead>
+                    <TableHead>Published</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {bookMetrics?.map((book) => (
+                    <TableRow key={book.id}>
+                      <TableCell className="font-medium">{book.title}</TableCell>
+                      <TableCell>{book.author}</TableCell>
+                      <TableCell>{getStatusBadge(book.status)}</TableCell>
+                      <TableCell>{book.readers.toLocaleString()}</TableCell>
+                      <TableCell>{formatCurrency(book.revenue)}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1">
+                          <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                          <span className="text-sm">{book.rating.toFixed(1)}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>{book.downloads.toLocaleString()}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {new Date(book.publishedAt).toLocaleDateString()}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Analytics Tab */}
+        <TabsContent value="analytics" className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card>
               <CardHeader>
-                <CardTitle>Current Plan</CardTitle>
+                <CardTitle>Revenue Trends</CardTitle>
+                <CardDescription>Monthly revenue over time</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center">
-                    <span className="text-lg font-semibold">Enterprise Plan</span>
-                    <Badge>Active</Badge>
-                  </div>
-                  <p className="text-muted-foreground">
-                    Full white-label solution with unlimited authors and advanced analytics
-                  </p>
-                  <div className="flex justify-between">
-                    <span>Monthly Cost</span>
-                    <span className="font-semibold">$999/month</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Next Billing</span>
-                    <span>January 15, 2024</span>
-                  </div>
-                  <Button variant="outline" className="w-full">
-                    Manage Subscription
-                  </Button>
+                <div className="h-64 flex items-center justify-center text-muted-foreground">
+                  Revenue chart visualization would be implemented here
                 </div>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle>Usage This Month</CardTitle>
+                <CardTitle>Author Growth</CardTitle>
+                <CardDescription>Organization membership over time</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  <div className="flex justify-between">
-                    <span>Active Authors</span>
-                    <span>{organizationStats?.totalAuthors || 0} / Unlimited</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Published Books</span>
-                    <span>{organizationStats?.totalBooks || 0} / Unlimited</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>API Calls</span>
-                    <span>12,453 / Unlimited</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Storage Used</span>
-                    <span>2.3 GB / 1 TB</span>
-                  </div>
+                <div className="h-64 flex items-center justify-center text-muted-foreground">
+                  Author growth chart would be implemented here
                 </div>
               </CardContent>
             </Card>
           </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Performance Metrics</CardTitle>
+              <CardDescription>Detailed organization analytics</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div>
+                  <Label>Total Downloads</Label>
+                  <div className="text-2xl font-bold">{orgStats?.totalDownloads?.toLocaleString() || '0'}</div>
+                  <Progress value={75} className="mt-2" />
+                </div>
+                <div>
+                  <Label>Active Readers</Label>
+                  <div className="text-2xl font-bold">{orgStats?.totalReaders?.toLocaleString() || '0'}</div>
+                  <Progress value={60} className="mt-2" />
+                </div>
+                <div>
+                  <Label>Yearly Revenue</Label>
+                  <div className="text-2xl font-bold">{formatCurrency(orgStats?.yearlyRevenue || 0)}</div>
+                  <Progress value={90} className="mt-2" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
     </div>

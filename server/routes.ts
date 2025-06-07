@@ -5315,6 +5315,394 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Publisher & Organization Management API endpoints
+  app.get('/api/organization/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user?.isPublisher && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Publisher access required" });
+      }
+
+      // Mock organization statistics
+      const orgStats = {
+        totalAuthors: 24,
+        activeAuthors: 18,
+        totalBooks: 156,
+        totalReaders: 12847,
+        monthlyRevenue: 28450,
+        yearlyRevenue: 312500,
+        averageRating: 4.3,
+        totalDownloads: 45623,
+        revenueGrowth: 12.5,
+        authorGrowth: 8.3
+      };
+
+      res.json(orgStats);
+    } catch (error) {
+      console.error("Error fetching organization stats:", error);
+      res.status(500).json({ message: "Failed to fetch organization stats" });
+    }
+  });
+
+  app.get('/api/organization/authors', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user?.isPublisher && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Publisher access required" });
+      }
+
+      // Mock authors data for organization
+      const authors = [
+        {
+          id: "auth1",
+          name: "Sarah Mitchell",
+          email: "sarah.mitchell@example.com",
+          joinedAt: "2024-08-15T10:00:00Z",
+          status: "active",
+          booksPublished: 8,
+          totalRevenue: 15420,
+          monthlyRevenue: 2850,
+          readerCount: 3245,
+          averageRating: 4.5,
+          lastActiveAt: "2024-12-07T14:30:00Z",
+          subscriptionTier: "professional",
+          lifetimeMember: false
+        },
+        {
+          id: "auth2",
+          name: "Marcus Chen",
+          email: "marcus.chen@example.com",
+          joinedAt: "2024-06-20T09:15:00Z",
+          status: "active",
+          booksPublished: 12,
+          totalRevenue: 28950,
+          monthlyRevenue: 4200,
+          readerCount: 5678,
+          averageRating: 4.7,
+          lastActiveAt: "2024-12-07T16:45:00Z",
+          subscriptionTier: "enterprise",
+          lifetimeMember: true
+        },
+        {
+          id: "auth3",
+          name: "Elena Rodriguez",
+          email: "elena.rodriguez@example.com",
+          joinedAt: "2024-09-10T11:30:00Z",
+          status: "active",
+          booksPublished: 5,
+          totalRevenue: 9750,
+          monthlyRevenue: 1840,
+          readerCount: 2134,
+          averageRating: 4.2,
+          lastActiveAt: "2024-12-06T12:20:00Z",
+          subscriptionTier: "professional",
+          lifetimeMember: false
+        },
+        {
+          id: "auth4",
+          name: "David Thompson",
+          email: "david.thompson@example.com",
+          joinedAt: "2024-05-05T08:45:00Z",
+          status: "active",
+          booksPublished: 15,
+          totalRevenue: 42300,
+          monthlyRevenue: 6780,
+          readerCount: 8956,
+          averageRating: 4.6,
+          lastActiveAt: "2024-12-07T18:15:00Z",
+          subscriptionTier: "enterprise",
+          lifetimeMember: false
+        },
+        {
+          id: "auth5",
+          name: "Lisa Park",
+          email: "lisa.park@example.com",
+          joinedAt: "2024-11-20T13:20:00Z",
+          status: "pending",
+          booksPublished: 0,
+          totalRevenue: 0,
+          monthlyRevenue: 0,
+          readerCount: 0,
+          averageRating: 0,
+          lastActiveAt: "2024-11-20T13:20:00Z",
+          subscriptionTier: "basic",
+          lifetimeMember: false
+        },
+        {
+          id: "auth6",
+          name: "James Wilson",
+          email: "james.wilson@example.com",
+          joinedAt: "2024-07-30T15:10:00Z",
+          status: "inactive",
+          booksPublished: 3,
+          totalRevenue: 4560,
+          monthlyRevenue: 0,
+          readerCount: 856,
+          averageRating: 3.9,
+          lastActiveAt: "2024-11-15T10:30:00Z",
+          subscriptionTier: "basic",
+          lifetimeMember: false
+        }
+      ];
+
+      res.json(authors);
+    } catch (error) {
+      console.error("Error fetching organization authors:", error);
+      res.status(500).json({ message: "Failed to fetch organization authors" });
+    }
+  });
+
+  app.get('/api/organization/book-metrics', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user?.isPublisher && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Publisher access required" });
+      }
+
+      // Mock book metrics data
+      const bookMetrics = [
+        {
+          id: 1,
+          title: "Digital Marketing Mastery",
+          author: "Sarah Mitchell",
+          publishedAt: "2024-11-15T10:00:00Z",
+          status: "published",
+          readers: 2847,
+          revenue: 8540,
+          rating: 4.5,
+          downloads: 3201,
+          lastActivity: "2024-12-07T14:30:00Z"
+        },
+        {
+          id: 2,
+          title: "AI in Modern Business",
+          author: "Marcus Chen",
+          publishedAt: "2024-10-20T14:30:00Z",
+          status: "published",
+          readers: 4956,
+          revenue: 14850,
+          rating: 4.7,
+          downloads: 5432,
+          lastActivity: "2024-12-07T16:45:00Z"
+        },
+        {
+          id: 3,
+          title: "Sustainable Architecture",
+          author: "Elena Rodriguez",
+          publishedAt: "2024-12-01T09:15:00Z",
+          status: "published",
+          readers: 1234,
+          revenue: 3690,
+          rating: 4.2,
+          downloads: 1567,
+          lastActivity: "2024-12-06T12:20:00Z"
+        },
+        {
+          id: 4,
+          title: "Cloud Computing Fundamentals",
+          author: "David Thompson",
+          publishedAt: "2024-09-10T11:00:00Z",
+          status: "published",
+          readers: 6789,
+          revenue: 20370,
+          rating: 4.6,
+          downloads: 7890,
+          lastActivity: "2024-12-07T18:15:00Z"
+        },
+        {
+          id: 5,
+          title: "Creative Writing Workshop",
+          author: "James Wilson",
+          publishedAt: "2024-08-25T16:20:00Z",
+          status: "under_review",
+          readers: 567,
+          revenue: 1701,
+          rating: 3.9,
+          downloads: 678,
+          lastActivity: "2024-11-15T10:30:00Z"
+        },
+        {
+          id: 6,
+          title: "Data Science for Beginners",
+          author: "Marcus Chen",
+          publishedAt: "2024-11-30T13:45:00Z",
+          status: "draft",
+          readers: 0,
+          revenue: 0,
+          rating: 0,
+          downloads: 0,
+          lastActivity: "2024-12-05T15:20:00Z"
+        }
+      ];
+
+      res.json(bookMetrics);
+    } catch (error) {
+      console.error("Error fetching book metrics:", error);
+      res.status(500).json({ message: "Failed to fetch book metrics" });
+    }
+  });
+
+  app.get('/api/organization/revenue-data', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user?.isPublisher && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Publisher access required" });
+      }
+
+      // Mock revenue data for the last 12 months
+      const revenueData = [
+        { month: "Jan 2024", revenue: 18500, authors: 15, books: 89 },
+        { month: "Feb 2024", revenue: 21200, authors: 16, books: 95 },
+        { month: "Mar 2024", revenue: 19800, authors: 17, books: 102 },
+        { month: "Apr 2024", revenue: 23400, authors: 18, books: 108 },
+        { month: "May 2024", revenue: 25600, authors: 19, books: 115 },
+        { month: "Jun 2024", revenue: 22900, authors: 20, books: 122 },
+        { month: "Jul 2024", revenue: 27300, authors: 21, books: 128 },
+        { month: "Aug 2024", revenue: 24800, authors: 22, books: 135 },
+        { month: "Sep 2024", revenue: 26500, authors: 22, books: 142 },
+        { month: "Oct 2024", revenue: 29100, authors: 23, books: 149 },
+        { month: "Nov 2024", revenue: 31200, authors: 24, books: 156 },
+        { month: "Dec 2024", revenue: 28450, authors: 24, books: 156 }
+      ];
+
+      res.json(revenueData);
+    } catch (error) {
+      console.error("Error fetching revenue data:", error);
+      res.status(500).json({ message: "Failed to fetch revenue data" });
+    }
+  });
+
+  app.post('/api/organization/invite-author', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { email, role, message } = req.body;
+
+      if (!user?.isPublisher && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Publisher access required" });
+      }
+
+      // Mock author invitation process
+      const invitation = {
+        id: `invite${Date.now()}`,
+        organizationId: user.organizationId || "org1",
+        inviterName: user.firstName ? `${user.firstName} ${user.lastName}` : user.email,
+        recipientEmail: email,
+        role,
+        message: message || "Welcome to our publishing organization!",
+        status: "sent",
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // 7 days
+        createdAt: new Date().toISOString()
+      };
+
+      res.json({ message: "Author invitation sent successfully", invitation });
+    } catch (error) {
+      console.error("Error sending author invitation:", error);
+      res.status(500).json({ message: "Failed to send author invitation" });
+    }
+  });
+
+  app.get('/api/organization/author-metrics/:authorId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { authorId } = req.params;
+
+      if (!user?.isPublisher && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Publisher access required" });
+      }
+
+      // Mock detailed author metrics
+      const authorMetrics = {
+        id: authorId,
+        name: "Sarah Mitchell",
+        email: "sarah.mitchell@example.com",
+        totalRevenue: 15420,
+        monthlyRevenue: 2850,
+        readerGrowth: 15.3,
+        booksPublished: 8,
+        averageRating: 4.5,
+        totalReaders: 3245,
+        monthlyReaders: 567,
+        conversionRate: 12.8,
+        topBooks: [
+          { title: "Digital Marketing Mastery", revenue: 8540, readers: 2847 },
+          { title: "Social Media Strategy", revenue: 4200, readers: 1456 },
+          { title: "Content Creation Guide", revenue: 2680, readers: 945 }
+        ],
+        recentActivity: [
+          { action: "Book published", book: "Digital Marketing Mastery", date: "2024-11-15" },
+          { action: "Chapter updated", book: "Social Media Strategy", date: "2024-11-10" },
+          { action: "Review received", rating: 5, date: "2024-11-08" }
+        ],
+        monthlyStats: [
+          { month: "Sep", revenue: 1840, readers: 425 },
+          { month: "Oct", revenue: 2150, readers: 486 },
+          { month: "Nov", revenue: 2850, readers: 567 }
+        ]
+      };
+
+      res.json(authorMetrics);
+    } catch (error) {
+      console.error("Error fetching author metrics:", error);
+      res.status(500).json({ message: "Failed to fetch author metrics" });
+    }
+  });
+
+  app.patch('/api/organization/authors/:authorId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { authorId } = req.params;
+      const { status, role, tier } = req.body;
+
+      if (!user?.isPublisher && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Publisher access required" });
+      }
+
+      // Mock author update process
+      const updatedAuthor = {
+        id: authorId,
+        status: status || "active",
+        role: role || "author",
+        subscriptionTier: tier || "professional",
+        updatedAt: new Date().toISOString(),
+        updatedBy: userId
+      };
+
+      res.json({ message: "Author updated successfully", author: updatedAuthor });
+    } catch (error) {
+      console.error("Error updating author:", error);
+      res.status(500).json({ message: "Failed to update author" });
+    }
+  });
+
+  app.delete('/api/organization/authors/:authorId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { authorId } = req.params;
+
+      if (!user?.isPublisher && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Publisher access required" });
+      }
+
+      // Mock author removal process
+      res.json({ message: "Author removed from organization successfully" });
+    } catch (error) {
+      console.error("Error removing author:", error);
+      res.status(500).json({ message: "Failed to remove author" });
+    }
+  });
+
   // Writing Session Timer API routes
   app.get('/api/writing-sessions/active', isAuthenticated, async (req: any, res) => {
     try {

@@ -183,6 +183,7 @@ function Router() {
         <Route path="/collaboration/:sessionId" component={RealTimeCollaboration} />
         <Route path="/collaboration" component={CollaborationSessions} />
         <Route path="/advanced-payment" component={AdvancedPayment} />
+        <Route path="/publisher-dashboard" component={PublisherDashboard} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
