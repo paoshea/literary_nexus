@@ -3496,6 +3496,109 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Emoji reactions endpoints
+  app.post('/api/chapters/:chapterId/reactions', isAuthenticated, async (req: any, res) => {
+    try {
+      const { chapterId } = req.params;
+      const { emoji, emojiLabel, intensity, context, bookId } = req.body;
+      const userId = req.user?.claims?.sub || req.user?.id;
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const reaction = await storage.createEmojiReaction({
+        userId,
+        chapterId: parseInt(chapterId),
+        bookId: parseInt(bookId),
+        emoji,
+        emojiLabel,
+        intensity: intensity || 1,
+        context: context || null,
+        organizationId: req.body.organizationId || null,
+      });
+
+      res.status(201).json(reaction);
+    } catch (error) {
+      console.error("Error creating emoji reaction:", error);
+      res.status(500).json({ message: "Failed to create reaction" });
+    }
+  });
+
+  app.get('/api/chapters/:chapterId/reactions', async (req, res) => {
+    try {
+      const { chapterId } = req.params;
+      const reactions = await storage.getChapterReactions(parseInt(chapterId));
+      res.json(reactions);
+    } catch (error) {
+      console.error("Error fetching chapter reactions:", error);
+      res.status(500).json({ message: "Failed to fetch reactions" });
+    }
+  });
+
+  app.get('/api/chapters/:chapterId/reactions/summary', async (req, res) => {
+    try {
+      const { chapterId } = req.params;
+      const summary = await storage.getReactionSummary(parseInt(chapterId));
+      res.json(summary);
+    } catch (error) {
+      console.error("Error fetching reaction summary:", error);
+      res.status(500).json({ message: "Failed to fetch reaction summary" });
+    }
+  });
+
+  app.get('/api/chapters/:chapterId/my-reactions', isAuthenticated, async (req: any, res) => {
+    try {
+      const { chapterId } = req.params;
+      const userId = req.user?.claims?.sub || req.user?.id;
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const reactions = await storage.getUserReactionForChapter(userId, parseInt(chapterId));
+      res.json(reactions);
+    } catch (error) {
+      console.error("Error fetching user reactions:", error);
+      res.status(500).json({ message: "Failed to fetch user reactions" });
+    }
+  });
+
+  app.put('/api/chapters/:chapterId/reactions/:emoji', isAuthenticated, async (req: any, res) => {
+    try {
+      const { chapterId, emoji } = req.params;
+      const { intensity } = req.body;
+      const userId = req.user?.claims?.sub || req.user?.id;
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const reaction = await storage.updateEmojiReaction(userId, parseInt(chapterId), decodeURIComponent(emoji), intensity);
+      res.json(reaction);
+    } catch (error) {
+      console.error("Error updating emoji reaction:", error);
+      res.status(500).json({ message: "Failed to update reaction" });
+    }
+  });
+
+  app.delete('/api/chapters/:chapterId/reactions/:emoji', isAuthenticated, async (req: any, res) => {
+    try {
+      const { chapterId, emoji } = req.params;
+      const userId = req.user?.claims?.sub || req.user?.id;
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      await storage.deleteEmojiReaction(userId, parseInt(chapterId), decodeURIComponent(emoji));
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting emoji reaction:", error);
+      res.status(500).json({ message: "Failed to delete reaction" });
+    }
+  });
+
   // Self-publishing plans endpoints
   app.get('/api/self-publishing/plans', async (req, res) => {
     try {

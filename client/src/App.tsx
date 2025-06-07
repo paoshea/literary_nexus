@@ -48,6 +48,7 @@ import Subscription from "@/pages/subscription";
 import { AppLayout } from "@/components/app-layout";
 import { UsageDashboard } from "@/components/usage-dashboard";
 import PublishingDashboard from "@/pages/publishing-dashboard";
+import EmojiReactionsDemo from "@/pages/emoji-reactions-demo";
 import AIWritingAssistant from "@/pages/ai-writing-assistant";
 import WritingTimerPage from "@/pages/writing-timer";
 import AiAssistant from "@/pages/ai-assistant";
@@ -149,6 +150,7 @@ function Router() {
         <Route path="/ai-editing" component={AiEditingSuggestions} />
         <Route path="/collaboration-demo" component={CollaborationDemo} />
         <Route path="/enhanced-features" component={EnhancedFeaturesDemo} />
+        <Route path="/emoji-reactions" component={EmojiReactionsDemo} />
         <Route path="/phase-one" component={PhaseOneFeaturesPage} />
         <Route path="/book-clubs" component={BookClubsPage} />
         <Route path="/analytics" component={ReadingAnalyticsPage} />
