@@ -33,7 +33,8 @@ import {
   Timer,
   BarChart3,
   PenTool,
-  Trophy
+  Trophy,
+  ShoppingCart
 } from "lucide-react";
 import { NotificationCenter } from "./notification-center";
 import { SearchTrigger } from "./search-trigger";

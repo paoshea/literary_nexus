@@ -3111,6 +3111,389 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===============================
+  // Self-Publishing Marketplace Routes
+  // ===============================
+
+  // Get marketplace statistics
+  app.get('/api/marketplace/stats', async (req, res) => {
+    try {
+      const stats = {
+        totalBooks: 847,
+        totalSales: 12543,
+        totalRevenue: 89250.75,
+        averageRating: 4.2,
+        topGenres: [
+          { genre: 'Fiction', count: 285, revenue: 32150.50 },
+          { genre: 'Mystery', count: 198, revenue: 28940.25 },
+          { genre: 'Romance', count: 156, revenue: 19875.00 },
+          { genre: 'Sci-Fi', count: 134, revenue: 15280.75 },
+          { genre: 'Fantasy', count: 74, revenue: 8004.25 }
+        ],
+        monthlyTrends: [
+          { month: 'Jan 2025', sales: 1250, revenue: 8945.50 },
+          { month: 'Feb 2025', sales: 1380, revenue: 9875.25 },
+          { month: 'Mar 2025', sales: 1456, revenue: 10234.75 },
+          { month: 'Apr 2025', sales: 1623, revenue: 11456.25 },
+          { month: 'May 2025', sales: 1789, revenue: 12875.50 },
+          { month: 'Jun 2025', sales: 1945, revenue: 13863.50 }
+        ],
+        featuredBooks: [
+          {
+            id: 1,
+            title: "The Digital Frontier",
+            author: "Sarah Chen",
+            authorId: "author1",
+            genre: "Science Fiction",
+            price: 12.99,
+            rating: 4.8,
+            reviewCount: 234,
+            totalSales: 1456,
+            publishedAt: "2024-11-15T00:00:00Z",
+            tags: ["ai", "future", "technology"],
+            wordCount: 95000,
+            status: "featured",
+            description: "A thrilling journey into the future of artificial intelligence and human consciousness."
+          },
+          {
+            id: 2,
+            title: "Mysteries of the Past",
+            author: "James Morrison",
+            authorId: "author2",
+            genre: "Mystery",
+            price: 9.99,
+            rating: 4.6,
+            reviewCount: 189,
+            totalSales: 987,
+            publishedAt: "2024-12-01T00:00:00Z",
+            tags: ["detective", "crime", "suspense"],
+            wordCount: 78000,
+            status: "featured",
+            description: "An intricate mystery that will keep you guessing until the very last page."
+          }
+        ],
+        bestsellingBooks: [],
+        newReleases: []
+      };
+
+      res.json(stats);
+    } catch (error) {
+      console.error('Error fetching marketplace stats:', error);
+      res.status(500).json({ message: 'Failed to fetch marketplace statistics' });
+    }
+  });
+
+  // Get marketplace books with search and filters
+  app.get('/api/marketplace/books', async (req, res) => {
+    try {
+      const { search, genre, priceRange, sortBy } = req.query;
+      
+      const sampleBooks = [
+        {
+          id: 1,
+          title: "The Digital Frontier",
+          author: "Sarah Chen",
+          authorId: "author1",
+          genre: "Science Fiction",
+          price: 12.99,
+          rating: 4.8,
+          reviewCount: 234,
+          totalSales: 1456,
+          publishedAt: "2024-11-15T00:00:00Z",
+          tags: ["ai", "future", "technology"],
+          wordCount: 95000,
+          status: "featured",
+          description: "A thrilling journey into the future of artificial intelligence and human consciousness."
+        },
+        {
+          id: 2,
+          title: "Mysteries of the Past",
+          author: "James Morrison",
+          authorId: "author2",
+          genre: "Mystery",
+          price: 9.99,
+          rating: 4.6,
+          reviewCount: 189,
+          totalSales: 987,
+          publishedAt: "2024-12-01T00:00:00Z",
+          tags: ["detective", "crime", "suspense"],
+          wordCount: 78000,
+          status: "published",
+          description: "An intricate mystery that will keep you guessing until the very last page."
+        },
+        {
+          id: 3,
+          title: "Love in the City",
+          author: "Emma Rodriguez",
+          authorId: "author3",
+          genre: "Romance",
+          price: 8.99,
+          rating: 4.4,
+          reviewCount: 156,
+          totalSales: 743,
+          publishedAt: "2025-01-10T00:00:00Z",
+          tags: ["romance", "city", "contemporary"],
+          wordCount: 82000,
+          status: "new_release",
+          description: "A heartwarming tale of love found in the bustling streets of New York City."
+        }
+      ];
+
+      let filteredBooks = sampleBooks;
+
+      // Apply search filter
+      if (search) {
+        const searchTerm = (search as string).toLowerCase();
+        filteredBooks = filteredBooks.filter(book => 
+          book.title.toLowerCase().includes(searchTerm) ||
+          book.author.toLowerCase().includes(searchTerm) ||
+          book.description.toLowerCase().includes(searchTerm)
+        );
+      }
+
+      // Apply genre filter
+      if (genre && genre !== 'all') {
+        filteredBooks = filteredBooks.filter(book => 
+          book.genre.toLowerCase() === (genre as string).toLowerCase()
+        );
+      }
+
+      // Apply price range filter
+      if (priceRange && priceRange !== 'all') {
+        switch (priceRange) {
+          case 'free':
+            filteredBooks = filteredBooks.filter(book => book.price === 0);
+            break;
+          case 'under-5':
+            filteredBooks = filteredBooks.filter(book => book.price < 5);
+            break;
+          case '5-15':
+            filteredBooks = filteredBooks.filter(book => book.price >= 5 && book.price <= 15);
+            break;
+          case '15-30':
+            filteredBooks = filteredBooks.filter(book => book.price >= 15 && book.price <= 30);
+            break;
+          case 'over-30':
+            filteredBooks = filteredBooks.filter(book => book.price > 30);
+            break;
+        }
+      }
+
+      // Apply sorting
+      switch (sortBy) {
+        case 'newest':
+          filteredBooks.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+          break;
+        case 'rating':
+          filteredBooks.sort((a, b) => b.rating - a.rating);
+          break;
+        case 'price-low':
+          filteredBooks.sort((a, b) => a.price - b.price);
+          break;
+        case 'price-high':
+          filteredBooks.sort((a, b) => b.price - a.price);
+          break;
+        case 'bestselling':
+          filteredBooks.sort((a, b) => b.totalSales - a.totalSales);
+          break;
+        default: // popularity
+          filteredBooks.sort((a, b) => b.totalSales - a.totalSales);
+      }
+
+      res.json(filteredBooks);
+    } catch (error) {
+      console.error('Error fetching marketplace books:', error);
+      res.status(500).json({ message: 'Failed to fetch books' });
+    }
+  });
+
+  // Get user's published books
+  app.get('/api/marketplace/my-books', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      // Return user's published books
+      const userBooks = [
+        {
+          id: 4,
+          title: "My Writing Journey",
+          author: "You",
+          authorId: userId,
+          genre: "Non-Fiction",
+          price: 14.99,
+          rating: 4.2,
+          reviewCount: 23,
+          totalSales: 45,
+          publishedAt: "2024-12-15T00:00:00Z",
+          tags: ["writing", "memoir", "inspiration"],
+          wordCount: 65000,
+          status: "published",
+          description: "A personal account of the challenges and triumphs of becoming a published author."
+        }
+      ];
+
+      res.json(userBooks);
+    } catch (error) {
+      console.error('Error fetching user books:', error);
+      res.status(500).json({ message: 'Failed to fetch your published books' });
+    }
+  });
+
+  // Get user's purchased books
+  app.get('/api/marketplace/purchased', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      // Return user's purchased books
+      const purchasedBooks = [
+        {
+          id: 1,
+          title: "The Digital Frontier",
+          author: "Sarah Chen",
+          authorId: "author1",
+          downloadUrl: "/downloads/digital-frontier.pdf",
+          purchasedAt: "2024-12-20T00:00:00Z"
+        }
+      ];
+
+      res.json(purchasedBooks);
+    } catch (error) {
+      console.error('Error fetching purchased books:', error);
+      res.status(500).json({ message: 'Failed to fetch your library' });
+    }
+  });
+
+  // Get user's wishlist
+  app.get('/api/marketplace/wishlist', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      // Return user's wishlist
+      const wishlist = [
+        {
+          id: 2,
+          title: "Mysteries of the Past",
+          author: "James Morrison",
+          authorId: "author2",
+          genre: "Mystery",
+          price: 9.99,
+          rating: 4.6,
+          reviewCount: 189,
+          totalSales: 987,
+          publishedAt: "2024-12-01T00:00:00Z",
+          tags: ["detective", "crime", "suspense"],
+          wordCount: 78000,
+          status: "published",
+          description: "An intricate mystery that will keep you guessing until the very last page.",
+          addedToWishlistAt: "2024-12-22T00:00:00Z"
+        }
+      ];
+
+      res.json(wishlist);
+    } catch (error) {
+      console.error('Error fetching wishlist:', error);
+      res.status(500).json({ message: 'Failed to fetch your wishlist' });
+    }
+  });
+
+  // Purchase a book
+  app.post('/api/marketplace/purchase/:bookId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const bookId = parseInt(req.params.bookId);
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      if (!bookId || isNaN(bookId)) {
+        return res.status(400).json({ message: "Invalid book ID" });
+      }
+
+      // Simulate successful purchase
+      const purchase = {
+        id: Date.now(),
+        userId,
+        bookId,
+        purchasePrice: 12.99,
+        purchasedAt: new Date().toISOString(),
+        downloadUrl: `/downloads/book-${bookId}.pdf`
+      };
+
+      res.json(purchase);
+    } catch (error) {
+      console.error('Error purchasing book:', error);
+      res.status(500).json({ message: 'Failed to purchase book' });
+    }
+  });
+
+  // Add book to wishlist
+  app.post('/api/marketplace/wishlist/:bookId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const bookId = parseInt(req.params.bookId);
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      if (!bookId || isNaN(bookId)) {
+        return res.status(400).json({ message: "Invalid book ID" });
+      }
+
+      // Simulate successful addition to wishlist
+      res.json({ 
+        message: 'Added to wishlist successfully',
+        bookId,
+        addedAt: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error('Error adding to wishlist:', error);
+      res.status(500).json({ message: 'Failed to add to wishlist' });
+    }
+  });
+
+  // Publish a book to marketplace
+  app.post('/api/marketplace/publish', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const bookData = req.body;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      // Simulate successful publication
+      const publishedBook = {
+        id: Date.now(),
+        ...bookData,
+        authorId: userId,
+        publishedAt: new Date().toISOString(),
+        status: 'published',
+        totalSales: 0,
+        rating: 0,
+        reviewCount: 0
+      };
+
+      res.json(publishedBook);
+    } catch (error) {
+      console.error('Error publishing book:', error);
+      res.status(500).json({ message: 'Failed to publish book' });
+    }
+  });
+
   // Self-publishing endpoints
   app.post('/api/books/self-publish', isAuthenticated, async (req: any, res) => {
     try {
