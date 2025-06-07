@@ -4188,6 +4188,130 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Founding Member Prize System Endpoints
+  app.get('/api/founding-members/eligibility', async (req, res) => {
+    try {
+      const eligibility = await storage.checkFoundingMemberEligibility();
+      res.json({
+        authorsRemaining: Math.max(0, 100 - eligibility.authorsCount),
+        readersRemaining: Math.max(0, 100 - eligibility.readersCount),
+        authorsCount: eligibility.authorsCount,
+        readersCount: eligibility.readersCount,
+        authorsAvailable: eligibility.authorsCount < 100,
+        readersAvailable: eligibility.readersCount < 100
+      });
+    } catch (error) {
+      console.error("Error checking founding member eligibility:", error);
+      res.status(500).json({ message: "Failed to check eligibility" });
+    }
+  });
+
+  app.post('/api/founding-members/enroll', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const { memberType } = req.body; // 'author' or 'reader'
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      if (!memberType || !['author', 'reader'].includes(memberType)) {
+        return res.status(400).json({ message: "Valid member type required (author or reader)" });
+      }
+
+      // Check current status
+      const currentStatus = await storage.checkUserFoundingStatus(userId);
+      if (currentStatus.isFoundingAuthor || currentStatus.isFoundingReader) {
+        return res.status(400).json({ 
+          message: "User is already a founding member",
+          currentStatus 
+        });
+      }
+
+      const result = await storage.enrollAsFoundingMember(userId, memberType);
+      
+      if (!result) {
+        return res.status(409).json({ 
+          message: `Founding ${memberType} limit reached (100 members maximum)` 
+        });
+      }
+
+      res.json({
+        message: `Successfully enrolled as founding ${memberType} #${result.foundingMemberNumber}`,
+        user: result,
+        memberType,
+        memberNumber: result.foundingMemberNumber
+      });
+    } catch (error) {
+      console.error("Error enrolling founding member:", error);
+      res.status(500).json({ message: "Failed to enroll as founding member" });
+    }
+  });
+
+  app.get('/api/founding-members', async (req, res) => {
+    try {
+      const members = await storage.getFoundingMembers();
+      res.json(members);
+    } catch (error) {
+      console.error("Error fetching founding members:", error);
+      res.status(500).json({ message: "Failed to fetch founding members" });
+    }
+  });
+
+  app.get('/api/user/founding-status', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const status = await storage.checkUserFoundingStatus(userId);
+      res.json(status);
+    } catch (error) {
+      console.error("Error checking founding status:", error);
+      res.status(500).json({ message: "Failed to check founding status" });
+    }
+  });
+
+  // Automatic enrollment trigger when user becomes author
+  app.post('/api/user/become-author', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      // Update user to author status
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Update user to author
+      await storage.updateUser(userId, { isAuthor: true });
+
+      // Check if eligible for founding author status
+      const eligibility = await storage.checkFoundingMemberEligibility();
+      let foundingResult = null;
+
+      if (eligibility.authorsCount < 100) {
+        foundingResult = await storage.enrollAsFoundingMember(userId, 'author');
+      }
+
+      res.json({
+        message: "Successfully became an author",
+        isFoundingMember: !!foundingResult,
+        foundingMemberNumber: foundingResult?.foundingMemberNumber || null,
+        lifetimeMembership: !!foundingResult?.lifetimeMembership
+      });
+    } catch (error) {
+      console.error("Error becoming author:", error);
+      res.status(500).json({ message: "Failed to become author" });
+    }
+  });
+
   const httpServer = createServer(app);
   
   // WebSocket server for real-time collaboration
