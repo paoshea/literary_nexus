@@ -3791,6 +3791,116 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Interactive Achievement Showcase API endpoints
+  app.get('/api/achievements/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      await storage.initializeUserGameProfile(userId);
+      
+      const userPoints = await storage.getUserPoints(userId);
+      const userStreaks = await storage.getUserStreaks(userId);
+      const achievements = await storage.getUserAchievements(userId);
+      
+      const completedAchievements = achievements.filter((a: any) => a.is_completed);
+      const totalAchievements = achievements.length;
+      
+      // Get user rank on leaderboard
+      const leaderboard = await storage.getLeaderboard('total', 100);
+      const userRank = leaderboard.findIndex((user: any) => user.user_id === userId) + 1;
+
+      const stats = {
+        total_points: userPoints?.total_points || 0,
+        current_level: userPoints?.current_level || 1,
+        points_to_next_level: userPoints?.points_to_next_level || 100,
+        achievements_unlocked: completedAchievements.length,
+        total_achievements: totalAchievements,
+        rank: userRank || 0,
+        streak_days: userStreaks?.longest_streak || 0
+      };
+
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching user stats:", error);
+      res.status(500).json({ message: "Failed to fetch user stats" });
+    }
+  });
+
+  // Get current weekly challenge
+  app.get('/api/achievements/weekly-challenge', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const weeklyChallenge = await storage.getCurrentWeeklyChallenge(userId);
+      res.json(weeklyChallenge);
+    } catch (error) {
+      console.error("Error fetching weekly challenge:", error);
+      res.status(500).json({ message: "Failed to fetch weekly challenge" });
+    }
+  });
+
+  // Claim achievement endpoint
+  app.post('/api/achievements/:achievementId/claim', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const achievementId = parseInt(req.params.achievementId);
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      // Check if achievement is ready to be claimed
+      const userAchievement = await storage.getUserAchievement(userId, achievementId);
+      if (!userAchievement) {
+        return res.status(404).json({ message: "Achievement not found" });
+      }
+
+      if (userAchievement.is_completed) {
+        return res.status(400).json({ message: "Achievement already claimed" });
+      }
+
+      const achievement = await storage.getAchievement(achievementId);
+      if (!achievement) {
+        return res.status(404).json({ message: "Achievement not found" });
+      }
+
+      if (userAchievement.progress < achievement.target_value) {
+        return res.status(400).json({ message: "Achievement requirements not met" });
+      }
+
+      // Complete the achievement
+      await storage.completeUserAchievement(userId, achievementId);
+      
+      // Award points
+      await storage.addUserPoints(userId, achievement.points);
+
+      // Log the achievement completion
+      await storage.logActivity({
+        userId,
+        activityType: 'achievement_unlocked',
+        entityType: 'achievement',
+        entityId: achievementId,
+        value: achievement.points,
+        metadata: { achievement_name: achievement.name }
+      });
+
+      res.json({ 
+        claimed: true, 
+        achievement: achievement,
+        points_earned: achievement.points 
+      });
+    } catch (error) {
+      console.error("Error claiming achievement:", error);
+      res.status(500).json({ message: "Failed to claim achievement" });
+    }
+  });
+
   // Self-publishing subscription endpoints
   app.get('/api/self-publishing/subscription', isAuthenticated, async (req: any, res) => {
     try {

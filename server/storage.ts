@@ -3924,6 +3924,60 @@ export class DatabaseStorage implements IStorage {
       .where(eq(chapters.bookId, bookId))
       .orderBy(chapters.chapterNumber);
   }
+  // Interactive Achievement Showcase storage methods
+  async getCurrentWeeklyChallenge(userId: string): Promise<any> {
+    const challenges = await this.getWeeklyChallenges(userId);
+    if (challenges && challenges.length > 0) {
+      return challenges[0]; // Return the first active challenge
+    }
+    
+    // Return a default challenge if none exists
+    return {
+      id: 1,
+      title: "Weekly Writing Sprint",
+      description: "Write 1000 words this week",
+      target_value: 1000,
+      points_reward: 100,
+      progress: 0,
+      is_completed: false,
+      ends_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+    };
+  }
+
+  async getUserAchievement(userId: string, achievementId: number): Promise<any> {
+    const userAchievementRecord = await db
+      .select()
+      .from(userAchievements)
+      .where(and(
+        eq(userAchievements.userId, userId),
+        eq(userAchievements.achievementId, achievementId)
+      ));
+    
+    return userAchievementRecord[0] || null;
+  }
+
+  async getAchievement(achievementId: number): Promise<any> {
+    const [achievement] = await db
+      .select()
+      .from(achievements)
+      .where(eq(achievements.id, achievementId));
+    
+    return achievement || null;
+  }
+
+  async completeUserAchievement(userId: string, achievementId: number): Promise<void> {
+    await db
+      .update(userAchievements)
+      .set({
+        isCompleted: true,
+        completedAt: new Date(),
+        updatedAt: new Date()
+      })
+      .where(and(
+        eq(userAchievements.userId, userId),
+        eq(userAchievements.achievementId, achievementId)
+      ));
+  }
 }
 
 export const storage = new DatabaseStorage();
