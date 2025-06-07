@@ -367,11 +367,35 @@ export const chapters = pgTable("chapters", {
   originalFileName: varchar("original_file_name", { length: 255 }),
   filePath: varchar("file_path", { length: 500 }),
   fileSize: integer("file_size"),
+  // Collaborative Color-Coding System
+  assignedAuthorId: varchar("assigned_author_id").references(() => users.id),
+  collaboratorIds: jsonb("collaborator_ids").default([]), // Array of user IDs who can edit
+  chapterColor: varchar("chapter_color", { length: 7 }).default("#6366f1"), // Hex color code
+  editingStatus: varchar("editing_status").default("available"), // 'available', 'editing', 'review', 'locked'
+  currentEditorId: varchar("current_editor_id").references(() => users.id),
+  lastEditedBy: varchar("last_edited_by").references(() => users.id),
+  editingStartedAt: timestamp("editing_started_at"),
+  lockedAt: timestamp("locked_at"),
+  lockedBy: varchar("locked_by").references(() => users.id),
+  lockReason: text("lock_reason"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => [
   unique().on(table.bookId, table.chapterNumber)
 ]);
+
+// Chapter collaboration history for tracking edits and color changes
+export const chapterCollaborationHistory = pgTable("chapter_collaboration_history", {
+  id: serial("id").primaryKey(),
+  chapterId: integer("chapter_id").notNull().references(() => chapters.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  actionType: varchar("action_type").notNull(), // 'assigned', 'edit_started', 'edit_ended', 'color_changed', 'locked', 'unlocked'
+  previousValue: text("previous_value"), // Previous color, status, etc.
+  newValue: text("new_value"), // New color, status, etc.
+  comment: text("comment"),
+  sessionDuration: integer("session_duration_seconds"), // For edit sessions
+  createdAt: timestamp("created_at").defaultNow(),
+});
 
 // Notifications for real-time updates
 export const notifications = pgTable("notifications", {
@@ -749,10 +773,42 @@ export const liveSessionsRelations = relations(liveSessions, ({ one }) => ({
   }),
 }));
 
-export const chaptersRelations = relations(chapters, ({ one }) => ({
+export const chaptersRelations = relations(chapters, ({ one, many }) => ({
   book: one(books, {
     fields: [chapters.bookId],
     references: [books.id],
+  }),
+  organization: one(organizations, {
+    fields: [chapters.organizationId],
+    references: [organizations.id],
+  }),
+  assignedAuthor: one(users, {
+    fields: [chapters.assignedAuthorId],
+    references: [users.id],
+  }),
+  currentEditor: one(users, {
+    fields: [chapters.currentEditorId],
+    references: [users.id],
+  }),
+  lastEditor: one(users, {
+    fields: [chapters.lastEditedBy],
+    references: [users.id],
+  }),
+  lockedByUser: one(users, {
+    fields: [chapters.lockedBy],
+    references: [users.id],
+  }),
+  collaborationHistory: many(chapterCollaborationHistory),
+}));
+
+export const chapterCollaborationHistoryRelations = relations(chapterCollaborationHistory, ({ one }) => ({
+  chapter: one(chapters, {
+    fields: [chapterCollaborationHistory.chapterId],
+    references: [chapters.id],
+  }),
+  user: one(users, {
+    fields: [chapterCollaborationHistory.userId],
+    references: [users.id],
   }),
 }));
 
@@ -1013,6 +1069,11 @@ export const insertChapterSchema = createInsertSchema(chapters).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+});
+
+export const insertChapterCollaborationHistorySchema = createInsertSchema(chapterCollaborationHistory).omit({
+  id: true,
+  createdAt: true,
 });
 
 export const insertNotificationSchema = createInsertSchema(notifications).omit({
