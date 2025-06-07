@@ -194,7 +194,7 @@ export default function CreateBook() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950 py-4 md:py-8">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mb-6 md:mb-8">
           <Link href="/self-publishing">
@@ -203,187 +203,508 @@ export default function CreateBook() {
               Back to Dashboard
             </Button>
           </Link>
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 md:w-12 md:h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
-              <BookOpen className="text-white text-lg md:text-xl" />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 md:w-12 md:h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+                <BookOpen className="text-white text-lg md:text-xl" />
+              </div>
+              <div>
+                <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100">
+                  Create New Book
+                </h1>
+                <p className="text-sm md:text-base text-gray-600 dark:text-gray-400">
+                  Start your self-publishing journey
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100">
-                Create New Book
-              </h1>
-              <p className="text-sm md:text-base text-gray-600 dark:text-gray-400">
-                Start your self-publishing journey
-              </p>
-            </div>
+            
+            {/* Publishing Limits Badge */}
+            {publishingLimits && (
+              <div className="flex items-center space-x-2">
+                {publishingLimits.canPublish ? (
+                  <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                    <CheckCircle className="h-3 w-3 mr-1" />
+                    {publishingLimits.booksLimit - publishingLimits.booksUsed} books remaining
+                  </Badge>
+                ) : (
+                  <Badge variant="destructive">
+                    <AlertTriangle className="h-3 w-3 mr-1" />
+                    Limit reached
+                  </Badge>
+                )}
+                <Badge variant="secondary">
+                  {publishingLimits.tier}
+                </Badge>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Main Form */}
+        {/* Publishing Limits Warning */}
+        {publishingLimits && !publishingLimits.canPublish && (
+          <Card className="mb-6 border-yellow-200 bg-yellow-50 dark:bg-yellow-950/20">
+            <CardContent className="p-4">
+              <div className="flex items-start space-x-3">
+                <AlertTriangle className="h-5 w-5 text-yellow-600 mt-0.5" />
+                <div>
+                  <h3 className="font-medium text-yellow-800 dark:text-yellow-200">
+                    Publishing Limit Reached
+                  </h3>
+                  <p className="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
+                    {publishingLimits.message}
+                  </p>
+                  <Link href="/self-publishing">
+                    <Button variant="outline" size="sm" className="mt-2">
+                      Upgrade Plan
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Main Content */}
         <Card>
           <CardHeader>
             <CardTitle>Book Details</CardTitle>
             <CardDescription>
-              Provide basic information about your book to get started
+              Create your book with comprehensive metadata and optional content import
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Title */}
-                <div className="md:col-span-2">
-                  <Label htmlFor="title">Book Title *</Label>
-                  <Input
-                    id="title"
-                    value={formData.title}
-                    onChange={(e) => handleInputChange("title", e.target.value)}
-                    placeholder="Enter your book title"
-                    className="mt-1"
-                  />
-                </div>
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+              <TabsList className="grid w-full grid-cols-4">
+                <TabsTrigger value="basic" className="flex items-center space-x-2">
+                  <Info className="h-4 w-4" />
+                  <span>Basic Info</span>
+                </TabsTrigger>
+                <TabsTrigger value="cover" className="flex items-center space-x-2">
+                  <Image className="h-4 w-4" />
+                  <span>Cover</span>
+                </TabsTrigger>
+                <TabsTrigger value="content" className="flex items-center space-x-2">
+                  <FileText className="h-4 w-4" />
+                  <span>Content</span>
+                </TabsTrigger>
+                <TabsTrigger value="advanced" className="flex items-center space-x-2">
+                  <Sparkles className="h-4 w-4" />
+                  <span>Advanced</span>
+                </TabsTrigger>
+              </TabsList>
 
-                {/* Description */}
-                <div className="md:col-span-2">
-                  <Label htmlFor="description">Description *</Label>
-                  <Textarea
-                    id="description"
-                    value={formData.description}
-                    onChange={(e) => handleInputChange("description", e.target.value)}
-                    placeholder="Provide a brief description of your book"
-                    rows={4}
-                    className="mt-1"
-                  />
-                </div>
+              <form onSubmit={handleSubmit} className="mt-6">
+                <TabsContent value="basic" className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* Title */}
+                    <div className="md:col-span-2">
+                      <Label htmlFor="title">Book Title *</Label>
+                      <Input
+                        id="title"
+                        value={formData.title}
+                        onChange={(e) => handleInputChange("title", e.target.value)}
+                        placeholder="Enter your book title"
+                        className="mt-1"
+                      />
+                    </div>
 
-                {/* Category */}
-                <div>
-                  <Label htmlFor="category">Category *</Label>
-                  <Select value={formData.category} onValueChange={(value) => handleInputChange("category", value)}>
-                    <SelectTrigger className="mt-1">
-                      <SelectValue placeholder="Select a category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="fiction">Fiction</SelectItem>
-                      <SelectItem value="non-fiction">Non-Fiction</SelectItem>
-                      <SelectItem value="mystery">Mystery</SelectItem>
-                      <SelectItem value="romance">Romance</SelectItem>
-                      <SelectItem value="sci-fi">Science Fiction</SelectItem>
-                      <SelectItem value="fantasy">Fantasy</SelectItem>
-                      <SelectItem value="biography">Biography</SelectItem>
-                      <SelectItem value="self-help">Self-Help</SelectItem>
-                      <SelectItem value="business">Business</SelectItem>
-                      <SelectItem value="history">History</SelectItem>
-                      <SelectItem value="other">Other</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+                    {/* Description */}
+                    <div className="md:col-span-2">
+                      <Label htmlFor="description">Description *</Label>
+                      <Textarea
+                        id="description"
+                        value={formData.description}
+                        onChange={(e) => handleInputChange("description", e.target.value)}
+                        placeholder="Provide a compelling description of your book"
+                        rows={4}
+                        className="mt-1"
+                      />
+                    </div>
 
-                {/* Target Audience */}
-                <div>
-                  <Label htmlFor="targetAudience">Target Audience</Label>
-                  <Select value={formData.targetAudience} onValueChange={(value) => handleInputChange("targetAudience", value)}>
-                    <SelectTrigger className="mt-1">
-                      <SelectValue placeholder="Select target audience" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="children">Children (0-12)</SelectItem>
-                      <SelectItem value="young-adult">Young Adult (13-17)</SelectItem>
-                      <SelectItem value="adult">Adult (18+)</SelectItem>
-                      <SelectItem value="all-ages">All Ages</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+                    {/* Category */}
+                    <div>
+                      <Label htmlFor="category">Category *</Label>
+                      <Select value={formData.category} onValueChange={(value) => handleInputChange("category", value)}>
+                        <SelectTrigger className="mt-1">
+                          <SelectValue placeholder="Select a category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="fiction">Fiction</SelectItem>
+                          <SelectItem value="non-fiction">Non-Fiction</SelectItem>
+                          <SelectItem value="mystery">Mystery</SelectItem>
+                          <SelectItem value="romance">Romance</SelectItem>
+                          <SelectItem value="sci-fi">Science Fiction</SelectItem>
+                          <SelectItem value="fantasy">Fantasy</SelectItem>
+                          <SelectItem value="biography">Biography</SelectItem>
+                          <SelectItem value="self-help">Self-Help</SelectItem>
+                          <SelectItem value="business">Business</SelectItem>
+                          <SelectItem value="history">History</SelectItem>
+                          <SelectItem value="other">Other</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
 
-                {/* Estimated Length */}
-                <div>
-                  <Label htmlFor="estimatedLength">Estimated Length</Label>
-                  <Select value={formData.estimatedLength} onValueChange={(value) => handleInputChange("estimatedLength", value)}>
-                    <SelectTrigger className="mt-1">
-                      <SelectValue placeholder="Select estimated length" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="short">Short (&lt; 50 pages)</SelectItem>
-                      <SelectItem value="medium">Medium (50-200 pages)</SelectItem>
-                      <SelectItem value="long">Long (200-400 pages)</SelectItem>
-                      <SelectItem value="epic">Epic (400+ pages)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
+                    {/* Target Audience */}
+                    <div>
+                      <Label htmlFor="targetAudience">Target Audience</Label>
+                      <Select value={formData.targetAudience} onValueChange={(value) => handleInputChange("targetAudience", value)}>
+                        <SelectTrigger className="mt-1">
+                          <SelectValue placeholder="Select target audience" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="children">Children (0-12)</SelectItem>
+                          <SelectItem value="young-adult">Young Adult (13-17)</SelectItem>
+                          <SelectItem value="adult">Adult (18+)</SelectItem>
+                          <SelectItem value="all-ages">All Ages</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
 
-              {/* Action Buttons */}
-              <div className="flex justify-end space-x-4 pt-6 border-t">
-                <Link href="/self-publishing">
-                  <Button variant="outline">Cancel</Button>
-                </Link>
-                <Button 
-                  type="submit" 
-                  disabled={createBookMutation.isPending}
-                  className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700"
-                >
-                  {createBookMutation.isPending ? (
-                    <>
-                      <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
-                      Creating...
-                    </>
-                  ) : (
-                    <>
-                      <BookOpen className="h-4 w-4 mr-2" />
-                      Create Book
-                    </>
-                  )}
-                </Button>
-              </div>
-            </form>
+                    {/* Estimated Length */}
+                    <div>
+                      <Label htmlFor="estimatedLength">Estimated Length</Label>
+                      <Select value={formData.estimatedLength} onValueChange={(value) => handleInputChange("estimatedLength", value)}>
+                        <SelectTrigger className="mt-1">
+                          <SelectValue placeholder="Select estimated length" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="short">Short (&lt; 50 pages)</SelectItem>
+                          <SelectItem value="medium">Medium (50-200 pages)</SelectItem>
+                          <SelectItem value="long">Long (200-400 pages)</SelectItem>
+                          <SelectItem value="epic">Epic (400+ pages)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Published Year */}
+                    <div>
+                      <Label htmlFor="publishedYear">Publication Year</Label>
+                      <Input
+                        id="publishedYear"
+                        type="number"
+                        value={formData.publishedYear || ""}
+                        onChange={(e) => handleInputChange("publishedYear", parseInt(e.target.value))}
+                        placeholder="2024"
+                        min="1900"
+                        max="2030"
+                        className="mt-1"
+                      />
+                    </div>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="cover" className="space-y-6">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {/* Cover Upload */}
+                    <div>
+                      <Label>Book Cover</Label>
+                      <div className="mt-2 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center hover:border-gray-400 transition-colors">
+                        <input
+                          type="file"
+                          ref={coverInputRef}
+                          onChange={handleCoverUpload}
+                          accept="image/*"
+                          className="hidden"
+                        />
+                        {coverPreview ? (
+                          <div className="space-y-4">
+                            <img
+                              src={coverPreview}
+                              alt="Cover preview"
+                              className="max-w-48 max-h-64 mx-auto rounded-lg shadow-md"
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => coverInputRef.current?.click()}
+                            >
+                              Change Cover
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="space-y-4">
+                            <Image className="h-12 w-12 mx-auto text-gray-400" />
+                            <div>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => coverInputRef.current?.click()}
+                              >
+                                Upload Cover Image
+                              </Button>
+                              <p className="text-sm text-gray-500 mt-2">
+                                PNG, JPG up to 5MB. Recommended: 1600x2400px
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Cover Tips */}
+                    <div className="space-y-4">
+                      <h3 className="font-medium">Cover Design Tips</h3>
+                      <div className="space-y-3 text-sm text-gray-600 dark:text-gray-400">
+                        <div className="flex items-start space-x-2">
+                          <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
+                          <span>Use high-contrast colors for readability</span>
+                        </div>
+                        <div className="flex items-start space-x-2">
+                          <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
+                          <span>Keep text large and legible at thumbnail size</span>
+                        </div>
+                        <div className="flex items-start space-x-2">
+                          <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
+                          <span>Follow genre conventions for your target audience</span>
+                        </div>
+                        <div className="flex items-start space-x-2">
+                          <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
+                          <span>Ensure cover works in both color and grayscale</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="content" className="space-y-6">
+                  <div className="space-y-6">
+                    {/* File Upload */}
+                    <div>
+                      <Label>Import Existing Content (Optional)</Label>
+                      <div className="mt-2 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6">
+                        <input
+                          type="file"
+                          ref={fileInputRef}
+                          onChange={handleFileUpload}
+                          accept=".pdf,.docx,.txt,.md"
+                          className="hidden"
+                        />
+                        {uploadedFile ? (
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center space-x-3">
+                              <FileText className="h-8 w-8 text-blue-500" />
+                              <div>
+                                <p className="font-medium">{uploadedFile.name}</p>
+                                <p className="text-sm text-gray-500">
+                                  {(uploadedFile.size / 1024 / 1024).toFixed(2)} MB
+                                </p>
+                              </div>
+                            </div>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setUploadedFile(null)}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="text-center space-y-4">
+                            <Upload className="h-12 w-12 mx-auto text-gray-400" />
+                            <div>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => fileInputRef.current?.click()}
+                              >
+                                Upload Document
+                              </Button>
+                              <p className="text-sm text-gray-500 mt-2">
+                                Supports PDF, DOCX, TXT, MD files up to 10MB
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Content Options */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <Card className="p-4">
+                        <div className="flex items-center space-x-3">
+                          <FileText className="h-8 w-8 text-blue-500" />
+                          <div>
+                            <h3 className="font-medium">Start Writing</h3>
+                            <p className="text-sm text-gray-600 dark:text-gray-400">
+                              Begin with a blank canvas
+                            </p>
+                          </div>
+                        </div>
+                      </Card>
+
+                      <Card className="p-4">
+                        <div className="flex items-center space-x-3">
+                          <Sparkles className="h-8 w-8 text-purple-500" />
+                          <div>
+                            <h3 className="font-medium">AI-Generated</h3>
+                            <p className="text-sm text-gray-600 dark:text-gray-400">
+                              Create with AI assistance
+                            </p>
+                          </div>
+                        </div>
+                      </Card>
+                    </div>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="advanced" className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* Tags */}
+                    <div className="md:col-span-2">
+                      <Label htmlFor="tags">Tags</Label>
+                      <div className="mt-2 space-y-3">
+                        <div className="flex space-x-2">
+                          <Input
+                            value={tagInput}
+                            onChange={(e) => setTagInput(e.target.value)}
+                            onKeyPress={handleTagKeyPress}
+                            placeholder="Add tags (press Enter)"
+                            className="flex-1"
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={addTag}
+                            disabled={!tagInput.trim()}
+                          >
+                            <Plus className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        {formData.tags && formData.tags.length > 0 && (
+                          <div className="flex flex-wrap gap-2">
+                            {formData.tags.map((tag, index) => (
+                              <Badge key={index} variant="secondary" className="flex items-center space-x-1">
+                                <span>{tag}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => removeTag(tag)}
+                                  className="hover:bg-gray-300 rounded-full p-0.5"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Visibility */}
+                    <div>
+                      <Label htmlFor="visibility">Visibility</Label>
+                      <Select value={formData.visibility} onValueChange={(value) => handleInputChange("visibility", value)}>
+                        <SelectTrigger className="mt-1">
+                          <SelectValue placeholder="Select visibility" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="public">Public</SelectItem>
+                          <SelectItem value="organization">Organization Only</SelectItem>
+                          <SelectItem value="private">Private</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </TabsContent>
+
+                {/* Action Buttons */}
+                <div className="flex justify-between items-center pt-6 border-t mt-8">
+                  <div className="flex space-x-2">
+                    <Link href="/self-publishing">
+                      <Button variant="outline">Cancel</Button>
+                    </Link>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        const preview = {
+                          title: formData.title || "Untitled Book",
+                          description: formData.description || "No description provided",
+                          category: formData.category || "Uncategorized",
+                          coverImageUrl: coverPreview
+                        };
+                        // Could open a preview modal here
+                      }}
+                    >
+                      <Eye className="h-4 w-4 mr-2" />
+                      Preview
+                    </Button>
+                  </div>
+                  
+                  <Button 
+                    type="submit" 
+                    disabled={createBookMutation.isPending || (publishingLimits && !publishingLimits.canPublish)}
+                    className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700"
+                  >
+                    {createBookMutation.isPending ? (
+                      <>
+                        <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
+                        Creating...
+                      </>
+                    ) : (
+                      <>
+                        <BookOpen className="h-4 w-4 mr-2" />
+                        Create Book
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </form>
+            </Tabs>
           </CardContent>
         </Card>
 
-        {/* Additional Options */}
+        {/* Quick Actions */}
         <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card>
+          <Card className="hover:shadow-md transition-shadow">
             <CardContent className="p-6">
-              <div className="text-center">
-                <Upload className="h-8 w-8 mx-auto text-gray-400 mb-3" />
-                <h3 className="font-medium mb-2">Import Existing Content</h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
-                  Upload a document to get started faster
-                </p>
-                <Button variant="outline" size="sm" disabled>
-                  Coming Soon
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="text-center">
-                <BookOpen className="h-8 w-8 mx-auto text-gray-400 mb-3" />
-                <h3 className="font-medium mb-2">Use Template</h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
-                  Start with a pre-designed book template
-                </p>
-                <Button variant="outline" size="sm" disabled>
-                  Coming Soon
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="text-center">
-                <div className="h-8 w-8 mx-auto text-gray-400 mb-3 flex items-center justify-center">
-                  ✨
+              <div className="text-center space-y-4">
+                <Sparkles className="h-12 w-12 mx-auto text-purple-500" />
+                <div>
+                  <h3 className="font-medium text-lg">AI Book Generator</h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    Generate a complete book from a simple prompt
+                  </p>
                 </div>
-                <h3 className="font-medium mb-2">AI-Assisted Creation</h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
-                  Let AI help you brainstorm and outline
-                </p>
                 <Link href="/ai-writing">
-                  <Button variant="outline" size="sm">
-                    Try AI Tools
+                  <Button variant="outline" className="w-full">
+                    Try AI Generator
                   </Button>
                 </Link>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="hover:shadow-md transition-shadow">
+            <CardContent className="p-6">
+              <div className="text-center space-y-4">
+                <BookOpen className="h-12 w-12 mx-auto text-blue-500" />
+                <div>
+                  <h3 className="font-medium text-lg">Browse Templates</h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    Start with professionally designed book templates
+                  </p>
+                </div>
+                <Button variant="outline" className="w-full" disabled>
+                  Coming Soon
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="hover:shadow-md transition-shadow">
+            <CardContent className="p-6">
+              <div className="text-center space-y-4">
+                <Upload className="h-12 w-12 mx-auto text-green-500" />
+                <div>
+                  <h3 className="font-medium text-lg">Import & Convert</h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    Upload existing documents and convert to book format
+                  </p>
+                </div>
+                <Button variant="outline" className="w-full" disabled>
+                  Coming Soon
+                </Button>
               </div>
             </CardContent>
           </Card>
