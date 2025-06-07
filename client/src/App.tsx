@@ -158,6 +158,7 @@ function Router() {
         <Route path="/book-clubs" component={BookClubsPage} />
         <Route path="/analytics" component={ReadingAnalyticsPage} />
         <Route path="/author-management" component={AuthorManagement} />
+        <Route path="/chapter-collaboration" component={ChapterCollaboration} />
         <Route path="/books/:bookId/read" component={BookReader} />
         <Route path="/chat/:userId/:bookId?" component={Chat} />
         <Route path="/community/:bookId" component={Community} />
