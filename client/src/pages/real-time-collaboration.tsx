@@ -33,7 +33,6 @@ import {
   AlertCircle,
   Wifi,
   WifiOff,
-  Cursor,
   RotateCcw
 } from 'lucide-react';
 
@@ -123,14 +122,14 @@ export default function RealTimeCollaborationPage() {
   const lastEditRef = useRef<number>(0);
 
   // Real-time collaboration session data
-  const { data: session, isLoading } = useQuery({
+  const { data: session, isLoading } = useQuery<CollaborationSession>({
     queryKey: ['/api/collaboration/sessions', sessionId],
     enabled: !!sessionId,
     refetchInterval: 5000,
   });
 
   // Chat messages
-  const { data: chatMessages } = useQuery({
+  const { data: chatMessages } = useQuery<ChatMessage[]>({
     queryKey: ['/api/collaboration/chat', sessionId],
     enabled: !!sessionId,
     refetchInterval: 2000,
@@ -429,16 +428,16 @@ export default function RealTimeCollaborationPage() {
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">{session.sessionName}</h1>
-          <p className="text-muted-foreground">{session.description}</p>
+          <h1 className="text-3xl font-bold tracking-tight">{session?.sessionName || 'Loading...'}</h1>
+          <p className="text-muted-foreground">{session?.description || ''}</p>
         </div>
         <div className="flex items-center gap-4">
           <div className={`flex items-center gap-2 ${getConnectionStatus().color}`}>
             <ConnectionIcon className="h-4 w-4" />
             <span className="text-sm font-medium">{getConnectionStatus().text}</span>
           </div>
-          <Badge variant={session.status === 'active' ? 'default' : 'secondary'}>
-            {session.status}
+          <Badge variant={session?.status === 'active' ? 'default' : 'secondary'}>
+            {session?.status || 'unknown'}
           </Badge>
           <Button onClick={handleSaveVersion} disabled={saveVersionMutation.isPending}>
             <Save className="h-4 w-4 mr-2" />
@@ -459,7 +458,7 @@ export default function RealTimeCollaborationPage() {
                 </CardTitle>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <FileText className="h-4 w-4" />
-                  {session.wordCount} words
+                  {session?.wordCount || 0} words
                 </div>
               </div>
               <CardDescription>
@@ -471,16 +470,16 @@ export default function RealTimeCollaborationPage() {
                 ref={editorRef}
                 placeholder="Start writing your chapter..."
                 className="min-h-96 resize-none"
-                defaultValue={session.chapterContent}
+                defaultValue={session?.chapterContent || ''}
                 onChange={(e) => handleContentChange(e.target.value)}
               />
               
               {/* Typing indicators */}
-              {session.participants?.filter(p => p.status === 'writing' && p.userId !== user?.id).length > 0 && (
+              {session?.participants?.filter((p: SessionParticipant) => p.status === 'writing' && p.userId !== user?.id).length > 0 && (
                 <div className="mt-2 text-sm text-muted-foreground">
                   {session.participants
-                    .filter(p => p.status === 'writing' && p.userId !== user?.id)
-                    .map(p => `${p.firstName} is typing...`)
+                    .filter((p: SessionParticipant) => p.status === 'writing' && p.userId !== user?.id)
+                    .map((p: SessionParticipant) => `${p.firstName} is typing...`)
                     .join(', ')}
                 </div>
               )}
@@ -498,7 +497,7 @@ export default function RealTimeCollaborationPage() {
             <CardContent>
               <ScrollArea className="h-48">
                 <div className="space-y-3">
-                  {session.versionHistory?.map((version) => (
+                  {session?.versionHistory?.map((version: VersionHistory) => (
                     <div key={version.id} className="flex items-center justify-between p-3 border rounded-lg">
                       <div>
                         <p className="font-medium">{version.authorName}</p>

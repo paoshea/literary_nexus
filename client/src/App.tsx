@@ -63,6 +63,7 @@ import PhaseOneFeaturesPage from "@/pages/phase-one-features";
 import BookClubsPage from "@/pages/book-clubs-page";
 import AuthorManagement from "@/pages/author-management";
 import ChapterCollaboration from "@/pages/chapter-collaboration";
+import RealTimeCollaboration from "@/pages/real-time-collaboration";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -176,6 +177,8 @@ function Router() {
         <Route path="/api-docs" component={ApiDocs} />
         <Route path="/status" component={ServiceStatus} />
         <Route path="/community-forum" component={CommunityForum} />
+        <Route path="/collaboration/:sessionId" component={RealTimeCollaboration} />
+        <Route path="/collaboration" component={RealTimeCollaboration} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
