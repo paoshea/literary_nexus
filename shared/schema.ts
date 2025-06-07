@@ -164,6 +164,23 @@ export const readerQuestions = pgTable("reader_questions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Emoji reactions for chapters
+export const emojiReactions = pgTable("emoji_reactions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  bookId: integer("book_id").references(() => books.id).notNull(),
+  chapterId: integer("chapter_id").references(() => chapters.id).notNull(),
+  organizationId: integer("organization_id").references(() => organizations.id),
+  emoji: varchar("emoji", { length: 10 }).notNull(), // Unicode emoji (😍, 😢, 😂, etc.)
+  emojiLabel: varchar("emoji_label", { length: 50 }).notNull(), // 'love', 'sad', 'funny', etc.
+  intensity: integer("intensity").default(1), // 1-5 scale for reaction strength
+  context: text("context"), // Optional text about why they reacted this way
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique().on(table.userId, table.chapterId, table.emoji) // One reaction per user per chapter per emoji
+]);
+
 // Collaboration sessions for real-time editing and engagement
 export const collaborationSessions = pgTable("collaboration_sessions", {
   id: serial("id").primaryKey(),
@@ -855,6 +872,25 @@ export const readerQuestionsRelations = relations(readerQuestions, ({ one }) => 
   }),
 }));
 
+export const emojiReactionsRelations = relations(emojiReactions, ({ one }) => ({
+  user: one(users, {
+    fields: [emojiReactions.userId],
+    references: [users.id],
+  }),
+  book: one(books, {
+    fields: [emojiReactions.bookId],
+    references: [books.id],
+  }),
+  chapter: one(chapters, {
+    fields: [emojiReactions.chapterId],
+    references: [chapters.id],
+  }),
+  organization: one(organizations, {
+    fields: [emojiReactions.organizationId],
+    references: [organizations.id],
+  }),
+}));
+
 export const collaborationSessionsRelations = relations(collaborationSessions, ({ one }) => ({
   author: one(users, {
     fields: [collaborationSessions.authorId],
@@ -1052,6 +1088,12 @@ export const insertReaderQuestionSchema = createInsertSchema(readerQuestions).om
   createdAt: true,
 });
 
+export const insertEmojiReactionSchema = createInsertSchema(emojiReactions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertCollaborationSessionSchema = createInsertSchema(collaborationSessions).omit({
   id: true,
   currentParticipants: true,
@@ -1109,6 +1151,7 @@ export type AiConversation = typeof aiConversations.$inferSelect;
 export type AiMessage = typeof aiMessages.$inferSelect;
 export type AiFeature = typeof aiFeatures.$inferSelect;
 export type ReaderQuestion = typeof readerQuestions.$inferSelect;
+export type EmojiReaction = typeof emojiReactions.$inferSelect;
 export type CollaborationSession = typeof collaborationSessions.$inferSelect;
 export type SelfPublishingPlan = typeof selfPublishingPlans.$inferSelect;
 export type SelfPublishingSubscription = typeof selfPublishingSubscriptions.$inferSelect;
@@ -1141,6 +1184,7 @@ export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 export type InsertAiConversation = z.infer<typeof insertAiConversationSchema>;
 export type InsertAiMessage = z.infer<typeof insertAiMessageSchema>;
 export type InsertAiFeature = z.infer<typeof insertAiFeaturesSchema>;
+export type InsertEmojiReaction = z.infer<typeof insertEmojiReactionSchema>;
 export type InsertSelfPublishingPlan = z.infer<typeof insertSelfPublishingPlanSchema>;
 export type InsertSelfPublishingSubscription = z.infer<typeof insertSelfPublishingSubscriptionSchema>;
 export type InsertAiGeneratedMetadata = z.infer<typeof insertAiGeneratedMetadataSchema>;
