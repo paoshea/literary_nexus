@@ -4540,6 +4540,310 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Real-time Collaboration API endpoints
+  app.get('/api/collaboration/sessions/:sessionId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { sessionId } = req.params;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Mock collaboration session data
+      const collaborationSession = {
+        id: sessionId,
+        bookId: 1,
+        chapterId: 1,
+        sessionName: "Chapter 3: The Digital Revolution",
+        description: "Collaborative writing session for the technology chapter",
+        status: "active",
+        createdBy: userId,
+        startTime: "2024-12-07T20:00:00Z",
+        maxParticipants: 5,
+        currentParticipants: 3,
+        isPublic: false,
+        chapterContent: "# Chapter 3: The Digital Revolution\n\nThe dawn of the digital age brought unprecedented changes to human society. As we navigate through this technological landscape, we must understand the profound implications of our interconnected world.\n\n## The Birth of Connectivity\n\nIn the early days of the internet, few could have predicted the revolutionary impact it would have on every aspect of human life. From communication to commerce, education to entertainment, the digital revolution has fundamentally altered how we interact with information and each other.\n\n## Transformation of Industries\n\nTraditional industries found themselves at a crossroads, forced to adapt or risk obsolescence. The publishing industry, in particular, experienced a seismic shift as digital platforms emerged to challenge established distribution models.\n\n## The Author's New Frontier\n\nFor authors and content creators, the digital revolution opened doors that were previously locked by traditional gatekeepers. Self-publishing platforms democratized the publishing process, allowing voices from all walks of life to reach global audiences without the need for traditional publishing houses.\n\n## Looking Forward\n\nAs we continue to advance into this digital frontier, we must consider both the opportunities and challenges that lie ahead. The future of human knowledge and creativity will be shaped by how we harness these powerful tools while maintaining our humanity and connection to one another.",
+        wordCount: 1247,
+        participants: [
+          {
+            id: "1",
+            userId: userId,
+            firstName: user.firstName || "Current",
+            lastName: user.lastName || "User",
+            profileImageUrl: user.profileImageUrl,
+            role: "owner",
+            joinedAt: "2024-12-07T20:00:00Z",
+            isActive: true,
+            status: "writing",
+            color: "#3B82F6"
+          },
+          {
+            id: "2",
+            userId: "collaborator1",
+            firstName: "Sarah",
+            lastName: "Johnson",
+            profileImageUrl: null,
+            role: "editor",
+            joinedAt: "2024-12-07T20:05:00Z",
+            isActive: true,
+            status: "reading",
+            color: "#EF4444"
+          },
+          {
+            id: "3",
+            userId: "collaborator2",
+            firstName: "Michael",
+            lastName: "Chen",
+            profileImageUrl: null,
+            role: "commenter",
+            joinedAt: "2024-12-07T20:10:00Z",
+            isActive: false,
+            status: "idle",
+            color: "#10B981"
+          }
+        ],
+        versionHistory: [
+          {
+            id: "v1",
+            timestamp: "2024-12-07T20:30:00Z",
+            authorId: userId,
+            authorName: `${user.firstName || 'Current'} ${user.lastName || 'User'}`,
+            changeType: "addition",
+            content: "Added section on industry transformation",
+            wordCountDelta: 150
+          },
+          {
+            id: "v2",
+            timestamp: "2024-12-07T20:25:00Z",
+            authorId: "collaborator1",
+            authorName: "Sarah Johnson",
+            changeType: "modification",
+            content: "Enhanced introduction paragraph",
+            wordCountDelta: 75
+          },
+          {
+            id: "v3",
+            timestamp: "2024-12-07T20:15:00Z",
+            authorId: userId,
+            authorName: `${user.firstName || 'Current'} ${user.lastName || 'User'}`,
+            changeType: "addition",
+            content: "Initial chapter draft",
+            wordCountDelta: 1022
+          }
+        ]
+      };
+
+      res.json(collaborationSession);
+    } catch (error) {
+      console.error("Error fetching collaboration session:", error);
+      res.status(500).json({ message: "Failed to fetch collaboration session" });
+    }
+  });
+
+  app.get('/api/collaboration/chat/:sessionId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { sessionId } = req.params;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Mock chat messages
+      const chatMessages = [
+        {
+          id: "msg1",
+          userId: "collaborator1",
+          userName: "Sarah Johnson",
+          message: "Great start on this chapter! I think we should expand on the industry transformation section.",
+          timestamp: "2024-12-07T20:15:00Z",
+          type: "message"
+        },
+        {
+          id: "msg2",
+          userId: userId,
+          userName: `${user.firstName || 'Current'} ${user.lastName || 'User'}`,
+          message: "Thanks! I agree. I'm working on adding more specific examples.",
+          timestamp: "2024-12-07T20:16:00Z",
+          type: "message"
+        },
+        {
+          id: "msg3",
+          userId: "collaborator2",
+          userName: "Michael Chen",
+          message: "Should we include statistics about digital adoption rates?",
+          timestamp: "2024-12-07T20:18:00Z",
+          type: "message"
+        },
+        {
+          id: "msg4",
+          userId: "system",
+          userName: "System",
+          message: "Sarah Johnson saved a new version",
+          timestamp: "2024-12-07T20:25:00Z",
+          type: "system"
+        },
+        {
+          id: "msg5",
+          userId: "collaborator1",
+          userName: "Sarah Johnson",
+          message: "I've enhanced the introduction. What do you think?",
+          timestamp: "2024-12-07T20:26:00Z",
+          type: "message"
+        }
+      ];
+
+      res.json(chatMessages);
+    } catch (error) {
+      console.error("Error fetching chat messages:", error);
+      res.status(500).json({ message: "Failed to fetch chat messages" });
+    }
+  });
+
+  app.post('/api/collaboration/sessions/:sessionId/save-version', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { sessionId } = req.params;
+      const { content, authorId } = req.body;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Mock version save
+      const newVersion = {
+        id: `v${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        authorId: authorId || userId,
+        authorName: `${user.firstName || 'Current'} ${user.lastName || 'User'}`,
+        changeType: "modification",
+        content: "Manual save",
+        wordCountDelta: content ? content.split(' ').length - 1247 : 0
+      };
+
+      res.json({ message: "Version saved successfully", version: newVersion });
+    } catch (error) {
+      console.error("Error saving version:", error);
+      res.status(500).json({ message: "Failed to save version" });
+    }
+  });
+
+  app.post('/api/collaboration/sessions/:sessionId/chat', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { sessionId } = req.params;
+      const { message } = req.body;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Mock chat message creation
+      const newMessage = {
+        id: `msg${Date.now()}`,
+        userId,
+        userName: `${user.firstName || 'Current'} ${user.lastName || 'User'}`,
+        message,
+        timestamp: new Date().toISOString(),
+        type: "message"
+      };
+
+      res.json({ message: "Message sent successfully", chatMessage: newMessage });
+    } catch (error) {
+      console.error("Error sending chat message:", error);
+      res.status(500).json({ message: "Failed to send message" });
+    }
+  });
+
+  app.get('/api/collaboration/sessions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Mock collaboration sessions list
+      const sessions = [
+        {
+          id: "session1",
+          bookId: 1,
+          bookTitle: "The Digital Age Chronicles",
+          chapterId: 1,
+          chapterTitle: "Chapter 3: The Digital Revolution",
+          sessionName: "Chapter 3 Collaboration",
+          status: "active",
+          participants: 3,
+          maxParticipants: 5,
+          startTime: "2024-12-07T20:00:00Z",
+          lastActivity: "2024-12-07T20:30:00Z",
+          wordCount: 1247,
+          isOwner: true
+        },
+        {
+          id: "session2",
+          bookId: 2,
+          bookTitle: "Future Technology Handbook",
+          chapterId: 5,
+          chapterTitle: "Chapter 5: AI and Society",
+          sessionName: "AI Chapter Discussion",
+          status: "paused",
+          participants: 2,
+          maxParticipants: 4,
+          startTime: "2024-12-06T18:00:00Z",
+          lastActivity: "2024-12-06T20:15:00Z",
+          wordCount: 892,
+          isOwner: false
+        }
+      ];
+
+      res.json(sessions);
+    } catch (error) {
+      console.error("Error fetching collaboration sessions:", error);
+      res.status(500).json({ message: "Failed to fetch sessions" });
+    }
+  });
+
+  app.post('/api/collaboration/sessions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { bookId, chapterId, sessionName, description, maxParticipants, isPublic } = req.body;
+
+      if (!user?.isAuthor && !user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Mock session creation
+      const newSession = {
+        id: `session${Date.now()}`,
+        bookId,
+        chapterId,
+        sessionName,
+        description,
+        status: "active",
+        createdBy: userId,
+        startTime: new Date().toISOString(),
+        maxParticipants: maxParticipants || 5,
+        currentParticipants: 1,
+        isPublic: isPublic || false,
+        chapterContent: "",
+        wordCount: 0
+      };
+
+      res.json({ message: "Collaboration session created successfully", session: newSession });
+    } catch (error) {
+      console.error("Error creating collaboration session:", error);
+      res.status(500).json({ message: "Failed to create session" });
+    }
+  });
+
   // Writing Session Timer API routes
   app.get('/api/writing-sessions/active', isAuthenticated, async (req: any, res) => {
     try {
