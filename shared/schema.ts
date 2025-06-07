@@ -1260,3 +1260,158 @@ export type InsertReadingHeatmap = z.infer<typeof insertReadingHeatmapSchema>;
 export type InsertWritingSessionTimer = typeof writingSessionTimers.$inferInsert;
 export type InsertUserWritingStats = typeof userWritingStats.$inferInsert;
 export type InsertChapterCollaborationHistory = typeof chapterCollaborationHistory.$inferInsert;
+
+// Micro-Achievements Gamification System
+export const achievements = pgTable("achievements", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 100 }).notNull(),
+  description: text("description").notNull(),
+  category: varchar("category", { length: 50 }).notNull(), // writing, reading, social, collaboration, streak
+  type: varchar("type", { length: 30 }).notNull(), // word_count, chapter_complete, book_finish, streak, social_interaction
+  targetValue: integer("target_value"), // numeric goal (words, chapters, days, etc.)
+  points: integer("points").notNull().default(10),
+  badgeIcon: varchar("badge_icon", { length: 50 }).notNull(),
+  badgeColor: varchar("badge_color", { length: 20 }).notNull().default("#3B82F6"),
+  rarity: varchar("rarity", { length: 20 }).notNull().default("common"), // common, rare, epic, legendary
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow()
+});
+
+export const userAchievements = pgTable("user_achievements", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  achievementId: integer("achievement_id").notNull().references(() => achievements.id),
+  progress: integer("progress").notNull().default(0),
+  isCompleted: boolean("is_completed").notNull().default(false),
+  completedAt: timestamp("completed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow()
+}, (table) => [
+  unique().on(table.userId, table.achievementId)
+]);
+
+export const userPoints = pgTable("user_points", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id).unique(),
+  totalPoints: integer("total_points").notNull().default(0),
+  writingPoints: integer("writing_points").notNull().default(0),
+  readingPoints: integer("reading_points").notNull().default(0),
+  socialPoints: integer("social_points").notNull().default(0),
+  collaborationPoints: integer("collaboration_points").notNull().default(0),
+  streakPoints: integer("streak_points").notNull().default(0),
+  currentLevel: integer("current_level").notNull().default(1),
+  pointsToNextLevel: integer("points_to_next_level").notNull().default(100),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow()
+});
+
+export const userStreaks = pgTable("user_streaks", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id).unique(),
+  writingStreak: integer("writing_streak").notNull().default(0),
+  readingStreak: integer("reading_streak").notNull().default(0),
+  loginStreak: integer("login_streak").notNull().default(0),
+  lastWritingDate: timestamp("last_writing_date"),
+  lastReadingDate: timestamp("last_reading_date"),
+  lastLoginDate: timestamp("last_login_date"),
+  longestWritingStreak: integer("longest_writing_streak").notNull().default(0),
+  longestReadingStreak: integer("longest_reading_streak").notNull().default(0),
+  longestLoginStreak: integer("longest_login_streak").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow()
+});
+
+export const activityLogs = pgTable("activity_logs", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  activityType: varchar("activity_type", { length: 50 }).notNull(), // write, read, login, comment, like, share
+  entityType: varchar("entity_type", { length: 50 }), // book, chapter, comment, message
+  entityId: integer("entity_id"),
+  value: integer("value").notNull().default(1), // words written, pages read, etc.
+  metadata: jsonb("metadata"), // additional activity data
+  createdAt: timestamp("created_at").defaultNow()
+});
+
+export const weeklyChallenge = pgTable("weekly_challenges", {
+  id: serial("id").primaryKey(),
+  title: varchar("title", { length: 150 }).notNull(),
+  description: text("description").notNull(),
+  challengeType: varchar("challenge_type", { length: 50 }).notNull(), // word_count, reading_pages, social_interactions
+  targetValue: integer("target_value").notNull(),
+  points: integer("points").notNull().default(50),
+  startDate: timestamp("start_date").notNull(),
+  endDate: timestamp("end_date").notNull(),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow()
+});
+
+export const userWeeklyChallenges = pgTable("user_weekly_challenges", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  challengeId: integer("challenge_id").notNull().references(() => weeklyChallenge.id),
+  progress: integer("progress").notNull().default(0),
+  isCompleted: boolean("is_completed").notNull().default(false),
+  completedAt: timestamp("completed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow()
+}, (table) => [
+  unique().on(table.userId, table.challengeId)
+]);
+
+// Relations for achievements system
+export const achievementsRelations = relations(achievements, ({ many }) => ({
+  userAchievements: many(userAchievements)
+}));
+
+export const userAchievementsRelations = relations(userAchievements, ({ one }) => ({
+  user: one(users, { fields: [userAchievements.userId], references: [users.id] }),
+  achievement: one(achievements, { fields: [userAchievements.achievementId], references: [achievements.id] })
+}));
+
+export const userPointsRelations = relations(userPoints, ({ one }) => ({
+  user: one(users, { fields: [userPoints.userId], references: [users.id] })
+}));
+
+export const userStreaksRelations = relations(userStreaks, ({ one }) => ({
+  user: one(users, { fields: [userStreaks.userId], references: [users.id] })
+}));
+
+export const activityLogsRelations = relations(activityLogs, ({ one }) => ({
+  user: one(users, { fields: [activityLogs.userId], references: [users.id] })
+}));
+
+export const weeklyChallengeRelations = relations(weeklyChallenge, ({ many }) => ({
+  userWeeklyChallenges: many(userWeeklyChallenges)
+}));
+
+export const userWeeklyChallengesRelations = relations(userWeeklyChallenges, ({ one }) => ({
+  user: one(users, { fields: [userWeeklyChallenges.userId], references: [users.id] }),
+  challenge: one(weeklyChallenge, { fields: [userWeeklyChallenges.challengeId], references: [weeklyChallenge.id] })
+}));
+
+// Insert schemas for achievements system
+export const insertAchievementSchema = createInsertSchema(achievements);
+export const insertUserAchievementSchema = createInsertSchema(userAchievements);
+export const insertUserPointsSchema = createInsertSchema(userPoints);
+export const insertUserStreaksSchema = createInsertSchema(userStreaks);
+export const insertActivityLogSchema = createInsertSchema(activityLogs);
+export const insertWeeklyChallengeSchema = createInsertSchema(weeklyChallenge);
+export const insertUserWeeklyChallengeSchema = createInsertSchema(userWeeklyChallenges);
+
+// Export types
+export type Achievement = typeof achievements.$inferSelect;
+export type UserAchievement = typeof userAchievements.$inferSelect;
+export type UserPoints = typeof userPoints.$inferSelect;
+export type UserStreaks = typeof userStreaks.$inferSelect;
+export type ActivityLog = typeof activityLogs.$inferSelect;
+export type WeeklyChallenge = typeof weeklyChallenge.$inferSelect;
+export type UserWeeklyChallenge = typeof userWeeklyChallenges.$inferSelect;
+
+export type InsertAchievement = z.infer<typeof insertAchievementSchema>;
+export type InsertUserAchievement = z.infer<typeof insertUserAchievementSchema>;
+export type InsertUserPoints = z.infer<typeof insertUserPointsSchema>;
+export type InsertUserStreaks = z.infer<typeof insertUserStreaksSchema>;
+export type InsertActivityLog = z.infer<typeof insertActivityLogSchema>;
+export type InsertWeeklyChallenge = z.infer<typeof insertWeeklyChallengeSchema>;
+export type InsertUserWeeklyChallenge = z.infer<typeof insertUserWeeklyChallengeSchema>;
