@@ -81,7 +81,7 @@ import {
   type InsertAiUsageLog,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, asc, and, or, like, sql, count, inArray } from "drizzle-orm";
+import { eq, desc, asc, and, or, like, sql, count, inArray, gte, lte, sum, avg } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
 export interface IStorage {
@@ -2724,14 +2724,14 @@ export class DatabaseStorage implements IStorage {
       id: organizations.id,
       name: organizations.name,
       type: organizations.type,
-      subscriptionPlan: organizations.subscriptionPlan,
+      subscriptionPlan: organizations.type,
       createdAt: organizations.createdAt,
       memberCount: sql<number>`(SELECT COUNT(*) FROM users WHERE primary_organization_id = ${organizations.id})`,
       bookCount: sql<number>`(SELECT COUNT(*) FROM books WHERE organization_id = ${organizations.id})`,
       monthlyRevenue: sql<number>`CASE 
-        WHEN ${organizations.subscriptionPlan} = 'essential' THEN 19
-        WHEN ${organizations.subscriptionPlan} = 'professional' THEN 49  
-        WHEN ${organizations.subscriptionPlan} = 'enterprise' THEN 99
+        WHEN ${organizations.type} = 'essential' THEN 19
+        WHEN ${organizations.type} = 'professional' THEN 49  
+        WHEN ${organizations.type} = 'enterprise' THEN 99
         ELSE 0
       END`
     }).from(organizations);
@@ -2751,7 +2751,7 @@ export class DatabaseStorage implements IStorage {
       platformRole: users.platformRole,
       isAuthor: users.isAuthor,
       createdAt: users.createdAt,
-      bookCount: sql<number>`(SELECT COUNT(*) FROM books WHERE author_user_id = ${users.id})`,
+      bookCount: sql<number>`(SELECT COUNT(*) FROM books WHERE author_user_id = ${users.id}::text)`,
       lastActive: users.updatedAt
     })
     .from(users)
