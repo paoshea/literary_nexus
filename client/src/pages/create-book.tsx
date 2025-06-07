@@ -1,15 +1,31 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Link } from "wouter";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { ArrowLeft, BookOpen, Upload } from "lucide-react";
+import { 
+  ArrowLeft, 
+  BookOpen, 
+  Upload, 
+  Image, 
+  FileText, 
+  Sparkles, 
+  Eye,
+  Plus,
+  X,
+  CheckCircle,
+  AlertTriangle,
+  Info
+} from "lucide-react";
 
 interface CreateBookRequest {
   title: string;
@@ -17,17 +33,46 @@ interface CreateBookRequest {
   category: string;
   targetAudience: string;
   estimatedLength: string;
+  coverImageUrl?: string;
+  publishedYear?: number;
+  tags?: string[];
+  visibility?: string;
+}
+
+interface PublishingLimits {
+  canPublish: boolean;
+  booksUsed: number;
+  booksLimit: number;
+  tier: string;
+  message?: string;
 }
 
 export default function CreateBook() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const coverInputRef = useRef<HTMLInputElement>(null);
+  
   const [formData, setFormData] = useState<CreateBookRequest>({
     title: "",
     description: "",
     category: "",
     targetAudience: "",
-    estimatedLength: ""
+    estimatedLength: "",
+    coverImageUrl: "",
+    publishedYear: new Date().getFullYear(),
+    tags: [],
+    visibility: "public"
+  });
+  
+  const [coverPreview, setCoverPreview] = useState<string>("");
+  const [tagInput, setTagInput] = useState("");
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [activeTab, setActiveTab] = useState("basic");
+
+  // Check publishing limits
+  const { data: publishingLimits, isLoading: limitsLoading } = useQuery<PublishingLimits>({
+    queryKey: ["/api/self-publishing/limits"],
   });
 
   const createBookMutation = useMutation({
@@ -42,6 +87,7 @@ export default function CreateBook() {
       });
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
       queryClient.invalidateQueries({ queryKey: ["/api/author/books"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/self-publishing/limits"] });
       // Redirect to book editor to start writing
       window.location.href = `/book-editor/${book.id}`;
     },
@@ -54,9 +100,72 @@ export default function CreateBook() {
     },
   });
 
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      if (file.size > 10 * 1024 * 1024) { // 10MB limit
+        toast({
+          title: "File Too Large",
+          description: "Please upload a file smaller than 10MB",
+          variant: "destructive",
+        });
+        return;
+      }
+      setUploadedFile(file);
+      // Extract title from filename if title is empty
+      if (!formData.title) {
+        const filename = file.name.replace(/\.[^/.]+$/, "");
+        handleInputChange("title", filename);
+      }
+    }
+  };
+
+  const handleCoverUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) { // 5MB limit for images
+        toast({
+          title: "Image Too Large",
+          description: "Please upload an image smaller than 5MB",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const result = e.target?.result as string;
+        setCoverPreview(result);
+        handleInputChange("coverImageUrl", result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const addTag = () => {
+    if (tagInput.trim() && !formData.tags?.includes(tagInput.trim())) {
+      const newTags = [...(formData.tags || []), tagInput.trim()];
+      handleInputChange("tags", newTags);
+      setTagInput("");
+    }
+  };
+
+  const removeTag = (tagToRemove: string) => {
+    const newTags = formData.tags?.filter(tag => tag !== tagToRemove) || [];
+    handleInputChange("tags", newTags);
+  };
+
+  const handleTagKeyPress = (event: React.KeyboardEvent) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      addTag();
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
+    // Enhanced validation
     if (!formData.title || !formData.description || !formData.category) {
       toast({
         title: "Validation Error",
@@ -66,10 +175,20 @@ export default function CreateBook() {
       return;
     }
 
+    // Check publishing limits
+    if (publishingLimits && !publishingLimits.canPublish) {
+      toast({
+        title: "Publishing Limit Reached",
+        description: publishingLimits.message || "You've reached your book publishing limit for this tier.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     createBookMutation.mutate(formData);
   };
 
-  const handleInputChange = (field: keyof CreateBookRequest, value: string) => {
+  const handleInputChange = (field: keyof CreateBookRequest, value: string | string[] | number) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
