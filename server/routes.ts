@@ -3271,13 +3271,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/users', isAuthenticated, async (req: any, res) => {
+  app.get('/api/admin/users', async (req: any, res) => {
     try {
-      const userId = req.user?.id;
-      const user = await storage.getUser(userId);
-      
-      if (!user?.isPlatformAdmin) {
-        return res.status(403).json({ message: "Access denied. Platform admin required." });
+      // Check if user is authenticated via passport session
+      if (req.isAuthenticated && req.isAuthenticated()) {
+        const user = req.user as any;
+        
+        // Check if it's platform admin (direct admin login)
+        if (user?.isPlatformAdmin) {
+          // Admin authenticated via session - proceed
+        } else {
+          // Check regular authenticated user for admin privileges
+          const userId = user?.claims?.sub || user?.id;
+          const dbUser = await storage.getUser(userId);
+          
+          if (!dbUser?.isPlatformAdmin) {
+            return res.status(403).json({ message: "Access denied. Platform admin required." });
+          }
+        }
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
       }
 
       const page = parseInt(req.query.page as string) || 1;
@@ -3291,13 +3304,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/revenue-analytics', isAuthenticated, async (req: any, res) => {
+  app.get('/api/admin/revenue-analytics', async (req: any, res) => {
     try {
-      const userId = req.user?.id;
-      const user = await storage.getUser(userId);
-      
-      if (!user?.isPlatformAdmin) {
-        return res.status(403).json({ message: "Access denied. Platform admin required." });
+      // Check for admin session first
+      if (req.session?.adminUser?.isPlatformAdmin) {
+        // Admin authenticated via session
+      } else if (req.isAuthenticated && req.isAuthenticated()) {
+        // Check regular authenticated user
+        const userId = req.user?.claims?.sub || req.user?.id;
+        const user = await storage.getUser(userId);
+        
+        if (!user?.isPlatformAdmin) {
+          return res.status(403).json({ message: "Access denied. Platform admin required." });
+        }
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
       }
 
       const analytics = await storage.getRevenueAnalytics();
