@@ -32,6 +32,13 @@ import {
   writingRewards,
   userWritingStats,
   writingSessionParticipants,
+  achievements,
+  userAchievements,
+  userPoints,
+  userStreaks,
+  activityLogs,
+  weeklyChallenge,
+  userWeeklyChallenges,
   type User,
   type UpsertUser,
   type Book,
@@ -62,6 +69,13 @@ import {
   type AiGeneratedMetadata,
   type AiEditingSuggestion,
   type ReadingHeatmap,
+  type Achievement,
+  type UserAchievement,
+  type UserPoints,
+  type UserStreaks,
+  type ActivityLog,
+  type WeeklyChallenge,
+  type UserWeeklyChallenge,
   type InsertBook,
   type InsertBookOwnership,
   type InsertMessage,
@@ -3510,6 +3524,364 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(users, eq(chapterCollaborationHistory.userId, users.id))
       .where(eq(chapterCollaborationHistory.chapterId, chapterId))
       .orderBy(desc(chapterCollaborationHistory.createdAt));
+  }
+
+  // Achievements System Methods
+  async getUserAchievements(userId: string): Promise<any[]> {
+    return await db
+      .select({
+        id: userAchievements.id,
+        progress: userAchievements.progress,
+        isCompleted: userAchievements.isCompleted,
+        completedAt: userAchievements.completedAt,
+        achievement: {
+          id: achievements.id,
+          name: achievements.name,
+          description: achievements.description,
+          category: achievements.category,
+          type: achievements.type,
+          targetValue: achievements.targetValue,
+          points: achievements.points,
+          badgeIcon: achievements.badgeIcon,
+          badgeColor: achievements.badgeColor,
+          rarity: achievements.rarity
+        }
+      })
+      .from(userAchievements)
+      .innerJoin(achievements, eq(userAchievements.achievementId, achievements.id))
+      .where(eq(userAchievements.userId, userId))
+      .orderBy(desc(userAchievements.completedAt), achievements.category);
+  }
+
+  async getUserPoints(userId: string): Promise<UserPoints | undefined> {
+    const [points] = await db.select().from(userPoints).where(eq(userPoints.userId, userId));
+    return points;
+  }
+
+  async getUserStreaks(userId: string): Promise<UserStreaks | undefined> {
+    const [streaks] = await db.select().from(userStreaks).where(eq(userStreaks.userId, userId));
+    return streaks;
+  }
+
+  async initializeUserGameProfile(userId: string): Promise<void> {
+    // Initialize user points
+    await db
+      .insert(userPoints)
+      .values({ userId })
+      .onConflictDoNothing();
+
+    // Initialize user streaks
+    await db
+      .insert(userStreaks)
+      .values({ userId })
+      .onConflictDoNothing();
+
+    // Initialize user achievements for all active achievements
+    const activeAchievements = await db
+      .select({ id: achievements.id })
+      .from(achievements)
+      .where(eq(achievements.isActive, true));
+
+    for (const achievement of activeAchievements) {
+      await db
+        .insert(userAchievements)
+        .values({
+          userId,
+          achievementId: achievement.id,
+          progress: 0,
+          isCompleted: false
+        })
+        .onConflictDoNothing();
+    }
+  }
+
+  async logActivity(userId: string, activityType: string, entityType?: string, entityId?: number, value: number = 1, metadata?: any): Promise<void> {
+    await db.insert(activityLogs).values({
+      userId,
+      activityType,
+      entityType,
+      entityId,
+      value,
+      metadata
+    });
+
+    // Update achievements based on activity
+    await this.updateAchievementProgress(userId, activityType, value);
+  }
+
+  async updateAchievementProgress(userId: string, activityType: string, value: number): Promise<void> {
+    // Map activity types to achievement types
+    const achievementTypeMap: Record<string, string> = {
+      'write': 'word_count',
+      'chapter_complete': 'chapter_complete',
+      'chapter_read': 'chapter_read',
+      'book_finish': 'book_finish',
+      'comment': 'social_interaction',
+      'collaboration_join': 'collaboration_join',
+      'collaboration_complete': 'collaboration_complete'
+    };
+
+    const achievementType = achievementTypeMap[activityType];
+    if (!achievementType) return;
+
+    // Get relevant achievements for this activity type
+    const relevantAchievements = await db
+      .select({
+        id: achievements.id,
+        targetValue: achievements.targetValue,
+        points: achievements.points
+      })
+      .from(achievements)
+      .where(and(
+        eq(achievements.type, achievementType),
+        eq(achievements.isActive, true)
+      ));
+
+    for (const achievement of relevantAchievements) {
+      // Get current progress
+      const [userAchievement] = await db
+        .select()
+        .from(userAchievements)
+        .where(and(
+          eq(userAchievements.userId, userId),
+          eq(userAchievements.achievementId, achievement.id),
+          eq(userAchievements.isCompleted, false)
+        ));
+
+      if (userAchievement) {
+        const newProgress = userAchievement.progress + value;
+        const isCompleted = achievement.targetValue && newProgress >= achievement.targetValue;
+
+        await db
+          .update(userAchievements)
+          .set({
+            progress: newProgress,
+            isCompleted,
+            completedAt: isCompleted ? new Date() : null,
+            updatedAt: new Date()
+          })
+          .where(eq(userAchievements.id, userAchievement.id));
+
+        // Award points if completed
+        if (isCompleted) {
+          await this.awardPoints(userId, achievement.points, achievementType);
+        }
+      }
+    }
+  }
+
+  async awardPoints(userId: string, points: number, category: string): Promise<void> {
+    const categoryMap: Record<string, string> = {
+      'word_count': 'writingPoints',
+      'chapter_complete': 'writingPoints',
+      'chapter_read': 'readingPoints',
+      'book_finish': 'readingPoints',
+      'social_interaction': 'socialPoints',
+      'collaboration_join': 'collaborationPoints',
+      'collaboration_complete': 'collaborationPoints',
+      'writing_streak': 'streakPoints',
+      'reading_streak': 'streakPoints'
+    };
+
+    const pointsColumn = categoryMap[category] || 'totalPoints';
+
+    // Update user points
+    const [currentPoints] = await db
+      .select()
+      .from(userPoints)
+      .where(eq(userPoints.userId, userId));
+
+    if (currentPoints) {
+      const updateData: any = {
+        totalPoints: currentPoints.totalPoints + points,
+        updatedAt: new Date()
+      };
+
+      if (pointsColumn !== 'totalPoints') {
+        updateData[pointsColumn] = (currentPoints as any)[pointsColumn] + points;
+      }
+
+      // Check for level up
+      const newTotalPoints = currentPoints.totalPoints + points;
+      const newLevel = Math.floor(newTotalPoints / 1000) + 1; // Level up every 1000 points
+      const pointsToNextLevel = (newLevel * 1000) - newTotalPoints;
+
+      updateData.currentLevel = newLevel;
+      updateData.pointsToNextLevel = pointsToNextLevel;
+
+      await db
+        .update(userPoints)
+        .set(updateData)
+        .where(eq(userPoints.userId, userId));
+    }
+  }
+
+  async updateWritingStreak(userId: string): Promise<void> {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const [userStreak] = await db
+      .select()
+      .from(userStreaks)
+      .where(eq(userStreaks.userId, userId));
+
+    if (userStreak) {
+      const lastWritingDate = userStreak.lastWritingDate ? new Date(userStreak.lastWritingDate) : null;
+      let newStreak = userStreak.writingStreak;
+
+      if (lastWritingDate) {
+        lastWritingDate.setHours(0, 0, 0, 0);
+        const diffTime = today.getTime() - lastWritingDate.getTime();
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+        if (diffDays === 1) {
+          // Consecutive day
+          newStreak += 1;
+        } else if (diffDays > 1) {
+          // Streak broken
+          newStreak = 1;
+        }
+        // Same day, no change to streak
+      } else {
+        // First writing session
+        newStreak = 1;
+      }
+
+      await db
+        .update(userStreaks)
+        .set({
+          writingStreak: newStreak,
+          lastWritingDate: today,
+          longestWritingStreak: Math.max(userStreak.longestWritingStreak, newStreak),
+          updatedAt: new Date()
+        })
+        .where(eq(userStreaks.userId, userId));
+
+      // Update streak achievements
+      await this.updateAchievementProgress(userId, 'writing_streak', newStreak);
+    }
+  }
+
+  async updateReadingStreak(userId: string): Promise<void> {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const [userStreak] = await db
+      .select()
+      .from(userStreaks)
+      .where(eq(userStreaks.userId, userId));
+
+    if (userStreak) {
+      const lastReadingDate = userStreak.lastReadingDate ? new Date(userStreak.lastReadingDate) : null;
+      let newStreak = userStreak.readingStreak;
+
+      if (lastReadingDate) {
+        lastReadingDate.setHours(0, 0, 0, 0);
+        const diffTime = today.getTime() - lastReadingDate.getTime();
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+        if (diffDays === 1) {
+          newStreak += 1;
+        } else if (diffDays > 1) {
+          newStreak = 1;
+        }
+      } else {
+        newStreak = 1;
+      }
+
+      await db
+        .update(userStreaks)
+        .set({
+          readingStreak: newStreak,
+          lastReadingDate: today,
+          longestReadingStreak: Math.max(userStreak.longestReadingStreak, newStreak),
+          updatedAt: new Date()
+        })
+        .where(eq(userStreaks.userId, userId));
+
+      // Update streak achievements
+      await this.updateAchievementProgress(userId, 'reading_streak', newStreak);
+    }
+  }
+
+  async getWeeklyChallenges(userId: string): Promise<any[]> {
+    const currentDate = new Date();
+    
+    return await db
+      .select({
+        id: weeklyChallenge.id,
+        title: weeklyChallenge.title,
+        description: weeklyChallenge.description,
+        challengeType: weeklyChallenge.challengeType,
+        targetValue: weeklyChallenge.targetValue,
+        points: weeklyChallenge.points,
+        startDate: weeklyChallenge.startDate,
+        endDate: weeklyChallenge.endDate,
+        userProgress: userWeeklyChallenges.progress,
+        isCompleted: userWeeklyChallenges.isCompleted,
+        completedAt: userWeeklyChallenges.completedAt
+      })
+      .from(weeklyChallenge)
+      .leftJoin(userWeeklyChallenges, and(
+        eq(userWeeklyChallenges.challengeId, weeklyChallenge.id),
+        eq(userWeeklyChallenges.userId, userId)
+      ))
+      .where(and(
+        eq(weeklyChallenge.isActive, true),
+        gte(weeklyChallenge.endDate, currentDate)
+      ))
+      .orderBy(weeklyChallenge.startDate);
+  }
+
+  async getLeaderboard(category: string = 'total', limit: number = 10): Promise<any[]> {
+    const pointsColumn = category === 'total' ? userPoints.totalPoints :
+                        category === 'writing' ? userPoints.writingPoints :
+                        category === 'reading' ? userPoints.readingPoints :
+                        category === 'social' ? userPoints.socialPoints :
+                        userPoints.totalPoints;
+
+    return await db
+      .select({
+        userId: userPoints.userId,
+        points: pointsColumn,
+        level: userPoints.currentLevel,
+        user: {
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          profileImageUrl: users.profileImageUrl,
+          isAuthor: users.isAuthor
+        }
+      })
+      .from(userPoints)
+      .innerJoin(users, eq(userPoints.userId, users.id))
+      .orderBy(desc(pointsColumn))
+      .limit(limit);
+  }
+
+  async getRecentAchievements(userId: string, limit: number = 5): Promise<any[]> {
+    return await db
+      .select({
+        id: userAchievements.id,
+        completedAt: userAchievements.completedAt,
+        achievement: {
+          id: achievements.id,
+          name: achievements.name,
+          description: achievements.description,
+          badgeIcon: achievements.badgeIcon,
+          badgeColor: achievements.badgeColor,
+          rarity: achievements.rarity,
+          points: achievements.points
+        }
+      })
+      .from(userAchievements)
+      .innerJoin(achievements, eq(userAchievements.achievementId, achievements.id))
+      .where(and(
+        eq(userAchievements.userId, userId),
+        eq(userAchievements.isCompleted, true)
+      ))
+      .orderBy(desc(userAchievements.completedAt))
+      .limit(limit);
   }
 
   async getBookChaptersWithColors(bookId: number): Promise<any[]> {

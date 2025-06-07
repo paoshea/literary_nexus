@@ -3634,6 +3634,163 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Achievements System API Routes
+  app.get('/api/achievements/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      // Initialize user game profile if not exists
+      await storage.initializeUserGameProfile(userId);
+      
+      const achievements = await storage.getUserAchievements(userId);
+      res.json(achievements);
+    } catch (error) {
+      console.error("Error fetching user achievements:", error);
+      res.status(500).json({ message: "Failed to fetch achievements" });
+    }
+  });
+
+  app.get('/api/achievements/points', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const points = await storage.getUserPoints(userId);
+      res.json(points || { totalPoints: 0, currentLevel: 1, pointsToNextLevel: 100 });
+    } catch (error) {
+      console.error("Error fetching user points:", error);
+      res.status(500).json({ message: "Failed to fetch points" });
+    }
+  });
+
+  app.get('/api/achievements/streaks', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const streaks = await storage.getUserStreaks(userId);
+      res.json(streaks || { writingStreak: 0, readingStreak: 0, loginStreak: 0 });
+    } catch (error) {
+      console.error("Error fetching user streaks:", error);
+      res.status(500).json({ message: "Failed to fetch streaks" });
+    }
+  });
+
+  app.get('/api/achievements/recent', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const limit = parseInt(req.query.limit as string) || 5;
+      const recentAchievements = await storage.getRecentAchievements(userId, limit);
+      res.json(recentAchievements);
+    } catch (error) {
+      console.error("Error fetching recent achievements:", error);
+      res.status(500).json({ message: "Failed to fetch recent achievements" });
+    }
+  });
+
+  app.get('/api/achievements/leaderboard', async (req, res) => {
+    try {
+      const category = req.query.category as string || 'total';
+      const limit = parseInt(req.query.limit as string) || 10;
+      
+      const leaderboard = await storage.getLeaderboard(category, limit);
+      res.json(leaderboard);
+    } catch (error) {
+      console.error("Error fetching leaderboard:", error);
+      res.status(500).json({ message: "Failed to fetch leaderboard" });
+    }
+  });
+
+  app.get('/api/achievements/challenges', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const challenges = await storage.getWeeklyChallenges(userId);
+      res.json(challenges);
+    } catch (error) {
+      console.error("Error fetching weekly challenges:", error);
+      res.status(500).json({ message: "Failed to fetch challenges" });
+    }
+  });
+
+  app.post('/api/achievements/activity', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const { activityType, entityType, entityId, value, metadata } = req.body;
+      
+      if (!activityType) {
+        return res.status(400).json({ message: "Activity type is required" });
+      }
+
+      await storage.logActivity(userId, activityType, entityType, entityId, value || 1, metadata);
+      
+      // Update streaks based on activity type
+      if (activityType === 'write') {
+        await storage.updateWritingStreak(userId);
+      } else if (activityType === 'chapter_read') {
+        await storage.updateReadingStreak(userId);
+      }
+
+      res.json({ success: true, message: "Activity logged successfully" });
+    } catch (error) {
+      console.error("Error logging activity:", error);
+      res.status(500).json({ message: "Failed to log activity" });
+    }
+  });
+
+  app.get('/api/achievements/dashboard', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      // Initialize user profile if needed
+      await storage.initializeUserGameProfile(userId);
+
+      // Get all dashboard data in parallel
+      const [points, streaks, recentAchievements, challenges] = await Promise.all([
+        storage.getUserPoints(userId),
+        storage.getUserStreaks(userId),
+        storage.getRecentAchievements(userId, 3),
+        storage.getWeeklyChallenges(userId)
+      ]);
+
+      // Get user's rank on leaderboard
+      const leaderboard = await storage.getLeaderboard('total', 100);
+      const userRank = leaderboard.findIndex(entry => entry.userId === userId) + 1;
+
+      res.json({
+        points: points || { totalPoints: 0, currentLevel: 1, pointsToNextLevel: 100 },
+        streaks: streaks || { writingStreak: 0, readingStreak: 0, loginStreak: 0 },
+        recentAchievements,
+        challenges,
+        rank: userRank || null
+      });
+    } catch (error) {
+      console.error("Error fetching achievements dashboard:", error);
+      res.status(500).json({ message: "Failed to fetch dashboard data" });
+    }
+  });
+
   // Self-publishing subscription endpoints
   app.get('/api/self-publishing/subscription', isAuthenticated, async (req: any, res) => {
     try {
