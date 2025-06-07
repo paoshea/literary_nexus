@@ -45,6 +45,7 @@ import CommunityForum from "@/pages/community-forum";
 import BookSubmission from "@/pages/book-submission";
 import EnhancedMessaging from "@/pages/enhanced-messaging";
 import Subscription from "@/pages/subscription";
+import Achievements from "@/pages/achievements";
 import { AppLayout } from "@/components/app-layout";
 import { UsageDashboard } from "@/components/usage-dashboard";
 import PublishingDashboard from "@/pages/publishing-dashboard";
@@ -142,6 +143,7 @@ function Router() {
         <Route path="/submissions" component={BookSubmission} />
         <Route path="/book-submission" component={BookSubmission} />
         <Route path="/subscription" component={Subscription} />
+        <Route path="/achievements" component={Achievements} />
         <Route path="/usage" component={() => <UsageDashboard />} />
         <Route path="/self-publishing" component={PublishingDashboard} />
         <Route path="/create-book" component={CreateBook} />

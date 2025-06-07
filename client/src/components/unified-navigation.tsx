@@ -32,7 +32,8 @@ import {
   FileText,
   Timer,
   BarChart3,
-  PenTool
+  PenTool,
+  Trophy
 } from "lucide-react";
 import { NotificationCenter } from "./notification-center";
 import { SearchTrigger } from "./search-trigger";
@@ -95,6 +96,12 @@ export function UnifiedNavigation() {
       label: "Productivity",
       icon: BarChart3,
       active: location === "/writing-productivity"
+    },
+    {
+      href: "/achievements",
+      label: "Achievements",
+      icon: Trophy,
+      active: location === "/achievements"
     },
     // Publishing section (Bottom)
     {
