@@ -4274,6 +4274,138 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Collaborative Chapter Color-Coding API endpoints
+  app.get('/api/books/:bookId/chapters/colors', isAuthenticated, async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const chapters = await storage.getBookChaptersWithColors(bookId);
+      res.json(chapters);
+    } catch (error) {
+      console.error("Error fetching chapter colors:", error);
+      res.status(500).json({ message: "Failed to fetch chapter colors" });
+    }
+  });
+
+  app.post('/api/chapters/:chapterId/assign', isAuthenticated, async (req: any, res) => {
+    try {
+      const chapterId = parseInt(req.params.chapterId);
+      const userId = req.user.claims?.sub || req.user.id;
+      const { authorId, color } = req.body;
+      
+      const chapter = await storage.assignChapterToAuthor(chapterId, authorId, color);
+      res.json(chapter);
+    } catch (error) {
+      console.error("Error assigning chapter:", error);
+      res.status(500).json({ message: "Failed to assign chapter" });
+    }
+  });
+
+  app.patch('/api/chapters/:chapterId/color', isAuthenticated, async (req: any, res) => {
+    try {
+      const chapterId = parseInt(req.params.chapterId);
+      const userId = req.user.claims?.sub || req.user.id;
+      const { color } = req.body;
+      
+      const chapter = await storage.updateChapterColor(chapterId, color, userId);
+      res.json(chapter);
+    } catch (error) {
+      console.error("Error updating chapter color:", error);
+      res.status(500).json({ message: "Failed to update chapter color" });
+    }
+  });
+
+  app.post('/api/chapters/:chapterId/start-editing', isAuthenticated, async (req: any, res) => {
+    try {
+      const chapterId = parseInt(req.params.chapterId);
+      const userId = req.user.claims?.sub || req.user.id;
+      
+      const chapter = await storage.startChapterEditing(chapterId, userId);
+      res.json(chapter);
+    } catch (error) {
+      console.error("Error starting chapter editing:", error);
+      res.status(500).json({ message: "Failed to start chapter editing" });
+    }
+  });
+
+  app.post('/api/chapters/:chapterId/end-editing', isAuthenticated, async (req: any, res) => {
+    try {
+      const chapterId = parseInt(req.params.chapterId);
+      const userId = req.user.claims?.sub || req.user.id;
+      
+      const chapter = await storage.endChapterEditing(chapterId, userId);
+      res.json(chapter);
+    } catch (error) {
+      console.error("Error ending chapter editing:", error);
+      res.status(500).json({ message: "Failed to end chapter editing" });
+    }
+  });
+
+  app.post('/api/chapters/:chapterId/lock', isAuthenticated, async (req: any, res) => {
+    try {
+      const chapterId = parseInt(req.params.chapterId);
+      const userId = req.user.claims?.sub || req.user.id;
+      const { reason } = req.body;
+      
+      const chapter = await storage.lockChapter(chapterId, userId, reason);
+      res.json(chapter);
+    } catch (error) {
+      console.error("Error locking chapter:", error);
+      res.status(500).json({ message: "Failed to lock chapter" });
+    }
+  });
+
+  app.post('/api/chapters/:chapterId/unlock', isAuthenticated, async (req: any, res) => {
+    try {
+      const chapterId = parseInt(req.params.chapterId);
+      const userId = req.user.claims?.sub || req.user.id;
+      
+      const chapter = await storage.unlockChapter(chapterId, userId);
+      res.json(chapter);
+    } catch (error) {
+      console.error("Error unlocking chapter:", error);
+      res.status(500).json({ message: "Failed to unlock chapter" });
+    }
+  });
+
+  app.post('/api/chapters/:chapterId/collaborators', isAuthenticated, async (req: any, res) => {
+    try {
+      const chapterId = parseInt(req.params.chapterId);
+      const userId = req.user.claims?.sub || req.user.id;
+      const { collaboratorId } = req.body;
+      
+      const chapter = await storage.addCollaborator(chapterId, userId, collaboratorId);
+      res.json(chapter);
+    } catch (error) {
+      console.error("Error adding collaborator:", error);
+      res.status(500).json({ message: "Failed to add collaborator" });
+    }
+  });
+
+  app.delete('/api/chapters/:chapterId/collaborators/:collaboratorId', isAuthenticated, async (req: any, res) => {
+    try {
+      const chapterId = parseInt(req.params.chapterId);
+      const userId = req.user.claims?.sub || req.user.id;
+      const collaboratorId = req.params.collaboratorId;
+      
+      const chapter = await storage.removeCollaborator(chapterId, userId, collaboratorId);
+      res.json(chapter);
+    } catch (error) {
+      console.error("Error removing collaborator:", error);
+      res.status(500).json({ message: "Failed to remove collaborator" });
+    }
+  });
+
+  app.get('/api/chapters/:chapterId/history', isAuthenticated, async (req: any, res) => {
+    try {
+      const chapterId = parseInt(req.params.chapterId);
+      const history = await storage.getChapterCollaborationHistory(chapterId);
+      res.json(history);
+    } catch (error) {
+      console.error("Error fetching chapter history:", error);
+      res.status(500).json({ message: "Failed to fetch chapter history" });
+    }
+  });
+
   // Automatic enrollment trigger when user becomes author
   app.post('/api/user/become-author', isAuthenticated, async (req: any, res) => {
     try {

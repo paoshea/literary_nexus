@@ -61,6 +61,7 @@ import EnhancedFeaturesDemo from "@/pages/enhanced-features-demo";
 import PhaseOneFeaturesPage from "@/pages/phase-one-features";
 import BookClubsPage from "@/pages/book-clubs-page";
 import AuthorManagement from "@/pages/author-management";
+import ChapterCollaboration from "@/pages/chapter-collaboration";
 import NotFound from "@/pages/not-found";
 
 function Router() {

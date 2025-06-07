@@ -1259,5 +1259,4 @@ export type InsertAiEditingSuggestion = z.infer<typeof insertAiEditingSuggestion
 export type InsertReadingHeatmap = z.infer<typeof insertReadingHeatmapSchema>;
 export type InsertWritingSessionTimer = typeof writingSessionTimers.$inferInsert;
 export type InsertUserWritingStats = typeof userWritingStats.$inferInsert;
-export type Chapter = typeof chapters.$inferSelect;
-export type ChapterCollaborationHistory = typeof chapterCollaborationHistory.$inferSelect;
+export type InsertChapterCollaborationHistory = typeof chapterCollaborationHistory.$inferInsert;
