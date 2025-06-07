@@ -14,7 +14,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { z } from "zod";
-import { Building2, Users, BookOpen, DollarSign, Plus, Settings, TrendingUp, Calendar, Eye } from "lucide-react";
+import { Building2, Users, BookOpen, DollarSign, Plus, Settings, TrendingUp, Calendar, Eye, MousePointer, Activity, Clock } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell } from "recharts";
 
 const createOrganizationSchema = z.object({
@@ -25,6 +27,185 @@ const createOrganizationSchema = z.object({
 });
 
 type CreateOrganizationForm = z.infer<typeof createOrganizationSchema>;
+
+// Modal Components for Drill-Down Views
+function ActiveUsersModal() {
+  const { data: activeUsers } = useQuery({
+    queryKey: ["/api/platform-admin/active-users-detail"],
+  });
+
+  const { data: onlineUsers } = useQuery({
+    queryKey: ["/api/platform-admin/online-users"],
+  });
+
+  return (
+    <ScrollArea className="h-[600px] pr-4">
+      <div className="space-y-6">
+        {/* Online Users Section */}
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <Activity className="h-4 w-4 text-green-500" />
+            <h3 className="text-lg font-semibold">Users Online Now</h3>
+            <Badge variant="secondary">{onlineUsers?.length || 0}</Badge>
+          </div>
+          <div className="space-y-2">
+            {onlineUsers?.map((user: any) => (
+              <Card key={user.id} className="p-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+                    <div>
+                      <p className="font-medium">{user.email}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {user.organizationName || 'Individual User'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm text-muted-foreground">
+                      Active for {user.sessionDuration || '0m'}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {user.currentActivity || 'Browsing'}
+                    </p>
+                  </div>
+                </div>
+              </Card>
+            )) || (
+              <Card className="p-4 text-center text-muted-foreground">
+                No users currently online
+              </Card>
+            )}
+          </div>
+        </div>
+
+        {/* Recent Activity */}
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <Clock className="h-4 w-4 text-blue-500" />
+            <h3 className="text-lg font-semibold">Recent User Activity</h3>
+          </div>
+          <div className="space-y-2">
+            {activeUsers?.recentActivity?.map((activity: any, index: number) => (
+              <Card key={index} className="p-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="font-medium">{activity.userEmail}</p>
+                    <p className="text-sm text-muted-foreground">{activity.action}</p>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {new Date(activity.timestamp).toLocaleTimeString()}
+                  </p>
+                </div>
+              </Card>
+            )) || (
+              <Card className="p-4 text-center text-muted-foreground">
+                No recent activity
+              </Card>
+            )}
+          </div>
+        </div>
+      </div>
+    </ScrollArea>
+  );
+}
+
+function RevenueAnalyticsModal() {
+  const { data: revenueData } = useQuery({
+    queryKey: ["/api/platform-admin/revenue-analytics"],
+  });
+
+  return (
+    <ScrollArea className="h-[600px] pr-4">
+      <div className="space-y-6">
+        {/* Revenue Summary */}
+        <div className="grid grid-cols-3 gap-4">
+          <Card className="p-4">
+            <div className="text-center">
+              <p className="text-sm text-muted-foreground">This Month</p>
+              <p className="text-2xl font-bold text-green-600">
+                ${revenueData?.currentMonth || 0}
+              </p>
+            </div>
+          </Card>
+          <Card className="p-4">
+            <div className="text-center">
+              <p className="text-sm text-muted-foreground">Last Month</p>
+              <p className="text-2xl font-bold">
+                ${revenueData?.lastMonth || 0}
+              </p>
+            </div>
+          </Card>
+          <Card className="p-4">
+            <div className="text-center">
+              <p className="text-sm text-muted-foreground">Growth</p>
+              <p className={`text-2xl font-bold ${
+                (revenueData?.growth || 0) >= 0 ? 'text-green-600' : 'text-red-600'
+              }`}>
+                {(revenueData?.growth || 0) >= 0 ? '+' : ''}{revenueData?.growth || 0}%
+              </p>
+            </div>
+          </Card>
+        </div>
+
+        {/* Revenue by Plan */}
+        <div>
+          <h3 className="text-lg font-semibold mb-3">Revenue by Subscription Plan</h3>
+          <div className="space-y-3">
+            {revenueData?.byPlan?.map((plan: any) => (
+              <Card key={plan.name} className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="font-medium">{plan.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {plan.subscribers} subscribers
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-lg font-bold">${plan.revenue}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {plan.percentage}% of total
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-2">
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div 
+                      className="bg-blue-600 h-2 rounded-full" 
+                      style={{ width: `${plan.percentage}%` }}
+                    />
+                  </div>
+                </div>
+              </Card>
+            )) || (
+              <Card className="p-4 text-center text-muted-foreground">
+                No revenue data available
+              </Card>
+            )}
+          </div>
+        </div>
+
+        {/* Monthly Trend Chart */}
+        {revenueData?.monthlyTrend && (
+          <div>
+            <h3 className="text-lg font-semibold mb-3">Revenue Trend (6 Months)</h3>
+            <Card className="p-4">
+              <ResponsiveContainer width="100%" height={200}>
+                <LineChart data={revenueData.monthlyTrend}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" />
+                  <YAxis />
+                  <Tooltip formatter={(value) => [`$${value}`, 'Revenue']} />
+                  <Line type="monotone" dataKey="revenue" stroke="#8884d8" />
+                </LineChart>
+              </ResponsiveContainer>
+            </Card>
+          </div>
+        )}
+      </div>
+    </ScrollArea>
+  );
+}
 
 export default function PlatformAdmin() {
   const { toast } = useToast();
@@ -105,15 +286,29 @@ export default function PlatformAdmin() {
           </CardContent>
         </Card>
         
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Users</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats?.activeUsers || 0}</div>
-          </CardContent>
-        </Card>
+        <Dialog>
+          <DialogTrigger asChild>
+            <Card className="cursor-pointer hover:shadow-md transition-shadow">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Active Users</CardTitle>
+                <div className="flex items-center gap-2">
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                  <Eye className="h-3 w-3 text-muted-foreground" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats?.activeUsers || 0}</div>
+                <p className="text-xs text-muted-foreground mt-1">Click to view details</p>
+              </CardContent>
+            </Card>
+          </DialogTrigger>
+          <DialogContent className="max-w-4xl max-h-[80vh]">
+            <DialogHeader>
+              <DialogTitle>Active Users Details</DialogTitle>
+            </DialogHeader>
+            <ActiveUsersModal />
+          </DialogContent>
+        </Dialog>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -125,15 +320,29 @@ export default function PlatformAdmin() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Monthly Revenue</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">${stats?.monthlyRevenue || 0}</div>
-          </CardContent>
-        </Card>
+        <Dialog>
+          <DialogTrigger asChild>
+            <Card className="cursor-pointer hover:shadow-md transition-shadow">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Monthly Revenue</CardTitle>
+                <div className="flex items-center gap-2">
+                  <DollarSign className="h-4 w-4 text-muted-foreground" />
+                  <TrendingUp className="h-3 w-3 text-muted-foreground" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">${stats?.monthlyRevenue || 0}</div>
+                <p className="text-xs text-muted-foreground mt-1">Click for revenue breakdown</p>
+              </CardContent>
+            </Card>
+          </DialogTrigger>
+          <DialogContent className="max-w-4xl max-h-[80vh]">
+            <DialogHeader>
+              <DialogTitle>Revenue Analytics</DialogTitle>
+            </DialogHeader>
+            <RevenueAnalyticsModal />
+          </DialogContent>
+        </Dialog>
       </div>
 
       <Tabs defaultValue="organizations" className="space-y-6">
