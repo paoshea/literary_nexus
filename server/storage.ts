@@ -248,6 +248,18 @@ export interface IStorage {
   // Emoji reaction operations
   createEmojiReaction(reaction: InsertEmojiReaction): Promise<EmojiReaction>;
   getChapterReactions(chapterId: number): Promise<any>;
+  
+  // Collaborative chapter color-coding operations
+  assignChapterToAuthor(chapterId: number, userId: string, color: string): Promise<Chapter>;
+  updateChapterColor(chapterId: number, color: string, userId: string): Promise<Chapter>;
+  startChapterEditing(chapterId: number, userId: string): Promise<Chapter>;
+  endChapterEditing(chapterId: number, userId: string): Promise<Chapter>;
+  lockChapter(chapterId: number, userId: string, reason?: string): Promise<Chapter>;
+  unlockChapter(chapterId: number, userId: string): Promise<Chapter>;
+  addCollaborator(chapterId: number, userId: string, collaboratorId: string): Promise<Chapter>;
+  removeCollaborator(chapterId: number, userId: string, collaboratorId: string): Promise<Chapter>;
+  getChapterCollaborationHistory(chapterId: number): Promise<ChapterCollaborationHistory[]>;
+  getBookChaptersWithColors(bookId: number): Promise<any[]>;
   getUserReactionForChapter(userId: string, chapterId: number): Promise<EmojiReaction[]>;
   updateEmojiReaction(userId: string, chapterId: number, emoji: string, intensity?: number): Promise<EmojiReaction>;
   deleteEmojiReaction(userId: string, chapterId: number, emoji: string): Promise<void>;
@@ -3252,6 +3264,293 @@ export class DatabaseStorage implements IStorage {
       console.error('Error fetching reaction summary:', error);
       return { reactions: [], totalCount: 0 };
     }
+  }
+
+  // Collaborative chapter color-coding operations
+  async assignChapterToAuthor(chapterId: number, userId: string, color: string): Promise<Chapter> {
+    const [updatedChapter] = await db
+      .update(chapters)
+      .set({
+        assignedAuthorId: userId,
+        chapterColor: color,
+        editingStatus: 'available',
+        updatedAt: new Date(),
+      })
+      .where(eq(chapters.id, chapterId))
+      .returning();
+
+    // Log the assignment in collaboration history
+    await db.insert(chapterCollaborationHistory).values({
+      chapterId,
+      userId,
+      actionType: 'assigned',
+      newValue: `Author: ${userId}, Color: ${color}`,
+    });
+
+    return updatedChapter;
+  }
+
+  async updateChapterColor(chapterId: number, color: string, userId: string): Promise<Chapter> {
+    // Get current color for history
+    const [currentChapter] = await db
+      .select()
+      .from(chapters)
+      .where(eq(chapters.id, chapterId));
+
+    const [updatedChapter] = await db
+      .update(chapters)
+      .set({
+        chapterColor: color,
+        updatedAt: new Date(),
+      })
+      .where(eq(chapters.id, chapterId))
+      .returning();
+
+    // Log the color change
+    await db.insert(chapterCollaborationHistory).values({
+      chapterId,
+      userId,
+      actionType: 'color_changed',
+      previousValue: currentChapter?.chapterColor,
+      newValue: color,
+    });
+
+    return updatedChapter;
+  }
+
+  async startChapterEditing(chapterId: number, userId: string): Promise<Chapter> {
+    const [updatedChapter] = await db
+      .update(chapters)
+      .set({
+        editingStatus: 'editing',
+        currentEditorId: userId,
+        editingStartedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(chapters.id, chapterId))
+      .returning();
+
+    // Log the edit session start
+    await db.insert(chapterCollaborationHistory).values({
+      chapterId,
+      userId,
+      actionType: 'edit_started',
+    });
+
+    return updatedChapter;
+  }
+
+  async endChapterEditing(chapterId: number, userId: string): Promise<Chapter> {
+    // Get current chapter to calculate session duration
+    const [currentChapter] = await db
+      .select()
+      .from(chapters)
+      .where(eq(chapters.id, chapterId));
+
+    const sessionDuration = currentChapter?.editingStartedAt 
+      ? Math.floor((new Date().getTime() - currentChapter.editingStartedAt.getTime()) / 1000)
+      : 0;
+
+    const [updatedChapter] = await db
+      .update(chapters)
+      .set({
+        editingStatus: 'available',
+        currentEditorId: null,
+        lastEditedBy: userId,
+        editingStartedAt: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(chapters.id, chapterId))
+      .returning();
+
+    // Log the edit session end
+    await db.insert(chapterCollaborationHistory).values({
+      chapterId,
+      userId,
+      actionType: 'edit_ended',
+      sessionDuration,
+    });
+
+    return updatedChapter;
+  }
+
+  async lockChapter(chapterId: number, userId: string, reason?: string): Promise<Chapter> {
+    const [updatedChapter] = await db
+      .update(chapters)
+      .set({
+        editingStatus: 'locked',
+        lockedBy: userId,
+        lockedAt: new Date(),
+        lockReason: reason,
+        updatedAt: new Date(),
+      })
+      .where(eq(chapters.id, chapterId))
+      .returning();
+
+    // Log the lock action
+    await db.insert(chapterCollaborationHistory).values({
+      chapterId,
+      userId,
+      actionType: 'locked',
+      comment: reason,
+    });
+
+    return updatedChapter;
+  }
+
+  async unlockChapter(chapterId: number, userId: string): Promise<Chapter> {
+    const [updatedChapter] = await db
+      .update(chapters)
+      .set({
+        editingStatus: 'available',
+        lockedBy: null,
+        lockedAt: null,
+        lockReason: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(chapters.id, chapterId))
+      .returning();
+
+    // Log the unlock action
+    await db.insert(chapterCollaborationHistory).values({
+      chapterId,
+      userId,
+      actionType: 'unlocked',
+    });
+
+    return updatedChapter;
+  }
+
+  async addCollaborator(chapterId: number, userId: string, collaboratorId: string): Promise<Chapter> {
+    // Get current collaborators
+    const [currentChapter] = await db
+      .select()
+      .from(chapters)
+      .where(eq(chapters.id, chapterId));
+
+    const currentCollaborators = Array.isArray(currentChapter?.collaboratorIds) 
+      ? currentChapter.collaboratorIds 
+      : [];
+
+    if (!currentCollaborators.includes(collaboratorId)) {
+      currentCollaborators.push(collaboratorId);
+    }
+
+    const [updatedChapter] = await db
+      .update(chapters)
+      .set({
+        collaboratorIds: currentCollaborators,
+        updatedAt: new Date(),
+      })
+      .where(eq(chapters.id, chapterId))
+      .returning();
+
+    // Log the collaborator addition
+    await db.insert(chapterCollaborationHistory).values({
+      chapterId,
+      userId,
+      actionType: 'collaborator_added',
+      newValue: collaboratorId,
+    });
+
+    return updatedChapter;
+  }
+
+  async removeCollaborator(chapterId: number, userId: string, collaboratorId: string): Promise<Chapter> {
+    // Get current collaborators
+    const [currentChapter] = await db
+      .select()
+      .from(chapters)
+      .where(eq(chapters.id, chapterId));
+
+    const currentCollaborators = Array.isArray(currentChapter?.collaboratorIds) 
+      ? currentChapter.collaboratorIds.filter((id: string) => id !== collaboratorId)
+      : [];
+
+    const [updatedChapter] = await db
+      .update(chapters)
+      .set({
+        collaboratorIds: currentCollaborators,
+        updatedAt: new Date(),
+      })
+      .where(eq(chapters.id, chapterId))
+      .returning();
+
+    // Log the collaborator removal
+    await db.insert(chapterCollaborationHistory).values({
+      chapterId,
+      userId,
+      actionType: 'collaborator_removed',
+      previousValue: collaboratorId,
+    });
+
+    return updatedChapter;
+  }
+
+  async getChapterCollaborationHistory(chapterId: number): Promise<ChapterCollaborationHistory[]> {
+    return await db
+      .select({
+        id: chapterCollaborationHistory.id,
+        chapterId: chapterCollaborationHistory.chapterId,
+        userId: chapterCollaborationHistory.userId,
+        actionType: chapterCollaborationHistory.actionType,
+        previousValue: chapterCollaborationHistory.previousValue,
+        newValue: chapterCollaborationHistory.newValue,
+        comment: chapterCollaborationHistory.comment,
+        sessionDuration: chapterCollaborationHistory.sessionDuration,
+        createdAt: chapterCollaborationHistory.createdAt,
+        user: {
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          profileImageUrl: users.profileImageUrl,
+        },
+      })
+      .from(chapterCollaborationHistory)
+      .leftJoin(users, eq(chapterCollaborationHistory.userId, users.id))
+      .where(eq(chapterCollaborationHistory.chapterId, chapterId))
+      .orderBy(desc(chapterCollaborationHistory.createdAt));
+  }
+
+  async getBookChaptersWithColors(bookId: number): Promise<any[]> {
+    return await db
+      .select({
+        id: chapters.id,
+        title: chapters.title,
+        chapterNumber: chapters.chapterNumber,
+        chapterColor: chapters.chapterColor,
+        editingStatus: chapters.editingStatus,
+        wordCount: chapters.wordCount,
+        isPublished: chapters.isPublished,
+        assignedAuthor: {
+          id: sql`assigned_author.id`,
+          firstName: sql`assigned_author.first_name`,
+          lastName: sql`assigned_author.last_name`,
+          profileImageUrl: sql`assigned_author.profile_image_url`,
+        },
+        currentEditor: {
+          id: sql`current_editor.id`,
+          firstName: sql`current_editor.first_name`,
+          lastName: sql`current_editor.last_name`,
+        },
+        lastEditor: {
+          id: sql`last_editor.id`,
+          firstName: sql`last_editor.first_name`,
+          lastName: sql`last_editor.last_name`,
+        },
+        collaboratorIds: chapters.collaboratorIds,
+        editingStartedAt: chapters.editingStartedAt,
+        lockedAt: chapters.lockedAt,
+        lockedBy: chapters.lockedBy,
+        lockReason: chapters.lockReason,
+        updatedAt: chapters.updatedAt,
+      })
+      .from(chapters)
+      .leftJoin(sql`users as assigned_author`, sql`${chapters.assignedAuthorId} = assigned_author.id`)
+      .leftJoin(sql`users as current_editor`, sql`${chapters.currentEditorId} = current_editor.id`)
+      .leftJoin(sql`users as last_editor`, sql`${chapters.lastEditedBy} = last_editor.id`)
+      .where(eq(chapters.bookId, bookId))
+      .orderBy(chapters.chapterNumber);
   }
 }
 
