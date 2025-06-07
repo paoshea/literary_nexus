@@ -17,6 +17,7 @@ import { SelfPublishingService } from "./selfPublishing";
 import { aiService } from "./aiService";
 import { emailService } from "./email-service";
 import Stripe from "stripe";
+import { sql, eq, gte, desc } from "drizzle-orm";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
@@ -3195,6 +3196,159 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching usage summary:", error);
       res.status(500).json({ message: "Failed to fetch usage summary" });
+    }
+  });
+
+  // Platform admin analytics endpoints
+  app.get('/api/admin/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied. Platform admin required." });
+      }
+
+      const stats = await storage.getPlatformStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching admin stats:", error);
+      res.status(500).json({ message: "Failed to fetch admin statistics" });
+    }
+  });
+
+  app.get('/api/admin/organizations', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied. Platform admin required." });
+      }
+
+      const organizations = await storage.getAdminOrganizations();
+      res.json(organizations);
+    } catch (error) {
+      console.error("Error fetching organizations:", error);
+      res.status(500).json({ message: "Failed to fetch organizations" });
+    }
+  });
+
+  app.get('/api/admin/subscription-plans', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied. Platform admin required." });
+      }
+
+      const plans = await storage.getSubscriptionPlans();
+      res.json(plans);
+    } catch (error) {
+      console.error("Error fetching subscription plans:", error);
+      res.status(500).json({ message: "Failed to fetch subscription plans" });
+    }
+  });
+
+  app.get('/api/admin/users', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied. Platform admin required." });
+      }
+
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 50;
+      const offset = (page - 1) * limit;
+
+      const users = await storage.db.select({
+        id: storage.schema.users.id,
+        email: storage.schema.users.email,
+        firstName: storage.schema.users.firstName,
+        lastName: storage.schema.users.lastName,
+        subscriptionTier: storage.schema.users.subscriptionTier,
+        platformRole: storage.schema.users.platformRole,
+        isAuthor: storage.schema.users.isAuthor,
+        createdAt: storage.schema.users.createdAt,
+        bookCount: sql<number>`(SELECT COUNT(*) FROM books WHERE author_user_id = ${storage.schema.users.id})`,
+        lastActive: storage.schema.users.updatedAt
+      })
+      .from(storage.schema.users)
+      .limit(limit)
+      .offset(offset)
+      .orderBy(desc(storage.schema.users.createdAt));
+
+      const totalUsers = await storage.db.select({ count: sql<number>`count(*)` }).from(storage.schema.users);
+
+      res.json({
+        users,
+        pagination: {
+          page,
+          limit,
+          total: totalUsers[0]?.count || 0,
+          totalPages: Math.ceil((totalUsers[0]?.count || 0) / limit)
+        }
+      });
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+
+  app.get('/api/admin/revenue-analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied. Platform admin required." });
+      }
+
+      // Get monthly revenue data for the last 12 months
+      const monthlyRevenue = await storage.db.select({
+        month: sql<string>`TO_CHAR(created_at, 'YYYY-MM')`,
+        revenue: sql<number>`SUM(CASE 
+          WHEN subscription_tier = 'essential' THEN 19
+          WHEN subscription_tier = 'professional' THEN 49
+          WHEN subscription_tier = 'enterprise' THEN 99
+          ELSE 0
+        END)`,
+        newSubscriptions: sql<number>`COUNT(CASE WHEN subscription_tier != 'free' THEN 1 END)`,
+        totalUsers: sql<number>`COUNT(*)`
+      })
+      .from(storage.schema.users)
+      .where(gte(storage.schema.users.createdAt, sql`NOW() - INTERVAL '12 months'`))
+      .groupBy(sql`TO_CHAR(created_at, 'YYYY-MM')`)
+      .orderBy(sql`TO_CHAR(created_at, 'YYYY-MM')`);
+
+      // Get subscription tier breakdown
+      const subscriptionBreakdown = await storage.db.select({
+        tier: storage.schema.users.subscriptionTier,
+        count: sql<number>`COUNT(*)`,
+        revenue: sql<number>`SUM(CASE 
+          WHEN subscription_tier = 'essential' THEN 19
+          WHEN subscription_tier = 'professional' THEN 49
+          WHEN subscription_tier = 'enterprise' THEN 99
+          ELSE 0
+        END)`
+      })
+      .from(storage.schema.users)
+      .groupBy(storage.schema.users.subscriptionTier);
+
+      res.json({
+        monthlyRevenue,
+        subscriptionBreakdown,
+        totalRevenue: subscriptionBreakdown.reduce((sum, tier) => sum + (tier.revenue || 0), 0),
+        totalActiveSubscriptions: subscriptionBreakdown.reduce((sum, tier) => 
+          tier.tier !== 'free' ? sum + (tier.count || 0) : sum, 0
+        )
+      });
+    } catch (error) {
+      console.error("Error fetching revenue analytics:", error);
+      res.status(500).json({ message: "Failed to fetch revenue analytics" });
     }
   });
 

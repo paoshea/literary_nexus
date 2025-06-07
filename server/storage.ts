@@ -198,6 +198,12 @@ export interface IStorage {
   
   // Usage tracking operations
   getUsageTracking(userId: string, period: string): Promise<UsageTracking | undefined>;
+  
+  // Platform admin analytics
+  getPlatformStats(): Promise<any>;
+  getAdminOrganizations(): Promise<any[]>;
+  getAdminUsers(page: number, limit: number): Promise<{ users: any[]; pagination: any }>;
+  getRevenueAnalytics(): Promise<any>;
   updateUsageTracking(usage: InsertUsageTracking): Promise<UsageTracking>;
   checkUsageLimit(userId: string, limitType: string): Promise<{ canProceed: boolean; currentUsage: number; limit: number }>;
   
@@ -2681,6 +2687,128 @@ export class DatabaseStorage implements IStorage {
       totalTokens: 0,
       totalCost: 0,
       avgResponseTime: 0
+    };
+  }
+
+  // Platform admin analytics methods
+  async getPlatformStats(): Promise<any> {
+    const [userStats, bookStats, revenueStats, organizationStats] = await Promise.all([
+      db.select({ count: sql<number>`count(*)` }).from(users),
+      db.select({ count: sql<number>`count(*)` }).from(books).where(eq(books.status, 'published')),
+      db.select({ 
+        totalRevenue: sql<number>`COALESCE(SUM(CASE WHEN subscription_tier != 'free' THEN (
+          CASE 
+            WHEN subscription_tier = 'essential' THEN 19
+            WHEN subscription_tier = 'professional' THEN 49
+            WHEN subscription_tier = 'enterprise' THEN 99
+            ELSE 0
+          END
+        ) ELSE 0 END), 0)`,
+        activeSubscriptions: sql<number>`count(CASE WHEN subscription_tier != 'free' THEN 1 END)`
+      }).from(users),
+      db.select({ count: sql<number>`count(*)` }).from(organizations)
+    ]);
+
+    return {
+      totalUsers: userStats[0]?.count || 0,
+      activeUsers: userStats[0]?.count || 0,
+      publishedBooks: bookStats[0]?.count || 0,
+      monthlyRevenue: revenueStats[0]?.totalRevenue || 0,
+      totalOrganizations: organizationStats[0]?.count || 0,
+      activeSubscriptions: revenueStats[0]?.activeSubscriptions || 0
+    };
+  }
+
+  async getAdminOrganizations(): Promise<any[]> {
+    const orgs = await db.select({
+      id: organizations.id,
+      name: organizations.name,
+      type: organizations.type,
+      subscriptionPlan: organizations.subscriptionPlan,
+      createdAt: organizations.createdAt,
+      memberCount: sql<number>`(SELECT COUNT(*) FROM users WHERE primary_organization_id = ${organizations.id})`,
+      bookCount: sql<number>`(SELECT COUNT(*) FROM books WHERE organization_id = ${organizations.id})`,
+      monthlyRevenue: sql<number>`CASE 
+        WHEN ${organizations.subscriptionPlan} = 'essential' THEN 19
+        WHEN ${organizations.subscriptionPlan} = 'professional' THEN 49  
+        WHEN ${organizations.subscriptionPlan} = 'enterprise' THEN 99
+        ELSE 0
+      END`
+    }).from(organizations);
+
+    return orgs;
+  }
+
+  async getAdminUsers(page: number, limit: number): Promise<{ users: any[]; pagination: any }> {
+    const offset = (page - 1) * limit;
+
+    const userList = await db.select({
+      id: users.id,
+      email: users.email,
+      firstName: users.firstName,
+      lastName: users.lastName,
+      subscriptionTier: users.subscriptionTier,
+      platformRole: users.platformRole,
+      isAuthor: users.isAuthor,
+      createdAt: users.createdAt,
+      bookCount: sql<number>`(SELECT COUNT(*) FROM books WHERE author_user_id = ${users.id})`,
+      lastActive: users.updatedAt
+    })
+    .from(users)
+    .limit(limit)
+    .offset(offset)
+    .orderBy(desc(users.createdAt));
+
+    const totalUsers = await db.select({ count: sql<number>`count(*)` }).from(users);
+
+    return {
+      users: userList,
+      pagination: {
+        page,
+        limit,
+        total: totalUsers[0]?.count || 0,
+        totalPages: Math.ceil((totalUsers[0]?.count || 0) / limit)
+      }
+    };
+  }
+
+  async getRevenueAnalytics(): Promise<any> {
+    const monthlyRevenue = await db.select({
+      month: sql<string>`TO_CHAR(created_at, 'YYYY-MM')`,
+      revenue: sql<number>`SUM(CASE 
+        WHEN subscription_tier = 'essential' THEN 19
+        WHEN subscription_tier = 'professional' THEN 49
+        WHEN subscription_tier = 'enterprise' THEN 99
+        ELSE 0
+      END)`,
+      newSubscriptions: sql<number>`COUNT(CASE WHEN subscription_tier != 'free' THEN 1 END)`,
+      totalUsers: sql<number>`COUNT(*)`
+    })
+    .from(users)
+    .where(gte(users.createdAt, sql`NOW() - INTERVAL '12 months'`))
+    .groupBy(sql`TO_CHAR(created_at, 'YYYY-MM')`)
+    .orderBy(sql`TO_CHAR(created_at, 'YYYY-MM')`);
+
+    const subscriptionBreakdown = await db.select({
+      tier: users.subscriptionTier,
+      count: sql<number>`COUNT(*)`,
+      revenue: sql<number>`SUM(CASE 
+        WHEN subscription_tier = 'essential' THEN 19
+        WHEN subscription_tier = 'professional' THEN 49
+        WHEN subscription_tier = 'enterprise' THEN 99
+        ELSE 0
+      END)`
+    })
+    .from(users)
+    .groupBy(users.subscriptionTier);
+
+    return {
+      monthlyRevenue,
+      subscriptionBreakdown,
+      totalRevenue: subscriptionBreakdown.reduce((sum: number, tier: any) => sum + (tier.revenue || 0), 0),
+      totalActiveSubscriptions: subscriptionBreakdown.reduce((sum: number, tier: any) => 
+        tier.tier !== 'free' ? sum + (tier.count || 0) : sum, 0
+      )
     };
   }
 }
