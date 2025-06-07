@@ -653,6 +653,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/messages/conversations', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims?.sub || req.user.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
       const conversations = await storage.getConversations(userId);
       res.json(conversations);
     } catch (error) {
