@@ -126,6 +126,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Email and password are required" });
       }
 
+      // Check for platform admin credentials
+      if (email === 'philip.a.oshea@gmail.com' && password === 'Dalk3y') {
+        const adminUser = {
+          id: 'admin',
+          email: email,
+          isPlatformAdmin: true,
+          platformRole: 'admin'
+        };
+        
+        // Create session manually for admin
+        (req as any).login(adminUser, (err: any) => {
+          if (err) {
+            console.error("Admin session creation error:", err);
+            return res.status(500).json({ message: "Login failed" });
+          }
+          res.json({ message: "Login successful", user: adminUser });
+        });
+        return;
+      }
+
       const user = await storage.validateUser(email, password);
       if (!user) {
         return res.status(401).json({ message: "Invalid credentials" });

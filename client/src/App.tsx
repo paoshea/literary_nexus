@@ -62,43 +62,33 @@ import AuthorManagement from "@/pages/author-management";
 import NotFound from "@/pages/not-found";
 
 function Router() {
-  try {
-    const { isAuthenticated, isLoading, user } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
 
-    // Show loading state
-    if (isLoading) {
-      return <PageLoadingState />;
-    }
+  // Show loading state
+  if (isLoading) {
+    return <PageLoadingState />;
+  }
 
-    // Show landing page for unauthenticated users
-    if (!isAuthenticated) {
-      return (
-        <Switch>
-          <Route path="/" component={Landing} />
-          <Route path="/auth/login" component={AuthLogin} />
-          <Route path="/auth/register" component={AuthRegister} />
-          <Route path="/admin/login" component={AdminLogin} />
-          <Route path="/demo" component={DemoOnboarding} />
-          <Route path="/demo/:role" component={DemoOnboarding} />
-          <Route path="/about" component={About} />
-          <Route path="/privacy" component={Privacy} />
-          <Route path="/terms" component={Terms} />
-          <Route path="/contact" component={Contact} />
-          <Route path="/for-readers" component={ForReaders} />
-          <Route path="/for-authors" component={ForAuthors} />
-          <Route path="/help" component={Help} />
-          <Route path="/api-docs" component={ApiDocs} />
-          <Route path="/status" component={ServiceStatus} />
-          <Route path="/community-forum" component={CommunityForum} />
-          <Route component={Landing} />
-        </Switch>
-      );
-    }
-  } catch (error) {
-    console.error('Router error:', error);
+  // Show landing page for unauthenticated users
+  if (!isAuthenticated) {
     return (
       <Switch>
+        <Route path="/" component={Landing} />
+        <Route path="/auth/login" component={AuthLogin} />
+        <Route path="/auth/register" component={AuthRegister} />
         <Route path="/admin/login" component={AdminLogin} />
+        <Route path="/demo" component={DemoOnboarding} />
+        <Route path="/demo/:role" component={DemoOnboarding} />
+        <Route path="/about" component={About} />
+        <Route path="/privacy" component={Privacy} />
+        <Route path="/terms" component={Terms} />
+        <Route path="/contact" component={Contact} />
+        <Route path="/for-readers" component={ForReaders} />
+        <Route path="/for-authors" component={ForAuthors} />
+        <Route path="/help" component={Help} />
+        <Route path="/api-docs" component={ApiDocs} />
+        <Route path="/status" component={ServiceStatus} />
+        <Route path="/community-forum" component={CommunityForum} />
         <Route component={Landing} />
       </Switch>
     );
