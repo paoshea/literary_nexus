@@ -4148,6 +4148,138 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Author Management API endpoints
+  app.get('/api/author-management/authors', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      // Only publishers and admins can access author management
+      if (!user?.isPlatformAdmin && user?.platformRole !== 'publisher') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const authors = await storage.getOrganizationAuthors(user.organizationId || 1);
+      res.json(authors);
+    } catch (error) {
+      console.error("Error fetching authors:", error);
+      res.status(500).json({ message: "Failed to fetch authors" });
+    }
+  });
+
+  app.get('/api/author-management/analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.isPlatformAdmin && user?.platformRole !== 'publisher') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const analytics = await storage.getAuthorManagementAnalytics(user.organizationId || 1);
+      res.json(analytics);
+    } catch (error) {
+      console.error("Error fetching analytics:", error);
+      res.status(500).json({ message: "Failed to fetch analytics" });
+    }
+  });
+
+  app.post('/api/author-management/invite', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.isPlatformAdmin && user?.platformRole !== 'publisher') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const { email, firstName, lastName, role, message, permissions } = req.body;
+
+      // Validate required fields
+      if (!email || !firstName || !lastName || !role) {
+        return res.status(400).json({ message: "Missing required fields" });
+      }
+
+      // Check if user already exists
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        return res.status(409).json({ message: "User with this email already exists" });
+      }
+
+      // Create author invitation
+      const invitation = await storage.createAuthorInvitation({
+        email,
+        firstName,
+        lastName,
+        role,
+        message: message || "",
+        permissions,
+        organizationId: user.organizationId || 1,
+        invitedBy: userId,
+      });
+
+      // Send invitation email (if email service is configured)
+      try {
+        const { emailService } = await import("./email-service");
+        if (emailService.isConfigured()) {
+          const inviteLink = `${req.protocol}://${req.get('host')}/auth/register?invite=${invitation.token}`;
+          await emailService.sendAuthorInvitation(email, user.organizationName || "Organization", inviteLink);
+        }
+      } catch (emailError) {
+        console.warn("Failed to send invitation email:", emailError);
+        // Continue without failing the invitation creation
+      }
+
+      res.json({ message: "Invitation sent successfully", invitation });
+    } catch (error) {
+      console.error("Error creating invitation:", error);
+      res.status(500).json({ message: "Failed to create invitation" });
+    }
+  });
+
+  app.put('/api/author-management/authors/:authorId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { authorId } = req.params;
+      
+      if (!user?.isPlatformAdmin && user?.platformRole !== 'publisher') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const updates = req.body;
+      const updatedAuthor = await storage.updateAuthor(authorId, updates);
+      
+      res.json(updatedAuthor);
+    } catch (error) {
+      console.error("Error updating author:", error);
+      res.status(500).json({ message: "Failed to update author" });
+    }
+  });
+
+  app.delete('/api/author-management/authors/:authorId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { authorId } = req.params;
+      
+      if (!user?.isPlatformAdmin && user?.platformRole !== 'publisher') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Don't allow deleting self
+      if (authorId === userId) {
+        return res.status(400).json({ message: "Cannot delete your own account" });
+      }
+
+      await storage.removeAuthor(authorId);
+      res.json({ message: "Author removed successfully" });
+    } catch (error) {
+      console.error("Error removing author:", error);
+      res.status(500).json({ message: "Failed to remove author" });
+    }
+  });
+
   app.get('/api/books/:bookId/engagement-metrics', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user?.claims?.sub;

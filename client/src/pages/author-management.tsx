@@ -1,79 +1,154 @@
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Separator } from "@/components/ui/separator";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import {
-  Users,
-  UserPlus,
-  BookOpen,
-  TrendingUp,
-  Mail,
-  Settings,
-  Search,
-  Filter,
-  MoreVertical,
-  Eye,
-  Edit,
-  Trash2,
-  DollarSign,
-  BarChart3,
+import { apiRequest } from "@/lib/queryClient";
+import { 
+  Users, 
+  UserPlus, 
+  Mail, 
+  Settings, 
+  BarChart3, 
+  TrendingUp, 
+  BookOpen, 
+  PenTool, 
+  Star, 
+  Calendar, 
   Clock,
   CheckCircle,
-  AlertCircle
+  XCircle,
+  AlertTriangle,
+  Crown,
+  Edit,
+  Trash2,
+  Filter,
+  Search,
+  MoreHorizontal,
+  Send,
+  Award,
+  Target,
+  Activity
 } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { useAuth } from "@/hooks/useAuth";
 
-export default function AuthorManagement() {
-  const { user } = useAuth();
+interface Author {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  status: 'active' | 'pending' | 'suspended' | 'inactive';
+  role: 'author' | 'senior_author' | 'editor' | 'admin';
+  joinDate: string;
+  lastActive: string;
+  booksCount: number;
+  totalWords: number;
+  averageRating: number;
+  collaborationScore: number;
+  lifetimeMembership: boolean;
+  foundingMemberNumber?: number;
+  performance: {
+    wordsWritten: number;
+    booksPublished: number;
+    collaborationsCompleted: number;
+    averageDeadlineAdherence: number;
+    qualityScore: number;
+  };
+  recentActivity: Array<{
+    type: string;
+    description: string;
+    timestamp: string;
+  }>;
+}
+
+interface InviteAuthorData {
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+  message: string;
+  permissions: {
+    canCreateBooks: boolean;
+    canCollaborate: boolean;
+    canInviteOthers: boolean;
+    canAccessAnalytics: boolean;
+  };
+}
+
+export default function AuthorManagementPage() {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
+  // State management
   const [searchTerm, setSearchTerm] = useState("");
-  const [filterRole, setFilterRole] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [roleFilter, setRoleFilter] = useState("all");
+  const [selectedAuthor, setSelectedAuthor] = useState<Author | null>(null);
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
-
-  // Fetch organization authors
-  const { data: authors = [], isLoading: authorsLoading } = useQuery({
-    queryKey: ["/api/organization/authors"],
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [inviteData, setInviteData] = useState<InviteAuthorData>({
+    email: "",
+    firstName: "",
+    lastName: "",
+    role: "author",
+    message: "",
+    permissions: {
+      canCreateBooks: true,
+      canCollaborate: true,
+      canInviteOthers: false,
+      canAccessAnalytics: false,
+    }
   });
 
-  // Fetch organization stats
-  const { data: orgStats } = useQuery({
-    queryKey: ["/api/organization/stats"],
+  // Fetch authors data
+  const { data: authors, isLoading } = useQuery({
+    queryKey: ["/api/author-management/authors"],
   });
 
-  // Fetch author performance data
-  const { data: authorMetrics = [] } = useQuery({
-    queryKey: ["/api/organization/author-metrics"],
+  // Fetch organization analytics
+  const { data: analytics } = useQuery({
+    queryKey: ["/api/author-management/analytics"],
   });
 
   // Invite author mutation
   const inviteAuthorMutation = useMutation({
-    mutationFn: async (data: { email: string; role: string; message?: string }) => {
-      return apiRequest("POST", "/api/organization/invite-author", data);
+    mutationFn: async (data: InviteAuthorData) => {
+      const response = await apiRequest("POST", "/api/author-management/invite", data);
+      return response.json();
     },
     onSuccess: () => {
       toast({
-        title: "Author Invited",
-        description: "Invitation sent successfully",
+        title: "Invitation Sent",
+        description: "Author invitation has been sent successfully.",
       });
       setInviteDialogOpen(false);
-      queryClient.invalidateQueries({ queryKey: ["/api/organization/authors"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/author-management/authors"] });
+      setInviteData({
+        email: "",
+        firstName: "",
+        lastName: "",
+        role: "author",
+        message: "",
+        permissions: {
+          canCreateBooks: true,
+          canCollaborate: true,
+          canInviteOthers: false,
+          canAccessAnalytics: false,
+        }
+      });
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: "Invitation Failed",
         description: error.message,
@@ -82,19 +157,21 @@ export default function AuthorManagement() {
     },
   });
 
-  // Update author role mutation
+  // Update author mutation
   const updateAuthorMutation = useMutation({
-    mutationFn: async (data: { userId: string; role: string; permissions?: any }) => {
-      return apiRequest("PATCH", "/api/organization/author-role", data);
+    mutationFn: async ({ authorId, updates }: { authorId: string; updates: Partial<Author> }) => {
+      const response = await apiRequest("PUT", `/api/author-management/authors/${authorId}`, updates);
+      return response.json();
     },
     onSuccess: () => {
       toast({
         title: "Author Updated",
-        description: "Author role updated successfully",
+        description: "Author information has been updated successfully.",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/organization/authors"] });
+      setEditDialogOpen(false);
+      queryClient.invalidateQueries({ queryKey: ["/api/author-management/authors"] });
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: "Update Failed",
         description: error.message,
@@ -103,19 +180,20 @@ export default function AuthorManagement() {
     },
   });
 
-  // Remove author mutation
-  const removeAuthorMutation = useMutation({
-    mutationFn: async (userId: string) => {
-      return apiRequest("DELETE", `/api/organization/authors/${userId}`);
+  // Delete author mutation
+  const deleteAuthorMutation = useMutation({
+    mutationFn: async (authorId: string) => {
+      const response = await apiRequest("DELETE", `/api/author-management/authors/${authorId}`);
+      return response.json();
     },
     onSuccess: () => {
       toast({
         title: "Author Removed",
-        description: "Author removed from organization",
+        description: "Author has been removed from the organization.",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/organization/authors"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/author-management/authors"] });
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: "Removal Failed",
         description: error.message,
@@ -124,391 +202,622 @@ export default function AuthorManagement() {
     },
   });
 
-  // Filter authors based on search and role
-  const filteredAuthors = authors.filter((author: any) => {
+  // Filter authors based on search and filters
+  const filteredAuthors = authors?.filter((author: Author) => {
     const matchesSearch = 
-      author.firstName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      author.lastName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      author.email?.toLowerCase().includes(searchTerm.toLowerCase());
+      author.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      author.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      author.email.toLowerCase().includes(searchTerm.toLowerCase());
     
-    const matchesRole = filterRole === "all" || author.role === filterRole;
+    const matchesStatus = statusFilter === "all" || author.status === statusFilter;
+    const matchesRole = roleFilter === "all" || author.role === roleFilter;
     
-    return matchesSearch && matchesRole;
-  });
+    return matchesSearch && matchesStatus && matchesRole;
+  }) || [];
 
-  const getAuthorMetrics = (authorId: string) => {
-    return authorMetrics.find((metrics: any) => metrics.authorId === authorId) || {};
+  const handleInviteAuthor = () => {
+    inviteAuthorMutation.mutate(inviteData);
   };
 
-  const getRoleColor = (role: string) => {
-    switch (role) {
-      case "owner":
-        return "bg-purple-100 text-purple-800";
-      case "admin":
-        return "bg-blue-100 text-blue-800";
-      case "author":
-        return "bg-green-100 text-green-800";
-      default:
-        return "bg-gray-100 text-gray-800";
+  const handleUpdateAuthor = () => {
+    if (selectedAuthor) {
+      updateAuthorMutation.mutate({
+        authorId: selectedAuthor.id,
+        updates: selectedAuthor
+      });
     }
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusBadgeVariant = (status: string) => {
     switch (status) {
-      case "active":
-        return "text-green-600";
-      case "pending":
-        return "text-yellow-600";
-      case "inactive":
-        return "text-gray-600";
-      default:
-        return "text-gray-600";
+      case 'active': return 'default';
+      case 'pending': return 'secondary';
+      case 'suspended': return 'destructive';
+      case 'inactive': return 'outline';
+      default: return 'secondary';
+    }
+  };
+
+  const getRoleBadgeVariant = (role: string) => {
+    switch (role) {
+      case 'admin': return 'destructive';
+      case 'editor': return 'default';
+      case 'senior_author': return 'secondary';
+      case 'author': return 'outline';
+      default: return 'outline';
     }
   };
 
   return (
-    <div className="container mx-auto px-6 py-8">
-      {/* Header */}
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-3xl font-bold">Author Management</h1>
-          <p className="text-muted-foreground">Manage your organization's authors and their performance</p>
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 py-4 md:py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <div className="mb-6 md:mb-8">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 md:w-12 md:h-12 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-full flex items-center justify-center">
+                <Users className="text-white text-lg md:text-xl" />
+              </div>
+              <div>
+                <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100">
+                  Author Management
+                </h1>
+                <p className="text-sm md:text-base text-gray-600 dark:text-gray-400">
+                  Manage authors, track performance, and oversee collaboration
+                </p>
+              </div>
+            </div>
+            
+            <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
+              <DialogTrigger asChild>
+                <Button className="bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700">
+                  <UserPlus className="h-4 w-4 mr-2" />
+                  Invite Author
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle>Invite New Author</DialogTitle>
+                  <DialogDescription>
+                    Send an invitation to a new author to join your organization
+                  </DialogDescription>
+                </DialogHeader>
+                
+                <div className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="firstName">First Name</Label>
+                      <Input
+                        id="firstName"
+                        value={inviteData.firstName}
+                        onChange={(e) => setInviteData(prev => ({ ...prev, firstName: e.target.value }))}
+                        placeholder="Enter first name"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="lastName">Last Name</Label>
+                      <Input
+                        id="lastName"
+                        value={inviteData.lastName}
+                        onChange={(e) => setInviteData(prev => ({ ...prev, lastName: e.target.value }))}
+                        placeholder="Enter last name"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email Address</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      value={inviteData.email}
+                      onChange={(e) => setInviteData(prev => ({ ...prev, email: e.target.value }))}
+                      placeholder="author@example.com"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="role">Role</Label>
+                    <Select value={inviteData.role} onValueChange={(value) => setInviteData(prev => ({ ...prev, role: value }))}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select role" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="author">Author</SelectItem>
+                        <SelectItem value="senior_author">Senior Author</SelectItem>
+                        <SelectItem value="editor">Editor</SelectItem>
+                        <SelectItem value="admin">Admin</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-4">
+                    <Label>Permissions</Label>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="space-y-0.5">
+                          <Label className="font-normal">Can Create Books</Label>
+                          <p className="text-sm text-muted-foreground">Allow author to create new books</p>
+                        </div>
+                        <Switch
+                          checked={inviteData.permissions.canCreateBooks}
+                          onCheckedChange={(checked) => setInviteData(prev => ({
+                            ...prev,
+                            permissions: { ...prev.permissions, canCreateBooks: checked }
+                          }))}
+                        />
+                      </div>
+                      
+                      <div className="flex items-center justify-between">
+                        <div className="space-y-0.5">
+                          <Label className="font-normal">Can Collaborate</Label>
+                          <p className="text-sm text-muted-foreground">Allow participation in collaborative projects</p>
+                        </div>
+                        <Switch
+                          checked={inviteData.permissions.canCollaborate}
+                          onCheckedChange={(checked) => setInviteData(prev => ({
+                            ...prev,
+                            permissions: { ...prev.permissions, canCollaborate: checked }
+                          }))}
+                        />
+                      </div>
+                      
+                      <div className="flex items-center justify-between">
+                        <div className="space-y-0.5">
+                          <Label className="font-normal">Can Invite Others</Label>
+                          <p className="text-sm text-muted-foreground">Allow author to invite new team members</p>
+                        </div>
+                        <Switch
+                          checked={inviteData.permissions.canInviteOthers}
+                          onCheckedChange={(checked) => setInviteData(prev => ({
+                            ...prev,
+                            permissions: { ...prev.permissions, canInviteOthers: checked }
+                          }))}
+                        />
+                      </div>
+                      
+                      <div className="flex items-center justify-between">
+                        <div className="space-y-0.5">
+                          <Label className="font-normal">Can Access Analytics</Label>
+                          <p className="text-sm text-muted-foreground">Allow access to performance analytics</p>
+                        </div>
+                        <Switch
+                          checked={inviteData.permissions.canAccessAnalytics}
+                          onCheckedChange={(checked) => setInviteData(prev => ({
+                            ...prev,
+                            permissions: { ...prev.permissions, canAccessAnalytics: checked }
+                          }))}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="message">Invitation Message (Optional)</Label>
+                    <Textarea
+                      id="message"
+                      value={inviteData.message}
+                      onChange={(e) => setInviteData(prev => ({ ...prev, message: e.target.value }))}
+                      placeholder="Add a personal message to the invitation..."
+                      rows={3}
+                    />
+                  </div>
+
+                  <div className="flex justify-end space-x-2">
+                    <Button variant="outline" onClick={() => setInviteDialogOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button 
+                      onClick={handleInviteAuthor}
+                      disabled={inviteAuthorMutation.isPending || !inviteData.email || !inviteData.firstName || !inviteData.lastName}
+                    >
+                      <Send className="h-4 w-4 mr-2" />
+                      {inviteAuthorMutation.isPending ? "Sending..." : "Send Invitation"}
+                    </Button>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
         </div>
-        <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <UserPlus className="h-4 w-4 mr-2" />
-              Invite Author
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
+
+        {/* Analytics Overview */}
+        {analytics && (
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/20 rounded-lg flex items-center justify-center">
+                    <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Total Authors</p>
+                    <p className="text-2xl font-bold">{analytics.totalAuthors || 0}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 bg-green-100 dark:bg-green-900/20 rounded-lg flex items-center justify-center">
+                    <BookOpen className="h-5 w-5 text-green-600 dark:text-green-400" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Active Projects</p>
+                    <p className="text-2xl font-bold">{analytics.activeProjects || 0}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 bg-purple-100 dark:bg-purple-900/20 rounded-lg flex items-center justify-center">
+                    <TrendingUp className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Avg. Performance</p>
+                    <p className="text-2xl font-bold">{analytics.averagePerformance || 0}%</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 bg-orange-100 dark:bg-orange-900/20 rounded-lg flex items-center justify-center">
+                    <Activity className="h-5 w-5 text-orange-600 dark:text-orange-400" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Collaborations</p>
+                    <p className="text-2xl font-bold">{analytics.totalCollaborations || 0}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Main Content */}
+        <Tabs defaultValue="authors" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="authors" className="flex items-center space-x-2">
+              <Users className="h-4 w-4" />
+              <span>Authors</span>
+            </TabsTrigger>
+            <TabsTrigger value="performance" className="flex items-center space-x-2">
+              <BarChart3 className="h-4 w-4" />
+              <span>Performance</span>
+            </TabsTrigger>
+            <TabsTrigger value="collaboration" className="flex items-center space-x-2">
+              <Activity className="h-4 w-4" />
+              <span>Collaboration</span>
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="authors" className="space-y-6">
+            {/* Search and Filters */}
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex flex-col md:flex-row gap-4">
+                  <div className="flex-1">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                      <Input
+                        placeholder="Search authors by name or email..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="pl-10"
+                      />
+                    </div>
+                  </div>
+                  
+                  <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger className="w-40">
+                      <SelectValue placeholder="Filter by status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Status</SelectItem>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="pending">Pending</SelectItem>
+                      <SelectItem value="suspended">Suspended</SelectItem>
+                      <SelectItem value="inactive">Inactive</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  
+                  <Select value={roleFilter} onValueChange={setRoleFilter}>
+                    <SelectTrigger className="w-40">
+                      <SelectValue placeholder="Filter by role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Roles</SelectItem>
+                      <SelectItem value="admin">Admin</SelectItem>
+                      <SelectItem value="editor">Editor</SelectItem>
+                      <SelectItem value="senior_author">Senior Author</SelectItem>
+                      <SelectItem value="author">Author</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Authors Table */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Organization Authors ({filteredAuthors.length})</CardTitle>
+                <CardDescription>
+                  Manage author accounts, roles, and permissions
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {isLoading ? (
+                  <div className="flex items-center justify-center py-8">
+                    <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+                  </div>
+                ) : filteredAuthors.length === 0 ? (
+                  <div className="text-center py-8">
+                    <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                    <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                      No authors found
+                    </h3>
+                    <p className="text-gray-600 dark:text-gray-400">
+                      Start by inviting authors to join your organization
+                    </p>
+                  </div>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Author</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Role</TableHead>
+                        <TableHead>Books</TableHead>
+                        <TableHead>Performance</TableHead>
+                        <TableHead>Last Active</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredAuthors.map((author: Author) => (
+                        <TableRow key={author.id}>
+                          <TableCell>
+                            <div className="flex items-center space-x-3">
+                              <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+                                <span className="text-white text-sm font-medium">
+                                  {author.firstName[0]}{author.lastName[0]}
+                                </span>
+                              </div>
+                              <div>
+                                <div className="flex items-center space-x-2">
+                                  <p className="font-medium">
+                                    {author.firstName} {author.lastName}
+                                  </p>
+                                  {author.lifetimeMembership && (
+                                    <Badge variant="secondary" className="bg-gradient-to-r from-yellow-400 to-yellow-600 text-white">
+                                      <Crown className="h-3 w-3 mr-1" />
+                                      Lifetime
+                                    </Badge>
+                                  )}
+                                  {author.foundingMemberNumber && (
+                                    <Badge variant="outline">
+                                      #{author.foundingMemberNumber}
+                                    </Badge>
+                                  )}
+                                </div>
+                                <p className="text-sm text-muted-foreground">{author.email}</p>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={getStatusBadgeVariant(author.status)}>
+                              {author.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={getRoleBadgeVariant(author.role)}>
+                              {author.role.replace('_', ' ')}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-sm">
+                              <p className="font-medium">{author.booksCount}</p>
+                              <p className="text-muted-foreground">{author.totalWords.toLocaleString()} words</p>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center space-x-2">
+                              <div className="w-16">
+                                <Progress value={author.collaborationScore} />
+                              </div>
+                              <span className="text-sm font-medium">{author.collaborationScore}%</span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-sm">
+                              <p>{new Date(author.lastActive).toLocaleDateString()}</p>
+                              <p className="text-muted-foreground">
+                                {new Date(author.lastActive).toLocaleTimeString()}
+                              </p>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center space-x-2">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  setSelectedAuthor(author);
+                                  setEditDialogOpen(true);
+                                }}
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  if (confirm('Are you sure you want to remove this author?')) {
+                                    deleteAuthorMutation.mutate(author.id);
+                                  }
+                                }}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="performance" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Performance Analytics</CardTitle>
+                <CardDescription>
+                  Track author productivity and collaboration metrics
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="text-center py-8">
+                  <BarChart3 className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                    Performance Analytics
+                  </h3>
+                  <p className="text-gray-600 dark:text-gray-400">
+                    Detailed performance tracking and analytics coming soon
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="collaboration" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Collaboration Overview</CardTitle>
+                <CardDescription>
+                  Monitor active collaborations and team dynamics
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="text-center py-8">
+                  <Activity className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                    Collaboration Tools
+                  </h3>
+                  <p className="text-gray-600 dark:text-gray-400">
+                    Advanced collaboration monitoring and management tools coming soon
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+
+        {/* Edit Author Dialog */}
+        <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+          <DialogContent className="max-w-2xl">
             <DialogHeader>
-              <DialogTitle>Invite New Author</DialogTitle>
+              <DialogTitle>Edit Author</DialogTitle>
+              <DialogDescription>
+                Update author information, role, and permissions
+              </DialogDescription>
             </DialogHeader>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const formData = new FormData(e.currentTarget);
-                inviteAuthorMutation.mutate({
-                  email: formData.get("email") as string,
-                  role: formData.get("role") as string,
-                  message: formData.get("message") as string,
-                });
-              }}
-              className="space-y-4"
-            >
-              <div>
-                <Label htmlFor="email">Email Address</Label>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  placeholder="author@example.com"
-                  required
-                />
+            
+            {selectedAuthor && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="editFirstName">First Name</Label>
+                    <Input
+                      id="editFirstName"
+                      value={selectedAuthor.firstName}
+                      onChange={(e) => setSelectedAuthor(prev => prev ? { ...prev, firstName: e.target.value } : null)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="editLastName">Last Name</Label>
+                    <Input
+                      id="editLastName"
+                      value={selectedAuthor.lastName}
+                      onChange={(e) => setSelectedAuthor(prev => prev ? { ...prev, lastName: e.target.value } : null)}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="editEmail">Email Address</Label>
+                  <Input
+                    id="editEmail"
+                    type="email"
+                    value={selectedAuthor.email}
+                    onChange={(e) => setSelectedAuthor(prev => prev ? { ...prev, email: e.target.value } : null)}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="editRole">Role</Label>
+                    <Select 
+                      value={selectedAuthor.role} 
+                      onValueChange={(value) => setSelectedAuthor(prev => prev ? { ...prev, role: value as any } : null)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="author">Author</SelectItem>
+                        <SelectItem value="senior_author">Senior Author</SelectItem>
+                        <SelectItem value="editor">Editor</SelectItem>
+                        <SelectItem value="admin">Admin</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="editStatus">Status</Label>
+                    <Select 
+                      value={selectedAuthor.status} 
+                      onValueChange={(value) => setSelectedAuthor(prev => prev ? { ...prev, status: value as any } : null)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="active">Active</SelectItem>
+                        <SelectItem value="pending">Pending</SelectItem>
+                        <SelectItem value="suspended">Suspended</SelectItem>
+                        <SelectItem value="inactive">Inactive</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="flex justify-end space-x-2">
+                  <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button 
+                    onClick={handleUpdateAuthor}
+                    disabled={updateAuthorMutation.isPending}
+                  >
+                    {updateAuthorMutation.isPending ? "Updating..." : "Update Author"}
+                  </Button>
+                </div>
               </div>
-              <div>
-                <Label htmlFor="role">Role</Label>
-                <Select name="role" defaultValue="author">
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select role" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="author">Author</SelectItem>
-                    <SelectItem value="admin">Admin</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="message">Welcome Message (Optional)</Label>
-                <Textarea
-                  id="message"
-                  name="message"
-                  placeholder="Welcome to our publishing organization..."
-                  rows={3}
-                />
-              </div>
-              <Button
-                type="submit"
-                disabled={inviteAuthorMutation.isPending}
-                className="w-full"
-              >
-                {inviteAuthorMutation.isPending ? "Sending..." : "Send Invitation"}
-              </Button>
-            </form>
+            )}
           </DialogContent>
         </Dialog>
       </div>
-
-      {/* Stats Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Authors</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{orgStats?.totalAuthors || 0}</div>
-            <p className="text-xs text-muted-foreground">
-              +{orgStats?.newAuthorsThisMonth || 0} this month
-            </p>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Authors</CardTitle>
-            <CheckCircle className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{orgStats?.activeAuthors || 0}</div>
-            <p className="text-xs text-muted-foreground">
-              {orgStats?.activeAuthorsPercent || 0}% of total
-            </p>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Books in Progress</CardTitle>
-            <BookOpen className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{orgStats?.booksInProgress || 0}</div>
-            <p className="text-xs text-muted-foreground">
-              Across all authors
-            </p>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Revenue This Month</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">${orgStats?.monthlyRevenue || 0}</div>
-            <p className="text-xs text-muted-foreground">
-              +{orgStats?.revenueGrowth || 0}% from last month
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Tabs defaultValue="authors" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="authors">Authors</TabsTrigger>
-          <TabsTrigger value="performance">Performance</TabsTrigger>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="authors" className="space-y-6">
-          {/* Search and Filter */}
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-1">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search authors by name or email..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-            </div>
-            <Select value={filterRole} onValueChange={setFilterRole}>
-              <SelectTrigger className="w-[180px]">
-                <Filter className="h-4 w-4 mr-2" />
-                <SelectValue placeholder="Filter by role" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Roles</SelectItem>
-                <SelectItem value="owner">Owner</SelectItem>
-                <SelectItem value="admin">Admin</SelectItem>
-                <SelectItem value="author">Author</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Authors List */}
-          <div className="grid gap-4">
-            {authorsLoading ? (
-              <div className="text-center py-8">
-                <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
-                <p className="mt-2 text-muted-foreground">Loading authors...</p>
-              </div>
-            ) : filteredAuthors.length === 0 ? (
-              <Card>
-                <CardContent className="text-center py-8">
-                  <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">No Authors Found</h3>
-                  <p className="text-muted-foreground mb-4">
-                    {searchTerm || filterRole !== "all" 
-                      ? "No authors match your search criteria." 
-                      : "Start building your author network by inviting writers to join your organization."}
-                  </p>
-                  {!searchTerm && filterRole === "all" && (
-                    <Button onClick={() => setInviteDialogOpen(true)}>
-                      <UserPlus className="h-4 w-4 mr-2" />
-                      Invite Your First Author
-                    </Button>
-                  )}
-                </CardContent>
-              </Card>
-            ) : (
-              filteredAuthors.map((author: any) => {
-                const metrics = getAuthorMetrics(author.id);
-                return (
-                  <Card key={author.id}>
-                    <CardContent className="p-6">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-4">
-                          <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-semibold">
-                            {author.firstName?.[0] || author.email[0].toUpperCase()}
-                          </div>
-                          <div>
-                            <h3 className="font-semibold text-lg">
-                              {author.firstName && author.lastName 
-                                ? `${author.firstName} ${author.lastName}`
-                                : author.email}
-                            </h3>
-                            <p className="text-muted-foreground">{author.email}</p>
-                            <div className="flex items-center space-x-2 mt-1">
-                              <Badge className={getRoleColor(author.role)}>
-                                {author.role}
-                              </Badge>
-                              <Badge
-                                variant="outline"
-                                className={getStatusColor(author.status || "active")}
-                              >
-                                {author.status || "active"}
-                              </Badge>
-                            </div>
-                          </div>
-                        </div>
-                        
-                        <div className="flex items-center space-x-6">
-                          <div className="text-center">
-                            <div className="text-2xl font-bold">{metrics.booksCount || 0}</div>
-                            <div className="text-xs text-muted-foreground">Books</div>
-                          </div>
-                          <div className="text-center">
-                            <div className="text-2xl font-bold">{metrics.chaptersCount || 0}</div>
-                            <div className="text-xs text-muted-foreground">Chapters</div>
-                          </div>
-                          <div className="text-center">
-                            <div className="text-2xl font-bold">${metrics.revenue || 0}</div>
-                            <div className="text-xs text-muted-foreground">Revenue</div>
-                          </div>
-                          
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="sm">
-                                <MoreVertical className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem>
-                                <Eye className="h-4 w-4 mr-2" />
-                                View Profile
-                              </DropdownMenuItem>
-                              <DropdownMenuItem>
-                                <Mail className="h-4 w-4 mr-2" />
-                                Send Message
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  // TODO: Open role edit dialog
-                                }}
-                              >
-                                <Edit className="h-4 w-4 mr-2" />
-                                Edit Role
-                              </DropdownMenuItem>
-                              {author.role !== "owner" && (
-                                <DropdownMenuItem
-                                  className="text-red-600"
-                                  onClick={() => {
-                                    if (confirm("Are you sure you want to remove this author?")) {
-                                      removeAuthorMutation.mutate(author.id);
-                                    }
-                                  }}
-                                >
-                                  <Trash2 className="h-4 w-4 mr-2" />
-                                  Remove Author
-                                </DropdownMenuItem>
-                              )}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      </div>
-                      
-                      {/* Author Activity Summary */}
-                      <div className="mt-4 pt-4 border-t">
-                        <div className="flex items-center justify-between text-sm text-muted-foreground">
-                          <div className="flex items-center space-x-4">
-                            <span className="flex items-center">
-                              <Clock className="h-4 w-4 mr-1" />
-                              Joined {new Date(author.joinedAt).toLocaleDateString()}
-                            </span>
-                            <span className="flex items-center">
-                              <BarChart3 className="h-4 w-4 mr-1" />
-                              Last active {metrics.lastActive || "Recently"}
-                            </span>
-                          </div>
-                          <div className="flex items-center space-x-2">
-                            {metrics.hasActiveBooks && (
-                              <Badge variant="outline" className="text-green-600 border-green-600">
-                                <TrendingUp className="h-3 w-3 mr-1" />
-                                Active
-                              </Badge>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })
-            )}
-          </div>
-        </TabsContent>
-
-        <TabsContent value="performance" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Author Performance Overview</CardTitle>
-              <p className="text-muted-foreground">
-                Track your authors' productivity and engagement metrics
-              </p>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-8 text-muted-foreground">
-                <BarChart3 className="h-12 w-12 mx-auto mb-4" />
-                <p>Performance analytics will be displayed here</p>
-                <p className="text-sm">Track author productivity, book success rates, and engagement metrics</p>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="analytics" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Organization Analytics</CardTitle>
-              <p className="text-muted-foreground">
-                Detailed insights into your organization's performance
-              </p>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-8 text-muted-foreground">
-                <TrendingUp className="h-12 w-12 mx-auto mb-4" />
-                <p>Advanced analytics dashboard coming soon</p>
-                <p className="text-sm">Revenue trends, author retention, and publication success rates</p>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
     </div>
   );
 }
