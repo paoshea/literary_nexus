@@ -81,7 +81,7 @@ import {
   type InsertAiUsageLog,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, asc, and, or, like, sql, count, inArray, gte, lte, sum, avg } from "drizzle-orm";
+import { eq, desc, asc, and, or, like, sql, count, inArray, gte, lte, sum, avg, isNotNull, ne } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
 export interface IStorage {
