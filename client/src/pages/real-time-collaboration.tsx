@@ -535,12 +535,12 @@ export default function RealTimeCollaborationPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Users className="h-5 w-5" />
-                Participants ({session.currentParticipants}/{session.maxParticipants})
+                Participants ({session?.currentParticipants || 0}/{session?.maxParticipants || 0})
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                {session.participants?.map((participant) => (
+                {session?.participants?.map((participant: SessionParticipant) => (
                   <div key={participant.id} className="flex items-center gap-3">
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={participant.profileImageUrl} />
@@ -592,7 +592,7 @@ export default function RealTimeCollaborationPage() {
             <CardContent className="p-0">
               <ScrollArea className="h-64 p-4" ref={chatScrollRef}>
                 <div className="space-y-3">
-                  {chatMessages?.map((message: ChatMessage) => (
+                  {chatMessages && chatMessages.length > 0 ? chatMessages.map((message: ChatMessage) => (
                     <div key={message.id} className="flex gap-2">
                       <div className="text-xs text-muted-foreground whitespace-nowrap">
                         {new Date(message.timestamp).toLocaleTimeString()}
@@ -603,7 +603,7 @@ export default function RealTimeCollaborationPage() {
                         </p>
                       </div>
                     </div>
-                  )) || (
+                  )) : (
                     <p className="text-center text-muted-foreground py-4">
                       No messages yet
                     </p>
@@ -645,22 +645,22 @@ export default function RealTimeCollaborationPage() {
               <div>
                 <Label className="text-sm font-medium">Started</Label>
                 <p className="text-sm text-muted-foreground">
-                  {new Date(session.startTime).toLocaleString()}
+                  {session?.startTime ? new Date(session.startTime).toLocaleString() : 'Unknown'}
                 </p>
               </div>
               
               <div>
                 <Label className="text-sm font-medium">Duration</Label>
                 <p className="text-sm text-muted-foreground">
-                  {Math.round((Date.now() - new Date(session.startTime).getTime()) / (1000 * 60))} minutes
+                  {session?.startTime ? Math.round((Date.now() - new Date(session.startTime).getTime()) / (1000 * 60)) : 0} minutes
                 </p>
               </div>
               
               <div>
                 <Label className="text-sm font-medium">Word Count Progress</Label>
-                <Progress value={(session.wordCount / 2000) * 100} className="mt-1" />
+                <Progress value={((session?.wordCount || 0) / 2000) * 100} className="mt-1" />
                 <p className="text-xs text-muted-foreground mt-1">
-                  {session.wordCount} / 2000 words (target)
+                  {session?.wordCount || 0} / 2000 words (target)
                 </p>
               </div>
             </CardContent>
