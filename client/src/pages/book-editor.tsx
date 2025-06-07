@@ -689,10 +689,37 @@ Write your chapter content here using markdown formatting...
                   <FileText className="h-16 w-16 mx-auto mb-4 opacity-50" />
                   <h3 className="text-lg font-medium mb-2">Ready to write?</h3>
                   <p className="mb-4">Select a chapter to edit or create a new one to start writing your book</p>
-                  <Button onClick={() => setIsCreating(true)}>
-                    <PlusCircle className="h-4 w-4 mr-2" />
-                    Create First Chapter
-                  </Button>
+                  <div className="flex flex-col sm:flex-row gap-3 justify-center items-center">
+                    <Button onClick={() => setIsCreating(true)}>
+                      <PlusCircle className="h-4 w-4 mr-2" />
+                      Create New Chapter
+                    </Button>
+                    {chapters.length > 0 && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm">or</span>
+                        <select 
+                          onChange={(e) => {
+                            const chapterId = parseInt(e.target.value);
+                            if (chapterId) {
+                              const chapter = chapters.find((c: Chapter) => c.id === chapterId);
+                              if (chapter) {
+                                setEditingChapter(chapter);
+                              }
+                            }
+                          }}
+                          className="px-3 py-2 border border-gray-300 rounded-md bg-white dark:bg-gray-800 dark:border-gray-600 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+                          defaultValue=""
+                        >
+                          <option value="" disabled>Edit existing chapter</option>
+                          {chapters.map((chapter: Chapter) => (
+                            <option key={chapter.id} value={chapter.id}>
+                              Ch. {chapter.chapterNumber}: {chapter.title}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </div>
                 </CardContent>
               )}
             </Card>
