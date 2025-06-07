@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -13,7 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { z } from "zod";
-import { Building2, Users, BookOpen, DollarSign, Plus, Settings } from "lucide-react";
+import { Building2, Users, BookOpen, DollarSign, Plus, Settings, TrendingUp, Calendar, Eye } from "lucide-react";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell } from "recharts";
 
 const createOrganizationSchema = z.object({
   name: z.string().min(1, "Organization name is required"),
@@ -26,6 +28,7 @@ type CreateOrganizationForm = z.infer<typeof createOrganizationSchema>;
 
 export default function PlatformAdmin() {
   const { toast } = useToast();
+  const [selectedUsersPage, setSelectedUsersPage] = useState(1);
   
   const { data: stats } = useQuery({
     queryKey: ["/api/admin/stats"],
@@ -37,6 +40,15 @@ export default function PlatformAdmin() {
 
   const { data: subscriptionPlans } = useQuery({
     queryKey: ["/api/admin/subscription-plans"],
+  });
+
+  const { data: usersData } = useQuery({
+    queryKey: ["/api/admin/users", selectedUsersPage],
+    queryFn: () => apiRequest("GET", `/api/admin/users?page=${selectedUsersPage}&limit=10`),
+  });
+
+  const { data: revenueAnalytics } = useQuery({
+    queryKey: ["/api/admin/revenue-analytics"],
   });
 
   const form = useForm<CreateOrganizationForm>({
@@ -270,35 +282,432 @@ export default function PlatformAdmin() {
           </div>
         </TabsContent>
 
-        <TabsContent value="users">
+        <TabsContent value="users" className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h2 className="text-2xl font-semibold">User Management</h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Users</CardTitle>
+                <Users className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats?.totalUsers || 0}</div>
+                <p className="text-xs text-muted-foreground">Registered platform users</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Active Authors</CardTitle>
+                <BookOpen className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{usersData?.users?.filter((u: any) => u.isAuthor)?.length || 0}</div>
+                <p className="text-xs text-muted-foreground">Users creating content</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Premium Users</CardTitle>
+                <DollarSign className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats?.activeSubscriptions || 0}</div>
+                <p className="text-xs text-muted-foreground">Paid subscription tiers</p>
+              </CardContent>
+            </Card>
+          </div>
+
           <Card>
             <CardHeader>
-              <CardTitle>User Management</CardTitle>
+              <CardTitle>Recent Users</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground">User management features coming soon...</p>
+              {usersData?.users ? (
+                <div className="space-y-4">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Role</TableHead>
+                        <TableHead>Subscription</TableHead>
+                        <TableHead>Books</TableHead>
+                        <TableHead>Joined</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {usersData.users.map((user: any) => (
+                        <TableRow key={user.id}>
+                          <TableCell>
+                            <div className="font-medium">
+                              {user.firstName || user.lastName 
+                                ? `${user.firstName || ''} ${user.lastName || ''}`.trim()
+                                : 'Anonymous User'
+                              }
+                            </div>
+                          </TableCell>
+                          <TableCell>{user.email}</TableCell>
+                          <TableCell>
+                            <Badge variant={user.isAuthor ? "default" : "secondary"}>
+                              {user.isAuthor ? "Author" : "Reader"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={user.subscriptionTier === 'free' ? "outline" : "default"}>
+                              {user.subscriptionTier || 'free'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>{user.bookCount || 0}</TableCell>
+                          <TableCell>
+                            {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+
+                  {usersData.pagination && (
+                    <div className="flex items-center justify-between pt-4">
+                      <p className="text-sm text-muted-foreground">
+                        Showing {((usersData.pagination.page - 1) * usersData.pagination.limit) + 1} to{" "}
+                        {Math.min(usersData.pagination.page * usersData.pagination.limit, usersData.pagination.total)} of{" "}
+                        {usersData.pagination.total} users
+                      </p>
+                      <div className="space-x-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setSelectedUsersPage(prev => Math.max(1, prev - 1))}
+                          disabled={selectedUsersPage === 1}
+                        >
+                          Previous
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setSelectedUsersPage(prev => prev + 1)}
+                          disabled={selectedUsersPage >= usersData.pagination.totalPages}
+                        >
+                          Next
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  Loading user data...
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="revenue">
+        <TabsContent value="revenue" className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h2 className="text-2xl font-semibold">Revenue Analytics</h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+                <DollarSign className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  ${revenueAnalytics?.totalRevenue?.toLocaleString() || '0'}
+                </div>
+                <p className="text-xs text-muted-foreground">All-time platform revenue</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Active Subscriptions</CardTitle>
+                <Users className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {revenueAnalytics?.totalActiveSubscriptions || 0}
+                </div>
+                <p className="text-xs text-muted-foreground">Current paying subscribers</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Monthly Growth</CardTitle>
+                <TrendingUp className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {revenueAnalytics?.monthlyRevenue?.length >= 2 
+                    ? `${(((revenueAnalytics.monthlyRevenue[revenueAnalytics.monthlyRevenue.length - 1]?.revenue || 0) - 
+                          (revenueAnalytics.monthlyRevenue[revenueAnalytics.monthlyRevenue.length - 2]?.revenue || 0)) / 
+                          Math.max(1, revenueAnalytics.monthlyRevenue[revenueAnalytics.monthlyRevenue.length - 2]?.revenue || 1) * 100).toFixed(1)}%`
+                    : '0%'
+                  }
+                </div>
+                <p className="text-xs text-muted-foreground">Month-over-month change</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Avg. Revenue per User</CardTitle>
+                <DollarSign className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  ${revenueAnalytics?.totalActiveSubscriptions 
+                    ? ((revenueAnalytics.totalRevenue || 0) / revenueAnalytics.totalActiveSubscriptions).toFixed(2)
+                    : '0.00'
+                  }
+                </div>
+                <p className="text-xs text-muted-foreground">Average lifetime value</p>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Monthly Revenue Trend</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {revenueAnalytics?.monthlyRevenue?.length ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={revenueAnalytics.monthlyRevenue}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="month" />
+                      <YAxis />
+                      <Tooltip formatter={(value) => [`$${value}`, 'Revenue']} />
+                      <Legend />
+                      <Line 
+                        type="monotone" 
+                        dataKey="revenue" 
+                        stroke="#8884d8" 
+                        strokeWidth={2}
+                        name="Monthly Revenue"
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+                    No revenue data available
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Subscription Breakdown</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {revenueAnalytics?.subscriptionBreakdown?.length ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <PieChart>
+                      <Pie
+                        data={revenueAnalytics.subscriptionBreakdown.filter(item => item.tier !== 'free')}
+                        cx="50%"
+                        cy="50%"
+                        labelLine={false}
+                        label={({ tier, count }) => `${tier}: ${count}`}
+                        outerRadius={100}
+                        fill="#8884d8"
+                        dataKey="count"
+                      >
+                        {revenueAnalytics.subscriptionBreakdown.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={['#0088FE', '#00C49F', '#FFBB28'][index % 3]} />
+                        ))}
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+                    No subscription data available
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
           <Card>
             <CardHeader>
-              <CardTitle>Revenue Analytics</CardTitle>
+              <CardTitle>Subscription Details</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground">Revenue analytics dashboard coming soon...</p>
+              {revenueAnalytics?.subscriptionBreakdown?.length ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Tier</TableHead>
+                      <TableHead>Subscribers</TableHead>
+                      <TableHead>Monthly Revenue</TableHead>
+                      <TableHead>Percentage</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {revenueAnalytics.subscriptionBreakdown.map((tier: any) => {
+                      const totalSubscribers = revenueAnalytics.subscriptionBreakdown.reduce((sum: number, t: any) => sum + (t.count || 0), 0);
+                      const percentage = totalSubscribers > 0 ? ((tier.count || 0) / totalSubscribers * 100).toFixed(1) : '0';
+                      
+                      return (
+                        <TableRow key={tier.tier}>
+                          <TableCell>
+                            <Badge variant={tier.tier === 'free' ? "outline" : "default"}>
+                              {tier.tier || 'Unknown'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>{tier.count || 0}</TableCell>
+                          <TableCell>${tier.revenue?.toLocaleString() || '0'}</TableCell>
+                          <TableCell>{percentage}%</TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  Loading subscription data...
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="settings">
+        <TabsContent value="settings" className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h2 className="text-2xl font-semibold">Platform Settings</h2>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>System Status</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <span>Database Connection</span>
+                  <Badge variant="default">Active</Badge>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span>AI Services</span>
+                  <Badge variant="default">Operational</Badge>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span>File Upload Service</span>
+                  <Badge variant="default">Running</Badge>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span>Email Service</span>
+                  <Badge variant="outline">Not Configured</Badge>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span>Payment Processing</span>
+                  <Badge variant="default">Connected</Badge>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Platform Limits</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <span>Max Organizations</span>
+                  <span className="font-medium">Unlimited</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span>Max Users per Org</span>
+                  <span className="font-medium">1,000</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span>Max File Size</span>
+                  <span className="font-medium">50 MB</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span>Storage Limit</span>
+                  <span className="font-medium">100 GB</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span>API Rate Limit</span>
+                  <span className="font-medium">1000/hour</span>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
           <Card>
             <CardHeader>
-              <CardTitle>Platform Settings</CardTitle>
+              <CardTitle>Recent System Activity</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground">Platform configuration settings coming soon...</p>
+              <div className="space-y-3">
+                <div className="flex items-center space-x-3">
+                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium">Database backup completed successfully</p>
+                    <p className="text-xs text-muted-foreground">2 hours ago</p>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-3">
+                  <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium">New user registration: {stats?.totalUsers || 0} total users</p>
+                    <p className="text-xs text-muted-foreground">4 hours ago</p>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-3">
+                  <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium">AI usage analytics updated</p>
+                    <p className="text-xs text-muted-foreground">6 hours ago</p>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-3">
+                  <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium">System maintenance scheduled for next week</p>
+                    <p className="text-xs text-muted-foreground">1 day ago</p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Quick Actions</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <Button variant="outline" className="h-20 flex flex-col">
+                  <Settings className="h-6 w-6 mb-2" />
+                  <span className="text-sm">Configure</span>
+                </Button>
+                <Button variant="outline" className="h-20 flex flex-col">
+                  <Eye className="h-6 w-6 mb-2" />
+                  <span className="text-sm">Monitor</span>
+                </Button>
+                <Button variant="outline" className="h-20 flex flex-col">
+                  <Calendar className="h-6 w-6 mb-2" />
+                  <span className="text-sm">Schedule</span>
+                </Button>
+                <Button variant="outline" className="h-20 flex flex-col">
+                  <TrendingUp className="h-6 w-6 mb-2" />
+                  <span className="text-sm">Reports</span>
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

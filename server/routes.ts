@@ -3262,36 +3262,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const page = parseInt(req.query.page as string) || 1;
       const limit = parseInt(req.query.limit as string) || 50;
-      const offset = (page - 1) * limit;
-
-      const users = await storage.db.select({
-        id: storage.schema.users.id,
-        email: storage.schema.users.email,
-        firstName: storage.schema.users.firstName,
-        lastName: storage.schema.users.lastName,
-        subscriptionTier: storage.schema.users.subscriptionTier,
-        platformRole: storage.schema.users.platformRole,
-        isAuthor: storage.schema.users.isAuthor,
-        createdAt: storage.schema.users.createdAt,
-        bookCount: sql<number>`(SELECT COUNT(*) FROM books WHERE author_user_id = ${storage.schema.users.id})`,
-        lastActive: storage.schema.users.updatedAt
-      })
-      .from(storage.schema.users)
-      .limit(limit)
-      .offset(offset)
-      .orderBy(desc(storage.schema.users.createdAt));
-
-      const totalUsers = await storage.db.select({ count: sql<number>`count(*)` }).from(storage.schema.users);
-
-      res.json({
-        users,
-        pagination: {
-          page,
-          limit,
-          total: totalUsers[0]?.count || 0,
-          totalPages: Math.ceil((totalUsers[0]?.count || 0) / limit)
-        }
-      });
+      
+      const result = await storage.getAdminUsers(page, limit);
+      res.json(result);
     } catch (error) {
       console.error("Error fetching users:", error);
       res.status(500).json({ message: "Failed to fetch users" });
@@ -3307,45 +3280,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied. Platform admin required." });
       }
 
-      // Get monthly revenue data for the last 12 months
-      const monthlyRevenue = await storage.db.select({
-        month: sql<string>`TO_CHAR(created_at, 'YYYY-MM')`,
-        revenue: sql<number>`SUM(CASE 
-          WHEN subscription_tier = 'essential' THEN 19
-          WHEN subscription_tier = 'professional' THEN 49
-          WHEN subscription_tier = 'enterprise' THEN 99
-          ELSE 0
-        END)`,
-        newSubscriptions: sql<number>`COUNT(CASE WHEN subscription_tier != 'free' THEN 1 END)`,
-        totalUsers: sql<number>`COUNT(*)`
-      })
-      .from(storage.schema.users)
-      .where(gte(storage.schema.users.createdAt, sql`NOW() - INTERVAL '12 months'`))
-      .groupBy(sql`TO_CHAR(created_at, 'YYYY-MM')`)
-      .orderBy(sql`TO_CHAR(created_at, 'YYYY-MM')`);
-
-      // Get subscription tier breakdown
-      const subscriptionBreakdown = await storage.db.select({
-        tier: storage.schema.users.subscriptionTier,
-        count: sql<number>`COUNT(*)`,
-        revenue: sql<number>`SUM(CASE 
-          WHEN subscription_tier = 'essential' THEN 19
-          WHEN subscription_tier = 'professional' THEN 49
-          WHEN subscription_tier = 'enterprise' THEN 99
-          ELSE 0
-        END)`
-      })
-      .from(storage.schema.users)
-      .groupBy(storage.schema.users.subscriptionTier);
-
-      res.json({
-        monthlyRevenue,
-        subscriptionBreakdown,
-        totalRevenue: subscriptionBreakdown.reduce((sum, tier) => sum + (tier.revenue || 0), 0),
-        totalActiveSubscriptions: subscriptionBreakdown.reduce((sum, tier) => 
-          tier.tier !== 'free' ? sum + (tier.count || 0) : sum, 0
-        )
-      });
+      const analytics = await storage.getRevenueAnalytics();
+      res.json(analytics);
     } catch (error) {
       console.error("Error fetching revenue analytics:", error);
       res.status(500).json({ message: "Failed to fetch revenue analytics" });
