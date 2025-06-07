@@ -67,6 +67,7 @@ import RealTimeCollaboration from "@/pages/real-time-collaboration";
 import CollaborationSessions from "@/pages/collaboration-sessions";
 import AdvancedPayment from "@/pages/advanced-payment";
 import AIEditingSuggestions from "@/pages/ai-editing-suggestions";
+import ReaderAuthorInteraction from "@/pages/reader-author-interaction";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -186,6 +187,7 @@ function Router() {
         <Route path="/advanced-payment" component={AdvancedPayment} />
         <Route path="/publisher-dashboard" component={PublisherDashboard} />
         <Route path="/ai-editing-suggestions" component={AIEditingSuggestions} />
+        <Route path="/reader-author-interaction" component={ReaderAuthorInteraction} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>

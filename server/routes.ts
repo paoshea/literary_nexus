@@ -6041,6 +6041,512 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Reader-Author Interaction API endpoints
+  app.get('/api/reader-author/qa-sessions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Mock Q&A sessions data
+      const qaSessions = [
+        {
+          id: "session1",
+          title: "Writing Fantasy Characters: A Deep Dive",
+          description: "Join bestselling fantasy author Sarah Mitchell as she discusses creating memorable characters, world-building techniques, and plotting epic adventures. Bring your questions about character development, magic systems, and storytelling.",
+          authorId: "author1",
+          authorName: "Sarah Mitchell",
+          authorAvatar: "/avatars/sarah-mitchell.jpg",
+          bookId: 1,
+          bookTitle: "The Dragon's Legacy",
+          chapterId: 5,
+          chapterTitle: "Character Motivations",
+          scheduledTime: "2024-12-07T19:00:00Z",
+          duration: 90,
+          status: "live",
+          participantCount: 127,
+          maxParticipants: 200,
+          tags: ["fantasy", "characters", "world-building"],
+          isPublic: true,
+          recordingEnabled: true,
+          moderationEnabled: true,
+          createdAt: "2024-12-06T10:00:00Z"
+        },
+        {
+          id: "session2",
+          title: "Mystery Writing Workshop",
+          description: "Learn the art of crafting compelling mysteries with award-winning author Detective novelist James Crawford. We'll cover plotting techniques, red herrings, and creating satisfying resolutions.",
+          authorId: "author2",
+          authorName: "James Crawford",
+          authorAvatar: "/avatars/james-crawford.jpg",
+          bookId: 2,
+          bookTitle: "The Silent Witness",
+          scheduledTime: "2024-12-08T15:00:00Z",
+          duration: 60,
+          status: "scheduled",
+          participantCount: 45,
+          maxParticipants: 100,
+          tags: ["mystery", "plotting", "suspense"],
+          isPublic: true,
+          recordingEnabled: false,
+          moderationEnabled: true,
+          createdAt: "2024-12-05T14:30:00Z"
+        },
+        {
+          id: "session3",
+          title: "Romance Novel Discussion",
+          description: "A cozy discussion about contemporary romance trends, character chemistry, and emotional storytelling with romance author Emma Heart.",
+          authorId: "author3",
+          authorName: "Emma Heart",
+          authorAvatar: "/avatars/emma-heart.jpg",
+          bookId: 3,
+          bookTitle: "Love in the City",
+          scheduledTime: "2024-12-06T18:00:00Z",
+          duration: 45,
+          status: "ended",
+          participantCount: 78,
+          maxParticipants: 150,
+          tags: ["romance", "relationships", "contemporary"],
+          isPublic: true,
+          recordingEnabled: true,
+          moderationEnabled: false,
+          createdAt: "2024-12-04T09:00:00Z"
+        }
+      ];
+
+      res.json(qaSessions);
+    } catch (error) {
+      console.error("Error fetching Q&A sessions:", error);
+      res.status(500).json({ message: "Failed to fetch Q&A sessions" });
+    }
+  });
+
+  app.get('/api/reader-author/questions/:sessionId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { sessionId } = req.params;
+
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Mock questions data for the session
+      const questions = [
+        {
+          id: "q1",
+          sessionId,
+          userId: "user1",
+          userName: "BookLover2024",
+          userAvatar: "/avatars/user1.jpg",
+          question: "How do you balance character development with plot advancement? I find my characters sometimes become too static when I focus on moving the story forward.",
+          chapter: "Chapter 5: Character Motivations",
+          pageReference: "Page 87",
+          timestamp: "2024-12-07T19:15:00Z",
+          status: "answered",
+          upvotes: 23,
+          hasUpvoted: false,
+          authorResponse: {
+            text: "Great question! I find that character development and plot should work hand in hand. Try to make sure that every plot point changes your character in some way, and every character growth moment drives the story forward. Think of plot events as catalysts for character change.",
+            timestamp: "2024-12-07T19:18:00Z",
+            isAudio: false
+          },
+          isAnonymous: false,
+          category: "character"
+        },
+        {
+          id: "q2",
+          sessionId,
+          userId: "user2",
+          userName: "FantasyFan",
+          userAvatar: "/avatars/user2.jpg",
+          question: "What's your approach to creating believable magic systems? Do you establish all the rules upfront or discover them as you write?",
+          timestamp: "2024-12-07T19:20:00Z",
+          status: "featured",
+          upvotes: 18,
+          hasUpvoted: true,
+          isAnonymous: false,
+          category: "writing_process"
+        },
+        {
+          id: "q3",
+          sessionId,
+          userId: "user3",
+          userName: "Anonymous",
+          question: "I struggle with writing realistic dialogue. My characters all sound the same. Any tips for developing distinct voices?",
+          timestamp: "2024-12-07T19:22:00Z",
+          status: "pending",
+          upvotes: 15,
+          hasUpvoted: false,
+          isAnonymous: true,
+          category: "character"
+        },
+        {
+          id: "q4",
+          sessionId,
+          userId: "user4",
+          userName: "WriterInProgress",
+          userAvatar: "/avatars/user4.jpg",
+          question: "How do you handle writer's block, especially when you're on a deadline?",
+          timestamp: "2024-12-07T19:25:00Z",
+          status: "pending",
+          upvotes: 31,
+          hasUpvoted: false,
+          authorResponse: {
+            text: "Writer's block is tough! I find that changing my environment helps - sometimes I write in a coffee shop, sometimes in a park. Also, don't be afraid to write badly first. You can always edit a bad page, but you can't edit a blank page.",
+            timestamp: "2024-12-07T19:27:00Z",
+            isAudio: true,
+            audioUrl: "/audio/response4.mp3"
+          },
+          isAnonymous: false,
+          category: "writing_process"
+        }
+      ];
+
+      res.json(questions);
+    } catch (error) {
+      console.error("Error fetching questions:", error);
+      res.status(500).json({ message: "Failed to fetch questions" });
+    }
+  });
+
+  app.post('/api/reader-author/questions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { sessionId, question, category, isAnonymous } = req.body;
+
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Mock question submission
+      const newQuestion = {
+        id: `q${Date.now()}`,
+        sessionId,
+        userId,
+        userName: isAnonymous ? "Anonymous" : (user.firstName || "User"),
+        userAvatar: isAnonymous ? null : user.profileImageUrl,
+        question,
+        timestamp: new Date().toISOString(),
+        status: "pending",
+        upvotes: 0,
+        hasUpvoted: false,
+        isAnonymous,
+        category
+      };
+
+      res.json({ message: "Question submitted successfully", question: newQuestion });
+    } catch (error) {
+      console.error("Error submitting question:", error);
+      res.status(500).json({ message: "Failed to submit question" });
+    }
+  });
+
+  app.post('/api/reader-author/sessions/:sessionId/join', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { sessionId } = req.params;
+
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Mock session join process
+      res.json({ 
+        message: "Successfully joined session", 
+        sessionId, 
+        participantId: `participant_${userId}`,
+        streamUrl: `/stream/${sessionId}`,
+        chatEnabled: true,
+        micEnabled: false,
+        cameraEnabled: false
+      });
+    } catch (error) {
+      console.error("Error joining session:", error);
+      res.status(500).json({ message: "Failed to join session" });
+    }
+  });
+
+  app.post('/api/reader-author/questions/:questionId/upvote', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { questionId } = req.params;
+
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Mock upvote process
+      res.json({ 
+        message: "Question upvoted successfully", 
+        questionId, 
+        newUpvoteCount: Math.floor(Math.random() * 50) + 1,
+        hasUpvoted: true
+      });
+    } catch (error) {
+      console.error("Error upvoting question:", error);
+      res.status(500).json({ message: "Failed to upvote question" });
+    }
+  });
+
+  app.get('/api/reader-author/discussions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Mock reading discussions data
+      const discussions = [
+        {
+          id: "disc1",
+          bookId: 1,
+          chapterId: 3,
+          userId: "user1",
+          userName: "BookCritic",
+          userAvatar: "/avatars/critic.jpg",
+          content: "The character development in this chapter is absolutely brilliant! The way the author reveals Sarah's past through subtle hints rather than exposition is masterful. It makes me want to re-read earlier chapters to catch details I missed.",
+          type: "analysis",
+          spoilerLevel: "minor",
+          pageReference: "Pages 45-52",
+          timestamp: "2024-12-07T16:30:00Z",
+          likes: 34,
+          hasLiked: false,
+          replies: [
+            {
+              id: "reply1",
+              userId: "author1",
+              userName: "Sarah Mitchell",
+              userAvatar: "/avatars/sarah-mitchell.jpg",
+              content: "Thank you so much! I'm thrilled you picked up on those subtle hints. That's exactly what I was going for - trusting readers to piece things together.",
+              timestamp: "2024-12-07T17:15:00Z",
+              likes: 12,
+              hasLiked: true,
+              isAuthor: true
+            },
+            {
+              id: "reply2",
+              userId: "user5",
+              userName: "ReadingEnthusiast",
+              userAvatar: "/avatars/user5.jpg",
+              content: "I agree! The foreshadowing is incredible. I have a theory about what happened in Sarah's past...",
+              timestamp: "2024-12-07T18:00:00Z",
+              likes: 8,
+              hasLiked: false,
+              isAuthor: false
+            }
+          ],
+          isPinned: true,
+          tags: ["character-development", "foreshadowing"]
+        },
+        {
+          id: "disc2",
+          bookId: 1,
+          chapterId: 5,
+          userId: "user6",
+          userName: "TheoryMaster",
+          userAvatar: "/avatars/theory.jpg",
+          content: "I think the dragon in chapter 5 isn't actually evil - here's my theory based on the clues so far... (WARNING: Contains speculation about future plot points)",
+          type: "theory",
+          spoilerLevel: "major",
+          timestamp: "2024-12-07T14:45:00Z",
+          likes: 67,
+          hasLiked: true,
+          replies: [
+            {
+              id: "reply3",
+              userId: "user7",
+              userName: "DragonLover",
+              content: "OMG yes! I noticed those same clues. The way the dragon's eyes are described...",
+              timestamp: "2024-12-07T15:30:00Z",
+              likes: 23,
+              hasLiked: false,
+              isAuthor: false
+            }
+          ],
+          isPinned: false,
+          tags: ["theory", "dragons", "plot-speculation"]
+        },
+        {
+          id: "disc3",
+          bookId: 2,
+          userId: "user8",
+          userName: "MysteryBuff",
+          userAvatar: "/avatars/mystery.jpg",
+          content: "Just finished chapter 4 and I'm completely stumped by the locked room mystery! How is this even possible? The attention to detail is incredible - every clue feels important but I can't piece it together yet.",
+          type: "question",
+          spoilerLevel: "none",
+          timestamp: "2024-12-07T12:20:00Z",
+          likes: 19,
+          hasLiked: false,
+          replies: [
+            {
+              id: "reply4",
+              userId: "user9",
+              userName: "DetectiveFan",
+              content: "Same here! I've read it three times and still can't figure it out. The author is really good at fair play mysteries.",
+              timestamp: "2024-12-07T13:00:00Z",
+              likes: 5,
+              hasLiked: false,
+              isAuthor: false
+            }
+          ],
+          isPinned: false,
+          tags: ["mystery", "puzzle"]
+        }
+      ];
+
+      res.json(discussions);
+    } catch (error) {
+      console.error("Error fetching discussions:", error);
+      res.status(500).json({ message: "Failed to fetch discussions" });
+    }
+  });
+
+  app.post('/api/reader-author/discussions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { content, type, spoilerLevel, bookId, chapterId, pageReference } = req.body;
+
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Mock discussion post creation
+      const newDiscussion = {
+        id: `disc${Date.now()}`,
+        bookId,
+        chapterId,
+        userId,
+        userName: user.firstName || "User",
+        userAvatar: user.profileImageUrl,
+        content,
+        type,
+        spoilerLevel: spoilerLevel || "none",
+        pageReference,
+        timestamp: new Date().toISOString(),
+        likes: 0,
+        hasLiked: false,
+        replies: [],
+        isPinned: false,
+        tags: []
+      };
+
+      res.json({ message: "Discussion posted successfully", discussion: newDiscussion });
+    } catch (error) {
+      console.error("Error posting discussion:", error);
+      res.status(500).json({ message: "Failed to post discussion" });
+    }
+  });
+
+  app.post('/api/reader-author/discussions/:discussionId/like', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const { discussionId } = req.params;
+
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Mock like process
+      res.json({ 
+        message: "Discussion liked successfully", 
+        discussionId, 
+        newLikeCount: Math.floor(Math.random() * 100) + 1,
+        hasLiked: true
+      });
+    } catch (error) {
+      console.error("Error liking discussion:", error);
+      res.status(500).json({ message: "Failed to like discussion" });
+    }
+  });
+
+  app.get('/api/reader-author/author-stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Mock author engagement statistics
+      const authorStats = [
+        {
+          authorId: "author1",
+          authorName: "Sarah Mitchell",
+          averageResponseTime: 8.5,
+          totalSessions: 24,
+          totalQuestions: 156,
+          responseRate: 87.2,
+          rating: 4.8,
+          readerSatisfaction: 94.5,
+          upcomingSessions: 3,
+          lastActiveSession: "2024-12-07T19:00:00Z",
+          specializations: ["Fantasy", "Character Development", "World Building"],
+          responseStyle: "detailed"
+        },
+        {
+          authorId: "author2",
+          authorName: "James Crawford",
+          averageResponseTime: 12.3,
+          totalSessions: 18,
+          totalQuestions: 89,
+          responseRate: 78.6,
+          rating: 4.6,
+          readerSatisfaction: 89.3,
+          upcomingSessions: 1,
+          lastActiveSession: "2024-12-05T15:30:00Z",
+          specializations: ["Mystery", "Suspense", "Plot Structure"],
+          responseStyle: "concise"
+        },
+        {
+          authorId: "author3",
+          authorName: "Emma Heart",
+          averageResponseTime: 6.7,
+          totalSessions: 31,
+          totalQuestions: 203,
+          responseRate: 91.4,
+          rating: 4.9,
+          readerSatisfaction: 96.8,
+          upcomingSessions: 2,
+          lastActiveSession: "2024-12-06T18:00:00Z",
+          specializations: ["Romance", "Contemporary Fiction", "Character Chemistry"],
+          responseStyle: "interactive"
+        },
+        {
+          authorId: "author4",
+          authorName: "Marcus Chen",
+          averageResponseTime: 15.2,
+          totalSessions: 12,
+          totalQuestions: 67,
+          responseRate: 82.1,
+          rating: 4.4,
+          readerSatisfaction: 85.7,
+          upcomingSessions: 0,
+          lastActiveSession: "2024-11-28T14:00:00Z",
+          specializations: ["Science Fiction", "Technology", "Future Societies"],
+          responseStyle: "detailed"
+        }
+      ];
+
+      res.json(authorStats);
+    } catch (error) {
+      console.error("Error fetching author stats:", error);
+      res.status(500).json({ message: "Failed to fetch author statistics" });
+    }
+  });
+
   // Writing Session Timer API routes
   app.get('/api/writing-sessions/active', isAuthenticated, async (req: any, res) => {
     try {
