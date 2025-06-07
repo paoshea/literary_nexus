@@ -93,6 +93,31 @@ interface Photo {
 }
 
 export default function PhotoBooks() {
+  // Show access error if user doesn't have permission
+  if (accessError) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-6">
+        <div className="max-w-4xl mx-auto">
+          <div className="text-center py-16">
+            <Camera className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+              Photo Books Access Restricted
+            </h2>
+            <Alert className="max-w-md mx-auto">
+              <AlertDescription className="text-center">
+                {accessError}
+              </AlertDescription>
+            </Alert>
+            <div className="mt-6">
+              <Button onClick={() => window.location.href = '/dashboard'}>
+                Return to Dashboard
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   const [selectedPhotoBook, setSelectedPhotoBook] = useState<PhotoBook | null>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -177,6 +202,55 @@ export default function PhotoBooks() {
         description: "Failed to upload photos. Please try again.",
         variant: "destructive",
       });
+    },
+  });
+
+  const exportMutation = useMutation({
+    mutationFn: async ({ bookId, format, quality = 'original', includeMetadata = true }) => {
+      return apiRequest('POST', `/api/photo-books/${bookId}/export`, {
+        format,
+        quality,
+        includeMetadata
+      });
+    },
+    onSuccess: (data) => {
+      if (data.isPremium && data.userAccess.level === 'basic') {
+        toast({
+          title: "Premium Format Required",
+          description: `${data.format.toUpperCase()} format requires a subscription. Available formats: ${data.userAccess.availableFormats.join(', ')}.`,
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Export Started",
+          description: `Your ${data.format.toUpperCase()} export is being prepared. Download will be available for ${data.userAccess.retentionDays} days.`,
+        });
+        setTimeout(() => {
+          window.open(data.downloadUrl, '_blank');
+        }, 2000);
+      }
+      setIsExportDialogOpen(false);
+    },
+    onError: (error: any) => {
+      if (error.message.includes('402') || error.message.includes('premium_required')) {
+        toast({
+          title: "Premium Feature Required",
+          description: "This export format requires a subscription. Upgrade to access professional formats.",
+          variant: "destructive",
+        });
+      } else if (error.message.includes('403')) {
+        toast({
+          title: "Access Restricted",
+          description: "Photo Books is available to readers and authors only.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Export Failed",
+          description: "Failed to export photo book. Please try again.",
+          variant: "destructive",
+        });
+      }
     },
   });
 
@@ -568,10 +642,63 @@ export default function PhotoBooks() {
               <Share2 className="w-4 h-4 mr-2" />
               Share
             </Button>
-            <Button variant="outline" size="sm">
-              <Download className="w-4 h-4 mr-2" />
-              Export
-            </Button>
+            <Dialog open={isExportDialogOpen} onOpenChange={setIsExportDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="sm">
+                  <Download className="w-4 h-4 mr-2" />
+                  Export
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Export Photo Book</DialogTitle>
+                  <DialogDescription>
+                    Choose your export format and quality settings
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="export-format">Export Format</Label>
+                    <Select value={exportFormat} onValueChange={setExportFormat}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select format" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="zip">ZIP Archive (Free)</SelectItem>
+                        <SelectItem value="basic">Basic Album (Free)</SelectItem>
+                        <SelectItem value="pdf">PDF Photobook (Premium) 📖</SelectItem>
+                        <SelectItem value="photobook">Professional Photobook (Premium) ⭐</SelectItem>
+                        <SelectItem value="album">Digital Album (Premium) 🎨</SelectItem>
+                        <SelectItem value="professional">Professional Print (Premium) 🖨️</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {(exportFormat === 'pdf' || exportFormat === 'photobook' || exportFormat === 'album' || exportFormat === 'professional') && (
+                      <Alert>
+                        <AlertDescription>
+                          This premium format requires a subscription. Founding members get all formats free for life.
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                  </div>
+                  <div className="flex justify-end space-x-2">
+                    <Button variant="outline" onClick={() => setIsExportDialogOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button 
+                      onClick={() => exportMutation.mutate({ 
+                        bookId: selectedPhotoBook.id, 
+                        format: exportFormat,
+                        quality: 'original',
+                        includeMetadata: true
+                      })}
+                      disabled={exportMutation.isPending}
+                    >
+                      {exportMutation.isPending ? "Exporting..." : "Export"}
+                    </Button>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
             <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
               <DialogTrigger asChild>
                 <Button>
