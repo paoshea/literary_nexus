@@ -3508,10 +3508,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
           totalUsers: 15847,
           activeUsers: 8923,
           totalBooks: 3456,
+          totalPhotoBooks: 892,
           totalRevenue: 284756.89,
+          foundingMembers: {
+            authors: 47,
+            readers: 73,
+            totalBenefitsValue: 12450.00
+          },
           growthRates: {
             users: 12.5,
             books: 8.3,
+            photoBooks: 34.7,
             revenue: 15.7,
             engagement: 9.2
           }
@@ -3585,7 +3592,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           reading: 92.3,
           collaboration: 45.6,
           aiAssistant: 34.7,
-          marketplace: 28.9
+          marketplace: 28.9,
+          photoBooks: 67.3
         },
         userRetention: [
           { day: 1, retention: 85.4 },
@@ -3627,12 +3635,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
             amount: 23077.06,
             percentage: 8.1,
             growth: 25.4
+          },
+          photoBooks: {
+            amount: 18934.52,
+            percentage: 6.6,
+            growth: 45.8
           }
         },
         monthlyTrends: [
-          { month: 'Jan 2025', revenue: 245678.90, subscriptions: 165432.10, sales: 58234.80, premium: 22012.00 },
-          { month: 'Feb 2025', revenue: 267834.15, subscriptions: 178965.32, sales: 64512.45, premium: 24356.38 },
-          { month: 'Mar 2025', revenue: 284756.89, subscriptions: 193845.62, sales: 67834.21, premium: 23077.06 }
+          { month: 'Jan 2025', revenue: 245678.90, subscriptions: 165432.10, sales: 58234.80, premium: 22012.00, photoBooks: 12456.70 },
+          { month: 'Feb 2025', revenue: 267834.15, subscriptions: 178965.32, sales: 64512.45, premium: 24356.38, photoBooks: 15789.40 },
+          { month: 'Mar 2025', revenue: 284756.89, subscriptions: 193845.62, sales: 67834.21, premium: 23077.06, photoBooks: 18934.52 }
         ],
         topEarningContent: [
           { title: 'The Digital Frontier', author: 'Sarah Chen', revenue: 8945.67, sales: 734 },
@@ -3800,6 +3813,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      // Check user access - only readers and authors can access photo books
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Restrict access to readers and authors only (no publishers)
+      const userRole = user.platformRole || 'user';
+      const isAuthor = user.isAuthor;
+      
+      if (userRole === 'publisher' && !isAuthor) {
+        return res.status(403).json({ 
+          message: "Photo Books access is limited to readers and authors",
+          reason: "publishers_not_allowed"
+        });
       }
 
       const photoBooks = [
@@ -4211,7 +4241,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Export photo book
+  // Export photo book (Premium Feature)
   app.post('/api/photo-books/:bookId/export', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user?.claims?.sub;
@@ -4226,15 +4256,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid photo book ID" });
       }
 
+      // Check user access and premium status
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Restrict access to readers and authors only
+      const userRole = user.platformRole || 'user';
+      const isAuthor = user.isAuthor;
+      
+      if (userRole === 'publisher' && !isAuthor) {
+        return res.status(403).json({ 
+          message: "Photo Books access is limited to readers and authors",
+          reason: "publishers_not_allowed"
+        });
+      }
+
+      // Check premium access for exports
+      const isFoundingMember = user.isFoundingAuthor || user.isFoundingReader || user.lifetimeMembership;
+      const hasPremiumAccess = isFoundingMember || 
+                              user.subscriptionTier === 'premium' || 
+                              user.subscriptionTier === 'vip' || 
+                              user.subscriptionTier === 'enterprise';
+
+      // Premium formats that require subscription
+      const premiumFormats = ['pdf', 'photobook', 'album', 'professional'];
+      const isPremiumFormat = premiumFormats.includes(format);
+
+      if (isPremiumFormat && !hasPremiumAccess) {
+        return res.status(402).json({ 
+          message: "Premium export formats require a subscription",
+          reason: "premium_required",
+          availableFormats: ["zip", "basic"],
+          premiumFormats: premiumFormats,
+          upgrade: {
+            message: "Upgrade to access professional export formats",
+            plans: ["Premium ($9.99/mo)", "Professional ($19.99/mo)"],
+            foundingMemberBenefit: "Founding members get all formats free for life"
+          }
+        });
+      }
+
+      // Generate export based on user's access level
+      const availableFormats = hasPremiumAccess ? 
+        ['zip', 'pdf', 'photobook', 'album', 'professional', 'raw-archive'] :
+        ['zip', 'basic'];
+
       const exportResult = {
         exportId: `export_${Date.now()}`,
         downloadUrl: `/downloads/photobook_${bookId}_${Date.now()}.${format || 'zip'}`,
         format: format || 'zip',
-        quality: quality || 'original',
+        quality: quality || (hasPremiumAccess ? 'original' : 'standard'),
         includeMetadata: includeMetadata !== false,
-        estimatedSize: '156.7MB',
+        estimatedSize: isPremiumFormat ? '256.7MB' : '156.7MB',
         createdAt: new Date().toISOString(),
-        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() // 7 days
+        expiresAt: new Date(Date.now() + (hasPremiumAccess ? 30 : 7) * 24 * 60 * 60 * 1000).toISOString(),
+        isPremium: isPremiumFormat,
+        userAccess: {
+          level: isFoundingMember ? 'founding_member' : (hasPremiumAccess ? 'premium' : 'basic'),
+          availableFormats: availableFormats,
+          maxQuality: hasPremiumAccess ? 'original' : 'standard',
+          retentionDays: hasPremiumAccess ? 30 : 7
+        }
       };
 
       res.json(exportResult);

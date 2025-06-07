@@ -12,6 +12,7 @@ import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { 
   Camera, 
   Upload, 
@@ -101,12 +102,22 @@ export default function PhotoBooks() {
   const [filterTag, setFilterTag] = useState("all");
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
+  const [exportFormat, setExportFormat] = useState("zip");
+  const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
+  const [accessError, setAccessError] = useState<string | null>(null);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const { data: photoBooks, isLoading: loadingBooks } = useQuery({
     queryKey: ['/api/photo-books'],
+    retry: (failureCount, error) => {
+      if (error.message.includes('403') || error.message.includes('publishers_not_allowed')) {
+        setAccessError("Photo Books is available to readers and authors only. Publishers need author status to access this feature.");
+        return false;
+      }
+      return failureCount < 3;
+    }
   });
 
   const { data: photos, isLoading: loadingPhotos } = useQuery({
