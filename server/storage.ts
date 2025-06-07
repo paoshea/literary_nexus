@@ -3130,6 +3130,89 @@ export class DatabaseStorage implements IStorage {
       );
   }
 
+  // Founding Member Management
+  async checkFoundingMemberEligibility(): Promise<{ authorsCount: number; readersCount: number }> {
+    const [authorsResult] = await db
+      .select({ count: count() })
+      .from(users)
+      .where(eq(users.isFoundingAuthor, true));
+
+    const [readersResult] = await db
+      .select({ count: count() })
+      .from(users)
+      .where(eq(users.isFoundingReader, true));
+
+    return {
+      authorsCount: authorsResult.count,
+      readersCount: readersResult.count
+    };
+  }
+
+  async enrollAsFoundingMember(userId: string, memberType: 'author' | 'reader'): Promise<User | null> {
+    const eligibility = await this.checkFoundingMemberEligibility();
+    
+    if (memberType === 'author' && eligibility.authorsCount >= 100) {
+      return null; // Already reached limit
+    }
+    
+    if (memberType === 'reader' && eligibility.readersCount >= 100) {
+      return null; // Already reached limit
+    }
+
+    const memberNumber = memberType === 'author' ? eligibility.authorsCount + 1 : eligibility.readersCount + 1;
+    
+    const updateData = {
+      [memberType === 'author' ? 'isFoundingAuthor' : 'isFoundingReader']: true,
+      foundingMemberNumber: memberNumber,
+      lifetimeMembership: true,
+      subscriptionTier: 'lifetime',
+      updatedAt: new Date()
+    };
+
+    const [updatedUser] = await db
+      .update(users)
+      .set(updateData)
+      .where(eq(users.id, userId))
+      .returning();
+
+    return updatedUser;
+  }
+
+  async getFoundingMembers(): Promise<{ authors: User[]; readers: User[] }> {
+    const foundingAuthors = await db
+      .select()
+      .from(users)
+      .where(eq(users.isFoundingAuthor, true))
+      .orderBy(users.foundingMemberNumber);
+
+    const foundingReaders = await db
+      .select()
+      .from(users)
+      .where(eq(users.isFoundingReader, true))
+      .orderBy(users.foundingMemberNumber);
+
+    return {
+      authors: foundingAuthors,
+      readers: foundingReaders
+    };
+  }
+
+  async checkUserFoundingStatus(userId: string): Promise<{
+    isFoundingAuthor: boolean;
+    isFoundingReader: boolean;
+    foundingMemberNumber: number | null;
+    hasLifetimeMembership: boolean;
+  }> {
+    const user = await this.getUser(userId);
+    
+    return {
+      isFoundingAuthor: user?.isFoundingAuthor || false,
+      isFoundingReader: user?.isFoundingReader || false,
+      foundingMemberNumber: user?.foundingMemberNumber || null,
+      hasLifetimeMembership: user?.lifetimeMembership || false
+    };
+  }
+
   async getReactionSummary(chapterId: number): Promise<any> {
     try {
       const summary = await db

@@ -47,6 +47,11 @@ export const users = pgTable("users", {
   deepseekApiKey: varchar("deepseek_api_key"),
   preferredAiProvider: varchar("preferred_ai_provider").default("openai"), // 'openai', 'anthropic', 'deepseek'
   aiUsageEnabled: boolean("ai_usage_enabled").default(true),
+  // Founding Member Program
+  isFoundingAuthor: boolean("is_founding_author").default(false),
+  isFoundingReader: boolean("is_founding_reader").default(false),
+  foundingMemberNumber: integer("founding_member_number"),
+  lifetimeMembership: boolean("lifetime_membership").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
