@@ -1415,3 +1415,39 @@ export type InsertUserStreaks = z.infer<typeof insertUserStreaksSchema>;
 export type InsertActivityLog = z.infer<typeof insertActivityLogSchema>;
 export type InsertWeeklyChallenge = z.infer<typeof insertWeeklyChallengeSchema>;
 export type InsertUserWeeklyChallenge = z.infer<typeof insertUserWeeklyChallengeSchema>;
+
+// Author invitations table for Author Management
+export const authorInvitations = pgTable("author_invitations", {
+  id: serial("id").primaryKey(),
+  email: varchar("email").notNull(),
+  firstName: varchar("first_name").notNull(),
+  lastName: varchar("last_name").notNull(),
+  role: varchar("role").notNull(), // 'author', 'senior_author', 'editor', 'admin'
+  message: text("message"),
+  permissions: jsonb("permissions"), // Store permissions object
+  organizationId: integer("organization_id").references(() => organizations.id).notNull(),
+  invitedBy: varchar("invited_by").references(() => users.id).notNull(),
+  token: varchar("token").unique().notNull(),
+  status: varchar("status").default("pending"), // 'pending', 'accepted', 'expired', 'revoked'
+  expiresAt: timestamp("expires_at").notNull(),
+  acceptedAt: timestamp("accepted_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Add relation for author invitations
+export const authorInvitationsRelations = relations(authorInvitations, ({ one }) => ({
+  organization: one(organizations, {
+    fields: [authorInvitations.organizationId],
+    references: [organizations.id],
+  }),
+  inviter: one(users, {
+    fields: [authorInvitations.invitedBy],
+    references: [users.id],
+  }),
+}));
+
+// Export author invitation schemas and types
+export const insertAuthorInvitationSchema = createInsertSchema(authorInvitations);
+export type AuthorInvitation = typeof authorInvitations.$inferSelect;
+export type InsertAuthorInvitation = z.infer<typeof insertAuthorInvitationSchema>;
