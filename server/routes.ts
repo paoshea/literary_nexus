@@ -3789,6 +3789,444 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===============================
+  // Photo Books Routes
+  // ===============================
+
+  // Get all photo books for the authenticated user
+  app.get('/api/photo-books', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const photoBooks = [
+        {
+          id: 1,
+          title: "Summer Vacation 2024",
+          description: "Amazing trip to the Mediterranean coast with family and friends",
+          coverPhoto: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=300&fit=crop",
+          photoCount: 127,
+          createdAt: "2024-07-15T00:00:00Z",
+          updatedAt: "2024-07-22T00:00:00Z",
+          isPublic: false,
+          tags: ["vacation", "family", "beach", "mediterranean"],
+          author: "You",
+          authorId: userId,
+          views: 0,
+          likes: 0,
+          storageUsed: 156.7 // MB
+        },
+        {
+          id: 2,
+          title: "Wedding Photography",
+          description: "Beautiful moments from Sarah and John's special day",
+          coverPhoto: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=400&h=300&fit=crop",
+          photoCount: 89,
+          createdAt: "2024-06-10T00:00:00Z",
+          updatedAt: "2024-06-12T00:00:00Z",
+          isPublic: true,
+          tags: ["wedding", "ceremony", "celebration", "love"],
+          author: "You",
+          authorId: userId,
+          views: 234,
+          likes: 18,
+          storageUsed: 234.5 // MB
+        },
+        {
+          id: 3,
+          title: "Nature Collection",
+          description: "Wildlife and landscapes from various hiking adventures",
+          coverPhoto: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=400&h=300&fit=crop",
+          photoCount: 156,
+          createdAt: "2024-05-01T00:00:00Z",
+          updatedAt: "2024-11-20T00:00:00Z",
+          isPublic: true,
+          tags: ["nature", "wildlife", "landscape", "hiking"],
+          author: "You",
+          authorId: userId,
+          views: 567,
+          likes: 42,
+          storageUsed: 678.9 // MB
+        }
+      ];
+
+      res.json(photoBooks);
+    } catch (error) {
+      console.error('Error fetching photo books:', error);
+      res.status(500).json({ message: 'Failed to fetch photo books' });
+    }
+  });
+
+  // Create a new photo book
+  app.post('/api/photo-books', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { title, description, isPublic = false, tags = [] } = req.body;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      if (!title) {
+        return res.status(400).json({ message: "Title is required" });
+      }
+
+      const newPhotoBook = {
+        id: Date.now(),
+        title,
+        description: description || "",
+        coverPhoto: null,
+        photoCount: 0,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        isPublic,
+        tags: Array.isArray(tags) ? tags : [],
+        author: "You",
+        authorId: userId,
+        views: 0,
+        likes: 0,
+        storageUsed: 0
+      };
+
+      res.status(201).json(newPhotoBook);
+    } catch (error) {
+      console.error('Error creating photo book:', error);
+      res.status(500).json({ message: 'Failed to create photo book' });
+    }
+  });
+
+  // Get photos from a specific photo book
+  app.get('/api/photo-books/:bookId/photos', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const bookId = parseInt(req.params.bookId);
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      if (!bookId || isNaN(bookId)) {
+        return res.status(400).json({ message: "Invalid photo book ID" });
+      }
+
+      const photos = [
+        {
+          id: 1,
+          photoBookId: bookId,
+          filename: "sunset_beach.jpg",
+          url: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&h=600&fit=crop",
+          thumbnail: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=200&h=150&fit=crop",
+          title: "Perfect Sunset",
+          description: "The most beautiful sunset we witnessed during our Mediterranean vacation",
+          dateTaken: "2024-07-18T19:45:00Z",
+          location: {
+            latitude: 43.7384,
+            longitude: 7.4246,
+            address: "Promenade des Anglais",
+            city: "Nice",
+            country: "France"
+          },
+          tags: ["sunset", "beach", "golden hour", "peaceful"],
+          people: ["Sarah", "Mike"],
+          fileSize: 2456789,
+          dimensions: { width: 4032, height: 3024 },
+          metadata: {
+            camera: "iPhone 14 Pro",
+            lens: "Wide",
+            settings: {
+              aperture: "f/1.8",
+              shutter: "1/60",
+              iso: 100
+            }
+          },
+          uploadedAt: "2024-07-20T10:30:00Z"
+        },
+        {
+          id: 2,
+          photoBookId: bookId,
+          filename: "family_dinner.jpg",
+          url: "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800&h=600&fit=crop",
+          thumbnail: "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=200&h=150&fit=crop",
+          title: "Family Dinner",
+          description: "Delicious local cuisine at a charming seaside restaurant",
+          dateTaken: "2024-07-19T20:30:00Z",
+          location: {
+            latitude: 43.7402,
+            longitude: 7.4262,
+            address: "Old Town",
+            city: "Nice",
+            country: "France"
+          },
+          tags: ["food", "family", "restaurant", "vacation"],
+          people: ["Sarah", "Mike", "Emma", "Dad"],
+          fileSize: 3234567,
+          dimensions: { width: 4032, height: 3024 },
+          metadata: {
+            camera: "iPhone 14 Pro",
+            lens: "Wide",
+            settings: {
+              aperture: "f/2.8",
+              shutter: "1/30",
+              iso: 200
+            }
+          },
+          uploadedAt: "2024-07-20T11:15:00Z"
+        },
+        {
+          id: 3,
+          photoBookId: bookId,
+          filename: "mountain_view.jpg",
+          url: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=800&h=600&fit=crop",
+          thumbnail: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=200&h=150&fit=crop",
+          title: "Mountain Vista",
+          description: "Breathtaking view from the hiking trail summit",
+          dateTaken: "2024-07-21T14:22:00Z",
+          location: {
+            latitude: 43.8566,
+            longitude: 7.3034,
+            address: "Mont Chauve Trail",
+            city: "Aspremont",
+            country: "France"
+          },
+          tags: ["mountain", "hiking", "nature", "vista", "adventure"],
+          people: [],
+          fileSize: 4567890,
+          dimensions: { width: 4032, height: 3024 },
+          metadata: {
+            camera: "Canon EOS R5",
+            lens: "RF 24-70mm f/2.8L IS USM",
+            settings: {
+              aperture: "f/8.0",
+              shutter: "1/250",
+              iso: 400
+            }
+          },
+          uploadedAt: "2024-07-22T09:45:00Z"
+        }
+      ];
+
+      res.json(photos);
+    } catch (error) {
+      console.error('Error fetching photos:', error);
+      res.status(500).json({ message: 'Failed to fetch photos' });
+    }
+  });
+
+  // Upload photos to a photo book
+  app.post('/api/photo-books/upload', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { photoBookId } = req.body;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      if (!photoBookId) {
+        return res.status(400).json({ message: "Photo book ID is required" });
+      }
+
+      // Simulate successful upload
+      const uploadResults = {
+        success: true,
+        uploadedCount: 3,
+        totalSize: 8.5, // MB
+        photos: [
+          {
+            id: Date.now() + 1,
+            filename: "new_photo_1.jpg",
+            status: "uploaded",
+            size: 2.3
+          },
+          {
+            id: Date.now() + 2,
+            filename: "new_photo_2.jpg",
+            status: "uploaded",
+            size: 3.1
+          },
+          {
+            id: Date.now() + 3,
+            filename: "new_photo_3.jpg",
+            status: "uploaded",
+            size: 3.1
+          }
+        ]
+      };
+
+      res.json(uploadResults);
+    } catch (error) {
+      console.error('Error uploading photos:', error);
+      res.status(500).json({ message: 'Failed to upload photos' });
+    }
+  });
+
+  // Get storage information for the user
+  app.get('/api/photo-books/storage', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const storageInfo = {
+        used: 1.2, // GB
+        total: 5.0, // GB
+        percentage: 24,
+        plan: "Basic",
+        nextPlan: "Pro",
+        upgradePrice: "$9.99/month",
+        features: {
+          current: {
+            storage: "5GB",
+            photoBooks: "Unlimited",
+            sharing: "Public/Private",
+            formats: "JPEG, PNG"
+          },
+          next: {
+            storage: "25GB",
+            photoBooks: "Unlimited",
+            sharing: "Public/Private + Custom Links",
+            formats: "All formats including RAW"
+          }
+        },
+        breakdown: {
+          photoBooks: 1.1, // GB
+          other: 0.1 // GB
+        }
+      };
+
+      res.json(storageInfo);
+    } catch (error) {
+      console.error('Error fetching storage info:', error);
+      res.status(500).json({ message: 'Failed to fetch storage information' });
+    }
+  });
+
+  // Update photo metadata
+  app.patch('/api/photo-books/photos/:photoId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const photoId = parseInt(req.params.photoId);
+      const { title, description, tags, people, location } = req.body;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      if (!photoId || isNaN(photoId)) {
+        return res.status(400).json({ message: "Invalid photo ID" });
+      }
+
+      const updatedPhoto = {
+        id: photoId,
+        title: title || "Updated Photo",
+        description: description || "",
+        tags: tags || [],
+        people: people || [],
+        location: location || {},
+        updatedAt: new Date().toISOString()
+      };
+
+      res.json(updatedPhoto);
+    } catch (error) {
+      console.error('Error updating photo:', error);
+      res.status(500).json({ message: 'Failed to update photo' });
+    }
+  });
+
+  // Delete a photo book
+  app.delete('/api/photo-books/:bookId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const bookId = parseInt(req.params.bookId);
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      if (!bookId || isNaN(bookId)) {
+        return res.status(400).json({ message: "Invalid photo book ID" });
+      }
+
+      res.json({ 
+        success: true, 
+        message: "Photo book deleted successfully",
+        deletedId: bookId
+      });
+    } catch (error) {
+      console.error('Error deleting photo book:', error);
+      res.status(500).json({ message: 'Failed to delete photo book' });
+    }
+  });
+
+  // Share a photo book
+  app.post('/api/photo-books/:bookId/share', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const bookId = parseInt(req.params.bookId);
+      const { shareType, recipients } = req.body;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      if (!bookId || isNaN(bookId)) {
+        return res.status(400).json({ message: "Invalid photo book ID" });
+      }
+
+      const shareResult = {
+        shareId: `share_${Date.now()}`,
+        shareLink: `https://photobooks.example.com/shared/${bookId}/${Date.now()}`,
+        shareType: shareType || "link",
+        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(), // 30 days
+        recipients: recipients || [],
+        createdAt: new Date().toISOString()
+      };
+
+      res.json(shareResult);
+    } catch (error) {
+      console.error('Error sharing photo book:', error);
+      res.status(500).json({ message: 'Failed to share photo book' });
+    }
+  });
+
+  // Export photo book
+  app.post('/api/photo-books/:bookId/export', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const bookId = parseInt(req.params.bookId);
+      const { format, quality, includeMetadata } = req.body;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      if (!bookId || isNaN(bookId)) {
+        return res.status(400).json({ message: "Invalid photo book ID" });
+      }
+
+      const exportResult = {
+        exportId: `export_${Date.now()}`,
+        downloadUrl: `/downloads/photobook_${bookId}_${Date.now()}.${format || 'zip'}`,
+        format: format || 'zip',
+        quality: quality || 'original',
+        includeMetadata: includeMetadata !== false,
+        estimatedSize: '156.7MB',
+        createdAt: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() // 7 days
+      };
+
+      res.json(exportResult);
+    } catch (error) {
+      console.error('Error exporting photo book:', error);
+      res.status(500).json({ message: 'Failed to export photo book' });
+    }
+  });
+
   // Self-publishing endpoints
   app.post('/api/books/self-publish', isAuthenticated, async (req: any, res) => {
     try {

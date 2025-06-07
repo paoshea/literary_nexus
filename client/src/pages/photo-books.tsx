@@ -1,0 +1,820 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Progress } from "@/components/ui/progress";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { 
+  Camera, 
+  Upload, 
+  Image as ImageIcon, 
+  MapPin, 
+  Calendar, 
+  Tag, 
+  Users, 
+  Eye, 
+  Share2, 
+  Download, 
+  Edit3, 
+  Trash2, 
+  Plus, 
+  Grid, 
+  List,
+  Search,
+  Filter,
+  Star,
+  Heart,
+  BookOpen,
+  Layers,
+  Settings,
+  Clock,
+  Globe
+} from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+
+interface PhotoBook {
+  id: number;
+  title: string;
+  description: string;
+  coverPhoto?: string;
+  photoCount: number;
+  createdAt: string;
+  updatedAt: string;
+  isPublic: boolean;
+  tags: string[];
+  author: string;
+  views: number;
+  likes: number;
+}
+
+interface Photo {
+  id: number;
+  photoBookId: number;
+  filename: string;
+  url: string;
+  thumbnail: string;
+  title: string;
+  description: string;
+  dateTaken: string;
+  location: {
+    latitude?: number;
+    longitude?: number;
+    address?: string;
+    city?: string;
+    country?: string;
+  };
+  tags: string[];
+  people: string[];
+  fileSize: number;
+  dimensions: {
+    width: number;
+    height: number;
+  };
+  metadata: {
+    camera?: string;
+    lens?: string;
+    settings?: {
+      aperture?: string;
+      shutter?: string;
+      iso?: number;
+    };
+  };
+}
+
+export default function PhotoBooks() {
+  const [selectedPhotoBook, setSelectedPhotoBook] = useState<PhotoBook | null>(null);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
+  const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterTag, setFilterTag] = useState("all");
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: photoBooks, isLoading: loadingBooks } = useQuery({
+    queryKey: ['/api/photo-books'],
+  });
+
+  const { data: photos, isLoading: loadingPhotos } = useQuery({
+    queryKey: ['/api/photo-books', selectedPhotoBook?.id, 'photos'],
+    enabled: !!selectedPhotoBook,
+  });
+
+  const { data: storageInfo } = useQuery({
+    queryKey: ['/api/photo-books/storage'],
+  });
+
+  const createPhotoBookMutation = useMutation({
+    mutationFn: async (data: { title: string; description: string; isPublic: boolean }) => {
+      return apiRequest("POST", "/api/photo-books", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-books'] });
+      setIsCreateDialogOpen(false);
+      toast({
+        title: "Photo Book Created",
+        description: "Your new photo book has been created successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create photo book. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const uploadPhotosMutation = useMutation({
+    mutationFn: async (data: { photoBookId: number; files: File[] }) => {
+      const formData = new FormData();
+      formData.append('photoBookId', data.photoBookId.toString());
+      data.files.forEach(file => {
+        formData.append('photos', file);
+      });
+      return apiRequest("POST", "/api/photo-books/upload", formData);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-books', selectedPhotoBook?.id, 'photos'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-books/storage'] });
+      setIsUploadDialogOpen(false);
+      setUploadProgress(0);
+      setIsUploading(false);
+      toast({
+        title: "Photos Uploaded",
+        description: "Your photos have been uploaded successfully.",
+      });
+    },
+    onError: () => {
+      setIsUploading(false);
+      toast({
+        title: "Upload Failed",
+        description: "Failed to upload photos. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const mockPhotoBooks: PhotoBook[] = [
+    {
+      id: 1,
+      title: "Summer Vacation 2024",
+      description: "Amazing trip to the Mediterranean coast with family and friends",
+      coverPhoto: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=300&fit=crop",
+      photoCount: 127,
+      createdAt: "2024-07-15T00:00:00Z",
+      updatedAt: "2024-07-22T00:00:00Z",
+      isPublic: false,
+      tags: ["vacation", "family", "beach", "mediterranean"],
+      author: "You",
+      views: 0,
+      likes: 0
+    },
+    {
+      id: 2,
+      title: "Wedding Photography",
+      description: "Beautiful moments from Sarah and John's special day",
+      coverPhoto: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=400&h=300&fit=crop",
+      photoCount: 89,
+      createdAt: "2024-06-10T00:00:00Z",
+      updatedAt: "2024-06-12T00:00:00Z",
+      isPublic: true,
+      tags: ["wedding", "ceremony", "celebration", "love"],
+      author: "You",
+      views: 234,
+      likes: 18
+    },
+    {
+      id: 3,
+      title: "Nature Collection",
+      description: "Wildlife and landscapes from various hiking adventures",
+      coverPhoto: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=400&h=300&fit=crop",
+      photoCount: 156,
+      createdAt: "2024-05-01T00:00:00Z",
+      updatedAt: "2024-11-20T00:00:00Z",
+      isPublic: true,
+      tags: ["nature", "wildlife", "landscape", "hiking"],
+      author: "You",
+      views: 567,
+      likes: 42
+    }
+  ];
+
+  const mockPhotos: Photo[] = [
+    {
+      id: 1,
+      photoBookId: selectedPhotoBook?.id || 1,
+      filename: "sunset_beach.jpg",
+      url: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&h=600&fit=crop",
+      thumbnail: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=200&h=150&fit=crop",
+      title: "Perfect Sunset",
+      description: "The most beautiful sunset we witnessed during our Mediterranean vacation",
+      dateTaken: "2024-07-18T19:45:00Z",
+      location: {
+        latitude: 43.7384,
+        longitude: 7.4246,
+        address: "Promenade des Anglais",
+        city: "Nice",
+        country: "France"
+      },
+      tags: ["sunset", "beach", "golden hour", "peaceful"],
+      people: ["Sarah", "Mike"],
+      fileSize: 2456789,
+      dimensions: { width: 4032, height: 3024 },
+      metadata: {
+        camera: "iPhone 14 Pro",
+        settings: {
+          aperture: "f/1.8",
+          shutter: "1/60",
+          iso: 100
+        }
+      }
+    },
+    {
+      id: 2,
+      photoBookId: selectedPhotoBook?.id || 1,
+      filename: "family_dinner.jpg",
+      url: "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800&h=600&fit=crop",
+      thumbnail: "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=200&h=150&fit=crop",
+      title: "Family Dinner",
+      description: "Delicious local cuisine at a charming seaside restaurant",
+      dateTaken: "2024-07-19T20:30:00Z",
+      location: {
+        latitude: 43.7402,
+        longitude: 7.4262,
+        address: "Old Town",
+        city: "Nice",
+        country: "France"
+      },
+      tags: ["food", "family", "restaurant", "vacation"],
+      people: ["Sarah", "Mike", "Emma", "Dad"],
+      fileSize: 3234567,
+      dimensions: { width: 4032, height: 3024 },
+      metadata: {
+        camera: "iPhone 14 Pro",
+        settings: {
+          aperture: "f/2.8",
+          shutter: "1/30",
+          iso: 200
+        }
+      }
+    }
+  ];
+
+  const mockStorageInfo = {
+    used: 1.2, // GB
+    total: 5.0, // GB
+    percentage: 24,
+    plan: "Basic",
+    nextPlan: "Pro",
+    upgradePrice: "$9.99/month"
+  };
+
+  const displayedPhotoBooks = mockPhotoBooks.filter(book =>
+    book.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    book.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    book.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
+
+  const displayedPhotos = mockPhotos.filter(photo => {
+    const matchesSearch = searchQuery === "" || 
+      photo.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      photo.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      photo.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      photo.people.some(person => person.toLowerCase().includes(searchQuery.toLowerCase()));
+    
+    const matchesFilter = filterTag === "all" || photo.tags.includes(filterTag);
+    
+    return matchesSearch && matchesFilter;
+  });
+
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    if (files.length === 0 || !selectedPhotoBook) return;
+
+    setIsUploading(true);
+    setUploadProgress(0);
+
+    // Simulate upload progress
+    const interval = setInterval(() => {
+      setUploadProgress(prev => {
+        if (prev >= 90) {
+          clearInterval(interval);
+          // Trigger actual upload
+          uploadPhotosMutation.mutate({ photoBookId: selectedPhotoBook.id, files });
+          return 100;
+        }
+        return prev + 10;
+      });
+    }, 200);
+  };
+
+  const allTags = Array.from(new Set(mockPhotos.flatMap(photo => photo.tags)));
+
+  if (!selectedPhotoBook) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-6">
+        <div className="max-w-6xl mx-auto space-y-6">
+          {/* Header */}
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Photo Books</h1>
+              <p className="text-gray-600 dark:text-gray-400">Create beautiful albums with your memories</p>
+            </div>
+            
+            <div className="flex items-center gap-4">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                <Input
+                  placeholder="Search photo books..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10 w-64"
+                />
+              </div>
+              
+              <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button>
+                    <Plus className="w-4 h-4 mr-2" />
+                    New Photo Book
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-md">
+                  <DialogHeader>
+                    <DialogTitle>Create New Photo Book</DialogTitle>
+                    <DialogDescription>
+                      Start a new collection of your favorite memories
+                    </DialogDescription>
+                  </DialogHeader>
+                  <form onSubmit={(e) => {
+                    e.preventDefault();
+                    const formData = new FormData(e.currentTarget);
+                    createPhotoBookMutation.mutate({
+                      title: formData.get('title') as string,
+                      description: formData.get('description') as string,
+                      isPublic: formData.get('isPublic') === 'on'
+                    });
+                  }} className="space-y-4">
+                    <div>
+                      <Label htmlFor="title">Title</Label>
+                      <Input id="title" name="title" placeholder="My Amazing Trip" required />
+                    </div>
+                    <div>
+                      <Label htmlFor="description">Description</Label>
+                      <Textarea id="description" name="description" placeholder="Describe your photo book..." />
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <input type="checkbox" id="isPublic" name="isPublic" className="rounded" />
+                      <Label htmlFor="isPublic">Make this photo book public</Label>
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <Button type="button" variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
+                        Cancel
+                      </Button>
+                      <Button type="submit" disabled={createPhotoBookMutation.isPending}>
+                        {createPhotoBookMutation.isPending ? "Creating..." : "Create"}
+                      </Button>
+                    </div>
+                  </form>
+                </DialogContent>
+              </Dialog>
+            </div>
+          </div>
+
+          {/* Storage Info */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Layers className="w-5 h-5" />
+                Storage Usage
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div>
+                  <div className="flex justify-between text-sm mb-2">
+                    <span>{mockStorageInfo.used}GB used of {mockStorageInfo.total}GB</span>
+                    <span>{mockStorageInfo.percentage}%</span>
+                  </div>
+                  <Progress value={mockStorageInfo.percentage} className="w-full" />
+                </div>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">Current plan: {mockStorageInfo.plan}</p>
+                    <p className="text-xs text-gray-500">Upgrade to {mockStorageInfo.nextPlan} for more storage</p>
+                  </div>
+                  <Button variant="outline" size="sm">
+                    Upgrade ({mockStorageInfo.upgradePrice})
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Photo Books Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {displayedPhotoBooks.map((book) => (
+              <Card key={book.id} className="cursor-pointer hover:shadow-lg transition-shadow" onClick={() => setSelectedPhotoBook(book)}>
+                <div className="aspect-video relative overflow-hidden rounded-t-lg">
+                  {book.coverPhoto ? (
+                    <img src={book.coverPhoto} alt={book.title} className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
+                      <ImageIcon className="w-12 h-12 text-gray-400" />
+                    </div>
+                  )}
+                  <div className="absolute top-2 right-2">
+                    <Badge variant={book.isPublic ? "default" : "secondary"}>
+                      {book.isPublic ? <Globe className="w-3 h-3 mr-1" /> : <Users className="w-3 h-3 mr-1" />}
+                      {book.isPublic ? "Public" : "Private"}
+                    </Badge>
+                  </div>
+                </div>
+                <CardContent className="p-4">
+                  <div className="space-y-2">
+                    <h3 className="font-semibold text-lg">{book.title}</h3>
+                    <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2">{book.description}</p>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-gray-500">{book.photoCount} photos</span>
+                      <div className="flex items-center gap-3 text-sm text-gray-500">
+                        {book.isPublic && (
+                          <>
+                            <span className="flex items-center gap-1">
+                              <Eye className="w-3 h-3" />
+                              {book.views}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <Heart className="w-3 h-3" />
+                              {book.likes}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {book.tags.slice(0, 3).map((tag) => (
+                        <Badge key={tag} variant="outline" className="text-xs">
+                          {tag}
+                        </Badge>
+                      ))}
+                      {book.tags.length > 3 && (
+                        <Badge variant="outline" className="text-xs">
+                          +{book.tags.length - 3}
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {displayedPhotoBooks.length === 0 && (
+            <div className="text-center py-12">
+              <ImageIcon className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                {searchQuery ? "No photo books found" : "No photo books yet"}
+              </h3>
+              <p className="text-gray-600 dark:text-gray-400 mb-4">
+                {searchQuery ? "Try adjusting your search terms" : "Create your first photo book to get started"}
+              </p>
+              {!searchQuery && (
+                <Button onClick={() => setIsCreateDialogOpen(true)}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Create Photo Book
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-6">
+      <div className="max-w-6xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" onClick={() => setSelectedPhotoBook(null)}>
+            ← Back to Photo Books
+          </Button>
+          <div className="flex-1">
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{selectedPhotoBook.title}</h1>
+            <p className="text-gray-600 dark:text-gray-400">{selectedPhotoBook.description}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm">
+              <Share2 className="w-4 h-4 mr-2" />
+              Share
+            </Button>
+            <Button variant="outline" size="sm">
+              <Download className="w-4 h-4 mr-2" />
+              Export
+            </Button>
+            <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Upload className="w-4 h-4 mr-2" />
+                  Add Photos
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Upload Photos</DialogTitle>
+                  <DialogDescription>
+                    Add new photos to your photo book
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                  {isUploading ? (
+                    <div className="text-center py-8">
+                      <Progress value={uploadProgress} className="w-full mb-4" />
+                      <p className="text-sm text-gray-600">Uploading photos... {uploadProgress}%</p>
+                    </div>
+                  ) : (
+                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
+                      <Camera className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                      <p className="text-lg font-medium mb-2">Drop photos here or click to browse</p>
+                      <p className="text-sm text-gray-500 mb-4">Supports JPEG, PNG, HEIC, and RAW formats</p>
+                      <input
+                        type="file"
+                        multiple
+                        accept="image/*"
+                        onChange={handleFileUpload}
+                        className="hidden"
+                        id="photo-upload"
+                      />
+                      <label htmlFor="photo-upload">
+                        <Button asChild>
+                          <span>Choose Files</span>
+                        </Button>
+                      </label>
+                    </div>
+                  )}
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </div>
+
+        {/* Filters and View Controls */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <Input
+                placeholder="Search photos..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10 w-64"
+              />
+            </div>
+            
+            <Select value={filterTag} onValueChange={setFilterTag}>
+              <SelectTrigger className="w-40">
+                <SelectValue placeholder="Filter by tag" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All tags</SelectItem>
+                {allTags.map((tag) => (
+                  <SelectItem key={tag} value={tag}>
+                    {tag}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div className="flex items-center gap-2">
+            <Button
+              variant={viewMode === 'grid' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setViewMode('grid')}
+            >
+              <Grid className="w-4 h-4" />
+            </Button>
+            <Button
+              variant={viewMode === 'list' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setViewMode('list')}
+            >
+              <List className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
+
+        {/* Photos Display */}
+        {viewMode === 'grid' ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+            {displayedPhotos.map((photo) => (
+              <Card key={photo.id} className="cursor-pointer hover:shadow-lg transition-shadow overflow-hidden" onClick={() => setSelectedPhoto(photo)}>
+                <div className="aspect-square relative">
+                  <img src={photo.thumbnail} alt={photo.title} className="w-full h-full object-cover" />
+                  <div className="absolute inset-0 bg-black bg-opacity-0 hover:bg-opacity-20 transition-all" />
+                  <div className="absolute bottom-2 left-2 right-2">
+                    <p className="text-white text-xs font-medium drop-shadow truncate">{photo.title}</p>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {displayedPhotos.map((photo) => (
+              <Card key={photo.id} className="cursor-pointer hover:shadow-lg transition-shadow" onClick={() => setSelectedPhoto(photo)}>
+                <CardContent className="p-4">
+                  <div className="flex gap-4">
+                    <img src={photo.thumbnail} alt={photo.title} className="w-24 h-24 object-cover rounded-lg" />
+                    <div className="flex-1 space-y-2">
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <h3 className="font-medium">{photo.title}</h3>
+                          <p className="text-sm text-gray-600 dark:text-gray-400">{photo.description}</p>
+                        </div>
+                        <div className="text-right text-sm text-gray-500">
+                          <p className="flex items-center gap-1">
+                            <Calendar className="w-3 h-3" />
+                            {new Date(photo.dateTaken).toLocaleDateString()}
+                          </p>
+                          {photo.location.city && (
+                            <p className="flex items-center gap-1">
+                              <MapPin className="w-3 h-3" />
+                              {photo.location.city}, {photo.location.country}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {photo.tags.map((tag) => (
+                          <Badge key={tag} variant="outline" className="text-xs">
+                            <Tag className="w-2 h-2 mr-1" />
+                            {tag}
+                          </Badge>
+                        ))}
+                        {photo.people.map((person) => (
+                          <Badge key={person} variant="secondary" className="text-xs">
+                            <Users className="w-2 h-2 mr-1" />
+                            {person}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        {displayedPhotos.length === 0 && (
+          <div className="text-center py-12">
+            <ImageIcon className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+              {searchQuery || filterTag !== "all" ? "No photos found" : "No photos yet"}
+            </h3>
+            <p className="text-gray-600 dark:text-gray-400 mb-4">
+              {searchQuery || filterTag !== "all" ? "Try adjusting your search or filters" : "Upload your first photos to get started"}
+            </p>
+            {(!searchQuery && filterTag === "all") && (
+              <Button onClick={() => setIsUploadDialogOpen(true)}>
+                <Upload className="w-4 h-4 mr-2" />
+                Upload Photos
+              </Button>
+            )}
+          </div>
+        )}
+
+        {/* Photo Detail Modal */}
+        {selectedPhoto && (
+          <Dialog open={!!selectedPhoto} onOpenChange={() => setSelectedPhoto(null)}>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+              <div className="space-y-6">
+                <div className="relative">
+                  <img src={selectedPhoto.url} alt={selectedPhoto.title} className="w-full rounded-lg" />
+                </div>
+                
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="space-y-4">
+                    <div>
+                      <h3 className="text-xl font-semibold mb-2">{selectedPhoto.title}</h3>
+                      <p className="text-gray-600 dark:text-gray-400">{selectedPhoto.description}</p>
+                    </div>
+                    
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2 text-sm">
+                        <Calendar className="w-4 h-4" />
+                        <span>{new Date(selectedPhoto.dateTaken).toLocaleString()}</span>
+                      </div>
+                      
+                      {selectedPhoto.location.address && (
+                        <div className="flex items-center gap-2 text-sm">
+                          <MapPin className="w-4 h-4" />
+                          <span>{selectedPhoto.location.address}, {selectedPhoto.location.city}, {selectedPhoto.location.country}</span>
+                        </div>
+                      )}
+                      
+                      <div className="flex items-center gap-2 text-sm">
+                        <Camera className="w-4 h-4" />
+                        <span>{selectedPhoto.metadata.camera}</span>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label>Tags</Label>
+                      <div className="flex flex-wrap gap-1">
+                        {selectedPhoto.tags.map((tag) => (
+                          <Badge key={tag} variant="outline">
+                            {tag}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                    
+                    {selectedPhoto.people.length > 0 && (
+                      <div className="space-y-2">
+                        <Label>People</Label>
+                        <div className="flex flex-wrap gap-1">
+                          {selectedPhoto.people.map((person) => (
+                            <Badge key={person} variant="secondary">
+                              {person}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  
+                  <div className="space-y-4">
+                    <div>
+                      <Label className="text-base font-medium">Image Details</Label>
+                      <div className="mt-2 space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Dimensions:</span>
+                          <span>{selectedPhoto.dimensions.width} × {selectedPhoto.dimensions.height}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>File Size:</span>
+                          <span>{(selectedPhoto.fileSize / 1024 / 1024).toFixed(1)} MB</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Format:</span>
+                          <span>JPEG</span>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {selectedPhoto.metadata.settings && (
+                      <div>
+                        <Label className="text-base font-medium">Camera Settings</Label>
+                        <div className="mt-2 space-y-2 text-sm">
+                          <div className="flex justify-between">
+                            <span>Aperture:</span>
+                            <span>{selectedPhoto.metadata.settings.aperture}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Shutter Speed:</span>
+                            <span>{selectedPhoto.metadata.settings.shutter}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>ISO:</span>
+                            <span>{selectedPhoto.metadata.settings.iso}</span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm">
+                        <Edit3 className="w-4 h-4 mr-2" />
+                        Edit Details
+                      </Button>
+                      <Button variant="outline" size="sm">
+                        <Download className="w-4 h-4 mr-2" />
+                        Download
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+        )}
+      </div>
+    </div>
+  );
+}

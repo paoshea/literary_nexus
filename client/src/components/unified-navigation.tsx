@@ -34,7 +34,8 @@ import {
   BarChart3,
   PenTool,
   Trophy,
-  ShoppingCart
+  ShoppingCart,
+  Camera
 } from "lucide-react";
 import { NotificationCenter } from "./notification-center";
 import { SearchTrigger } from "./search-trigger";
@@ -128,6 +129,12 @@ export function UnifiedNavigation() {
       label: "Analytics",
       icon: BarChart3,
       active: location === "/analytics"
+    },
+    {
+      href: "/photo-books",
+      label: "Photo Books",
+      icon: Camera,
+      active: location === "/photo-books"
     },
     {
       href: "/messages",
