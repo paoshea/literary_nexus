@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,10 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Checkbox } from "@/components/ui/checkbox";
+import { CalendarIcon } from "lucide-react";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { 
   Camera, 
   Upload, 
@@ -38,7 +42,12 @@ import {
   Settings,
   Clock,
   Globe,
-  Crown
+  Crown,
+  X,
+  SortAsc,
+  SortDesc,
+  FileImage,
+  Hash
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -179,6 +188,18 @@ export default function PhotoBooks() {
   const [exportFormat, setExportFormat] = useState("zip");
   const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
   const [accessError, setAccessError] = useState<string | null>(null);
+  
+  // Advanced search and filtering states
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [dateRange, setDateRange] = useState<{ start: Date | null; end: Date | null }>({ start: null, end: null });
+  const [locationFilter, setLocationFilter] = useState("");
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [fileTypeFilter, setFileTypeFilter] = useState("all");
+  const [sizeFilter, setSizeFilter] = useState("all");
+  const [cameraFilter, setCameraFilter] = useState("");
+  const [peopleFilter, setPeopleFilter] = useState("");
+  const [sortBy, setSortBy] = useState<"date" | "name" | "size" | "likes">("date");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
 
   // Show access error if user doesn't have permission
   if (accessError) {
@@ -585,17 +606,95 @@ export default function PhotoBooks() {
     book.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
-  const displayedPhotos = mockPhotos.filter(photo => {
-    const matchesSearch = searchQuery === "" || 
-      photo.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      photo.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      photo.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      photo.people.some(person => person.toLowerCase().includes(searchQuery.toLowerCase()));
-    
-    const matchesFilter = filterTag === "all" || photo.tags.includes(filterTag);
-    
-    return matchesSearch && matchesFilter;
-  });
+  // Advanced filtering logic with comprehensive search capabilities
+  const displayedPhotos = useMemo(() => {
+    return mockPhotos.filter(photo => {
+      // Basic search
+      const matchesBasicSearch = !searchQuery || (
+        photo.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        photo.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        photo.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        photo.people.some(person => person.toLowerCase().includes(searchQuery.toLowerCase()))
+      );
+
+      // Tag filter
+      const matchesTagFilter = filterTag === "all" || photo.tags.includes(filterTag);
+
+      // Advanced filters
+      const matchesSelectedTags = selectedTags.length === 0 || 
+        selectedTags.every(tag => photo.tags.includes(tag));
+
+      const matchesDateRange = (!dateRange.start && !dateRange.end) ||
+        (() => {
+          const photoDate = new Date(photo.dateTaken);
+          const afterStart = !dateRange.start || photoDate >= dateRange.start;
+          const beforeEnd = !dateRange.end || photoDate <= dateRange.end;
+          return afterStart && beforeEnd;
+        })();
+
+      const matchesLocation = !locationFilter ||
+        (photo.location.address?.toLowerCase().includes(locationFilter.toLowerCase()) ||
+         photo.location.city?.toLowerCase().includes(locationFilter.toLowerCase()) ||
+         photo.location.country?.toLowerCase().includes(locationFilter.toLowerCase()));
+
+      const matchesCamera = !cameraFilter ||
+        photo.metadata.camera?.toLowerCase().includes(cameraFilter.toLowerCase());
+
+      const matchesPeople = !peopleFilter ||
+        photo.people.some(person => person.toLowerCase().includes(peopleFilter.toLowerCase()));
+
+      const matchesFileType = fileTypeFilter === "all" ||
+        (() => {
+          const extension = photo.filename.split('.').pop()?.toLowerCase();
+          return fileTypeFilter === extension;
+        })();
+
+      const matchesSize = sizeFilter === "all" ||
+        (() => {
+          const sizeInMB = photo.fileSize / (1024 * 1024);
+          switch (sizeFilter) {
+            case "small": return sizeInMB < 1;
+            case "medium": return sizeInMB >= 1 && sizeInMB < 5;
+            case "large": return sizeInMB >= 5;
+            default: return true;
+          }
+        })();
+
+      return matchesBasicSearch && matchesTagFilter && matchesSelectedTags && 
+             matchesDateRange && matchesLocation && matchesCamera && 
+             matchesPeople && matchesFileType && matchesSize;
+    }).sort((a, b) => {
+      let aValue, bValue;
+      
+      switch (sortBy) {
+        case "date":
+          aValue = new Date(a.dateTaken).getTime();
+          bValue = new Date(b.dateTaken).getTime();
+          break;
+        case "name":
+          aValue = a.title.toLowerCase();
+          bValue = b.title.toLowerCase();
+          break;
+        case "size":
+          aValue = a.fileSize;
+          bValue = b.fileSize;
+          break;
+        case "likes":
+          aValue = a.likes;
+          bValue = b.likes;
+          break;
+        default:
+          return 0;
+      }
+      
+      if (sortOrder === "asc") {
+        return aValue > bValue ? 1 : -1;
+      } else {
+        return aValue < bValue ? 1 : -1;
+      }
+    });
+  }, [searchQuery, filterTag, selectedTags, dateRange, locationFilter, 
+      cameraFilter, peopleFilter, fileTypeFilter, sizeFilter, sortBy, sortOrder]);
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
