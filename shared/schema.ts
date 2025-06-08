@@ -628,6 +628,81 @@ export const aiFeatures = pgTable("ai_features", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Chapter collaboration invitations for multi-author books
+export const chapterInvitations = pgTable("chapter_invitations", {
+  id: serial("id").primaryKey(),
+  bookId: integer("book_id").notNull().references(() => books.id),
+  chapterId: integer("chapter_id").references(() => chapters.id),
+  invitedByUserId: varchar("invited_by_user_id").notNull().references(() => users.id),
+  invitedEmail: varchar("invited_email").notNull(),
+  invitedAuthorId: varchar("invited_author_id").references(() => users.id), // Null if not registered
+  invitationToken: varchar("invitation_token").notNull().unique(),
+  chapterTitle: varchar("chapter_title").notNull(),
+  chapterNumber: integer("chapter_number").notNull(),
+  chapterDescription: text("chapter_description"),
+  chapterColor: varchar("chapter_color", { length: 7 }).default("#6366f1"),
+  wordCountTarget: integer("word_count_target"),
+  deadline: timestamp("deadline"),
+  status: varchar("status").default("pending"), // 'pending', 'accepted', 'declined', 'completed', 'cancelled'
+  acceptedAt: timestamp("accepted_at"),
+  declinedAt: timestamp("declined_at"),
+  completedAt: timestamp("completed_at"),
+  declineReason: text("decline_reason"),
+  permissions: jsonb("permissions").default({}), // { canEditOtherChapters: false, canInviteOthers: false }
+  contributorRole: varchar("contributor_role").default("chapter_author"), // 'chapter_author', 'co_author', 'editor'
+  compensationType: varchar("compensation_type").default("none"), // 'none', 'fixed_amount', 'revenue_share'
+  compensationAmount: decimal("compensation_amount", { precision: 10, scale: 2 }),
+  revenueSharePercentage: decimal("revenue_share_percentage", { precision: 5, scale: 2 }),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Book collaboration settings for managing multi-author projects
+export const bookCollaborationSettings = pgTable("book_collaboration_settings", {
+  id: serial("id").primaryKey(),
+  bookId: integer("book_id").notNull().references(() => books.id).unique(),
+  isCollaborationEnabled: boolean("is_collaboration_enabled").default(false),
+  allowChapterInvitations: boolean("allow_chapter_invitations").default(true),
+  requireApprovalForEdits: boolean("require_approval_for_edits").default(false),
+  maxCollaborators: integer("max_collaborators").default(10),
+  invitationMessage: text("invitation_message"),
+  collaborationGuidelines: text("collaboration_guidelines"),
+  deadlinePolicy: varchar("deadline_policy").default("flexible"), // 'strict', 'flexible', 'none'
+  qualityStandards: text("quality_standards"),
+  communicationPreferences: jsonb("communication_preferences").default({}),
+  revenueShareModel: varchar("revenue_share_model").default("equal"), // 'equal', 'word_count_based', 'custom'
+  authorCrediting: varchar("author_crediting").default("chapter_based"), // 'chapter_based', 'co_author', 'contributor'
+  editingRights: varchar("editing_rights").default("own_chapter_only"), // 'own_chapter_only', 'all_chapters', 'with_approval'
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+
+
+// Type definitions for chapter invitations
+export type ChapterInvitation = typeof chapterInvitations.$inferSelect;
+export type InsertChapterInvitation = typeof chapterInvitations.$inferInsert;
+
+export type BookCollaborationSettings = typeof bookCollaborationSettings.$inferSelect;
+export type InsertBookCollaborationSettings = typeof bookCollaborationSettings.$inferInsert;
+
+export type ChapterCollaborationHistory = typeof chapterCollaborationHistory.$inferSelect;
+export type InsertChapterCollaborationHistory = typeof chapterCollaborationHistory.$inferInsert;
+
+// Create insert schemas
+export const insertChapterInvitationSchema = createInsertSchema(chapterInvitations).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  invitationToken: true,
+});
+
+export const insertBookCollaborationSettingsSchema = createInsertSchema(bookCollaborationSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Define relations
 export const usersRelations = relations(users, ({ one, many }) => ({
   primaryOrganization: one(organizations, {

@@ -1655,6 +1655,153 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
+  // Book collaboration settings methods
+  async getBookCollaborationSettings(bookId: number): Promise<any> {
+    const [settings] = await db
+      .select()
+      .from(bookCollaborationSettings)
+      .where(eq(bookCollaborationSettings.bookId, bookId));
+    return settings;
+  }
+
+  async upsertBookCollaborationSettings(bookId: number, settingsData: any): Promise<any> {
+    const [settings] = await db
+      .insert(bookCollaborationSettings)
+      .values({ ...settingsData, bookId })
+      .onConflictDoUpdate({
+        target: bookCollaborationSettings.bookId,
+        set: {
+          ...settingsData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return settings;
+  }
+
+  // Chapter invitation methods
+  async createChapterInvitation(invitationData: any): Promise<any> {
+    const invitationToken = require('crypto').randomUUID();
+    const [invitation] = await db
+      .insert(chapterInvitations)
+      .values({ 
+        ...invitationData, 
+        invitationToken,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
+    return invitation;
+  }
+
+  async getChapterInvitations(bookId: number): Promise<any[]> {
+    return await db
+      .select({
+        id: chapterInvitations.id,
+        bookId: chapterInvitations.bookId,
+        chapterId: chapterInvitations.chapterId,
+        invitedByUserId: chapterInvitations.invitedByUserId,
+        invitedEmail: chapterInvitations.invitedEmail,
+        invitedAuthorId: chapterInvitations.invitedAuthorId,
+        chapterTitle: chapterInvitations.chapterTitle,
+        chapterNumber: chapterInvitations.chapterNumber,
+        chapterDescription: chapterInvitations.chapterDescription,
+        chapterColor: chapterInvitations.chapterColor,
+        wordCountTarget: chapterInvitations.wordCountTarget,
+        deadline: chapterInvitations.deadline,
+        status: chapterInvitations.status,
+        acceptedAt: chapterInvitations.acceptedAt,
+        declinedAt: chapterInvitations.declinedAt,
+        completedAt: chapterInvitations.completedAt,
+        contributorRole: chapterInvitations.contributorRole,
+        compensationType: chapterInvitations.compensationType,
+        compensationAmount: chapterInvitations.compensationAmount,
+        revenueSharePercentage: chapterInvitations.revenueSharePercentage,
+        createdAt: chapterInvitations.createdAt,
+        invitedBy: {
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          email: users.email,
+          profileImageUrl: users.profileImageUrl,
+        },
+      })
+      .from(chapterInvitations)
+      .leftJoin(users, eq(chapterInvitations.invitedByUserId, users.id))
+      .where(eq(chapterInvitations.bookId, bookId))
+      .orderBy(desc(chapterInvitations.createdAt));
+  }
+
+  async getChapterInvitationByToken(token: string): Promise<any> {
+    const [invitation] = await db
+      .select()
+      .from(chapterInvitations)
+      .where(eq(chapterInvitations.invitationToken, token));
+    return invitation;
+  }
+
+  async updateChapterInvitationStatus(invitationId: number, status: string, userId?: string): Promise<any> {
+    const updateData: any = { 
+      status, 
+      updatedAt: new Date() 
+    };
+    
+    if (status === 'accepted') {
+      updateData.acceptedAt = new Date();
+      if (userId) updateData.invitedAuthorId = userId;
+    } else if (status === 'declined') {
+      updateData.declinedAt = new Date();
+    } else if (status === 'completed') {
+      updateData.completedAt = new Date();
+    }
+
+    const [invitation] = await db
+      .update(chapterInvitations)
+      .set(updateData)
+      .where(eq(chapterInvitations.id, invitationId))
+      .returning();
+    return invitation;
+  }
+
+  async createChapterFromInvitation(invitationId: number): Promise<any> {
+    // Get the invitation details
+    const [invitation] = await db
+      .select()
+      .from(chapterInvitations)
+      .where(eq(chapterInvitations.id, invitationId));
+
+    if (!invitation) {
+      throw new Error("Invitation not found");
+    }
+
+    // Create the chapter
+    const [chapter] = await db
+      .insert(chapters)
+      .values({
+        bookId: invitation.bookId,
+        title: invitation.chapterTitle,
+        content: "", // Start with empty content
+        chapterNumber: invitation.chapterNumber,
+        assignedAuthorId: invitation.invitedAuthorId,
+        chapterColor: invitation.chapterColor,
+        editingStatus: 'available',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
+
+    // Update the invitation to link to the chapter
+    await db
+      .update(chapterInvitations)
+      .set({ 
+        chapterId: chapter.id,
+        updatedAt: new Date(),
+      })
+      .where(eq(chapterInvitations.id, invitationId));
+
+    return chapter;
+  }
+
   // Real-time collaboration methods
   async createReaderQuestion(questionData: any): Promise<any> {
     const [question] = await db
