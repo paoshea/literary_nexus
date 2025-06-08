@@ -14,6 +14,7 @@ import { ContentGeneration } from "@/components/content-generation";
 import { BookGenerator } from "@/components/book-generator";
 import { AiOnboardingGuide } from "@/components/ai-onboarding-guide";
 import { NexusPersonalityBadge } from "@/components/nexus-personality-badge";
+import { AiPersonalityTips } from "@/components/ai-personality-tips";
 import { Bot, MessageSquare, Zap, Settings, BookOpen, Edit3, Users, FileText, PenTool, Sparkles, X, Wand2 } from "lucide-react";
 
 export default function AiAssistant() {
@@ -71,6 +72,12 @@ export default function AiAssistant() {
     if (stepMap[stepId]) {
       setActiveTab(stepMap[stepId]);
     }
+  };
+
+  const handleTryTip = (tip: any) => {
+    // This would integrate with the chat component to send the example prompt
+    setActiveTab("chat");
+    // In a real implementation, this would pass the tip.example to the chat component
   };
 
   const getPersonalityGreeting = () => {
@@ -255,7 +262,19 @@ export default function AiAssistant() {
         </TabsList>
 
         <TabsContent value="chat" className="space-y-6">
-          <AiChat />
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2">
+              <AiChat />
+            </div>
+            {nexusPersonality && (
+              <div className="lg:col-span-1">
+                <AiPersonalityTips 
+                  currentPersonality={nexusPersonality}
+                  onTryTip={handleTryTip}
+                />
+              </div>
+            )}
+          </div>
         </TabsContent>
 
         <TabsContent value="writing" className="space-y-6">
