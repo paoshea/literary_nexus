@@ -754,7 +754,6 @@ export type BookCollaborationSettings = typeof bookCollaborationSettings.$inferS
 export type InsertBookCollaborationSettings = typeof bookCollaborationSettings.$inferInsert;
 
 export type ChapterCollaborationHistory = typeof chapterCollaborationHistory.$inferSelect;
-export type InsertChapterCollaborationHistory = typeof chapterCollaborationHistory.$inferInsert;
 
 // Type definitions for collaborative rewards
 export type CollaborativeAchievement = typeof collaborativeAchievements.$inferSelect;
@@ -1411,7 +1410,6 @@ export type InsertAiEditingSuggestion = z.infer<typeof insertAiEditingSuggestion
 export type InsertReadingHeatmap = z.infer<typeof insertReadingHeatmapSchema>;
 export type InsertWritingSessionTimer = typeof writingSessionTimers.$inferInsert;
 export type InsertUserWritingStats = typeof userWritingStats.$inferInsert;
-export type InsertChapterCollaborationHistory = typeof chapterCollaborationHistory.$inferInsert;
 
 // Micro-Achievements Gamification System
 export const achievements = pgTable("achievements", {

@@ -277,7 +277,7 @@ export interface IStorage {
   unlockChapter(chapterId: number, userId: string): Promise<Chapter>;
   addCollaborator(chapterId: number, userId: string, collaboratorId: string): Promise<Chapter>;
   removeCollaborator(chapterId: number, userId: string, collaboratorId: string): Promise<Chapter>;
-  getChapterCollaborationHistory(chapterId: number): Promise<ChapterCollaborationHistory[]>;
+  getChapterCollaborationHistory(chapterId: number): Promise<any[]>;
   getBookChaptersWithColors(bookId: number): Promise<any[]>;
   getUserReactionForChapter(userId: string, chapterId: number): Promise<EmojiReaction[]>;
   updateEmojiReaction(userId: string, chapterId: number, emoji: string, intensity?: number): Promise<EmojiReaction>;
