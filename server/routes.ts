@@ -1146,6 +1146,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Collaborative Rewards System Routes
+  app.post('/api/collaboration/contribute', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const contributionData = req.body;
+      
+      const result = await storage.recordCollaborationContribution(userId, contributionData);
+      res.json(result);
+    } catch (error) {
+      console.error('Error recording collaboration contribution:', error);
+      res.status(500).json({ message: 'Failed to record contribution' });
+    }
+  });
+
+  app.get('/api/collaboration/stats/:userId?', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.params.userId || req.user.claims.sub;
+      const stats = await storage.getUserCollaborationStats(userId);
+      res.json(stats);
+    } catch (error) {
+      console.error('Error fetching collaboration stats:', error);
+      res.status(500).json({ message: 'Failed to fetch collaboration stats' });
+    }
+  });
+
+  app.get('/api/collaboration/leaderboard/:period?', async (req: any, res) => {
+    try {
+      const period = req.params.period || 'weekly';
+      const leaderboard = await storage.getCollaborationLeaderboard(period);
+      res.json(leaderboard);
+    } catch (error) {
+      console.error('Error fetching collaboration leaderboard:', error);
+      res.status(500).json({ message: 'Failed to fetch leaderboard' });
+    }
+  });
+
+  app.get('/api/collaboration/team-stats', async (req: any, res) => {
+    try {
+      const teamStats = await storage.getTeamCollaborationStats();
+      res.json(teamStats);
+    } catch (error) {
+      console.error('Error fetching team stats:', error);
+      res.status(500).json({ message: 'Failed to fetch team stats' });
+    }
+  });
+
+  app.post('/api/collaboration/rewards/view', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { rewardIds } = req.body;
+      
+      await storage.markRewardsAsViewed(userId, rewardIds);
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error marking rewards as viewed:', error);
+      res.status(500).json({ message: 'Failed to mark rewards as viewed' });
+    }
+  });
+
   // Mobile Reading Experience Routes
   app.get('/api/mobile/settings', isAuthenticated, async (req, res) => {
     try {

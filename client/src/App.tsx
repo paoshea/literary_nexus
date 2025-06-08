@@ -181,6 +181,7 @@ function Router() {
         <Route path="/author-management" component={AuthorManagement} />
         <Route path="/collaboration" component={CollaborationHub} />
         <Route path="/collaboration-rewards" component={CollaborationRewards} />
+        <Route path="/collaboration-leaderboard" component={CollaborationLeaderboard} />
         <Route path="/chapter-collaboration" component={ChapterCollaboration} />
         <Route path="/book-collaboration/:bookId?" component={BookCollaboration} />
         <Route path="/books/:bookId/read" component={BookReader} />
