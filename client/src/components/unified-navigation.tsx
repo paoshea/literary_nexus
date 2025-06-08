@@ -85,13 +85,7 @@ export function UnifiedNavigation() {
       href: "/ai-assistant",
       label: "AI Assistant",
       icon: Bot,
-      active: location === "/ai-assistant"
-    },
-    {
-      href: "/ai-editing",
-      label: "AI Editing",
-      icon: PenTool,
-      active: location === "/ai-editing"
+      active: location === "/ai-assistant" || location === "/ai-editing" || location === "/ai-writing"
     },
     {
       href: "/content-management",
