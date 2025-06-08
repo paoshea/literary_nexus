@@ -332,9 +332,8 @@ export default function AiAssistant() {
 
         <TabsContent value="history" className="space-y-3 sm:space-y-4 md:space-y-6">
           {/* Usage Stats moved here - after tabs for lower priority */}
-          {usageStats && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
-              <Card>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
+            <Card>
                 <CardContent className="p-3 sm:p-4">
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                     <div>
@@ -380,8 +379,7 @@ export default function AiAssistant() {
                   </div>
                 </CardContent>
               </Card>
-            </div>
-          )}
+          </div>
 
           <Card>
             <CardHeader className="p-3 sm:p-4 md:p-6">
