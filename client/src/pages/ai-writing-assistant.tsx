@@ -309,17 +309,9 @@ export default function AIWritingAssistant() {
 
   return (
     <div className="container mx-auto p-3 sm:p-4 lg:p-6 space-y-4 lg:space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">AI Writing Assistant</h1>
-          <p className="text-gray-600 dark:text-gray-400 text-sm sm:text-base">Enhance your writing with artificial intelligence</p>
-        </div>
-        {providers && Array.isArray(providers) && providers.length > 0 && (
-          <Badge variant="secondary" className="text-xs sm:text-sm px-2 sm:px-3 py-1 w-fit">
-            <Sparkles className="h-3 w-3 mr-1" />
-            {providers.filter((p: any) => p?.isConfigured).length} AI Provider(s) Available
-          </Badge>
-        )}
+      <div className="flex flex-col gap-2">
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">AI Writing Assistant</h1>
+        <p className="text-gray-600 dark:text-gray-400 text-sm sm:text-base">Enhance your writing with artificial intelligence</p>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6">
