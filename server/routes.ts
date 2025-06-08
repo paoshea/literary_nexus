@@ -1380,6 +1380,139 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Advanced photo search endpoint
+  app.get('/api/photo-books/:photoBookId/photos/search', isAuthenticated, async (req: any, res) => {
+    try {
+      const photoBookId = parseInt(req.params.photoBookId);
+      const { 
+        query, 
+        tags, 
+        dateStart, 
+        dateEnd, 
+        location, 
+        camera, 
+        people, 
+        fileType, 
+        sizeFilter,
+        sortBy = 'date',
+        sortOrder = 'desc'
+      } = req.query;
+
+      const searchParams = {
+        query: query as string,
+        tags: tags ? (tags as string).split(',') : [],
+        dateRange: dateStart && dateEnd ? { start: new Date(dateStart as string), end: new Date(dateEnd as string) } : null,
+        location: location as string,
+        camera: camera as string,
+        people: people as string,
+        fileType: fileType as string,
+        sizeFilter: sizeFilter as string,
+        sortBy: sortBy as string,
+        sortOrder: sortOrder as 'asc' | 'desc'
+      };
+
+      const photos = await storage.searchPhotos(photoBookId, searchParams);
+      res.json(photos);
+    } catch (error) {
+      console.error('Error searching photos:', error);
+      res.status(500).json({ error: 'Failed to search photos' });
+    }
+  });
+
+  // Photo tagging endpoints
+  app.post('/api/photos/:photoId/tags', isAuthenticated, async (req: any, res) => {
+    try {
+      const photoId = parseInt(req.params.photoId);
+      const { tags } = req.body;
+      
+      if (!Array.isArray(tags)) {
+        return res.status(400).json({ error: 'Tags must be an array' });
+      }
+
+      await storage.addPhotoTags(photoId, tags);
+      res.json({ success: true, message: 'Tags added successfully' });
+    } catch (error) {
+      console.error('Error adding photo tags:', error);
+      res.status(500).json({ error: 'Failed to add tags' });
+    }
+  });
+
+  app.delete('/api/photos/:photoId/tags', isAuthenticated, async (req: any, res) => {
+    try {
+      const photoId = parseInt(req.params.photoId);
+      const { tags } = req.body;
+      
+      if (!Array.isArray(tags)) {
+        return res.status(400).json({ error: 'Tags must be an array' });
+      }
+
+      await storage.removePhotoTags(photoId, tags);
+      res.json({ success: true, message: 'Tags removed successfully' });
+    } catch (error) {
+      console.error('Error removing photo tags:', error);
+      res.status(500).json({ error: 'Failed to remove tags' });
+    }
+  });
+
+  // Get all available tags for a photo book
+  app.get('/api/photo-books/:photoBookId/tags', isAuthenticated, async (req: any, res) => {
+    try {
+      const photoBookId = parseInt(req.params.photoBookId);
+      const tags = await storage.getPhotoBookTags(photoBookId);
+      res.json(tags);
+    } catch (error) {
+      console.error('Error fetching photo book tags:', error);
+      res.status(500).json({ error: 'Failed to fetch tags' });
+    }
+  });
+
+  // Bulk tag operations
+  app.post('/api/photo-books/:photoBookId/photos/bulk-tag', isAuthenticated, async (req: any, res) => {
+    try {
+      const photoBookId = parseInt(req.params.photoBookId);
+      const { photoIds, tags, action } = req.body;
+      
+      if (!Array.isArray(photoIds) || !Array.isArray(tags) || !['add', 'remove'].includes(action)) {
+        return res.status(400).json({ error: 'Invalid request parameters' });
+      }
+
+      if (action === 'add') {
+        await storage.bulkAddTags(photoIds, tags);
+      } else {
+        await storage.bulkRemoveTags(photoIds, tags);
+      }
+
+      res.json({ success: true, message: `Tags ${action}ed successfully` });
+    } catch (error) {
+      console.error('Error in bulk tag operation:', error);
+      res.status(500).json({ error: 'Failed to perform bulk tag operation' });
+    }
+  });
+
+  // Get photo metadata and suggestions
+  app.get('/api/photos/:photoId/metadata', isAuthenticated, async (req: any, res) => {
+    try {
+      const photoId = parseInt(req.params.photoId);
+      const metadata = await storage.getPhotoMetadata(photoId);
+      res.json(metadata);
+    } catch (error) {
+      console.error('Error fetching photo metadata:', error);
+      res.status(500).json({ error: 'Failed to fetch photo metadata' });
+    }
+  });
+
+  // Auto-suggest tags based on photo content
+  app.post('/api/photos/:photoId/suggest-tags', isAuthenticated, async (req: any, res) => {
+    try {
+      const photoId = parseInt(req.params.photoId);
+      const suggestedTags = await storage.suggestPhotoTags(photoId);
+      res.json({ suggestedTags });
+    } catch (error) {
+      console.error('Error suggesting photo tags:', error);
+      res.status(500).json({ error: 'Failed to suggest tags' });
+    }
+  });
+
   app.get('/api/photo-books/:photoBookId/photos', isAuthenticated, async (req: any, res) => {
     try {
       const { photoBookId } = req.params;

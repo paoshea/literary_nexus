@@ -1103,9 +1103,38 @@ export default function PhotoBooks() {
                 ))}
               </SelectContent>
             </Select>
+            
+            <Button
+              variant={showAdvancedFilters ? "default" : "outline"}
+              size="sm"
+              onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+            >
+              <Filter className="w-4 h-4 mr-2" />
+              Advanced Filters
+            </Button>
           </div>
           
           <div className="flex items-center gap-2">
+            <Select value={sortBy} onValueChange={(value: "date" | "name" | "size" | "likes") => setSortBy(value)}>
+              <SelectTrigger className="w-32">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="date">Date</SelectItem>
+                <SelectItem value="name">Name</SelectItem>
+                <SelectItem value="size">Size</SelectItem>
+                <SelectItem value="likes">Likes</SelectItem>
+              </SelectContent>
+            </Select>
+            
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+            >
+              {sortOrder === "asc" ? <SortAsc className="w-4 h-4" /> : <SortDesc className="w-4 h-4" />}
+            </Button>
+            
             <Button
               variant={viewMode === 'grid' ? 'default' : 'outline'}
               size="sm"
@@ -1122,6 +1151,189 @@ export default function PhotoBooks() {
             </Button>
           </div>
         </div>
+
+        {/* Advanced Filters Panel */}
+        {showAdvancedFilters && (
+          <Card className="p-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {/* Date Range Filter */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium flex items-center gap-2">
+                  <Calendar className="w-4 h-4" />
+                  Date Range
+                </Label>
+                <div className="flex gap-2">
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" className="w-full justify-start text-left font-normal">
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {dateRange.start ? dateRange.start.toLocaleDateString() : "Start date"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <CalendarComponent
+                        mode="single"
+                        selected={dateRange.start}
+                        onSelect={(date) => setDateRange(prev => ({ ...prev, start: date || null }))}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" className="w-full justify-start text-left font-normal">
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {dateRange.end ? dateRange.end.toLocaleDateString() : "End date"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <CalendarComponent
+                        mode="single"
+                        selected={dateRange.end}
+                        onSelect={(date) => setDateRange(prev => ({ ...prev, end: date || null }))}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              </div>
+
+              {/* Location Filter */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium flex items-center gap-2">
+                  <MapPin className="w-4 h-4" />
+                  Location
+                </Label>
+                <Input
+                  placeholder="Search by location..."
+                  value={locationFilter}
+                  onChange={(e) => setLocationFilter(e.target.value)}
+                />
+              </div>
+
+              {/* People Filter */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium flex items-center gap-2">
+                  <Users className="w-4 h-4" />
+                  People
+                </Label>
+                <Input
+                  placeholder="Search by people..."
+                  value={peopleFilter}
+                  onChange={(e) => setPeopleFilter(e.target.value)}
+                />
+              </div>
+
+              {/* Camera Filter */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium flex items-center gap-2">
+                  <Camera className="w-4 h-4" />
+                  Camera
+                </Label>
+                <Input
+                  placeholder="Search by camera..."
+                  value={cameraFilter}
+                  onChange={(e) => setCameraFilter(e.target.value)}
+                />
+              </div>
+
+              {/* File Type Filter */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium flex items-center gap-2">
+                  <FileImage className="w-4 h-4" />
+                  File Type
+                </Label>
+                <Select value={fileTypeFilter} onValueChange={setFileTypeFilter}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All types</SelectItem>
+                    <SelectItem value="jpg">JPEG</SelectItem>
+                    <SelectItem value="png">PNG</SelectItem>
+                    <SelectItem value="heic">HEIC</SelectItem>
+                    <SelectItem value="raw">RAW</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* File Size Filter */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium flex items-center gap-2">
+                  <Layers className="w-4 h-4" />
+                  File Size
+                </Label>
+                <Select value={sizeFilter} onValueChange={setSizeFilter}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All sizes</SelectItem>
+                    <SelectItem value="small">Small (&lt; 1MB)</SelectItem>
+                    <SelectItem value="medium">Medium (1-5MB)</SelectItem>
+                    <SelectItem value="large">Large (&gt; 5MB)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Multi-Tag Selection */}
+            <div className="mt-6 space-y-2">
+              <Label className="text-sm font-medium flex items-center gap-2">
+                <Hash className="w-4 h-4" />
+                Tags (Select multiple)
+              </Label>
+              <div className="flex flex-wrap gap-2">
+                {allTags.map((tag) => (
+                  <div key={tag} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={`tag-${tag}`}
+                      checked={selectedTags.includes(tag)}
+                      onCheckedChange={(checked) => {
+                        if (checked) {
+                          setSelectedTags(prev => [...prev, tag]);
+                        } else {
+                          setSelectedTags(prev => prev.filter(t => t !== tag));
+                        }
+                      }}
+                    />
+                    <Label
+                      htmlFor={`tag-${tag}`}
+                      className="text-sm font-normal cursor-pointer"
+                    >
+                      {tag}
+                    </Label>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Clear Filters */}
+            <div className="mt-6 flex justify-between items-center">
+              <div className="text-sm text-gray-600">
+                {displayedPhotos.length} photos match your filters
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSearchQuery("");
+                  setFilterTag("all");
+                  setSelectedTags([]);
+                  setDateRange({ start: null, end: null });
+                  setLocationFilter("");
+                  setCameraFilter("");
+                  setPeopleFilter("");
+                  setFileTypeFilter("all");
+                  setSizeFilter("all");
+                }}
+              >
+                <X className="w-4 h-4 mr-2" />
+                Clear All Filters
+              </Button>
+            </div>
+          </Card>
+        )}
 
         {/* Photos Display */}
         {viewMode === 'grid' ? (
