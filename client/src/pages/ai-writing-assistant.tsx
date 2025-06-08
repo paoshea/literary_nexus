@@ -217,9 +217,9 @@ export default function AIWritingAssistant() {
 
   const handleSuggestionAction = (index: number, action: 'accept' | 'reject') => {
     if (action === 'accept') {
-      setAcceptedSuggestions(prev => new Set([...prev, index]));
+      setAcceptedSuggestions(prev => new Set([...Array.from(prev), index]));
       setRejectedSuggestions(prev => {
-        const updated = new Set(prev);
+        const updated = new Set(Array.from(prev));
         updated.delete(index);
         return updated;
       });
@@ -237,9 +237,9 @@ export default function AIWritingAssistant() {
         });
       }
     } else {
-      setRejectedSuggestions(prev => new Set([...prev, index]));
+      setRejectedSuggestions(prev => new Set([...Array.from(prev), index]));
       setAcceptedSuggestions(prev => {
-        const updated = new Set(prev);
+        const updated = new Set(Array.from(prev));
         updated.delete(index);
         return updated;
       });
@@ -260,7 +260,7 @@ export default function AIWritingAssistant() {
     // Apply all suggestions to the text
     suggestions.forEach((suggestion, index) => {
       updatedText = updatedText.replace(suggestion.original, suggestion.suggestion);
-      setAcceptedSuggestions(prev => new Set([...prev, index]));
+      setAcceptedSuggestions(prev => new Set([...Array.from(prev), index]));
     });
     
     setCurrentText(updatedText);
@@ -308,21 +308,21 @@ export default function AIWritingAssistant() {
   const analysisData = analysisMutation.data as DocumentAnalysisResponse | undefined;
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="container mx-auto p-3 sm:p-4 lg:p-6 space-y-4 lg:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">AI Writing Assistant</h1>
-          <p className="text-gray-600 dark:text-gray-400">Enhance your writing with artificial intelligence</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">AI Writing Assistant</h1>
+          <p className="text-gray-600 dark:text-gray-400 text-sm sm:text-base">Enhance your writing with artificial intelligence</p>
         </div>
-        {providers && (
-          <Badge variant="secondary" className="text-sm px-3 py-1">
+        {providers && Array.isArray(providers) && (
+          <Badge variant="secondary" className="text-xs sm:text-sm px-2 sm:px-3 py-1 w-fit">
             <Sparkles className="h-3 w-3 mr-1" />
             {providers.filter((p: any) => p.isConfigured).length} AI Provider(s) Available
           </Badge>
         )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6">
         {/* Input Section */}
         <Card>
           <CardHeader>
@@ -337,14 +337,14 @@ export default function AIWritingAssistant() {
               placeholder="Paste your writing here..."
               value={currentText}
               onChange={(e) => setCurrentText(e.target.value)}
-              className="min-h-[300px] resize-y"
+              className="min-h-[200px] sm:min-h-[300px] resize-y text-sm"
             />
             
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <label className="text-sm font-medium mb-2 block">Genre (Optional)</label>
                 <Select value={genre} onValueChange={setGenre}>
-                  <SelectTrigger>
+                  <SelectTrigger className="text-sm">
                     <SelectValue placeholder="Select genre" />
                   </SelectTrigger>
                   <SelectContent>
@@ -365,7 +365,7 @@ export default function AIWritingAssistant() {
               <div>
                 <label className="text-sm font-medium mb-2 block">Target Audience (Optional)</label>
                 <Select value={targetAudience} onValueChange={setTargetAudience}>
-                  <SelectTrigger>
+                  <SelectTrigger className="text-sm">
                     <SelectValue placeholder="Select audience" />
                   </SelectTrigger>
                   <SelectContent>
@@ -473,7 +473,7 @@ export default function AIWritingAssistant() {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="text-area">Use text area content</SelectItem>
-                        {books?.map((book: any) => (
+                        {Array.isArray(books) && books.map((book: any) => (
                           <SelectItem key={book.id} value={book.id.toString()}>
                             {book.title}
                           </SelectItem>
