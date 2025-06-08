@@ -15,6 +15,9 @@ import { BookGenerator } from "@/components/book-generator";
 import { AiOnboardingGuide } from "@/components/ai-onboarding-guide";
 import { NexusPersonalityBadge } from "@/components/nexus-personality-badge";
 import { AiPersonalityTips } from "@/components/ai-personality-tips";
+import { SparkleEffect, useSparkleOnSuggestion } from "@/components/sparkle-effect";
+import { ConfettiBurst, useConfettiOnMilestone } from "@/components/confetti-burst";
+import { WritingStreakRewards } from "@/components/writing-streak-rewards";
 import { Bot, MessageSquare, Zap, Settings, BookOpen, Edit3, Users, FileText, PenTool, Sparkles, X, Wand2 } from "lucide-react";
 
 export default function AiAssistant() {

@@ -9372,6 +9372,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Writing streak and rewards routes
+  app.get('/api/writing/streak', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      
+      // Get user's writing streak data
+      const streakData = await storage.getWritingStreak(userId);
+      
+      res.json(streakData);
+    } catch (error) {
+      console.error("Error fetching writing streak:", error);
+      res.status(500).json({ message: "Failed to fetch writing streak" });
+    }
+  });
+
+  app.get('/api/writing/rewards', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      
+      // Get user's unlocked rewards
+      const rewards = await storage.getUserRewards(userId);
+      
+      res.json(rewards);
+    } catch (error) {
+      console.error("Error fetching rewards:", error);
+      res.status(500).json({ message: "Failed to fetch rewards" });
+    }
+  });
+
+  app.post('/api/writing/record-session', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { wordCount } = req.body;
+      
+      if (!wordCount || wordCount < 0) {
+        return res.status(400).json({ message: "Valid word count required" });
+      }
+      
+      // Record the writing session and check for new rewards
+      const result = await storage.recordWritingSession(userId, wordCount);
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Error recording writing session:", error);
+      res.status(500).json({ message: "Failed to record writing session" });
+    }
+  });
+
   const httpServer = createServer(app);
   
   // WebSocket server for real-time collaboration
