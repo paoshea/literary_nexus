@@ -79,11 +79,9 @@ const PREDEFINED_COLORS = [
   { name: 'Teal', value: '#14b8a6', bg: 'bg-teal-500' },
 ];
 
-interface BookCollaborationProps {
-  bookId?: number;
-}
-
-export default function BookCollaboration({ bookId = 1 }: BookCollaborationProps) {
+export default function BookCollaboration() {
+  const params = useParams();
+  const bookId = parseInt(params.bookId || "1");
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
