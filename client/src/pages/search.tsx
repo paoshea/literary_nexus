@@ -17,8 +17,16 @@ export default function SearchPage() {
   const [showSuggestions, setShowSuggestions] = useState(false);
 
   // Search results query
-  const { data: searchResults, isLoading } = useQuery({
+  const { data: searchResults, isLoading, error } = useQuery({
     queryKey: ["/api/search", searchQuery, activeTab],
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        q: searchQuery,
+        limit: "20"
+      });
+      const response = await apiRequest("GET", `/api/search?${params.toString()}`);
+      return response.json();
+    },
     enabled: searchQuery.length >= 2,
     staleTime: 30000, // Cache for 30 seconds
   });
@@ -35,6 +43,21 @@ export default function SearchPage() {
   const books = typedResults?.books || [];
   const authors = typedResults?.authors || [];
   const chapters = typedResults?.chapters || [];
+
+  // Debug logging
+  useEffect(() => {
+    if (searchQuery.length >= 2) {
+      console.log('Search state:', {
+        searchQuery,
+        isLoading,
+        error,
+        searchResults,
+        books: books.length,
+        authors: authors.length,
+        chapters: chapters.length
+      });
+    }
+  }, [searchQuery, isLoading, error, searchResults, books.length, authors.length, chapters.length]);
 
   // Search suggestions
   useEffect(() => {
@@ -155,8 +178,28 @@ export default function SearchPage() {
 
             {/* All Results Tab */}
             <TabsContent value="all" className="space-y-6">
+              {isLoading && (
+                <div className="text-center py-8">
+                  <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
+                  <p className="text-gray-600 dark:text-gray-400">Searching...</p>
+                </div>
+              )}
+              
+              {error && (
+                <div className="text-center py-8">
+                  <p className="text-red-600 dark:text-red-400">Error: {error.message}</p>
+                </div>
+              )}
+
               {!isLoading && searchResults && (
                 <>
+                  {/* Debug info */}
+                  {process.env.NODE_ENV === 'development' && (
+                    <div className="bg-gray-100 dark:bg-gray-800 p-2 rounded text-xs">
+                      Debug: Books: {books.length}, Authors: {authors.length}, Chapters: {chapters.length}
+                    </div>
+                  )}
+                  
                   {/* Books Section */}
                   {books.length > 0 && (
                     <div>
@@ -226,6 +269,27 @@ export default function SearchPage() {
                           View all {chapters.length} chapters
                         </Button>
                       )}
+                    </div>
+                  )}
+
+                  {/* No results message */}
+                  {books.length === 0 && authors.length === 0 && chapters.length === 0 && (
+                    <div className="text-center py-12">
+                      <Search className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                      <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                        No results found
+                      </h3>
+                      <p className="text-gray-600 dark:text-gray-400 mb-4">
+                        No books, authors, or chapters match "{searchQuery}"
+                      </p>
+                      <div className="text-sm text-gray-500 dark:text-gray-400">
+                        <p>Try:</p>
+                        <ul className="mt-2 space-y-1">
+                          <li>• Different keywords or spelling</li>
+                          <li>• Broader search terms</li>
+                          <li>• Author names or book titles</li>
+                        </ul>
+                      </div>
                     </div>
                   )}
                 </>
