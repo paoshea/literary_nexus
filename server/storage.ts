@@ -4406,6 +4406,187 @@ export class DatabaseStorage implements IStorage {
       return { success: false, error: error.message };
     }
   }
+
+  // Collaborative Rewards System Methods
+  async recordCollaborationContribution(userId: string, contributionData: any): Promise<any> {
+    const pointsEarned = this.calculateContributionPoints(contributionData);
+    
+    const [contribution] = await db
+      .insert(collaborationContributions)
+      .values({
+        userId,
+        ...contributionData,
+        pointsEarned,
+        createdAt: new Date()
+      })
+      .returning();
+
+    await this.updateCollaborationPoints(userId, pointsEarned);
+    const newAchievements = await this.checkForNewAchievements(userId);
+    await this.updateCollaborationMilestones(userId, contributionData.contributionType);
+
+    return { contribution, newAchievements };
+  }
+
+  private calculateContributionPoints(contributionData: any): number {
+    let basePoints = 0;
+    
+    switch (contributionData.contributionType) {
+      case 'chapter_write':
+        basePoints = Math.min(contributionData.wordCount * 0.1, 500);
+        break;
+      case 'peer_review':
+        basePoints = 150;
+        break;
+      case 'editing':
+        basePoints = 100;
+        break;
+      case 'mentoring':
+        basePoints = 200;
+        break;
+      case 'feedback':
+        basePoints = 50;
+        break;
+      default:
+        basePoints = 25;
+    }
+
+    const qualityMultiplier = Math.max(1.0, Math.min(2.0, (contributionData.qualityScore || 3.0) / 2.5));
+    const collaborationMultiplier = Math.max(1.0, Math.min(1.5, (contributionData.collaborationScore || 3.0) / 3.3));
+    
+    return Math.round(basePoints * qualityMultiplier * collaborationMultiplier);
+  }
+
+  async updateCollaborationPoints(userId: string, points: number): Promise<void> {
+    const [stats] = await db
+      .select()
+      .from(userProgressStats)
+      .where(eq(userProgressStats.userId, userId));
+
+    if (stats) {
+      await db
+        .update(userProgressStats)
+        .set({
+          collaborationPoints: stats.collaborationPoints + points,
+          totalPoints: stats.totalPoints + points
+        })
+        .where(eq(userProgressStats.userId, userId));
+    } else {
+      await db
+        .insert(userProgressStats)
+        .values({
+          userId,
+          collaborationPoints: points,
+          totalPoints: points,
+          writingPoints: 0,
+          readingPoints: 0,
+          socialPoints: 0,
+          streakPoints: 0,
+          currentLevel: 1,
+          pointsToNextLevel: 1000 - points
+        });
+    }
+  }
+
+  async checkForNewAchievements(userId: string): Promise<any[]> {
+    const newAchievements = [];
+    
+    const contributions = await db
+      .select()
+      .from(collaborationContributions)
+      .where(eq(collaborationContributions.userId, userId));
+
+    const existingAchievements = await db
+      .select()
+      .from(collaborativeAchievements)
+      .where(eq(collaborativeAchievements.userId, userId));
+
+    const existingTypes = existingAchievements.map(a => a.achievementType);
+
+    if (contributions.length >= 1 && !existingTypes.includes('first_collaboration')) {
+      const achievement = await this.unlockAchievement(userId, {
+        achievementType: 'first_collaboration',
+        achievementLevel: 1,
+        title: 'First Steps',
+        description: 'Completed your first collaborative writing contribution',
+        pointsAwarded: 100,
+        badgeColor: '#10b981'
+      });
+      newAchievements.push(achievement);
+    }
+
+    const chapterWrites = contributions.filter(c => c.contributionType === 'chapter_write');
+    if (chapterWrites.length >= 5 && !existingTypes.includes('chapter_master')) {
+      const achievement = await this.unlockAchievement(userId, {
+        achievementType: 'chapter_master',
+        achievementLevel: 1,
+        title: 'Chapter Master',
+        description: 'Completed 5 collaborative chapters',
+        pointsAwarded: 250,
+        badgeColor: '#3b82f6'
+      });
+      newAchievements.push(achievement);
+    }
+
+    return newAchievements;
+  }
+
+  async unlockAchievement(userId: string, achievementData: any): Promise<any> {
+    const [achievement] = await db
+      .insert(collaborativeAchievements)
+      .values({
+        userId,
+        ...achievementData,
+        unlockedAt: new Date()
+      })
+      .returning();
+
+    await db
+      .insert(collaborationRewards)
+      .values({
+        userId,
+        rewardType: 'achievement_unlock',
+        title: achievementData.title,
+        description: achievementData.description,
+        pointsAwarded: achievementData.pointsAwarded,
+        awardedAt: new Date(),
+        isViewed: false
+      });
+
+    return achievement;
+  }
+
+  async getUserCollaborationStats(userId: string): Promise<any> {
+    const contributions = await db
+      .select()
+      .from(collaborationContributions)
+      .where(eq(collaborationContributions.userId, userId));
+
+    const achievements = await db
+      .select()
+      .from(collaborativeAchievements)
+      .where(eq(collaborativeAchievements.userId, userId));
+
+    const rewards = await db
+      .select()
+      .from(collaborationRewards)
+      .where(eq(collaborationRewards.userId, userId))
+      .orderBy(desc(collaborationRewards.awardedAt));
+
+    return {
+      totalContributions: contributions.length,
+      totalPointsEarned: contributions.reduce((sum, c) => sum + c.pointsEarned, 0),
+      achievements,
+      recentRewards: rewards.slice(0, 10),
+      contributionBreakdown: {
+        chapters: contributions.filter(c => c.contributionType === 'chapter_write').length,
+        reviews: contributions.filter(c => c.contributionType === 'peer_review').length,
+        edits: contributions.filter(c => c.contributionType === 'editing').length,
+        mentoring: contributions.filter(c => c.contributionType === 'mentoring').length,
+        feedback: contributions.filter(c => c.contributionType === 'feedback').length
+      }
+    };
+  }
 }
 
 export const storage = new DatabaseStorage();

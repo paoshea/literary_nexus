@@ -46,6 +46,7 @@ import BookSubmission from "@/pages/book-submission";
 import EnhancedMessaging from "@/pages/enhanced-messaging";
 import Subscription from "@/pages/subscription";
 import Achievements from "@/pages/achievements";
+import CollaborationRewards from "@/pages/collaboration-rewards";
 import { AppLayout } from "@/components/app-layout";
 import { UsageDashboard } from "@/components/usage-dashboard";
 import PublishingDashboard from "@/pages/publishing-dashboard";
@@ -178,6 +179,7 @@ function Router() {
         <Route path="/analytics" component={ReadingAnalyticsPage} />
         <Route path="/author-management" component={AuthorManagement} />
         <Route path="/collaboration" component={CollaborationHub} />
+        <Route path="/collaboration-rewards" component={CollaborationRewards} />
         <Route path="/chapter-collaboration" component={ChapterCollaboration} />
         <Route path="/book-collaboration/:bookId?" component={BookCollaboration} />
         <Route path="/books/:bookId/read" component={BookReader} />
