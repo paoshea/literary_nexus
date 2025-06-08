@@ -382,6 +382,24 @@ export default function AiChat({ personality }: AiChatProps) {
           </div>
         </CardContent>
       </Card>
+
+      {/* Visual Effects */}
+      <SparkleEffect 
+        isActive={showSparkles}
+        origin={sparkleOrigin}
+        intensity={0.8}
+        duration={2000}
+        particleCount={20}
+        colors={['#3b82f6', '#8b5cf6', '#06b6d4', '#10b981']}
+      />
+      
+      <ConfettiBurst 
+        isActive={confettiActive}
+        duration={3000}
+        particleCount={50}
+        colors={['#3b82f6', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b']}
+        origin={{ x: 50, y: 80 }}
+      />
     </div>
   );
 }

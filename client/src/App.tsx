@@ -58,6 +58,7 @@ import WritingProductivityDashboard from "@/pages/writing-productivity-dashboard
 import AiEditingSuggestions from "@/pages/ai-editing-suggestions";
 import CreateBook from "@/pages/create-book";
 import CollaborationDemo from "@/pages/collaboration-demo";
+import EffectsShowcase from "@/pages/effects-showcase";
 import EnhancedFeaturesDemo from "@/pages/enhanced-features-demo";
 import PhaseOneFeaturesPage from "@/pages/phase-one-features";
 import BookClubsPage from "@/pages/book-clubs-page";
@@ -166,6 +167,7 @@ function Router() {
         <Route path="/collaboration-demo" component={CollaborationDemo} />
         <Route path="/enhanced-features" component={EnhancedFeaturesDemo} />
         <Route path="/emoji-reactions" component={EmojiReactionsDemo} />
+        <Route path="/effects-showcase" component={EffectsShowcase} />
         <Route path="/founding-members" component={FoundingMembersPage} />
         <Route path="/phase-one" component={PhaseOneFeaturesPage} />
         <Route path="/book-clubs" component={BookClubsPage} />
