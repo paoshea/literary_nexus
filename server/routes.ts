@@ -9401,6 +9401,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Founding member statistics endpoint (public)
+  app.get('/api/founding-members/stats', async (req, res) => {
+    try {
+      const eligibility = await storage.checkFoundingMemberEligibility();
+      
+      const stats = {
+        authors: {
+          current: eligibility.authorsCount,
+          total: 100,
+          remaining: Math.max(0, 100 - eligibility.authorsCount),
+          available: eligibility.authorsCount < 100
+        },
+        readers: {
+          current: eligibility.readersCount,
+          total: 100,
+          remaining: Math.max(0, 100 - eligibility.readersCount),
+          available: eligibility.readersCount < 100
+        },
+        combined: {
+          current: eligibility.authorsCount + eligibility.readersCount,
+          total: 200,
+          remaining: Math.max(0, 200 - (eligibility.authorsCount + eligibility.readersCount))
+        }
+      };
+      
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching founding member stats:", error);
+      res.status(500).json({ message: "Failed to fetch founding member stats" });
+    }
+  });
+
   app.post('/api/writing/record-session', isAuthenticated, async (req, res) => {
     try {
       const userId = req.user?.claims?.sub;

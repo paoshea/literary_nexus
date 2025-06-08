@@ -26,9 +26,11 @@ import {
 } from "lucide-react";
 import { Link } from "wouter";
 import { useState } from "react";
+import { useFoundingMemberStats } from "@/hooks/useFoundingMemberStats";
 
 export default function PhotoBooksDemo() {
   const [selectedTemplate, setSelectedTemplate] = useState("memories");
+  const { data: stats, isLoading: statsLoading } = useFoundingMemberStats();
   
   const templates = [
     {
@@ -86,6 +88,12 @@ export default function PhotoBooksDemo() {
     "Exclusive founding member badge",
     "Early access to new features"
   ];
+
+  // Calculate dynamic values with fallbacks for loading state
+  const totalMembers = stats?.combined.current || 0;
+  const totalSpots = stats?.combined.total || 200;
+  const remainingSpots = stats?.combined.remaining || 200;
+  const progressPercentage = totalSpots > 0 ? (totalMembers / totalSpots) * 100 : 0;
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -179,18 +187,20 @@ export default function PhotoBooksDemo() {
                         $228/year value
                       </div>
                       <div className="text-sm text-amber-600 dark:text-amber-400 font-medium">
-                        First 100 members only
+                        First {totalSpots} members only
                       </div>
                     </div>
                     
                     <div className="space-y-3">
                       <div className="flex items-center justify-between text-sm">
                         <span className="text-gray-600 dark:text-gray-400">Founding Members</span>
-                        <span className="text-amber-600 dark:text-amber-400 font-medium">23 / 100</span>
+                        <span className="text-amber-600 dark:text-amber-400 font-medium">
+                          {statsLoading ? "Loading..." : `${totalMembers} / ${totalSpots}`}
+                        </span>
                       </div>
-                      <Progress value={23} className="h-3" />
+                      <Progress value={progressPercentage} className="h-3" />
                       <div className="text-xs text-gray-500 dark:text-gray-400 text-center">
-                        77 spots remaining
+                        {statsLoading ? "Loading..." : `${remainingSpots} spots remaining`}
                       </div>
                     </div>
                     
