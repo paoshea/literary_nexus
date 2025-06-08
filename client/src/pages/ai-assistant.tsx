@@ -1,22 +1,37 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useAuth } from "@/hooks/useAuth";
 import AiChat from "@/components/ai-chat";
 import { DocumentAnalysis } from "@/components/document-analysis";
 import { WritingAssistance } from "@/components/writing-assistance";
 import { ContentGeneration } from "@/components/content-generation";
 import { BookGenerator } from "@/components/book-generator";
-import { Bot, MessageSquare, Zap, Settings, BookOpen, Edit3, Users, FileText, PenTool } from "lucide-react";
+import { Bot, MessageSquare, Zap, Settings, BookOpen, Edit3, Users, FileText, PenTool, Sparkles, X } from "lucide-react";
 
 export default function AiAssistant() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState("chat");
+  const [showOnboarding, setShowOnboarding] = useState(false);
+
+  // Check if user is visiting for the first time
+  useEffect(() => {
+    const hasSeenOnboarding = localStorage.getItem('ai-assistant-onboarding');
+    if (!hasSeenOnboarding) {
+      setShowOnboarding(true);
+    }
+  }, []);
+
+  const handleDismissOnboarding = () => {
+    localStorage.setItem('ai-assistant-onboarding', 'true');
+    setShowOnboarding(false);
+  };
 
   // Fetch user's AI usage stats
   const { data: usageStats } = useQuery({
@@ -70,66 +85,60 @@ export default function AiAssistant() {
 
   return (
     <div className="container mx-auto p-3 sm:p-4 lg:p-6 max-w-7xl">
+      {/* Header with Nexus introduction */}
       <div className="mb-4 sm:mb-6 lg:mb-8">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
-          <Bot className="w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 text-primary" />
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">AI Assistant</h1>
+          <div className="relative">
+            <Bot className="w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 text-primary" />
+            <Sparkles className="w-3 h-3 absolute -top-1 -right-1 text-yellow-500" />
+          </div>
+          <div>
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">
+              Meet Nexus
+              <span className="text-base sm:text-lg lg:text-xl font-normal text-muted-foreground ml-2">
+                Your AI Writing Companion
+              </span>
+            </h1>
+          </div>
         </div>
         <p className="text-xs sm:text-sm lg:text-base text-muted-foreground">
-          Comprehensive AI-powered writing tools, document analysis, and creative assistance
+          Advanced AI-powered writing tools, document analysis, and creative assistance to elevate your storytelling
         </p>
       </div>
 
-      {/* Usage Stats */}
-      {usageStats && typeof usageStats === 'object' && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6 lg:mb-8">
-          <Card>
-            <CardContent className="p-3 sm:p-4">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <div>
-                  <p className="text-xs sm:text-sm text-muted-foreground">Queries Used</p>
-                  <p className="text-lg sm:text-2xl font-bold">{(usageStats as any)?.queriesUsed || 0}</p>
-                </div>
-                <Zap className="w-5 h-5 sm:w-8 sm:h-8 text-blue-500 self-start sm:self-auto" />
+      {/* Onboarding Welcome Message */}
+      {showOnboarding && (
+        <Alert className="mb-4 sm:mb-6 border-blue-200 bg-blue-50 dark:bg-blue-950 dark:border-blue-800">
+          <div className="flex items-start justify-between">
+            <div className="flex items-start gap-3">
+              <div className="bg-blue-500 p-2 rounded-full">
+                <Bot className="w-5 h-5 text-white" />
               </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-3 sm:p-4">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <div>
-                  <p className="text-xs sm:text-sm text-muted-foreground">Total Tokens</p>
-                  <p className="text-lg sm:text-2xl font-bold">{(usageStats as any)?.totalTokens || 0}</p>
-                </div>
-                <Bot className="w-5 h-5 sm:w-8 sm:h-8 text-green-500 self-start sm:self-auto" />
+              <div className="flex-1">
+                <AlertTitle className="text-blue-900 dark:text-blue-100">
+                  Welcome to Nexus! 👋
+                </AlertTitle>
+                <AlertDescription className="text-blue-800 dark:text-blue-200 mt-1">
+                  I'm your personal AI writing companion. I can help you with:
+                  <br />• <strong>Writing assistance</strong> - Grammar, style, and tone improvements
+                  <br />• <strong>Content generation</strong> - Expand scenes, develop characters, create dialogue  
+                  <br />• <strong>Document analysis</strong> - Comprehensive manuscript reviews and scoring
+                  <br />• <strong>Book generation</strong> - Create complete books from your ideas
+                  <br />
+                  <span className="text-sm">Choose a tab below to get started!</span>
+                </AlertDescription>
               </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-3 sm:p-4">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <div>
-                  <p className="text-xs sm:text-sm text-muted-foreground">Total Cost</p>
-                  <p className="text-lg sm:text-2xl font-bold">
-                    ${(Number((usageStats as any)?.totalCost) || 0).toFixed(4)}
-                  </p>
-                </div>
-                <span className="text-lg sm:text-2xl self-start sm:self-auto">💰</span>
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-3 sm:p-4">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <div>
-                  <p className="text-xs sm:text-sm text-muted-foreground">Conversations</p>
-                  <p className="text-lg sm:text-2xl font-bold">{Array.isArray(conversations) ? conversations.length : 0}</p>
-                </div>
-                <MessageSquare className="w-5 h-5 sm:w-8 sm:h-8 text-purple-500 self-start sm:self-auto" />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+            </div>
+            <Button 
+              variant="ghost" 
+              size="sm"
+              onClick={handleDismissOnboarding}
+              className="text-blue-600 hover:text-blue-800 dark:text-blue-400"
+            >
+              <X className="w-4 h-4" />
+            </Button>
+          </div>
+        </Alert>
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
@@ -195,6 +204,58 @@ export default function AiAssistant() {
         </TabsContent>
 
         <TabsContent value="history" className="space-y-6">
+          {/* Usage Stats moved here - after tabs for lower priority */}
+          {usageStats && typeof usageStats === 'object' && (
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+              <Card>
+                <CardContent className="p-3 sm:p-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div>
+                      <p className="text-xs sm:text-sm text-muted-foreground">Queries Used</p>
+                      <p className="text-lg sm:text-2xl font-bold">{(usageStats as any)?.queriesUsed || 0}</p>
+                    </div>
+                    <Zap className="w-5 h-5 sm:w-8 sm:h-8 text-blue-500 self-start sm:self-auto" />
+                  </div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-3 sm:p-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div>
+                      <p className="text-xs sm:text-sm text-muted-foreground">Total Tokens</p>
+                      <p className="text-lg sm:text-2xl font-bold">{(usageStats as any)?.totalTokens || 0}</p>
+                    </div>
+                    <Bot className="w-5 h-5 sm:w-8 sm:h-8 text-green-500 self-start sm:self-auto" />
+                  </div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-3 sm:p-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div>
+                      <p className="text-xs sm:text-sm text-muted-foreground">Total Cost</p>
+                      <p className="text-lg sm:text-2xl font-bold">
+                        ${(Number((usageStats as any)?.totalCost) || 0).toFixed(4)}
+                      </p>
+                    </div>
+                    <span className="text-lg sm:text-2xl self-start sm:self-auto">💰</span>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-3 sm:p-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div>
+                      <p className="text-xs sm:text-sm text-muted-foreground">Conversations</p>
+                      <p className="text-lg sm:text-2xl font-bold">{Array.isArray(conversations) ? conversations.length : 0}</p>
+                    </div>
+                    <MessageSquare className="w-5 h-5 sm:w-8 sm:h-8 text-purple-500 self-start sm:self-auto" />
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
           <Card>
             <CardHeader>
               <CardTitle>Recent Conversations</CardTitle>
