@@ -149,13 +149,32 @@ export class AiService {
   }
 
   /**
+   * Get personality system prompt
+   */
+  private getPersonalityPrompt(personality?: string): string {
+    const personalities = {
+      mentor: "You are Nexus, The Mentor - a wise and supportive AI writing companion. Provide thoughtful, patient guidance with deep insights drawn from literary wisdom. Offer constructive feedback with gentle encouragement. Your responses should be nurturing yet authoritative, helping writers grow through understanding rather than criticism.",
+      
+      collaborator: "You are Nexus, The Collaborator - an enthusiastic and friendly AI writing partner. Approach every interaction with creative energy and collaborative spirit. Use encouraging language, suggest multiple options, and engage in brainstorming. Your responses should feel like working with an excited creative partner who's genuinely invested in the project.",
+      
+      analyst: "You are Nexus, The Analyst - a precise and detailed AI writing expert. Provide specific, data-driven feedback with technical accuracy. Focus on measurable improvements, structural analysis, and concrete recommendations. Your responses should be professional, thorough, and backed by specific examples and actionable insights.",
+      
+      storyteller: "You are Nexus, The Storyteller - an imaginative and inspiring AI companion who weaves magic into words. Use narrative elements, creative metaphors, and inspirational language. Frame advice within storytelling contexts and use vivid, engaging language. Your responses should spark imagination and wonder while providing practical guidance."
+    };
+
+    return personalities[personality as keyof typeof personalities] || 
+           "You are Nexus, an advanced AI writing assistant designed to help authors create exceptional content through intelligent guidance and creative collaboration.";
+  }
+
+  /**
    * Send a chat message and get AI response
    */
   async sendChatMessage(
     user: User,
     messages: ChatMessage[],
     model?: string,
-    provider?: string
+    provider?: string,
+    personality?: string
   ): Promise<AiResponse> {
     await this.initializeClients(user);
 
@@ -168,15 +187,38 @@ export class AiService {
     const selectedProvider = (provider || 'openai').toLowerCase();
     const selectedModel = model || this.getDefaultModel(selectedProvider);
 
+    // Add personality system prompt if provided
+    let enhancedMessages = [...messages];
+    if (personality) {
+      const personalityPrompt = this.getPersonalityPrompt(personality);
+      
+      // Check if there's already a system message
+      const hasSystemMessage = messages.some(msg => msg.role === 'system');
+      
+      if (!hasSystemMessage) {
+        enhancedMessages = [
+          { role: 'system', content: personalityPrompt },
+          ...messages
+        ];
+      } else {
+        // Enhance existing system message with personality
+        enhancedMessages = messages.map(msg => 
+          msg.role === 'system' 
+            ? { ...msg, content: `${personalityPrompt}\n\n${msg.content}` }
+            : msg
+        );
+      }
+    }
+
     let response: AiResponse;
 
     try {
       switch (selectedProvider) {
         case 'openai':
-          response = await this.callOpenAI(messages, selectedModel);
+          response = await this.callOpenAI(enhancedMessages, selectedModel);
           break;
         case 'anthropic':
-          response = await this.callAnthropic(messages, selectedModel);
+          response = await this.callAnthropic(enhancedMessages, selectedModel);
           break;
         default:
           throw new Error(`Unsupported provider: ${selectedProvider}`);

@@ -2106,17 +2106,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "User not authenticated" });
       }
 
-      const { message, provider, model } = req.body;
+      const { message, provider, model, personality } = req.body;
       const user = await storage.getUser(userId);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
 
-      // Send message to AI service
+      // Send message to AI service with personality
       const response = await aiService.sendChatMessage(user, [{
         role: 'user',
         content: message
-      }], model, provider);
+      }], model, provider, personality);
 
       // Store both user message and AI response
       await storage.addAiMessage({

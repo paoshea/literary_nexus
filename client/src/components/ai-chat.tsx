@@ -35,7 +35,11 @@ interface ConversationStats {
   averageResponseTime: number;
 }
 
-export default function AiChat() {
+interface AiChatProps {
+  personality?: string;
+}
+
+export default function AiChat({ personality }: AiChatProps) {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -77,7 +81,7 @@ export default function AiChat() {
 
   // Send message mutation
   const sendMessageMutation = useMutation({
-    mutationFn: async (data: { message: string; provider?: string; model?: string }) => {
+    mutationFn: async (data: { message: string; provider?: string; model?: string; personality?: string }) => {
       console.log("Sending AI chat message:", data);
       try {
         if (!conversationId) {
@@ -92,11 +96,17 @@ export default function AiChat() {
           const conversation = await conversationResponse.json();
           console.log("New conversation created:", conversation.id);
           setConversationId(conversation.id);
-          const messageResponse = await apiRequest("POST", `/api/ai/conversations/${conversation.id}/messages`, data);
+          const messageResponse = await apiRequest("POST", `/api/ai/conversations/${conversation.id}/messages`, {
+            ...data,
+            personality
+          });
           return await messageResponse.json();
         }
         console.log("Sending to existing conversation:", conversationId);
-        const messageResponse = await apiRequest("POST", `/api/ai/conversations/${conversationId}/messages`, data);
+        const messageResponse = await apiRequest("POST", `/api/ai/conversations/${conversationId}/messages`, {
+          ...data,
+          personality
+        });
         return await messageResponse.json();
       } catch (error) {
         console.error("AI chat error:", error);
