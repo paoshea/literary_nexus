@@ -4717,6 +4717,150 @@ export class DatabaseStorage implements IStorage {
       }
     }
   }
+
+  // Photo Books collaboration operations
+  async getUserPhotoBooks(userId: string): Promise<any[]> {
+    const userPhotoBooks = await db
+      .select()
+      .from(photoBooks)
+      .where(
+        or(
+          eq(photoBooks.ownerId, userId),
+          inArray(photoBooks.id, 
+            db.select({ id: photoBookCollaborators.photoBookId })
+              .from(photoBookCollaborators)
+              .where(eq(photoBookCollaborators.userId, userId))
+          )
+        )
+      )
+      .orderBy(desc(photoBooks.createdAt));
+
+    return userPhotoBooks;
+  }
+
+  async createPhotoBook(photoBookData: any): Promise<any> {
+    const [photoBook] = await db
+      .insert(photoBooks)
+      .values(photoBookData)
+      .returning();
+    return photoBook;
+  }
+
+  async invitePhotoBookCollaborator(invitationData: any): Promise<any> {
+    const [invitation] = await db
+      .insert(photoBookInvitations)
+      .values(invitationData)
+      .returning();
+    return invitation;
+  }
+
+  async updatePhotoBookCollaboratorRole(photoBookId: number, collaboratorId: string, role: string): Promise<any> {
+    const [collaborator] = await db
+      .update(photoBookCollaborators)
+      .set({ role, lastActive: new Date() })
+      .where(
+        and(
+          eq(photoBookCollaborators.photoBookId, photoBookId),
+          eq(photoBookCollaborators.userId, collaboratorId)
+        )
+      )
+      .returning();
+    return collaborator;
+  }
+
+  async updatePhotoApprovalStatus(photoId: number, action: string, approverUserId: string): Promise<any> {
+    const approvalStatus = action === 'approve' ? 'approved' : 'rejected';
+    const [photo] = await db
+      .update(photos)
+      .set({
+        approvalStatus,
+        approvedBy: approverUserId,
+        approvedAt: new Date(),
+        updatedAt: new Date()
+      })
+      .where(eq(photos.id, photoId))
+      .returning();
+    return photo;
+  }
+
+  async getPhotoBookPhotos(photoBookId: number): Promise<any[]> {
+    const photosList = await db
+      .select({
+        ...photos,
+        contributor: {
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          profileImageUrl: users.profileImageUrl
+        }
+      })
+      .from(photos)
+      .leftJoin(users, eq(photos.contributorId, users.id))
+      .where(eq(photos.photoBookId, photoBookId))
+      .orderBy(photos.orderIndex, photos.uploadedAt);
+
+    return photosList;
+  }
+
+  async addPhotoToBook(photoData: any): Promise<any> {
+    const [photo] = await db
+      .insert(photos)
+      .values(photoData)
+      .returning();
+    return photo;
+  }
+
+  async addPhotoComment(commentData: any): Promise<any> {
+    const [comment] = await db
+      .insert(photoComments)
+      .values(commentData)
+      .returning();
+    return comment;
+  }
+
+  async getPhotoBookCollaborators(photoBookId: number): Promise<any[]> {
+    const collaborators = await db
+      .select({
+        ...photoBookCollaborators,
+        user: {
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          email: users.email,
+          profileImageUrl: users.profileImageUrl
+        }
+      })
+      .from(photoBookCollaborators)
+      .leftJoin(users, eq(photoBookCollaborators.userId, users.id))
+      .where(eq(photoBookCollaborators.photoBookId, photoBookId))
+      .orderBy(photoBookCollaborators.joinedAt);
+
+    return collaborators;
+  }
+
+  async getPendingPhotoApprovals(photoBookId: number): Promise<any[]> {
+    const pendingPhotos = await db
+      .select({
+        ...photos,
+        contributor: {
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          profileImageUrl: users.profileImageUrl
+        }
+      })
+      .from(photos)
+      .leftJoin(users, eq(photos.contributorId, users.id))
+      .where(
+        and(
+          eq(photos.photoBookId, photoBookId),
+          eq(photos.approvalStatus, 'pending')
+        )
+      )
+      .orderBy(photos.uploadedAt);
+
+    return pendingPhotos;
+  }
 }
 
 export const storage = new DatabaseStorage();
