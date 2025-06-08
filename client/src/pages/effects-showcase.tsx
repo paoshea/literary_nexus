@@ -13,6 +13,7 @@ export default function EffectsShowcase() {
   const [confettiActive, setConfettiActive] = useState(false);
   const [sparkleOrigin, setSparkleOrigin] = useState({ x: 50, y: 50 });
   const triggerConfetti = useConfettiOnMilestone();
+  const { triggerCelebration, CelebrationComponent } = useFoundingMemberCelebration();
 
   const handleSparkleDemo = (event: React.MouseEvent) => {
     const rect = (event.target as HTMLElement).getBoundingClientRect();
@@ -45,6 +46,10 @@ export default function EffectsShowcase() {
       setSparkleActive(false);
       setConfettiActive(false);
     }, 3000);
+  };
+
+  const handleFoundingMemberDemo = () => {
+    triggerCelebration();
   };
 
   return (
@@ -134,6 +139,14 @@ export default function EffectsShowcase() {
                   <Crown className="w-4 h-4 mr-2" />
                   Milestone Achievement
                 </Button>
+                
+                <Button 
+                  onClick={handleFoundingMemberDemo}
+                  className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600"
+                >
+                  <Crown className="w-4 h-4 mr-2" />
+                  Founding Member Celebration
+                </Button>
               </div>
               
               <Badge variant="secondary" className="w-full justify-center">
@@ -183,12 +196,12 @@ export default function EffectsShowcase() {
       {/* Visual Effects Components */}
       <SparkleEffect 
         isActive={sparkleActive}
-        origin={sparkleOrigin}
-        intensity={0.9}
+        intensity="high"
+        color="#3b82f6"
         duration={2000}
-        particleCount={25}
-        colors={['#3b82f6', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b']}
-      />
+      >
+        <div />
+      </SparkleEffect>
       
       <ConfettiBurst 
         isActive={confettiActive}
@@ -197,6 +210,9 @@ export default function EffectsShowcase() {
         colors={['#3b82f6', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444']}
         origin={{ x: 50, y: 20 }}
       />
+      
+      {/* Founding Member Celebration Component */}
+      <CelebrationComponent />
     </div>
   );
 }
