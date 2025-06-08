@@ -324,7 +324,10 @@ export function AiOnboardingGuide({ isOpen, onClose, onComplete, onStepAction }:
                     
                     <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-6 mb-6">
                       <div className="flex items-center justify-center gap-3 mb-4">
-                        <currentStepData.icon className="w-8 h-8 text-blue-500" />
+                        {currentStep === 1 && <MessageSquare className="w-8 h-8 text-blue-500" />}
+                        {currentStep === 2 && <FileText className="w-8 h-8 text-blue-500" />}
+                        {currentStep === 3 && <Wand2 className="w-8 h-8 text-blue-500" />}
+                        {currentStep === 4 && <BookOpen className="w-8 h-8 text-blue-500" />}
                         <ArrowRight className="w-5 h-5 text-gray-400" />
                         <Target className="w-8 h-8 text-green-500" />
                       </div>
@@ -368,9 +371,12 @@ export function AiOnboardingGuide({ isOpen, onClose, onComplete, onStepAction }:
                   )}
 
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-                    {steps.slice(1, -1).map((step) => (
+                    {steps.slice(1, -1).map((step, index) => (
                       <div key={step.id} className="text-center p-3 bg-green-50 dark:bg-green-950 rounded-lg">
-                        <step.icon className="w-6 h-6 text-green-600 mx-auto mb-2" />
+                        {index === 0 && <MessageSquare className="w-6 h-6 text-green-600 mx-auto mb-2" />}
+                        {index === 1 && <FileText className="w-6 h-6 text-green-600 mx-auto mb-2" />}
+                        {index === 2 && <Wand2 className="w-6 h-6 text-green-600 mx-auto mb-2" />}
+                        {index === 3 && <BookOpen className="w-6 h-6 text-green-600 mx-auto mb-2" />}
                         <p className="text-xs font-medium">{step.title}</p>
                         <Check className="w-4 h-4 text-green-500 mx-auto mt-1" />
                       </div>
