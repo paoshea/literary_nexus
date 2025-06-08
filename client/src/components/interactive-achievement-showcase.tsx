@@ -348,7 +348,7 @@ export function InteractiveAchievementShowcase() {
             <div>
               <p className="text-sm text-gray-600">Achievements</p>
               <p className="text-xl font-bold">
-                {userStats?.achievements_unlocked || 0}/{userStats?.total_achievements || 0}
+                {(userStats as any)?.achievements_unlocked || 0}/{(userStats as any)?.total_achievements || 0}
               </p>
             </div>
           </div>
@@ -361,7 +361,7 @@ export function InteractiveAchievementShowcase() {
             <Flame className="h-5 w-5 text-orange-500" />
             <div>
               <p className="text-sm text-gray-600">Streak</p>
-              <p className="text-xl font-bold">{userStats?.streak_days || 0} days</p>
+              <p className="text-xl font-bold">{(userStats as any)?.streak_days || 0} days</p>
             </div>
           </div>
         </CardContent>
@@ -372,8 +372,8 @@ export function InteractiveAchievementShowcase() {
   const WeeklyChallengeCard = () => {
     if (!weeklyChallenge) return null;
 
-    const daysLeft = Math.ceil((new Date(weeklyChallenge.ends_at).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
-    const progressPercentage = getProgressPercentage(weeklyChallenge.progress, weeklyChallenge.target_value);
+    const daysLeft = Math.ceil((new Date((weeklyChallenge as any).ends_at).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
+    const progressPercentage = getProgressPercentage((weeklyChallenge as any).progress, (weeklyChallenge as any).target_value);
 
     return (
       <Card className="mb-6 border-2 border-purple-200 bg-gradient-to-r from-purple-50 to-pink-50">
@@ -384,11 +384,11 @@ export function InteractiveAchievementShowcase() {
               <CardTitle className="text-purple-700">Weekly Challenge</CardTitle>
             </div>
             <Badge variant="outline" className="bg-purple-100 text-purple-700 border-purple-300">
-              {weeklyChallenge.points_reward} pts
+              {(weeklyChallenge as any).points_reward} pts
             </Badge>
           </div>
           <CardDescription className="text-purple-600">
-            {weeklyChallenge.description}
+            {(weeklyChallenge as any).description}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -396,13 +396,13 @@ export function InteractiveAchievementShowcase() {
             <div className="flex justify-between items-center">
               <span className="font-medium">Progress</span>
               <span className="text-lg font-bold text-purple-600">
-                {weeklyChallenge.progress}/{weeklyChallenge.target_value}
+                {(weeklyChallenge as any).progress}/{(weeklyChallenge as any).target_value}
               </span>
             </div>
             <Progress value={progressPercentage} className="h-3" />
             <div className="flex justify-between text-sm text-gray-600">
               <span>{daysLeft} days remaining</span>
-              {weeklyChallenge.is_completed && (
+              {(weeklyChallenge as any).is_completed && (
                 <span className="text-green-600 font-medium">✓ Completed</span>
               )}
             </div>
