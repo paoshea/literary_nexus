@@ -51,32 +51,26 @@ export default function AiAssistant() {
   };
 
   const handleStartInteractiveGuide = () => {
+    localStorage.setItem('ai-assistant-onboarding', 'true');
     setShowOnboarding(false);
     setShowInteractiveGuide(true);
   };
 
   const handleCompleteGuide = (personality: string) => {
+    localStorage.setItem('nexus-onboarding-completed', 'true');
+    localStorage.setItem('nexus-personality', personality);
     setNexusPersonality(personality);
     setShowInteractiveGuide(false);
   };
 
-  const handleStepAction = (stepId: string) => {
-    const stepMap: { [key: string]: string } = {
-      chat: "chat",
-      writing: "writing", 
-      content: "content",
-      analysis: "document",
-      complete: "chat"
-    };
-    
-    if (stepMap[stepId]) {
-      setActiveTab(stepMap[stepId]);
+  const handleStepAction = (stepId: string, action: string) => {
+    if (action === 'try') {
+      setActiveTab(stepId);
+      setShowInteractiveGuide(false);
     }
   };
 
-  const handleTryTip = (tip: any) => {
-    // This would integrate with the chat component to send the example prompt
-    setActiveTab("chat");
+  const handleTryTip = (tip: { example: string }) => {
     // In a real implementation, this would pass the tip.example to the chat component
   };
 
@@ -119,11 +113,18 @@ export default function AiAssistant() {
       color: "bg-green-500",
     },
     {
+      id: "content",
+      title: "Content Generation",
+      description: "Generate new content, expand existing text, and create stories",
+      icon: Edit3,
+      color: "bg-yellow-500",
+    },
+    {
       id: "document",
       title: "Document Analysis",
-      description: "Comprehensive manuscript review and scoring",
+      description: "Analyze manuscripts for plot, character development, and structure",
       icon: FileText,
-      color: "bg-indigo-500",
+      color: "bg-red-500",
     },
     {
       id: "book",
@@ -227,26 +228,29 @@ export default function AiAssistant() {
         </Alert>
       )}
 
-      {/* Personalized Greeting for Returning Users */}
+      {/* Personality greeting */}
       {nexusPersonality && !showOnboarding && (
-        <Alert className="mb-4 sm:mb-6 border-green-200 bg-green-50 dark:bg-green-950 dark:border-green-800">
-          <div className="flex items-start gap-3">
-            <div className="bg-green-500 p-2 rounded-full">
-              <Bot className="w-5 h-5 text-white" />
-            </div>
-            <div className="flex-1">
-              <AlertDescription className="text-green-800 dark:text-green-200">
-                {getPersonalityGreeting()}
-              </AlertDescription>
+        <Alert className="mb-3 sm:mb-4 md:mb-6 border-green-200 bg-green-50 dark:bg-green-950 dark:border-green-800">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start gap-2 sm:gap-3 flex-1 min-w-0">
+              <NexusPersonalityBadge personality={nexusPersonality} size="md" />
+              <div className="flex-1 min-w-0">
+                <AlertTitle className="text-green-900 dark:text-green-100 text-sm sm:text-base">
+                  {getPersonalityGreeting()}
+                </AlertTitle>
+                <AlertDescription className="text-green-800 dark:text-green-200 mt-1 text-xs sm:text-sm">
+                  I'm ready to assist with your writing needs using my {nexusPersonality} approach.
+                </AlertDescription>
+              </div>
             </div>
             <Button 
               variant="ghost" 
               size="sm"
               onClick={() => setShowInteractiveGuide(true)}
-              className="text-green-600 hover:text-green-800 dark:text-green-400"
+              className="text-green-600 hover:text-green-800 dark:text-green-400 h-6 w-6 sm:h-8 sm:w-8 p-0"
               title="Restart Interactive Guide"
             >
-              <Wand2 className="w-4 h-4" />
+              <Wand2 className="w-3 h-3 sm:w-4 sm:h-4" />
             </Button>
           </div>
         </Alert>
@@ -298,87 +302,53 @@ export default function AiAssistant() {
           <DocumentAnalysis />
         </TabsContent>
 
-        <TabsContent value="features" className="space-y-3 sm:space-y-4 md:space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 md:gap-6">
-            {aiFeatures.map((feature) => {
-              const IconComponent = feature.icon;
-              return (
-                <Card key={feature.id} className="cursor-pointer hover:shadow-lg transition-shadow">
-                  <CardHeader className="p-3 sm:p-4 md:p-6">
-                    <div className="flex items-center gap-2 sm:gap-3">
-                      <div className={`p-1.5 sm:p-2 rounded-lg ${feature.color}`}>
-                        <IconComponent className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" />
-                      </div>
-                      <CardTitle className="text-sm sm:text-base md:text-lg">{feature.title}</CardTitle>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="p-3 sm:p-4 md:p-6 pt-0">
-                    <CardDescription className="mb-3 sm:mb-4 text-xs sm:text-sm">
-                      {feature.description}
-                    </CardDescription>
-                    <Button 
-                      variant="outline" 
-                      onClick={() => setActiveTab("chat")}
-                      className="w-full text-xs sm:text-sm h-8 sm:h-9"
-                    >
-                      Start {feature.title}
-                    </Button>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        </TabsContent>
-
         <TabsContent value="history" className="space-y-3 sm:space-y-4 md:space-y-6">
-          {/* Usage Stats moved here - after tabs for lower priority */}
+          {/* Usage Stats */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
             <Card>
-                <CardContent className="p-3 sm:p-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                    <div>
-                      <p className="text-xs sm:text-sm text-muted-foreground">Queries Used</p>
-                      <p className="text-lg sm:text-2xl font-bold">{(usageStats as any)?.queriesUsed || 0}</p>
-                    </div>
-                    <Zap className="w-5 h-5 sm:w-8 sm:h-8 text-blue-500 self-start sm:self-auto" />
+              <CardContent className="p-3 sm:p-4">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                  <div>
+                    <p className="text-xs sm:text-sm text-muted-foreground">Queries Used</p>
+                    <p className="text-lg sm:text-2xl font-bold">{(usageStats as any)?.queriesUsed || 0}</p>
                   </div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-3 sm:p-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                    <div>
-                      <p className="text-xs sm:text-sm text-muted-foreground">Total Tokens</p>
-                      <p className="text-lg sm:text-2xl font-bold">{(usageStats as any)?.totalTokens || 0}</p>
-                    </div>
-                    <Bot className="w-5 h-5 sm:w-8 sm:h-8 text-green-500 self-start sm:self-auto" />
+                  <Zap className="w-5 h-5 sm:w-8 sm:h-8 text-blue-500 self-start sm:self-auto" />
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-3 sm:p-4">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                  <div>
+                    <p className="text-xs sm:text-sm text-muted-foreground">Total Tokens</p>
+                    <p className="text-lg sm:text-2xl font-bold">{(usageStats as any)?.totalTokens || 0}</p>
                   </div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-3 sm:p-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                    <div>
-                      <p className="text-xs sm:text-sm text-muted-foreground">Total Cost</p>
-                      <p className="text-lg sm:text-2xl font-bold">
-                        ${(Number((usageStats as any)?.totalCost) || 0).toFixed(4)}
-                      </p>
-                    </div>
-                    <span className="text-lg sm:text-2xl self-start sm:self-auto">💰</span>
+                  <FileText className="w-5 h-5 sm:w-8 sm:h-8 text-green-500 self-start sm:self-auto" />
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-3 sm:p-4">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                  <div>
+                    <p className="text-xs sm:text-sm text-muted-foreground">Messages</p>
+                    <p className="text-lg sm:text-2xl font-bold">{(usageStats as any)?.totalMessages || 0}</p>
                   </div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-3 sm:p-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                    <div>
-                      <p className="text-xs sm:text-sm text-muted-foreground">Conversations</p>
-                      <p className="text-lg sm:text-2xl font-bold">{Array.isArray(conversations) ? conversations.length : 0}</p>
-                    </div>
-                    <MessageSquare className="w-5 h-5 sm:w-8 sm:h-8 text-purple-500 self-start sm:self-auto" />
+                  <MessageSquare className="w-5 h-5 sm:w-8 sm:h-8 text-purple-500 self-start sm:self-auto" />
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-3 sm:p-4">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                  <div>
+                    <p className="text-xs sm:text-sm text-muted-foreground">Conversations</p>
+                    <p className="text-lg sm:text-2xl font-bold">{Array.isArray(conversations) ? conversations.length : 0}</p>
                   </div>
-                </CardContent>
-              </Card>
+                  <MessageSquare className="w-5 h-5 sm:w-8 sm:h-8 text-orange-500 self-start sm:self-auto" />
+                </div>
+              </CardContent>
+            </Card>
           </div>
 
           <Card>
@@ -416,35 +386,11 @@ export default function AiAssistant() {
                   <p className="text-muted-foreground mb-3 sm:mb-4 text-sm sm:text-base">
                     Start your first AI conversation to see it here
                   </p>
-                  <Button onClick={() => setActiveTab("chat")}>
+                  <Button onClick={() => setActiveTab("chat")} className="text-xs sm:text-sm h-8 sm:h-9">
                     Start Chatting
                   </Button>
                 </div>
               )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="settings" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>AI Configuration</CardTitle>
-              <CardDescription>
-                Manage your AI settings and API configurations
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-8">
-                <Settings className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
-                <h3 className="text-lg font-semibold mb-2">AI Settings</h3>
-                <p className="text-muted-foreground mb-4">
-                  Configure your AI providers and preferences in the main settings page
-                </p>
-                <Button onClick={() => setLocation('/settings')}>
-                  <Settings className="w-4 h-4 mr-2" />
-                  Open Settings
-                </Button>
-              </div>
             </CardContent>
           </Card>
         </TabsContent>
