@@ -332,7 +332,7 @@ export default function AiAssistant() {
 
         <TabsContent value="history" className="space-y-3 sm:space-y-4 md:space-y-6">
           {/* Usage Stats moved here - after tabs for lower priority */}
-          {usageStats && typeof usageStats === 'object' && usageStats !== null && (
+          {usageStats && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
               <Card>
                 <CardContent className="p-3 sm:p-4">
@@ -384,38 +384,38 @@ export default function AiAssistant() {
           )}
 
           <Card>
-            <CardHeader>
-              <CardTitle>Recent Conversations</CardTitle>
-              <CardDescription>
+            <CardHeader className="p-3 sm:p-4 md:p-6">
+              <CardTitle className="text-base sm:text-lg">Recent Conversations</CardTitle>
+              <CardDescription className="text-xs sm:text-sm">
                 Your recent AI conversations and chat history
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-3 sm:p-4 md:p-6">
               {Array.isArray(conversations) && conversations.length > 0 ? (
-                <div className="space-y-4">
+                <div className="space-y-3 sm:space-y-4">
                   {conversations.slice(0, 10).map((conv: any) => (
-                    <div key={conv.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="flex-1">
-                        <h3 className="font-medium truncate">{conv.title}</h3>
-                        <div className="flex items-center gap-2 mt-1">
-                          <Badge variant="secondary">{conv.provider}</Badge>
-                          <Badge variant="outline">{conv.model}</Badge>
-                          <span className="text-sm text-muted-foreground">
+                    <div key={conv.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-3 sm:p-4 border rounded-lg gap-2 sm:gap-4">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-medium truncate text-sm sm:text-base">{conv.title}</h3>
+                        <div className="flex flex-wrap items-center gap-1 sm:gap-2 mt-1">
+                          <Badge variant="secondary" className="text-xs">{conv.provider}</Badge>
+                          <Badge variant="outline" className="text-xs">{conv.model}</Badge>
+                          <span className="text-xs sm:text-sm text-muted-foreground">
                             {conv.totalMessages} messages
                           </span>
                         </div>
                       </div>
-                      <div className="text-sm text-muted-foreground">
+                      <div className="text-xs sm:text-sm text-muted-foreground shrink-0">
                         {new Date(conv.lastMessageAt).toLocaleDateString()}
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-8">
-                  <MessageSquare className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
-                  <h3 className="text-lg font-semibold mb-2">No conversations yet</h3>
-                  <p className="text-muted-foreground mb-4">
+                <div className="text-center py-6 sm:py-8">
+                  <MessageSquare className="w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-3 sm:mb-4 text-muted-foreground" />
+                  <h3 className="text-base sm:text-lg font-semibold mb-2">No conversations yet</h3>
+                  <p className="text-muted-foreground mb-3 sm:mb-4 text-sm sm:text-base">
                     Start your first AI conversation to see it here
                   </p>
                   <Button onClick={() => setActiveTab("chat")}>
