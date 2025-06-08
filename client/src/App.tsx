@@ -64,6 +64,7 @@ import PhaseOneFeaturesPage from "@/pages/phase-one-features";
 import BookClubsPage from "@/pages/book-clubs-page";
 import AuthorManagement from "@/pages/author-management";
 import ChapterCollaboration from "@/pages/chapter-collaboration";
+import BookCollaboration from "@/pages/book-collaboration";
 import RealTimeCollaboration from "@/pages/real-time-collaboration";
 import CollaborationSessions from "@/pages/collaboration-sessions";
 import AdvancedPayment from "@/pages/advanced-payment";
@@ -176,6 +177,7 @@ function Router() {
         <Route path="/analytics" component={ReadingAnalyticsPage} />
         <Route path="/author-management" component={AuthorManagement} />
         <Route path="/chapter-collaboration" component={ChapterCollaboration} />
+        <Route path="/book-collaboration" component={BookCollaboration} />
         <Route path="/books/:bookId/read" component={BookReader} />
         <Route path="/chat/:userId/:bookId?" component={Chat} />
         <Route path="/community/:bookId" component={Community} />

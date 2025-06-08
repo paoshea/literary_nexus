@@ -9452,6 +9452,199 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Book collaboration settings routes
+  app.get('/api/books/:bookId/collaboration-settings', isAuthenticated, async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const userId = req.user.claims.sub;
+      
+      // Check if user owns or has access to the book
+      const book = await storage.getBookById(bookId);
+      if (!book || book.authorUserId !== userId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const settings = await storage.getBookCollaborationSettings(bookId);
+      res.json(settings || {
+        isCollaborationEnabled: false,
+        allowChapterInvitations: true,
+        requireApprovalForEdits: false,
+        maxCollaborators: 10,
+        deadlinePolicy: "flexible",
+        revenueShareModel: "equal",
+        authorCrediting: "chapter_based",
+        editingRights: "own_chapter_only"
+      });
+    } catch (error) {
+      console.error("Error fetching collaboration settings:", error);
+      res.status(500).json({ message: "Failed to fetch collaboration settings" });
+    }
+  });
+
+  app.put('/api/books/:bookId/collaboration-settings', isAuthenticated, async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const userId = req.user.claims.sub;
+      
+      // Check if user owns the book
+      const book = await storage.getBookById(bookId);
+      if (!book || book.authorUserId !== userId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const settings = await storage.upsertBookCollaborationSettings(bookId, req.body);
+      res.json(settings);
+    } catch (error) {
+      console.error("Error updating collaboration settings:", error);
+      res.status(500).json({ message: "Failed to update collaboration settings" });
+    }
+  });
+
+  // Chapter invitation routes
+  app.get('/api/books/:bookId/chapter-invitations', isAuthenticated, async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const userId = req.user.claims.sub;
+      
+      // Check if user owns or has access to the book
+      const book = await storage.getBookById(bookId);
+      if (!book || book.authorUserId !== userId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const invitations = await storage.getChapterInvitations(bookId);
+      res.json(invitations);
+    } catch (error) {
+      console.error("Error fetching chapter invitations:", error);
+      res.status(500).json({ message: "Failed to fetch chapter invitations" });
+    }
+  });
+
+  app.post('/api/books/:bookId/chapter-invitations', isAuthenticated, async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const userId = req.user.claims.sub;
+      
+      // Check if user owns the book
+      const book = await storage.getBookById(bookId);
+      if (!book || book.authorUserId !== userId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Check collaboration settings
+      const settings = await storage.getBookCollaborationSettings(bookId);
+      if (!settings?.isCollaborationEnabled || !settings?.allowChapterInvitations) {
+        return res.status(403).json({ message: "Chapter invitations are not enabled for this book" });
+      }
+
+      const invitationData = {
+        ...req.body,
+        bookId,
+        invitedByUserId: userId,
+      };
+
+      const invitation = await storage.createChapterInvitation(invitationData);
+      
+      res.json(invitation);
+    } catch (error) {
+      console.error("Error creating chapter invitation:", error);
+      res.status(500).json({ message: "Failed to create chapter invitation" });
+    }
+  });
+
+  // Chapter invitation acceptance/decline routes
+  app.get('/api/chapter-invitations/:token', async (req, res) => {
+    try {
+      const { token } = req.params;
+      const invitation = await storage.getChapterInvitationByToken(token);
+      
+      if (!invitation) {
+        return res.status(404).json({ message: "Invitation not found" });
+      }
+
+      if (invitation.status !== 'pending') {
+        return res.status(400).json({ 
+          message: `Invitation has already been ${invitation.status}` 
+        });
+      }
+
+      res.json(invitation);
+    } catch (error) {
+      console.error("Error fetching invitation:", error);
+      res.status(500).json({ message: "Failed to fetch invitation" });
+    }
+  });
+
+  app.post('/api/chapter-invitations/:token/accept', isAuthenticated, async (req: any, res) => {
+    try {
+      const { token } = req.params;
+      const userId = req.user.claims.sub;
+      
+      const invitation = await storage.getChapterInvitationByToken(token);
+      if (!invitation) {
+        return res.status(404).json({ message: "Invitation not found" });
+      }
+
+      if (invitation.status !== 'pending') {
+        return res.status(400).json({ 
+          message: `Invitation has already been ${invitation.status}` 
+        });
+      }
+
+      // Update invitation status
+      const updatedInvitation = await storage.updateChapterInvitationStatus(
+        invitation.id, 
+        'accepted', 
+        userId
+      );
+
+      // Create chapter if it doesn't exist
+      if (!invitation.chapterId) {
+        const chapter = await storage.createChapterFromInvitation(invitation.id);
+        updatedInvitation.chapterId = chapter.id;
+      }
+
+      res.json({ 
+        message: "Invitation accepted successfully",
+        invitation: updatedInvitation 
+      });
+    } catch (error) {
+      console.error("Error accepting invitation:", error);
+      res.status(500).json({ message: "Failed to accept invitation" });
+    }
+  });
+
+  app.post('/api/chapter-invitations/:token/decline', async (req, res) => {
+    try {
+      const { token } = req.params;
+      const { reason } = req.body;
+      
+      const invitation = await storage.getChapterInvitationByToken(token);
+      if (!invitation) {
+        return res.status(404).json({ message: "Invitation not found" });
+      }
+
+      if (invitation.status !== 'pending') {
+        return res.status(400).json({ 
+          message: `Invitation has already been ${invitation.status}` 
+        });
+      }
+
+      const updatedInvitation = await storage.updateChapterInvitationStatus(
+        invitation.id, 
+        'declined'
+      );
+
+      res.json({ 
+        message: "Invitation declined",
+        invitation: updatedInvitation 
+      });
+    } catch (error) {
+      console.error("Error declining invitation:", error);
+      res.status(500).json({ message: "Failed to decline invitation" });
+    }
+  });
+
   const httpServer = createServer(app);
   
   // WebSocket server for real-time collaboration
