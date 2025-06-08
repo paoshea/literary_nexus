@@ -63,11 +63,9 @@ export default function AiAssistant() {
     setShowInteractiveGuide(false);
   };
 
-  const handleStepAction = (stepId: string, action: string) => {
-    if (action === 'try') {
-      setActiveTab(stepId);
-      setShowInteractiveGuide(false);
-    }
+  const handleStepAction = (stepId: string) => {
+    setActiveTab(stepId);
+    setShowInteractiveGuide(false);
   };
 
   const handleTryTip = (tip: { example: string }) => {
@@ -184,45 +182,45 @@ export default function AiAssistant() {
       {/* Onboarding Welcome Message */}
       {showOnboarding && (
         <Alert className="mb-3 sm:mb-4 md:mb-6 border-blue-200 bg-blue-50 dark:bg-blue-950 dark:border-blue-800">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-start gap-2 sm:gap-3 flex-1 min-w-0">
-              <div className="bg-blue-500 p-1.5 sm:p-2 rounded-full flex-shrink-0">
-                <Bot className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div className="flex items-start gap-3 flex-1 min-w-0">
+              <div className="bg-blue-500 p-2 rounded-full flex-shrink-0">
+                <Bot className="w-5 h-5 text-white" />
               </div>
               <div className="flex-1 min-w-0">
-                <AlertTitle className="text-blue-900 dark:text-blue-100 text-sm sm:text-base">
+                <AlertTitle className="text-blue-900 dark:text-blue-100 text-base font-semibold mb-2">
                   Welcome to Nexus!
                 </AlertTitle>
-                <AlertDescription className="text-blue-800 dark:text-blue-200 mt-1 text-xs sm:text-sm">
+                <AlertDescription className="text-blue-800 dark:text-blue-200 text-sm leading-relaxed mb-3">
                   I'm your personal AI writing companion. I can help you with writing assistance, content generation, document analysis, and book creation.
-                  <div className="mt-2 sm:mt-3 flex flex-col sm:flex-row gap-2">
-                    <Button 
-                      size="sm" 
-                      onClick={handleStartInteractiveGuide}
-                      className="bg-blue-600 hover:bg-blue-700 text-xs sm:text-sm h-8 sm:h-9"
-                    >
-                      <Wand2 className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
-                      Interactive Setup
-                    </Button>
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={handleDismissOnboarding}
-                      className="text-xs sm:text-sm h-8 sm:h-9"
-                    >
-                      Skip for Now
-                    </Button>
-                  </div>
                 </AlertDescription>
+                <div className="flex flex-col gap-2">
+                  <Button 
+                    onClick={handleStartInteractiveGuide}
+                    className="bg-blue-600 hover:bg-blue-700 text-white w-full sm:w-auto justify-center"
+                    size="default"
+                  >
+                    <Wand2 className="w-4 h-4 mr-2" />
+                    Interactive Setup
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    onClick={handleDismissOnboarding}
+                    className="w-full sm:w-auto justify-center border-blue-300 text-blue-700 hover:bg-blue-100"
+                    size="default"
+                  >
+                    Skip for Now
+                  </Button>
+                </div>
               </div>
             </div>
             <Button 
               variant="ghost" 
               size="sm"
               onClick={handleDismissOnboarding}
-              className="flex-shrink-0 h-6 w-6 sm:h-8 sm:w-8 p-0 text-blue-600 hover:text-blue-800 dark:text-blue-400"
+              className="self-start sm:self-center flex-shrink-0 h-8 w-8 p-0 text-blue-600 hover:text-blue-800 hover:bg-blue-100 dark:text-blue-400"
             >
-              <X className="w-3 h-3 sm:w-4 sm:h-4" />
+              <X className="w-4 h-4" />
             </Button>
           </div>
         </Alert>
@@ -231,14 +229,14 @@ export default function AiAssistant() {
       {/* Personality greeting */}
       {nexusPersonality && !showOnboarding && (
         <Alert className="mb-3 sm:mb-4 md:mb-6 border-green-200 bg-green-50 dark:bg-green-950 dark:border-green-800">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-start gap-2 sm:gap-3 flex-1 min-w-0">
-              <NexusPersonalityBadge personality={nexusPersonality} size="md" />
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div className="flex items-start gap-3 flex-1 min-w-0">
+              <NexusPersonalityBadge personality={nexusPersonality} size="sm" />
               <div className="flex-1 min-w-0">
-                <AlertTitle className="text-green-900 dark:text-green-100 text-sm sm:text-base">
+                <AlertTitle className="text-green-900 dark:text-green-100 text-base font-semibold mb-2">
                   {getPersonalityGreeting()}
                 </AlertTitle>
-                <AlertDescription className="text-green-800 dark:text-green-200 mt-1 text-xs sm:text-sm">
+                <AlertDescription className="text-green-800 dark:text-green-200 text-sm leading-relaxed">
                   I'm ready to assist with your writing needs using my {nexusPersonality} approach.
                 </AlertDescription>
               </div>
@@ -247,10 +245,10 @@ export default function AiAssistant() {
               variant="ghost" 
               size="sm"
               onClick={() => setShowInteractiveGuide(true)}
-              className="text-green-600 hover:text-green-800 dark:text-green-400 h-6 w-6 sm:h-8 sm:w-8 p-0"
+              className="self-start sm:self-center flex-shrink-0 h-8 w-8 p-0 text-green-600 hover:text-green-800 hover:bg-green-100 dark:text-green-400"
               title="Restart Interactive Guide"
             >
-              <Wand2 className="w-3 h-3 sm:w-4 sm:h-4" />
+              <Wand2 className="w-4 h-4" />
             </Button>
           </div>
         </Alert>
