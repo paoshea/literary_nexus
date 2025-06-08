@@ -278,6 +278,11 @@ export interface IStorage {
   updateEmojiReaction(userId: string, chapterId: number, emoji: string, intensity?: number): Promise<EmojiReaction>;
   deleteEmojiReaction(userId: string, chapterId: number, emoji: string): Promise<void>;
   getReactionSummary(chapterId: number): Promise<any>;
+  
+  // Writing streak and rewards operations
+  getWritingStreak(userId: string): Promise<any>;
+  getUserRewards(userId: string): Promise<any[]>;
+  recordWritingSession(userId: string, wordCount: number): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -3977,6 +3982,282 @@ export class DatabaseStorage implements IStorage {
         eq(userAchievements.userId, userId),
         eq(userAchievements.achievementId, achievementId)
       ));
+  }
+
+  // Writing streak and rewards operations
+  async getWritingStreak(userId: string): Promise<any> {
+    try {
+      // Get user's writing streak data
+      const [streak] = await db.select().from(userStreaks).where(eq(userStreaks.userId, userId));
+      
+      if (!streak) {
+        // Create default streak record
+        const [newStreak] = await db.insert(userStreaks).values({
+          userId,
+          writingStreak: 0,
+          readingStreak: 0,
+          loginStreak: 0,
+          lastWritingDate: null,
+          lastReadingDate: null,
+          lastLoginDate: null,
+          longestWritingStreak: 0,
+          longestReadingStreak: 0,
+          longestLoginStreak: 0
+        }).returning();
+        
+        return {
+          currentStreak: 0,
+          longestStreak: 0,
+          lastWritingDate: null,
+          totalWritingDays: 0,
+          weeklyGoal: 5,
+          weeklyProgress: 0
+        };
+      }
+      
+      // Calculate weekly progress
+      const startOfWeek = new Date();
+      startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
+      startOfWeek.setHours(0, 0, 0, 0);
+      
+      const writingSessions = await db.select()
+        .from(userWritingStats)
+        .where(and(
+          eq(userWritingStats.userId, userId),
+          gte(userWritingStats.lastSession, startOfWeek)
+        ));
+      
+      const uniqueDays = new Set(writingSessions.map(session => 
+        session.lastSession?.toDateString()
+      )).size;
+      
+      return {
+        currentStreak: streak.writingStreak,
+        longestStreak: streak.longestWritingStreak,
+        lastWritingDate: streak.lastWritingDate?.toISOString(),
+        totalWritingDays: streak.writingStreak,
+        weeklyGoal: 5,
+        weeklyProgress: uniqueDays
+      };
+    } catch (error) {
+      console.error("Error getting writing streak:", error);
+      return {
+        currentStreak: 0,
+        longestStreak: 0,
+        lastWritingDate: null,
+        totalWritingDays: 0,
+        weeklyGoal: 5,
+        weeklyProgress: 0
+      };
+    }
+  }
+
+  async getUserRewards(userId: string): Promise<any[]> {
+    try {
+      // Get user's unlocked rewards
+      const userRewards = await db.select().from(writingRewards).where(eq(writingRewards.userId, userId));
+      
+      // Define available rewards with unlock status
+      const availableRewards = [
+        {
+          id: 'streak_3',
+          type: 'badge',
+          name: 'Getting Started',
+          description: 'Write for 3 consecutive days',
+          icon: '🌱',
+          rarity: 'common',
+          requirement: { type: 'streak', value: 3, description: '3-day writing streak' },
+          unlocked: userRewards.some(r => r.rewardType === 'streak_3'),
+          unlockedAt: userRewards.find(r => r.rewardType === 'streak_3')?.createdAt?.toISOString()
+        },
+        {
+          id: 'streak_7',
+          type: 'badge',
+          name: 'Weekly Warrior',
+          description: 'Write for 7 consecutive days',
+          icon: '🔥',
+          rarity: 'common',
+          requirement: { type: 'streak', value: 7, description: '7-day writing streak' },
+          unlocked: userRewards.some(r => r.rewardType === 'streak_7'),
+          unlockedAt: userRewards.find(r => r.rewardType === 'streak_7')?.createdAt?.toISOString()
+        },
+        {
+          id: 'streak_30',
+          type: 'badge',
+          name: 'Monthly Master',
+          description: 'Write for 30 consecutive days',
+          icon: '💎',
+          rarity: 'rare',
+          requirement: { type: 'streak', value: 30, description: '30-day writing streak' },
+          unlocked: userRewards.some(r => r.rewardType === 'streak_30'),
+          unlockedAt: userRewards.find(r => r.rewardType === 'streak_30')?.createdAt?.toISOString()
+        },
+        {
+          id: 'words_10k',
+          type: 'badge',
+          name: 'Word Smith',
+          description: 'Write 10,000 words total',
+          icon: '✍️',
+          rarity: 'common',
+          requirement: { type: 'words', value: 10000, description: '10,000 words written' },
+          unlocked: userRewards.some(r => r.rewardType === 'words_10k'),
+          unlockedAt: userRewards.find(r => r.rewardType === 'words_10k')?.createdAt?.toISOString()
+        }
+      ];
+      
+      return availableRewards;
+    } catch (error) {
+      console.error("Error getting user rewards:", error);
+      return [];
+    }
+  }
+
+  async recordWritingSession(userId: string, wordCount: number): Promise<any> {
+    try {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      // Update or create writing stats
+      const [existingStats] = await db.select()
+        .from(userWritingStats)
+        .where(eq(userWritingStats.userId, userId));
+      
+      if (existingStats) {
+        await db.update(userWritingStats)
+          .set({
+            totalWords: existingStats.totalWords + wordCount,
+            totalSessions: existingStats.totalSessions + 1,
+            lastSession: new Date(),
+            averageWordsPerSession: Math.round((existingStats.totalWords + wordCount) / (existingStats.totalSessions + 1))
+          })
+          .where(eq(userWritingStats.userId, userId));
+      } else {
+        await db.insert(userWritingStats).values({
+          userId,
+          totalWords: wordCount,
+          totalSessions: 1,
+          lastSession: new Date(),
+          averageWordsPerSession: wordCount
+        });
+      }
+      
+      // Update writing streak
+      const [streak] = await db.select().from(userStreaks).where(eq(userStreaks.userId, userId));
+      
+      let newStreak = 1;
+      let isNewStreak = false;
+      
+      if (streak) {
+        const lastWriting = streak.lastWritingDate;
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+        
+        if (lastWriting && lastWriting.toDateString() === yesterday.toDateString()) {
+          // Consecutive day
+          newStreak = streak.writingStreak + 1;
+        } else if (lastWriting && lastWriting.toDateString() === today.toDateString()) {
+          // Same day, maintain streak
+          newStreak = streak.writingStreak;
+        } else {
+          // Streak broken or first time
+          newStreak = 1;
+          isNewStreak = true;
+        }
+        
+        await db.update(userStreaks)
+          .set({
+            writingStreak: newStreak,
+            lastWritingDate: new Date(),
+            longestWritingStreak: Math.max(streak.longestWritingStreak, newStreak)
+          })
+          .where(eq(userStreaks.userId, userId));
+      } else {
+        await db.insert(userStreaks).values({
+          userId,
+          writingStreak: 1,
+          readingStreak: 0,
+          loginStreak: 0,
+          lastWritingDate: new Date(),
+          lastReadingDate: null,
+          lastLoginDate: null,
+          longestWritingStreak: 1,
+          longestReadingStreak: 0,
+          longestLoginStreak: 0
+        });
+        isNewStreak = true;
+      }
+      
+      // Check for new rewards
+      const newRewards = [];
+      const existingRewards = await db.select().from(writingRewards).where(eq(writingRewards.userId, userId));
+      const existingRewardTypes = existingRewards.map(r => r.rewardType);
+      
+      // Check streak rewards
+      if (newStreak >= 3 && !existingRewardTypes.includes('streak_3')) {
+        await db.insert(writingRewards).values({
+          userId,
+          rewardType: 'streak_3',
+          name: 'Getting Started',
+          description: 'Write for 3 consecutive days',
+          value: 3
+        });
+        newRewards.push({
+          id: 'streak_3',
+          name: 'Getting Started',
+          description: 'Write for 3 consecutive days',
+          icon: '🌱',
+          rarity: 'common'
+        });
+      }
+      
+      if (newStreak >= 7 && !existingRewardTypes.includes('streak_7')) {
+        await db.insert(writingRewards).values({
+          userId,
+          rewardType: 'streak_7',
+          name: 'Weekly Warrior',
+          description: 'Write for 7 consecutive days',
+          value: 7
+        });
+        newRewards.push({
+          id: 'streak_7',
+          name: 'Weekly Warrior',
+          description: 'Write for 7 consecutive days',
+          icon: '🔥',
+          rarity: 'common'
+        });
+      }
+      
+      // Check word count rewards
+      const stats = await db.select().from(userWritingStats).where(eq(userWritingStats.userId, userId));
+      if (stats[0] && stats[0].totalWords >= 10000 && !existingRewardTypes.includes('words_10k')) {
+        await db.insert(writingRewards).values({
+          userId,
+          rewardType: 'words_10k',
+          name: 'Word Smith',
+          description: 'Write 10,000 words total',
+          value: 10000
+        });
+        newRewards.push({
+          id: 'words_10k',
+          name: 'Word Smith',
+          description: 'Write 10,000 words total',
+          icon: '✍️',
+          rarity: 'common'
+        });
+      }
+      
+      return {
+        success: true,
+        newStreak,
+        isNewStreak,
+        newRewards,
+        wordCount,
+        totalWords: stats[0]?.totalWords || wordCount
+      };
+    } catch (error) {
+      console.error("Error recording writing session:", error);
+      return { success: false, error: error.message };
+    }
   }
 }
 

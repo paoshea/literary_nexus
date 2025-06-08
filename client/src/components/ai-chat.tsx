@@ -11,6 +11,8 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
 import { Bot, Send, User, Settings, Zap, DollarSign, Clock } from "lucide-react";
+import { SparkleEffect } from "@/components/sparkle-effect";
+import { ConfettiBurst, useConfettiOnMilestone } from "@/components/confetti-burst";
 
 interface ChatMessage {
   id: number;
@@ -49,6 +51,12 @@ export default function AiChat({ personality }: AiChatProps) {
   const [selectedModel, setSelectedModel] = useState("");
   const [conversationId, setConversationId] = useState<number | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  
+  // Visual effects state
+  const [showSparkles, setShowSparkles] = useState(false);
+  const [confettiActive, setConfettiActive] = useState(false);
+  const [sparkleOrigin, setSparkleOrigin] = useState({ x: 50, y: 50 });
+  const triggerConfetti = useConfettiOnMilestone();
 
   // Fetch available AI providers
   const { data: providers, isLoading: providersLoading } = useQuery({
@@ -113,11 +121,22 @@ export default function AiChat({ personality }: AiChatProps) {
         throw error;
       }
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       setMessage("");
       queryClient.invalidateQueries({ queryKey: [`/api/ai/messages/${conversationId}`] });
       queryClient.invalidateQueries({ queryKey: ["/api/ai/stats", conversationId] });
       scrollToBottom();
+      
+      // Trigger visual effects on successful message
+      setShowSparkles(true);
+      setTimeout(() => setShowSparkles(false), 2000);
+      
+      // Check for milestones and trigger confetti
+      if (data && (data.responseTime < 2000 || data.tokensUsed > 500)) {
+        setConfettiActive(true);
+        setTimeout(() => setConfettiActive(false), 3000);
+        triggerConfetti();
+      }
     },
     onError: (error: any) => {
       toast({
