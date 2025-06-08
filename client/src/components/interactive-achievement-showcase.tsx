@@ -149,16 +149,25 @@ export function InteractiveAchievementShowcase() {
 
   const categories = ["all", "writing", "reading", "social", "collaboration", "streak"];
   
-  const filteredAchievements = achievements?.filter((achievement: Achievement) => 
-    selectedCategory === "all" || achievement.category === selectedCategory
-  ) || [];
+  const filteredAchievements = Array.isArray(achievements) 
+    ? achievements.filter((achievement: Achievement) => 
+        selectedCategory === "all" || achievement.category === selectedCategory
+      ) 
+    : [];
 
-  const completedAchievements = achievements?.filter((a: Achievement) => a.is_completed) || [];
-  const inProgressAchievements = achievements?.filter((a: Achievement) => !a.is_completed && a.progress > 0) || [];
-  const lockedAchievements = achievements?.filter((a: Achievement) => !a.is_completed && a.progress === 0) || [];
+  const completedAchievements = Array.isArray(achievements) 
+    ? achievements.filter((a: Achievement) => a.is_completed) 
+    : [];
+  const inProgressAchievements = Array.isArray(achievements) 
+    ? achievements.filter((a: Achievement) => !a.is_completed && a.progress > 0) 
+    : [];
+  const lockedAchievements = Array.isArray(achievements) 
+    ? achievements.filter((a: Achievement) => !a.is_completed && a.progress === 0) 
+    : [];
 
-  const getRarityIcon = (rarity: string) => {
-    const IconComponent = rarityIcons[rarity as keyof typeof rarityIcons] || Medal;
+  const getRarityIcon = (rarity: string | null | undefined) => {
+    const safeRarity = rarity || 'common';
+    const IconComponent = rarityIcons[safeRarity as keyof typeof rarityIcons] || Medal;
     return IconComponent;
   };
 
@@ -255,8 +264,8 @@ export function InteractiveAchievementShowcase() {
               }`} />
               <div>
                 <DialogTitle className="text-xl">{achievement.name}</DialogTitle>
-                <Badge className={`mt-1 ${rarityColors[achievement.rarity as keyof typeof rarityColors]}`}>
-                  {achievement.rarity.charAt(0).toUpperCase() + achievement.rarity.slice(1)} • {achievement.points} Points
+                <Badge className={`mt-1 ${rarityColors[(achievement.rarity || 'common') as keyof typeof rarityColors]}`}>
+                  {(achievement.rarity || 'common').charAt(0).toUpperCase() + (achievement.rarity || 'common').slice(1)} • {achievement.points} Points
                 </Badge>
               </div>
             </div>
@@ -314,7 +323,7 @@ export function InteractiveAchievementShowcase() {
             <Trophy className="h-5 w-5 text-yellow-500" />
             <div>
               <p className="text-sm text-gray-600">Total Points</p>
-              <p className="text-xl font-bold">{userStats?.total_points || 0}</p>
+              <p className="text-xl font-bold">{(userStats as any)?.total_points || 0}</p>
             </div>
           </div>
         </CardContent>
@@ -326,7 +335,7 @@ export function InteractiveAchievementShowcase() {
             <ArrowUp className="h-5 w-5 text-blue-500" />
             <div>
               <p className="text-sm text-gray-600">Level</p>
-              <p className="text-xl font-bold">{userStats?.current_level || 1}</p>
+              <p className="text-xl font-bold">{(userStats as any)?.current_level || 1}</p>
             </div>
           </div>
         </CardContent>
