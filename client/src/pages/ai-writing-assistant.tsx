@@ -314,10 +314,10 @@ export default function AIWritingAssistant() {
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">AI Writing Assistant</h1>
           <p className="text-gray-600 dark:text-gray-400 text-sm sm:text-base">Enhance your writing with artificial intelligence</p>
         </div>
-        {providers && Array.isArray(providers) && (
+        {providers && Array.isArray(providers) && providers.length > 0 && (
           <Badge variant="secondary" className="text-xs sm:text-sm px-2 sm:px-3 py-1 w-fit">
             <Sparkles className="h-3 w-3 mr-1" />
-            {providers.filter((p: any) => p.isConfigured).length} AI Provider(s) Available
+            {providers.filter((p: any) => p?.isConfigured).length} AI Provider(s) Available
           </Badge>
         )}
       </div>
@@ -442,11 +442,11 @@ export default function AIWritingAssistant() {
               </TabsContent>
               
               <TabsContent value="analysis" className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <div>
                     <label className="text-sm font-medium mb-2 block">Analysis Type</label>
                     <Select value={analysisType} onValueChange={(value: any) => setAnalysisType(value)}>
-                      <SelectTrigger>
+                      <SelectTrigger className="text-sm">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -493,7 +493,7 @@ export default function AIWritingAssistant() {
                         <SelectValue placeholder="Choose a chapter" />
                       </SelectTrigger>
                       <SelectContent>
-                        {chapters?.map((chapter: any) => (
+                        {Array.isArray(chapters) && chapters.map((chapter: any) => (
                           <SelectItem key={chapter.id} value={chapter.id.toString()}>
                             {chapter.title}
                           </SelectItem>
@@ -537,32 +537,32 @@ export default function AIWritingAssistant() {
           </CardHeader>
           <CardContent>
             <Tabs defaultValue={assistanceData ? "suggestions" : "analysis"}>
-              <TabsList>
-                {assistanceData && <TabsTrigger value="suggestions">Writing Suggestions</TabsTrigger>}
-                {analysisData && <TabsTrigger value="analysis">Document Analysis</TabsTrigger>}
+              <TabsList className="grid w-full grid-cols-1 sm:grid-cols-2">
+                {assistanceData && <TabsTrigger value="suggestions" className="text-xs sm:text-sm">Writing Suggestions</TabsTrigger>}
+                {analysisData && <TabsTrigger value="analysis" className="text-xs sm:text-sm">Document Analysis</TabsTrigger>}
               </TabsList>
 
               {assistanceData && (
                 <TabsContent value="suggestions" className="space-y-4">
-                  <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 sm:p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
                     <div>
-                      <h3 className="font-semibold">Overall Score</h3>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">{assistanceData.summary}</p>
+                      <h3 className="font-semibold text-sm sm:text-base">Overall Score</h3>
+                      <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">{assistanceData.summary}</p>
                     </div>
-                    <div className="text-2xl font-bold">
+                    <div className="text-xl sm:text-2xl font-bold self-end sm:self-auto">
                       {assistanceData.overallScore}/100
                     </div>
                   </div>
 
                   {assistanceData.suggestions.length > 1 && (
-                    <div className="flex justify-between items-center">
-                      <div className="text-sm text-gray-600 dark:text-gray-400">
+                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+                      <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
                         {assistanceData.suggestions.length} suggestions found
                       </div>
                       <Button
                         size="sm"
                         onClick={handleAcceptAll}
-                        className="bg-green-600 hover:bg-green-700"
+                        className="bg-green-600 hover:bg-green-700 w-full sm:w-auto"
                       >
                         <CheckCircle className="h-3 w-3 mr-1" />
                         Accept All
@@ -598,11 +598,12 @@ export default function AIWritingAssistant() {
                           </div>
                         </div>
 
-                        <div className="flex space-x-2">
+                        <div className="flex flex-col sm:flex-row gap-2 sm:space-x-2">
                           <Button
                             size="sm"
                             variant={acceptedSuggestions.has(index) ? "default" : "outline"}
                             onClick={() => handleSuggestionAction(index, 'accept')}
+                            className="w-full sm:w-auto text-xs sm:text-sm"
                           >
                             <CheckCircle className="h-3 w-3 mr-1" />
                             Accept
@@ -611,6 +612,7 @@ export default function AIWritingAssistant() {
                             size="sm"
                             variant={rejectedSuggestions.has(index) ? "destructive" : "outline"}
                             onClick={() => handleSuggestionAction(index, 'reject')}
+                            className="w-full sm:w-auto text-xs sm:text-sm"
                           >
                             <XCircle className="h-3 w-3 mr-1" />
                             Reject
@@ -624,30 +626,30 @@ export default function AIWritingAssistant() {
 
               {analysisData && (
                 <TabsContent value="analysis" className="space-y-4">
-                  <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                    <div className="text-center p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                      <div className="text-2xl font-bold">{analysisData.score.overall}</div>
-                      <div className="text-sm text-gray-600 dark:text-gray-400">Overall</div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                    <div className="text-center p-2 sm:p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                      <div className="text-lg sm:text-2xl font-bold">{analysisData.score.overall}</div>
+                      <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Overall</div>
                     </div>
-                    <div className="text-center p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                      <div className="text-2xl font-bold">{analysisData.score.prose}</div>
-                      <div className="text-sm text-gray-600 dark:text-gray-400">Prose</div>
+                    <div className="text-center p-2 sm:p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                      <div className="text-lg sm:text-2xl font-bold">{analysisData.score.prose}</div>
+                      <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Prose</div>
                     </div>
-                    <div className="text-center p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                      <div className="text-2xl font-bold">{analysisData.score.plot}</div>
-                      <div className="text-sm text-gray-600 dark:text-gray-400">Plot</div>
+                    <div className="text-center p-2 sm:p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                      <div className="text-lg sm:text-2xl font-bold">{analysisData.score.plot}</div>
+                      <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Plot</div>
                     </div>
-                    <div className="text-center p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                      <div className="text-2xl font-bold">{analysisData.score.character}</div>
-                      <div className="text-sm text-gray-600 dark:text-gray-400">Character</div>
+                    <div className="text-center p-2 sm:p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                      <div className="text-lg sm:text-2xl font-bold">{analysisData.score.character}</div>
+                      <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Character</div>
                     </div>
-                    <div className="text-center p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                      <div className="text-2xl font-bold">{analysisData.score.pacing}</div>
-                      <div className="text-sm text-gray-600 dark:text-gray-400">Pacing</div>
+                    <div className="text-center p-2 sm:p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                      <div className="text-lg sm:text-2xl font-bold">{analysisData.score.pacing}</div>
+                      <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Pacing</div>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                     <div className="space-y-2">
                       <h3 className="font-semibold text-green-600 dark:text-green-400">Strengths</h3>
                       <ul className="space-y-1">
