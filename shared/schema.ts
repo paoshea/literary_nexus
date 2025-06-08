@@ -1498,6 +1498,102 @@ export const weeklyChallenge = pgTable("weekly_challenges", {
   createdAt: timestamp("created_at").defaultNow()
 });
 
+// Photo Books Collaboration System
+export const photoBooks = pgTable("photo_books", {
+  id: serial("id").primaryKey(),
+  title: varchar("title", { length: 200 }).notNull(),
+  description: text("description"),
+  coverPhotoUrl: varchar("cover_photo_url"),
+  ownerId: varchar("owner_id").notNull().references(() => users.id),
+  organizationId: integer("organization_id").references(() => organizations.id),
+  isPublic: boolean("is_public").notNull().default(false),
+  isCollaborative: boolean("is_collaborative").notNull().default(false),
+  status: varchar("status", { length: 20 }).notNull().default("draft"), // draft, published, archived
+  tags: text("tags").array().default([]),
+  collaborationSettings: jsonb("collaboration_settings").default({
+    allowContributions: true,
+    requireApproval: false,
+    maxCollaborators: 10,
+    permissions: {
+      canAddPhotos: true,
+      canEditPhotos: false,
+      canDeletePhotos: false,
+      canEditBook: false
+    }
+  }),
+  views: integer("views").notNull().default(0),
+  likes: integer("likes").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow()
+});
+
+export const photoBookCollaborators = pgTable("photo_book_collaborators", {
+  id: serial("id").primaryKey(),
+  photoBookId: integer("photo_book_id").notNull().references(() => photoBooks.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  role: varchar("role", { length: 20 }).notNull().default("contributor"), // owner, editor, contributor, viewer
+  permissions: jsonb("permissions").default({
+    canAddPhotos: true,
+    canEditPhotos: false,
+    canDeletePhotos: false,
+    canEditBook: false,
+    canInviteOthers: false
+  }),
+  contributionCount: integer("contribution_count").notNull().default(0),
+  joinedAt: timestamp("joined_at").defaultNow(),
+  lastActive: timestamp("last_active").defaultNow()
+}, (table) => [
+  unique().on(table.photoBookId, table.userId)
+]);
+
+export const photos = pgTable("photos", {
+  id: serial("id").primaryKey(),
+  photoBookId: integer("photo_book_id").notNull().references(() => photoBooks.id, { onDelete: "cascade" }),
+  filename: varchar("filename", { length: 255 }).notNull(),
+  url: varchar("url", { length: 500 }).notNull(),
+  thumbnailUrl: varchar("thumbnail_url", { length: 500 }),
+  title: varchar("title", { length: 200 }),
+  description: text("description"),
+  dateTaken: timestamp("date_taken"),
+  location: jsonb("location"), // { latitude, longitude, address, city, country }
+  tags: text("tags").array().default([]),
+  people: text("people").array().default([]),
+  fileSize: integer("file_size").notNull(),
+  dimensions: jsonb("dimensions").notNull(), // { width, height }
+  metadata: jsonb("metadata"), // { camera, lens, settings: { aperture, shutter, iso } }
+  contributorId: varchar("contributor_id").notNull().references(() => users.id),
+  approvalStatus: varchar("approval_status", { length: 20 }).notNull().default("approved"), // pending, approved, rejected
+  approvedBy: varchar("approved_by").references(() => users.id),
+  approvedAt: timestamp("approved_at"),
+  likes: integer("likes").notNull().default(0),
+  orderIndex: integer("order_index").notNull().default(0),
+  uploadedAt: timestamp("uploaded_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow()
+});
+
+export const photoComments = pgTable("photo_comments", {
+  id: serial("id").primaryKey(),
+  photoId: integer("photo_id").notNull().references(() => photos.id, { onDelete: "cascade" }),
+  authorId: varchar("author_id").notNull().references(() => users.id),
+  content: text("content").notNull(),
+  position: jsonb("position"), // { x, y } coordinates on photo
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow()
+});
+
+export const photoBookInvitations = pgTable("photo_book_invitations", {
+  id: serial("id").primaryKey(),
+  photoBookId: integer("photo_book_id").notNull().references(() => photoBooks.id, { onDelete: "cascade" }),
+  inviterUserId: varchar("inviter_user_id").notNull().references(() => users.id),
+  inviteeEmail: varchar("invitee_email", { length: 255 }).notNull(),
+  inviteeUserId: varchar("invitee_user_id").references(() => users.id),
+  role: varchar("role", { length: 20 }).notNull().default("contributor"),
+  status: varchar("status", { length: 20 }).notNull().default("pending"), // pending, accepted, declined, expired
+  invitedAt: timestamp("invited_at").defaultNow(),
+  respondedAt: timestamp("responded_at"),
+  expiresAt: timestamp("expires_at").notNull()
+});
+
 export const userWeeklyChallenges = pgTable("user_weekly_challenges", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull().references(() => users.id),
@@ -1712,3 +1808,90 @@ export type ReaderEngagement = typeof readerEngagement.$inferSelect;
 export type InsertRevenueTransaction = z.infer<typeof insertRevenueTransactionSchema>;
 export type InsertPublishingAnalytics = z.infer<typeof insertPublishingAnalyticsSchema>;
 export type InsertReaderEngagement = z.infer<typeof insertReaderEngagementSchema>;
+
+// Photo Books Relations
+export const photoBooksRelations = relations(photoBooks, ({ one, many }) => ({
+  owner: one(users, {
+    fields: [photoBooks.ownerId],
+    references: [users.id],
+  }),
+  organization: one(organizations, {
+    fields: [photoBooks.organizationId],
+    references: [organizations.id],
+  }),
+  collaborators: many(photoBookCollaborators),
+  photos: many(photos),
+  invitations: many(photoBookInvitations),
+}));
+
+export const photoBookCollaboratorsRelations = relations(photoBookCollaborators, ({ one }) => ({
+  photoBook: one(photoBooks, {
+    fields: [photoBookCollaborators.photoBookId],
+    references: [photoBooks.id],
+  }),
+  user: one(users, {
+    fields: [photoBookCollaborators.userId],
+    references: [users.id],
+  }),
+}));
+
+export const photosRelations = relations(photos, ({ one, many }) => ({
+  photoBook: one(photoBooks, {
+    fields: [photos.photoBookId],
+    references: [photoBooks.id],
+  }),
+  contributor: one(users, {
+    fields: [photos.contributorId],
+    references: [users.id],
+  }),
+  approver: one(users, {
+    fields: [photos.approvedBy],
+    references: [users.id],
+  }),
+  comments: many(photoComments),
+}));
+
+export const photoCommentsRelations = relations(photoComments, ({ one }) => ({
+  photo: one(photos, {
+    fields: [photoComments.photoId],
+    references: [photos.id],
+  }),
+  author: one(users, {
+    fields: [photoComments.authorId],
+    references: [users.id],
+  }),
+}));
+
+export const photoBookInvitationsRelations = relations(photoBookInvitations, ({ one }) => ({
+  photoBook: one(photoBooks, {
+    fields: [photoBookInvitations.photoBookId],
+    references: [photoBooks.id],
+  }),
+  inviter: one(users, {
+    fields: [photoBookInvitations.inviterUserId],
+    references: [users.id],
+  }),
+  invitee: one(users, {
+    fields: [photoBookInvitations.inviteeUserId],
+    references: [users.id],
+  }),
+}));
+
+// Photo Books Schema Exports
+export const insertPhotoBookSchema = createInsertSchema(photoBooks);
+export const insertPhotoBookCollaboratorSchema = createInsertSchema(photoBookCollaborators);
+export const insertPhotoSchema = createInsertSchema(photos);
+export const insertPhotoCommentSchema = createInsertSchema(photoComments);
+export const insertPhotoBookInvitationSchema = createInsertSchema(photoBookInvitations);
+
+export type PhotoBook = typeof photoBooks.$inferSelect;
+export type PhotoBookCollaborator = typeof photoBookCollaborators.$inferSelect;
+export type Photo = typeof photos.$inferSelect;
+export type PhotoComment = typeof photoComments.$inferSelect;
+export type PhotoBookInvitation = typeof photoBookInvitations.$inferSelect;
+
+export type InsertPhotoBook = z.infer<typeof insertPhotoBookSchema>;
+export type InsertPhotoBookCollaborator = z.infer<typeof insertPhotoBookCollaboratorSchema>;
+export type InsertPhoto = z.infer<typeof insertPhotoSchema>;
+export type InsertPhotoComment = z.infer<typeof insertPhotoCommentSchema>;
+export type InsertPhotoBookInvitation = z.infer<typeof insertPhotoBookInvitationSchema>;

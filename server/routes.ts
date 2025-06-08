@@ -1292,6 +1292,167 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Photo Books Collaboration API Routes
+  app.get('/api/photo-books', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      const photoBooks = await storage.getUserPhotoBooks(userId);
+      res.json(photoBooks);
+    } catch (error) {
+      console.error('Error fetching photo books:', error);
+      res.status(500).json({ message: 'Failed to fetch photo books' });
+    }
+  });
+
+  app.post('/api/photo-books', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      const photoBookData = {
+        ...req.body,
+        ownerId: userId,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+      
+      const photoBook = await storage.createPhotoBook(photoBookData);
+      res.json(photoBook);
+    } catch (error) {
+      console.error('Error creating photo book:', error);
+      res.status(500).json({ message: 'Failed to create photo book' });
+    }
+  });
+
+  app.post('/api/photo-books/:photoBookId/invite', isAuthenticated, async (req: any, res) => {
+    try {
+      const { photoBookId } = req.params;
+      const { email, role } = req.body;
+      const inviterUserId = req.user.claims?.sub || req.user.id;
+      
+      const invitation = await storage.invitePhotoBookCollaborator({
+        photoBookId: parseInt(photoBookId),
+        inviterUserId,
+        inviteeEmail: email,
+        role,
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
+      });
+      
+      res.json(invitation);
+    } catch (error) {
+      console.error('Error sending photo book invitation:', error);
+      res.status(500).json({ message: 'Failed to send invitation' });
+    }
+  });
+
+  app.put('/api/photo-books/:photoBookId/collaborators/:collaboratorId', isAuthenticated, async (req: any, res) => {
+    try {
+      const { photoBookId, collaboratorId } = req.params;
+      const { role } = req.body;
+      
+      const updatedCollaborator = await storage.updatePhotoBookCollaboratorRole(
+        parseInt(photoBookId),
+        collaboratorId,
+        role
+      );
+      
+      res.json(updatedCollaborator);
+    } catch (error) {
+      console.error('Error updating collaborator role:', error);
+      res.status(500).json({ message: 'Failed to update collaborator role' });
+    }
+  });
+
+  app.post('/api/photos/:photoId/approval', isAuthenticated, async (req: any, res) => {
+    try {
+      const { photoId } = req.params;
+      const { action } = req.body; // 'approve' or 'reject'
+      const approverUserId = req.user.claims?.sub || req.user.id;
+      
+      const photo = await storage.updatePhotoApprovalStatus(
+        parseInt(photoId),
+        action,
+        approverUserId
+      );
+      
+      res.json(photo);
+    } catch (error) {
+      console.error('Error updating photo approval:', error);
+      res.status(500).json({ message: 'Failed to update photo approval' });
+    }
+  });
+
+  app.get('/api/photo-books/:photoBookId/photos', isAuthenticated, async (req: any, res) => {
+    try {
+      const { photoBookId } = req.params;
+      const photos = await storage.getPhotoBookPhotos(parseInt(photoBookId));
+      res.json(photos);
+    } catch (error) {
+      console.error('Error fetching photo book photos:', error);
+      res.status(500).json({ message: 'Failed to fetch photos' });
+    }
+  });
+
+  app.post('/api/photo-books/:photoBookId/photos', isAuthenticated, async (req: any, res) => {
+    try {
+      const { photoBookId } = req.params;
+      const contributorId = req.user.claims?.sub || req.user.id;
+      const photoData = {
+        ...req.body,
+        photoBookId: parseInt(photoBookId),
+        contributorId,
+        uploadedAt: new Date(),
+        updatedAt: new Date()
+      };
+      
+      const photo = await storage.addPhotoToBook(photoData);
+      res.json(photo);
+    } catch (error) {
+      console.error('Error adding photo to book:', error);
+      res.status(500).json({ message: 'Failed to add photo' });
+    }
+  });
+
+  app.post('/api/photos/:photoId/comments', isAuthenticated, async (req: any, res) => {
+    try {
+      const { photoId } = req.params;
+      const authorId = req.user.claims?.sub || req.user.id;
+      const commentData = {
+        ...req.body,
+        photoId: parseInt(photoId),
+        authorId,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+      
+      const comment = await storage.addPhotoComment(commentData);
+      res.json(comment);
+    } catch (error) {
+      console.error('Error adding photo comment:', error);
+      res.status(500).json({ message: 'Failed to add comment' });
+    }
+  });
+
+  app.get('/api/photo-books/:photoBookId/collaborators', isAuthenticated, async (req: any, res) => {
+    try {
+      const { photoBookId } = req.params;
+      const collaborators = await storage.getPhotoBookCollaborators(parseInt(photoBookId));
+      res.json(collaborators);
+    } catch (error) {
+      console.error('Error fetching collaborators:', error);
+      res.status(500).json({ message: 'Failed to fetch collaborators' });
+    }
+  });
+
+  app.get('/api/photo-books/:photoBookId/pending-approvals', isAuthenticated, async (req: any, res) => {
+    try {
+      const { photoBookId } = req.params;
+      const pendingPhotos = await storage.getPendingPhotoApprovals(parseInt(photoBookId));
+      res.json(pendingPhotos);
+    } catch (error) {
+      console.error('Error fetching pending approvals:', error);
+      res.status(500).json({ message: 'Failed to fetch pending approvals' });
+    }
+  });
+
   // Book Clubs Management Routes
   app.get('/api/book-clubs', isAuthenticated, async (req, res) => {
     try {

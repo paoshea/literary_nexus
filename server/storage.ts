@@ -39,6 +39,11 @@ import {
   activityLogs,
   weeklyChallenge,
   userWeeklyChallenges,
+  photoBooks,
+  photoBookCollaborators,
+  photos,
+  photoComments,
+  photoBookInvitations,
   type User,
   type UpsertUser,
   type Book,
@@ -283,6 +288,18 @@ export interface IStorage {
   getWritingStreak(userId: string): Promise<any>;
   getUserRewards(userId: string): Promise<any[]>;
   recordWritingSession(userId: string, wordCount: number): Promise<any>;
+  
+  // Photo Books collaboration operations
+  getUserPhotoBooks(userId: string): Promise<any[]>;
+  createPhotoBook(photoBookData: any): Promise<any>;
+  invitePhotoBookCollaborator(invitationData: any): Promise<any>;
+  updatePhotoBookCollaboratorRole(photoBookId: number, collaboratorId: string, role: string): Promise<any>;
+  updatePhotoApprovalStatus(photoId: number, action: string, approverUserId: string): Promise<any>;
+  getPhotoBookPhotos(photoBookId: number): Promise<any[]>;
+  addPhotoToBook(photoData: any): Promise<any>;
+  addPhotoComment(commentData: any): Promise<any>;
+  getPhotoBookCollaborators(photoBookId: number): Promise<any[]>;
+  getPendingPhotoApprovals(photoBookId: number): Promise<any[]>;
 }
 
 export class DatabaseStorage implements IStorage {
