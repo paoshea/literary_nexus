@@ -679,6 +679,73 @@ export const bookCollaborationSettings = pgTable("book_collaboration_settings", 
 
 
 
+// Collaborative writing rewards and achievements
+export const collaborativeAchievements = pgTable("collaborative_achievements", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  achievementType: varchar("achievement_type").notNull(),
+  achievementLevel: integer("achievement_level").default(1),
+  title: varchar("title").notNull(),
+  description: text("description").notNull(),
+  iconUrl: varchar("icon_url"),
+  pointsAwarded: integer("points_awarded").default(0),
+  badgeColor: varchar("badge_color").default("#3b82f6"),
+  unlockedAt: timestamp("unlocked_at").defaultNow(),
+  isVisible: boolean("is_visible").default(true),
+  metadata: jsonb("metadata"),
+});
+
+export const collaborationContributions = pgTable("collaboration_contributions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  bookId: integer("book_id").notNull().references(() => books.id),
+  chapterId: integer("chapter_id").references(() => chapters.id),
+  contributionType: varchar("contribution_type").notNull(),
+  wordCount: integer("word_count").default(0),
+  timeSpentMinutes: integer("time_spent_minutes").default(0),
+  qualityScore: decimal("quality_score", { precision: 3, scale: 2 }).default("0.00"),
+  collaborationScore: decimal("collaboration_score", { precision: 3, scale: 2 }).default("0.00"),
+  pointsEarned: integer("points_earned").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+});
+
+export const collaborationMilestones = pgTable("collaboration_milestones", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  milestoneType: varchar("milestone_type").notNull(),
+  currentValue: integer("current_value").default(0),
+  targetValue: integer("target_value").notNull(),
+  rewardPoints: integer("reward_points").default(0),
+  isCompleted: boolean("is_completed").default(false),
+  completedAt: timestamp("completed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const collaborationLeaderboards = pgTable("collaboration_leaderboards", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  leaderboardType: varchar("leaderboard_type").notNull(),
+  rank: integer("rank").notNull(),
+  score: integer("score").default(0),
+  periodStart: timestamp("period_start").notNull(),
+  periodEnd: timestamp("period_end").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const collaborationRewards = pgTable("collaboration_rewards", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  rewardType: varchar("reward_type").notNull(),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  pointsAwarded: integer("points_awarded").default(0),
+  badgeUrl: varchar("badge_url"),
+  isSpecial: boolean("is_special").default(false),
+  awardedAt: timestamp("awarded_at").defaultNow(),
+  isViewed: boolean("is_viewed").default(false),
+});
+
 // Type definitions for chapter invitations
 export type ChapterInvitation = typeof chapterInvitations.$inferSelect;
 export type InsertChapterInvitation = typeof chapterInvitations.$inferInsert;
@@ -688,6 +755,16 @@ export type InsertBookCollaborationSettings = typeof bookCollaborationSettings.$
 
 export type ChapterCollaborationHistory = typeof chapterCollaborationHistory.$inferSelect;
 export type InsertChapterCollaborationHistory = typeof chapterCollaborationHistory.$inferInsert;
+
+// Type definitions for collaborative rewards
+export type CollaborativeAchievement = typeof collaborativeAchievements.$inferSelect;
+export type InsertCollaborativeAchievement = typeof collaborativeAchievements.$inferInsert;
+export type CollaborationContribution = typeof collaborationContributions.$inferSelect;
+export type InsertCollaborationContribution = typeof collaborationContributions.$inferInsert;
+export type CollaborationMilestone = typeof collaborationMilestones.$inferSelect;
+export type InsertCollaborationMilestone = typeof collaborationMilestones.$inferInsert;
+export type CollaborationReward = typeof collaborationRewards.$inferSelect;
+export type InsertCollaborationReward = typeof collaborationRewards.$inferInsert;
 
 // Create insert schemas
 export const insertChapterInvitationSchema = createInsertSchema(chapterInvitations).omit({
