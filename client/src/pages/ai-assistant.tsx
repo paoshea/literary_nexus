@@ -12,25 +12,76 @@ import { DocumentAnalysis } from "@/components/document-analysis";
 import { WritingAssistance } from "@/components/writing-assistance";
 import { ContentGeneration } from "@/components/content-generation";
 import { BookGenerator } from "@/components/book-generator";
-import { Bot, MessageSquare, Zap, Settings, BookOpen, Edit3, Users, FileText, PenTool, Sparkles, X } from "lucide-react";
+import { AiOnboardingGuide } from "@/components/ai-onboarding-guide";
+import { NexusPersonalityBadge } from "@/components/nexus-personality-badge";
+import { Bot, MessageSquare, Zap, Settings, BookOpen, Edit3, Users, FileText, PenTool, Sparkles, X, Wand2 } from "lucide-react";
 
 export default function AiAssistant() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState("chat");
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showInteractiveGuide, setShowInteractiveGuide] = useState(false);
+  const [nexusPersonality, setNexusPersonality] = useState<string | null>(null);
 
   // Check if user is visiting for the first time
   useEffect(() => {
     const hasSeenOnboarding = localStorage.getItem('ai-assistant-onboarding');
+    const hasCompletedInteractiveGuide = localStorage.getItem('nexus-onboarding-completed');
+    const savedPersonality = localStorage.getItem('nexus-personality');
+    
+    if (savedPersonality) {
+      setNexusPersonality(savedPersonality);
+    }
+    
     if (!hasSeenOnboarding) {
       setShowOnboarding(true);
+    }
+    
+    if (!hasCompletedInteractiveGuide && hasSeenOnboarding) {
+      setShowInteractiveGuide(true);
     }
   }, []);
 
   const handleDismissOnboarding = () => {
     localStorage.setItem('ai-assistant-onboarding', 'true');
     setShowOnboarding(false);
+    setShowInteractiveGuide(true);
+  };
+
+  const handleStartInteractiveGuide = () => {
+    setShowOnboarding(false);
+    setShowInteractiveGuide(true);
+  };
+
+  const handleCompleteGuide = (personality: string) => {
+    setNexusPersonality(personality);
+    setShowInteractiveGuide(false);
+  };
+
+  const handleStepAction = (stepId: string) => {
+    const stepMap: { [key: string]: string } = {
+      chat: "chat",
+      writing: "writing", 
+      content: "content",
+      analysis: "document",
+      complete: "chat"
+    };
+    
+    if (stepMap[stepId]) {
+      setActiveTab(stepMap[stepId]);
+    }
+  };
+
+  const getPersonalityGreeting = () => {
+    const personalities = {
+      mentor: "Welcome back, fellow storyteller! How can I guide your creative journey today?",
+      collaborator: "Hey there, creative genius! Ready to brainstorm some amazing ideas together?",
+      analyst: "Greetings. I'm ready to optimize your writing with precision and expertise.",
+      storyteller: "Once upon a time, you returned to craft more magical tales. What story shall we weave today?"
+    };
+    
+    return nexusPersonality ? personalities[nexusPersonality as keyof typeof personalities] : null;
   };
 
   // Fetch user's AI usage stats
@@ -92,13 +143,29 @@ export default function AiAssistant() {
             <Bot className="w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 text-primary" />
             <Sparkles className="w-3 h-3 absolute -top-1 -right-1 text-yellow-500" />
           </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">
-              Meet Nexus
-              <span className="text-base sm:text-lg lg:text-xl font-normal text-muted-foreground ml-2">
-                Your AI Writing Companion
-              </span>
-            </h1>
+          <div className="flex-1">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">
+                Meet Nexus
+                <span className="text-base sm:text-lg lg:text-xl font-normal text-muted-foreground ml-2">
+                  Your AI Writing Companion
+                </span>
+              </h1>
+              {nexusPersonality && (
+                <div className="flex items-center gap-2">
+                  <NexusPersonalityBadge personality={nexusPersonality} size="sm" />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowInteractiveGuide(true)}
+                    className="text-xs px-2 py-1 h-auto"
+                    title="Change personality"
+                  >
+                    <Settings className="w-3 h-3" />
+                  </Button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
         <p className="text-xs sm:text-sm lg:text-base text-muted-foreground">
@@ -116,16 +183,27 @@ export default function AiAssistant() {
               </div>
               <div className="flex-1">
                 <AlertTitle className="text-blue-900 dark:text-blue-100">
-                  Welcome to Nexus! 👋
+                  Welcome to Nexus!
                 </AlertTitle>
                 <AlertDescription className="text-blue-800 dark:text-blue-200 mt-1">
-                  I'm your personal AI writing companion. I can help you with:
-                  <br />• <strong>Writing assistance</strong> - Grammar, style, and tone improvements
-                  <br />• <strong>Content generation</strong> - Expand scenes, develop characters, create dialogue  
-                  <br />• <strong>Document analysis</strong> - Comprehensive manuscript reviews and scoring
-                  <br />• <strong>Book generation</strong> - Create complete books from your ideas
-                  <br />
-                  <span className="text-sm">Choose a tab below to get started!</span>
+                  I'm your personal AI writing companion. I can help you with writing assistance, content generation, document analysis, and book creation.
+                  <div className="mt-3 flex gap-2">
+                    <Button 
+                      size="sm" 
+                      onClick={handleStartInteractiveGuide}
+                      className="bg-blue-600 hover:bg-blue-700"
+                    >
+                      <Wand2 className="w-4 h-4 mr-1" />
+                      Interactive Setup
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={handleDismissOnboarding}
+                    >
+                      Skip for Now
+                    </Button>
+                  </div>
                 </AlertDescription>
               </div>
             </div>
@@ -136,6 +214,31 @@ export default function AiAssistant() {
               className="text-blue-600 hover:text-blue-800 dark:text-blue-400"
             >
               <X className="w-4 h-4" />
+            </Button>
+          </div>
+        </Alert>
+      )}
+
+      {/* Personalized Greeting for Returning Users */}
+      {nexusPersonality && !showOnboarding && (
+        <Alert className="mb-4 sm:mb-6 border-green-200 bg-green-50 dark:bg-green-950 dark:border-green-800">
+          <div className="flex items-start gap-3">
+            <div className="bg-green-500 p-2 rounded-full">
+              <Bot className="w-5 h-5 text-white" />
+            </div>
+            <div className="flex-1">
+              <AlertDescription className="text-green-800 dark:text-green-200">
+                {getPersonalityGreeting()}
+              </AlertDescription>
+            </div>
+            <Button 
+              variant="ghost" 
+              size="sm"
+              onClick={() => setShowInteractiveGuide(true)}
+              className="text-green-600 hover:text-green-800 dark:text-green-400"
+              title="Restart Interactive Guide"
+            >
+              <Wand2 className="w-4 h-4" />
             </Button>
           </div>
         </Alert>
@@ -324,6 +427,14 @@ export default function AiAssistant() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Interactive Onboarding Guide */}
+      <AiOnboardingGuide
+        isOpen={showInteractiveGuide}
+        onClose={() => setShowInteractiveGuide(false)}
+        onComplete={handleCompleteGuide}
+        onStepAction={handleStepAction}
+      />
     </div>
   );
 }
