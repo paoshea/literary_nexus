@@ -253,7 +253,10 @@ export function AiOnboardingGuide({ isOpen, onClose, onComplete, onStepAction }:
             <CardHeader>
               <div className="flex items-center gap-3">
                 <div className="p-3 bg-blue-100 dark:bg-blue-900 rounded-lg">
-                  <currentStepData.icon className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+                  {(() => {
+                    const IconComponent = currentStepData.icon;
+                    return <IconComponent className="w-6 h-6 text-blue-600 dark:text-blue-400" />;
+                  })()}
                 </div>
                 <div>
                   <CardTitle>{currentStepData.title}</CardTitle>
