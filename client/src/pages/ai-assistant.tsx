@@ -261,17 +261,19 @@ export default function AiAssistant() {
           <TabsTrigger value="history" className="text-xs sm:text-sm py-2 px-2">History</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="chat" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2">
+        <TabsContent value="chat" className="space-y-4 md:space-y-6">
+          <div className="flex flex-col lg:grid lg:grid-cols-3 gap-4 md:gap-6">
+            <div className="lg:col-span-2 order-1">
               <AiChat personality={nexusPersonality || undefined} />
             </div>
             {nexusPersonality && (
-              <div className="lg:col-span-1">
-                <AiPersonalityTips 
-                  currentPersonality={nexusPersonality}
-                  onTryTip={handleTryTip}
-                />
+              <div className="lg:col-span-1 order-2 lg:order-none">
+                <div className="lg:sticky lg:top-6">
+                  <AiPersonalityTips 
+                    currentPersonality={nexusPersonality}
+                    onTryTip={handleTryTip}
+                  />
+                </div>
               </div>
             )}
           </div>

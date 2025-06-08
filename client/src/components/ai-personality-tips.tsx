@@ -161,45 +161,45 @@ export function AiPersonalityTips({ currentPersonality, onTryTip }: AiPersonalit
 
   return (
     <Card className={`${colorClasses[personality.color as keyof typeof colorClasses]} border-2`}>
-      <CardHeader>
-        <div className="flex items-center gap-3">
-          <div className={`p-2 rounded-lg bg-${personality.color}-500`}>
-            <IconComponent className="w-5 h-5 text-white" />
+      <CardHeader className="pb-3 md:pb-4">
+        <div className="flex items-center gap-2 md:gap-3">
+          <div className={`p-1.5 md:p-2 rounded-lg bg-${personality.color}-500 flex-shrink-0`}>
+            <IconComponent className="w-4 h-4 md:w-5 md:h-5 text-white" />
           </div>
-          <div>
-            <CardTitle className="text-lg">
+          <div className="min-w-0 flex-1">
+            <CardTitle className="text-base md:text-lg leading-tight">
               Tips for {personality.name}
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-xs md:text-sm">
               Maximize your AI interactions with personality-specific techniques
             </CardDescription>
           </div>
         </div>
       </CardHeader>
       
-      <CardContent className="space-y-4">
-        <Alert>
-          <Info className="w-4 h-4" />
-          <AlertDescription>
+      <CardContent className="space-y-3 md:space-y-4">
+        <Alert className="border border-opacity-60">
+          <Info className="w-3.5 h-3.5 md:w-4 md:h-4" />
+          <AlertDescription className="text-xs md:text-sm">
             Your Nexus personality affects how responses are delivered. Use these tips to get the most relevant help.
           </AlertDescription>
         </Alert>
 
-        <div className="space-y-3">
+        <div className="space-y-2 md:space-y-3">
           {personality.tips.map((tip) => (
             <Card 
               key={tip.id} 
               className="cursor-pointer transition-all hover:shadow-md border"
               onClick={() => setExpandedTip(expandedTip === tip.id ? null : tip.id)}
             >
-              <CardHeader className="pb-3">
+              <CardHeader className="pb-2 md:pb-3">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Lightbulb className="w-4 h-4 text-amber-500" />
-                    <CardTitle className="text-sm">{tip.title}</CardTitle>
+                  <div className="flex items-center gap-1.5 md:gap-2 min-w-0 flex-1">
+                    <Lightbulb className="w-3.5 h-3.5 md:w-4 md:h-4 text-amber-500 flex-shrink-0" />
+                    <CardTitle className="text-xs md:text-sm truncate">{tip.title}</CardTitle>
                   </div>
                   <ChevronRight 
-                    className={`w-4 h-4 transition-transform ${
+                    className={`w-3.5 h-3.5 md:w-4 md:h-4 transition-transform flex-shrink-0 ${
                       expandedTip === tip.id ? 'rotate-90' : ''
                     }`} 
                   />

@@ -214,10 +214,10 @@ export default function AiChat({ personality }: AiChatProps) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 md:space-y-4">
       {/* AI Provider Selection */}
       <Card>
-        <CardHeader className="pb-3">
+        <CardHeader className="pb-2 md:pb-3">
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2">
               <Bot className="w-5 h-5" />
@@ -241,12 +241,12 @@ export default function AiChat({ personality }: AiChatProps) {
             )}
           </div>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex gap-4">
+        <CardContent className="space-y-3 md:space-y-4">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
             <div className="flex-1">
               <label className="text-sm font-medium mb-2 block">Provider</label>
               <Select value={selectedProvider} onValueChange={setSelectedProvider}>
-                <SelectTrigger>
+                <SelectTrigger className="h-9 md:h-10">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -266,7 +266,7 @@ export default function AiChat({ personality }: AiChatProps) {
             <div className="flex-1">
               <label className="text-sm font-medium mb-2 block">Model</label>
               <Select value={selectedModel} onValueChange={setSelectedModel}>
-                <SelectTrigger>
+                <SelectTrigger className="h-9 md:h-10">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -285,22 +285,22 @@ export default function AiChat({ personality }: AiChatProps) {
       </Card>
 
       {/* Chat Messages */}
-      <Card className="h-96">
+      <Card className="h-80 md:h-96">
         <CardContent className="p-0 h-full flex flex-col">
-          <ScrollArea className="flex-1 p-4">
+          <ScrollArea className="flex-1 p-3 md:p-4">
             {messagesLoading ? (
               <div className="flex items-center justify-center h-full">
                 <div className="animate-spin w-6 h-6 border-4 border-primary border-t-transparent rounded-full" />
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-3 md:space-y-4">
                 {messages?.map((msg: ChatMessage) => (
                   <div
                     key={msg.id}
                     className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                   >
                     <div
-                      className={`max-w-[80%] rounded-lg p-3 ${
+                      className={`max-w-[85%] sm:max-w-[80%] rounded-lg p-2.5 md:p-3 ${
                         msg.role === 'user'
                           ? 'bg-primary text-primary-foreground'
                           : 'bg-muted'
@@ -308,14 +308,14 @@ export default function AiChat({ personality }: AiChatProps) {
                     >
                       <div className="flex items-start gap-2">
                         {msg.role === 'user' ? (
-                          <User className="w-4 h-4 mt-0.5" />
+                          <User className="w-3.5 h-3.5 md:w-4 md:h-4 mt-0.5 flex-shrink-0" />
                         ) : (
-                          <Bot className="w-4 h-4 mt-0.5" />
+                          <Bot className="w-3.5 h-3.5 md:w-4 md:h-4 mt-0.5 flex-shrink-0" />
                         )}
-                        <div className="flex-1">
-                          <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs md:text-sm whitespace-pre-wrap break-words">{msg.content}</p>
                           {msg.role === 'assistant' && (msg.tokensUsed || msg.cost || msg.responseTime) && (
-                            <div className="flex items-center gap-3 mt-2 text-xs opacity-70">
+                            <div className="flex flex-wrap items-center gap-2 md:gap-3 mt-2 text-xs opacity-70">
                               {msg.tokensUsed && (
                                 <span>{msg.tokensUsed} tokens</span>
                               )}
@@ -338,24 +338,25 @@ export default function AiChat({ personality }: AiChatProps) {
           </ScrollArea>
 
           {/* Message Input */}
-          <div className="p-4 border-t">
+          <div className="p-3 md:p-4 border-t">
             <form onSubmit={handleSendMessage} className="flex gap-2">
               <Input
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Type your message..."
                 disabled={sendMessageMutation.isPending}
-                className="flex-1"
+                className="flex-1 text-sm md:text-base h-9 md:h-10"
               />
               <Button
                 type="submit"
                 disabled={!message.trim() || sendMessageMutation.isPending}
                 size="icon"
+                className="h-9 w-9 md:h-10 md:w-10 flex-shrink-0"
               >
                 {sendMessageMutation.isPending ? (
-                  <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                  <div className="animate-spin w-3.5 h-3.5 md:w-4 md:h-4 border-2 border-current border-t-transparent rounded-full" />
                 ) : (
-                  <Send className="w-4 h-4" />
+                  <Send className="w-3.5 h-3.5 md:w-4 md:h-4" />
                 )}
               </Button>
             </form>
