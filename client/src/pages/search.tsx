@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Search, Book, User, FileText, Clock, Star } from "lucide-react";
+import { Search, Book, User, FileText, Clock, Star, Crown, Zap } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -321,6 +321,24 @@ export default function SearchPage() {
 
 // Book Card Component
 function BookCard({ book }: { book: any }) {
+  const formatDate = (dateString: string) => {
+    if (!dateString) return null;
+    try {
+      return new Date(dateString).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      });
+    } catch {
+      return null;
+    }
+  };
+
+  const publishedDate = formatDate(book.publishedAt || book.createdAt);
+  const statusColor = book.status === 'published' ? 'bg-green-100 text-green-800' : 
+                     book.status === 'draft' ? 'bg-yellow-100 text-yellow-800' : 
+                     'bg-gray-100 text-gray-800';
+
   return (
     <Card className="hover:shadow-md transition-shadow cursor-pointer">
       <CardContent className="p-4">
@@ -329,21 +347,40 @@ function BookCard({ book }: { book: any }) {
             <Book className="h-6 w-6 text-white" />
           </div>
           <div className="flex-1 min-w-0">
-            <h4 className="font-medium truncate">{book.title}</h4>
+            <div className="flex items-start justify-between mb-1">
+              <h4 className="font-medium truncate">{book.title}</h4>
+              {book.relevanceScore && (
+                <div className="flex items-center text-xs text-gray-500 ml-2">
+                  <Star className="h-3 w-3 mr-1" />
+                  {book.relevanceScore}/3
+                </div>
+              )}
+            </div>
+            
             <p className="text-sm text-gray-600 dark:text-gray-400 truncate">
               by {book.author}
             </p>
+            
             {book.description && (
               <p className="text-xs text-gray-500 dark:text-gray-500 mt-1 line-clamp-2">
                 {book.description}
               </p>
             )}
-            <div className="flex items-center mt-2 space-x-2">
+            
+            <div className="flex items-center mt-2 space-x-2 text-xs">
               <Badge variant="outline">{book.category || 'General'}</Badge>
-              {book.relevanceScore && (
-                <div className="flex items-center text-xs text-gray-500">
-                  <Star className="h-3 w-3 mr-1" />
-                  {book.relevanceScore}/3
+              <Badge className={`${statusColor} border-0`}>
+                {book.status || 'Draft'}
+              </Badge>
+              {publishedDate && (
+                <div className="flex items-center text-gray-500">
+                  <Clock className="h-3 w-3 mr-1" />
+                  {publishedDate}
+                </div>
+              )}
+              {book.isbn && (
+                <div className="text-gray-500 truncate">
+                  ISBN: {book.isbn.substring(0, 20)}...
                 </div>
               )}
             </div>
@@ -358,27 +395,86 @@ function BookCard({ book }: { book: any }) {
 function AuthorCard({ author }: { author: any }) {
   const displayName = `${author.firstName || ''} ${author.lastName || ''}`.trim() || 'Anonymous';
   
+  const formatDate = (dateString: string) => {
+    if (!dateString) return null;
+    try {
+      return new Date(dateString).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      });
+    } catch {
+      return null;
+    }
+  };
+
+  const joinDate = formatDate(author.createdAt);
+  const getTierColor = (tier: string) => {
+    switch (tier) {
+      case 'enterprise': return 'bg-purple-100 text-purple-800';
+      case 'professional': return 'bg-blue-100 text-blue-800';
+      case 'basic': return 'bg-green-100 text-green-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const isFoundingMember = author.isFoundingAuthor || author.lifetimeMembership;
+  
   return (
     <Card className="hover:shadow-md transition-shadow cursor-pointer">
       <CardContent className="p-4">
         <div className="flex items-center space-x-3">
-          <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-blue-600 rounded-full flex-shrink-0 flex items-center justify-center">
+          <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-blue-600 rounded-full flex-shrink-0 flex items-center justify-center relative">
             <User className="h-6 w-6 text-white" />
+            {isFoundingMember && (
+              <div className="absolute -top-1 -right-1 w-4 h-4 bg-yellow-400 rounded-full flex items-center justify-center">
+                <Crown className="h-2 w-2 text-yellow-800" />
+              </div>
+            )}
           </div>
           <div className="flex-1 min-w-0">
-            <h4 className="font-medium truncate">{displayName}</h4>
-            <p className="text-sm text-gray-600 dark:text-gray-400">Author</p>
+            <div className="flex items-center justify-between mb-1">
+              <h4 className="font-medium truncate">{displayName}</h4>
+              {author.relevanceScore && (
+                <div className="flex items-center text-xs text-gray-500">
+                  <Star className="h-3 w-3 mr-1" />
+                  {author.relevanceScore}/3
+                </div>
+              )}
+            </div>
+            
+            <div className="flex items-center space-x-1 mb-1">
+              <p className="text-sm text-gray-600 dark:text-gray-400">Author</p>
+              {isFoundingMember && (
+                <Badge className="bg-yellow-100 text-yellow-800 border-0 text-xs">
+                  Founding Member #{author.foundingMemberNumber || 'Early'}
+                </Badge>
+              )}
+            </div>
+            
             {author.email && (
-              <p className="text-xs text-gray-500 dark:text-gray-500 truncate">
+              <p className="text-xs text-gray-500 dark:text-gray-500 truncate mb-2">
                 {author.email}
               </p>
             )}
-            {author.relevanceScore && (
-              <div className="flex items-center mt-1 text-xs text-gray-500">
-                <Star className="h-3 w-3 mr-1" />
-                {author.relevanceScore}/3
-              </div>
-            )}
+            
+            <div className="flex items-center space-x-2 text-xs">
+              <Badge className={`${getTierColor(author.subscriptionTier)} border-0`}>
+                {author.subscriptionTier?.charAt(0).toUpperCase() + author.subscriptionTier?.slice(1) || 'Free'}
+              </Badge>
+              {joinDate && (
+                <div className="flex items-center text-gray-500">
+                  <Clock className="h-3 w-3 mr-1" />
+                  Joined {joinDate}
+                </div>
+              )}
+              {author.aiUsageEnabled && (
+                <div className="flex items-center text-green-600">
+                  <Zap className="h-3 w-3 mr-1" />
+                  AI Enabled
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </CardContent>
@@ -390,6 +486,21 @@ function AuthorCard({ author }: { author: any }) {
 function ChapterCard({ chapter }: { chapter: any }) {
   const contentPreview = chapter.content?.substring(0, 150) + (chapter.content?.length > 150 ? '...' : '');
   
+  const formatDate = (dateString: string) => {
+    if (!dateString) return null;
+    try {
+      return new Date(dateString).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      });
+    } catch {
+      return null;
+    }
+  };
+
+  const chapterDate = formatDate(chapter.createdAt);
+  
   return (
     <Card className="hover:shadow-md transition-shadow cursor-pointer">
       <CardContent className="p-4">
@@ -398,35 +509,48 @@ function ChapterCard({ chapter }: { chapter: any }) {
             <FileText className="h-5 w-5 text-white" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="flex items-center space-x-2 mb-1">
-              <h4 className="font-medium truncate">{chapter.title}</h4>
-              <Badge variant="outline" className="text-xs">
-                Ch. {chapter.chapterNumber}
-              </Badge>
-            </div>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
-              from "{chapter.book?.title}"
-            </p>
-            {contentPreview && (
-              <p className="text-xs text-gray-500 dark:text-gray-500 line-clamp-3">
-                {contentPreview}
-              </p>
-            )}
-            <div className="flex items-center mt-2 space-x-4 text-xs text-gray-500">
-              {chapter.wordCount && (
-                <span>{chapter.wordCount} words</span>
-              )}
-              {chapter.createdAt && (
-                <span className="flex items-center">
-                  <Clock className="h-3 w-3 mr-1" />
-                  {new Date(chapter.createdAt).toLocaleDateString()}
-                </span>
-              )}
+            <div className="flex items-center justify-between mb-1">
+              <div className="flex items-center space-x-2">
+                <h4 className="font-medium truncate">{chapter.title}</h4>
+                <Badge variant="outline" className="text-xs">
+                  Ch. {chapter.chapterNumber}
+                </Badge>
+              </div>
               {chapter.relevanceScore && (
-                <div className="flex items-center">
+                <div className="flex items-center text-xs text-gray-500">
                   <Star className="h-3 w-3 mr-1" />
                   {chapter.relevanceScore}/3
                 </div>
+              )}
+            </div>
+            
+            <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+              from "{chapter.book?.title}" by {chapter.book?.author}
+            </p>
+            
+            {contentPreview && (
+              <p className="text-xs text-gray-500 dark:text-gray-500 line-clamp-3 mb-2">
+                {contentPreview}
+              </p>
+            )}
+            
+            <div className="flex items-center space-x-3 text-xs text-gray-500">
+              {chapter.wordCount && (
+                <div className="flex items-center">
+                  <FileText className="h-3 w-3 mr-1" />
+                  {chapter.wordCount} words
+                </div>
+              )}
+              {chapterDate && (
+                <div className="flex items-center">
+                  <Clock className="h-3 w-3 mr-1" />
+                  {chapterDate}
+                </div>
+              )}
+              {chapter.status && (
+                <Badge variant="outline" className="text-xs">
+                  {chapter.status}
+                </Badge>
               )}
             </div>
           </div>
