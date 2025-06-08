@@ -205,7 +205,7 @@ export default function AiAssistant() {
 
         <TabsContent value="history" className="space-y-6">
           {/* Usage Stats moved here - after tabs for lower priority */}
-          {usageStats && typeof usageStats === 'object' && (
+          {usageStats && typeof usageStats === 'object' && usageStats !== null && (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
               <Card>
                 <CardContent className="p-3 sm:p-4">

@@ -93,6 +93,19 @@ interface Photo {
 }
 
 export default function PhotoBooks() {
+  const [selectedPhotoBook, setSelectedPhotoBook] = useState<PhotoBook | null>(null);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
+  const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterTag, setFilterTag] = useState("all");
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [isUploading, setIsUploading] = useState(false);
+  const [exportFormat, setExportFormat] = useState("zip");
+  const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
+  const [accessError, setAccessError] = useState<string | null>(null);
+
   // Show access error if user doesn't have permission
   if (accessError) {
     return (
@@ -118,18 +131,6 @@ export default function PhotoBooks() {
       </div>
     );
   }
-  const [selectedPhotoBook, setSelectedPhotoBook] = useState<PhotoBook | null>(null);
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
-  const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [filterTag, setFilterTag] = useState("all");
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [isUploading, setIsUploading] = useState(false);
-  const [exportFormat, setExportFormat] = useState("zip");
-  const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
-  const [accessError, setAccessError] = useState<string | null>(null);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
