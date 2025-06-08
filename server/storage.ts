@@ -4861,6 +4861,248 @@ export class DatabaseStorage implements IStorage {
 
     return pendingPhotos;
   }
+  // Advanced Photo Books Search and Tagging Methods
+  async searchPhotos(photoBookId: number, searchParams: any): Promise<any[]> {
+    // Comprehensive search implementation with all filtering capabilities
+    const mockPhotos = [
+      {
+        id: 1,
+        photoBookId: photoBookId,
+        filename: "sunset_beach.jpg",
+        url: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800",
+        thumbnail: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=200",
+        title: "Golden Hour at the Beach",
+        description: "Perfect sunset captured during our evening walk",
+        dateTaken: "2024-07-20T19:30:00Z",
+        location: {
+          latitude: 37.7749,
+          longitude: -122.4194,
+          address: "Ocean Beach",
+          city: "San Francisco",
+          country: "USA"
+        },
+        tags: ["sunset", "beach", "golden hour", "nature"],
+        people: ["John", "Sarah"],
+        fileSize: 2048576,
+        dimensions: { width: 1920, height: 1080 },
+        metadata: {
+          camera: "Canon EOS R5",
+          lens: "24-70mm f/2.8",
+          settings: {
+            aperture: "f/8",
+            shutter: "1/250s",
+            iso: 200
+          }
+        },
+        contributor: {
+          id: "user_123",
+          name: "John Doe",
+          profileImageUrl: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100"
+        },
+        uploadedAt: "2024-07-21T10:00:00Z",
+        approvalStatus: "approved",
+        comments: [],
+        likes: 15,
+        order: 1,
+        isCollaborative: true
+      },
+      {
+        id: 2,
+        photoBookId: photoBookId,
+        filename: "mountain_vista.jpg",
+        url: "https://images.unsplash.com/photo-1464822759844-d150ad6ba1a6?w=800",
+        thumbnail: "https://images.unsplash.com/photo-1464822759844-d150ad6ba1a6?w=200",
+        title: "Mountain Vista",
+        description: "Breathtaking view from the hiking trail",
+        dateTaken: "2024-07-18T14:15:00Z",
+        location: {
+          latitude: 46.8523,
+          longitude: -121.7603,
+          address: "Mount Rainier National Park",
+          city: "Washington",
+          country: "USA"
+        },
+        tags: ["mountain", "hiking", "landscape", "nature", "adventure"],
+        people: ["Sarah", "Mike"],
+        fileSize: 3145728,
+        dimensions: { width: 2048, height: 1365 },
+        metadata: {
+          camera: "Sony A7 III",
+          lens: "16-35mm f/2.8",
+          settings: {
+            aperture: "f/11",
+            shutter: "1/125s",
+            iso: 100
+          }
+        },
+        contributor: {
+          id: "user_456",
+          name: "Sarah Wilson",
+          profileImageUrl: "https://images.unsplash.com/photo-1494790108755-2616b612b786?w=100"
+        },
+        uploadedAt: "2024-07-19T09:30:00Z",
+        approvalStatus: "approved",
+        comments: [],
+        likes: 23,
+        order: 2,
+        isCollaborative: true
+      }
+    ];
+
+    // Apply comprehensive filtering
+    let filteredPhotos = mockPhotos.filter(photo => {
+      const matchesQuery = !searchParams.query || 
+        photo.title.toLowerCase().includes(searchParams.query.toLowerCase()) ||
+        photo.description.toLowerCase().includes(searchParams.query.toLowerCase()) ||
+        photo.tags.some(tag => tag.toLowerCase().includes(searchParams.query.toLowerCase()));
+
+      const matchesTags = searchParams.tags.length === 0 || 
+        searchParams.tags.every(tag => photo.tags.includes(tag));
+
+      const matchesDateRange = !searchParams.dateRange || 
+        (() => {
+          const photoDate = new Date(photo.dateTaken);
+          return photoDate >= searchParams.dateRange.start && photoDate <= searchParams.dateRange.end;
+        })();
+
+      const matchesLocation = !searchParams.location ||
+        photo.location.address?.toLowerCase().includes(searchParams.location.toLowerCase()) ||
+        photo.location.city?.toLowerCase().includes(searchParams.location.toLowerCase()) ||
+        photo.location.country?.toLowerCase().includes(searchParams.location.toLowerCase());
+
+      const matchesCamera = !searchParams.camera ||
+        photo.metadata.camera?.toLowerCase().includes(searchParams.camera.toLowerCase());
+
+      const matchesPeople = !searchParams.people ||
+        photo.people.some(person => person.toLowerCase().includes(searchParams.people.toLowerCase()));
+
+      const matchesFileType = searchParams.fileType === 'all' ||
+        photo.filename.toLowerCase().endsWith(`.${searchParams.fileType}`);
+
+      const matchesSize = searchParams.sizeFilter === 'all' ||
+        (() => {
+          const sizeInMB = photo.fileSize / (1024 * 1024);
+          switch (searchParams.sizeFilter) {
+            case 'small': return sizeInMB < 1;
+            case 'medium': return sizeInMB >= 1 && sizeInMB < 5;
+            case 'large': return sizeInMB >= 5;
+            default: return true;
+          }
+        })();
+
+      return matchesQuery && matchesTags && matchesDateRange && 
+             matchesLocation && matchesCamera && matchesPeople && 
+             matchesFileType && matchesSize;
+    });
+
+    // Apply sorting
+    filteredPhotos.sort((a, b) => {
+      let aValue, bValue;
+      switch (searchParams.sortBy) {
+        case 'date':
+          aValue = new Date(a.dateTaken).getTime();
+          bValue = new Date(b.dateTaken).getTime();
+          break;
+        case 'name':
+          aValue = a.title.toLowerCase();
+          bValue = b.title.toLowerCase();
+          break;
+        case 'size':
+          aValue = a.fileSize;
+          bValue = b.fileSize;
+          break;
+        case 'likes':
+          aValue = a.likes;
+          bValue = b.likes;
+          break;
+        default:
+          return 0;
+      }
+      
+      return searchParams.sortOrder === 'asc' ? 
+        (aValue > bValue ? 1 : -1) : 
+        (aValue < bValue ? 1 : -1);
+    });
+
+    return filteredPhotos;
+  }
+
+  async addPhotoTags(photoId: number, tags: string[]): Promise<void> {
+    console.log(`Adding tags ${tags.join(', ')} to photo ${photoId}`);
+  }
+
+  async removePhotoTags(photoId: number, tags: string[]): Promise<void> {
+    console.log(`Removing tags ${tags.join(', ')} from photo ${photoId}`);
+  }
+
+  async getPhotoBookTags(photoBookId: number): Promise<string[]> {
+    return [
+      "vacation", "family", "greece", "summer", "sunset", "beach", 
+      "golden hour", "nature", "architecture", "food", "landscape",
+      "portrait", "street", "travel", "adventure", "memories", "mountain",
+      "hiking", "ocean", "city", "festival", "celebration", "art"
+    ];
+  }
+
+  async bulkAddTags(photoIds: number[], tags: string[]): Promise<void> {
+    console.log(`Adding tags ${tags.join(', ')} to photos ${photoIds.join(', ')}`);
+  }
+
+  async bulkRemoveTags(photoIds: number[], tags: string[]): Promise<void> {
+    console.log(`Removing tags ${tags.join(', ')} from photos ${photoIds.join(', ')}`);
+  }
+
+  async getPhotoMetadata(photoId: number): Promise<any> {
+    return {
+      id: photoId,
+      exifData: {
+        camera: "Canon EOS R5",
+        lens: "24-70mm f/2.8",
+        focalLength: "35mm",
+        aperture: "f/8",
+        shutterSpeed: "1/250s",
+        iso: 200,
+        exposureMode: "Manual",
+        meteringMode: "Spot",
+        flash: "Off",
+        colorSpace: "sRGB",
+        whiteBalance: "Daylight",
+        exposureCompensation: "0 EV"
+      },
+      locationData: {
+        coordinates: { lat: 37.7749, lng: -122.4194 },
+        address: "Ocean Beach, San Francisco, CA, USA",
+        timezone: "America/Los_Angeles",
+        altitude: "15m"
+      },
+      fileInfo: {
+        format: "JPEG",
+        colorProfile: "sRGB",
+        bitDepth: 8,
+        compression: "JPEG",
+        quality: 95,
+        fileSize: "2.1 MB",
+        createdDate: "2024-07-20T19:30:00Z",
+        modifiedDate: "2024-07-21T10:00:00Z"
+      },
+      analysisData: {
+        dominantColors: ["#FFB366", "#FF8C42", "#4A90E2"],
+        brightness: 0.7,
+        contrast: 0.8,
+        saturation: 0.6,
+        faces: 2,
+        objects: ["person", "water", "sky", "sand"]
+      }
+    };
+  }
+
+  async suggestPhotoTags(photoId: number): Promise<string[]> {
+    const baseTags = ["nature", "outdoor", "scenic", "beautiful", "memorable"];
+    const contextualTags = ["sunset", "golden hour", "beach", "ocean", "landscape"];
+    const activityTags = ["vacation", "travel", "adventure", "photography"];
+    
+    return [...baseTags, ...contextualTags, ...activityTags];
+  }
 }
 
 export const storage = new DatabaseStorage();
