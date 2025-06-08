@@ -2,10 +2,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { CheckCircle, BookOpen, MessageCircle, Users, GraduationCap, DollarSign, TrendingUp, BarChart3, Play, Building2, Camera, Sparkles } from "lucide-react";
+import { CheckCircle, BookOpen, MessageCircle, Users, GraduationCap, DollarSign, TrendingUp, BarChart3, Play, Building2, Camera, Sparkles, Crown } from "lucide-react";
 import { Link } from "wouter";
+import { useFoundingMemberStats } from "@/hooks/useFoundingMemberStats";
 
 export default function Landing() {
+  const { data: stats, isLoading: statsLoading } = useFoundingMemberStats();
+  
   const handleLogin = () => {
     window.location.href = "/auth/login";
   };
@@ -61,7 +64,7 @@ export default function Landing() {
             <div className="space-y-6 sm:space-y-8 text-center lg:text-left">
               <div className="space-y-4">
                 {/* New Feature Badge */}
-                <div className="flex justify-center lg:justify-start mb-4">
+                <div className="flex flex-wrap justify-center lg:justify-start gap-3 mb-4">
                   <Link href="/photo-books-demo">
                     <Badge className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 text-sm font-medium animate-pulse hover:from-purple-600 hover:to-pink-600 transition-all cursor-pointer">
                       <Sparkles className="w-4 h-4 mr-2" />
@@ -69,6 +72,12 @@ export default function Landing() {
                       <Camera className="w-4 h-4 ml-2" />
                     </Badge>
                   </Link>
+                  {stats && (
+                    <Badge className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 text-amber-700 px-3 py-2 text-sm font-medium">
+                      <Crown className="w-4 h-4 mr-2" />
+                      {statsLoading ? "Loading..." : `${stats.combined.remaining} founding spots left`}
+                    </Badge>
+                  )}
                 </div>
                 
                 <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-serif font-bold text-gray-900 dark:text-gray-100 leading-tight">
