@@ -1,0 +1,151 @@
+import { useEffect, useState } from "react";
+import { ConfettiBurst } from "@/components/confetti-burst";
+import { SparkleEffect } from "@/components/sparkle-effect";
+import { useAuth } from "@/hooks/useAuth";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Crown, Star, Sparkles } from "lucide-react";
+
+interface FoundingMemberCelebrationProps {
+  onCelebrationComplete?: () => void;
+}
+
+export function FoundingMemberCelebration({ onCelebrationComplete }: FoundingMemberCelebrationProps) {
+  const { user, isAuthenticated } = useAuth();
+  const [showCelebration, setShowCelebration] = useState(false);
+  const [showWelcome, setShowWelcome] = useState(false);
+  const [hasTriggered, setHasTriggered] = useState(false);
+
+  useEffect(() => {
+    // Check if user is a founding member and just authenticated
+    if (isAuthenticated && user && !hasTriggered) {
+      const isFoundingMember = user.lifetimeMembership || user.subscriptionTier === 'founding_member';
+      
+      if (isFoundingMember) {
+        // Small delay to ensure page is loaded
+        setTimeout(() => {
+          setShowCelebration(true);
+          setShowWelcome(true);
+          setHasTriggered(true);
+          
+          // Hide celebration after 5 seconds
+          setTimeout(() => {
+            setShowCelebration(false);
+            setTimeout(() => {
+              setShowWelcome(false);
+              onCelebrationComplete?.();
+            }, 1000);
+          }, 5000);
+        }, 500);
+      }
+    }
+  }, [isAuthenticated, user, hasTriggered, onCelebrationComplete]);
+
+  if (!showCelebration && !showWelcome) return null;
+
+  return (
+    <>
+      {/* Welcome Message */}
+      {showWelcome && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none">
+          <div className="animate-fade-in-up">
+            <Card className="border-2 border-gold bg-gradient-to-br from-amber-50 via-yellow-50 to-orange-50 dark:from-amber-900/20 dark:via-yellow-900/20 dark:to-orange-900/20 shadow-2xl">
+              <CardContent className="p-6 text-center space-y-4">
+                <div className="flex items-center justify-center gap-2 text-amber-600 dark:text-amber-400">
+                  <Crown className="w-8 h-8" />
+                  <Sparkles className="w-6 h-6" />
+                  <Star className="w-6 h-6" />
+                </div>
+                
+                <div>
+                  <h2 className="text-2xl font-bold bg-gradient-to-r from-amber-600 via-yellow-600 to-orange-600 bg-clip-text text-transparent">
+                    Welcome Back, Founding Member!
+                  </h2>
+                  <p className="text-amber-700 dark:text-amber-300 mt-2">
+                    Thank you for being part of our foundation
+                  </p>
+                </div>
+                
+                <div className="flex justify-center">
+                  <Badge 
+                    variant="outline" 
+                    className="border-amber-300 text-amber-700 bg-amber-100 dark:border-amber-600 dark:text-amber-300 dark:bg-amber-900/30"
+                  >
+                    <Crown className="w-3 h-3 mr-1" />
+                    Founding Member #{user?.id?.slice(-4)}
+                  </Badge>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      )}
+
+      {/* Confetti and Sparkle Effects */}
+      <ConfettiBurst 
+        isActive={showCelebration}
+        duration={5000}
+        particleCount={80}
+        colors={[
+          '#FFD700', // Gold
+          '#FFA500', // Orange
+          '#FF6B35', // Red-Orange
+          '#F7931E', // Amber
+          '#FFED4E', // Yellow
+          '#FFC107', // Gold variant
+          '#FF8C00', // Dark Orange
+          '#FFB347'  // Peach
+        ]}
+        origin={{ x: 50, y: 10 }}
+      />
+      
+      <SparkleEffect 
+        isActive={showCelebration}
+        intensity="high"
+        color="#FFD700"
+        duration={5000}
+      >
+        <div />
+      </SparkleEffect>
+
+      {/* Additional sparkle bursts from different positions */}
+      <SparkleEffect 
+        isActive={showCelebration}
+        intensity="medium"
+        color="#FFA500"
+        duration={3000}
+      >
+        <div />
+      </SparkleEffect>
+      
+      <SparkleEffect 
+        isActive={showCelebration}
+        intensity="medium"
+        color="#FF6B35"
+        duration={3000}
+      >
+        <div />
+      </SparkleEffect>
+    </>
+  );
+}
+
+// Hook for other components to trigger founding member celebration
+export function useFoundingMemberCelebration() {
+  const [celebrationActive, setCelebrationActive] = useState(false);
+  
+  const triggerCelebration = () => {
+    setCelebrationActive(true);
+    setTimeout(() => setCelebrationActive(false), 5000);
+  };
+  
+  return {
+    celebrationActive,
+    triggerCelebration,
+    CelebrationComponent: () => (
+      <FoundingMemberCelebration 
+        onCelebrationComplete={() => setCelebrationActive(false)}
+      />
+    )
+  };
+}

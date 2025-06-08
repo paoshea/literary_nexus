@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { SparkleEffect } from "@/components/sparkle-effect";
 import { ConfettiBurst, useConfettiOnMilestone } from "@/components/confetti-burst";
 import { WritingStreakRewards } from "@/components/writing-streak-rewards";
+import { useFoundingMemberCelebration } from "@/components/founding-member-celebration";
 import { Sparkles, Gift, Trophy, Zap, Star, Crown } from "lucide-react";
 
 export default function EffectsShowcase() {
