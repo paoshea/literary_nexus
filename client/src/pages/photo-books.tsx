@@ -56,6 +56,38 @@ interface PhotoBook {
   author: string;
   views: number;
   likes: number;
+  collaborators: Collaborator[];
+  isCollaborative: boolean;
+  collaborationSettings: {
+    allowContributions: boolean;
+    requireApproval: boolean;
+    maxCollaborators: number;
+    permissions: {
+      canAddPhotos: boolean;
+      canEditPhotos: boolean;
+      canDeletePhotos: boolean;
+      canEditBook: boolean;
+    };
+  };
+  status: 'draft' | 'published' | 'archived';
+}
+
+interface Collaborator {
+  id: string;
+  name: string;
+  email: string;
+  profileImageUrl?: string;
+  role: 'owner' | 'editor' | 'contributor' | 'viewer';
+  joinedAt: string;
+  contributionCount: number;
+  lastActive: string;
+  permissions: {
+    canAddPhotos: boolean;
+    canEditPhotos: boolean;
+    canDeletePhotos: boolean;
+    canEditBook: boolean;
+    canInviteOthers: boolean;
+  };
 }
 
 interface Photo {
@@ -90,6 +122,42 @@ interface Photo {
       iso?: number;
     };
   };
+  contributor: {
+    id: string;
+    name: string;
+    profileImageUrl?: string;
+  };
+  uploadedAt: string;
+  approvalStatus: 'pending' | 'approved' | 'rejected';
+  comments: PhotoComment[];
+  likes: number;
+  order: number;
+  isCollaborative: boolean;
+}
+
+interface PhotoComment {
+  id: number;
+  photoId: number;
+  authorId: string;
+  authorName: string;
+  authorProfileImage?: string;
+  content: string;
+  createdAt: string;
+  position?: {
+    x: number;
+    y: number;
+  };
+}
+
+interface CollaborationInvite {
+  id: number;
+  photoBookId: number;
+  inviterName: string;
+  inviteeEmail: string;
+  role: 'editor' | 'contributor' | 'viewer';
+  status: 'pending' | 'accepted' | 'declined';
+  invitedAt: string;
+  expiresAt: string;
 }
 
 export default function PhotoBooks() {
@@ -98,6 +166,12 @@ export default function PhotoBooks() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
+  const [isCollaborationDialogOpen, setIsCollaborationDialogOpen] = useState(false);
+  const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
+  const [selectedTab, setSelectedTab] = useState('overview');
+  const [pendingApprovals, setPendingApprovals] = useState<Photo[]>([]);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteRole, setInviteRole] = useState<'editor' | 'contributor' | 'viewer'>('contributor');
   const [searchQuery, setSearchQuery] = useState("");
   const [filterTag, setFilterTag] = useState("all");
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -255,6 +329,78 @@ export default function PhotoBooks() {
     },
   });
 
+  // Collaboration mutations
+  const inviteCollaboratorMutation = useMutation({
+    mutationFn: async ({ photoBookId, email, role }: { photoBookId: number, email: string, role: string }) => {
+      return apiRequest('POST', `/api/photo-books/${photoBookId}/invite`, { email, role });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Invitation Sent",
+        description: "Collaboration invitation has been sent successfully.",
+      });
+      setIsInviteDialogOpen(false);
+      setInviteEmail('');
+      queryClient.invalidateQueries({ queryKey: ["/api/photo-books"] });
+    },
+    onError: () => {
+      toast({
+        title: "Invitation Failed",
+        description: "Failed to send collaboration invitation. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const approvePhotoMutation = useMutation({
+    mutationFn: async ({ photoId, action }: { photoId: number, action: 'approve' | 'reject' }) => {
+      return apiRequest('POST', `/api/photos/${photoId}/approval`, { action });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Photo Updated",
+        description: "Photo approval status has been updated.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/photo-books"] });
+    },
+  });
+
+  const updateCollaboratorRoleMutation = useMutation({
+    mutationFn: async ({ photoBookId, collaboratorId, role }: { photoBookId: number, collaboratorId: string, role: string }) => {
+      return apiRequest('PUT', `/api/photo-books/${photoBookId}/collaborators/${collaboratorId}`, { role });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Role Updated",
+        description: "Collaborator role has been updated successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/photo-books"] });
+    },
+  });
+
+  const handleInviteCollaborator = () => {
+    if (!selectedPhotoBook || !inviteEmail.trim()) return;
+    
+    inviteCollaboratorMutation.mutate({
+      photoBookId: selectedPhotoBook.id,
+      email: inviteEmail.trim(),
+      role: inviteRole
+    });
+  };
+
+  const handleApprovePhoto = (photoId: number, action: 'approve' | 'reject') => {
+    approvePhotoMutation.mutate({ photoId, action });
+  };
+
+  const handleUpdateCollaboratorRole = (collaboratorId: string, newRole: string) => {
+    if (!selectedPhotoBook) return;
+    updateCollaboratorRoleMutation.mutate({
+      photoBookId: selectedPhotoBook.id,
+      collaboratorId,
+      role: newRole
+    });
+  };
+
   const mockPhotoBooks: PhotoBook[] = [
     {
       id: 1,
@@ -268,7 +414,70 @@ export default function PhotoBooks() {
       tags: ["vacation", "family", "beach", "mediterranean"],
       author: "You",
       views: 0,
-      likes: 0
+      likes: 0,
+      isCollaborative: true,
+      status: 'published',
+      collaborators: [
+        {
+          id: 'user1',
+          name: 'Alex Johnson',
+          email: 'alex@example.com',
+          role: 'owner',
+          joinedAt: '2024-07-15T00:00:00Z',
+          contributionCount: 85,
+          lastActive: '2024-07-22T00:00:00Z',
+          permissions: {
+            canAddPhotos: true,
+            canEditPhotos: true,
+            canDeletePhotos: true,
+            canEditBook: true,
+            canInviteOthers: true
+          }
+        },
+        {
+          id: 'user2',
+          name: 'Maria Garcia',
+          email: 'maria@example.com',
+          role: 'editor',
+          joinedAt: '2024-07-16T00:00:00Z',
+          contributionCount: 32,
+          lastActive: '2024-07-21T00:00:00Z',
+          permissions: {
+            canAddPhotos: true,
+            canEditPhotos: true,
+            canDeletePhotos: false,
+            canEditBook: true,
+            canInviteOthers: false
+          }
+        },
+        {
+          id: 'user3',
+          name: 'David Chen',
+          email: 'david@example.com',
+          role: 'contributor',
+          joinedAt: '2024-07-18T00:00:00Z',
+          contributionCount: 10,
+          lastActive: '2024-07-20T00:00:00Z',
+          permissions: {
+            canAddPhotos: true,
+            canEditPhotos: false,
+            canDeletePhotos: false,
+            canEditBook: false,
+            canInviteOthers: false
+          }
+        }
+      ],
+      collaborationSettings: {
+        allowContributions: true,
+        requireApproval: true,
+        maxCollaborators: 10,
+        permissions: {
+          canAddPhotos: true,
+          canEditPhotos: true,
+          canDeletePhotos: false,
+          canEditBook: false
+        }
+      }
     },
     {
       id: 2,
@@ -586,6 +795,29 @@ export default function PhotoBooks() {
                         )}
                       </div>
                     </div>
+                    {book.isCollaborative && (
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Users className="w-4 h-4 text-blue-600" />
+                          <span className="text-sm text-blue-600 font-medium">Collaborative</span>
+                          <Badge variant="secondary" className="text-xs">
+                            {book.collaborators.length} collaborators
+                          </Badge>
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedPhotoBook(book);
+                            setIsCollaborationDialogOpen(true);
+                          }}
+                        >
+                          <Settings className="w-3 h-3 mr-1" />
+                          Manage
+                        </Button>
+                      </div>
+                    )}
                     <div className="flex flex-wrap gap-1">
                       {book.tags.slice(0, 3).map((tag) => (
                         <Badge key={tag} variant="outline" className="text-xs">
@@ -988,6 +1220,346 @@ export default function PhotoBooks() {
             </DialogContent>
           </Dialog>
         )}
+
+        {/* Collaboration Management Dialog */}
+        <Dialog open={isCollaborationDialogOpen} onOpenChange={setIsCollaborationDialogOpen}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Users className="w-5 h-5" />
+                Collaboration Management - {selectedPhotoBook?.title}
+              </DialogTitle>
+              <DialogDescription>
+                Manage collaborators, permissions, and contributions for this photo book.
+              </DialogDescription>
+            </DialogHeader>
+
+            <Tabs value={selectedTab} onValueChange={setSelectedTab} className="w-full">
+              <TabsList className="grid w-full grid-cols-4">
+                <TabsTrigger value="overview">Overview</TabsTrigger>
+                <TabsTrigger value="collaborators">Collaborators</TabsTrigger>
+                <TabsTrigger value="approvals">Approvals</TabsTrigger>
+                <TabsTrigger value="settings">Settings</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="overview" className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-sm font-medium">Total Collaborators</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold">
+                        {selectedPhotoBook?.collaborators.length || 0}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        of {selectedPhotoBook?.collaborationSettings.maxCollaborators} max
+                      </p>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-sm font-medium">Total Contributions</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold">
+                        {selectedPhotoBook?.collaborators.reduce((sum, c) => sum + c.contributionCount, 0) || 0}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        photos contributed
+                      </p>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-sm font-medium">Pending Approvals</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold">
+                        {pendingApprovals.length}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        photos awaiting review
+                      </p>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Recent Activity</h3>
+                  <div className="space-y-3">
+                    {selectedPhotoBook?.collaborators.map((collaborator) => (
+                      <div key={collaborator.id} className="flex items-center justify-between p-3 rounded-lg border">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                            {collaborator.name.charAt(0)}
+                          </div>
+                          <div>
+                            <p className="font-medium">{collaborator.name}</p>
+                            <p className="text-sm text-muted-foreground">
+                              {collaborator.contributionCount} contributions • Last active {new Date(collaborator.lastActive).toLocaleDateString()}
+                            </p>
+                          </div>
+                        </div>
+                        <Badge variant={collaborator.role === 'owner' ? 'default' : 'secondary'}>
+                          <Crown className={`w-3 h-3 mr-1 ${collaborator.role === 'owner' ? '' : 'hidden'}`} />
+                          {collaborator.role}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="collaborators" className="space-y-6">
+                <div className="flex justify-between items-center">
+                  <h3 className="text-lg font-semibold">Manage Collaborators</h3>
+                  <Button onClick={() => setIsInviteDialogOpen(true)}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Invite Collaborator
+                  </Button>
+                </div>
+
+                <div className="space-y-4">
+                  {selectedPhotoBook?.collaborators.map((collaborator) => (
+                    <Card key={collaborator.id}>
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                              {collaborator.profileImageUrl ? (
+                                <img src={collaborator.profileImageUrl} alt={collaborator.name} className="w-full h-full rounded-full object-cover" />
+                              ) : (
+                                collaborator.name.charAt(0)
+                              )}
+                            </div>
+                            <div>
+                              <p className="font-medium">{collaborator.name}</p>
+                              <p className="text-sm text-muted-foreground">{collaborator.email}</p>
+                              <p className="text-xs text-muted-foreground">
+                                Joined {new Date(collaborator.joinedAt).toLocaleDateString()} • {collaborator.contributionCount} contributions
+                              </p>
+                            </div>
+                          </div>
+                          
+                          <div className="flex items-center gap-3">
+                            <Select 
+                              value={collaborator.role} 
+                              onValueChange={(value) => handleUpdateCollaboratorRole(collaborator.id, value)}
+                              disabled={collaborator.role === 'owner'}
+                            >
+                              <SelectTrigger className="w-32">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="editor">Editor</SelectItem>
+                                <SelectItem value="contributor">Contributor</SelectItem>
+                                <SelectItem value="viewer">Viewer</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            
+                            {collaborator.role !== 'owner' && (
+                              <Button variant="ghost" size="sm">
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="mt-3 pt-3 border-t">
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                            <div className={`flex items-center gap-1 ${collaborator.permissions.canAddPhotos ? 'text-green-600' : 'text-gray-400'}`}>
+                              <Camera className="w-3 h-3" />
+                              Add Photos
+                            </div>
+                            <div className={`flex items-center gap-1 ${collaborator.permissions.canEditPhotos ? 'text-green-600' : 'text-gray-400'}`}>
+                              <Edit3 className="w-3 h-3" />
+                              Edit Photos
+                            </div>
+                            <div className={`flex items-center gap-1 ${collaborator.permissions.canDeletePhotos ? 'text-green-600' : 'text-gray-400'}`}>
+                              <Trash2 className="w-3 h-3" />
+                              Delete Photos
+                            </div>
+                            <div className={`flex items-center gap-1 ${collaborator.permissions.canEditBook ? 'text-green-600' : 'text-gray-400'}`}>
+                              <BookOpen className="w-3 h-3" />
+                              Edit Book
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="approvals" className="space-y-6">
+                <div className="flex justify-between items-center">
+                  <h3 className="text-lg font-semibold">Photo Approvals</h3>
+                  <Badge variant={pendingApprovals.length > 0 ? 'destructive' : 'secondary'}>
+                    {pendingApprovals.length} pending
+                  </Badge>
+                </div>
+
+                {pendingApprovals.length === 0 ? (
+                  <div className="text-center py-8">
+                    <div className="w-16 h-16 mx-auto bg-green-100 rounded-full flex items-center justify-center mb-4">
+                      <Camera className="w-8 h-8 text-green-600" />
+                    </div>
+                    <p className="text-muted-foreground">No photos pending approval</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {pendingApprovals.map((photo) => (
+                      <Card key={photo.id}>
+                        <div className="aspect-square relative">
+                          <img src={photo.thumbnail} alt={photo.title} className="w-full h-full object-cover rounded-t-lg" />
+                          <Badge className="absolute top-2 left-2" variant="outline">
+                            Pending
+                          </Badge>
+                        </div>
+                        <CardContent className="p-4">
+                          <h4 className="font-medium mb-1">{photo.title}</h4>
+                          <p className="text-sm text-muted-foreground mb-2">{photo.description}</p>
+                          <div className="flex items-center gap-2 mb-3">
+                            <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center">
+                              {photo.contributor.name.charAt(0)}
+                            </div>
+                            <span className="text-sm">{photo.contributor.name}</span>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button size="sm" onClick={() => handleApprovePhoto(photo.id, 'approve')}>
+                              Approve
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={() => handleApprovePhoto(photo.id, 'reject')}>
+                              Reject
+                            </Button>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </TabsContent>
+
+              <TabsContent value="settings" className="space-y-6">
+                <div className="space-y-6">
+                  <div>
+                    <h3 className="text-lg font-semibold mb-4">Collaboration Settings</h3>
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label className="text-base">Allow Contributions</Label>
+                          <p className="text-sm text-muted-foreground">Allow collaborators to contribute photos</p>
+                        </div>
+                        <input type="checkbox" defaultChecked={selectedPhotoBook?.collaborationSettings.allowContributions} />
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label className="text-base">Require Approval</Label>
+                          <p className="text-sm text-muted-foreground">All contributions need owner approval</p>
+                        </div>
+                        <input type="checkbox" defaultChecked={selectedPhotoBook?.collaborationSettings.requireApproval} />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label>Maximum Collaborators</Label>
+                        <Input 
+                          type="number" 
+                          defaultValue={selectedPhotoBook?.collaborationSettings.maxCollaborators} 
+                          min="1" 
+                          max="50"
+                          className="w-32"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <Separator />
+
+                  <div>
+                    <h3 className="text-lg font-semibold mb-4">Default Permissions</h3>
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <Label>Can Add Photos</Label>
+                        <input type="checkbox" defaultChecked={selectedPhotoBook?.collaborationSettings.permissions.canAddPhotos} />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <Label>Can Edit Photos</Label>
+                        <input type="checkbox" defaultChecked={selectedPhotoBook?.collaborationSettings.permissions.canEditPhotos} />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <Label>Can Delete Photos</Label>
+                        <input type="checkbox" defaultChecked={selectedPhotoBook?.collaborationSettings.permissions.canDeletePhotos} />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <Label>Can Edit Book Details</Label>
+                        <input type="checkbox" defaultChecked={selectedPhotoBook?.collaborationSettings.permissions.canEditBook} />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end">
+                    <Button>Save Settings</Button>
+                  </div>
+                </div>
+              </TabsContent>
+            </Tabs>
+          </DialogContent>
+        </Dialog>
+
+        {/* Invite Collaborator Dialog */}
+        <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Invite Collaborator</DialogTitle>
+              <DialogDescription>
+                Send an invitation to collaborate on this photo book.
+              </DialogDescription>
+            </DialogHeader>
+            
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="invite-email">Email Address</Label>
+                <Input
+                  id="invite-email"
+                  type="email"
+                  placeholder="Enter email address"
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="invite-role">Role</Label>
+                <Select value={inviteRole} onValueChange={(value: any) => setInviteRole(value)}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="editor">Editor - Can add, edit and manage photos</SelectItem>
+                    <SelectItem value="contributor">Contributor - Can add photos</SelectItem>
+                    <SelectItem value="viewer">Viewer - Can only view photos</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3">
+              <Button variant="outline" onClick={() => setIsInviteDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleInviteCollaborator}
+                disabled={!inviteEmail.trim() || inviteCollaboratorMutation.isPending}
+              >
+                {inviteCollaboratorMutation.isPending ? "Sending..." : "Send Invitation"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
