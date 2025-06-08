@@ -81,7 +81,7 @@ export default function AiAssistant() {
       </div>
 
       {/* Usage Stats */}
-      {usageStats && typeof usageStats === 'object' ? (
+      {usageStats && typeof usageStats === 'object' && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6 lg:mb-8">
           <Card>
             <CardContent className="p-3 sm:p-4">
@@ -130,7 +130,7 @@ export default function AiAssistant() {
             </CardContent>
           </Card>
         </div>
-      ) : null}
+      )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
         <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1 h-auto p-1">

@@ -158,11 +158,11 @@ function Router() {
         <Route path="/publishing-dashboard" component={PublishingDashboard} />
         <Route path="/self-publishing" component={PublishingDashboard} />
         <Route path="/create-book" component={CreateBook} />
-        <Route path="/ai-writing" component={AIWritingAssistant} />
+        <Route path="/ai-writing" component={AiAssistant} />
         <Route path="/ai-assistant" component={AiAssistant} />
         <Route path="/writing-timer" component={WritingTimerPage} />
         <Route path="/writing-productivity" component={WritingProductivityDashboard} />
-        <Route path="/ai-editing" component={AiEditingSuggestions} />
+        <Route path="/ai-editing" component={AiAssistant} />
         <Route path="/collaboration-demo" component={CollaborationDemo} />
         <Route path="/enhanced-features" component={EnhancedFeaturesDemo} />
         <Route path="/emoji-reactions" component={EmojiReactionsDemo} />
