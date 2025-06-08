@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { CheckCircle, BookOpen, MessageCircle, Users, GraduationCap, DollarSign, TrendingUp, BarChart3, Play, Building2, Camera, Sparkles } from "lucide-react";
+import { Link } from "wouter";
 
 export default function Landing() {
   const handleLogin = () => {
@@ -61,11 +62,13 @@ export default function Landing() {
               <div className="space-y-4">
                 {/* New Feature Badge */}
                 <div className="flex justify-center lg:justify-start mb-4">
-                  <Badge className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 text-sm font-medium animate-pulse">
-                    <Sparkles className="w-4 h-4 mr-2" />
-                    Now Featuring: Photo Books
-                    <Camera className="w-4 h-4 ml-2" />
-                  </Badge>
+                  <Link href="/photo-books-demo">
+                    <Badge className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 text-sm font-medium animate-pulse hover:from-purple-600 hover:to-pink-600 transition-all cursor-pointer">
+                      <Sparkles className="w-4 h-4 mr-2" />
+                      Now Featuring: Photo Books
+                      <Camera className="w-4 h-4 ml-2" />
+                    </Badge>
+                  </Link>
                 </div>
                 
                 <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-serif font-bold text-gray-900 dark:text-gray-100 leading-tight">

@@ -74,6 +74,7 @@ import ContentManagement from "@/pages/content-management";
 import SelfPublishingMarketplace from "@/pages/self-publishing-marketplace";
 import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import PhotoBooks from "@/pages/photo-books";
+import PhotoBooksDemo from "@/pages/photo-books-demo";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -104,6 +105,7 @@ function Router() {
         <Route path="/api-docs" component={ApiDocs} />
         <Route path="/status" component={ServiceStatus} />
         <Route path="/community-forum" component={CommunityForum} />
+        <Route path="/photo-books-demo" component={PhotoBooksDemo} />
         <Route component={Landing} />
       </Switch>
     );
