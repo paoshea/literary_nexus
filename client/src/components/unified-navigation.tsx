@@ -35,7 +35,9 @@ import {
   PenTool,
   Trophy,
   ShoppingCart,
-  Camera
+  Camera,
+  GitBranch,
+  UserPlus
 } from "lucide-react";
 import { NotificationCenter } from "./notification-center";
 import { SearchTrigger } from "./search-trigger";
@@ -104,6 +106,19 @@ export function UnifiedNavigation() {
       label: "Achievements",
       icon: Trophy,
       active: location === "/achievements"
+    },
+    // Collaboration section
+    {
+      href: "/collaboration",
+      label: "Collaboration",
+      icon: GitBranch,
+      active: location === "/collaboration" || location === "/book-collaboration" || location === "/chapter-collaboration" || location === "/collaboration-sessions"
+    },
+    {
+      href: "/book-collaboration",
+      label: "Multi-Author Books",
+      icon: UserPlus,
+      active: location === "/book-collaboration"
     },
     // Publishing section (Bottom)
     {
