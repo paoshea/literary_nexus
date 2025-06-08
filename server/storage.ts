@@ -4587,6 +4587,119 @@ export class DatabaseStorage implements IStorage {
       }
     };
   }
+
+  async getCollaborationLeaderboard(period: string = 'weekly'): Promise<any[]> {
+    // Generate mock leaderboard data for demonstration
+    const mockUsers = [
+      { userId: 'user1', userName: 'Alex Writer', totalPoints: 2500, totalContributions: 45, level: 6, levelTitle: 'Skilled Contributor' },
+      { userId: 'user2', userName: 'Emma Author', totalPoints: 2200, totalContributions: 38, level: 5, levelTitle: 'Active Writer' },
+      { userId: 'user3', userName: 'James Collaborator', totalPoints: 1950, totalContributions: 32, level: 5, levelTitle: 'Active Writer' },
+      { userId: 'user4', userName: 'Sarah Mentor', totalPoints: 1800, totalContributions: 28, level: 4, levelTitle: 'Emerging Author' },
+      { userId: 'user5', userName: 'David Editor', totalPoints: 1650, totalContributions: 25, level: 4, levelTitle: 'Emerging Author' },
+    ];
+
+    return mockUsers.map((user, index) => ({
+      ...user,
+      rank: index + 1,
+      weeklyPoints: Math.floor(user.totalPoints * 0.3),
+      monthlyPoints: Math.floor(user.totalPoints * 0.7),
+      contributionBreakdown: {
+        chapters: Math.floor(user.totalContributions * 0.4),
+        reviews: Math.floor(user.totalContributions * 0.3),
+        edits: Math.floor(user.totalContributions * 0.15),
+        mentoring: Math.floor(user.totalContributions * 0.1),
+        feedback: Math.floor(user.totalContributions * 0.05),
+      }
+    }));
+  }
+
+  async getTeamCollaborationStats(): Promise<any[]> {
+    // Generate mock team stats for demonstration
+    return [
+      {
+        teamName: 'Creative Writers Guild',
+        totalMembers: 12,
+        totalPoints: 18500,
+        averageLevel: 5.2,
+        topContributor: 'Alex Writer',
+        weeklyGrowth: 15.3
+      },
+      {
+        teamName: 'Storytellers United',
+        totalMembers: 8,
+        totalPoints: 14200,
+        averageLevel: 4.8,
+        topContributor: 'Emma Author',
+        weeklyGrowth: 12.7
+      },
+      {
+        teamName: 'Collaborative Authors',
+        totalMembers: 15,
+        totalPoints: 22100,
+        averageLevel: 4.5,
+        topContributor: 'James Collaborator',
+        weeklyGrowth: 18.9
+      }
+    ];
+  }
+
+  async markRewardsAsViewed(userId: string, rewardIds: number[]): Promise<void> {
+    await db
+      .update(collaborationRewards)
+      .set({ isViewed: true })
+      .where(and(
+        eq(collaborationRewards.userId, userId),
+        sql`${collaborationRewards.id} = ANY(${rewardIds})`
+      ));
+  }
+
+  async updateCollaborationMilestones(userId: string, contributionType: string): Promise<void> {
+    const milestoneMap = {
+      'chapter_write': 'chapters_completed',
+      'peer_review': 'reviews_given',
+      'mentoring': 'mentees_helped'
+    };
+
+    const milestoneType = milestoneMap[contributionType as keyof typeof milestoneMap];
+    if (!milestoneType) return;
+
+    const [milestone] = await db
+      .select()
+      .from(collaborationMilestones)
+      .where(and(
+        eq(collaborationMilestones.userId, userId),
+        eq(collaborationMilestones.milestoneType, milestoneType),
+        eq(collaborationMilestones.isCompleted, false)
+      ));
+
+    if (milestone) {
+      const newValue = milestone.currentValue + 1;
+      const isCompleted = newValue >= milestone.targetValue;
+
+      await db
+        .update(collaborationMilestones)
+        .set({
+          currentValue: newValue,
+          isCompleted,
+          completedAt: isCompleted ? new Date() : null
+        })
+        .where(eq(collaborationMilestones.id, milestone.id));
+
+      if (isCompleted) {
+        await db
+          .insert(collaborationRewards)
+          .values({
+            userId,
+            rewardType: 'milestone_completion',
+            title: `${milestoneType} Milestone Completed`,
+            description: `Reached ${milestone.targetValue} ${milestoneType}`,
+            pointsAwarded: milestone.rewardPoints,
+            awardedAt: new Date(),
+            isViewed: false
+          });
+      }
+    }
+  }
 }
 
 export const storage = new DatabaseStorage();

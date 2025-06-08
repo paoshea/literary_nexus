@@ -47,6 +47,7 @@ import EnhancedMessaging from "@/pages/enhanced-messaging";
 import Subscription from "@/pages/subscription";
 import Achievements from "@/pages/achievements";
 import CollaborationRewards from "@/pages/collaboration-rewards";
+import CollaborationLeaderboard from "@/pages/collaboration-leaderboard";
 import { AppLayout } from "@/components/app-layout";
 import { UsageDashboard } from "@/components/usage-dashboard";
 import PublishingDashboard from "@/pages/publishing-dashboard";
