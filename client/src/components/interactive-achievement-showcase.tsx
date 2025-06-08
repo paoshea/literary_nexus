@@ -425,7 +425,7 @@ export function InteractiveAchievementShowcase() {
           <div>Loading leaderboard...</div>
         ) : (
           <div className="space-y-2">
-            {leaderboard?.slice(0, 5).map((user: any, index: number) => (
+            {Array.isArray(leaderboard) && leaderboard.slice(0, 5).map((user: any, index: number) => (
               <div key={user.user_id} className="flex items-center justify-between p-2 rounded-lg bg-gray-50">
                 <div className="flex items-center space-x-3">
                   <span className={`w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold ${
