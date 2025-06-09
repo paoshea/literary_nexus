@@ -324,7 +324,7 @@ export function ImprovedNavigation() {
           
           <div className="flex items-center space-x-2">
             <SearchTrigger />
-            <NotificationCenter />
+            <NotificationBell />
             <ThemeToggle />
             <Button
               variant="ghost"

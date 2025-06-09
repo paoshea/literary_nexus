@@ -108,30 +108,7 @@ export const messages = pgTable("messages", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Community forum posts
-export const forumPosts = pgTable("forum_posts", {
-  id: serial("id").primaryKey(),
-  userId: varchar("user_id").references(() => users.id).notNull(),
-  bookId: integer("book_id").references(() => books.id).notNull(),
-  organizationId: integer("organization_id").references(() => organizations.id),
-  title: varchar("title").notNull(),
-  content: text("content").notNull(),
-  likes: integer("likes").default(0),
-  replyCount: integer("reply_count").default(0),
-  isPinned: boolean("is_pinned").default(false),
-  createdAt: timestamp("created_at").defaultNow(),
-});
 
-// Forum post replies
-export const forumReplies = pgTable("forum_replies", {
-  id: serial("id").primaryKey(),
-  postId: integer("post_id").references(() => forumPosts.id).notNull(),
-  userId: varchar("user_id").references(() => users.id).notNull(),
-  organizationId: integer("organization_id").references(() => organizations.id),
-  content: text("content").notNull(),
-  likes: integer("likes").default(0),
-  createdAt: timestamp("created_at").defaultNow(),
-});
 
 // Enhanced reading progress tracking with cross-device sync
 export const readingProgress = pgTable("reading_progress", {
@@ -697,6 +674,124 @@ export const collaborativeAchievements = pgTable("collaborative_achievements", {
   unlockedAt: timestamp("unlocked_at").defaultNow(),
   isVisible: boolean("is_visible").default(true),
   metadata: jsonb("metadata"),
+});
+
+// Forum Categories for organizing community discussions
+export const forumCategories = pgTable("forum_categories", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  slug: varchar("slug").notNull().unique(),
+  description: text("description"),
+  color: varchar("color").default("#6366f1"),
+  icon: varchar("icon").default("MessageSquare"),
+  sortOrder: integer("sort_order").default(0),
+  isActive: boolean("is_active").default(true),
+  isModerated: boolean("is_moderated").default(false),
+  moderatorIds: text("moderator_ids").array().default([]),
+  postCount: integer("post_count").default(0),
+  lastPostId: integer("last_post_id"),
+  lastPostAt: timestamp("last_post_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Forum Posts for community discussions
+export const forumPosts = pgTable("forum_posts", {
+  id: serial("id").primaryKey(),
+  categoryId: integer("category_id").notNull().references(() => forumCategories.id),
+  authorId: varchar("author_id").notNull().references(() => users.id),
+  title: varchar("title").notNull(),
+  slug: varchar("slug").notNull(),
+  content: text("content").notNull(),
+  contentHtml: text("content_html"), // Rendered HTML version
+  type: varchar("type").default("discussion"), // 'discussion', 'question', 'announcement', 'showcase'
+  status: varchar("status").default("published"), // 'draft', 'published', 'locked', 'archived', 'deleted'
+  isPinned: boolean("is_pinned").default(false),
+  isLocked: boolean("is_locked").default(false),
+  isFeatured: boolean("is_featured").default(false),
+  viewCount: integer("view_count").default(0),
+  replyCount: integer("reply_count").default(0),
+  likeCount: integer("like_count").default(0),
+  lastReplyId: integer("last_reply_id"),
+  lastReplyAt: timestamp("last_reply_at"),
+  lastActivityAt: timestamp("last_activity_at").defaultNow(),
+  tags: text("tags").array().default([]),
+  metadata: jsonb("metadata").default({}),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_forum_posts_category").on(table.categoryId),
+  index("idx_forum_posts_author").on(table.authorId),
+  index("idx_forum_posts_activity").on(table.lastActivityAt),
+  index("idx_forum_posts_status").on(table.status),
+]);
+
+// Forum Replies for post discussions
+export const forumReplies = pgTable("forum_replies", {
+  id: serial("id").primaryKey(),
+  postId: integer("post_id").notNull().references(() => forumPosts.id),
+  authorId: varchar("author_id").notNull().references(() => users.id),
+  parentReplyId: integer("parent_reply_id").references(() => forumReplies.id), // For nested replies
+  content: text("content").notNull(),
+  contentHtml: text("content_html"), // Rendered HTML version
+  status: varchar("status").default("published"), // 'published', 'deleted', 'moderated'
+  isAcceptedAnswer: boolean("is_accepted_answer").default(false), // For question posts
+  likeCount: integer("like_count").default(0),
+  level: integer("level").default(0), // Nesting level for threaded discussions
+  metadata: jsonb("metadata").default({}),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_forum_replies_post").on(table.postId),
+  index("idx_forum_replies_author").on(table.authorId),
+  index("idx_forum_replies_parent").on(table.parentReplyId),
+]);
+
+// Forum Likes for posts and replies
+export const forumLikes = pgTable("forum_likes", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  postId: integer("post_id").references(() => forumPosts.id),
+  replyId: integer("reply_id").references(() => forumReplies.id),
+  type: varchar("type").notNull(), // 'like', 'dislike', 'love', 'helpful'
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique("unique_post_like").on(table.userId, table.postId),
+  unique("unique_reply_like").on(table.userId, table.replyId),
+  index("idx_forum_likes_user").on(table.userId),
+  index("idx_forum_likes_post").on(table.postId),
+  index("idx_forum_likes_reply").on(table.replyId),
+]);
+
+// Forum Subscriptions for following posts
+export const forumSubscriptions = pgTable("forum_subscriptions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  postId: integer("post_id").notNull().references(() => forumPosts.id),
+  type: varchar("type").default("replies"), // 'replies', 'all_activity'
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique("unique_post_subscription").on(table.userId, table.postId),
+  index("idx_forum_subscriptions_user").on(table.userId),
+  index("idx_forum_subscriptions_post").on(table.postId),
+]);
+
+// Forum User Stats for tracking participation
+export const forumUserStats = pgTable("forum_user_stats", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id).unique(),
+  postCount: integer("post_count").default(0),
+  replyCount: integer("reply_count").default(0),
+  likesReceived: integer("likes_received").default(0),
+  likesGiven: integer("likes_given").default(0),
+  reputationScore: integer("reputation_score").default(0),
+  acceptedAnswers: integer("accepted_answers").default(0),
+  helpfulReplies: integer("helpful_replies").default(0),
+  lastPostAt: timestamp("last_post_at"),
+  lastReplyAt: timestamp("last_reply_at"),
+  joinedForumAt: timestamp("joined_forum_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 
@@ -1289,16 +1384,44 @@ export const insertMessageSchema = createInsertSchema(messages).omit({
   createdAt: true,
 });
 
+export const insertForumCategorySchema = createInsertSchema(forumCategories).omit({
+  id: true,
+  postCount: true,
+  lastPostId: true,
+  lastPostAt: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertForumPostSchema = createInsertSchema(forumPosts).omit({
   id: true,
-  likes: true,
+  slug: true,
+  contentHtml: true,
+  viewCount: true,
   replyCount: true,
+  likeCount: true,
+  lastReplyId: true,
+  lastReplyAt: true,
+  lastActivityAt: true,
   createdAt: true,
+  updatedAt: true,
 });
 
 export const insertForumReplySchema = createInsertSchema(forumReplies).omit({
   id: true,
-  likes: true,
+  contentHtml: true,
+  likeCount: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertForumLikeSchema = createInsertSchema(forumLikes).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertForumSubscriptionSchema = createInsertSchema(forumSubscriptions).omit({
+  id: true,
   createdAt: true,
 });
 
