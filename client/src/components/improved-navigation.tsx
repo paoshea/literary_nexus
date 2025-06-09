@@ -196,17 +196,6 @@ export function ImprovedNavigation() {
 
           {/* Primary Navigation */}
           <nav className="flex-1 px-4 py-6 space-y-2">
-            {/* Home Link */}
-            <Link href="/">
-              <Button
-                variant={location === "/" ? "default" : "ghost"}
-                className="w-full justify-start mb-4"
-              >
-                <Home className="w-5 h-5 mr-3" />
-                Dashboard
-              </Button>
-            </Link>
-
             {/* Primary Sections */}
             {primarySections.map((section) => (
               <div key={section.id} className="space-y-1">

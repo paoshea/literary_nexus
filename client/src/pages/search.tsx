@@ -508,7 +508,7 @@ function AuthorCard({ author }: { author: any }) {
             </div>
             
             <div className="flex items-center space-x-1 mb-1">
-              <p className="text-sm text-gray-600 dark:text-gray-400">Author</p>
+              <span className="text-sm text-gray-600 dark:text-gray-400">Author</span>
               {isFoundingMember && (
                 <Badge className="bg-yellow-100 text-yellow-800 border-0 text-xs">
                   Founding Member #{author.foundingMemberNumber || 'Early'}
