@@ -71,13 +71,27 @@ export function ImprovedNavigation() {
     return null;
   }
 
-  // Refined 5-section navigation structure
+  // Optimized navigation following natural user progression
   const primarySections = [
+    {
+      id: "dashboard",
+      label: "Dashboard & Settings",
+      icon: LayoutDashboard,
+      description: "Overview, notifications, profile, and search",
+      active: location === "/" || location.includes("/notifications") || location.includes("/search") || location.includes("/settings") || location.includes("/profile"),
+      subItems: [
+        { href: "/", label: "Dashboard", icon: Home, description: "Main dashboard overview" },
+        { href: "/notifications", label: "Notifications", icon: Bell, description: "View all notifications" },
+        { href: "/search", label: "Search", icon: Search, description: "Global search functionality" },
+        { href: "/settings", label: "Settings", icon: Settings, description: "Account and preferences" },
+        { href: "/profile", label: "Profile & Preferences", icon: UserIcon, description: "Personal settings and profile" }
+      ]
+    },
     {
       id: "create",
       label: "Create",
       icon: Edit3,
-      description: "Where authors write and organize content",
+      description: "Write and manage your books",
       active: location.includes("/create") || location.includes("/write") || location.includes("/ai-") || location.includes("/content-management") || location.includes("/book-generation") || location.includes("/writing-timer"),
       subItems: [
         { href: "/book-generation", label: "AI Book Generation", icon: Bot, description: "Generate complete books with AI" },
@@ -92,11 +106,11 @@ export function ImprovedNavigation() {
       id: "library",
       label: "Library",
       icon: Library,
-      description: "Your reading and work-in-progress hub",
-      active: location.includes("/books") || location.includes("/library") || location.includes("/read") || location === "/" || location.includes("/writing-productivity"),
+      description: "Read and track progress",
+      active: location.includes("/books") || location.includes("/library") || location.includes("/read") || location.includes("/writing-productivity"),
       subItems: [
-        { href: "/books", label: "Enhanced Reading Experience", icon: BookOpen, description: "Professional reader with annotations" },
         { href: "/books?tab=reading", label: "Currently Reading", icon: BookOpen, description: "Books you're actively reading" },
+        { href: "/books", label: "Enhanced Reading Experience", icon: BookOpen, description: "Professional reader with annotations" },
         { href: "/books?tab=drafts", label: "Drafts & Works in Progress", icon: FileText, description: "Unpublished works" },
         { href: "/writing-productivity", label: "Reading Analytics", icon: BarChart3, description: "Track reading progress and goals" }
       ]
@@ -105,12 +119,12 @@ export function ImprovedNavigation() {
       id: "marketplace",
       label: "Marketplace",
       icon: Store,
-      description: "Where books are published, sold, or discovered",
+      description: "Publish and monetize",
       active: location.includes("/marketplace") || location.includes("/self-publishing") || location.includes("/photo-books") || location.includes("/analytics") || location.includes("/publishing-dashboard"),
       subItems: [
-        { href: "/marketplace", label: "Discover Books", icon: Search, description: "Browse and find new books" },
         { href: "/self-publishing", label: "Self-Publishing Tools", icon: FileText, description: "Publish your own books" },
         { href: "/publishing-dashboard", label: "Publishing Dashboard", icon: LayoutDashboard, description: "Manage published content" },
+        { href: "/marketplace", label: "Discover Books", icon: Search, description: "Browse and find new books" },
         { href: "/analytics", label: "Sales Analytics", icon: BarChart3, description: "Track book sales and revenue" },
         { href: "/photo-books", label: "Photo Books", icon: Camera, description: "Create multimedia photo books" }
       ]
@@ -119,29 +133,16 @@ export function ImprovedNavigation() {
       id: "community",
       label: "Community",
       icon: Users,
-      description: "Social features and collaboration tools",
+      description: "Collaborate and grow",
       active: location.includes("/community") || location.includes("/collaboration-sessions") || location.includes("/chat") || location.includes("/achievements") || location.includes("/book-collaboration") || location.includes("/chapter-collaboration") || location.includes("/messages"),
       subItems: [
-        { href: "/reader-author-interaction", label: "Reader–Author Interaction", icon: MessageSquare, description: "Connect readers and authors" },
         { href: "/book-collaboration", label: "Multi-Author Books", icon: Users, description: "Collaborative book projects" },
         { href: "/chapter-collaboration", label: "Chapter Collaboration", icon: GitBranch, description: "Work together on chapters" },
+        { href: "/reader-author-interaction", label: "Reader–Author Interaction", icon: MessageSquare, description: "Connect readers and authors" },
         { href: "/collaboration-sessions", label: "Live Sessions", icon: Calendar, description: "Real-time collaboration sessions" },
         { href: "/community-forum", label: "Forums & Discussions", icon: MessageSquare, description: "Community discussions" },
-        { href: "/achievements", label: "Achievements", icon: Trophy, description: "Track writing milestones" },
-        { href: "/messages", label: "Messages", icon: MessageSquare, description: "Direct messaging system" }
-      ]
-    },
-    {
-      id: "dashboard",
-      label: "Dashboard & Settings",
-      icon: LayoutDashboard,
-      description: "Meta-level tools and personal management",
-      active: location.includes("/notifications") || location.includes("/search") || location.includes("/settings"),
-      subItems: [
-        { href: "/", label: "Dashboard", icon: Home, description: "Main dashboard overview" },
-        { href: "/notifications", label: "Notifications", icon: Bell, description: "View all notifications" },
-        { href: "/search", label: "Search", icon: Search, description: "Global search functionality" },
-        { href: "/settings", label: "Settings", icon: Settings, description: "Account and preferences" }
+        { href: "/messages", label: "Messages", icon: MessageSquare, description: "Direct messaging system" },
+        { href: "/achievements", label: "Achievements", icon: Trophy, description: "Track writing milestones" }
       ]
     }
   ];
