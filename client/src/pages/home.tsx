@@ -31,7 +31,7 @@ export default function Home() {
             </h1>
           </div>
           <p className="text-xl text-gray-600 dark:text-gray-300 mb-8 max-w-2xl mx-auto">
-            Bridging Books to Living Knowledge - Transform static books into interactive, dynamic experiences
+            Transform static books into interactive, dynamic experiences
           </p>
           
           {user ? (
@@ -66,7 +66,7 @@ export default function Home() {
           <Card className="hover:shadow-lg transition-shadow">
             <CardHeader>
               <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center mb-2">
-                <BookOpen className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                <Bot className="h-6 w-6 text-blue-600 dark:text-blue-400" />
               </div>
               <CardTitle>Create</CardTitle>
               <CardDescription>
@@ -99,25 +99,8 @@ export default function Home() {
 
           <Card className="hover:shadow-lg transition-shadow">
             <CardHeader>
-              <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center mb-2">
-                <BookOpen className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-              </div>
-              <CardTitle>Create</CardTitle>
-              <CardDescription>
-                Write and manage your books with AI assistance
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Link href="/book-generation">
-                <Button variant="ghost" className="w-full">Start Creating</Button>
-              </Link>
-            </CardContent>
-          </Card>
-
-          <Card className="hover:shadow-lg transition-shadow">
-            <CardHeader>
               <div className="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center mb-2">
-                <TrendingUp className="h-6 w-6 text-green-600 dark:text-green-400" />
+                <Store className="h-6 w-6 text-green-600 dark:text-green-400" />
               </div>
               <CardTitle>Marketplace</CardTitle>
               <CardDescription>
