@@ -133,7 +133,7 @@ export const forumReplies = pgTable("forum_replies", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Reading progress tracking (enhanced for real-time collaboration)
+// Enhanced reading progress tracking with cross-device sync
 export const readingProgress = pgTable("reading_progress", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").references(() => users.id).notNull(),
@@ -142,10 +142,14 @@ export const readingProgress = pgTable("reading_progress", {
   organizationId: integer("organization_id").references(() => organizations.id),
   currentChapter: integer("current_chapter").default(1),
   totalChapters: integer("total_chapters"),
+  currentPage: integer("current_page").default(1),
+  totalPages: integer("total_pages"),
   progressPercentage: decimal("progress_percentage", { precision: 5, scale: 2 }).default("0"),
   timeSpent: integer("time_spent_seconds").default(0), // Time spent reading in seconds
   conceptsApplied: integer("concepts_applied").default(0),
   lastReadAt: timestamp("last_read_at").defaultNow(),
+  deviceInfo: jsonb("device_info"), // browser, OS, screen size
+  readingSpeed: integer("reading_speed"), // words per minute
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => [
   unique().on(table.userId, table.bookId)
@@ -694,6 +698,65 @@ export const collaborativeAchievements = pgTable("collaborative_achievements", {
   isVisible: boolean("is_visible").default(true),
   metadata: jsonb("metadata"),
 });
+
+
+
+// Book Annotations table
+export const bookAnnotations = pgTable("book_annotations", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  bookId: integer("book_id").notNull().references(() => books.id),
+  chapterId: integer("chapter_id").references(() => chapters.id),
+  annotationType: varchar("annotation_type").notNull(), // 'note', 'highlight', 'bookmark'
+  content: text("content"), // for notes
+  selectedText: text("selected_text"), // highlighted text
+  contextBefore: text("context_before"), // text before selection
+  contextAfter: text("context_after"), // text after selection
+  position: jsonb("position"), // detailed position info (paragraph, sentence, word)
+  color: varchar("color").default("#ffeb3b"), // highlight color
+  isPrivate: boolean("is_private").default(true),
+  tags: text("tags").array(), // array of tags
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Reading Sessions table for analytics
+export const readingSessions = pgTable("reading_sessions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  bookId: integer("book_id").notNull().references(() => books.id),
+  chapterId: integer("chapter_id").references(() => chapters.id),
+  sessionStart: timestamp("session_start").defaultNow(),
+  sessionEnd: timestamp("session_end"),
+  duration: integer("duration"), // in seconds
+  pagesRead: integer("pages_read").default(0),
+  wordsRead: integer("words_read").default(0),
+  annotationsCreated: integer("annotations_created").default(0),
+  deviceType: varchar("device_type"), // 'desktop', 'tablet', 'mobile'
+  readingEnvironment: jsonb("reading_environment"), // font size, theme, etc.
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Reading Preferences table
+export const readingPreferences = pgTable("reading_preferences", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  fontSize: integer("font_size").default(16),
+  fontFamily: varchar("font_family").default("Georgia"),
+  lineHeight: decimal("line_height", { precision: 3, scale: 1 }).default("1.6"),
+  pageWidth: integer("page_width").default(800),
+  theme: varchar("theme").default("light"), // 'light', 'dark', 'sepia'
+  backgroundColor: varchar("background_color").default("#ffffff"),
+  textColor: varchar("text_color").default("#000000"),
+  autoBookmark: boolean("auto_bookmark").default(true),
+  syncAcrossDevices: boolean("sync_across_devices").default(true),
+  enableAnnotations: boolean("enable_annotations").default(true),
+  defaultHighlightColor: varchar("default_highlight_color").default("#ffeb3b"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique().on(table.userId),
+]);
 
 export const collaborationContributions = pgTable("collaboration_contributions", {
   id: serial("id").primaryKey(),
