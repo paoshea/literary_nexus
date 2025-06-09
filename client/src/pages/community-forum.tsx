@@ -238,7 +238,7 @@ export default function CommunityForum() {
             <DialogTrigger asChild>
               <Button disabled={!isAuthenticated}>
                 <Plus className="h-4 w-4 mr-2" />
-                New Post
+                Join Discussion
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-2xl">
