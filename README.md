@@ -222,6 +222,7 @@ A comprehensive multi-tenant collaborative writing platform that transforms stat
 - **AI Integration:** OpenAI and Anthropic APIs with multi-LLM support
 - **Payment Processing:** Stripe integration with advanced features
 - **File Processing:** Mammoth (DOCX), PDF generation, multiple format support
+- **Reading Analytics:** Advanced progress tracking, annotation management, cross-device sync
 - **Deployment:** Replit hosting with automatic deployments
 
 ## 🎨 Design Features
@@ -255,6 +256,21 @@ A comprehensive multi-tenant collaborative writing platform that transforms stat
 3. **Environment Setup:** Configure database and authentication secrets
 4. **Development:** `npm run dev`
 5. **Database:** `npm run db:push` to sync schema
+
+## 📊 Database Schema
+
+### Enhanced Reading Experience Tables
+- **reading_progress** - Cross-device reading synchronization with chapter tracking and progress percentages
+- **book_annotations** - Multi-color highlighting system with notes, bookmarks, and tag-based organization
+- **reading_sessions** - Comprehensive analytics tracking reading time, speed, and device usage patterns
+- **reading_preferences** - Personalized reading environment settings with theme and layout customization
+
+### API Endpoints
+- **GET/POST /api/reading-progress/:bookId** - Reading progress synchronization across devices
+- **GET/POST/PUT/DELETE /api/annotations** - Complete annotation management system
+- **GET/POST /api/reading-preferences** - User reading customization settings
+- **POST /api/reading-sessions** - Session tracking and analytics data collection
+- **GET /api/books/:bookId/content** - Full book content delivery for reader interface
 
 ## 🚧 Upcoming Enhanced Features
 
