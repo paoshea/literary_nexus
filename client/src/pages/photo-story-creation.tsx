@@ -175,6 +175,13 @@ export default function PhotoStoryCreation() {
           filters: photo.filters
         })),
         chapters,
+        journalData: selectedTemplate === "journal" ? {
+          journalDate,
+          journalEndDate,
+          journalLocation,
+          journalMood,
+          journalWeather
+        } : null,
         lastModified: new Date().toISOString(),
         wordCount: overallStoryText.split(' ').filter(w => w.length > 0).length + 
                    uploadedPhotos.reduce((acc, p) => acc + p.storyText.split(' ').filter(w => w.length > 0).length, 0)
@@ -219,6 +226,13 @@ export default function PhotoStoryCreation() {
         setStoryTags(data.tags || []);
         setOverallStoryText(data.overallStoryText || '');
         setChapters(data.chapters || []);
+        if (data.journalData) {
+          setJournalDate(data.journalData.journalDate || new Date().toISOString().split('T')[0]);
+          setJournalEndDate(data.journalData.journalEndDate || '');
+          setJournalLocation(data.journalData.journalLocation || '');
+          setJournalMood(data.journalData.journalMood || '');
+          setJournalWeather(data.journalData.journalWeather || '');
+        }
         setLastSaved(data.lastModified ? new Date(data.lastModified) : null);
         
         toast({
@@ -236,6 +250,11 @@ export default function PhotoStoryCreation() {
     setSaveStatus('unsaved');
     debouncedAutoSave();
   }, [storyTitle, storyDescription, selectedTemplate, storyTags, overallStoryText, debouncedAutoSave]);
+
+  useEffect(() => {
+    setSaveStatus('unsaved');
+    debouncedAutoSave();
+  }, [journalDate, journalEndDate, journalLocation, journalMood, journalWeather, debouncedAutoSave]);
 
   useEffect(() => {
     setSaveStatus('unsaved');
@@ -1008,11 +1027,13 @@ export default function PhotoStoryCreation() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Chapter Progress</CardTitle>
+                  <CardTitle>{selectedTemplate === "journal" ? "Journal Progress" : "Chapter Progress"}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <div className="flex justify-between">
-                    <span className="text-sm text-gray-600">Total Chapters</span>
+                    <span className="text-sm text-gray-600">
+                      {selectedTemplate === "journal" ? "Total Entries" : "Total Chapters"}
+                    </span>
                     <Badge variant="outline">{chapters.length}</Badge>
                   </div>
                   <div className="flex justify-between">
@@ -1022,9 +1043,33 @@ export default function PhotoStoryCreation() {
                     </Badge>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-sm text-gray-600">Completed</span>
+                    <span className="text-sm text-gray-600">
+                      {selectedTemplate === "journal" ? "Detailed Entries" : "Completed"}
+                    </span>
                     <Badge variant="outline">{chapters.filter(c => c.content.trim().length > 100).length}</Badge>
                   </div>
+                  {selectedTemplate === "journal" && chapters.length > 0 && (
+                    <>
+                      <div className="flex justify-between">
+                        <span className="text-sm text-gray-600">Date Range</span>
+                        <Badge variant="outline" className="text-xs">
+                          {(() => {
+                            const dates = chapters.filter(c => c.date).map(c => new Date(c.date!));
+                            if (dates.length === 0) return "No dates";
+                            const earliest = new Date(Math.min(...dates.map(d => d.getTime())));
+                            const latest = new Date(Math.max(...dates.map(d => d.getTime())));
+                            return dates.length === 1 
+                              ? earliest.toLocaleDateString()
+                              : `${earliest.toLocaleDateString()} - ${latest.toLocaleDateString()}`;
+                          })()}
+                        </Badge>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-sm text-gray-600">With Dates</span>
+                        <Badge variant="outline">{chapters.filter(c => c.date).length}</Badge>
+                      </div>
+                    </>
+                  )}
                 </CardContent>
               </Card>
             </div>
