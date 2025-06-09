@@ -63,15 +63,8 @@ export default function Landing() {
           <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
             <div className="space-y-6 sm:space-y-8 text-center lg:text-left">
               <div className="space-y-4">
-                {/* New Feature Badge */}
+                {/* Founding Member Badge */}
                 <div className="flex flex-wrap justify-center lg:justify-start gap-3 mb-4">
-                  <Link href="/photo-books-demo">
-                    <Badge className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 text-sm font-medium animate-pulse hover:from-purple-600 hover:to-pink-600 transition-all cursor-pointer">
-                      <Sparkles className="w-4 h-4 mr-2" />
-                      Now Featuring: Photo Books
-                      <Camera className="w-4 h-4 ml-2" />
-                    </Badge>
-                  </Link>
                   {stats && (
                     <Badge className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 text-amber-700 px-3 py-2 text-sm font-medium">
                       <Crown className="w-4 h-4 mr-2" />
@@ -391,6 +384,70 @@ export default function Landing() {
                 </CardContent>
               </Card>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Now Featuring */}
+      <section className="py-16 bg-gradient-to-br from-purple-50 via-white to-pink-50 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <div className="flex justify-center mb-6">
+              <Link href="/photo-books-demo">
+                <Badge className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-3 text-lg font-medium animate-pulse hover:from-purple-600 hover:to-pink-600 transition-all cursor-pointer">
+                  <Sparkles className="w-5 h-5 mr-3" />
+                  Now Featuring: Photo Books
+                  <Camera className="w-5 h-5 ml-3" />
+                </Badge>
+              </Link>
+            </div>
+            <h2 className="text-3xl md:text-4xl font-serif font-bold text-neutral-900 dark:text-gray-100 mb-4">
+              Create Multimedia Story Experiences
+            </h2>
+            <p className="text-xl text-gray-600 dark:text-gray-300 max-w-3xl mx-auto">
+              Combine photos, text, and interactive elements to create immersive story books that engage readers like never before.
+            </p>
+          </div>
+          
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <Card className="hover:shadow-lg transition-shadow">
+              <CardContent className="p-6">
+                <div className="bg-purple-100 w-12 h-12 rounded-lg flex items-center justify-center mb-4">
+                  <Camera className="w-6 h-6 text-purple-600" />
+                </div>
+                <h3 className="text-lg font-semibold text-neutral-900 mb-2">Visual Storytelling</h3>
+                <p className="text-gray-600">Blend high-quality images with compelling narratives to create stories that captivate and inspire.</p>
+              </CardContent>
+            </Card>
+            
+            <Card className="hover:shadow-lg transition-shadow">
+              <CardContent className="p-6">
+                <div className="bg-blue-100 w-12 h-12 rounded-lg flex items-center justify-center mb-4">
+                  <Users className="w-6 h-6 text-blue-600" />
+                </div>
+                <h3 className="text-lg font-semibold text-neutral-900 mb-2">Collaborative Creation</h3>
+                <p className="text-gray-600">Work together with other creators to build shared photo story collections and group narratives.</p>
+              </CardContent>
+            </Card>
+            
+            <Card className="hover:shadow-lg transition-shadow">
+              <CardContent className="p-6">
+                <div className="bg-green-100 w-12 h-12 rounded-lg flex items-center justify-center mb-4">
+                  <BookOpen className="w-6 h-6 text-green-600" />
+                </div>
+                <h3 className="text-lg font-semibold text-neutral-900 mb-2">Interactive Elements</h3>
+                <p className="text-gray-600">Add clickable hotspots, embedded videos, and interactive components to enhance reader engagement.</p>
+              </CardContent>
+            </Card>
+          </div>
+          
+          <div className="text-center mt-12">
+            <Button size="lg" asChild>
+              <Link href="/photo-story-creation">
+                <Camera className="w-5 h-5 mr-2" />
+                Start Creating Photo Stories
+              </Link>
+            </Button>
           </div>
         </div>
       </section>
