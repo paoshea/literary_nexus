@@ -173,14 +173,18 @@ A comprehensive multi-tenant collaborative writing platform that transforms stat
 - **Sharing and Export** - Public/private sharing, custom link generation, multiple export formats with quality settings
 - **Professional Tools** - EXIF metadata display, camera settings analysis, and professional export options
 
-### ✅ Enhanced Book Reading Experience
+### ✅ Enhanced Book Reading Experience (All User Types)
+- **Universal Access** - Available to Authors, Publishers, and Readers with role-specific benefits
 - **In-Browser Digital Reader** - Professional-grade reading interface with chapter navigation and customizable layouts
+- **Role-Specific Annotations** - Authors use for revision notes, Publishers for editorial comments, Readers for personal notes
 - **Multi-Color Annotation System** - Comprehensive highlighting with 8 color options, notes, and bookmarks
 - **Cross-Device Synchronization** - Automatic sync of reading progress, annotations, and preferences across all devices
 - **Advanced Text Selection** - Precision text highlighting with context-aware annotation creation and management
 - **Reading Customization** - Font size/family selection, multiple theme options (light/dark/sepia), and adjustable page width
 - **Full-Text Search** - Search across entire book content with context highlighting and chapter navigation
-- **Reading Analytics** - Session tracking, reading speed calculation, and comprehensive progress metrics
+- **Reading Analytics** - Session tracking, reading speed calculation, and comprehensive progress metrics for all users
+- **Publisher Tools** - Editorial review capabilities with annotation systems for manuscript evaluation
+- **Author Review Mode** - Self-editing interface for authors to review their work in reader format
 - **Persistent Bookmarks** - Automatic and manual bookmark placement with quick navigation
 - **Annotation Management** - Organize, edit, and delete annotations with tag-based categorization
 - **Reading Preferences** - Personalized reading environment with auto-save and device-specific settings

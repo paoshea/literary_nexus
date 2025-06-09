@@ -90,6 +90,17 @@ export default function BookReader() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Role-based access and features
+  const userRole = user?.platformRole || 'reader';
+  const isAuthor = user?.isAuthor || userRole === 'author';
+  const isPublisher = userRole === 'publisher';
+  const isReader = userRole === 'reader';
+  
+  // All user types can use the Enhanced Book Reading Experience
+  const canAnnotate = true; // Authors for revision notes, Publishers for editorial comments, Readers for personal notes
+  const canTrackProgress = true; // All users benefit from reading progress tracking
+  const showAnalytics = isAuthor || isPublisher; // Authors and Publishers see additional analytics
+
   // Reading state
   const [currentChapter, setCurrentChapter] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
