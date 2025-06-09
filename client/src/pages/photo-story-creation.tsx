@@ -32,6 +32,20 @@ interface StoryChapter {
   content: string;
   photos: string[];
   order: number;
+  date?: string;
+  endDate?: string;
+}
+
+interface JournalEntry {
+  id: string;
+  title: string;
+  content: string;
+  date: string;
+  endDate?: string;
+  photos: string[];
+  location?: string;
+  mood?: string;
+  weather?: string;
 }
 
 export default function PhotoStoryCreation() {
@@ -51,6 +65,13 @@ export default function PhotoStoryCreation() {
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [autoSaveEnabled, setAutoSaveEnabled] = useState(true);
+  const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
+  const [currentJournalEntry, setCurrentJournalEntry] = useState<JournalEntry | null>(null);
+  const [journalDate, setJournalDate] = useState(new Date().toISOString().split('T')[0]);
+  const [journalEndDate, setJournalEndDate] = useState("");
+  const [journalLocation, setJournalLocation] = useState("");
+  const [journalMood, setJournalMood] = useState("");
+  const [journalWeather, setJournalWeather] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -289,10 +310,14 @@ export default function PhotoStoryCreation() {
   const addChapter = () => {
     const newChapter: StoryChapter = {
       id: Math.random().toString(36).substr(2, 9),
-      title: `Chapter ${chapters.length + 1}`,
+      title: selectedTemplate === "journal" ? `Entry ${chapters.length + 1}` : `Chapter ${chapters.length + 1}`,
       content: "",
       photos: [],
-      order: chapters.length
+      order: chapters.length,
+      ...(selectedTemplate === "journal" && {
+        date: new Date().toISOString().split('T')[0],
+        endDate: ""
+      })
     };
     setChapters([...chapters, newChapter]);
     setCurrentChapter(newChapter);
@@ -413,6 +438,67 @@ export default function PhotoStoryCreation() {
                       rows={4}
                     />
                   </div>
+
+                  {/* Journal-specific date fields */}
+                  {selectedTemplate === "journal" && (
+                    <div className="space-y-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                      <h3 className="font-medium text-blue-900 dark:text-blue-100 mb-3">Journal Entry Details</h3>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Entry Date</label>
+                          <Input
+                            type="date"
+                            value={journalDate}
+                            onChange={(e) => setJournalDate(e.target.value)}
+                            className="w-full"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">End Date (Optional)</label>
+                          <Input
+                            type="date"
+                            value={journalEndDate}
+                            onChange={(e) => setJournalEndDate(e.target.value)}
+                            className="w-full"
+                            placeholder="For multi-day entries"
+                          />
+                          <p className="text-xs text-gray-500 mt-1">Leave empty for single-day entries</p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Location</label>
+                          <Input
+                            placeholder="Where did this happen?"
+                            value={journalLocation}
+                            onChange={(e) => setJournalLocation(e.target.value)}
+                          />
+                        </div>
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Mood</label>
+                          <Input
+                            placeholder="How were you feeling?"
+                            value={journalMood}
+                            onChange={(e) => setJournalMood(e.target.value)}
+                          />
+                        </div>
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Weather</label>
+                          <Input
+                            placeholder="What was the weather like?"
+                            value={journalWeather}
+                            onChange={(e) => setJournalWeather(e.target.value)}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="text-xs text-blue-700 dark:text-blue-300">
+                        💡 Journal entries can span single days or date ranges. Perfect for travel logs, daily reflections, or event documentation.
+                      </div>
+                    </div>
+                  )}
                   
                   {/* Tags Section */}
                   <div>
@@ -810,11 +896,11 @@ export default function PhotoStoryCreation() {
                   <CardTitle className="flex items-center justify-between">
                     <div className="flex items-center">
                       <BookOpen className="w-5 h-5 mr-2" />
-                      Story Chapters
+                      {selectedTemplate === "journal" ? "Journal Entries" : "Story Chapters"}
                     </div>
                     <Button onClick={addChapter} size="sm">
                       <Plus className="w-4 h-4 mr-2" />
-                      Add Chapter
+                      {selectedTemplate === "journal" ? "Add Entry" : "Add Chapter"}
                     </Button>
                   </CardTitle>
                 </CardHeader>
@@ -823,7 +909,10 @@ export default function PhotoStoryCreation() {
                     <div className="text-center py-8">
                       <BookOpen className="w-12 h-12 text-gray-400 mx-auto mb-4" />
                       <p className="text-gray-600 dark:text-gray-400">
-                        No chapters yet. Create your first chapter to organize your story.
+                        {selectedTemplate === "journal" 
+                          ? "No journal entries yet. Create your first entry to document your experiences."
+                          : "No chapters yet. Create your first chapter to organize your story."
+                        }
                       </p>
                     </div>
                   ) : (
@@ -832,18 +921,52 @@ export default function PhotoStoryCreation() {
                         <div key={chapter.id} className="border rounded-lg p-4">
                           <div className="space-y-3">
                             <Input
-                              placeholder="Chapter title..."
+                              placeholder={selectedTemplate === "journal" ? "Entry title..." : "Chapter title..."}
                               value={chapter.title}
                               onChange={(e) => updateChapter(chapter.id, { title: e.target.value })}
                             />
+                            
+                            {/* Journal-specific date fields */}
+                            {selectedTemplate === "journal" && (
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 bg-blue-50 dark:bg-blue-900/20 rounded border border-blue-200 dark:border-blue-800">
+                                <div>
+                                  <label className="text-xs font-medium mb-1 block text-blue-900 dark:text-blue-100">Entry Date</label>
+                                  <Input
+                                    type="date"
+                                    value={chapter.date || new Date().toISOString().split('T')[0]}
+                                    onChange={(e) => updateChapter(chapter.id, { date: e.target.value })}
+                                    className="text-sm"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="text-xs font-medium mb-1 block text-blue-900 dark:text-blue-100">End Date (Optional)</label>
+                                  <Input
+                                    type="date"
+                                    value={chapter.endDate || ""}
+                                    onChange={(e) => updateChapter(chapter.id, { endDate: e.target.value })}
+                                    className="text-sm"
+                                    placeholder="For multi-day entries"
+                                  />
+                                </div>
+                              </div>
+                            )}
+                            
                             <Textarea
-                              placeholder="Write your chapter content here..."
+                              placeholder={selectedTemplate === "journal" ? "Write about your experience..." : "Write your chapter content here..."}
                               value={chapter.content}
                               onChange={(e) => updateChapter(chapter.id, { content: e.target.value })}
                               rows={6}
                             />
                             <div className="flex justify-between items-center text-sm text-gray-500">
-                              <span>{chapter.content.split(' ').filter(w => w.length > 0).length} words</span>
+                              <div className="flex items-center gap-4">
+                                <span>{chapter.content.split(' ').filter(w => w.length > 0).length} words</span>
+                                {selectedTemplate === "journal" && chapter.date && (
+                                  <span className="text-blue-600 dark:text-blue-400">
+                                    {new Date(chapter.date).toLocaleDateString()}
+                                    {chapter.endDate && ` - ${new Date(chapter.endDate).toLocaleDateString()}`}
+                                  </span>
+                                )}
+                              </div>
                               <Button
                                 variant="ghost"
                                 size="sm"
