@@ -752,7 +752,11 @@ export default function PhotoStoryCreation() {
                       Share as Blog
                     </Button>
                   )}
-                  <Button variant="outline" className="w-full">
+                  <Button 
+                    variant="outline" 
+                    className="w-full"
+                    onClick={() => window.open('/photo-story-sharing', '_blank')}
+                  >
                     <Share className="w-4 h-4 mr-2" />
                     Share Story
                   </Button>

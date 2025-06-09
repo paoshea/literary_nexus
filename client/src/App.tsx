@@ -82,6 +82,7 @@ import PhotoBooksDemo from "@/pages/photo-books-demo";
 import PhotoStoryCreation from "@/pages/photo-story-creation";
 import PhotoCollaboration from "@/pages/photo-collaboration";
 import JournalSharing from "@/pages/journal-sharing";
+import PhotoStorySharing from "@/pages/photo-story-sharing";
 import BlogAnalytics from "@/pages/blog-analytics";
 import JournalLibrary from "@/pages/journal-library";
 import Books from "@/pages/books";
@@ -219,6 +220,7 @@ function Router() {
         <Route path="/photo-story-creation" component={PhotoStoryCreation} />
         <Route path="/photo-collaboration" component={PhotoCollaboration} />
         <Route path="/journal-sharing" component={JournalSharing} />
+        <Route path="/photo-story-sharing" component={PhotoStorySharing} />
         <Route path="/blog-analytics" component={BlogAnalytics} />
         <Route path="/journal-library" component={JournalLibrary} />
         <Route path="/group-collections" component={PhotoCollaboration} />
