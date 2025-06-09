@@ -8,7 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Camera, Upload, Type, Layout, Palette, Save, Eye, Share, X, Edit3, RotateCw, Filter, BookOpen, PenTool, Tag, Plus, Check, Clock } from "lucide-react";
+import { Camera, Upload, Type, Layout, Palette, Save, Eye, Share, X, Edit3, RotateCw, Filter, BookOpen, PenTool, Tag, Plus, Check, Clock, Calendar, ChevronLeft, ChevronRight, MapPin, Cloud, Smile, HelpCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface UploadedPhoto {
@@ -72,8 +72,78 @@ export default function PhotoStoryCreation() {
   const [journalLocation, setJournalLocation] = useState("");
   const [journalMood, setJournalMood] = useState("");
   const [journalWeather, setJournalWeather] = useState("");
+  const [showJournalPreview, setShowJournalPreview] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [selectedPreviewDate, setSelectedPreviewDate] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+
+  // Journal helper functions
+  const getNextSuggestedDate = () => {
+    if (chapters.length === 0) return new Date().toISOString().split('T')[0];
+    const dates = chapters.filter(c => c.date).map(c => new Date(c.date!));
+    if (dates.length === 0) return new Date().toISOString().split('T')[0];
+    
+    const latestDate = new Date(Math.max(...dates.map(d => d.getTime())));
+    latestDate.setDate(latestDate.getDate() + 1);
+    return latestDate.toISOString().split('T')[0];
+  };
+
+  const getJournalStreak = () => {
+    if (chapters.length === 0) return 0;
+    const dates = chapters.filter(c => c.date && c.content.trim().length > 0)
+      .map(c => new Date(c.date!))
+      .sort((a, b) => b.getTime() - a.getTime());
+    
+    if (dates.length === 0) return 0;
+    
+    let streak = 1;
+    for (let i = 1; i < dates.length; i++) {
+      const dayDiff = Math.floor((dates[i-1].getTime() - dates[i].getTime()) / (1000 * 60 * 60 * 24));
+      if (dayDiff === 1) streak++;
+      else break;
+    }
+    return streak;
+  };
+
+  const getDaysSinceLastEntry = () => {
+    if (chapters.length === 0) return 0;
+    const dates = chapters.filter(c => c.date && c.content.trim().length > 0)
+      .map(c => new Date(c.date!));
+    
+    if (dates.length === 0) return 0;
+    
+    const latestDate = new Date(Math.max(...dates.map(d => d.getTime())));
+    const today = new Date();
+    return Math.floor((today.getTime() - latestDate.getTime()) / (1000 * 60 * 60 * 24));
+  };
+
+  const addQuickJournalEntry = () => {
+    const suggestedDate = getNextSuggestedDate();
+    const newChapter: StoryChapter = {
+      id: Math.random().toString(36).substr(2, 9),
+      title: `Entry for ${new Date(suggestedDate).toLocaleDateString()}`,
+      content: "",
+      photos: [],
+      order: chapters.length,
+      date: suggestedDate,
+      endDate: ""
+    };
+    setChapters([...chapters, newChapter]);
+    setCurrentChapter(newChapter);
+    
+    toast({
+      title: "New journal entry created",
+      description: `Ready to write about ${new Date(suggestedDate).toLocaleDateString()}`
+    });
+  };
+
+  // Show onboarding when Journal template is first selected
+  useEffect(() => {
+    if (selectedTemplate === "journal" && chapters.length === 0 && !localStorage.getItem('journal_onboarding_seen')) {
+      setShowOnboarding(true);
+    }
+  }, [selectedTemplate, chapters.length]);
 
   const templates = [
     { id: "modern", name: "Modern", preview: "Clean and minimalist design" },
@@ -463,14 +533,14 @@ export default function PhotoStoryCreation() {
                     <div className="space-y-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
                       <h3 className="font-medium text-blue-900 dark:text-blue-100 mb-3">Journal Entry Details</h3>
                       
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label className="text-sm font-medium mb-2 block">Entry Date</label>
                           <Input
                             type="date"
                             value={journalDate}
                             onChange={(e) => setJournalDate(e.target.value)}
-                            className="w-full"
+                            className="w-full text-sm"
                           />
                         </div>
                         <div>
@@ -479,14 +549,14 @@ export default function PhotoStoryCreation() {
                             type="date"
                             value={journalEndDate}
                             onChange={(e) => setJournalEndDate(e.target.value)}
-                            className="w-full"
+                            className="w-full text-sm"
                             placeholder="For multi-day entries"
                           />
                           <p className="text-xs text-gray-500 mt-1">Leave empty for single-day entries</p>
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         <div>
                           <label className="text-sm font-medium mb-2 block">Location</label>
                           <Input
@@ -513,8 +583,19 @@ export default function PhotoStoryCreation() {
                         </div>
                       </div>
 
-                      <div className="text-xs text-blue-700 dark:text-blue-300">
-                        💡 Journal entries can span single days or date ranges. Perfect for travel logs, daily reflections, or event documentation.
+                      <div className="flex items-center justify-between">
+                        <div className="text-xs text-blue-700 dark:text-blue-300 flex items-center">
+                          <Calendar className="w-3 h-3 mr-1" />
+                          Journal entries can span single days or date ranges. Perfect for travel logs, daily reflections, or event documentation.
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setShowOnboarding(true)}
+                          className="text-xs h-auto p-1"
+                        >
+                          <HelpCircle className="w-3 h-3" />
+                        </Button>
                       </div>
                     </div>
                   )}
@@ -917,10 +998,18 @@ export default function PhotoStoryCreation() {
                       <BookOpen className="w-5 h-5 mr-2" />
                       {selectedTemplate === "journal" ? "Journal Entries" : "Story Chapters"}
                     </div>
-                    <Button onClick={addChapter} size="sm">
-                      <Plus className="w-4 h-4 mr-2" />
-                      {selectedTemplate === "journal" ? "Add Entry" : "Add Chapter"}
-                    </Button>
+                    <div className="flex gap-2">
+                      {selectedTemplate === "journal" && (
+                        <Button onClick={addQuickJournalEntry} size="sm" variant="outline">
+                          <Calendar className="w-4 h-4 mr-2" />
+                          Quick Entry
+                        </Button>
+                      )}
+                      <Button onClick={addChapter} size="sm">
+                        <Plus className="w-4 h-4 mr-2" />
+                        {selectedTemplate === "journal" ? "Add Entry" : "Add Chapter"}
+                      </Button>
+                    </div>
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -1011,16 +1100,42 @@ export default function PhotoStoryCreation() {
             <div className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Chapter Tools</CardTitle>
+                  <CardTitle>{selectedTemplate === "journal" ? "Journal Tools" : "Chapter Tools"}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
+                  {selectedTemplate === "journal" && (
+                    <>
+                      <Button 
+                        variant="outline" 
+                        className="w-full"
+                        onClick={() => setShowJournalPreview(true)}
+                      >
+                        <Calendar className="w-4 h-4 mr-2" />
+                        Calendar View
+                      </Button>
+                      {getDaysSinceLastEntry() > 1 && (
+                        <div className="p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg border border-orange-200 dark:border-orange-800">
+                          <p className="text-sm text-orange-800 dark:text-orange-200">
+                            You haven't journaled for {getDaysSinceLastEntry()} days
+                          </p>
+                          <Button 
+                            size="sm" 
+                            onClick={addQuickJournalEntry}
+                            className="mt-2 w-full"
+                          >
+                            Write Today's Entry
+                          </Button>
+                        </div>
+                      )}
+                    </>
+                  )}
                   <Button variant="outline" className="w-full">
                     <Edit3 className="w-4 h-4 mr-2" />
-                    Reorder Chapters
+                    {selectedTemplate === "journal" ? "Reorder Entries" : "Reorder Chapters"}
                   </Button>
                   <Button variant="outline" className="w-full">
                     <Eye className="w-4 h-4 mr-2" />
-                    Preview Book
+                    {selectedTemplate === "journal" ? "Preview Journal" : "Preview Book"}
                   </Button>
                 </CardContent>
               </Card>
@@ -1068,6 +1183,20 @@ export default function PhotoStoryCreation() {
                         <span className="text-sm text-gray-600">With Dates</span>
                         <Badge variant="outline">{chapters.filter(c => c.date).length}</Badge>
                       </div>
+                      <div className="flex justify-between">
+                        <span className="text-sm text-gray-600">Current Streak</span>
+                        <Badge variant="outline" className="bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300">
+                          {getJournalStreak()} days
+                        </Badge>
+                      </div>
+                      {getDaysSinceLastEntry() > 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-sm text-gray-600">Days Since Last</span>
+                          <Badge variant="outline" className="bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300">
+                            {getDaysSinceLastEntry()} days
+                          </Badge>
+                        </div>
+                      )}
                     </>
                   )}
                 </CardContent>
@@ -1076,6 +1205,164 @@ export default function PhotoStoryCreation() {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Journal Onboarding Dialog */}
+      <Dialog open={showOnboarding} onOpenChange={setShowOnboarding}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <BookOpen className="w-5 h-5 mr-2 text-blue-600" />
+              Welcome to Journal Mode
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+              <h3 className="font-medium mb-2 text-blue-900 dark:text-blue-100">Perfect for:</h3>
+              <ul className="space-y-1 text-sm text-blue-800 dark:text-blue-200">
+                <li>• Daily reflections and memories</li>
+                <li>• Travel logs with photos and experiences</li>
+                <li>• Event documentation with date ranges</li>
+                <li>• Personal growth tracking over time</li>
+              </ul>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="border rounded-lg p-3">
+                <div className="flex items-center mb-2">
+                  <Calendar className="w-4 h-4 mr-2 text-green-600" />
+                  <span className="font-medium text-sm">Smart Dates</span>
+                </div>
+                <p className="text-xs text-gray-600">Each entry can have specific dates or date ranges for multi-day experiences</p>
+              </div>
+              
+              <div className="border rounded-lg p-3">
+                <div className="flex items-center mb-2">
+                  <MapPin className="w-4 h-4 mr-2 text-purple-600" />
+                  <span className="font-medium text-sm">Rich Context</span>
+                </div>
+                <p className="text-xs text-gray-600">Add location, mood, and weather to capture the full experience</p>
+              </div>
+            </div>
+
+            <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
+              <h3 className="font-medium mb-2">Recommended Workflow:</h3>
+              <ol className="space-y-1 text-sm text-gray-700 dark:text-gray-300">
+                <li>1. Set your journal's title and description</li>
+                <li>2. Use "Quick Entry" to add entries for specific dates</li>
+                <li>3. Add photos and write about your experiences</li>
+                <li>4. Use Calendar View to see your progress</li>
+                <li>5. Export when ready to share or print</li>
+              </ol>
+            </div>
+
+            <div className="flex justify-between">
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  localStorage.setItem('journal_onboarding_seen', 'true');
+                  setShowOnboarding(false);
+                }}
+              >
+                Skip for now
+              </Button>
+              <Button 
+                onClick={() => {
+                  localStorage.setItem('journal_onboarding_seen', 'true');
+                  setShowOnboarding(false);
+                  addQuickJournalEntry();
+                }}
+              >
+                Create First Entry
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Journal Calendar Preview Dialog */}
+      <Dialog open={showJournalPreview} onOpenChange={setShowJournalPreview}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <Calendar className="w-5 h-5 mr-2" />
+              Journal Calendar View
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            {chapters.length === 0 ? (
+              <div className="text-center py-8">
+                <Calendar className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                <p className="text-gray-600 dark:text-gray-400 mb-4">
+                  No journal entries yet. Start writing to see your progress here.
+                </p>
+                <Button onClick={() => { setShowJournalPreview(false); addQuickJournalEntry(); }}>
+                  Create First Entry
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-medium">Your Journal Timeline</h3>
+                  <Badge variant="outline">{chapters.length} entries</Badge>
+                </div>
+                
+                <div className="space-y-2 max-h-96 overflow-y-auto">
+                  {chapters
+                    .filter(c => c.date)
+                    .sort((a, b) => new Date(b.date!).getTime() - new Date(a.date!).getTime())
+                    .map((chapter) => (
+                      <div key={chapter.id} className="border rounded-lg p-3 hover:bg-gray-50 dark:hover:bg-gray-800">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="font-medium text-sm">{chapter.title}</span>
+                              <Badge variant="outline" className="text-xs">
+                                {new Date(chapter.date!).toLocaleDateString()}
+                                {chapter.endDate && ` - ${new Date(chapter.endDate).toLocaleDateString()}`}
+                              </Badge>
+                            </div>
+                            <p className="text-xs text-gray-600 dark:text-gray-400 line-clamp-2">
+                              {chapter.content.substring(0, 100)}
+                              {chapter.content.length > 100 && '...'}
+                            </p>
+                            <div className="flex items-center gap-2 mt-1">
+                              <span className="text-xs text-gray-500">
+                                {chapter.content.split(' ').filter(w => w.length > 0).length} words
+                              </span>
+                              {chapter.photos.length > 0 && (
+                                <span className="text-xs text-gray-500">
+                                  {chapter.photos.length} photos
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setCurrentChapter(chapter);
+                              setShowJournalPreview(false);
+                            }}
+                          >
+                            <Edit3 className="w-3 h-3" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+                
+                <Button 
+                  onClick={() => { setShowJournalPreview(false); addQuickJournalEntry(); }}
+                  className="w-full"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add New Entry
+                </Button>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Photo Editor Dialog */}
       {selectedPhoto && (
