@@ -89,39 +89,37 @@ export default function Home() {
 
           <Card className="hover:shadow-lg transition-shadow">
             <CardHeader>
-              <div className="w-10 h-10 bg-purple-100 dark:bg-purple-900 rounded-lg flex items-center justify-center mb-2">
-                <Calendar className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+              <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center mb-2">
+                <Bot className="h-6 w-6 text-blue-600 dark:text-blue-400" />
               </div>
-              <CardTitle>Live Sessions</CardTitle>
+              <CardTitle>Create</CardTitle>
               <CardDescription>
-                Join live Q&A sessions and virtual book discussions
+                Write and manage your books with AI assistance
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Link href="/live-sessions">
-                <Button variant="ghost" className="w-full">View Sessions</Button>
+              <Link href="/book-generation">
+                <Button variant="ghost" className="w-full">Start Creating</Button>
               </Link>
             </CardContent>
           </Card>
 
-          {user?.isAuthor && (
-            <Card className="hover:shadow-lg transition-shadow">
-              <CardHeader>
-                <div className="w-10 h-10 bg-orange-100 dark:bg-orange-900 rounded-lg flex items-center justify-center mb-2">
-                  <TrendingUp className="h-6 w-6 text-orange-600 dark:text-orange-400" />
-                </div>
-                <CardTitle>Author Tools</CardTitle>
-                <CardDescription>
-                  Manage your books, track engagement, and connect with readers
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Link href="/author-dashboard">
-                  <Button variant="ghost" className="w-full">Author Dashboard</Button>
-                </Link>
-              </CardContent>
-            </Card>
-          )}
+          <Card className="hover:shadow-lg transition-shadow">
+            <CardHeader>
+              <div className="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center mb-2">
+                <Store className="h-6 w-6 text-green-600 dark:text-green-400" />
+              </div>
+              <CardTitle>Marketplace</CardTitle>
+              <CardDescription>
+                Publish and monetize your books
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Link href="/self-publishing">
+                <Button variant="ghost" className="w-full">Publish Books</Button>
+              </Link>
+            </CardContent>
+          </Card>
 
           <Card className="hover:shadow-lg transition-shadow">
             <CardHeader>
@@ -130,11 +128,11 @@ export default function Home() {
               </div>
               <CardTitle>Community</CardTitle>
               <CardDescription>
-                Join discussions and connect with fellow readers
+                Collaborate and grow with other writers
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Link href="/search">
+              <Link href="/community-forum">
                 <Button variant="ghost" className="w-full">Join Community</Button>
               </Link>
             </CardContent>
@@ -145,14 +143,14 @@ export default function Home() {
               <div className="w-10 h-10 bg-indigo-100 dark:bg-indigo-900 rounded-lg flex items-center justify-center mb-2">
                 <Search className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />
               </div>
-              <CardTitle>Smart Search</CardTitle>
+              <CardTitle>Dashboard & Settings</CardTitle>
               <CardDescription>
-                Find books, authors, and content with intelligent search
+                Manage notifications, search, and preferences
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Link href="/search">
-                <Button variant="ghost" className="w-full">Search Platform</Button>
+              <Link href="/notifications">
+                <Button variant="ghost" className="w-full">Manage Settings</Button>
               </Link>
             </CardContent>
           </Card>
