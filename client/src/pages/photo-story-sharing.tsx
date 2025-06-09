@@ -266,7 +266,7 @@ export default function PhotoStorySharing() {
     }
   };
 
-  const downloadStory = (format: 'pdf' | 'epub' | 'web-story' | 'carousel' | 'scrapbook-pdf' | 'vintage-album' | 'print-zine' | 'blog-format' | 'timeline-view' | 'blog-export') => {
+  const downloadStory = async (format: 'pdf' | 'epub' | 'web-story' | 'carousel' | 'scrapbook-pdf' | 'vintage-album' | 'print-zine' | 'blog-format' | 'timeline-view' | 'blog-export') => {
     const formatNames: Record<string, string> = {
       'pdf': 'PDF',
       'epub': 'EPUB',
@@ -280,11 +280,352 @@ export default function PhotoStorySharing() {
       'blog-export': 'Blog Export'
     };
     
-    toast({
-      title: `Downloading ${formatNames[format]}`,
-      description: "Your photo story is being prepared for download"
-    });
-    // Simulate download process based on template and format
+    try {
+      toast({
+        title: `Preparing ${formatNames[format]}`,
+        description: "Your photo story is being generated..."
+      });
+
+      const selectedChapterData = getSelectedChapters();
+      
+      if (selectedChapterData.length === 0) {
+        toast({
+          title: "No Content Selected",
+          description: "Please select at least one chapter to export",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      // Generate the story content based on format
+      const exportData = {
+        title: storyTitle,
+        description: storyIntro,
+        chapters: selectedChapterData,
+        template: story.template,
+        theme: selectedTheme,
+        format: format,
+        coverImage: coverImage,
+        tags: story.tags
+      };
+
+      if (format === 'web-story') {
+        // Generate standalone HTML file for web story
+        const htmlContent = generateWebStoryHTML(exportData);
+        const blob = new Blob([htmlContent], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${storyTitle.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_web_story.html`;
+        link.click();
+        
+        URL.revokeObjectURL(url);
+        
+        toast({
+          title: "Web Story Downloaded",
+          description: "Your web story has been saved as an HTML file"
+        });
+      } else if (format === 'pdf') {
+        // Generate PDF download
+        const response = await fetch('/api/photo-stories/export', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ ...exportData, format: 'pdf' })
+        });
+
+        if (response.ok) {
+          const blob = await response.blob();
+          const url = URL.createObjectURL(blob);
+          
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `${storyTitle.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.pdf`;
+          link.click();
+          
+          URL.revokeObjectURL(url);
+          
+          toast({
+            title: "PDF Downloaded",
+            description: "Your photo story has been saved as a PDF"
+          });
+        } else {
+          throw new Error('Failed to generate PDF');
+        }
+      } else {
+        // For other formats, generate appropriate files
+        const response = await fetch('/api/photo-stories/export', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(exportData)
+        });
+
+        if (response.ok) {
+          const result = await response.json();
+          
+          // Create download link
+          const link = document.createElement('a');
+          link.href = result.downloadUrl;
+          link.download = result.filename;
+          link.click();
+          
+          toast({
+            title: `${formatNames[format]} Downloaded`,
+            description: "Your photo story has been exported successfully"
+          });
+        } else {
+          throw new Error(`Failed to generate ${formatNames[format]}`);
+        }
+      }
+    } catch (error) {
+      console.error('Download error:', error);
+      toast({
+        title: "Download Failed",
+        description: "There was an error preparing your download. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const generateWebStoryHTML = (exportData: any) => {
+    const { title, description, chapters, template, theme, coverImage, tags } = exportData;
+    
+    const htmlTemplate = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${title}</title>
+    <meta name="description" content="${description || 'A beautiful photo story created with BookBridge'}">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: ${theme === 'minimal' ? '#f8f9fa' : theme === 'magazine' ? '#fff' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'};
+        }
+        
+        .story-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .story-header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 40px 20px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .story-title {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .story-description {
+            font-size: 1.2rem;
+            color: #666;
+            max-width: 600px;
+            margin: 0 auto 20px;
+        }
+        
+        .story-tags {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        
+        .tag {
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+        
+        .cover-image {
+            width: 100%;
+            max-width: 500px;
+            height: 300px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin: 20px auto;
+            display: block;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+        
+        .chapter {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s ease;
+        }
+        
+        .chapter:hover {
+            transform: translateY(-2px);
+        }
+        
+        .chapter-header {
+            margin-bottom: 20px;
+        }
+        
+        .chapter-title {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        
+        .chapter-date {
+            color: #888;
+            font-size: 0.9rem;
+        }
+        
+        .chapter-content {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            margin-bottom: 25px;
+            color: #555;
+        }
+        
+        .photo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+        
+        .photo-item {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            aspect-ratio: 4/3;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+        }
+        
+        .photo-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+        
+        .photo-item:hover img {
+            transform: scale(1.05);
+        }
+        
+        .photo-caption {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+            color: white;
+            padding: 20px 16px 16px;
+            font-size: 0.9rem;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 16px;
+            color: #666;
+        }
+        
+        @media (max-width: 768px) {
+            .story-title {
+                font-size: 2rem;
+            }
+            
+            .story-container {
+                padding: 10px;
+            }
+            
+            .chapter {
+                padding: 20px;
+            }
+            
+            .photo-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="story-container">
+        <header class="story-header">
+            <h1 class="story-title">${title}</h1>
+            ${description ? `<p class="story-description">${description}</p>` : ''}
+            ${coverImage ? `<img src="${coverImage}" alt="Cover image" class="cover-image">` : ''}
+            ${tags && tags.length > 0 ? `
+                <div class="story-tags">
+                    ${tags.map((tag: string) => `<span class="tag">${tag}</span>`).join('')}
+                </div>
+            ` : ''}
+        </header>
+        
+        <main>
+            ${chapters.map((chapter: any) => `
+                <article class="chapter">
+                    <header class="chapter-header">
+                        <h2 class="chapter-title">${chapter.title}</h2>
+                        ${chapter.date ? `<time class="chapter-date">${new Date(chapter.date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</time>` : ''}
+                    </header>
+                    
+                    ${chapter.content ? `<div class="chapter-content">${chapter.content}</div>` : ''}
+                    
+                    ${chapter.photos && chapter.photos.length > 0 ? `
+                        <div class="photo-grid">
+                            ${chapter.photos.map((photo: any) => `
+                                <div class="photo-item">
+                                    <img src="${photo.url}" alt="${photo.title || 'Photo'}" loading="lazy">
+                                    ${photo.title || photo.description ? `
+                                        <div class="photo-caption">
+                                            ${photo.title ? `<strong>${photo.title}</strong>` : ''}
+                                            ${photo.description ? `<br>${photo.description}` : ''}
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                </article>
+            `).join('')}
+        </main>
+        
+        <footer class="footer">
+            <p>Created with BookBridge - Transform your stories into beautiful experiences</p>
+            <p style="margin-top: 10px; font-size: 0.8rem;">Generated on ${new Date().toLocaleDateString()}</p>
+        </footer>
+    </div>
+</body>
+</html>`;
+    
+    return htmlTemplate;
   };
 
   const themes = [

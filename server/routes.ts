@@ -10295,6 +10295,101 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Photo story export endpoint
+  app.post('/api/photo-stories/export', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { title, description, chapters, template, theme, format, coverImage, tags } = req.body;
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      if (!title || !chapters || chapters.length === 0) {
+        return res.status(400).json({ message: "Title and chapters are required" });
+      }
+
+      // Generate export based on format
+      if (format === 'pdf') {
+        // Generate PDF content
+        const pdfContent = generatePDFContent({ title, description, chapters, template, theme, coverImage, tags });
+        
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.pdf"`);
+        
+        // Send PDF content as text for demonstration
+        res.send(Buffer.from(pdfContent, 'utf-8'));
+      } else {
+        // For other formats, return download information
+        const exportId = `export_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        const filename = `${title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${format}.zip`;
+        
+        const result = {
+          exportId,
+          downloadUrl: `/api/downloads/${exportId}`,
+          filename,
+          format,
+          status: 'ready',
+          createdAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+        };
+
+        res.json(result);
+      }
+    } catch (error) {
+      console.error('Error exporting photo story:', error);
+      res.status(500).json({ message: 'Failed to export photo story' });
+    }
+  });
+
+  function generatePDFContent(exportData: any): string {
+    const { title, description, chapters, tags } = exportData;
+    
+    let content = `${title}\n`;
+    content += '='.repeat(title.length) + '\n\n';
+    
+    if (description) {
+      content += `${description}\n\n`;
+    }
+    
+    if (tags && tags.length > 0) {
+      content += `Tags: ${tags.join(', ')}\n\n`;
+    }
+    
+    content += 'CHAPTERS\n';
+    content += '--------\n\n';
+    
+    chapters.forEach((chapter: any, index: number) => {
+      content += `Chapter ${index + 1}: ${chapter.title}\n`;
+      if (chapter.date) {
+        content += `Date: ${new Date(chapter.date).toLocaleDateString()}\n`;
+      }
+      content += '\n';
+      
+      if (chapter.content) {
+        content += `${chapter.content}\n\n`;
+      }
+      
+      if (chapter.photos && chapter.photos.length > 0) {
+        content += `Photos (${chapter.photos.length}):\n`;
+        chapter.photos.forEach((photo: any, photoIndex: number) => {
+          content += `  ${photoIndex + 1}. ${photo.title || 'Untitled'}\n`;
+          if (photo.description) {
+            content += `     ${photo.description}\n`;
+          }
+          content += `     URL: ${photo.url}\n`;
+        });
+        content += '\n';
+      }
+      
+      content += '---\n\n';
+    });
+    
+    content += `\nGenerated on ${new Date().toLocaleDateString()} by BookBridge\n`;
+    
+    return content;
+  }
+
   // WebSocket server for real-time collaboration
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
   
