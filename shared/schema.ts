@@ -737,6 +737,41 @@ export const readingSessions = pgTable("reading_sessions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Published Photo Stories table
+export const publishedPhotoStories = pgTable("published_photo_stories", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  slug: varchar("slug").notNull().unique(), // URL-friendly identifier
+  coverImageUrl: varchar("cover_image_url"),
+  template: varchar("template").notNull(), // 'modern', 'vintage', 'journal', 'magazine'
+  theme: varchar("theme").default("gallery"), // 'gallery', 'magazine', 'minimal'
+  isPublic: boolean("is_public").default(true),
+  viewCount: integer("view_count").default(0),
+  shareCount: integer("share_count").default(0),
+  tags: text("tags").array(),
+  storyData: jsonb("story_data").notNull(), // Complete story content with chapters
+  publishSettings: jsonb("publish_settings").default({}), // Privacy, sharing options
+  publishedAt: timestamp("published_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Published Story Views table for analytics
+export const publishedStoryViews = pgTable("published_story_views", {
+  id: serial("id").primaryKey(),
+  storyId: integer("story_id").notNull().references(() => publishedPhotoStories.id),
+  viewerUserId: varchar("viewer_user_id").references(() => users.id), // null for anonymous
+  ipAddress: varchar("ip_address"),
+  userAgent: text("user_agent"),
+  referrer: varchar("referrer"),
+  country: varchar("country"),
+  deviceType: varchar("device_type"), // 'desktop', 'tablet', 'mobile'
+  viewDuration: integer("view_duration"), // seconds spent viewing
+  pagesViewed: integer("pages_viewed").default(1),
+  viewedAt: timestamp("viewed_at").defaultNow(),
+});
+
 // Reading Preferences table
 export const readingPreferences = pgTable("reading_preferences", {
   id: serial("id").primaryKey(),
@@ -1406,6 +1441,19 @@ export const insertReadingHeatmapSchema = createInsertSchema(readingHeatmaps).om
   createdAt: true,
 });
 
+export const insertPublishedPhotoStorySchema = createInsertSchema(publishedPhotoStories).omit({
+  id: true,
+  publishedAt: true,
+  updatedAt: true,
+  viewCount: true,
+  shareCount: true,
+});
+
+export const insertPublishedStoryViewSchema = createInsertSchema(publishedStoryViews).omit({
+  id: true,
+  viewedAt: true,
+});
+
 // Types
 export type UpsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -1442,6 +1490,8 @@ export type WritingSessionTimer = typeof writingSessionTimers.$inferSelect;
 export type WritingReward = typeof writingRewards.$inferSelect;
 export type UserWritingStats = typeof userWritingStats.$inferSelect;
 export type WritingSessionParticipant = typeof writingSessionParticipants.$inferSelect;
+export type PublishedPhotoStory = typeof publishedPhotoStories.$inferSelect;
+export type PublishedStoryView = typeof publishedStoryViews.$inferSelect;
 
 export type InsertOrganization = z.infer<typeof insertOrganizationSchema>;
 export type InsertOrganizationMembership = z.infer<typeof insertOrganizationMembershipSchema>;
@@ -1471,6 +1521,8 @@ export type InsertSelfPublishingSubscription = z.infer<typeof insertSelfPublishi
 export type InsertAiGeneratedMetadata = z.infer<typeof insertAiGeneratedMetadataSchema>;
 export type InsertAiEditingSuggestion = z.infer<typeof insertAiEditingSuggestionSchema>;
 export type InsertReadingHeatmap = z.infer<typeof insertReadingHeatmapSchema>;
+export type InsertPublishedPhotoStory = z.infer<typeof insertPublishedPhotoStorySchema>;
+export type InsertPublishedStoryView = z.infer<typeof insertPublishedStoryViewSchema>;
 
 // Enhanced Reading Experience Types
 export type BookAnnotation = typeof bookAnnotations.$inferSelect;
