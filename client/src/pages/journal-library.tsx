@@ -3,31 +3,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { 
   Search, 
-  Calendar as CalendarIcon, 
-  Filter, 
   Clock, 
-  Tag, 
   BookOpen,
   Edit,
   Share2,
   Eye,
-  Trash2,
   Grid,
   List,
-  SortAsc,
-  SortDesc,
   Plus,
   Star,
-  Archive,
   Camera
 } from "lucide-react";
-import { TemplateTypeFilter } from "@/components/quick-journal-search";
 import { AdvancedSearchFilters, QuickSearchPresets } from "@/components/advanced-search-filters";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
@@ -99,38 +87,6 @@ const mockJournalStories: JournalStory[] = [
     coverImage: "mountain-cover.jpg",
     isStarred: true,
     shareUrl: "bookbridge.app/demo-user/mountain-hiking"
-  },
-  {
-    id: "4",
-    title: "Family Vacation Memories",
-    description: "Special moments from our family summer vacation",
-    template: "photo_story",
-    status: "published",
-    createdAt: "2024-06-01",
-    lastModified: "2024-06-15",
-    tags: ["Family", "Vacation", "Summer", "Beach"],
-    entryCount: 15,
-    photoCount: 89,
-    wordCount: 2100,
-    dateRange: { start: "2024-06-01", end: "2024-06-15" },
-    coverImage: "family-vacation.jpg",
-    isStarred: false,
-    shareUrl: "bookbridge.app/demo-user/family-vacation"
-  },
-  {
-    id: "5",
-    title: "Cooking Journey",
-    description: "Learning new recipes and culinary adventures",
-    template: "journal",
-    status: "draft",
-    createdAt: "2024-03-10",
-    lastModified: "2024-05-24",
-    tags: ["Cooking", "Recipes", "Food", "Learning"],
-    entryCount: 25,
-    photoCount: 34,
-    wordCount: 4500,
-    dateRange: { start: "2024-03-10" },
-    isStarred: false
   }
 ];
 
@@ -255,24 +211,6 @@ export default function JournalLibrary() {
     setFilteredStories(filtered);
   }, [stories, searchQuery, selectedTags, selectedStatus, selectedTemplate, dateRange, selectedYear, sortBy, sortOrder, showStarredOnly]);
 
-  const toggleTag = (tag: string) => {
-    setSelectedTags(prev => 
-      prev.includes(tag) 
-        ? prev.filter(t => t !== tag)
-        : [...prev, tag]
-    );
-  };
-
-  const clearFilters = () => {
-    setSearchQuery("");
-    setSelectedTags([]);
-    setSelectedStatus("all");
-    setSelectedTemplate("all");
-    setDateRange({});
-    setSelectedYear("all");
-    setShowStarredOnly(false);
-  };
-
   const toggleStarred = (storyId: string) => {
     setStories(prev => prev.map(story => 
       story.id === storyId 
@@ -392,130 +330,6 @@ export default function JournalLibrary() {
           availableYears={availableYears}
           className="mb-6"
         />
-      </div>
-
-          {/* Advanced Filters */}
-          <div className="flex flex-wrap gap-2 sm:gap-4">
-            <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-              <SelectTrigger className="w-32">
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="draft">Draft</SelectItem>
-                <SelectItem value="completed">Completed</SelectItem>
-                <SelectItem value="published">Published</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Select value={selectedYear} onValueChange={setSelectedYear}>
-              <SelectTrigger className="w-24">
-                <SelectValue placeholder="Year" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Years</SelectItem>
-                {availableYears.map(year => (
-                  <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="outline" size="sm">
-                  <CalendarIcon className="w-4 h-4 mr-2" />
-                  Date Range
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <div className="p-4 space-y-4">
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">Start Date</label>
-                    <Calendar
-                      mode="single"
-                      selected={dateRange.start}
-                      onSelect={(date) => setDateRange(prev => ({ ...prev, start: date }))}
-                      className="rounded-md border"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">End Date</label>
-                    <Calendar
-                      mode="single"
-                      selected={dateRange.end}
-                      onSelect={(date) => setDateRange(prev => ({ ...prev, end: date }))}
-                      className="rounded-md border"
-                    />
-                  </div>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    onClick={() => setDateRange({})}
-                    className="w-full"
-                  >
-                    Clear Dates
-                  </Button>
-                </div>
-              </PopoverContent>
-            </Popover>
-
-            <Select value={sortBy} onValueChange={setSortBy}>
-              <SelectTrigger className="w-36">
-                <SelectValue placeholder="Sort by" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="lastModified">Last Modified</SelectItem>
-                <SelectItem value="createdAt">Created Date</SelectItem>
-                <SelectItem value="title">Title</SelectItem>
-                <SelectItem value="entryCount">Entry Count</SelectItem>
-                <SelectItem value="wordCount">Word Count</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
-            >
-              {sortOrder === "asc" ? <SortAsc className="w-4 h-4" /> : <SortDesc className="w-4 h-4" />}
-            </Button>
-          </div>
-
-          {/* Tag Filter */}
-          {allTags.length > 0 && (
-            <div>
-              <label className="text-sm font-medium mb-2 block">Filter by Tags:</label>
-              <div className="flex flex-wrap gap-2">
-                {allTags.map(tag => (
-                  <Badge
-                    key={tag}
-                    variant={selectedTags.includes(tag) ? "default" : "outline"}
-                    className="cursor-pointer hover:bg-primary/80 transition-colors"
-                    onClick={() => toggleTag(tag)}
-                  >
-                    <Tag className="w-3 h-3 mr-1" />
-                    {tag}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Active Filters Summary */}
-          {(searchQuery || selectedTags.length > 0 || selectedStatus !== "all" || selectedTemplate !== "all" || dateRange.start || selectedYear !== "all" || showStarredOnly) && (
-            <div className="flex items-center justify-between p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-              <div className="flex items-center gap-2 text-sm">
-                <Filter className="w-4 h-4" />
-                <span>
-                  Showing {filteredStories.length} of {stories.length} stories
-                </span>
-              </div>
-              <Button variant="ghost" size="sm" onClick={clearFilters}>
-                Clear All Filters
-              </Button>
-            </div>
-          )}
-        </div>
       </div>
 
       {/* Stories Grid/List */}
