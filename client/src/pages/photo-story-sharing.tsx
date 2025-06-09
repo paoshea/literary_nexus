@@ -524,6 +524,92 @@ export default function PhotoStorySharing() {
                 <CardTitle>Download & Export</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
+                {/* Template-specific export options */}
+                {story.template === 'modern' && (
+                  <>
+                    <Button 
+                      variant="outline" 
+                      className="w-full justify-start"
+                      onClick={() => downloadStory('web-story')}
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Export as Web Story
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      className="w-full justify-start"
+                      onClick={() => downloadStory('carousel')}
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Social Media Carousel
+                    </Button>
+                  </>
+                )}
+                
+                {story.template === 'vintage' && (
+                  <>
+                    <Button 
+                      variant="outline" 
+                      className="w-full justify-start"
+                      onClick={() => downloadStory('scrapbook-pdf')}
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Print Scrapbook PDF
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      className="w-full justify-start"
+                      onClick={() => downloadStory('vintage-album')}
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Vintage Photo Album
+                    </Button>
+                  </>
+                )}
+                
+                {story.template === 'magazine' && (
+                  <>
+                    <Button 
+                      variant="outline" 
+                      className="w-full justify-start"
+                      onClick={() => downloadStory('print-zine')}
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Print Zine PDF
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      className="w-full justify-start"
+                      onClick={() => downloadStory('blog-format')}
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Blog Format
+                    </Button>
+                  </>
+                )}
+                
+                {story.template === 'journal' && (
+                  <>
+                    <Button 
+                      variant="outline" 
+                      className="w-full justify-start"
+                      onClick={() => downloadStory('timeline-view')}
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Timeline View
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      className="w-full justify-start"
+                      onClick={() => downloadStory('blog-export')}
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Export as Blog
+                    </Button>
+                  </>
+                )}
+                
+                {/* Universal export options */}
                 <Button 
                   variant="outline" 
                   className="w-full justify-start"

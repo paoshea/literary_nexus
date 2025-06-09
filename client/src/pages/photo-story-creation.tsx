@@ -8,7 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Camera, Upload, Type, Layout, Palette, Save, Eye, Share, X, Edit3, RotateCw, Filter, BookOpen, PenTool, Tag, Plus, Check, Clock, Calendar, ChevronLeft, ChevronRight, MapPin, Cloud, Smile, HelpCircle, FileText, Users, Star } from "lucide-react";
+import { Camera, Upload, Type, Layout, Palette, Save, Eye, Share, X, Edit3, RotateCw, Filter, BookOpen, PenTool, Tag, Plus, Check, Clock, Calendar, ChevronLeft, ChevronRight, MapPin, Cloud, Smile, HelpCircle, FileText, Users, Star, Smartphone } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { QuickJournalSearch } from "@/components/quick-journal-search";
 import { CurrentlyWritingSection } from "@/components/currently-writing-section";
@@ -149,10 +149,38 @@ export default function PhotoStoryCreation() {
   }, [selectedTemplate, chapters.length]);
 
   const templates = [
-    { id: "modern", name: "Modern", preview: "Clean and minimalist design" },
-    { id: "vintage", name: "Vintage", preview: "Classic sepia-toned layout" },
-    { id: "journal", name: "Journal", preview: "Handwritten diary style" },
-    { id: "magazine", name: "Magazine", preview: "Editorial-style layout" }
+    { 
+      id: "modern", 
+      name: "Modern", 
+      preview: "Clean grid layout with prominent images",
+      description: "Minimalist design optimized for social sharing",
+      features: ["Grid/card layout", "Social sharing", "Clean navigation", "Lightweight text"],
+      useCase: "Travel showcases, portfolios, modern storytelling"
+    },
+    { 
+      id: "vintage", 
+      name: "Vintage", 
+      preview: "Nostalgic sepia-toned scrapbook style",
+      description: "Built-in photo filters and decorative frames",
+      features: ["Photo filters", "Scrapbook layouts", "Handwriting fonts", "Aged textures"],
+      useCase: "Family collections, nostalgic memories, heritage stories"
+    },
+    { 
+      id: "journal", 
+      name: "Journal", 
+      preview: "Date-centric diary with daily entries",
+      description: "Day-by-day structure with streak tracking",
+      features: ["Date navigation", "Daily prompts", "Mood tracking", "Calendar view"],
+      useCase: "Daily reflections, trip journals, personal growth"
+    },
+    { 
+      id: "magazine", 
+      name: "Magazine", 
+      preview: "Editorial-style with multi-column layouts",
+      description: "Professional format with pull quotes and sections",
+      features: ["Multi-column", "Pull quotes", "Section headers", "Print-ready"],
+      useCase: "Project storytelling, cause advocacy, professional narratives"
+    }
   ];
 
   const handleFileUpload = async (files: FileList) => {
@@ -547,6 +575,150 @@ export default function PhotoStoryCreation() {
                     />
                   </div>
 
+                  {/* Modern template features */}
+                  {selectedTemplate === "modern" && (
+                    <div className="space-y-4 p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+                      <h3 className="font-medium text-green-900 dark:text-green-100 mb-3">Modern Layout Settings</h3>
+                      
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Layout Style</label>
+                          <select className="w-full p-2 border rounded-md text-sm">
+                            <option value="grid">Grid Layout</option>
+                            <option value="masonry">Masonry Grid</option>
+                            <option value="linear">Linear Flow</option>
+                            <option value="card">Card Layout</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Image Prominence</label>
+                          <select className="w-full p-2 border rounded-md text-sm">
+                            <option value="high">Image-First</option>
+                            <option value="balanced">Balanced</option>
+                            <option value="minimal">Text-Focused</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <div className="text-xs text-green-700 dark:text-green-300 flex items-center">
+                          <Share className="w-3 h-3 mr-1" />
+                          Optimized for clean, minimal presentation and social media sharing
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Vintage template features */}
+                  {selectedTemplate === "vintage" && (
+                    <div className="space-y-4 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
+                      <h3 className="font-medium text-amber-900 dark:text-amber-100 mb-3">Vintage Style Settings</h3>
+                      
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Photo Filter</label>
+                          <select className="w-full p-2 border rounded-md text-sm">
+                            <option value="sepia">Sepia Tone</option>
+                            <option value="vintage">Vintage Film</option>
+                            <option value="polaroid">Polaroid Style</option>
+                            <option value="faded">Faded Colors</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Frame Style</label>
+                          <select className="w-full p-2 border rounded-md text-sm">
+                            <option value="classic">Classic Border</option>
+                            <option value="ornate">Ornate Frame</option>
+                            <option value="scrapbook">Scrapbook Style</option>
+                            <option value="torn">Torn Edges</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Background Texture</label>
+                          <select className="w-full p-2 border rounded-md text-sm">
+                            <option value="paper">Aged Paper</option>
+                            <option value="canvas">Canvas</option>
+                            <option value="linen">Linen</option>
+                            <option value="parchment">Parchment</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Font Style</label>
+                          <select className="w-full p-2 border rounded-md text-sm">
+                            <option value="handwriting">Handwriting</option>
+                            <option value="typewriter">Typewriter</option>
+                            <option value="serif">Classic Serif</option>
+                            <option value="script">Script</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <div className="text-xs text-amber-700 dark:text-amber-300 flex items-center">
+                          <Camera className="w-3 h-3 mr-1" />
+                          Perfect for nostalgic memories and family heritage stories
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Magazine template features */}
+                  {selectedTemplate === "magazine" && (
+                    <div className="space-y-4 p-4 bg-purple-50 dark:bg-purple-900/20 rounded-lg border border-purple-200 dark:border-purple-800">
+                      <h3 className="font-medium text-purple-900 dark:text-purple-100 mb-3">Magazine Layout Settings</h3>
+                      
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Column Layout</label>
+                          <select className="w-full p-2 border rounded-md text-sm">
+                            <option value="two-column">Two Column</option>
+                            <option value="three-column">Three Column</option>
+                            <option value="mixed">Mixed Layout</option>
+                            <option value="feature">Feature Style</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Section Type</label>
+                          <select className="w-full p-2 border rounded-md text-sm">
+                            <option value="feature">Feature Story</option>
+                            <option value="interview">Interview</option>
+                            <option value="highlights">Highlights</option>
+                            <option value="editorial">Editorial</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="space-y-3">
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Pull Quote</label>
+                          <Input
+                            placeholder="Add a compelling quote to highlight..."
+                            className="w-full text-sm"
+                          />
+                          <p className="text-xs text-gray-500 mt-1">Featured quotes will be styled prominently</p>
+                        </div>
+                        
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Section Header</label>
+                          <Input
+                            placeholder="e.g., Feature Story, Behind the Scenes..."
+                            className="w-full text-sm"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <div className="text-xs text-purple-700 dark:text-purple-300 flex items-center">
+                          <FileText className="w-3 h-3 mr-1" />
+                          Professional editorial format with print-ready output
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Journal-specific date fields */}
                   {selectedTemplate === "journal" && (
                     <div className="space-y-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
@@ -665,7 +837,7 @@ export default function PhotoStoryCreation() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4">
                     {templates.map((template) => (
                       <div
                         key={template.id}
@@ -676,8 +848,28 @@ export default function PhotoStoryCreation() {
                         }`}
                         onClick={() => setSelectedTemplate(template.id)}
                       >
-                        <h3 className="font-medium mb-1">{template.name}</h3>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">{template.preview}</p>
+                        <div className="flex items-start justify-between mb-2">
+                          <h3 className="font-medium text-lg">{template.name}</h3>
+                          {selectedTemplate === template.id && (
+                            <Check className="w-5 h-5 text-blue-600" />
+                          )}
+                        </div>
+                        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">{template.description}</p>
+                        
+                        <div className="mb-3">
+                          <p className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Features:</p>
+                          <div className="flex flex-wrap gap-1">
+                            {template.features.map((feature, idx) => (
+                              <Badge key={idx} variant="outline" className="text-xs">
+                                {feature}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                        
+                        <div className="border-t pt-2">
+                          <p className="text-xs text-gray-500 italic">Best for: {template.useCase}</p>
+                        </div>
                       </div>
                     ))}
                   </div>
