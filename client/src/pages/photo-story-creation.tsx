@@ -8,9 +8,11 @@ import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Camera, Upload, Type, Layout, Palette, Save, Eye, Share, X, Edit3, RotateCw, Filter, BookOpen, PenTool, Tag, Plus, Check, Clock, Calendar, ChevronLeft, ChevronRight, MapPin, Cloud, Smile, HelpCircle } from "lucide-react";
+import { Camera, Upload, Type, Layout, Palette, Save, Eye, Share, X, Edit3, RotateCw, Filter, BookOpen, PenTool, Tag, Plus, Check, Clock, Calendar, ChevronLeft, ChevronRight, MapPin, Cloud, Smile, HelpCircle, FileText, Users, Star } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { QuickJournalSearch } from "@/components/quick-journal-search";
+import { CurrentlyWritingSection } from "@/components/currently-writing-section";
+import { format } from "date-fns";
 
 interface UploadedPhoto {
   id: string;
@@ -486,7 +488,7 @@ export default function PhotoStoryCreation() {
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-4">
           <div className="flex-1">
             <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
-              Create Photo Story
+              Create
             </h1>
             <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400">
               Build immersive multimedia narratives combining photos, text, and interactive elements
@@ -502,6 +504,9 @@ export default function PhotoStoryCreation() {
             />
           </div>
         </div>
+
+        {/* Currently Writing Section */}
+        <CurrentlyWritingSection />
       </div>
 
       <Tabs defaultValue="details" className="w-full">
