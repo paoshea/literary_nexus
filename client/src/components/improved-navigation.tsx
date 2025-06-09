@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
+import { NotificationBell, NotificationToast } from "@/components/notification-center";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -52,7 +53,6 @@ import {
   Share,
 
 } from "lucide-react";
-import { NotificationCenter } from "./notification-center";
 import { SearchTrigger } from "./search-trigger";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -203,14 +203,7 @@ export function ImprovedNavigation() {
               <Button variant="ghost" size="sm">
                 <Search className="w-4 h-4" />
               </Button>
-              <Button variant="ghost" size="sm" className="relative">
-                <Bell className="w-4 h-4" />
-                {totalUnread > 0 && (
-                  <Badge className="absolute -top-1 -right-1 w-5 h-5 p-0 text-xs bg-red-500">
-                    {totalUnread}
-                  </Badge>
-                )}
-              </Button>
+              <NotificationBell />
             </div>
           </div>
 

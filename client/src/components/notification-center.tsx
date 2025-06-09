@@ -1,382 +1,345 @@
-import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Bell, BellRing, Check, Clock, MessageSquare, BookOpen, Users, Star, Settings, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { Notification as NotificationType } from "@shared/schema";
-import { formatDistanceToNow, format } from "date-fns";
-import { 
-  Bell, 
-  BellRing, 
-  Check, 
-  CheckCheck, 
-  Clock, 
-  Book, 
-  Users, 
-  MessageSquare, 
-  Calendar, 
-  Star,
-  AlertCircle,
-  Info,
-  CheckCircle,
-  Plus,
-  X
-} from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import { formatDistanceToNow } from "date-fns";
 
 interface Notification {
   id: number;
-  userId: string;
   type: string;
   title: string;
-  message: string;
+  content: string;
   isRead: boolean;
-  relatedEntityType?: string;
-  relatedEntityId?: number;
   createdAt: string;
+  metadata?: Record<string, any>;
 }
 
-const notificationIcons = {
-  book: Book,
-  session: Calendar,
-  message: MessageSquare,
-  forum: Users,
-  system: AlertCircle,
-  info: Info,
-  success: CheckCircle,
-  default: Bell
-};
-
-const notificationColors = {
-  book: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
-  session: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
-  message: "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200",
-  forum: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200",
-  system: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
-  info: "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200",
-  success: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200",
-  default: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
-};
-
-function NotificationItem({ notification, onMarkRead }: { 
-  notification: Notification; 
-  onMarkRead: (id: number) => void; 
-}) {
-  const IconComponent = notificationIcons[notification.type as keyof typeof notificationIcons] || notificationIcons.default;
-  const colorClass = notificationColors[notification.type as keyof typeof notificationColors] || notificationColors.default;
-
-  const getTimeDisplay = () => {
-    const notificationTime = new Date(notification.createdAt);
-    const isRecent = Date.now() - notificationTime.getTime() < 24 * 60 * 60 * 1000; // 24 hours
-
-    if (isRecent) {
-      return formatDistanceToNow(notificationTime, { addSuffix: true });
-    } else {
-      return format(notificationTime, "MMM d 'at' h:mm a");
-    }
-  };
-
-  return (
-    <div 
-      className={`p-4 border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors ${
-        !notification.isRead ? 'bg-blue-50 dark:bg-blue-950/20 border-l-4 border-l-blue-500' : ''
-      }`}
-    >
-      <div className="flex items-start space-x-3">
-        <div className={`p-2 rounded-full ${colorClass}`}>
-          <IconComponent className="h-4 w-4" />
-        </div>
-        
-        <div className="flex-1 space-y-1">
-          <div className="flex items-center justify-between">
-            <h4 className={`text-sm font-medium ${!notification.isRead ? 'text-gray-900 dark:text-gray-100' : 'text-gray-600 dark:text-gray-400'}`}>
-              {notification.title}
-            </h4>
-            {!notification.isRead && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onMarkRead(notification.id)}
-                className="h-6 w-6 p-0 hover:bg-blue-100 dark:hover:bg-blue-900"
-              >
-                <Check className="h-3 w-3" />
-              </Button>
-            )}
-          </div>
-          
-          <p className={`text-sm ${!notification.isRead ? 'text-gray-700 dark:text-gray-300' : 'text-gray-500 dark:text-gray-500'}`}>
-            {notification.message}
-          </p>
-          
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-gray-400 dark:text-gray-600">
-              {getTimeDisplay()}
-            </span>
-            
-            <Badge variant="outline" className={`text-xs ${colorClass}`}>
-              {notification.type}
-            </Badge>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+interface NotificationBellProps {
+  className?: string;
 }
 
-export function NotificationCenter() {
+export function NotificationBell({ className }: NotificationBellProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState("all");
   const { toast } = useToast();
-
-  // Fetch notifications
-  const { data: notifications = [], isLoading } = useQuery<any[]>({
-    queryKey: ["/api/notifications"],
-    refetchInterval: 30000, // Refetch every 30 seconds
-  });
+  const queryClient = useQueryClient();
 
   // Fetch unread count
-  const { data: unreadCountData } = useQuery<{ count: number }>({
-    queryKey: ["/api/notifications/unread-count"],
-    refetchInterval: 10000, // Refetch every 10 seconds
+  const { data: unreadCountData } = useQuery({
+    queryKey: ['/api/notifications/unread-count'],
+    refetchInterval: 30000, // Poll every 30 seconds
   });
+  const unreadCount = parseInt((unreadCountData as any)?.count) || 0;
 
-  const unreadCount = unreadCountData?.count || 0;
+  // Fetch notifications
+  const { data: notificationsData, isLoading } = useQuery({
+    queryKey: ['/api/notifications'],
+    enabled: isOpen,
+  });
+  const notifications = (notificationsData as Notification[]) || [];
 
-  // Mark single notification as read
-  const markReadMutation = useMutation({
-    mutationFn: (notificationId: number) =>
-      apiRequest("POST", `/api/notifications/${notificationId}/read`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
-      toast({
-        title: "Marked as read",
-        description: "Notification has been marked as read.",
-      });
+  // Mark notification as read mutation
+  const markAsReadMutation = useMutation({
+    mutationFn: async (notificationId: number) => {
+      await apiRequest('POST', `/api/notifications/${notificationId}/read`);
     },
-    onError: () => {
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/notifications'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/notifications/unread-count'] });
+    },
+    onError: (error) => {
       toast({
         title: "Error",
-        description: "Failed to mark notification as read.",
-        variant: "destructive",
+        description: "Failed to mark notification as read",
+        variant: "destructive"
       });
-    },
+    }
   });
 
-  // Mark all notifications as read
-  const markAllReadMutation = useMutation({
-    mutationFn: () => apiRequest("POST", "/api/notifications/mark-all-read"),
+  // Mark all as read mutation
+  const markAllAsReadMutation = useMutation({
+    mutationFn: async () => {
+      const unreadNotifications = notifications.filter((n: Notification) => !n.isRead);
+      await Promise.all(
+        unreadNotifications.map((n: Notification) => 
+          apiRequest('POST', `/api/notifications/${n.id}/read`)
+        )
+      );
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
+      queryClient.invalidateQueries({ queryKey: ['/api/notifications'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/notifications/unread-count'] });
       toast({
         title: "All notifications marked as read",
-        description: "All your notifications have been marked as read.",
-        duration: 3000,
+        description: "Your notification center has been cleared"
       });
     },
-    onError: () => {
+    onError: (error) => {
       toast({
         title: "Error",
-        description: "Failed to mark all notifications as read.",
-        variant: "destructive",
+        description: "Failed to mark all notifications as read",
+        variant: "destructive"
       });
-    },
+    }
   });
 
-  // Create test notifications
-  const createTestMutation = useMutation({
-    mutationFn: () => apiRequest("POST", "/api/notifications/create-test"),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
-      toast({
-        title: "Test notifications created",
-        description: "Sample notifications have been added for testing.",
-      });
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to create test notifications.",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handleMarkRead = (notificationId: number) => {
-    markReadMutation.mutate(notificationId);
-  };
-
-  const handleMarkAllRead = () => {
-    markAllReadMutation.mutate();
-  };
-
-  // Filter notifications based on active tab
-  const getFilteredNotifications = () => {
-    if (activeTab === "unread") {
-      return notifications.filter((n: Notification) => !n.isRead);
+  const handleNotificationClick = (notification: Notification) => {
+    if (!notification.isRead) {
+      markAsReadMutation.mutate(notification.id);
     }
-    if (activeTab === "read") {
-      return notifications.filter((n: Notification) => n.isRead);
+    
+    // Handle navigation based on notification type
+    switch (notification.type) {
+      case 'message':
+        window.location.href = '/enhanced-messaging';
+        break;
+      case 'book_published':
+        window.location.href = '/author-dashboard';
+        break;
+      case 'live_session':
+        window.location.href = '/live-sessions-page';
+        break;
+      case 'collaboration':
+        window.location.href = '/collaboration-hub';
+        break;
+      default:
+        break;
     }
-    return notifications;
   };
 
-  const filteredNotifications = getFilteredNotifications();
+  const getNotificationIcon = (type: string) => {
+    switch (type) {
+      case 'message':
+        return MessageSquare;
+      case 'book_published':
+      case 'book_update':
+        return BookOpen;
+      case 'live_session':
+        return Users;
+      case 'collaboration':
+        return Users;
+      case 'achievement':
+        return Star;
+      default:
+        return Bell;
+    }
+  };
+
+  const getNotificationColor = (type: string) => {
+    switch (type) {
+      case 'message':
+        return 'text-blue-600 bg-blue-100 dark:text-blue-400 dark:bg-blue-900/20';
+      case 'book_published':
+      case 'book_update':
+        return 'text-green-600 bg-green-100 dark:text-green-400 dark:bg-green-900/20';
+      case 'live_session':
+        return 'text-purple-600 bg-purple-100 dark:text-purple-400 dark:bg-purple-900/20';
+      case 'collaboration':
+        return 'text-orange-600 bg-orange-100 dark:text-orange-400 dark:bg-orange-900/20';
+      case 'achievement':
+        return 'text-yellow-600 bg-yellow-100 dark:text-yellow-400 dark:bg-yellow-900/20';
+      default:
+        return 'text-gray-600 bg-gray-100 dark:text-gray-400 dark:bg-gray-900/20';
+    }
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
+        <Button
+          variant="ghost"
+          size="sm"
+          className={`relative ${className}`}
+        >
           {unreadCount > 0 ? (
-            <BellRing className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+            <BellRing className="h-5 w-5" />
           ) : (
             <Bell className="h-5 w-5" />
           )}
           {unreadCount > 0 && (
             <Badge 
               variant="destructive" 
-              className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center text-xs"
+              className="absolute -top-2 -right-2 h-5 w-5 rounded-full p-0 flex items-center justify-center text-xs"
             >
-              {unreadCount > 99 ? "99+" : unreadCount}
+              {unreadCount > 99 ? '99+' : unreadCount}
             </Badge>
           )}
         </Button>
       </DialogTrigger>
       
-      <DialogContent className="max-w-2xl max-h-[80vh] p-0">
-        <DialogHeader className="p-6 pb-0">
+      <DialogContent className="max-w-md max-h-[80vh] p-0">
+        <DialogHeader className="p-6 pb-2">
           <div className="flex items-center justify-between">
-            <DialogTitle className="flex items-center space-x-2">
+            <DialogTitle className="flex items-center gap-2">
               <Bell className="h-5 w-5" />
-              <span>Notifications</span>
+              Notifications
               {unreadCount > 0 && (
                 <Badge variant="secondary" className="ml-2">
-                  {unreadCount} unread
+                  {unreadCount} new
                 </Badge>
               )}
             </DialogTitle>
-            
-            <div className="flex items-center space-x-2">
+            {notifications.some((n: Notification) => !n.isRead) && (
               <Button
-                variant="outline"
+                variant="ghost"
                 size="sm"
-                onClick={() => createTestMutation.mutate()}
-                disabled={createTestMutation.isPending}
-                className="flex items-center space-x-1"
+                onClick={() => markAllAsReadMutation.mutate()}
+                disabled={markAllAsReadMutation.isPending}
+                className="text-xs"
               >
-                <Plus className="h-4 w-4" />
-                <span>Test</span>
+                <Check className="h-3 w-3 mr-1" />
+                Mark all read
               </Button>
-              
-              {unreadCount > 0 && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleMarkAllRead}
-                  disabled={markAllReadMutation.isPending}
-                  className="flex items-center space-x-1"
-                >
-                  <CheckCheck className="h-4 w-4" />
-                  <span>Mark all read</span>
-                </Button>
-              )}
-            </div>
+            )}
           </div>
         </DialogHeader>
 
-        <div className="px-6">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="all" className="flex items-center space-x-2">
-                <span>All</span>
-                <Badge variant="secondary" className="text-xs">
-                  {notifications.length}
-                </Badge>
-              </TabsTrigger>
-              <TabsTrigger value="unread" className="flex items-center space-x-2">
-                <span>Unread</span>
-                {unreadCount > 0 && (
-                  <Badge variant="destructive" className="text-xs">
-                    {unreadCount}
-                  </Badge>
-                )}
-              </TabsTrigger>
-              <TabsTrigger value="read" className="flex items-center space-x-2">
-                <span>Read</span>
-                <Badge variant="outline" className="text-xs">
-                  {notifications.length - unreadCount}
-                </Badge>
-              </TabsTrigger>
-            </TabsList>
+        <ScrollArea className="max-h-96 px-6">
+          {isLoading ? (
+            <div className="space-y-3">
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="animate-pulse">
+                  <div className="flex items-start gap-3 p-3 rounded-lg bg-gray-100 dark:bg-gray-800">
+                    <div className="w-8 h-8 bg-gray-300 dark:bg-gray-600 rounded-full"></div>
+                    <div className="flex-1 space-y-2">
+                      <div className="h-4 bg-gray-300 dark:bg-gray-600 rounded w-3/4"></div>
+                      <div className="h-3 bg-gray-300 dark:bg-gray-600 rounded w-1/2"></div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : notifications.length === 0 ? (
+            <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+              <Bell className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <p className="text-sm">No notifications yet</p>
+              <p className="text-xs mt-1">We'll notify you when something happens</p>
+            </div>
+          ) : (
+            <div className="space-y-1 pb-4">
+              {notifications.map((notification: Notification) => {
+                const Icon = getNotificationIcon(notification.type);
+                const colorClass = getNotificationColor(notification.type);
+                
+                return (
+                  <div
+                    key={notification.id}
+                    onClick={() => handleNotificationClick(notification)}
+                    className={`
+                      p-3 rounded-lg cursor-pointer transition-all duration-200 hover:bg-gray-50 dark:hover:bg-gray-800/50
+                      ${!notification.isRead ? 'bg-blue-50 dark:bg-blue-900/10 border-l-4 border-blue-500' : 'bg-transparent'}
+                    `}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className={`p-2 rounded-full ${colorClass}`}>
+                        <Icon className="h-4 w-4" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <h4 className={`text-sm font-medium leading-tight ${!notification.isRead ? 'text-gray-900 dark:text-gray-100' : 'text-gray-700 dark:text-gray-300'}`}>
+                            {notification.title}
+                          </h4>
+                          {!notification.isRead && (
+                            <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0 mt-1"></div>
+                          )}
+                        </div>
+                        <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">
+                          {notification.content}
+                        </p>
+                        <div className="flex items-center gap-2 mt-2">
+                          <Clock className="h-3 w-3 text-gray-400" />
+                          <span className="text-xs text-gray-500">
+                            {formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true })}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </ScrollArea>
 
-            <TabsContent value={activeTab} className="mt-4">
-              <ScrollArea className="h-[400px] w-full">
-                {isLoading ? (
-                  <div className="flex items-center justify-center h-32">
-                    <div className="animate-spin w-6 h-6 border-2 border-primary border-t-transparent rounded-full" />
-                  </div>
-                ) : filteredNotifications.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-32 text-center">
-                    <Bell className="h-8 w-8 text-gray-400 mb-2" />
-                    <p className="text-gray-600 dark:text-gray-400">
-                      {activeTab === "unread" 
-                        ? "No unread notifications"
-                        : activeTab === "read" 
-                        ? "No read notifications"
-                        : "No notifications yet"
-                      }
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-0">
-                    {filteredNotifications.map((notification: Notification) => (
-                      <NotificationItem
-                        key={notification.id}
-                        notification={notification}
-                        onMarkRead={handleMarkRead}
-                      />
-                    ))}
-                  </div>
-                )}
-              </ScrollArea>
-            </TabsContent>
-          </Tabs>
+        <div className="border-t p-4">
+          <Button
+            variant="outline"
+            className="w-full text-sm"
+            onClick={() => {
+              setIsOpen(false);
+              window.location.href = '/notifications';
+            }}
+          >
+            <Settings className="h-4 w-4 mr-2" />
+            Notification Settings
+          </Button>
         </div>
       </DialogContent>
     </Dialog>
   );
 }
 
-// Notification Bell component for header
-export function NotificationBell() {
-  const { data: unreadCountData } = useQuery<{ count: number }>({
-    queryKey: ["/api/notifications/unread-count"],
-    refetchInterval: 10000, // Refetch every 10 seconds
+export function NotificationToast() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
+  // Poll for new notifications and show toasts
+  const { data: previousUnreadCount, refetch } = useQuery({
+    queryKey: ['/api/notifications/unread-count'],
+    refetchInterval: 10000, // Poll every 10 seconds
   });
 
-  const unreadCount = unreadCountData?.count || 0;
+  useEffect(() => {
+    let lastCount = 0;
+    
+    const checkForNewNotifications = async () => {
+      try {
+        const response = await fetch('/api/notifications/unread-count');
+        const data = await response.json();
+        const currentCount = parseInt(data.count) || 0;
+        
+        // Show toast for new notifications
+        if (currentCount > lastCount && lastCount > 0) {
+          const newNotificationsCount = currentCount - lastCount;
+          toast({
+            title: "New Notification",
+            description: `You have ${newNotificationsCount} new notification${newNotificationsCount > 1 ? 's' : ''}`,
+            action: (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  // This would open the notification center
+                  document.querySelector('[role="dialog"]')?.querySelector('button')?.click();
+                }}
+              >
+                View
+              </Button>
+            )
+          });
+          
+          // Invalidate queries to refresh data
+          queryClient.invalidateQueries({ queryKey: ['/api/notifications'] });
+        }
+        
+        lastCount = currentCount;
+      } catch (error) {
+        console.error('Failed to check for new notifications:', error);
+      }
+    };
 
-  return (
-    <div className="relative">
-      {unreadCount > 0 ? (
-        <BellRing className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-      ) : (
-        <Bell className="h-5 w-5" />
-      )}
-      {unreadCount > 0 && (
-        <Badge 
-          variant="destructive" 
-          className="absolute -top-1 -right-1 h-4 w-4 p-0 flex items-center justify-center text-xs"
-        >
-          {unreadCount > 9 ? "9+" : unreadCount}
-        </Badge>
-      )}
-    </div>
-  );
+    const interval = setInterval(checkForNewNotifications, 15000); // Check every 15 seconds
+    
+    return () => clearInterval(interval);
+  }, [toast, queryClient]);
+
+  return null; // This component only handles background logic
 }
