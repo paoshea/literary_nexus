@@ -724,6 +724,17 @@ export default function PhotoStoryCreation() {
                     <Save className="w-4 h-4 mr-2" />
                     Save Story
                   </Button>
+
+                  {selectedTemplate === "journal" && chapters.length > 0 && (
+                    <Button 
+                      variant="outline" 
+                      className="w-full"
+                      onClick={() => window.open('/journal-sharing', '_blank')}
+                    >
+                      <Share className="w-4 h-4 mr-2" />
+                      Share as Blog
+                    </Button>
+                  )}
                   <Button variant="outline" className="w-full">
                     <Share className="w-4 h-4 mr-2" />
                     Share Story
