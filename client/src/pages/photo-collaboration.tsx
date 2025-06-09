@@ -1,13 +1,25 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { GitBranch, Users, Share, MessageCircle, Plus, Crown, Edit3, Camera } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { GitBranch, Users, Share, MessageCircle, Plus, Crown, Edit3, Camera, Clock, Settings, Bell, Video, Calendar } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function PhotoCollaboration() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedProject, setSelectedProject] = useState<any>(null);
+  const [newProjectTitle, setNewProjectTitle] = useState("");
+  const [newProjectDescription, setNewProjectDescription] = useState("");
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [isCreatingProject, setIsCreatingProject] = useState(false);
+  const { toast } = useToast();
 
   const collaborativeProjects = [
     {

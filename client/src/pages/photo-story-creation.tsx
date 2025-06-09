@@ -247,23 +247,82 @@ export default function PhotoStoryCreation() {
           {/* Photo Upload Area */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center">
-                <Camera className="w-5 h-5 mr-2" />
-                Photos & Media
+              <CardTitle className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <Camera className="w-5 h-5 mr-2" />
+                  Photos & Media
+                </div>
+                <Badge variant="outline">{uploadedPhotos.length} photos</Badge>
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-8 text-center">
+              <div 
+                className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
+                  isDragging 
+                    ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20" 
+                    : "border-gray-300 dark:border-gray-600"
+                }`}
+                onDrop={handleDrop}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+              >
                 <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
                 <h3 className="text-lg font-medium mb-2">Upload Your Photos</h3>
                 <p className="text-gray-600 dark:text-gray-400 mb-4">
                   Drag and drop photos here, or click to browse
                 </p>
-                <Button>
+                <Button onClick={() => fileInputRef.current?.click()} disabled={isUploading}>
                   <Upload className="w-4 h-4 mr-2" />
-                  Browse Files
+                  {isUploading ? "Uploading..." : "Browse Files"}
                 </Button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => e.target.files && handleFileUpload(e.target.files)}
+                />
+                {isUploading && (
+                  <div className="mt-4">
+                    <Progress value={uploadProgress} className="w-full" />
+                    <p className="text-sm text-gray-500 mt-2">{Math.round(uploadProgress)}% uploaded</p>
+                  </div>
+                )}
               </div>
+              
+              {/* Uploaded Photos Grid */}
+              {uploadedPhotos.length > 0 && (
+                <div className="mt-6">
+                  <h4 className="text-sm font-medium mb-3">Uploaded Photos</h4>
+                  <div className="grid grid-cols-3 gap-3">
+                    {uploadedPhotos.map((photo) => (
+                      <div key={photo.id} className="relative group">
+                        <img
+                          src={photo.preview}
+                          alt="Uploaded photo"
+                          className="w-full h-20 object-cover rounded cursor-pointer transition-opacity group-hover:opacity-75"
+                          style={{
+                            transform: `rotate(${photo.rotation}deg)`,
+                            filter: `brightness(${photo.filters.brightness}%) contrast(${photo.filters.contrast}%) saturate(${photo.filters.saturation}%) blur(${photo.filters.blur}px)`
+                          }}
+                          onClick={() => setSelectedPhoto(photo)}
+                        />
+                        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="flex space-x-1">
+                            <Button size="sm" variant="secondary" onClick={() => rotatePhoto(photo.id)}>
+                              <RotateCw className="w-3 h-3" />
+                            </Button>
+                            <Button size="sm" variant="destructive" onClick={() => removePhoto(photo.id)}>
+                              <X className="w-3 h-3" />
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -296,14 +355,47 @@ export default function PhotoStoryCreation() {
               <CardTitle>Quick Actions</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <Button className="w-full">
+              <Button className="w-full" onClick={saveStory}>
                 <Save className="w-4 h-4 mr-2" />
                 Save Draft
               </Button>
-              <Button variant="outline" className="w-full">
-                <Eye className="w-4 h-4 mr-2" />
-                Preview Story
-              </Button>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button variant="outline" className="w-full">
+                    <Eye className="w-4 h-4 mr-2" />
+                    Preview Story
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-4xl">
+                  <DialogHeader>
+                    <DialogTitle>Story Preview</DialogTitle>
+                  </DialogHeader>
+                  <div className="bg-gray-50 dark:bg-gray-900 p-6 rounded-lg">
+                    <h2 className="text-2xl font-bold mb-2">{storyTitle || "Untitled Story"}</h2>
+                    <p className="text-gray-600 dark:text-gray-400 mb-6">{storyDescription}</p>
+                    <div className="grid grid-cols-2 gap-4">
+                      {uploadedPhotos.map((photo) => (
+                        <div key={photo.id} className="relative">
+                          <img
+                            src={photo.preview}
+                            alt="Story photo"
+                            className="w-full h-48 object-cover rounded-lg"
+                            style={{
+                              transform: `rotate(${photo.rotation}deg)`,
+                              filter: `brightness(${photo.filters.brightness}%) contrast(${photo.filters.contrast}%) saturate(${photo.filters.saturation}%) blur(${photo.filters.blur}px)`
+                            }}
+                          />
+                          {photo.caption && (
+                            <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 text-white p-2 rounded-b-lg">
+                              <p className="text-sm">{photo.caption}</p>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
               <Button variant="outline" className="w-full">
                 <Share className="w-4 h-4 mr-2" />
                 Share Story
@@ -358,6 +450,215 @@ export default function PhotoStoryCreation() {
           </Card>
         </div>
       </div>
+
+      {/* Photo Editor Dialog */}
+      {selectedPhoto && (
+        <Dialog open={!!selectedPhoto} onOpenChange={() => setSelectedPhoto(null)}>
+          <DialogContent className="max-w-6xl">
+            <DialogHeader>
+              <DialogTitle>Edit Photo</DialogTitle>
+            </DialogHeader>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Photo Preview */}
+              <div className="lg:col-span-2">
+                <div className="aspect-video bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden">
+                  <img
+                    src={selectedPhoto.preview}
+                    alt="Selected photo"
+                    className="w-full h-full object-contain"
+                    style={{
+                      transform: `rotate(${selectedPhoto.rotation}deg)`,
+                      filter: `brightness(${selectedPhoto.filters.brightness}%) contrast(${selectedPhoto.filters.contrast}%) saturate(${selectedPhoto.filters.saturation}%) blur(${selectedPhoto.filters.blur}px)`
+                    }}
+                  />
+                </div>
+                <div className="mt-4">
+                  <label className="text-sm font-medium mb-2 block">Photo Caption</label>
+                  <Input
+                    placeholder="Add a caption to your photo..."
+                    value={selectedPhoto.caption}
+                    onChange={(e) => {
+                      setUploadedPhotos(prev => 
+                        prev.map(photo => 
+                          photo.id === selectedPhoto.id 
+                            ? { ...photo, caption: e.target.value }
+                            : photo
+                        )
+                      );
+                      setSelectedPhoto({ ...selectedPhoto, caption: e.target.value });
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Editing Controls */}
+              <div className="space-y-6">
+                {/* Basic Controls */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-sm">Basic Adjustments</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <Button 
+                      variant="outline" 
+                      className="w-full"
+                      onClick={() => rotatePhoto(selectedPhoto.id)}
+                    >
+                      <RotateCw className="w-4 h-4 mr-2" />
+                      Rotate 90°
+                    </Button>
+                  </CardContent>
+                </Card>
+
+                {/* Filter Controls */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-sm flex items-center">
+                      <Filter className="w-4 h-4 mr-2" />
+                      Filters & Effects
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div>
+                      <label className="text-xs font-medium mb-2 block">
+                        Brightness: {selectedPhoto.filters.brightness}%
+                      </label>
+                      <Slider
+                        value={[selectedPhoto.filters.brightness]}
+                        onValueChange={([value]) => updatePhotoFilter(selectedPhoto.id, 'brightness', value)}
+                        max={200}
+                        min={0}
+                        step={1}
+                        className="w-full"
+                      />
+                    </div>
+                    
+                    <div>
+                      <label className="text-xs font-medium mb-2 block">
+                        Contrast: {selectedPhoto.filters.contrast}%
+                      </label>
+                      <Slider
+                        value={[selectedPhoto.filters.contrast]}
+                        onValueChange={([value]) => updatePhotoFilter(selectedPhoto.id, 'contrast', value)}
+                        max={200}
+                        min={0}
+                        step={1}
+                        className="w-full"
+                      />
+                    </div>
+                    
+                    <div>
+                      <label className="text-xs font-medium mb-2 block">
+                        Saturation: {selectedPhoto.filters.saturation}%
+                      </label>
+                      <Slider
+                        value={[selectedPhoto.filters.saturation]}
+                        onValueChange={([value]) => updatePhotoFilter(selectedPhoto.id, 'saturation', value)}
+                        max={200}
+                        min={0}
+                        step={1}
+                        className="w-full"
+                      />
+                    </div>
+                    
+                    <div>
+                      <label className="text-xs font-medium mb-2 block">
+                        Blur: {selectedPhoto.filters.blur}px
+                      </label>
+                      <Slider
+                        value={[selectedPhoto.filters.blur]}
+                        onValueChange={([value]) => updatePhotoFilter(selectedPhoto.id, 'blur', value)}
+                        max={10}
+                        min={0}
+                        step={0.1}
+                        className="w-full"
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Quick Filter Presets */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-sm">Quick Filters</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      className="w-full"
+                      onClick={() => {
+                        updatePhotoFilter(selectedPhoto.id, 'brightness', 100);
+                        updatePhotoFilter(selectedPhoto.id, 'contrast', 100);
+                        updatePhotoFilter(selectedPhoto.id, 'saturation', 100);
+                        updatePhotoFilter(selectedPhoto.id, 'blur', 0);
+                      }}
+                    >
+                      Reset to Original
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      className="w-full"
+                      onClick={() => {
+                        updatePhotoFilter(selectedPhoto.id, 'brightness', 110);
+                        updatePhotoFilter(selectedPhoto.id, 'contrast', 120);
+                        updatePhotoFilter(selectedPhoto.id, 'saturation', 130);
+                      }}
+                    >
+                      Vivid
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      className="w-full"
+                      onClick={() => {
+                        updatePhotoFilter(selectedPhoto.id, 'brightness', 90);
+                        updatePhotoFilter(selectedPhoto.id, 'contrast', 110);
+                        updatePhotoFilter(selectedPhoto.id, 'saturation', 80);
+                      }}
+                    >
+                      Vintage
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      className="w-full"
+                      onClick={() => {
+                        updatePhotoFilter(selectedPhoto.id, 'saturation', 0);
+                        updatePhotoFilter(selectedPhoto.id, 'contrast', 110);
+                      }}
+                    >
+                      Black & White
+                    </Button>
+                  </CardContent>
+                </Card>
+
+                {/* Actions */}
+                <div className="flex space-x-2">
+                  <Button 
+                    variant="destructive" 
+                    size="sm"
+                    onClick={() => {
+                      removePhoto(selectedPhoto.id);
+                      setSelectedPhoto(null);
+                    }}
+                  >
+                    <X className="w-4 h-4 mr-1" />
+                    Delete
+                  </Button>
+                  <Button 
+                    size="sm"
+                    onClick={() => setSelectedPhoto(null)}
+                  >
+                    Done
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }
