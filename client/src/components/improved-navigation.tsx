@@ -120,17 +120,31 @@ export function ImprovedNavigation() {
       ]
     },
     {
+      id: "photo-story-book",
+      label: "Photo Story Book",
+      icon: Camera,
+      description: "Create multimedia story experiences",
+      active: location.includes("/photo-books") || location.includes("/photo-story") || location.includes("/multimedia-creation") || location.includes("/photo-collaboration") || location.includes("/group-collections"),
+      subItems: [
+        { href: "/photo-story-creation", label: "Create Photo Story", icon: Camera, description: "Build multimedia photo narratives" },
+        { href: "/photo-collaboration", label: "Collaborative Stories", icon: GitBranch, description: "Co-create with other authors" },
+        { href: "/group-collections", label: "Group Collections", icon: Users, description: "Community photo story projects" },
+        { href: "/multimedia-templates", label: "Story Templates", icon: FileText, description: "Pre-designed photo story layouts" },
+        { href: "/photo-story-gallery", label: "Story Gallery", icon: Eye, description: "Browse published photo stories" },
+        { href: "/multimedia-tools", label: "Editing Tools", icon: Edit3, description: "Advanced photo and text editing" }
+      ]
+    },
+    {
       id: "marketplace",
       label: "Marketplace",
       icon: Store,
       description: "Publish and monetize",
-      active: location.includes("/marketplace") || location.includes("/self-publishing") || location.includes("/photo-books") || location.includes("/analytics") || location.includes("/publishing-dashboard"),
+      active: location.includes("/marketplace") || location.includes("/self-publishing") || location.includes("/analytics") || location.includes("/publishing-dashboard"),
       subItems: [
         { href: "/self-publishing", label: "Self-Publishing", icon: Store, description: "Publish your own books" },
         { href: "/publishing-dashboard", label: "Revenue Analytics", icon: BarChart3, description: "Track sales and earnings" },
         { href: "/marketplace", label: "Marketplace Browse", icon: ShoppingCart, description: "Discover and purchase books" },
-        { href: "/analytics", label: "Book Promotion", icon: Store, description: "Marketing and promotion tools" },
-        { href: "/photo-books", label: "Photo Books", icon: Camera, description: "Create multimedia photo books" }
+        { href: "/analytics", label: "Book Promotion", icon: TrendingUp, description: "Marketing and promotion tools" }
       ]
     },
     {

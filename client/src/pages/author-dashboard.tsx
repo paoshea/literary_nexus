@@ -32,17 +32,17 @@ export default function AuthorDashboard() {
 
   const { data: authorBooks = [], isLoading: booksLoading } = useQuery({
     queryKey: ["/api/author/books"],
-    enabled: user?.isAuthor,
+    enabled: Boolean(user?.isAuthor),
   });
 
   const { data: messages = [], isLoading: messagesLoading } = useQuery({
     queryKey: ["/api/messages"],
-    enabled: user?.isAuthor,
+    enabled: Boolean(user?.isAuthor),
   });
 
   const { data: liveSessions = [], isLoading: sessionsLoading } = useQuery({
     queryKey: ["/api/live-sessions", user?.id],
-    enabled: user?.isAuthor,
+    enabled: Boolean(user?.isAuthor && user?.id),
   });
 
   const makeAuthorMutation = useMutation({
@@ -392,11 +392,12 @@ export default function AuthorDashboard() {
                     <div key={book.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50">
                       <div className="flex-1">
                         <h4 className="font-medium text-gray-900">{book.title}</h4>
-                        <p className="text-sm text-gray-600">
-                          Status: <Badge variant={book.status === 'published' ? 'default' : 'secondary'}>
+                        <div className="flex items-center gap-2 text-sm text-gray-600">
+                          <span>Status:</span>
+                          <Badge variant={book.status === 'published' ? 'default' : 'secondary'}>
                             {book.status}
                           </Badge>
-                        </p>
+                        </div>
                         <p className="text-xs text-gray-500 mt-1">
                           Created: {new Date(book.createdAt).toLocaleDateString()}
                         </p>

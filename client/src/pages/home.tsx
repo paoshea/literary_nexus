@@ -132,6 +132,23 @@ export default function Home() {
 
           <Card className="hover:shadow-lg transition-shadow">
             <CardHeader>
+              <div className="w-10 h-10 bg-purple-100 dark:bg-purple-900 rounded-lg flex items-center justify-center mb-2">
+                <Camera className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+              </div>
+              <CardTitle>Photo Story Book</CardTitle>
+              <CardDescription>
+                Create multimedia story experiences
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Link href="/photo-story-creation">
+                <Button variant="ghost" className="w-full">Create Photo Story</Button>
+              </Link>
+            </CardContent>
+          </Card>
+
+          <Card className="hover:shadow-lg transition-shadow">
+            <CardHeader>
               <div className="w-10 h-10 bg-orange-100 dark:bg-orange-900 rounded-lg flex items-center justify-center mb-2">
                 <Users className="h-6 w-6 text-orange-600 dark:text-orange-400" />
               </div>
