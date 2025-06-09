@@ -4,26 +4,9 @@
 
 /* Mobile navigation fixes */
 @media (max-width: 1023px) {
-  body {
-    margin: 0;
-    padding: 0;
-  }
-  
-  /* Ensure no gaps between header and content */
-  main {
-    margin-top: 0 !important;
-  }
-  
-  /* Fix mobile header positioning */
+  /* Ensure precise mobile header height */
   .mobile-header {
     height: 56px !important;
-    min-height: 56px !important;
-    max-height: 56px !important;
-  }
-  
-  .mobile-content {
-    padding-top: 56px !important;
-    margin-top: 0 !important;
   }
 }
 
