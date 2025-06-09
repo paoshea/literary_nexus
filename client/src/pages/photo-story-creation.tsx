@@ -488,7 +488,7 @@ export default function PhotoStoryCreation() {
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-4">
           <div className="flex-1">
             <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
-              Create
+              Create Photo Story
             </h1>
             <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400">
               Build immersive multimedia narratives combining photos, text, and interactive elements
@@ -505,8 +505,6 @@ export default function PhotoStoryCreation() {
           </div>
         </div>
 
-        {/* Currently Writing Section */}
-        <CurrentlyWritingSection />
       </div>
 
       <Tabs defaultValue="details" className="w-full">

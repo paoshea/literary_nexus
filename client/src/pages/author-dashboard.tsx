@@ -8,6 +8,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { SubmissionWorkflow } from "@/components/submission-workflow";
 import { LiveSessions } from "@/components/live-sessions";
 import { SubmissionWorkflowUI } from "@/components/submission-workflow-ui";
+import { CurrentlyWritingSection } from "@/components/currently-writing-section";
 import { Link } from "wouter";
 import { 
   DollarSign, 
@@ -269,6 +270,65 @@ export default function AuthorDashboard() {
             </CardContent>
           </Link>
         </Card>
+      </div>
+
+      {/* Create Section */}
+      <div className="mb-8">
+        <h2 className="text-2xl font-semibold text-neutral-900 mb-6">Create</h2>
+        
+        {/* Currently Writing Section */}
+        <CurrentlyWritingSection />
+
+        {/* Create New Project Options */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
+          <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 hover:shadow-md transition-shadow cursor-pointer">
+            <Link href="/photo-story-creation">
+              <CardContent className="p-6">
+                <div className="flex items-center space-x-4">
+                  <div className="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center">
+                    <BookOpen className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-blue-900">Photo Story</h3>
+                    <p className="text-sm text-blue-700">Create multimedia narratives</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Link>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200 hover:shadow-md transition-shadow cursor-pointer">
+            <Link href="/photo-story-creation?template=journal">
+              <CardContent className="p-6">
+                <div className="flex items-center space-x-4">
+                  <div className="w-12 h-12 bg-green-500 rounded-lg flex items-center justify-center">
+                    <PenTool className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-green-900">Journal</h3>
+                    <p className="text-sm text-green-700">Daily reflections & entries</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Link>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200 hover:shadow-md transition-shadow cursor-pointer">
+            <Link href="/create-book">
+              <CardContent className="p-6">
+                <div className="flex items-center space-x-4">
+                  <div className="w-12 h-12 bg-purple-500 rounded-lg flex items-center justify-center">
+                    <FileText className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-purple-900">Book Project</h3>
+                    <p className="text-sm text-purple-700">Traditional book publishing</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Link>
+          </Card>
+        </div>
       </div>
 
       {/* Publishing Options */}
