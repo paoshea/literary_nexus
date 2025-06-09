@@ -54,6 +54,7 @@ import {
 } from "lucide-react";
 import { NotificationCenter } from "./notification-center";
 import { SearchTrigger } from "./search-trigger";
+import { ThemeToggle } from "./theme-toggle";
 
 export function ImprovedNavigation() {
   const { user, isAuthenticated } = useAuth();
@@ -273,8 +274,13 @@ export function ImprovedNavigation() {
             ))}
           </nav>
 
-          {/* User Profile */}
+          {/* Theme Toggle and Actions */}
           <div className="flex-shrink-0 p-4 border-t border-gray-200">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Theme</span>
+              <ThemeToggle />
+            </div>
+            
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="w-full justify-start p-2">
@@ -324,17 +330,9 @@ export function ImprovedNavigation() {
           </Link>
           
           <div className="flex items-center space-x-2">
-            <Button variant="ghost" size="sm">
-              <Search className="w-4 h-4" />
-            </Button>
-            <Button variant="ghost" size="sm" className="relative">
-              <Bell className="w-4 h-4" />
-              {totalUnread > 0 && (
-                <Badge className="absolute -top-1 -right-1 w-5 h-5 p-0 text-xs bg-red-500">
-                  {totalUnread}
-                </Badge>
-              )}
-            </Button>
+            <SearchTrigger />
+            <NotificationCenter />
+            <ThemeToggle />
             <Button
               variant="ghost"
               size="sm"
