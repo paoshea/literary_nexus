@@ -4,28 +4,14 @@
 
 /* Mobile navigation fixes */
 @media (max-width: 1023px) {
-  /* Remove all default margins and padding */
-  body, html {
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-  
-  /* Ensure header takes exactly 56px with no extra spacing */
+  /* Force mobile header to exact dimensions */
   .mobile-header {
     height: 56px !important;
-    line-height: 56px !important;
-    padding-top: 0 !important;
-    padding-bottom: 0 !important;
+    padding: 0 16px !important;
     margin: 0 !important;
     border: none !important;
-  }
-  
-  /* Content must start at exactly 56px from top */
-  .mobile-layout {
-    margin-top: -56px !important;
-    padding-top: 56px !important;
-    position: relative !important;
-    z-index: 1 !important;
+    display: flex !important;
+    align-items: center !important;
   }
 }
 
