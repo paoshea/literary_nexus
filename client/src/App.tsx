@@ -226,6 +226,7 @@ function Router() {
         <Route path="/photo-story-sharing" component={PhotoStorySharing} />
         <Route path="/blog-analytics" component={BlogAnalytics} />
         <Route path="/journal-library" component={JournalLibrary} />
+        <Route path="/photo-books" component={PhotoBooks} />
         <Route path="/group-collections" component={PhotoCollaboration} />
         <Route path="/multimedia-templates" component={PhotoStoryCreation} />
         <Route path="/photo-story-gallery" component={PhotoBooks} />

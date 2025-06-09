@@ -129,6 +129,7 @@ export function ImprovedNavigation() {
       description: "Create multimedia story experiences",
       active: location.includes("/photo-books") || location.includes("/photo-story") || location.includes("/multimedia-creation") || location.includes("/photo-collaboration") || location.includes("/group-collections"),
       subItems: [
+        { href: "/photo-books", label: "Photo Albums", icon: Camera, description: "Create beautiful albums with your memories" },
         { href: "/photo-story-creation", label: "Create Photo Story", icon: Camera, description: "Build multimedia photo narratives" },
         { href: "/journal-library", label: "Journal Library", icon: BookOpen, description: "Search and manage all your journals and photo stories" },
         { href: "/journal-sharing", label: "Share Journal as Blog", icon: Share2, description: "Transform journal entries into shareable blog posts" },
