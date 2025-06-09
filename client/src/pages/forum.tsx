@@ -65,13 +65,20 @@ export default function Forum() {
   // Fetch forum posts
   const { data: posts, isLoading: postsLoading } = useQuery({
     queryKey: ['/api/forum/posts', { category: selectedCategory, search: searchQuery, sort: sortBy }],
-    queryFn: () => apiRequest('GET', `/api/forum/posts?category=${selectedCategory}&search=${encodeURIComponent(searchQuery)}&sort=${sortBy}`),
+    queryFn: async () => {
+      const response = await apiRequest('GET', `/api/forum/posts?category=${selectedCategory}&search=${encodeURIComponent(searchQuery)}&sort=${sortBy}`);
+      return response.json();
+    },
   });
 
   // Fetch post replies when a post is selected
   const { data: replies } = useQuery({
     queryKey: ['/api/forum/replies', selectedPost?.id],
-    queryFn: () => selectedPost ? apiRequest('GET', `/api/forum/posts/${selectedPost.id}/replies`) : null,
+    queryFn: async () => {
+      if (!selectedPost) return [];
+      const response = await apiRequest('GET', `/api/forum/posts/${selectedPost.id}/replies`);
+      return response.json();
+    },
     enabled: !!selectedPost,
   });
 

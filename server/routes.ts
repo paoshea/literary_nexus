@@ -1676,6 +1676,253 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Forum API Routes
+  app.get('/api/forum/posts', async (req, res) => {
+    try {
+      const { category = 'all', search = '', sort = 'recent' } = req.query;
+      
+      // Sample forum posts data
+      const samplePosts = [
+        {
+          id: 1,
+          title: "Welcome to the BookBridge Community!",
+          content: "We're excited to have you join our community of writers and readers. Share your stories, get feedback, and connect with fellow book lovers.",
+          authorId: "admin-1",
+          author: {
+            id: "admin-1",
+            email: "admin@bookbridge.com",
+            profileImageUrl: null
+          },
+          category: "announcements",
+          type: "announcement",
+          status: "published",
+          isPinned: true,
+          isLocked: false,
+          viewCount: 156,
+          replyCount: 12,
+          likeCount: 24,
+          tags: ["welcome", "community"],
+          createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+          updatedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+          lastActivityAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
+        },
+        {
+          id: 2,
+          title: "How do you overcome writer's block?",
+          content: "I've been struggling with writer's block for the past week. I have the story outline ready but can't seem to write anything meaningful. What techniques do you use to get back into the flow?",
+          authorId: "user-123",
+          author: {
+            id: "user-123",
+            email: "writer.sarah@example.com",
+            profileImageUrl: null
+          },
+          category: "general",
+          type: "question",
+          status: "published",
+          isPinned: false,
+          isLocked: false,
+          viewCount: 89,
+          replyCount: 8,
+          likeCount: 15,
+          tags: ["writing-tips", "creativity", "help"],
+          createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+          updatedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+          lastActivityAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString()
+        },
+        {
+          id: 3,
+          title: "Just finished my first novel!",
+          content: "After 18 months of writing, editing, and rewriting, I finally completed my debut fantasy novel. It's 120,000 words and I'm both exhausted and exhilarated. Thank you to everyone in this community who provided feedback along the way!",
+          authorId: "user-456",
+          author: {
+            id: "user-456",
+            email: "fantasy.author@example.com",
+            profileImageUrl: null
+          },
+          category: "showcase",
+          type: "showcase",
+          status: "published",
+          isPinned: false,
+          isLocked: false,
+          viewCount: 67,
+          replyCount: 18,
+          likeCount: 32,
+          tags: ["achievement", "fantasy", "debut"],
+          createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
+          updatedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
+          lastActivityAt: new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString()
+        },
+        {
+          id: 4,
+          title: "Feedback needed: Opening chapter of my mystery novel",
+          content: "I'm working on a detective mystery set in 1920s Chicago. I'd love some feedback on the opening chapter - does it hook you? Is the pacing right? The atmosphere feels important to get right for this genre.",
+          authorId: "user-789",
+          author: {
+            id: "user-789",
+            email: "mystery.writer@example.com",
+            profileImageUrl: null
+          },
+          category: "feedback",
+          type: "discussion",
+          status: "published",
+          isPinned: false,
+          isLocked: false,
+          viewCount: 45,
+          replyCount: 6,
+          likeCount: 9,
+          tags: ["feedback", "mystery", "1920s"],
+          createdAt: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString(),
+          updatedAt: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString(),
+          lastActivityAt: new Date(Date.now() - 30 * 60 * 1000).toISOString()
+        }
+      ];
+
+      // Filter posts by category
+      let filteredPosts = category === 'all' 
+        ? samplePosts 
+        : samplePosts.filter(post => post.category === category);
+
+      // Search filter
+      if (search) {
+        const searchLower = search.toString().toLowerCase();
+        filteredPosts = filteredPosts.filter(post => 
+          post.title.toLowerCase().includes(searchLower) ||
+          post.content.toLowerCase().includes(searchLower) ||
+          post.tags.some(tag => tag.toLowerCase().includes(searchLower))
+        );
+      }
+
+      // Sort posts
+      switch (sort) {
+        case 'popular':
+          filteredPosts.sort((a, b) => b.likeCount - a.likeCount);
+          break;
+        case 'replies':
+          filteredPosts.sort((a, b) => b.replyCount - a.replyCount);
+          break;
+        case 'likes':
+          filteredPosts.sort((a, b) => b.likeCount - a.likeCount);
+          break;
+        case 'recent':
+        default:
+          filteredPosts.sort((a, b) => new Date(b.lastActivityAt).getTime() - new Date(a.lastActivityAt).getTime());
+          break;
+      }
+
+      res.json(filteredPosts);
+    } catch (error) {
+      console.error('Error fetching forum posts:', error);
+      res.status(500).json({ error: 'Failed to fetch forum posts' });
+    }
+  });
+
+  app.get('/api/forum/posts/:postId/replies', async (req, res) => {
+    try {
+      const { postId } = req.params;
+      
+      // Sample replies data
+      const sampleReplies = [
+        {
+          id: 1,
+          postId: parseInt(postId),
+          authorId: "user-111",
+          author: {
+            id: "user-111",
+            email: "helpful.reader@example.com",
+            profileImageUrl: null
+          },
+          content: "Great question! I find that changing my writing environment helps a lot. Sometimes I'll write in a coffee shop, sometimes in a park. The change of scenery often sparks new ideas.",
+          isAcceptedAnswer: false,
+          likeCount: 5,
+          level: 0,
+          parentReplyId: null,
+          createdAt: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(),
+          updatedAt: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString()
+        },
+        {
+          id: 2,
+          postId: parseInt(postId),
+          authorId: "user-222",
+          author: {
+            id: "user-222",
+            email: "experienced.author@example.com",
+            profileImageUrl: null
+          },
+          content: "I've been writing for 10 years and still get blocked sometimes. My go-to technique is freewriting for 10 minutes without stopping, even if it's nonsense. It usually gets the creative juices flowing again.",
+          isAcceptedAnswer: true,
+          likeCount: 12,
+          level: 0,
+          parentReplyId: null,
+          createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
+          updatedAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString()
+        },
+        {
+          id: 3,
+          postId: parseInt(postId),
+          authorId: "user-333",
+          author: {
+            id: "user-333",
+            email: "young.writer@example.com",
+            profileImageUrl: null
+          },
+          content: "Reading other books in my genre always helps inspire me. Sometimes I'll read just a chapter and it reminds me why I love storytelling.",
+          isAcceptedAnswer: false,
+          likeCount: 7,
+          level: 0,
+          parentReplyId: null,
+          createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+          updatedAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
+        }
+      ];
+
+      // Filter replies for the specific post
+      const postReplies = postId === '2' ? sampleReplies : [];
+      
+      res.json(postReplies);
+    } catch (error) {
+      console.error('Error fetching forum replies:', error);
+      res.status(500).json({ error: 'Failed to fetch forum replies' });
+    }
+  });
+
+  app.post('/api/forum/posts/:postId/like', isAuthenticated, async (req: any, res) => {
+    try {
+      const { postId } = req.params;
+      const userId = req.user.claims?.sub || req.user.id;
+      
+      // In a real implementation, this would toggle the like in the database
+      res.json({ success: true, message: 'Post liked successfully' });
+    } catch (error) {
+      console.error('Error liking post:', error);
+      res.status(500).json({ error: 'Failed to like post' });
+    }
+  });
+
+  app.post('/api/forum/replies/:replyId/like', isAuthenticated, async (req: any, res) => {
+    try {
+      const { replyId } = req.params;
+      const userId = req.user.claims?.sub || req.user.id;
+      
+      // In a real implementation, this would toggle the like in the database
+      res.json({ success: true, message: 'Reply liked successfully' });
+    } catch (error) {
+      console.error('Error liking reply:', error);
+      res.status(500).json({ error: 'Failed to like reply' });
+    }
+  });
+
+  app.post('/api/forum/posts/:postId/view', async (req, res) => {
+    try {
+      const { postId } = req.params;
+      
+      // In a real implementation, this would increment the view count in the database
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error tracking post view:', error);
+      res.status(500).json({ error: 'Failed to track post view' });
+    }
+  });
+
   // Organization Author Management Routes
   app.get('/api/organization/authors', isAuthenticated, async (req: any, res) => {
     try {

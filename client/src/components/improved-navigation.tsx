@@ -162,7 +162,7 @@ export function ImprovedNavigation() {
       subItems: [
         { href: "/book-collaboration", label: "Author Connections", icon: Users, description: "Connect with other authors" },
         { href: "/chapter-collaboration", label: "Collaboration Opportunities", icon: GitBranch, description: "Find collaboration projects" },
-        { href: "/community-forum", label: "Discussion Forums", icon: MessageSquare, description: "Community discussions and support" },
+        { href: "/forum", label: "Discussion Forums", icon: MessageSquare, description: "Community discussions and support" },
         { href: "/collaboration-sessions", label: "Events & Live Sessions", icon: Calendar, description: "Live events and workshops" },
         { href: "/reader-author-interaction", label: "Reader Connections", icon: MessageSquare, description: "Connect with your readers" },
         { href: "/messages", label: "Direct Messages", icon: MessageSquare, description: "Private messaging system" },

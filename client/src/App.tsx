@@ -86,6 +86,7 @@ import PhotoStorySharing from "@/pages/photo-story-sharing";
 import BlogAnalytics from "@/pages/blog-analytics";
 import JournalLibrary from "@/pages/journal-library";
 import Books from "@/pages/books";
+import Forum from "@/pages/forum";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -164,6 +165,8 @@ function Router() {
         <Route path="/live-sessions" component={LiveSessionsPage} />
         <Route path="/sessions" component={LiveSessionsPage} />
         <Route path="/messages" component={EnhancedMessaging} />
+        <Route path="/forum" component={Forum} />
+        <Route path="/community" component={Forum} />
         <Route path="/submissions" component={BookSubmission} />
         <Route path="/book-submission" component={BookSubmission} />
         <Route path="/subscription" component={Subscription} />
