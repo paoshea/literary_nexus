@@ -79,6 +79,8 @@ import SelfPublishingMarketplace from "@/pages/self-publishing-marketplace";
 import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import PhotoBooks from "@/pages/photo-books";
 import PhotoBooksDemo from "@/pages/photo-books-demo";
+import PhotoStoryCreation from "@/pages/photo-story-creation";
+import PhotoCollaboration from "@/pages/photo-collaboration";
 import Books from "@/pages/books";
 import NotFound from "@/pages/not-found";
 
@@ -212,6 +214,12 @@ function Router() {
         <Route path="/marketplace" component={SelfPublishingMarketplace} />
         <Route path="/analytics" component={AnalyticsDashboard} />
         <Route path="/photo-books" component={PhotoBooks} />
+        <Route path="/photo-story-creation" component={PhotoStoryCreation} />
+        <Route path="/photo-collaboration" component={PhotoCollaboration} />
+        <Route path="/group-collections" component={PhotoCollaboration} />
+        <Route path="/multimedia-templates" component={PhotoStoryCreation} />
+        <Route path="/photo-story-gallery" component={PhotoBooks} />
+        <Route path="/multimedia-tools" component={PhotoStoryCreation} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
