@@ -1,15 +1,42 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Camera, Upload, Type, Layout, Palette, Save, Eye, Share } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Slider } from "@/components/ui/slider";
+import { Camera, Upload, Type, Layout, Palette, Save, Eye, Share, X, Edit3, Move, RotateCw, ZoomIn, ZoomOut, Filter, Layers } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+interface UploadedPhoto {
+  id: string;
+  file: File;
+  preview: string;
+  position: { x: number; y: number };
+  size: { width: number; height: number };
+  rotation: number;
+  caption: string;
+  filters: {
+    brightness: number;
+    contrast: number;
+    saturation: number;
+    blur: number;
+  };
+}
 
 export default function PhotoStoryCreation() {
   const [storyTitle, setStoryTitle] = useState("");
   const [storyDescription, setStoryDescription] = useState("");
   const [selectedTemplate, setSelectedTemplate] = useState("modern");
+  const [uploadedPhotos, setUploadedPhotos] = useState<UploadedPhoto[]>([]);
+  const [selectedPhoto, setSelectedPhoto] = useState<UploadedPhoto | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [isUploading, setIsUploading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
 
   const templates = [
     { id: "modern", name: "Modern", preview: "Clean and minimalist design" },
@@ -17,6 +44,134 @@ export default function PhotoStoryCreation() {
     { id: "journal", name: "Journal", preview: "Handwritten diary style" },
     { id: "magazine", name: "Magazine", preview: "Editorial-style layout" }
   ];
+
+  const handleFileUpload = async (files: FileList) => {
+    if (!files || files.length === 0) return;
+
+    setIsUploading(true);
+    setUploadProgress(0);
+
+    try {
+      const newPhotos: UploadedPhoto[] = [];
+      
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        
+        if (!file.type.startsWith('image/')) {
+          toast({
+            title: "Invalid file type",
+            description: `${file.name} is not an image file`,
+            variant: "destructive"
+          });
+          continue;
+        }
+
+        const preview = URL.createObjectURL(file);
+        const photo: UploadedPhoto = {
+          id: Math.random().toString(36).substr(2, 9),
+          file,
+          preview,
+          position: { x: 50, y: 50 },
+          size: { width: 300, height: 200 },
+          rotation: 0,
+          caption: "",
+          filters: {
+            brightness: 100,
+            contrast: 100,
+            saturation: 100,
+            blur: 0
+          }
+        };
+        
+        newPhotos.push(photo);
+        setUploadProgress(((i + 1) / files.length) * 100);
+      }
+
+      setUploadedPhotos(prev => [...prev, ...newPhotos]);
+      toast({
+        title: "Photos uploaded successfully",
+        description: `Added ${newPhotos.length} photos to your story`
+      });
+    } catch (error) {
+      toast({
+        title: "Upload failed",
+        description: "Failed to upload photos. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsUploading(false);
+      setUploadProgress(0);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const files = e.dataTransfer.files;
+    handleFileUpload(files);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const updatePhotoFilter = (photoId: string, filterType: keyof UploadedPhoto['filters'], value: number) => {
+    setUploadedPhotos(prev => 
+      prev.map(photo => 
+        photo.id === photoId 
+          ? { ...photo, filters: { ...photo.filters, [filterType]: value } }
+          : photo
+      )
+    );
+  };
+
+  const rotatePhoto = (photoId: string) => {
+    setUploadedPhotos(prev => 
+      prev.map(photo => 
+        photo.id === photoId 
+          ? { ...photo, rotation: (photo.rotation + 90) % 360 }
+          : photo
+      )
+    );
+  };
+
+  const removePhoto = (photoId: string) => {
+    setUploadedPhotos(prev => prev.filter(photo => photo.id !== photoId));
+    if (selectedPhoto?.id === photoId) {
+      setSelectedPhoto(null);
+    }
+  };
+
+  const saveStory = async () => {
+    if (!storyTitle.trim()) {
+      toast({
+        title: "Title required",
+        description: "Please enter a title for your photo story",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      // Here you would typically save to backend
+      toast({
+        title: "Story saved",
+        description: "Your photo story has been saved as a draft"
+      });
+    } catch (error) {
+      toast({
+        title: "Save failed",
+        description: "Failed to save your story. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
 
   return (
     <div className="container mx-auto px-4 py-8">
