@@ -1471,6 +1471,14 @@ export type InsertSelfPublishingSubscription = z.infer<typeof insertSelfPublishi
 export type InsertAiGeneratedMetadata = z.infer<typeof insertAiGeneratedMetadataSchema>;
 export type InsertAiEditingSuggestion = z.infer<typeof insertAiEditingSuggestionSchema>;
 export type InsertReadingHeatmap = z.infer<typeof insertReadingHeatmapSchema>;
+
+// Enhanced Reading Experience Types
+export type BookAnnotation = typeof bookAnnotations.$inferSelect;
+export type InsertBookAnnotation = typeof bookAnnotations.$inferInsert;
+export type ReadingSession = typeof readingSessions.$inferSelect;
+export type InsertReadingSession = typeof readingSessions.$inferInsert;
+export type ReadingPreferences = typeof readingPreferences.$inferSelect;
+export type InsertReadingPreferences = typeof readingPreferences.$inferInsert;
 export type InsertWritingSessionTimer = typeof writingSessionTimers.$inferInsert;
 export type InsertUserWritingStats = typeof userWritingStats.$inferInsert;
 

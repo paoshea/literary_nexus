@@ -1,368 +1,881 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useParams, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRoute } from "wouter";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
-import { useToast } from "@/hooks/use-toast";
-import { LoadingSpinner } from "@/components/loading-states";
 import { apiRequest } from "@/lib/queryClient";
-import { 
-  ChevronLeft, 
-  ChevronRight, 
-  BookOpen, 
-  MessageCircle, 
-  Bookmark, 
+import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Slider } from "@/components/ui/slider";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useToast } from "@/hooks/use-toast";
+import {
+  BookOpen,
+  Bookmark,
+  BookmarkPlus,
+  Highlighter,
+  MessageSquare,
   Settings,
-  Menu,
-  X,
-  ArrowLeft
+  Eye,
+  EyeOff,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  Type,
+  Palette,
+  Monitor,
+  Sun,
+  Moon,
+  Navigation,
+  StickyNote,
+  Tag,
+  Share2,
+  Download,
+  Clock,
+  BarChart3,
+  Users,
+  RefreshCw as Sync,
 } from "lucide-react";
-import { Link } from "wouter";
 
-interface Chapter {
+interface BookContent {
   id: number;
   title: string;
-  content: string;
-  chapterNumber: number;
-  isPublished: boolean;
-  wordCount: number;
-}
-
-interface Book {
-  id: number;
-  title: string;
+  author: string;
   description: string;
-  isbn: string;
-  authorId: string;
-  coverImageUrl?: string;
+  chapters: Array<{
+    id: number;
+    title: string;
+    content: string;
+    wordCount: number;
+  }>;
+  totalWordCount: number;
+  estimatedReadingTime: number;
 }
 
-interface ReadingProgress {
+interface Annotation {
   id: number;
-  currentChapter: number;
-  progressPercentage: number;
-  lastReadAt: Date;
+  type: 'note' | 'highlight' | 'bookmark';
+  content?: string;
+  selectedText?: string;
+  position: any;
+  color: string;
+  tags: string[];
+  createdAt: string;
+}
+
+interface ReadingPreferences {
+  fontSize: number;
+  fontFamily: string;
+  lineHeight: number;
+  pageWidth: number;
+  theme: 'light' | 'dark' | 'sepia';
+  backgroundColor: string;
+  textColor: string;
+  autoBookmark: boolean;
+  syncAcrossDevices: boolean;
+  enableAnnotations: boolean;
+  defaultHighlightColor: string;
 }
 
 export default function BookReader() {
-  const [match, params] = useRoute("/books/:bookId/read");
-  const bookId = params?.bookId ? parseInt(params.bookId) : null;
-  const [currentChapterIndex, setCurrentChapterIndex] = useState(0);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [fontSize, setFontSize] = useState(16);
+  const { bookId } = useParams<{ bookId: string }>();
+  const [location, navigate] = useLocation();
+  const { user, isAuthenticated } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Fetch book details
-  const { data: book, isLoading: bookLoading } = useQuery<Book>({
-    queryKey: ["/api/books", bookId],
-    enabled: !!bookId,
-  });
+  // Reading state
+  const [currentChapter, setCurrentChapter] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [selectedText, setSelectedText] = useState("");
+  const [selectionRange, setSelectionRange] = useState<Range | null>(null);
+  const [isAnnotationMode, setIsAnnotationMode] = useState(false);
+  const [showAnnotations, setShowAnnotations] = useState(true);
+  const [readingStartTime, setReadingStartTime] = useState<Date | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<any[]>([]);
 
-  // Fetch chapters
-  const { data: chapters = [], isLoading: chaptersLoading } = useQuery<Chapter[]>({
-    queryKey: ["/api/books", bookId, "chapters"],
-    enabled: !!bookId,
+  // Refs
+  const contentRef = useRef<HTMLDivElement>(null);
+  const selectionRef = useRef<Selection | null>(null);
+
+  // Fetch book content
+  const { data: book, isLoading: bookLoading } = useQuery({
+    queryKey: ['/api/books', bookId, 'content'],
+    enabled: !!bookId && isAuthenticated,
   });
 
   // Fetch reading progress
-  const { data: progress } = useQuery<ReadingProgress>({
-    queryKey: ["/api/books", bookId, "progress"],
-    enabled: !!bookId,
+  const { data: readingProgress } = useQuery({
+    queryKey: ['/api/reading-progress', bookId],
+    enabled: !!bookId && isAuthenticated,
+  });
+
+  // Fetch annotations
+  const { data: annotations = [] } = useQuery({
+    queryKey: ['/api/annotations', bookId],
+    enabled: !!bookId && isAuthenticated,
+  });
+
+  // Fetch reading preferences
+  const { data: preferences, isLoading: preferencesLoading } = useQuery({
+    queryKey: ['/api/reading-preferences'],
+    enabled: isAuthenticated,
   });
 
   // Update reading progress mutation
   const updateProgressMutation = useMutation({
-    mutationFn: async (data: { chapterNumber: number; progressPercentage: number }) => {
-      return apiRequest("POST", `/api/books/${bookId}/progress`, data);
+    mutationFn: async (data: any) => {
+      return apiRequest("POST", `/api/reading-progress/${bookId}`, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/books", bookId, "progress"] });
-    }
+      queryClient.invalidateQueries({ queryKey: ['/api/reading-progress', bookId] });
+    },
   });
 
-  const currentChapter = chapters[currentChapterIndex];
-  const publishedChapters = chapters.filter(chapter => chapter.isPublished);
+  // Create annotation mutation
+  const createAnnotationMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return apiRequest("POST", `/api/annotations`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/annotations', bookId] });
+      toast({ title: "Annotation saved", description: "Your annotation has been saved successfully." });
+    },
+  });
 
-  // Set initial chapter from progress
-  useEffect(() => {
-    if (progress && publishedChapters.length > 0) {
-      const chapterIndex = publishedChapters.findIndex(
-        chapter => chapter.chapterNumber === progress.currentChapter
-      );
-      if (chapterIndex >= 0) {
-        setCurrentChapterIndex(chapterIndex);
-      }
-    }
-  }, [progress, publishedChapters]);
+  // Update preferences mutation
+  const updatePreferencesMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return apiRequest("POST", "/api/reading-preferences", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/reading-preferences'] });
+    },
+  });
 
-  // Update progress when chapter changes
-  useEffect(() => {
-    if (currentChapter && bookId) {
-      const progressPercentage = Math.round(
-        ((currentChapterIndex + 1) / publishedChapters.length) * 100
-      );
-      
-      updateProgressMutation.mutate({
-        chapterNumber: currentChapter.chapterNumber,
-        progressPercentage
+  // Start reading session
+  const startSessionMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest("POST", "/api/reading-sessions", {
+        bookId: parseInt(bookId!),
+        chapterId: book?.chapters[currentChapter]?.id,
+        deviceType: getDeviceType(),
+        readingEnvironment: preferences,
       });
-    }
-  }, [currentChapterIndex, currentChapter, bookId, publishedChapters.length]);
+    },
+  });
 
-  const handlePreviousChapter = () => {
-    if (currentChapterIndex > 0) {
-      setCurrentChapterIndex(currentChapterIndex - 1);
+  // End reading session
+  const endSessionMutation = useMutation({
+    mutationFn: async (sessionData: any) => {
+      return apiRequest("POST", "/api/reading-sessions/end", sessionData);
+    },
+  });
+
+  // Default preferences
+  const defaultPreferences: ReadingPreferences = {
+    fontSize: 16,
+    fontFamily: "Georgia",
+    lineHeight: 1.6,
+    pageWidth: 800,
+    theme: "light",
+    backgroundColor: "#ffffff",
+    textColor: "#000000",
+    autoBookmark: true,
+    syncAcrossDevices: true,
+    enableAnnotations: true,
+    defaultHighlightColor: "#ffeb3b",
+  };
+
+  const currentPreferences = preferences || defaultPreferences;
+
+  // Initialize reading session
+  useEffect(() => {
+    if (isAuthenticated && bookId && !readingStartTime) {
+      setReadingStartTime(new Date());
+      startSessionMutation.mutate();
+    }
+
+    return () => {
+      if (readingStartTime) {
+        const duration = Math.floor((new Date().getTime() - readingStartTime.getTime()) / 1000);
+        endSessionMutation.mutate({
+          bookId: parseInt(bookId!),
+          duration,
+          pagesRead: currentPage,
+          wordsRead: calculateWordsRead(),
+          annotationsCreated: annotations.length,
+        });
+      }
+    };
+  }, [isAuthenticated, bookId]);
+
+  // Load saved reading progress
+  useEffect(() => {
+    if (readingProgress) {
+      setCurrentChapter(readingProgress.currentChapter - 1 || 0);
+      setCurrentPage(readingProgress.currentPage || 1);
+    }
+  }, [readingProgress]);
+
+  // Auto-save reading progress
+  useEffect(() => {
+    if (isAuthenticated && bookId && book) {
+      const saveProgress = () => {
+        const progressPercentage = ((currentChapter + 1) / book.chapters.length) * 100;
+        updateProgressMutation.mutate({
+          currentChapter: currentChapter + 1,
+          totalChapters: book.chapters.length,
+          currentPage,
+          totalPages: book.chapters.length * 10, // Estimate
+          progressPercentage: progressPercentage.toFixed(2),
+          timeSpent: readingStartTime ? Math.floor((new Date().getTime() - readingStartTime.getTime()) / 1000) : 0,
+          deviceInfo: {
+            userAgent: navigator.userAgent,
+            screen: { width: screen.width, height: screen.height },
+            viewport: { width: window.innerWidth, height: window.innerHeight },
+          },
+        });
+      };
+
+      const interval = setInterval(saveProgress, 30000); // Save every 30 seconds
+      return () => clearInterval(interval);
+    }
+  }, [currentChapter, currentPage, isAuthenticated, bookId, book]);
+
+  // Text selection handling
+  const handleTextSelection = useCallback(() => {
+    const selection = window.getSelection();
+    if (selection && selection.toString().trim()) {
+      setSelectedText(selection.toString().trim());
+      setSelectionRange(selection.getRangeAt(0).cloneRange());
+      selectionRef.current = selection;
+    } else {
+      setSelectedText("");
+      setSelectionRange(null);
+      selectionRef.current = null;
+    }
+  }, []);
+
+  // Create highlight
+  const createHighlight = (color: string = currentPreferences.defaultHighlightColor) => {
+    if (!selectedText || !selectionRange) return;
+
+    const annotation = {
+      bookId: parseInt(bookId!),
+      chapterId: book?.chapters[currentChapter]?.id,
+      annotationType: 'highlight',
+      selectedText,
+      color,
+      position: {
+        chapter: currentChapter,
+        startOffset: selectionRange.startOffset,
+        endOffset: selectionRange.endOffset,
+        startContainer: selectionRange.startContainer.textContent,
+        endContainer: selectionRange.endContainer.textContent,
+      },
+      isPrivate: true,
+      tags: [],
+    };
+
+    createAnnotationMutation.mutate(annotation);
+    setSelectedText("");
+    setSelectionRange(null);
+  };
+
+  // Create note
+  const createNote = (content: string) => {
+    if (!selectedText) return;
+
+    const annotation = {
+      bookId: parseInt(bookId!),
+      chapterId: book?.chapters[currentChapter]?.id,
+      annotationType: 'note',
+      content,
+      selectedText,
+      position: {
+        chapter: currentChapter,
+        startOffset: selectionRange?.startOffset || 0,
+        endOffset: selectionRange?.endOffset || 0,
+      },
+      color: "#f0f0f0",
+      isPrivate: true,
+      tags: [],
+    };
+
+    createAnnotationMutation.mutate(annotation);
+    setSelectedText("");
+    setSelectionRange(null);
+  };
+
+  // Create bookmark
+  const createBookmark = () => {
+    const annotation = {
+      bookId: parseInt(bookId!),
+      chapterId: book?.chapters[currentChapter]?.id,
+      annotationType: 'bookmark',
+      position: {
+        chapter: currentChapter,
+        page: currentPage,
+      },
+      color: "#2563eb",
+      isPrivate: true,
+      tags: [],
+    };
+
+    createAnnotationMutation.mutate(annotation);
+    toast({ title: "Bookmark added", description: "Page bookmarked successfully." });
+  };
+
+  // Search in book
+  const searchInBook = (query: string) => {
+    if (!book || !query.trim()) {
+      setSearchResults([]);
+      return;
+    }
+
+    const results: any[] = [];
+    book.chapters.forEach((chapter, chapterIndex) => {
+      const regex = new RegExp(query, 'gi');
+      let match;
+      while ((match = regex.exec(chapter.content)) !== null) {
+        const start = Math.max(0, match.index - 50);
+        const end = Math.min(chapter.content.length, match.index + match[0].length + 50);
+        const context = chapter.content.substring(start, end);
+        
+        results.push({
+          chapterIndex,
+          chapterTitle: chapter.title,
+          match: match[0],
+          context,
+          position: match.index,
+        });
+      }
+    });
+
+    setSearchResults(results);
+  };
+
+  // Navigate to search result
+  const navigateToResult = (result: any) => {
+    setCurrentChapter(result.chapterIndex);
+    // Scroll to position would be implemented here
+  };
+
+  // Helper functions
+  const getDeviceType = () => {
+    const width = window.innerWidth;
+    if (width < 768) return 'mobile';
+    if (width < 1024) return 'tablet';
+    return 'desktop';
+  };
+
+  const calculateWordsRead = () => {
+    if (!book) return 0;
+    return book.chapters.slice(0, currentChapter + 1).reduce((total, chapter) => total + chapter.wordCount, 0);
+  };
+
+  const formatReadingTime = (seconds: number) => {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+  };
+
+  // Theme styles
+  const getThemeStyles = () => {
+    const theme = currentPreferences.theme;
+    switch (theme) {
+      case 'dark':
+        return {
+          backgroundColor: '#1a1a1a',
+          color: '#e5e5e5',
+        };
+      case 'sepia':
+        return {
+          backgroundColor: '#f7f3e9',
+          color: '#5c4b37',
+        };
+      default:
+        return {
+          backgroundColor: currentPreferences.backgroundColor,
+          color: currentPreferences.textColor,
+        };
     }
   };
 
-  const handleNextChapter = () => {
-    if (currentChapterIndex < publishedChapters.length - 1) {
-      setCurrentChapterIndex(currentChapterIndex + 1);
-    }
-  };
-
-  const handleChapterSelect = (index: number) => {
-    setCurrentChapterIndex(index);
-    setSidebarOpen(false);
-  };
-
-  const currentProgress = Math.round(
-    ((currentChapterIndex + 1) / publishedChapters.length) * 100
-  );
-
-  if (bookLoading || chaptersLoading) {
+  if (!isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <LoadingSpinner size="lg" />
+      <div className="container mx-auto px-4 py-8 text-center">
+        <BookOpen className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
+        <h1 className="text-2xl font-bold mb-2">Sign in to read</h1>
+        <p className="text-muted-foreground mb-4">
+          Please sign in to access the enhanced reading experience.
+        </p>
+        <Button onClick={() => window.location.href = "/api/login"}>Sign In</Button>
+      </div>
+    );
+  }
+
+  if (bookLoading || preferencesLoading) {
+    return (
+      <div className="container mx-auto px-4 py-8 text-center">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4" />
+        <p>Loading book...</p>
       </div>
     );
   }
 
   if (!book) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold mb-2">Book not found</h1>
-          <Link href="/">
-            <Button>Go back to dashboard</Button>
-          </Link>
-        </div>
+      <div className="container mx-auto px-4 py-8 text-center">
+        <BookOpen className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
+        <h1 className="text-2xl font-bold mb-2">Book not found</h1>
+        <p className="text-muted-foreground">The requested book could not be found.</p>
       </div>
     );
   }
 
-  if (publishedChapters.length === 0) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <BookOpen className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
-          <h1 className="text-2xl font-bold mb-2">No chapters available</h1>
-          <p className="text-muted-foreground mb-4">
-            This book doesn't have any published chapters yet.
-          </p>
-          <Link href="/">
-            <Button>Go back to dashboard</Button>
-          </Link>
-        </div>
-      </div>
-    );
-  }
+  const currentChapterData = book.chapters[currentChapter];
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container flex h-14 items-center">
-          <Link href="/">
-            <Button variant="ghost" size="sm">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-          </Link>
+    <div className="flex h-screen bg-background">
+      {/* Sidebar - Navigation & Annotations */}
+      <div className="w-80 border-r bg-card flex flex-col">
+        <div className="p-4 border-b">
+          <h2 className="font-semibold text-lg truncate">{book.title}</h2>
+          <p className="text-sm text-muted-foreground">by {book.author}</p>
+        </div>
 
-          <div className="flex-1 mx-4">
-            <h1 className="font-semibold truncate">{book.title}</h1>
-            <div className="flex items-center gap-2 mt-1">
-              <Progress value={currentProgress} className="flex-1 h-2" />
-              <span className="text-sm text-muted-foreground min-w-[60px]">
-                {currentProgress}%
-              </span>
-            </div>
+        <Tabs defaultValue="chapters" className="flex-1 flex flex-col">
+          <TabsList className="grid w-full grid-cols-4">
+            <TabsTrigger value="chapters">
+              <BookOpen className="w-4 h-4" />
+            </TabsTrigger>
+            <TabsTrigger value="annotations">
+              <StickyNote className="w-4 h-4" />
+            </TabsTrigger>
+            <TabsTrigger value="search">
+              <Search className="w-4 h-4" />
+            </TabsTrigger>
+            <TabsTrigger value="settings">
+              <Settings className="w-4 h-4" />
+            </TabsTrigger>
+          </TabsList>
+
+          <div className="flex-1 overflow-hidden">
+            <TabsContent value="chapters" className="h-full m-0">
+              <ScrollArea className="h-full">
+                <div className="p-4">
+                  <h3 className="font-medium mb-3">Chapters</h3>
+                  {book.chapters.map((chapter, index) => (
+                    <Button
+                      key={chapter.id}
+                      variant={index === currentChapter ? "default" : "ghost"}
+                      className="w-full justify-start mb-2 h-auto p-3"
+                      onClick={() => setCurrentChapter(index)}
+                    >
+                      <div className="text-left">
+                        <div className="font-medium">{chapter.title}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {chapter.wordCount} words
+                        </div>
+                      </div>
+                    </Button>
+                  ))}
+                </div>
+              </ScrollArea>
+            </TabsContent>
+
+            <TabsContent value="annotations" className="h-full m-0">
+              <ScrollArea className="h-full">
+                <div className="p-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="font-medium">Annotations</h3>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setShowAnnotations(!showAnnotations)}
+                    >
+                      {showAnnotations ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                    </Button>
+                  </div>
+                  
+                  {annotations.map((annotation: Annotation) => (
+                    <Card key={annotation.id} className="mb-3">
+                      <CardContent className="p-3">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Badge variant="secondary" className="text-xs">
+                            {annotation.type}
+                          </Badge>
+                          {annotation.tags.map(tag => (
+                            <Badge key={tag} variant="outline" className="text-xs">
+                              {tag}
+                            </Badge>
+                          ))}
+                        </div>
+                        
+                        {annotation.selectedText && (
+                          <blockquote className="border-l-2 border-muted pl-2 mb-2">
+                            <p className="text-sm text-muted-foreground">
+                              "{annotation.selectedText}"
+                            </p>
+                          </blockquote>
+                        )}
+                        
+                        {annotation.content && (
+                          <p className="text-sm">{annotation.content}</p>
+                        )}
+                        
+                        <p className="text-xs text-muted-foreground mt-2">
+                          {new Date(annotation.createdAt).toLocaleDateString()}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  
+                  {annotations.length === 0 && (
+                    <p className="text-muted-foreground text-sm text-center py-8">
+                      No annotations yet. Start highlighting or adding notes to see them here.
+                    </p>
+                  )}
+                </div>
+              </ScrollArea>
+            </TabsContent>
+
+            <TabsContent value="search" className="h-full m-0">
+              <div className="p-4 h-full flex flex-col">
+                <div className="mb-4">
+                  <Input
+                    placeholder="Search in book..."
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      searchInBook(e.target.value);
+                    }}
+                  />
+                </div>
+                
+                <ScrollArea className="flex-1">
+                  {searchResults.map((result, index) => (
+                    <Card key={index} className="mb-2 cursor-pointer hover:bg-muted/50"
+                          onClick={() => navigateToResult(result)}>
+                      <CardContent className="p-3">
+                        <div className="font-medium text-sm mb-1">{result.chapterTitle}</div>
+                        <p className="text-xs text-muted-foreground">
+                          ...{result.context}...
+                        </p>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  
+                  {searchQuery && searchResults.length === 0 && (
+                    <p className="text-muted-foreground text-sm text-center py-8">
+                      No results found for "{searchQuery}"
+                    </p>
+                  )}
+                </ScrollArea>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="settings" className="h-full m-0">
+              <ScrollArea className="h-full">
+                <div className="p-4">
+                  <h3 className="font-medium mb-4">Reading Preferences</h3>
+                  
+                  <div className="space-y-4">
+                    {/* Font Size */}
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Font Size</label>
+                      <Slider
+                        value={[currentPreferences.fontSize]}
+                        onValueChange={([value]) => 
+                          updatePreferencesMutation.mutate({ ...currentPreferences, fontSize: value })
+                        }
+                        min={12}
+                        max={24}
+                        step={1}
+                        className="w-full"
+                      />
+                      <div className="text-xs text-muted-foreground mt-1">
+                        {currentPreferences.fontSize}px
+                      </div>
+                    </div>
+
+                    {/* Font Family */}
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Font Family</label>
+                      <Select
+                        value={currentPreferences.fontFamily}
+                        onValueChange={(value) => 
+                          updatePreferencesMutation.mutate({ ...currentPreferences, fontFamily: value })
+                        }
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Georgia">Georgia</SelectItem>
+                          <SelectItem value="Times New Roman">Times New Roman</SelectItem>
+                          <SelectItem value="Arial">Arial</SelectItem>
+                          <SelectItem value="Helvetica">Helvetica</SelectItem>
+                          <SelectItem value="Open Sans">Open Sans</SelectItem>
+                          <SelectItem value="Roboto">Roboto</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Theme */}
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Theme</label>
+                      <div className="grid grid-cols-3 gap-2">
+                        {['light', 'dark', 'sepia'].map((theme) => (
+                          <Button
+                            key={theme}
+                            variant={currentPreferences.theme === theme ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => 
+                              updatePreferencesMutation.mutate({ ...currentPreferences, theme: theme as any })
+                            }
+                            className="flex items-center gap-2"
+                          >
+                            {theme === 'light' && <Sun className="w-4 h-4" />}
+                            {theme === 'dark' && <Moon className="w-4 h-4" />}
+                            {theme === 'sepia' && <Palette className="w-4 h-4" />}
+                            {theme}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Page Width */}
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Page Width</label>
+                      <Slider
+                        value={[currentPreferences.pageWidth]}
+                        onValueChange={([value]) => 
+                          updatePreferencesMutation.mutate({ ...currentPreferences, pageWidth: value })
+                        }
+                        min={600}
+                        max={1200}
+                        step={50}
+                        className="w-full"
+                      />
+                      <div className="text-xs text-muted-foreground mt-1">
+                        {currentPreferences.pageWidth}px
+                      </div>
+                    </div>
+
+                    <Separator />
+
+                    {/* Sync Settings */}
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">Sync & Annotations</label>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">Cross-device sync</span>
+                        <Button
+                          size="sm"
+                          variant={currentPreferences.syncAcrossDevices ? "default" : "outline"}
+                          onClick={() => 
+                            updatePreferencesMutation.mutate({
+                              ...currentPreferences,
+                              syncAcrossDevices: !currentPreferences.syncAcrossDevices
+                            })
+                          }
+                        >
+                          <Sync className="w-4 h-4" />
+                        </Button>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">Auto bookmark</span>
+                        <Button
+                          size="sm"
+                          variant={currentPreferences.autoBookmark ? "default" : "outline"}
+                          onClick={() => 
+                            updatePreferencesMutation.mutate({
+                              ...currentPreferences,
+                              autoBookmark: !currentPreferences.autoBookmark
+                            })
+                          }
+                        >
+                          <BookmarkPlus className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </ScrollArea>
+            </TabsContent>
+          </div>
+        </Tabs>
+      </div>
+
+      {/* Main Reading Area */}
+      <div className="flex-1 flex flex-col">
+        {/* Toolbar */}
+        <div className="border-b bg-card px-4 py-2 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setCurrentChapter(Math.max(0, currentChapter - 1))}
+              disabled={currentChapter === 0}
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </Button>
+            
+            <span className="text-sm text-muted-foreground">
+              Chapter {currentChapter + 1} of {book.chapters.length}
+            </span>
+            
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setCurrentChapter(Math.min(book.chapters.length - 1, currentChapter + 1))}
+              disabled={currentChapter === book.chapters.length - 1}
+            >
+              <ChevronRight className="w-4 h-4" />
+            </Button>
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Font size controls */}
-            <div className="hidden sm:flex items-center gap-1">
-              <Button 
-                variant="ghost" 
-                size="sm"
-                onClick={() => setFontSize(Math.max(12, fontSize - 2))}
-              >
-                A-
-              </Button>
-              <Button 
-                variant="ghost" 
-                size="sm"
-                onClick={() => setFontSize(Math.min(24, fontSize + 2))}
-              >
-                A+
-              </Button>
+            {/* Reading Progress */}
+            <div className="text-sm text-muted-foreground">
+              {Math.round(((currentChapter + 1) / book.chapters.length) * 100)}% complete
             </div>
 
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-            >
-              <Menu className="h-4 w-4" />
+            {/* Quick Actions */}
+            <Button variant="ghost" size="sm" onClick={createBookmark}>
+              <BookmarkPlus className="w-4 h-4" />
             </Button>
-          </div>
-        </div>
-      </header>
 
-      <div className="flex">
-        {/* Sidebar */}
-        <div className={`
-          fixed inset-y-0 left-0 z-30 w-80 bg-background border-r transform transition-transform duration-300 ease-in-out
-          ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
-          lg:relative lg:translate-x-0 lg:block
-        `}>
-          <div className="flex items-center justify-between p-4 border-b">
-            <h2 className="font-semibold">Table of Contents</h2>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setSidebarOpen(false)}
-              className="lg:hidden"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-
-          <ScrollArea className="h-[calc(100vh-8rem)]">
-            <div className="p-4 space-y-2">
-              {publishedChapters.map((chapter, index) => (
-                <button
-                  key={chapter.id}
-                  onClick={() => handleChapterSelect(index)}
-                  className={`
-                    w-full text-left p-3 rounded-lg border transition-colors
-                    ${index === currentChapterIndex 
-                      ? 'bg-primary text-primary-foreground border-primary' 
-                      : 'hover:bg-muted border-border'
-                    }
-                  `}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex-1">
-                      <div className="text-sm font-medium">
-                        Chapter {chapter.chapterNumber}
-                      </div>
-                      <div className="text-sm opacity-90 truncate">
-                        {chapter.title}
+            {selectedText && (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="ghost" size="sm">
+                    <Highlighter className="w-4 h-4" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-80">
+                  <div className="space-y-3">
+                    <div>
+                      <h4 className="font-medium mb-2">Highlight Options</h4>
+                      <div className="flex gap-2">
+                        {['#ffeb3b', '#ff9800', '#4caf50', '#2196f3', '#9c27b0'].map(color => (
+                          <Button
+                            key={color}
+                            size="sm"
+                            className="w-8 h-8 p-0"
+                            style={{ backgroundColor: color }}
+                            onClick={() => createHighlight(color)}
+                          />
+                        ))}
                       </div>
                     </div>
-                    {chapter.wordCount && (
-                      <Badge variant="secondary" className="text-xs">
-                        {Math.ceil(chapter.wordCount / 250)} min
-                      </Badge>
-                    )}
+                    
+                    <Separator />
+                    
+                    <div>
+                      <h4 className="font-medium mb-2">Add Note</h4>
+                      <Textarea
+                        placeholder="Add your note..."
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && e.ctrlKey) {
+                            createNote((e.target as HTMLTextAreaElement).value);
+                            (e.target as HTMLTextAreaElement).value = '';
+                          }
+                        }}
+                      />
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Press Ctrl+Enter to save
+                      </p>
+                    </div>
                   </div>
-                </button>
-              ))}
-            </div>
-          </ScrollArea>
+                </PopoverContent>
+              </Popover>
+            )}
+          </div>
         </div>
 
-        {/* Main content */}
-        <div className="flex-1 min-h-screen">
-          <div className="max-w-4xl mx-auto px-4 py-8">
-            {currentChapter && (
-              <article className="prose prose-lg dark:prose-invert max-w-none">
-                <header className="mb-8">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Badge variant="outline">
-                      Chapter {currentChapter.chapterNumber}
-                    </Badge>
-                    {currentChapter.wordCount && (
-                      <Badge variant="secondary">
-                        {currentChapter.wordCount} words
-                      </Badge>
-                    )}
-                  </div>
-                  <h1 className="text-3xl font-bold mb-4">{currentChapter.title}</h1>
-                </header>
+        {/* Reading Content */}
+        <ScrollArea className="flex-1">
+          <div
+            ref={contentRef}
+            className="mx-auto p-8"
+            style={{
+              maxWidth: `${currentPreferences.pageWidth}px`,
+              fontFamily: currentPreferences.fontFamily,
+              fontSize: `${currentPreferences.fontSize}px`,
+              lineHeight: currentPreferences.lineHeight,
+              ...getThemeStyles(),
+            }}
+            onMouseUp={handleTextSelection}
+            onTouchEnd={handleTextSelection}
+          >
+            <h1 className="text-3xl font-bold mb-6">{currentChapterData?.title}</h1>
+            
+            <div
+              className="prose prose-lg max-w-none"
+              dangerouslySetInnerHTML={{
+                __html: currentChapterData?.content?.replace(/\n/g, '<br />') || ''
+              }}
+            />
 
-                <div 
-                  className="leading-relaxed"
-                  style={{ fontSize: `${fontSize}px` }}
-                  dangerouslySetInnerHTML={{ 
-                    __html: currentChapter.content.replace(/\n/g, '</p><p>') 
-                  }}
-                />
-              </article>
-            )}
-
-            {/* Chapter navigation */}
-            <div className="flex items-center justify-between mt-12 pt-8 border-t">
+            {/* Chapter Navigation */}
+            <div className="flex justify-between items-center mt-12 pt-8 border-t">
               <Button
                 variant="outline"
-                onClick={handlePreviousChapter}
-                disabled={currentChapterIndex === 0}
-                className="gap-2"
+                onClick={() => setCurrentChapter(Math.max(0, currentChapter - 1))}
+                disabled={currentChapter === 0}
               >
-                <ChevronLeft className="h-4 w-4" />
+                <ChevronLeft className="w-4 h-4 mr-2" />
                 Previous Chapter
               </Button>
 
-              <div className="text-center">
-                <div className="text-sm text-muted-foreground">
-                  Chapter {currentChapterIndex + 1} of {publishedChapters.length}
-                </div>
+              <div className="text-sm text-muted-foreground">
+                {currentChapterData?.wordCount} words • {Math.ceil(currentChapterData?.wordCount / 250)} min read
               </div>
 
               <Button
                 variant="outline"
-                onClick={handleNextChapter}
-                disabled={currentChapterIndex === publishedChapters.length - 1}
-                className="gap-2"
+                onClick={() => setCurrentChapter(Math.min(book.chapters.length - 1, currentChapter + 1))}
+                disabled={currentChapter === book.chapters.length - 1}
               >
                 Next Chapter
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="w-4 h-4 ml-2" />
               </Button>
             </div>
+          </div>
+        </ScrollArea>
 
-            {/* Actions */}
-            <div className="flex items-center justify-center gap-4 mt-8">
-              <Button variant="outline" size="sm">
-                <Bookmark className="h-4 w-4 mr-2" />
-                Bookmark
-              </Button>
-              <Button variant="outline" size="sm">
-                <MessageCircle className="h-4 w-4 mr-2" />
-                Discuss
-              </Button>
-              <Button variant="outline" size="sm">
-                <Settings className="h-4 w-4 mr-2" />
-                Reading Settings
-              </Button>
+        {/* Reading Stats Footer */}
+        <div className="border-t bg-card px-4 py-2 text-sm text-muted-foreground">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <span>📖 {calculateWordsRead()} words read</span>
+              {readingStartTime && (
+                <span>⏱️ {formatReadingTime(Math.floor((new Date().getTime() - readingStartTime.getTime()) / 1000))}</span>
+              )}
+              <span>📝 {annotations.length} annotations</span>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              {currentPreferences.syncAcrossDevices && (
+                <div className="flex items-center gap-1">
+                  <Sync className="w-3 h-3" />
+                  <span className="text-xs">Synced</span>
+                </div>
+              )}
             </div>
           </div>
         </div>
       </div>
-
-      {/* Overlay for mobile sidebar */}
-      {sidebarOpen && (
-        <div 
-          className="fixed inset-0 z-20 bg-black/50 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
     </div>
   );
 }

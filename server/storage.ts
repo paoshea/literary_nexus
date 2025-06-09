@@ -300,6 +300,20 @@ export interface IStorage {
   addPhotoComment(commentData: any): Promise<any>;
   getPhotoBookCollaborators(photoBookId: number): Promise<any[]>;
   getPendingPhotoApprovals(photoBookId: number): Promise<any[]>;
+  
+  // Enhanced Reading Experience methods
+  getReadingProgress(userId: string, bookId: number): Promise<any>;
+  updateReadingProgress(userId: string, bookId: number, data: any): Promise<any>;
+  getBookAnnotations(userId: string, bookId: number): Promise<any[]>;
+  createBookAnnotation(userId: string, data: any): Promise<any>;
+  updateBookAnnotation(userId: string, annotationId: number, data: any): Promise<any>;
+  deleteBookAnnotation(userId: string, annotationId: number): Promise<void>;
+  getReadingPreferences(userId: string): Promise<any>;
+  updateReadingPreferences(userId: string, data: any): Promise<any>;
+  createReadingSession(userId: string, data: any): Promise<any>;
+  endReadingSession(sessionId: number, data: any): Promise<any>;
+  getReadingSessions(userId: string, bookId?: number): Promise<any[]>;
+  getBookWithContent(bookId: number): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
