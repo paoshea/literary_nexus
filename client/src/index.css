@@ -4,7 +4,13 @@
 
 /* Mobile navigation fixes */
 @media (max-width: 1023px) {
-  /* Force mobile header to exact dimensions */
+  /* Reset all spacing for mobile */
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  
+  /* Force mobile header to exact dimensions with no gaps */
   .mobile-header {
     height: 56px !important;
     padding: 0 16px !important;
@@ -12,6 +18,26 @@
     border: none !important;
     display: flex !important;
     align-items: center !important;
+    top: 0 !important;
+    position: fixed !important;
+  }
+  
+  /* Content wrapper must start exactly at 56px */
+  .mobile-content-wrapper {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+  }
+  
+  /* Main content with no top spacing */
+  .mobile-content {
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+  }
+  
+  /* Hero section should have no top margin */
+  .mobile-hero {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
   }
 }
 
