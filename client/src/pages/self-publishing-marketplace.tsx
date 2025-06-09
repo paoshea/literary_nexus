@@ -378,17 +378,17 @@ export default function SelfPublishingMarketplace() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
-            Self-Publishing Marketplace
+            Marketplace
           </h1>
           <p className="text-gray-600 dark:text-gray-400 mt-2">
-            Discover, publish, and sell books in our collaborative writing ecosystem
+            Publish and monetize your books in our collaborative ecosystem
           </p>
         </div>
         <Dialog open={showPublishDialog} onOpenChange={setShowPublishDialog}>
           <DialogTrigger asChild>
             <Button>
               <Plus className="h-4 w-4 mr-2" />
-              Publish Book
+              Publish Now
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-2xl">

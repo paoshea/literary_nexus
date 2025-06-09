@@ -79,8 +79,8 @@ export function Header() {
             <Link href="/community-forum">
               <a className={`text-sm font-medium transition-colors ${
                 location.includes("/community") || location.includes("/messages") || location.includes("/collaboration")
-                  ? "text-blue-600 dark:text-blue-400" 
-                  : "text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
+                  ? "text-orange-600 dark:text-orange-400" 
+                  : "text-gray-600 dark:text-gray-400 hover:text-orange-600 dark:hover:text-orange-400"
               }`}>
                 Community
               </a>

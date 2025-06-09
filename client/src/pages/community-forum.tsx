@@ -216,7 +216,7 @@ export default function CommunityForum() {
         <div className="text-center mb-12">
           <div className="flex items-center justify-center space-x-3 mb-4">
             <Users className="h-10 w-10 text-blue-600" />
-            <h1 className="text-4xl font-bold text-gray-900 dark:text-white">Community Forum</h1>
+            <h1 className="text-4xl font-bold text-gray-900 dark:text-white">Discussion Forums</h1>
           </div>
           <p className="text-lg text-gray-600 dark:text-gray-300">
             Connect with readers, authors, and book enthusiasts from around the world

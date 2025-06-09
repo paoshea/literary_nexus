@@ -371,7 +371,7 @@ export default function BookGenerationPage() {
           </Button>
           <Button onClick={handleGenerateBook} disabled={generateBookMutation.isPending}>
             <Wand2 className="h-4 w-4 mr-2" />
-            {generateBookMutation.isPending ? 'Starting...' : 'Generate Book'}
+            {generateBookMutation.isPending ? 'Creating...' : 'Create New Book'}
           </Button>
         </div>
       </div>
