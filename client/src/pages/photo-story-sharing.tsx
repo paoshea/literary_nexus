@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,6 +27,7 @@ import {
   CheckCircle
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import QRCode from "qrcode";
 
 interface PhotoStoryEntry {
   id: string;
@@ -96,6 +97,9 @@ export default function PhotoStorySharing() {
   const [publishedUrl, setPublishedUrl] = useState("");
   const [isPublishing, setIsPublishing] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>("");
+  const [isGeneratingQR, setIsGeneratingQR] = useState(false);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   
   const { toast } = useToast();
 
@@ -180,6 +184,85 @@ export default function PhotoStorySharing() {
       });
     } else {
       window.open(urls[platform as keyof typeof urls], '_blank', 'width=600,height=400');
+    }
+  };
+
+  const generateQRCode = async () => {
+    if (!publishedUrl) {
+      toast({
+        title: "Story not published",
+        description: "Please publish your story first to generate a QR code",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsGeneratingQR(true);
+    try {
+      const shareUrl = `https://${publishedUrl}`;
+      const qrDataUrl = await QRCode.toDataURL(shareUrl, {
+        width: 256,
+        margin: 2,
+        color: {
+          dark: '#000000',
+          light: '#FFFFFF'
+        },
+        errorCorrectionLevel: 'M'
+      });
+      
+      setQrCodeDataUrl(qrDataUrl);
+      
+      toast({
+        title: "QR Code Generated",
+        description: "QR code is ready for sharing and download"
+      });
+    } catch (error) {
+      toast({
+        title: "QR Code Generation Failed",
+        description: "Failed to generate QR code. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsGeneratingQR(false);
+    }
+  };
+
+  const downloadQRCode = () => {
+    if (!qrCodeDataUrl) return;
+    
+    const link = document.createElement('a');
+    link.download = `${storyTitle.replace(/\s+/g, '-').toLowerCase()}-qr-code.png`;
+    link.href = qrCodeDataUrl;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    toast({
+      title: "QR Code Downloaded",
+      description: "QR code saved to your device"
+    });
+  };
+
+  const copyQRToClipboard = async () => {
+    if (!qrCodeDataUrl) return;
+    
+    try {
+      const response = await fetch(qrCodeDataUrl);
+      const blob = await response.blob();
+      await navigator.clipboard.write([
+        new ClipboardItem({ 'image/png': blob })
+      ]);
+      
+      toast({
+        title: "QR Code Copied",
+        description: "QR code copied to clipboard"
+      });
+    } catch (error) {
+      toast({
+        title: "Copy Failed",
+        description: "Failed to copy QR code to clipboard",
+        variant: "destructive"
+      });
     }
   };
 
@@ -643,20 +726,84 @@ export default function PhotoStorySharing() {
                 </Button>
                 <Dialog>
                   <DialogTrigger asChild>
-                    <Button variant="outline" className="w-full justify-start">
+                    <Button 
+                      variant="outline" 
+                      className="w-full justify-start"
+                      onClick={generateQRCode}
+                    >
                       <QrCode className="w-4 h-4 mr-2" />
                       Generate QR Code
                     </Button>
                   </DialogTrigger>
-                  <DialogContent>
+                  <DialogContent className="sm:max-w-md">
                     <DialogHeader>
-                      <DialogTitle>QR Code for Story</DialogTitle>
+                      <DialogTitle>QR Code for Photo Story</DialogTitle>
                     </DialogHeader>
                     <div className="text-center p-6">
-                      <div className="w-48 h-48 bg-gray-200 rounded-lg mx-auto mb-4 flex items-center justify-center">
-                        <QrCode className="w-16 h-16 text-gray-400" />
+                      {isGeneratingQR ? (
+                        <div className="w-64 h-64 bg-gray-100 dark:bg-gray-800 rounded-lg mx-auto mb-4 flex items-center justify-center">
+                          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                        </div>
+                      ) : qrCodeDataUrl ? (
+                        <div className="w-64 h-64 bg-white rounded-lg mx-auto mb-4 p-4 border">
+                          <img 
+                            src={qrCodeDataUrl} 
+                            alt="QR Code for photo story" 
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-64 h-64 bg-gray-100 dark:bg-gray-800 rounded-lg mx-auto mb-4 flex items-center justify-center">
+                          <div className="text-center">
+                            <QrCode className="w-16 h-16 text-gray-400 mx-auto mb-2" />
+                            <p className="text-sm text-gray-500">
+                              {publishedUrl ? "Click Generate to create QR code" : "Publish story first"}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                      
+                      <div className="space-y-3">
+                        {qrCodeDataUrl && (
+                          <>
+                            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                              Scan this QR code to quickly access your photo story on any mobile device
+                            </p>
+                            
+                            <div className="flex gap-2 justify-center">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={downloadQRCode}
+                                className="flex-1"
+                              >
+                                <Download className="w-4 h-4 mr-2" />
+                                Download
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={copyQRToClipboard}
+                                className="flex-1"
+                              >
+                                <Copy className="w-4 h-4 mr-2" />
+                                Copy
+                              </Button>
+                            </div>
+                            
+                            <div className="text-xs text-gray-500 dark:text-gray-400 mt-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                              <p className="font-medium mb-1">Sharing URL:</p>
+                              <p className="break-all">https://{publishedUrl}</p>
+                            </div>
+                          </>
+                        )}
+                        
+                        {!publishedUrl && (
+                          <div className="text-sm text-orange-600 dark:text-orange-400 p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
+                            Please publish your story first to generate a QR code for sharing
+                          </div>
+                        )}
                       </div>
-                      <p className="text-sm text-gray-600">QR Code for easy mobile sharing</p>
                     </div>
                   </DialogContent>
                 </Dialog>
