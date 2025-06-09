@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { 
   Share,
   Eye,
@@ -738,6 +738,9 @@ export default function PhotoStorySharing() {
                   <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                       <DialogTitle>QR Code for Photo Story</DialogTitle>
+                      <DialogDescription>
+                        Generate a QR code to share your photo story for easy mobile access
+                      </DialogDescription>
                     </DialogHeader>
                     <div className="text-center p-6">
                       {isGeneratingQR ? (
