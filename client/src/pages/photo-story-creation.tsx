@@ -231,6 +231,33 @@ export default function PhotoStoryCreation() {
     loadAutoSavedData();
   }, []);
 
+  // Keyboard shortcuts for saving
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        e.preventDefault();
+        saveStory();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  // Warn before leaving with unsaved changes
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (saveStatus === 'unsaved') {
+        e.preventDefault();
+        e.returnValue = 'You have unsaved changes. Are you sure you want to leave?';
+        return 'You have unsaved changes. Are you sure you want to leave?';
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [saveStatus]);
+
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
@@ -319,12 +346,17 @@ export default function PhotoStoryCreation() {
       return;
     }
 
+    setSaveStatus('saving');
     try {
+      // Use the same save logic as auto-save but with user feedback
+      await performAutoSave();
+      
       toast({
-        title: "Story saved",
-        description: "Your photo story has been saved as a draft"
+        title: "Story saved successfully",
+        description: "Your photo story has been saved with all photos and descriptions."
       });
     } catch (error) {
+      setSaveStatus('unsaved');
       toast({
         title: "Save failed",
         description: "Failed to save your story. Please try again.",
@@ -467,7 +499,7 @@ export default function PhotoStoryCreation() {
                         {saveStatus === 'saved' && (
                           <>
                             <Check className="w-4 h-4 mr-2 text-green-600" />
-                            <span className="text-green-600">Saved</span>
+                            <span className="text-green-600">All changes saved</span>
                           </>
                         )}
                         {saveStatus === 'unsaved' && (
@@ -488,7 +520,12 @@ export default function PhotoStoryCreation() {
                     </div>
                     {lastSaved && (
                       <p className="text-xs text-gray-500 mt-1">
-                        Last saved: {lastSaved.toLocaleTimeString()}
+                        Last saved: {lastSaved.toLocaleTimeString()} • Press Ctrl+S to save manually
+                      </p>
+                    )}
+                    {!lastSaved && storyTitle && (
+                      <p className="text-xs text-gray-500 mt-1">
+                        Press Ctrl+S to save manually
                       </p>
                     )}
                   </div>
