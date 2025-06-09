@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Camera, Upload, Type, Layout, Palette, Save, Eye, Share, X, Edit3, RotateCw, Filter, BookOpen, PenTool, Tag, Plus } from "lucide-react";
+import { Camera, Upload, Type, Layout, Palette, Save, Eye, Share, X, Edit3, RotateCw, Filter, BookOpen, PenTool, Tag, Plus, Check, Clock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface UploadedPhoto {
@@ -48,6 +48,9 @@ export default function PhotoStoryCreation() {
   const [chapters, setChapters] = useState<StoryChapter[]>([]);
   const [currentChapter, setCurrentChapter] = useState<StoryChapter | null>(null);
   const [overallStoryText, setOverallStoryText] = useState("");
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
+  const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const [autoSaveEnabled, setAutoSaveEnabled] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -115,6 +118,118 @@ export default function PhotoStoryCreation() {
       setUploadProgress(0);
     }
   };
+
+  // Auto-save functionality
+  const debouncedAutoSave = useCallback(
+    (() => {
+      let timeoutId: NodeJS.Timeout;
+      return () => {
+        clearTimeout(timeoutId);
+        timeoutId = setTimeout(() => {
+          if (autoSaveEnabled) {
+            performAutoSave();
+          }
+        }, 2000); // 2 second delay
+      };
+    })(),
+    [autoSaveEnabled]
+  );
+
+  const performAutoSave = async () => {
+    if (saveStatus === 'saving') return;
+    
+    setSaveStatus('saving');
+    try {
+      const storyData = {
+        title: storyTitle,
+        description: storyDescription,
+        template: selectedTemplate,
+        tags: storyTags,
+        overallStoryText,
+        photos: uploadedPhotos.map(photo => ({
+          id: photo.id,
+          caption: photo.caption,
+          storyText: photo.storyText,
+          rotation: photo.rotation,
+          filters: photo.filters
+        })),
+        chapters,
+        lastModified: new Date().toISOString(),
+        wordCount: overallStoryText.split(' ').filter(w => w.length > 0).length + 
+                   uploadedPhotos.reduce((acc, p) => acc + p.storyText.split(' ').filter(w => w.length > 0).length, 0)
+      };
+
+      // Enhanced local storage with version control
+      const existingData = localStorage.getItem('photoStory_autoSave');
+      if (existingData) {
+        const backupKey = `photoStory_backup_${Date.now()}`;
+        localStorage.setItem(backupKey, existingData);
+        
+        // Keep only last 3 backups
+        const allKeys = Object.keys(localStorage).filter(key => key.startsWith('photoStory_backup_'));
+        if (allKeys.length > 3) {
+          allKeys.sort().slice(0, -3).forEach(key => localStorage.removeItem(key));
+        }
+      }
+
+      await new Promise(resolve => setTimeout(resolve, 300));
+      localStorage.setItem('photoStory_autoSave', JSON.stringify(storyData));
+      
+      setSaveStatus('saved');
+      setLastSaved(new Date());
+    } catch (error) {
+      setSaveStatus('unsaved');
+      toast({
+        title: "Auto-save failed",
+        description: "Your changes couldn't be saved automatically. Please save manually.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const loadAutoSavedData = () => {
+    try {
+      const saved = localStorage.getItem('photoStory_autoSave');
+      if (saved) {
+        const data = JSON.parse(saved);
+        setStoryTitle(data.title || '');
+        setStoryDescription(data.description || '');
+        setSelectedTemplate(data.template || 'modern');
+        setStoryTags(data.tags || []);
+        setOverallStoryText(data.overallStoryText || '');
+        setChapters(data.chapters || []);
+        setLastSaved(data.lastModified ? new Date(data.lastModified) : null);
+        
+        toast({
+          title: "Draft restored",
+          description: "Your previous work has been restored from auto-save."
+        });
+      }
+    } catch (error) {
+      console.error('Failed to load auto-saved data:', error);
+    }
+  };
+
+  // Auto-save triggers
+  useEffect(() => {
+    setSaveStatus('unsaved');
+    debouncedAutoSave();
+  }, [storyTitle, storyDescription, selectedTemplate, storyTags, overallStoryText, debouncedAutoSave]);
+
+  useEffect(() => {
+    setSaveStatus('unsaved');
+    debouncedAutoSave();
+  }, [uploadedPhotos, debouncedAutoSave]);
+
+  useEffect(() => {
+    setSaveStatus('unsaved');
+    debouncedAutoSave();
+  }, [chapters, debouncedAutoSave]);
+
+  // Load auto-saved data on component mount
+  useEffect(() => {
+    loadAutoSavedData();
+  }, []);
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -339,6 +454,45 @@ export default function PhotoStoryCreation() {
                   <CardTitle>Quick Actions</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
+                  {/* Auto-save status */}
+                  <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <div className="flex items-center justify-between text-sm">
+                      <div className="flex items-center">
+                        {saveStatus === 'saving' && (
+                          <>
+                            <Clock className="w-4 h-4 mr-2 animate-spin" />
+                            <span>Saving...</span>
+                          </>
+                        )}
+                        {saveStatus === 'saved' && (
+                          <>
+                            <Check className="w-4 h-4 mr-2 text-green-600" />
+                            <span className="text-green-600">Saved</span>
+                          </>
+                        )}
+                        {saveStatus === 'unsaved' && (
+                          <>
+                            <Clock className="w-4 h-4 mr-2 text-orange-600" />
+                            <span className="text-orange-600">Unsaved changes</span>
+                          </>
+                        )}
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setAutoSaveEnabled(!autoSaveEnabled)}
+                        className="text-xs p-1 h-auto"
+                      >
+                        {autoSaveEnabled ? 'Auto-save ON' : 'Auto-save OFF'}
+                      </Button>
+                    </div>
+                    {lastSaved && (
+                      <p className="text-xs text-gray-500 mt-1">
+                        Last saved: {lastSaved.toLocaleTimeString()}
+                      </p>
+                    )}
+                  </div>
+
                   <Button className="w-full" onClick={saveStory}>
                     <Save className="w-4 h-4 mr-2" />
                     Save Story
