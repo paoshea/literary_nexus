@@ -480,36 +480,38 @@ export default function PhotoStoryCreation() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+    <div className="container mx-auto px-2 sm:px-4 py-4 sm:py-8">
+      <div className="mb-6 sm:mb-8">
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
           Create Photo Story
         </h1>
-        <p className="text-gray-600 dark:text-gray-400">
+        <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400">
           Build immersive multimedia narratives combining photos, text, and interactive elements
         </p>
       </div>
 
       <Tabs defaultValue="details" className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="details">Story Details</TabsTrigger>
-          <TabsTrigger value="photos">Photos</TabsTrigger>
-          <TabsTrigger value="writing">Writing</TabsTrigger>
-          <TabsTrigger value="chapters">Chapters</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto">
+          <TabsTrigger value="details" className="text-xs sm:text-sm py-2 sm:py-3">Story Details</TabsTrigger>
+          <TabsTrigger value="photos" className="text-xs sm:text-sm py-2 sm:py-3">Photos</TabsTrigger>
+          <TabsTrigger value="writing" className="text-xs sm:text-sm py-2 sm:py-3">Writing</TabsTrigger>
+          <TabsTrigger value="chapters" className="text-xs sm:text-sm py-2 sm:py-3">
+            {selectedTemplate === "journal" ? "Entries" : "Chapters"}
+          </TabsTrigger>
         </TabsList>
 
         {/* Story Details Tab */}
-        <TabsContent value="details" className="mt-6">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className="lg:col-span-2 space-y-6">
+        <TabsContent value="details" className="mt-4 sm:mt-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
+            <div className="lg:col-span-2 space-y-4 sm:space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center">
-                    <Type className="w-5 h-5 mr-2" />
+                  <CardTitle className="flex items-center text-lg sm:text-xl">
+                    <Type className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
                     Story Information
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-3 sm:space-y-4">
                   <div>
                     <label className="text-sm font-medium mb-2 block">Title</label>
                     <Input
@@ -674,24 +676,24 @@ export default function PhotoStoryCreation() {
                 <CardContent className="space-y-3">
                   {/* Auto-save status */}
                   <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                    <div className="flex items-center justify-between text-sm">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
                       <div className="flex items-center">
                         {saveStatus === 'saving' && (
                           <>
-                            <Clock className="w-4 h-4 mr-2 animate-spin" />
-                            <span>Saving...</span>
+                            <Clock className="w-3 h-3 sm:w-4 sm:h-4 mr-2 animate-spin" />
+                            <span className="text-xs sm:text-sm">Saving...</span>
                           </>
                         )}
                         {saveStatus === 'saved' && (
                           <>
-                            <Check className="w-4 h-4 mr-2 text-green-600" />
-                            <span className="text-green-600">All changes saved</span>
+                            <Check className="w-3 h-3 sm:w-4 sm:h-4 mr-2 text-green-600" />
+                            <span className="text-xs sm:text-sm text-green-600">All changes saved</span>
                           </>
                         )}
                         {saveStatus === 'unsaved' && (
                           <>
-                            <Clock className="w-4 h-4 mr-2 text-orange-600" />
-                            <span className="text-orange-600">Unsaved changes</span>
+                            <Clock className="w-3 h-3 sm:w-4 sm:h-4 mr-2 text-orange-600" />
+                            <span className="text-xs sm:text-sm text-orange-600">Unsaved changes</span>
                           </>
                         )}
                       </div>
@@ -699,19 +701,21 @@ export default function PhotoStoryCreation() {
                         variant="ghost"
                         size="sm"
                         onClick={() => setAutoSaveEnabled(!autoSaveEnabled)}
-                        className="text-xs p-1 h-auto"
+                        className="text-xs p-1 h-auto self-end sm:self-center"
                       >
                         {autoSaveEnabled ? 'Auto-save ON' : 'Auto-save OFF'}
                       </Button>
                     </div>
                     {lastSaved && (
                       <p className="text-xs text-gray-500 mt-1">
-                        Last saved: {lastSaved.toLocaleTimeString()} • Press Ctrl+S to save manually
+                        Last saved: {lastSaved.toLocaleTimeString()}
+                        <span className="hidden sm:inline"> • Press Ctrl+S to save manually</span>
                       </p>
                     )}
                     {!lastSaved && storyTitle && (
                       <p className="text-xs text-gray-500 mt-1">
-                        Press Ctrl+S to save manually
+                        <span className="hidden sm:inline">Press Ctrl+S to save manually</span>
+                        <span className="sm:hidden">Tap Save to save manually</span>
                       </p>
                     )}
                   </div>
@@ -988,8 +992,8 @@ export default function PhotoStoryCreation() {
         </TabsContent>
 
         {/* Chapters Tab */}
-        <TabsContent value="chapters" className="mt-6">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <TabsContent value="chapters" className="mt-4 sm:mt-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
             <div className="lg:col-span-2 space-y-6">
               <Card>
                 <CardHeader>
@@ -998,16 +1002,18 @@ export default function PhotoStoryCreation() {
                       <BookOpen className="w-5 h-5 mr-2" />
                       {selectedTemplate === "journal" ? "Journal Entries" : "Story Chapters"}
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-col sm:flex-row gap-2">
                       {selectedTemplate === "journal" && (
-                        <Button onClick={addQuickJournalEntry} size="sm" variant="outline">
-                          <Calendar className="w-4 h-4 mr-2" />
-                          Quick Entry
+                        <Button onClick={addQuickJournalEntry} size="sm" variant="outline" className="w-full sm:w-auto">
+                          <Calendar className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
+                          <span className="text-xs sm:text-sm">Quick Entry</span>
                         </Button>
                       )}
-                      <Button onClick={addChapter} size="sm">
-                        <Plus className="w-4 h-4 mr-2" />
-                        {selectedTemplate === "journal" ? "Add Entry" : "Add Chapter"}
+                      <Button onClick={addChapter} size="sm" className="w-full sm:w-auto">
+                        <Plus className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
+                        <span className="text-xs sm:text-sm">
+                          {selectedTemplate === "journal" ? "Add Entry" : "Add Chapter"}
+                        </span>
                       </Button>
                     </div>
                   </CardTitle>
