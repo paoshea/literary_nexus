@@ -81,8 +81,7 @@ export default function DemoOnboarding() {
                   </div>
                 </div>
                 <div className="text-center mb-4">
-                  <span className="text-2xl font-bold text-green-600">Free</span>
-                  <span className="text-gray-500"> - $9/month premium</span>
+                  <span className="text-lg font-semibold text-blue-600">Experience the Reader Dashboard</span>
                 </div>
                 <Button 
                   onClick={() => handleRoleSelect('reader')}
@@ -124,8 +123,7 @@ export default function DemoOnboarding() {
                   </div>
                 </div>
                 <div className="text-center mb-4">
-                  <span className="text-2xl font-bold text-green-600">$19-$49</span>
-                  <span className="text-gray-500">/month</span>
+                  <span className="text-lg font-semibold text-green-600">Explore Author Tools</span>
                 </div>
                 <Button 
                   onClick={() => handleRoleSelect('author')}
@@ -167,8 +165,7 @@ export default function DemoOnboarding() {
                   </div>
                 </div>
                 <div className="text-center mb-4">
-                  <span className="text-2xl font-bold text-green-600">$99-$999</span>
-                  <span className="text-gray-500">/month</span>
+                  <span className="text-lg font-semibold text-purple-600">Discover Publisher Features</span>
                 </div>
                 <Button 
                   onClick={() => handleRoleSelect('publisher')}
