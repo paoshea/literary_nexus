@@ -601,7 +601,7 @@ export default function Landing() {
             <div className="space-y-4">
               <div className="flex items-center space-x-2">
                 <BookOpen className="text-primary text-xl" />
-                <span className="font-serif text-xl font-semibold">Bridging Books</span>
+                <span className="font-serif text-xl font-semibold">BookBridge</span>
               </div>
               <p className="text-gray-400 text-sm">
                 Transforming static books into dynamic, interactive learning experiences that connect readers with authors worldwide.
@@ -644,7 +644,7 @@ export default function Landing() {
           </div>
           
           <div className="border-t border-gray-700 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center">
-            <p className="text-gray-400 text-sm">© 2024 Bridging Books. All rights reserved.</p>
+            <p className="text-gray-400 text-sm">© 2024 BookBridge. All rights reserved.</p>
             <div className="flex items-center space-x-6 text-sm text-gray-400 mt-4 md:mt-0">
               <span>🌍 Available in 25+ languages</span>
               <span>📚 2000+ authors</span>

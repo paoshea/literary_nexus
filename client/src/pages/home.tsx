@@ -67,31 +67,31 @@ export default function Home() {
               <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center mb-2">
                 <BookOpen className="h-6 w-6 text-blue-600 dark:text-blue-400" />
               </div>
-              <CardTitle>Interactive Reading</CardTitle>
+              <CardTitle>Create</CardTitle>
               <CardDescription>
-                Connect directly with authors and engage with books in new ways
+                Write and manage your books with AI assistance
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Link href="/search">
-                <Button variant="ghost" className="w-full">Discover Books</Button>
+              <Link href="/book-generation">
+                <Button variant="ghost" className="w-full">Start Creating</Button>
               </Link>
             </CardContent>
           </Card>
 
           <Card className="hover:shadow-lg transition-shadow">
             <CardHeader>
-              <div className="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center mb-2">
-                <MessageCircle className="h-6 w-6 text-green-600 dark:text-green-400" />
+              <div className="w-10 h-10 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center mb-2">
+                <BookOpen className="h-6 w-6 text-gray-600 dark:text-gray-400" />
               </div>
-              <CardTitle>Direct Communication</CardTitle>
+              <CardTitle>Library</CardTitle>
               <CardDescription>
-                Message authors directly and get personalized insights
+                Enhanced reading experience with progress tracking
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Link href="/messages">
-                <Button variant="ghost" className="w-full">Start Conversations</Button>
+              <Link href="/books">
+                <Button variant="ghost" className="w-full">Start Reading</Button>
               </Link>
             </CardContent>
           </Card>
@@ -124,20 +124,20 @@ export default function Home() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Link href="/self-publishing">
-                <Button variant="ghost" className="w-full">Publish Books</Button>
+              <Link href="/marketplace">
+                <Button variant="ghost" className="w-full">Browse Marketplace</Button>
               </Link>
             </CardContent>
           </Card>
 
           <Card className="hover:shadow-lg transition-shadow">
             <CardHeader>
-              <div className="w-10 h-10 bg-red-100 dark:bg-red-900 rounded-lg flex items-center justify-center mb-2">
-                <Users className="h-6 w-6 text-red-600 dark:text-red-400" />
+              <div className="w-10 h-10 bg-orange-100 dark:bg-orange-900 rounded-lg flex items-center justify-center mb-2">
+                <Users className="h-6 w-6 text-orange-600 dark:text-orange-400" />
               </div>
               <CardTitle>Community</CardTitle>
               <CardDescription>
-                Collaborate and grow with other writers
+                Connect and collaborate with other writers
               </CardDescription>
             </CardHeader>
             <CardContent>
