@@ -216,7 +216,7 @@ A comprehensive multi-tenant collaborative writing platform that transforms stat
 
 - **Frontend:** React + TypeScript, Vite, Tailwind CSS, Shadcn/ui
 - **Backend:** Node.js + Express, TypeScript
-- **Database:** PostgreSQL with Drizzle ORM
+- **Database:** PostgreSQL with Drizzle ORM, comprehensive reading analytics schema
 - **Authentication:** Replit OAuth, Passport.js
 - **Real-Time:** WebSocket integration for live features
 - **AI Integration:** OpenAI and Anthropic APIs with multi-LLM support
