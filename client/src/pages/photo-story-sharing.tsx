@@ -46,6 +46,7 @@ interface PhotoStory {
   coverImage?: string;
   createdAt: string;
   lastModified: string;
+  template: 'modern' | 'vintage' | 'journal' | 'magazine';
 }
 
 const mockPhotoStory: PhotoStory = {
@@ -81,7 +82,8 @@ const mockPhotoStory: PhotoStory = {
   tags: ["Travel", "Portugal", "Photography", "Culture"],
   coverImage: "portugal-cover.jpg",
   createdAt: "2024-05-01",
-  lastModified: "2024-05-25"
+  lastModified: "2024-05-25",
+  template: "modern" as const
 };
 
 export default function PhotoStorySharing() {
@@ -181,12 +183,25 @@ export default function PhotoStorySharing() {
     }
   };
 
-  const downloadStory = (format: 'pdf' | 'epub') => {
+  const downloadStory = (format: 'pdf' | 'epub' | 'web-story' | 'carousel' | 'scrapbook-pdf' | 'vintage-album' | 'print-zine' | 'blog-format' | 'timeline-view' | 'blog-export') => {
+    const formatNames: Record<string, string> = {
+      'pdf': 'PDF',
+      'epub': 'EPUB',
+      'web-story': 'Web Story',
+      'carousel': 'Social Media Carousel',
+      'scrapbook-pdf': 'Scrapbook PDF',
+      'vintage-album': 'Vintage Photo Album',
+      'print-zine': 'Print Zine PDF',
+      'blog-format': 'Blog Format',
+      'timeline-view': 'Timeline View',
+      'blog-export': 'Blog Export'
+    };
+    
     toast({
-      title: `Downloading ${format.toUpperCase()}`,
+      title: `Downloading ${formatNames[format]}`,
       description: "Your photo story is being prepared for download"
     });
-    // Simulate download
+    // Simulate download process based on template and format
   };
 
   const themes = [

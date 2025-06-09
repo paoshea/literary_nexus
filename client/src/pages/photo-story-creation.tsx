@@ -78,6 +78,19 @@ export default function PhotoStoryCreation() {
   const [showJournalPreview, setShowJournalPreview] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [selectedPreviewDate, setSelectedPreviewDate] = useState<string | null>(null);
+  
+  // Template-specific state
+  const [modernLayoutStyle, setModernLayoutStyle] = useState("grid");
+  const [modernImageProminence, setModernImageProminence] = useState("high");
+  const [vintagePhotoFilter, setVintagePhotoFilter] = useState("sepia");
+  const [vintageFrameStyle, setVintageFrameStyle] = useState("classic");
+  const [vintageBackgroundTexture, setVintageBackgroundTexture] = useState("paper");
+  const [vintageFontStyle, setVintageFontStyle] = useState("handwriting");
+  const [magazineColumnLayout, setMagazineColumnLayout] = useState("two-column");
+  const [magazineSectionType, setMagazineSectionType] = useState("feature");
+  const [magazinePullQuote, setMagazinePullQuote] = useState("");
+  const [magazineSectionHeader, setMagazineSectionHeader] = useState("");
+  
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -583,7 +596,11 @@ export default function PhotoStoryCreation() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label className="text-sm font-medium mb-2 block">Layout Style</label>
-                          <select className="w-full p-2 border rounded-md text-sm">
+                          <select 
+                            value={modernLayoutStyle}
+                            onChange={(e) => setModernLayoutStyle(e.target.value)}
+                            className="w-full p-2 border rounded-md text-sm"
+                          >
                             <option value="grid">Grid Layout</option>
                             <option value="masonry">Masonry Grid</option>
                             <option value="linear">Linear Flow</option>
@@ -592,7 +609,11 @@ export default function PhotoStoryCreation() {
                         </div>
                         <div>
                           <label className="text-sm font-medium mb-2 block">Image Prominence</label>
-                          <select className="w-full p-2 border rounded-md text-sm">
+                          <select 
+                            value={modernImageProminence}
+                            onChange={(e) => setModernImageProminence(e.target.value)}
+                            className="w-full p-2 border rounded-md text-sm"
+                          >
                             <option value="high">Image-First</option>
                             <option value="balanced">Balanced</option>
                             <option value="minimal">Text-Focused</option>
@@ -617,7 +638,11 @@ export default function PhotoStoryCreation() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label className="text-sm font-medium mb-2 block">Photo Filter</label>
-                          <select className="w-full p-2 border rounded-md text-sm">
+                          <select 
+                            value={vintagePhotoFilter}
+                            onChange={(e) => setVintagePhotoFilter(e.target.value)}
+                            className="w-full p-2 border rounded-md text-sm"
+                          >
                             <option value="sepia">Sepia Tone</option>
                             <option value="vintage">Vintage Film</option>
                             <option value="polaroid">Polaroid Style</option>
@@ -626,7 +651,11 @@ export default function PhotoStoryCreation() {
                         </div>
                         <div>
                           <label className="text-sm font-medium mb-2 block">Frame Style</label>
-                          <select className="w-full p-2 border rounded-md text-sm">
+                          <select 
+                            value={vintageFrameStyle}
+                            onChange={(e) => setVintageFrameStyle(e.target.value)}
+                            className="w-full p-2 border rounded-md text-sm"
+                          >
                             <option value="classic">Classic Border</option>
                             <option value="ornate">Ornate Frame</option>
                             <option value="scrapbook">Scrapbook Style</option>
@@ -638,7 +667,11 @@ export default function PhotoStoryCreation() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label className="text-sm font-medium mb-2 block">Background Texture</label>
-                          <select className="w-full p-2 border rounded-md text-sm">
+                          <select 
+                            value={vintageBackgroundTexture}
+                            onChange={(e) => setVintageBackgroundTexture(e.target.value)}
+                            className="w-full p-2 border rounded-md text-sm"
+                          >
                             <option value="paper">Aged Paper</option>
                             <option value="canvas">Canvas</option>
                             <option value="linen">Linen</option>
@@ -647,7 +680,11 @@ export default function PhotoStoryCreation() {
                         </div>
                         <div>
                           <label className="text-sm font-medium mb-2 block">Font Style</label>
-                          <select className="w-full p-2 border rounded-md text-sm">
+                          <select 
+                            value={vintageFontStyle}
+                            onChange={(e) => setVintageFontStyle(e.target.value)}
+                            className="w-full p-2 border rounded-md text-sm"
+                          >
                             <option value="handwriting">Handwriting</option>
                             <option value="typewriter">Typewriter</option>
                             <option value="serif">Classic Serif</option>
@@ -673,7 +710,11 @@ export default function PhotoStoryCreation() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label className="text-sm font-medium mb-2 block">Column Layout</label>
-                          <select className="w-full p-2 border rounded-md text-sm">
+                          <select 
+                            value={magazineColumnLayout}
+                            onChange={(e) => setMagazineColumnLayout(e.target.value)}
+                            className="w-full p-2 border rounded-md text-sm"
+                          >
                             <option value="two-column">Two Column</option>
                             <option value="three-column">Three Column</option>
                             <option value="mixed">Mixed Layout</option>
@@ -682,7 +723,11 @@ export default function PhotoStoryCreation() {
                         </div>
                         <div>
                           <label className="text-sm font-medium mb-2 block">Section Type</label>
-                          <select className="w-full p-2 border rounded-md text-sm">
+                          <select 
+                            value={magazineSectionType}
+                            onChange={(e) => setMagazineSectionType(e.target.value)}
+                            className="w-full p-2 border rounded-md text-sm"
+                          >
                             <option value="feature">Feature Story</option>
                             <option value="interview">Interview</option>
                             <option value="highlights">Highlights</option>
@@ -695,6 +740,8 @@ export default function PhotoStoryCreation() {
                         <div>
                           <label className="text-sm font-medium mb-2 block">Pull Quote</label>
                           <Input
+                            value={magazinePullQuote}
+                            onChange={(e) => setMagazinePullQuote(e.target.value)}
                             placeholder="Add a compelling quote to highlight..."
                             className="w-full text-sm"
                           />
@@ -704,6 +751,8 @@ export default function PhotoStoryCreation() {
                         <div>
                           <label className="text-sm font-medium mb-2 block">Section Header</label>
                           <Input
+                            value={magazineSectionHeader}
+                            onChange={(e) => setMagazineSectionHeader(e.target.value)}
                             placeholder="e.g., Feature Story, Behind the Scenes..."
                             className="w-full text-sm"
                           />
