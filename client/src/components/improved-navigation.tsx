@@ -305,8 +305,8 @@ export function ImprovedNavigation() {
 
         {/* Mobile Menu */}
         {isMobileMenuOpen && (
-          <div className="fixed inset-0 z-50 bg-white">
-            <div className="flex items-center justify-between p-4 border-b border-gray-200">
+          <div className="fixed inset-0 z-50 bg-white flex flex-col">
+            <div className="flex items-center justify-between p-4 border-b border-gray-200 flex-shrink-0">
               <span className="text-lg font-bold">Navigation</span>
               <Button
                 variant="ghost"
@@ -317,13 +317,27 @@ export function ImprovedNavigation() {
               </Button>
             </div>
             
-            <div className="overflow-y-auto p-4 space-y-4">
+            <div className="flex-1 overflow-y-auto p-4 space-y-4 pb-safe">
+              {/* Home Link */}
+              <Link href="/" onClick={() => setIsMobileMenuOpen(false)}>
+                <Button 
+                  variant={location === "/" ? "default" : "ghost"} 
+                  className="w-full justify-start mb-4"
+                >
+                  <Home className="w-5 h-5 mr-3" />
+                  Dashboard
+                </Button>
+              </Link>
+
               {/* Mobile sections - simplified view */}
               {primarySections.map((section) => (
                 <div key={section.id} className="space-y-2">
                   <div className="flex items-center p-3 bg-gray-50 rounded-lg">
                     <section.icon className="w-5 h-5 mr-3" />
-                    <span className="font-medium">{section.label}</span>
+                    <div>
+                      <div className="font-medium">{section.label}</div>
+                      <div className="text-xs text-gray-500">{section.description}</div>
+                    </div>
                   </div>
                   <div className="ml-4 space-y-1">
                     {section.subItems.map((item) => (
@@ -332,15 +346,60 @@ export function ImprovedNavigation() {
                         href={item.href}
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
-                        <Button variant="ghost" size="sm" className="w-full justify-start">
-                          <item.icon className="w-4 h-4 mr-2" />
-                          {item.label}
+                        <Button 
+                          variant={location === item.href || location.startsWith(item.href + "?") ? "secondary" : "ghost"} 
+                          size="sm" 
+                          className="w-full justify-start h-auto p-3"
+                        >
+                          <item.icon className="w-4 h-4 mr-2 flex-shrink-0" />
+                          <div className="text-left">
+                            <div className="text-sm font-medium">{item.label}</div>
+                            <div className="text-xs text-gray-500 mt-0.5">{item.description}</div>
+                          </div>
                         </Button>
                       </Link>
                     ))}
                   </div>
                 </div>
               ))}
+              
+              {/* User Profile Section */}
+              <div className="mt-8 pt-4 border-t border-gray-200">
+                <div className="flex items-center p-3 bg-gray-50 rounded-lg mb-2">
+                  <Avatar className="w-8 h-8 mr-3">
+                    <AvatarImage src={user.profileImageUrl || undefined} alt={user.email || "User"} />
+                    <AvatarFallback>{user.email?.charAt(0).toUpperCase() || "U"}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <div className="text-sm font-medium">{user.email}</div>
+                    <div className="text-xs text-gray-500">{user.platformRole || 'Member'}</div>
+                  </div>
+                </div>
+                
+                <div className="space-y-1">
+                  <Link href="/profile" onClick={() => setIsMobileMenuOpen(false)}>
+                    <Button variant="ghost" size="sm" className="w-full justify-start">
+                      <UserIcon className="w-4 h-4 mr-2" />
+                      Profile Settings
+                    </Button>
+                  </Link>
+                  <Link href="/settings" onClick={() => setIsMobileMenuOpen(false)}>
+                    <Button variant="ghost" size="sm" className="w-full justify-start">
+                      <Settings className="w-4 h-4 mr-2" />
+                      Preferences
+                    </Button>
+                  </Link>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="w-full justify-start text-red-600 hover:text-red-700 hover:bg-red-50"
+                    onClick={handleLogout}
+                  >
+                    <LogOut className="w-4 h-4 mr-2" />
+                    Sign Out
+                  </Button>
+                </div>
+              </div>
             </div>
           </div>
         )}
