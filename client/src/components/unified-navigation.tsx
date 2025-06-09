@@ -37,7 +37,11 @@ import {
   ShoppingCart,
   Camera,
   GitBranch,
-  UserPlus
+  UserPlus,
+  Edit3,
+  Library,
+  Store,
+  ChevronDown
 } from "lucide-react";
 import { NotificationCenter } from "./notification-center";
 import { SearchTrigger } from "./search-trigger";
@@ -46,6 +50,7 @@ export function UnifiedNavigation() {
   const { user, isAuthenticated } = useAuth();
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [expandedSection, setExpandedSection] = useState<string | null>(null);
 
   // Get unread notification count
   const { data: unreadCount } = useQuery({

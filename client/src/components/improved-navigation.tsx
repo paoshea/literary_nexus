@@ -1,0 +1,348 @@
+import { useState } from "react";
+import { Link, useLocation } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import {
+  Edit3,
+  Library,
+  Store,
+  Users,
+  Home,
+  Search,
+  Bell,
+  Menu,
+  X,
+  LogOut,
+  Settings,
+  User as UserIcon,
+  ChevronDown,
+  ChevronRight,
+  Bot,
+  FileText,
+  LayoutDashboard,
+  GitBranch,
+  BookOpen,
+  BarChart3,
+  ShoppingCart,
+  Camera,
+  MessageSquare,
+  Calendar,
+  Trophy
+} from "lucide-react";
+import { NotificationCenter } from "./notification-center";
+import { SearchTrigger } from "./search-trigger";
+
+export function ImprovedNavigation() {
+  const { user, isAuthenticated } = useAuth();
+  const [location] = useLocation();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
+
+  // Get unread notification count
+  const { data: unreadCount } = useQuery({
+    queryKey: ['/api/notifications/unread-count'],
+    enabled: isAuthenticated,
+  });
+  const totalUnread = (unreadCount as any)?.count || 0;
+
+  const handleLogout = () => {
+    window.location.href = "/api/logout";
+  };
+
+  if (!isAuthenticated || !user) {
+    return null;
+  }
+
+  // Primary navigation sections based on IMPROVE.md recommendations
+  const primarySections = [
+    {
+      id: "create",
+      label: "Create",
+      icon: Edit3,
+      description: "Book Generation & Writing Tools",
+      active: location.includes("/create") || location.includes("/write") || location.includes("/ai-") || location.includes("/content-management") || location.includes("/book-generation"),
+      subItems: [
+        { href: "/book-generation", label: "AI Book Generation", icon: Bot, description: "Generate complete books with AI" },
+        { href: "/create-book", label: "Manual Writing", icon: FileText, description: "Traditional writing interface" },
+        { href: "/content-management", label: "Content Management", icon: LayoutDashboard, description: "Organize and manage content" },
+        { href: "/collaboration", label: "Real-time Collaboration", icon: GitBranch, description: "Collaborative editing sessions" }
+      ]
+    },
+    {
+      id: "library",
+      label: "Library",
+      icon: Library,
+      description: "Books, Reading & Progress",
+      active: location.includes("/books") || location.includes("/library") || location.includes("/read") || location === "/",
+      subItems: [
+        { href: "/books", label: "My Books", icon: BookOpen, description: "All your books and reading progress" },
+        { href: "/books?tab=reading", label: "Currently Reading", icon: BookOpen, description: "Books you're actively reading" },
+        { href: "/books?tab=drafts", label: "Drafts & Works in Progress", icon: FileText, description: "Unpublished works" },
+        { href: "/writing-productivity", label: "Reading Analytics", icon: BarChart3, description: "Reading habits and insights" }
+      ]
+    },
+    {
+      id: "marketplace",
+      label: "Marketplace",
+      icon: Store,
+      description: "Discover, Publish & Sell",
+      active: location.includes("/marketplace") || location.includes("/self-publishing") || location.includes("/photo-books") || location.includes("/analytics"),
+      subItems: [
+        { href: "/marketplace", label: "Discover Books", icon: Search, description: "Browse and purchase books" },
+        { href: "/self-publishing", label: "Publish & Sell", icon: ShoppingCart, description: "Self-publishing tools" },
+        { href: "/analytics", label: "Sales Dashboard", icon: BarChart3, description: "Revenue and performance metrics" },
+        { href: "/photo-books", label: "Photo Books", icon: Camera, description: "Create visual storytelling books" }
+      ]
+    },
+    {
+      id: "community",
+      label: "Community",
+      icon: Users,
+      description: "Connect & Collaborate",
+      active: location.includes("/community") || location.includes("/collaboration-sessions") || location.includes("/chat") || location.includes("/achievements"),
+      subItems: [
+        { href: "/reader-author-interaction", label: "Reader-Author Interaction", icon: MessageSquare, description: "Connect with readers and authors" },
+        { href: "/collaboration-sessions", label: "Live Sessions", icon: Calendar, description: "Join collaborative sessions" },
+        { href: "/community-forum", label: "Forums & Discussions", icon: Users, description: "Community discussions" },
+        { href: "/achievements", label: "Achievements", icon: Trophy, description: "Track your progress and milestones" }
+      ]
+    }
+  ];
+
+  // Find currently active section
+  const activeSection = primarySections.find(section => section.active);
+
+  const toggleSectionExpansion = (sectionId: string) => {
+    const newExpanded = new Set(expandedSections);
+    if (newExpanded.has(sectionId)) {
+      newExpanded.delete(sectionId);
+    } else {
+      newExpanded.add(sectionId);
+    }
+    setExpandedSections(newExpanded);
+  };
+
+  return (
+    <div className="flex h-screen bg-gray-50">
+      {/* Desktop Sidebar */}
+      <div className="hidden lg:flex lg:w-80 lg:flex-col lg:fixed lg:inset-y-0">
+        <div className="flex flex-col flex-grow pt-5 bg-white border-r border-gray-200 overflow-y-auto">
+          {/* Header */}
+          <div className="flex items-center flex-shrink-0 px-6">
+            <Link href="/" className="flex items-center">
+              <BookOpen className="w-8 h-8 text-blue-600 mr-3" />
+              <span className="text-xl font-bold text-gray-900">Bridging Books</span>
+            </Link>
+          </div>
+
+          {/* Quick Actions Bar */}
+          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+            <div className="flex items-center space-x-2">
+              <SearchTrigger />
+              <Button variant="ghost" size="sm" className="relative">
+                <Bell className="w-4 h-4" />
+                {totalUnread > 0 && (
+                  <Badge className="absolute -top-1 -right-1 w-5 h-5 p-0 text-xs bg-red-500">
+                    {totalUnread}
+                  </Badge>
+                )}
+              </Button>
+            </div>
+          </div>
+
+          {/* Primary Navigation */}
+          <nav className="flex-1 px-4 py-6 space-y-2">
+            {/* Home Link */}
+            <Link href="/">
+              <Button
+                variant={location === "/" ? "default" : "ghost"}
+                className="w-full justify-start mb-4"
+              >
+                <Home className="w-5 h-5 mr-3" />
+                Dashboard
+              </Button>
+            </Link>
+
+            {/* Primary Sections */}
+            {primarySections.map((section) => (
+              <div key={section.id} className="space-y-1">
+                <Collapsible
+                  open={expandedSections.has(section.id) || section.active}
+                  onOpenChange={() => toggleSectionExpansion(section.id)}
+                >
+                  <CollapsibleTrigger asChild>
+                    <Button
+                      variant={section.active ? "default" : "ghost"}
+                      className="w-full justify-between p-3 h-auto"
+                    >
+                      <div className="flex items-center">
+                        <section.icon className="w-5 h-5 mr-3" />
+                        <div className="text-left">
+                          <div className="font-medium">{section.label}</div>
+                          <div className="text-xs text-gray-500 mt-0.5">{section.description}</div>
+                        </div>
+                      </div>
+                      {expandedSections.has(section.id) || section.active ? 
+                        <ChevronDown className="w-4 h-4" /> : 
+                        <ChevronRight className="w-4 h-4" />
+                      }
+                    </Button>
+                  </CollapsibleTrigger>
+                  
+                  <CollapsibleContent className="space-y-1">
+                    <div className="ml-8 space-y-1">
+                      {section.subItems.map((item) => (
+                        <Link key={item.href} href={item.href}>
+                          <Button
+                            variant={location === item.href || location.startsWith(item.href + "?") ? "secondary" : "ghost"}
+                            size="sm"
+                            className="w-full justify-start h-auto p-2"
+                          >
+                            <item.icon className="w-4 h-4 mr-2" />
+                            <div className="text-left">
+                              <div className="text-sm">{item.label}</div>
+                              <div className="text-xs text-gray-500">{item.description}</div>
+                            </div>
+                          </Button>
+                        </Link>
+                      ))}
+                    </div>
+                  </CollapsibleContent>
+                </Collapsible>
+              </div>
+            ))}
+          </nav>
+
+          {/* User Profile */}
+          <div className="flex-shrink-0 p-4 border-t border-gray-200">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="w-full justify-start p-2">
+                  <Avatar className="w-8 h-8 mr-3">
+                    <AvatarImage src={user.profileImageUrl || undefined} alt={user.email || "User"} />
+                    <AvatarFallback>{user.email?.charAt(0).toUpperCase() || "U"}</AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1 text-left">
+                    <div className="text-sm font-medium">{user.email}</div>
+                    <div className="text-xs text-gray-500">{user.platformRole || 'Member'}</div>
+                  </div>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-56">
+                <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/profile">
+                    <UserIcon className="w-4 h-4 mr-2" />
+                    Profile Settings
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/settings">
+                    <Settings className="w-4 h-4 mr-2" />
+                    Preferences
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout}>
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Sign Out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Navigation */}
+      <div className="lg:hidden">
+        {/* Mobile Header */}
+        <div className="flex items-center justify-between p-4 bg-white border-b border-gray-200">
+          <Link href="/" className="flex items-center">
+            <BookOpen className="w-6 h-6 text-blue-600 mr-2" />
+            <span className="text-lg font-bold text-gray-900">Bridging Books</span>
+          </Link>
+          
+          <div className="flex items-center space-x-2">
+            <SearchTrigger />
+            <NotificationCenter>
+              <Button variant="ghost" size="sm" className="relative">
+                <Bell className="w-4 h-4" />
+                {totalUnread > 0 && (
+                  <Badge className="absolute -top-1 -right-1 w-5 h-5 p-0 text-xs bg-red-500">
+                    {totalUnread}
+                  </Badge>
+                )}
+              </Button>
+            </NotificationCenter>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            >
+              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </Button>
+          </div>
+        </div>
+
+        {/* Mobile Menu */}
+        {isMobileMenuOpen && (
+          <div className="fixed inset-0 z-50 bg-white">
+            <div className="flex items-center justify-between p-4 border-b border-gray-200">
+              <span className="text-lg font-bold">Navigation</span>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                <X className="w-5 h-5" />
+              </Button>
+            </div>
+            
+            <div className="overflow-y-auto p-4 space-y-4">
+              {/* Mobile sections - simplified view */}
+              {primarySections.map((section) => (
+                <div key={section.id} className="space-y-2">
+                  <div className="flex items-center p-3 bg-gray-50 rounded-lg">
+                    <section.icon className="w-5 h-5 mr-3" />
+                    <span className="font-medium">{section.label}</span>
+                  </div>
+                  <div className="ml-4 space-y-1">
+                    {section.subItems.map((item) => (
+                      <Link 
+                        key={item.href} 
+                        href={item.href}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                      >
+                        <Button variant="ghost" size="sm" className="w-full justify-start">
+                          <item.icon className="w-4 h-4 mr-2" />
+                          {item.label}
+                        </Button>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
