@@ -8,18 +8,16 @@ import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Camera, Upload, Type, Layout, Palette, Save, Eye, Share, X, Edit3, Move, RotateCw, ZoomIn, ZoomOut, Filter, Layers, BookOpen, PenTool, Tag, Plus } from "lucide-react";
+import { Camera, Upload, Type, Layout, Palette, Save, Eye, Share, X, Edit3, RotateCw, Filter, BookOpen, PenTool, Tag, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface UploadedPhoto {
   id: string;
   file: File;
   preview: string;
-  position: { x: number; y: number };
-  size: { width: number; height: number };
-  rotation: number;
   caption: string;
   storyText: string;
+  rotation: number;
   filters: {
     brightness: number;
     contrast: number;
@@ -49,7 +47,7 @@ export default function PhotoStoryCreation() {
   const [newTag, setNewTag] = useState("");
   const [chapters, setChapters] = useState<StoryChapter[]>([]);
   const [currentChapter, setCurrentChapter] = useState<StoryChapter | null>(null);
-  const [storyMode, setStoryMode] = useState<'photos' | 'writing' | 'chapters'>('photos');
+  const [overallStoryText, setOverallStoryText] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -86,11 +84,9 @@ export default function PhotoStoryCreation() {
           id: Math.random().toString(36).substr(2, 9),
           file,
           preview,
-          position: { x: 50, y: 50 },
-          size: { width: 300, height: 200 },
-          rotation: 0,
           caption: "",
           storyText: "",
+          rotation: 0,
           filters: {
             brightness: 100,
             contrast: 100,
@@ -137,33 +133,6 @@ export default function PhotoStoryCreation() {
     setIsDragging(false);
   };
 
-  const updatePhotoFilter = (photoId: string, filterType: keyof UploadedPhoto['filters'], value: number) => {
-    setUploadedPhotos(prev => 
-      prev.map(photo => 
-        photo.id === photoId 
-          ? { ...photo, filters: { ...photo.filters, [filterType]: value } }
-          : photo
-      )
-    );
-  };
-
-  const rotatePhoto = (photoId: string) => {
-    setUploadedPhotos(prev => 
-      prev.map(photo => 
-        photo.id === photoId 
-          ? { ...photo, rotation: (photo.rotation + 90) % 360 }
-          : photo
-      )
-    );
-  };
-
-  const removePhoto = (photoId: string) => {
-    setUploadedPhotos(prev => prev.filter(photo => photo.id !== photoId));
-    if (selectedPhoto?.id === photoId) {
-      setSelectedPhoto(null);
-    }
-  };
-
   const addTag = () => {
     if (newTag.trim() && !storyTags.includes(newTag.trim())) {
       setStoryTags([...storyTags, newTag.trim()]);
@@ -198,6 +167,33 @@ export default function PhotoStoryCreation() {
     }
   };
 
+  const updatePhotoFilter = (photoId: string, filterType: keyof UploadedPhoto['filters'], value: number) => {
+    setUploadedPhotos(prev => 
+      prev.map(photo => 
+        photo.id === photoId 
+          ? { ...photo, filters: { ...photo.filters, [filterType]: value } }
+          : photo
+      )
+    );
+  };
+
+  const rotatePhoto = (photoId: string) => {
+    setUploadedPhotos(prev => 
+      prev.map(photo => 
+        photo.id === photoId 
+          ? { ...photo, rotation: (photo.rotation + 90) % 360 }
+          : photo
+      )
+    );
+  };
+
+  const removePhoto = (photoId: string) => {
+    setUploadedPhotos(prev => prev.filter(photo => photo.id !== photoId));
+    if (selectedPhoto?.id === photoId) {
+      setSelectedPhoto(null);
+    }
+  };
+
   const saveStory = async () => {
     if (!storyTitle.trim()) {
       toast({
@@ -209,7 +205,6 @@ export default function PhotoStoryCreation() {
     }
 
     try {
-      // Here you would typically save to backend
       toast({
         title: "Story saved",
         description: "Your photo story has been saved as a draft"
@@ -234,7 +229,6 @@ export default function PhotoStoryCreation() {
         </p>
       </div>
 
-      {/* Story Creation Tabs */}
       <Tabs defaultValue="details" className="w-full">
         <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="details">Story Details</TabsTrigger>
@@ -243,10 +237,10 @@ export default function PhotoStoryCreation() {
           <TabsTrigger value="chapters">Chapters</TabsTrigger>
         </TabsList>
 
+        {/* Story Details Tab */}
         <TabsContent value="details" className="mt-6">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div className="lg:col-span-2 space-y-6">
-              {/* Story Details */}
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center">
@@ -311,7 +305,6 @@ export default function PhotoStoryCreation() {
                 </CardContent>
               </Card>
 
-              {/* Template Selection */}
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center">
@@ -340,7 +333,6 @@ export default function PhotoStoryCreation() {
               </Card>
             </div>
 
-            {/* Sidebar for Details Tab */}
             <div className="space-y-6">
               <Card>
                 <CardHeader>
@@ -381,227 +373,361 @@ export default function PhotoStoryCreation() {
           </div>
         </TabsContent>
 
+        {/* Photos Tab */}
         <TabsContent value="photos" className="mt-6">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div className="lg:col-span-2 space-y-6">
-              {/* Photo Upload Area */}
               <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <Camera className="w-5 h-5 mr-2" />
-                  Photos & Media
-                </div>
-                <Badge variant="outline">{uploadedPhotos.length} photos</Badge>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div 
-                className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
-                  isDragging 
-                    ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20" 
-                    : "border-gray-300 dark:border-gray-600"
-                }`}
-                onDrop={handleDrop}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-              >
-                <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-medium mb-2">Upload Your Photos</h3>
-                <p className="text-gray-600 dark:text-gray-400 mb-4">
-                  Drag and drop photos here, or click to browse
-                </p>
-                <Button onClick={() => fileInputRef.current?.click()} disabled={isUploading}>
-                  <Upload className="w-4 h-4 mr-2" />
-                  {isUploading ? "Uploading..." : "Browse Files"}
-                </Button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  multiple
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => e.target.files && handleFileUpload(e.target.files)}
-                />
-                {isUploading && (
-                  <div className="mt-4">
-                    <Progress value={uploadProgress} className="w-full" />
-                    <p className="text-sm text-gray-500 mt-2">{Math.round(uploadProgress)}% uploaded</p>
-                  </div>
-                )}
-              </div>
-              
-              {/* Uploaded Photos Grid */}
-              {uploadedPhotos.length > 0 && (
-                <div className="mt-6">
-                  <h4 className="text-sm font-medium mb-3">Uploaded Photos</h4>
-                  <div className="grid grid-cols-3 gap-3">
-                    {uploadedPhotos.map((photo) => (
-                      <div key={photo.id} className="relative group">
-                        <img
-                          src={photo.preview}
-                          alt="Uploaded photo"
-                          className="w-full h-20 object-cover rounded cursor-pointer transition-opacity group-hover:opacity-75"
-                          style={{
-                            transform: `rotate(${photo.rotation}deg)`,
-                            filter: `brightness(${photo.filters.brightness}%) contrast(${photo.filters.contrast}%) saturate(${photo.filters.saturation}%) blur(${photo.filters.blur}px)`
-                          }}
-                          onClick={() => setSelectedPhoto(photo)}
-                        />
-                        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                          <div className="flex space-x-1">
-                            <Button size="sm" variant="secondary" onClick={() => rotatePhoto(photo.id)}>
-                              <RotateCw className="w-3 h-3" />
-                            </Button>
-                            <Button size="sm" variant="destructive" onClick={() => removePhoto(photo.id)}>
-                              <X className="w-3 h-3" />
-                            </Button>
-                          </div>
-                        </div>
+                <CardHeader>
+                  <CardTitle className="flex items-center justify-between">
+                    <div className="flex items-center">
+                      <Camera className="w-5 h-5 mr-2" />
+                      Photos & Media
+                    </div>
+                    <Badge variant="outline">{uploadedPhotos.length} photos</Badge>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div 
+                    className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
+                      isDragging 
+                        ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20" 
+                        : "border-gray-300 dark:border-gray-600"
+                    }`}
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                  >
+                    <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                    <h3 className="text-lg font-medium mb-2">Upload Your Photos</h3>
+                    <p className="text-gray-600 dark:text-gray-400 mb-4">
+                      Drag and drop photos here, or click to browse
+                    </p>
+                    <Button onClick={() => fileInputRef.current?.click()} disabled={isUploading}>
+                      <Upload className="w-4 h-4 mr-2" />
+                      {isUploading ? "Uploading..." : "Browse Files"}
+                    </Button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      multiple
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => e.target.files && handleFileUpload(e.target.files)}
+                    />
+                    {isUploading && (
+                      <div className="mt-4">
+                        <Progress value={uploadProgress} className="w-full" />
+                        <p className="text-sm text-gray-500 mt-2">{Math.round(uploadProgress)}% uploaded</p>
                       </div>
-                    ))}
+                    )}
                   </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                  
+                  {uploadedPhotos.length > 0 && (
+                    <div className="mt-6">
+                      <h4 className="text-sm font-medium mb-3">Uploaded Photos</h4>
+                      <div className="grid grid-cols-3 gap-3">
+                        {uploadedPhotos.map((photo) => (
+                          <div key={photo.id} className="relative group">
+                            <img
+                              src={photo.preview}
+                              alt="Uploaded photo"
+                              className="w-full h-20 object-cover rounded cursor-pointer transition-opacity group-hover:opacity-75"
+                              style={{
+                                transform: `rotate(${photo.rotation}deg)`,
+                                filter: `brightness(${photo.filters.brightness}%) contrast(${photo.filters.contrast}%) saturate(${photo.filters.saturation}%) blur(${photo.filters.blur}px)`
+                              }}
+                              onClick={() => setSelectedPhoto(photo)}
+                            />
+                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                              <div className="flex space-x-1">
+                                <Button size="sm" variant="secondary" onClick={() => rotatePhoto(photo.id)}>
+                                  <RotateCw className="w-3 h-3" />
+                                </Button>
+                                <Button size="sm" variant="destructive" onClick={() => removePhoto(photo.id)}>
+                                  <X className="w-3 h-3" />
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
 
-          {/* Story Preview */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Eye className="w-5 h-5 mr-2" />
-                Story Preview
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="aspect-video bg-gray-100 dark:bg-gray-800 rounded-lg flex items-center justify-center">
-                <div className="text-center">
-                  <Camera className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-600 dark:text-gray-400">
-                    Your photo story preview will appear here
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Sidebar Tools */}
-        <div className="space-y-6">
-          {/* Quick Actions */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Quick Actions</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <Button className="w-full" onClick={saveStory}>
-                <Save className="w-4 h-4 mr-2" />
-                Save Draft
-              </Button>
-              <Dialog>
-                <DialogTrigger asChild>
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Photo Tools</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <Button variant="outline" className="w-full">
+                    <Filter className="w-4 h-4 mr-2" />
+                    Batch Edit
+                  </Button>
                   <Button variant="outline" className="w-full">
                     <Eye className="w-4 h-4 mr-2" />
-                    Preview Story
+                    Preview Layout
                   </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-4xl">
-                  <DialogHeader>
-                    <DialogTitle>Story Preview</DialogTitle>
-                  </DialogHeader>
-                  <div className="bg-gray-50 dark:bg-gray-900 p-6 rounded-lg">
-                    <h2 className="text-2xl font-bold mb-2">{storyTitle || "Untitled Story"}</h2>
-                    <p className="text-gray-600 dark:text-gray-400 mb-6">{storyDescription}</p>
-                    <div className="grid grid-cols-2 gap-4">
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* Writing Tab */}
+        <TabsContent value="writing" className="mt-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2 space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <PenTool className="w-5 h-5 mr-2" />
+                    Story Writing
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Overall Story Text</label>
+                      <Textarea
+                        placeholder="Write the main narrative of your photo story here..."
+                        value={overallStoryText}
+                        onChange={(e) => setOverallStoryText(e.target.value)}
+                        rows={12}
+                        className="resize-none"
+                      />
+                      <p className="text-xs text-gray-500 mt-1">
+                        {overallStoryText.length} characters • {overallStoryText.split(' ').filter(w => w.length > 0).length} words
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {uploadedPhotos.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Photo Stories</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
                       {uploadedPhotos.map((photo) => (
-                        <div key={photo.id} className="relative">
-                          <img
-                            src={photo.preview}
-                            alt="Story photo"
-                            className="w-full h-48 object-cover rounded-lg"
-                            style={{
-                              transform: `rotate(${photo.rotation}deg)`,
-                              filter: `brightness(${photo.filters.brightness}%) contrast(${photo.filters.contrast}%) saturate(${photo.filters.saturation}%) blur(${photo.filters.blur}px)`
-                            }}
-                          />
-                          {photo.caption && (
-                            <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 text-white p-2 rounded-b-lg">
-                              <p className="text-sm">{photo.caption}</p>
+                        <div key={photo.id} className="border rounded-lg p-4">
+                          <div className="flex gap-4">
+                            <img
+                              src={photo.preview}
+                              alt="Photo"
+                              className="w-24 h-24 object-cover rounded"
+                              style={{
+                                transform: `rotate(${photo.rotation}deg)`,
+                                filter: `brightness(${photo.filters.brightness}%) contrast(${photo.filters.contrast}%) saturate(${photo.filters.saturation}%) blur(${photo.filters.blur}px)`
+                              }}
+                            />
+                            <div className="flex-1 space-y-3">
+                              <div>
+                                <label className="text-sm font-medium mb-1 block">Caption</label>
+                                <Input
+                                  placeholder="Add a caption..."
+                                  value={photo.caption}
+                                  onChange={(e) => {
+                                    setUploadedPhotos(prev => 
+                                      prev.map(p => 
+                                        p.id === photo.id ? { ...p, caption: e.target.value } : p
+                                      )
+                                    );
+                                  }}
+                                />
+                              </div>
+                              <div>
+                                <label className="text-sm font-medium mb-1 block">Story Text</label>
+                                <Textarea
+                                  placeholder="Write the story for this photo..."
+                                  value={photo.storyText}
+                                  onChange={(e) => {
+                                    setUploadedPhotos(prev => 
+                                      prev.map(p => 
+                                        p.id === photo.id ? { ...p, storyText: e.target.value } : p
+                                      )
+                                    );
+                                  }}
+                                  rows={3}
+                                />
+                              </div>
                             </div>
-                          )}
+                          </div>
                         </div>
                       ))}
                     </div>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Writing Tools</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <Button variant="outline" className="w-full">
+                    <BookOpen className="w-4 h-4 mr-2" />
+                    Story Templates
+                  </Button>
+                  <Button variant="outline" className="w-full">
+                    <Edit3 className="w-4 h-4 mr-2" />
+                    Grammar Check
+                  </Button>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Writing Statistics</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-600">Total Words</span>
+                    <Badge variant="outline">
+                      {overallStoryText.split(' ').filter(w => w.length > 0).length + 
+                       uploadedPhotos.reduce((acc, photo) => acc + photo.storyText.split(' ').filter(w => w.length > 0).length, 0)}
+                    </Badge>
                   </div>
-                </DialogContent>
-              </Dialog>
-              <Button variant="outline" className="w-full">
-                <Share className="w-4 h-4 mr-2" />
-                Share Story
-              </Button>
-            </CardContent>
-          </Card>
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-600">Photo Stories</span>
+                    <Badge variant="outline">{uploadedPhotos.filter(p => p.storyText.trim()).length}</Badge>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-600">Captions</span>
+                    <Badge variant="outline">{uploadedPhotos.filter(p => p.caption.trim()).length}</Badge>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </TabsContent>
 
-          {/* Design Tools */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Palette className="w-5 h-5 mr-2" />
-                Design Tools
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <label className="text-sm font-medium mb-2 block">Color Theme</label>
-                <div className="flex space-x-2">
-                  <div className="w-8 h-8 bg-blue-500 rounded-full cursor-pointer border-2 border-white shadow-md"></div>
-                  <div className="w-8 h-8 bg-green-500 rounded-full cursor-pointer border-2 border-white shadow-md"></div>
-                  <div className="w-8 h-8 bg-purple-500 rounded-full cursor-pointer border-2 border-white shadow-md"></div>
-                  <div className="w-8 h-8 bg-orange-500 rounded-full cursor-pointer border-2 border-white shadow-md"></div>
-                </div>
-              </div>
-              <div>
-                <label className="text-sm font-medium mb-2 block">Story Type</label>
-                <div className="space-y-2">
-                  <Badge variant="outline" className="cursor-pointer">Travel</Badge>
-                  <Badge variant="outline" className="cursor-pointer">Family</Badge>
-                  <Badge variant="outline" className="cursor-pointer">Events</Badge>
-                  <Badge variant="outline" className="cursor-pointer">Business</Badge>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+        {/* Chapters Tab */}
+        <TabsContent value="chapters" className="mt-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2 space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center justify-between">
+                    <div className="flex items-center">
+                      <BookOpen className="w-5 h-5 mr-2" />
+                      Story Chapters
+                    </div>
+                    <Button onClick={addChapter} size="sm">
+                      <Plus className="w-4 h-4 mr-2" />
+                      Add Chapter
+                    </Button>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {chapters.length === 0 ? (
+                    <div className="text-center py-8">
+                      <BookOpen className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                      <p className="text-gray-600 dark:text-gray-400">
+                        No chapters yet. Create your first chapter to organize your story.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {chapters.map((chapter) => (
+                        <div key={chapter.id} className="border rounded-lg p-4">
+                          <div className="space-y-3">
+                            <Input
+                              placeholder="Chapter title..."
+                              value={chapter.title}
+                              onChange={(e) => updateChapter(chapter.id, { title: e.target.value })}
+                            />
+                            <Textarea
+                              placeholder="Write your chapter content here..."
+                              value={chapter.content}
+                              onChange={(e) => updateChapter(chapter.id, { content: e.target.value })}
+                              rows={6}
+                            />
+                            <div className="flex justify-between items-center text-sm text-gray-500">
+                              <span>{chapter.content.split(' ').filter(w => w.length > 0).length} words</span>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  setChapters(prev => prev.filter(c => c.id !== chapter.id));
+                                  if (currentChapter?.id === chapter.id) {
+                                    setCurrentChapter(null);
+                                  }
+                                }}
+                              >
+                                <X className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
 
-          {/* Tips */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Pro Tips</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="text-sm space-y-2 text-gray-600 dark:text-gray-400">
-                <li>• Use high-resolution images for best quality</li>
-                <li>• Tell a story with a clear beginning, middle, and end</li>
-                <li>• Mix wide shots with close-ups for visual variety</li>
-                <li>• Add captions to provide context</li>
-                <li>• Use consistent color themes throughout</li>
-              </ul>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Chapter Tools</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <Button variant="outline" className="w-full">
+                    <Edit3 className="w-4 h-4 mr-2" />
+                    Reorder Chapters
+                  </Button>
+                  <Button variant="outline" className="w-full">
+                    <Eye className="w-4 h-4 mr-2" />
+                    Preview Book
+                  </Button>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Chapter Progress</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-600">Total Chapters</span>
+                    <Badge variant="outline">{chapters.length}</Badge>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-600">Total Words</span>
+                    <Badge variant="outline">
+                      {chapters.reduce((acc, chapter) => acc + chapter.content.split(' ').filter(w => w.length > 0).length, 0)}
+                    </Badge>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-600">Completed</span>
+                    <Badge variant="outline">{chapters.filter(c => c.content.trim().length > 100).length}</Badge>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </TabsContent>
+      </Tabs>
 
       {/* Photo Editor Dialog */}
       {selectedPhoto && (
         <Dialog open={!!selectedPhoto} onOpenChange={() => setSelectedPhoto(null)}>
-          <DialogContent className="max-w-6xl">
+          <DialogContent className="max-w-4xl">
             <DialogHeader>
               <DialogTitle>Edit Photo</DialogTitle>
             </DialogHeader>
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Photo Preview */}
-              <div className="lg:col-span-2">
-                <div className="aspect-video bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div>
+                <div className="aspect-video bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden mb-4">
                   <img
                     src={selectedPhoto.preview}
                     alt="Selected photo"
@@ -612,51 +738,47 @@ export default function PhotoStoryCreation() {
                     }}
                   />
                 </div>
-                <div className="mt-4">
-                  <label className="text-sm font-medium mb-2 block">Photo Caption</label>
-                  <Input
-                    placeholder="Add a caption to your photo..."
-                    value={selectedPhoto.caption}
-                    onChange={(e) => {
-                      setUploadedPhotos(prev => 
-                        prev.map(photo => 
-                          photo.id === selectedPhoto.id 
-                            ? { ...photo, caption: e.target.value }
-                            : photo
-                        )
-                      );
-                      setSelectedPhoto({ ...selectedPhoto, caption: e.target.value });
-                    }}
-                  />
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Caption</label>
+                    <Input
+                      placeholder="Add a caption..."
+                      value={selectedPhoto.caption}
+                      onChange={(e) => {
+                        const updatedPhoto = { ...selectedPhoto, caption: e.target.value };
+                        setSelectedPhoto(updatedPhoto);
+                        setUploadedPhotos(prev => 
+                          prev.map(photo => 
+                            photo.id === selectedPhoto.id ? updatedPhoto : photo
+                          )
+                        );
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Story Text</label>
+                    <Textarea
+                      placeholder="Write the story for this photo..."
+                      value={selectedPhoto.storyText}
+                      onChange={(e) => {
+                        const updatedPhoto = { ...selectedPhoto, storyText: e.target.value };
+                        setSelectedPhoto(updatedPhoto);
+                        setUploadedPhotos(prev => 
+                          prev.map(photo => 
+                            photo.id === selectedPhoto.id ? updatedPhoto : photo
+                          )
+                        );
+                      }}
+                      rows={4}
+                    />
+                  </div>
                 </div>
               </div>
 
-              {/* Editing Controls */}
-              <div className="space-y-6">
-                {/* Basic Controls */}
+              <div className="space-y-4">
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-sm">Basic Adjustments</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <Button 
-                      variant="outline" 
-                      className="w-full"
-                      onClick={() => rotatePhoto(selectedPhoto.id)}
-                    >
-                      <RotateCw className="w-4 h-4 mr-2" />
-                      Rotate 90°
-                    </Button>
-                  </CardContent>
-                </Card>
-
-                {/* Filter Controls */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-sm flex items-center">
-                      <Filter className="w-4 h-4 mr-2" />
-                      Filters & Effects
-                    </CardTitle>
+                    <CardTitle className="text-sm">Adjustments</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div>
@@ -700,85 +822,19 @@ export default function PhotoStoryCreation() {
                         className="w-full"
                       />
                     </div>
-                    
-                    <div>
-                      <label className="text-xs font-medium mb-2 block">
-                        Blur: {selectedPhoto.filters.blur}px
-                      </label>
-                      <Slider
-                        value={[selectedPhoto.filters.blur]}
-                        onValueChange={([value]) => updatePhotoFilter(selectedPhoto.id, 'blur', value)}
-                        max={10}
-                        min={0}
-                        step={0.1}
-                        className="w-full"
-                      />
-                    </div>
                   </CardContent>
                 </Card>
 
-                {/* Quick Filter Presets */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-sm">Quick Filters</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-2">
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      className="w-full"
-                      onClick={() => {
-                        updatePhotoFilter(selectedPhoto.id, 'brightness', 100);
-                        updatePhotoFilter(selectedPhoto.id, 'contrast', 100);
-                        updatePhotoFilter(selectedPhoto.id, 'saturation', 100);
-                        updatePhotoFilter(selectedPhoto.id, 'blur', 0);
-                      }}
-                    >
-                      Reset to Original
-                    </Button>
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      className="w-full"
-                      onClick={() => {
-                        updatePhotoFilter(selectedPhoto.id, 'brightness', 110);
-                        updatePhotoFilter(selectedPhoto.id, 'contrast', 120);
-                        updatePhotoFilter(selectedPhoto.id, 'saturation', 130);
-                      }}
-                    >
-                      Vivid
-                    </Button>
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      className="w-full"
-                      onClick={() => {
-                        updatePhotoFilter(selectedPhoto.id, 'brightness', 90);
-                        updatePhotoFilter(selectedPhoto.id, 'contrast', 110);
-                        updatePhotoFilter(selectedPhoto.id, 'saturation', 80);
-                      }}
-                    >
-                      Vintage
-                    </Button>
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      className="w-full"
-                      onClick={() => {
-                        updatePhotoFilter(selectedPhoto.id, 'saturation', 0);
-                        updatePhotoFilter(selectedPhoto.id, 'contrast', 110);
-                      }}
-                    >
-                      Black & White
-                    </Button>
-                  </CardContent>
-                </Card>
-
-                {/* Actions */}
                 <div className="flex space-x-2">
                   <Button 
+                    variant="outline" 
+                    onClick={() => rotatePhoto(selectedPhoto.id)}
+                  >
+                    <RotateCw className="w-4 h-4 mr-1" />
+                    Rotate
+                  </Button>
+                  <Button 
                     variant="destructive" 
-                    size="sm"
                     onClick={() => {
                       removePhoto(selectedPhoto.id);
                       setSelectedPhoto(null);
@@ -787,10 +843,7 @@ export default function PhotoStoryCreation() {
                     <X className="w-4 h-4 mr-1" />
                     Delete
                   </Button>
-                  <Button 
-                    size="sm"
-                    onClick={() => setSelectedPhoto(null)}
-                  >
+                  <Button onClick={() => setSelectedPhoto(null)}>
                     Done
                   </Button>
                 </div>
