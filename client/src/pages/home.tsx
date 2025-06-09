@@ -10,7 +10,8 @@ import {
   Calendar, 
   TrendingUp, 
   Bot, 
-  Store 
+  Store,
+  Camera
 } from "lucide-react";
 
 export default function Home() {
