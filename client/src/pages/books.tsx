@@ -15,7 +15,7 @@ import {
   Star,
   Eye,
   Filter,
-  BookReader,
+  Book,
   BarChart3,
   FileText,
   Users,
@@ -166,7 +166,7 @@ export default function Books() {
         <div className="flex gap-2">
           <Button asChild className="flex-1">
             <Link href={`/books/${book.id}/read`}>
-              <BookReader className="w-4 h-4 mr-2" />
+              <Book className="w-4 h-4 mr-2" />
               {book.readingProgress && book.readingProgress.progressPercentage > 0 ? 'Continue Reading' : 'Start Reading'}
             </Link>
           </Button>
