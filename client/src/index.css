@@ -4,12 +4,38 @@
 
 /* Mobile navigation fixes */
 @media (max-width: 1023px) {
-  /* Mobile header exact positioning */
+  /* Ensure mobile header is exactly 56px with no gaps */
   .mobile-header {
     height: 56px !important;
-    top: 0 !important;
-    position: fixed !important;
-    z-index: 50 !important;
+    min-height: 56px !important;
+    max-height: 56px !important;
+  }
+  
+  /* Reset any margins or paddings that could cause gaps */
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  
+  /* Zero-gap mobile content */
+  .mobile-main-content {
+    padding-top: 56px !important;
+    margin-top: 0 !important;
+  }
+  
+  .mobile-content-start {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+  }
+  
+  /* Eliminate any gap from hero sections */
+  .mobile-content-start > * {
+    margin-top: 0 !important;
+  }
+  
+  .mobile-content-start > *:first-child {
+    padding-top: 0 !important;
+    margin-top: 0 !important;
   }
 }
 
