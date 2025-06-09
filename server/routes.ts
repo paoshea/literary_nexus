@@ -18,6 +18,7 @@ import { aiService } from "./aiService";
 import { emailService } from "./email-service";
 import Stripe from "stripe";
 import { sql, eq, gte, desc } from "drizzle-orm";
+import QRCode from "qrcode";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
@@ -10000,6 +10001,300 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   const httpServer = createServer(app);
   
+  // Photo Story Publishing Routes
+  app.post('/api/photo-stories/publish', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const { title, description, storyData, template, theme, tags, isPublic } = req.body;
+
+      if (!title || !storyData || !template) {
+        return res.status(400).json({ message: "Title, story data, and template are required" });
+      }
+
+      // Generate unique slug
+      const baseSlug = title.toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+      const slug = `${baseSlug}-${Date.now()}`;
+
+      const publishedStory = await storage.publishPhotoStory({
+        userId,
+        title: title.trim(),
+        description: description?.trim() || '',
+        slug,
+        template,
+        theme: theme || 'gallery',
+        isPublic: isPublic !== false,
+        tags: tags || [],
+        storyData,
+        publishSettings: {
+          allowComments: true,
+          allowSharing: true,
+          seoEnabled: true
+        }
+      });
+
+      const shareUrl = `${req.protocol}://${req.get('host')}/story/${slug}`;
+      
+      res.json({
+        ...publishedStory,
+        shareUrl,
+        qrCodeUrl: `${req.protocol}://${req.get('host')}/api/photo-stories/${publishedStory.id}/qr-code`
+      });
+    } catch (error: any) {
+      console.error("Error publishing photo story:", error);
+      res.status(500).json({ message: "Failed to publish story" });
+    }
+  });
+
+  app.get('/api/photo-stories/:id', async (req, res) => {
+    try {
+      const storyId = parseInt(req.params.id);
+      const story = await storage.getPublishedPhotoStory(storyId);
+      
+      if (!story) {
+        return res.status(404).json({ message: "Story not found" });
+      }
+
+      if (!story.isPublic) {
+        return res.status(403).json({ message: "Story is private" });
+      }
+
+      res.json(story);
+    } catch (error) {
+      console.error("Error fetching story:", error);
+      res.status(500).json({ message: "Failed to fetch story" });
+    }
+  });
+
+  app.get('/story/:slug', async (req, res) => {
+    try {
+      const slug = req.params.slug;
+      const story = await storage.getPublishedPhotoStoryBySlug(slug);
+      
+      if (!story) {
+        return res.status(404).send(`
+          <!DOCTYPE html>
+          <html>
+            <head>
+              <title>Story Not Found</title>
+              <meta name="viewport" content="width=device-width, initial-scale=1">
+            </head>
+            <body style="font-family: Arial, sans-serif; text-align: center; padding: 50px;">
+              <h1>Story Not Found</h1>
+              <p>The story you're looking for doesn't exist or has been removed.</p>
+            </body>
+          </html>
+        `);
+      }
+
+      if (!story.isPublic) {
+        return res.status(403).send(`
+          <!DOCTYPE html>
+          <html>
+            <head>
+              <title>Private Story</title>
+              <meta name="viewport" content="width=device-width, initial-scale=1">
+            </head>
+            <body style="font-family: Arial, sans-serif; text-align: center; padding: 50px;">
+              <h1>Private Story</h1>
+              <p>This story is private and cannot be viewed.</p>
+            </body>
+          </html>
+        `);
+      }
+
+      // Track view
+      await storage.trackStoryView(story.id, {
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent'),
+        referrer: req.get('Referer')
+      });
+
+      // Generate HTML for the story
+      const storyHTML = `
+        <!DOCTYPE html>
+        <html lang="en">
+          <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>${story.title} | BookBridge Photo Story</title>
+            <meta name="description" content="${story.description || 'A beautiful photo story shared on BookBridge'}">
+            <meta property="og:title" content="${story.title}">
+            <meta property="og:description" content="${story.description || 'A beautiful photo story shared on BookBridge'}">
+            <meta property="og:type" content="article">
+            <meta property="og:url" content="${req.protocol}://${req.get('host')}/story/${slug}">
+            ${story.coverImageUrl ? `<meta property="og:image" content="${story.coverImageUrl}">` : ''}
+            <meta name="twitter:card" content="summary_large_image">
+            <style>
+              body { 
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                margin: 0; 
+                padding: 0; 
+                background: #f8fafc;
+                line-height: 1.6;
+              }
+              .container { 
+                max-width: 800px; 
+                margin: 0 auto; 
+                padding: 20px; 
+                background: white;
+                border-radius: 12px;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+                margin-top: 20px;
+              }
+              .header { 
+                text-align: center; 
+                margin-bottom: 30px; 
+                border-bottom: 2px solid #e2e8f0;
+                padding-bottom: 20px;
+              }
+              .title { 
+                font-size: 2.5rem; 
+                font-weight: bold; 
+                color: #1a202c; 
+                margin-bottom: 10px;
+              }
+              .description { 
+                color: #4a5568; 
+                font-size: 1.1rem;
+                margin-bottom: 15px;
+              }
+              .meta { 
+                color: #718096; 
+                font-size: 0.9rem;
+              }
+              .chapter { 
+                margin: 40px 0; 
+                padding: 20px 0;
+                border-bottom: 1px solid #e2e8f0;
+              }
+              .chapter:last-child { border-bottom: none; }
+              .chapter-title { 
+                font-size: 1.5rem; 
+                font-weight: 600; 
+                color: #2d3748;
+                margin-bottom: 15px;
+              }
+              .chapter-content { 
+                font-size: 1rem; 
+                color: #4a5568;
+                margin-bottom: 20px;
+                line-height: 1.7;
+              }
+              .chapter-photos { 
+                display: grid; 
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
+                gap: 15px; 
+                margin-top: 20px;
+              }
+              .photo { 
+                border-radius: 8px; 
+                overflow: hidden;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+              }
+              .footer {
+                text-align: center;
+                margin-top: 40px;
+                padding-top: 20px;
+                border-top: 2px solid #e2e8f0;
+                color: #718096;
+              }
+              .tags {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin-top: 15px;
+                justify-content: center;
+              }
+              .tag {
+                background: #e2e8f0;
+                color: #4a5568;
+                padding: 4px 12px;
+                border-radius: 20px;
+                font-size: 0.8rem;
+              }
+              @media (max-width: 768px) {
+                .container { padding: 15px; margin: 10px; }
+                .title { font-size: 2rem; }
+                .chapter-photos { grid-template-columns: 1fr; }
+              }
+            </style>
+          </head>
+          <body>
+            <div class="container">
+              <div class="header">
+                <h1 class="title">${story.title}</h1>
+                ${story.description ? `<p class="description">${story.description}</p>` : ''}
+                <div class="meta">
+                  Published ${new Date(story.publishedAt).toLocaleDateString()} • ${story.viewCount} views
+                </div>
+                ${story.tags?.length ? `
+                  <div class="tags">
+                    ${story.tags.map(tag => `<span class="tag">${tag}</span>`).join('')}
+                  </div>
+                ` : ''}
+              </div>
+              
+              <div class="content">
+                ${story.storyData.chapters?.map((chapter: any) => `
+                  <div class="chapter">
+                    <h2 class="chapter-title">${chapter.title}</h2>
+                    <div class="chapter-content">${chapter.content}</div>
+                    ${chapter.photos?.length ? `
+                      <div class="chapter-photos">
+                        ${chapter.photos.map((photo: string) => `
+                          <img src="/uploads/${photo}" alt="${chapter.title}" class="photo" style="width: 100%; height: auto;">
+                        `).join('')}
+                      </div>
+                    ` : ''}
+                  </div>
+                `).join('') || '<p>No content available.</p>'}
+              </div>
+              
+              <div class="footer">
+                <p>Created with <strong>BookBridge</strong> Photo Stories</p>
+                <p><a href="/" style="color: #3182ce; text-decoration: none;">Create your own photo story</a></p>
+              </div>
+            </div>
+          </body>
+        </html>
+      `;
+
+      res.send(storyHTML);
+    } catch (error) {
+      console.error("Error serving story:", error);
+      res.status(500).send('Internal Server Error');
+    }
+  });
+
+  app.get('/api/photo-stories/:id/qr-code', async (req, res) => {
+    try {
+      const storyId = parseInt(req.params.id);
+      const story = await storage.getPublishedPhotoStory(storyId);
+      
+      if (!story) {
+        return res.status(404).json({ message: "Story not found" });
+      }
+
+      const shareUrl = `${req.protocol}://${req.get('host')}/story/${story.slug}`;
+      const qrDataUrl = await QRCode.toDataURL(shareUrl, {
+        width: 256,
+        margin: 2,
+        color: {
+          dark: '#000000',
+          light: '#FFFFFF'
+        },
+        errorCorrectionLevel: 'M'
+      });
+      
+      res.json({ qrCodeUrl: qrDataUrl, shareUrl });
+    } catch (error) {
+      console.error("Error generating QR code:", error);
+      res.status(500).json({ message: "Failed to generate QR code" });
+    }
+  });
+
   // WebSocket server for real-time collaboration
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
   

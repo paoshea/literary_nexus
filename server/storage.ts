@@ -44,8 +44,14 @@ import {
   photos,
   photoComments,
   photoBookInvitations,
+  publishedPhotoStories,
+  publishedStoryViews,
   type User,
   type UpsertUser,
+  type PublishedPhotoStory,
+  type InsertPublishedPhotoStory,
+  type PublishedStoryView,
+  type InsertPublishedStoryView,
   type Book,
   type BookOwnership,
   type Message,
@@ -5116,6 +5122,78 @@ export class DatabaseStorage implements IStorage {
     const activityTags = ["vacation", "travel", "adventure", "photography"];
     
     return [...baseTags, ...contextualTags, ...activityTags];
+  }
+
+  // Photo Story Publishing operations
+  async publishPhotoStory(storyData: InsertPublishedPhotoStory): Promise<PublishedPhotoStory> {
+    const [story] = await db
+      .insert(publishedPhotoStories)
+      .values(storyData)
+      .returning();
+    return story;
+  }
+
+  async getPublishedPhotoStory(id: number): Promise<PublishedPhotoStory | undefined> {
+    const [story] = await db
+      .select()
+      .from(publishedPhotoStories)
+      .where(eq(publishedPhotoStories.id, id));
+    return story;
+  }
+
+  async getPublishedPhotoStoryBySlug(slug: string): Promise<PublishedPhotoStory | undefined> {
+    const [story] = await db
+      .select()
+      .from(publishedPhotoStories)
+      .where(eq(publishedPhotoStories.slug, slug));
+    return story;
+  }
+
+  async trackStoryView(storyId: number, viewData: any): Promise<PublishedStoryView> {
+    const [view] = await db
+      .insert(publishedStoryViews)
+      .values({
+        storyId,
+        ...viewData
+      })
+      .returning();
+
+    // Increment view count
+    await db
+      .update(publishedPhotoStories)
+      .set({
+        viewCount: sql`${publishedPhotoStories.viewCount} + 1`,
+        updatedAt: new Date()
+      })
+      .where(eq(publishedPhotoStories.id, storyId));
+
+    return view;
+  }
+
+  async getUserPublishedStories(userId: string): Promise<PublishedPhotoStory[]> {
+    return await db
+      .select()
+      .from(publishedPhotoStories)
+      .where(eq(publishedPhotoStories.userId, userId))
+      .orderBy(desc(publishedPhotoStories.publishedAt));
+  }
+
+  async updatePublishedStory(id: number, updates: Partial<PublishedPhotoStory>): Promise<PublishedPhotoStory> {
+    const [story] = await db
+      .update(publishedPhotoStories)
+      .set({
+        ...updates,
+        updatedAt: new Date()
+      })
+      .where(eq(publishedPhotoStories.id, id))
+      .returning();
+    return story;
+  }
+
+  async deletePublishedStory(id: number): Promise<void> {
+    await db
+      .delete(publishedPhotoStories)
+      .where(eq(publishedPhotoStories.id, id));
   }
 }
 
