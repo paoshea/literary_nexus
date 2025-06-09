@@ -755,22 +755,24 @@ export default function PhotoStoryCreation() {
         </TabsContent>
 
         {/* Photos Tab */}
-        <TabsContent value="photos" className="mt-6">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className="lg:col-span-2 space-y-6">
+        <TabsContent value="photos" className="mt-4 sm:mt-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
+            <div className="lg:col-span-2 space-y-4 sm:space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center justify-between">
+                  <CardTitle className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                     <div className="flex items-center">
-                      <Camera className="w-5 h-5 mr-2" />
-                      Photos & Media
+                      <Camera className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+                      <span className="text-lg sm:text-xl">Photos & Media</span>
                     </div>
-                    <Badge variant="outline">{uploadedPhotos.length} photos</Badge>
+                    <Badge variant="outline" className="self-start sm:self-center">
+                      {uploadedPhotos.length} photos
+                    </Badge>
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div 
-                    className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
+                    className={`border-2 border-dashed rounded-lg p-4 sm:p-6 lg:p-8 text-center transition-colors ${
                       isDragging 
                         ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20" 
                         : "border-gray-300 dark:border-gray-600"
@@ -779,14 +781,20 @@ export default function PhotoStoryCreation() {
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
                   >
-                    <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                    <h3 className="text-lg font-medium mb-2">Upload Your Photos</h3>
-                    <p className="text-gray-600 dark:text-gray-400 mb-4">
-                      Drag and drop photos here, or click to browse
+                    <Upload className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 text-gray-400 mx-auto mb-3 sm:mb-4" />
+                    <h3 className="text-base sm:text-lg font-medium mb-2">Upload Your Photos</h3>
+                    <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 mb-3 sm:mb-4 px-2">
+                      <span className="hidden sm:inline">Drag and drop photos here, or click to browse</span>
+                      <span className="sm:hidden">Tap to select photos from your device</span>
                     </p>
-                    <Button onClick={() => fileInputRef.current?.click()} disabled={isUploading}>
-                      <Upload className="w-4 h-4 mr-2" />
-                      {isUploading ? "Uploading..." : "Browse Files"}
+                    <Button 
+                      onClick={() => fileInputRef.current?.click()} 
+                      disabled={isUploading}
+                      className="w-full sm:w-auto"
+                      size="sm"
+                    >
+                      <Upload className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
+                      <span className="text-sm">{isUploading ? "Uploading..." : "Browse Files"}</span>
                     </Button>
                     <input
                       ref={fileInputRef}
@@ -805,28 +813,45 @@ export default function PhotoStoryCreation() {
                   </div>
                   
                   {uploadedPhotos.length > 0 && (
-                    <div className="mt-6">
+                    <div className="mt-4 sm:mt-6">
                       <h4 className="text-sm font-medium mb-3">Uploaded Photos</h4>
-                      <div className="grid grid-cols-3 gap-3">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
                         {uploadedPhotos.map((photo) => (
                           <div key={photo.id} className="relative group">
                             <img
                               src={photo.preview}
                               alt="Uploaded photo"
-                              className="w-full h-20 object-cover rounded cursor-pointer transition-opacity group-hover:opacity-75"
+                              className="w-full h-16 sm:h-20 object-cover rounded cursor-pointer transition-opacity group-hover:opacity-75 touch-manipulation"
                               style={{
                                 transform: `rotate(${photo.rotation}deg)`,
                                 filter: `brightness(${photo.filters.brightness}%) contrast(${photo.filters.contrast}%) saturate(${photo.filters.saturation}%) blur(${photo.filters.blur}px)`
                               }}
                               onClick={() => setSelectedPhoto(photo)}
                             />
-                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            {/* Mobile-first touch controls */}
+                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity sm:opacity-100 sm:bg-black/20 sm:opacity-0">
                               <div className="flex space-x-1">
-                                <Button size="sm" variant="secondary" onClick={() => rotatePhoto(photo.id)}>
-                                  <RotateCw className="w-3 h-3" />
+                                <Button 
+                                  size="sm" 
+                                  variant="secondary" 
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    rotatePhoto(photo.id);
+                                  }}
+                                  className="h-6 w-6 p-0 sm:h-8 sm:w-8"
+                                >
+                                  <RotateCw className="w-2 h-2 sm:w-3 sm:h-3" />
                                 </Button>
-                                <Button size="sm" variant="destructive" onClick={() => removePhoto(photo.id)}>
-                                  <X className="w-3 h-3" />
+                                <Button 
+                                  size="sm" 
+                                  variant="destructive" 
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    removePhoto(photo.id);
+                                  }}
+                                  className="h-6 w-6 p-0 sm:h-8 sm:w-8"
+                                >
+                                  <X className="w-2 h-2 sm:w-3 sm:h-3" />
                                 </Button>
                               </div>
                             </div>
@@ -1214,17 +1239,17 @@ export default function PhotoStoryCreation() {
 
       {/* Journal Onboarding Dialog */}
       <Dialog open={showOnboarding} onOpenChange={setShowOnboarding}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="flex items-center">
-              <BookOpen className="w-5 h-5 mr-2 text-blue-600" />
+            <DialogTitle className="flex items-center text-lg sm:text-xl">
+              <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 mr-2 text-blue-600" />
               Welcome to Journal Mode
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
-              <h3 className="font-medium mb-2 text-blue-900 dark:text-blue-100">Perfect for:</h3>
-              <ul className="space-y-1 text-sm text-blue-800 dark:text-blue-200">
+          <div className="space-y-3 sm:space-y-4">
+            <div className="bg-blue-50 dark:bg-blue-900/20 p-3 sm:p-4 rounded-lg">
+              <h3 className="font-medium mb-2 text-blue-900 dark:text-blue-100 text-sm sm:text-base">Perfect for:</h3>
+              <ul className="space-y-1 text-xs sm:text-sm text-blue-800 dark:text-blue-200">
                 <li>• Daily reflections and memories</li>
                 <li>• Travel logs with photos and experiences</li>
                 <li>• Event documentation with date ranges</li>
@@ -1232,7 +1257,7 @@ export default function PhotoStoryCreation() {
               </ul>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="border rounded-lg p-3">
                 <div className="flex items-center mb-2">
                   <Calendar className="w-4 h-4 mr-2 text-green-600" />
@@ -1250,9 +1275,9 @@ export default function PhotoStoryCreation() {
               </div>
             </div>
 
-            <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
-              <h3 className="font-medium mb-2">Recommended Workflow:</h3>
-              <ol className="space-y-1 text-sm text-gray-700 dark:text-gray-300">
+            <div className="bg-gray-50 dark:bg-gray-800 p-3 sm:p-4 rounded-lg">
+              <h3 className="font-medium mb-2 text-sm sm:text-base">Recommended Workflow:</h3>
+              <ol className="space-y-1 text-xs sm:text-sm text-gray-700 dark:text-gray-300">
                 <li>1. Set your journal's title and description</li>
                 <li>2. Use "Quick Entry" to add entries for specific dates</li>
                 <li>3. Add photos and write about your experiences</li>
@@ -1261,9 +1286,10 @@ export default function PhotoStoryCreation() {
               </ol>
             </div>
 
-            <div className="flex justify-between">
+            <div className="flex flex-col sm:flex-row justify-between gap-3 sm:gap-0">
               <Button 
                 variant="outline" 
+                className="w-full sm:w-auto"
                 onClick={() => {
                   localStorage.setItem('journal_onboarding_seen', 'true');
                   setShowOnboarding(false);
@@ -1272,6 +1298,7 @@ export default function PhotoStoryCreation() {
                 Skip for now
               </Button>
               <Button 
+                className="w-full sm:w-auto"
                 onClick={() => {
                   localStorage.setItem('journal_onboarding_seen', 'true');
                   setShowOnboarding(false);
@@ -1287,10 +1314,10 @@ export default function PhotoStoryCreation() {
 
       {/* Journal Calendar Preview Dialog */}
       <Dialog open={showJournalPreview} onOpenChange={setShowJournalPreview}>
-        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+        <DialogContent className="w-[95vw] max-w-4xl max-h-[90vh] sm:max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="flex items-center">
-              <Calendar className="w-5 h-5 mr-2" />
+            <DialogTitle className="flex items-center text-lg sm:text-xl">
+              <Calendar className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
               Journal Calendar View
             </DialogTitle>
           </DialogHeader>
