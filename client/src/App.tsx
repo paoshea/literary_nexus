@@ -180,7 +180,7 @@ function Router() {
         <Route path="/founding-members" component={FoundingMembersPage} />
         <Route path="/phase-one" component={PhaseOneFeaturesPage} />
         <Route path="/book-clubs" component={BookClubsPage} />
-        <Route path="/analytics" component={ReadingAnalyticsPage} />
+        <Route path="/reading-analytics" component={ReadingAnalyticsPage} />
         <Route path="/author-management" component={AuthorManagement} />
         <Route path="/collaboration" component={CollaborationHub} />
         <Route path="/collaboration-rewards" component={CollaborationRewards} />
@@ -204,7 +204,6 @@ function Router() {
         <Route path="/community-forum" component={CommunityForum} />
         <Route path="/collaboration-sessions" component={CollaborationSessions} />
         <Route path="/collaboration/:sessionId" component={RealTimeCollaboration} />
-        <Route path="/collaboration" component={CollaborationSessions} />
         <Route path="/advanced-payment" component={AdvancedPayment} />
         <Route path="/publisher-dashboard" component={PublisherDashboard} />
         <Route path="/ai-editing-suggestions" component={AIEditingSuggestions} />

@@ -96,7 +96,7 @@ export function UnifiedNavigation() {
         { href: "/books?tab=reading", label: "Currently Reading", icon: BookOpen },
         { href: "/books", label: "Enhanced Reading Experience", icon: BookOpen },
         { href: "/books?tab=drafts", label: "Drafts & Works in Progress", icon: FileText },
-        { href: "/writing-productivity", label: "Reading Analytics", icon: BarChart3 }
+        { href: "/reading-analytics", label: "Reading Analytics", icon: BarChart3 }
       ]
     },
     {

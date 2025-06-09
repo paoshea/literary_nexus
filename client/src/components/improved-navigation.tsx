@@ -116,7 +116,7 @@ export function ImprovedNavigation() {
         { href: "/books?tab=reading", label: "Currently Reading", icon: BookOpen, description: "Books you're actively reading" },
         { href: "/books", label: "Reading Experience", icon: BookOpen, description: "Professional reader with annotations" },
         { href: "/books?tab=drafts", label: "My Books", icon: FileText, description: "Your book collection and drafts" },
-        { href: "/writing-productivity", label: "Reading Progress", icon: BarChart3, description: "Track reading progress and goals" }
+        { href: "/reading-analytics", label: "Reading Progress", icon: BarChart3, description: "Track reading progress and goals" }
       ]
     },
     {
