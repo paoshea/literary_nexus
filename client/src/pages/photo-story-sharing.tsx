@@ -324,7 +324,7 @@ export default function PhotoStorySharing() {
         
         toast({
           title: "Web Story Downloaded",
-          description: "Your web story has been saved as an HTML file"
+          description: `Saved as "${storyTitle.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_web_story.html" in your Downloads folder`
         });
       } else if (format === 'pdf') {
         // Generate PDF download
