@@ -38,7 +38,7 @@ export function Header() {
             </div>
           </Link>
 
-          {/* Desktop Navigation */}
+          {/* Desktop Navigation - Consistent with refined 5-section structure */}
           <div className="hidden md:flex items-center space-x-6">
             <Link href="/">
               <a className={`text-sm font-medium transition-colors ${
@@ -49,31 +49,40 @@ export function Header() {
                 Dashboard
               </a>
             </Link>
-            <Link href="/search">
+            <Link href="/book-generation">
               <a className={`text-sm font-medium transition-colors ${
-                location === "/search" 
+                location.includes("/create") || location.includes("/book-generation") || location.includes("/ai-assistant")
                   ? "text-blue-600 dark:text-blue-400" 
                   : "text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
               }`}>
-                Search
+                Create
               </a>
             </Link>
-            <Link href="/messages">
+            <Link href="/books">
               <a className={`text-sm font-medium transition-colors ${
-                location === "/messages" 
+                location.includes("/books") || location.includes("/library")
                   ? "text-blue-600 dark:text-blue-400" 
                   : "text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
               }`}>
-                Messages
+                Library
               </a>
             </Link>
-            <Link href="/live-sessions">
+            <Link href="/marketplace">
               <a className={`text-sm font-medium transition-colors ${
-                location === "/live-sessions" 
+                location.includes("/marketplace") || location.includes("/self-publishing")
                   ? "text-blue-600 dark:text-blue-400" 
                   : "text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
               }`}>
-                Sessions
+                Marketplace
+              </a>
+            </Link>
+            <Link href="/community-forum">
+              <a className={`text-sm font-medium transition-colors ${
+                location.includes("/community") || location.includes("/messages") || location.includes("/collaboration")
+                  ? "text-blue-600 dark:text-blue-400" 
+                  : "text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
+              }`}>
+                Community
               </a>
             </Link>
           </div>
