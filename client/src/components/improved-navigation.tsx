@@ -54,6 +54,7 @@ export function ImprovedNavigation() {
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
+  const [mobileDropdownOpen, setMobileDropdownOpen] = useState<string | null>(null);
 
   // Get unread notification count
   const { data: unreadCount } = useQuery({
@@ -335,28 +336,40 @@ export function ImprovedNavigation() {
                 </Button>
               </Link>
 
-              {/* Mobile sections with hover dropdowns */}
+              {/* Mobile sections with click dropdowns */}
               {primarySections.map((section) => (
-                <div key={section.id} className="group relative">
+                <div key={section.id} className="space-y-2">
                   <div 
                     className="flex items-center p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors"
+                    onClick={() => {
+                      setMobileDropdownOpen(
+                        mobileDropdownOpen === section.id ? null : section.id
+                      );
+                    }}
                   >
                     <section.icon className="w-5 h-5 mr-3" />
                     <div className="flex-1">
                       <div className="font-medium">{section.label}</div>
                       <div className="text-xs text-gray-500">{section.description}</div>
                     </div>
-                    <ChevronDown className="w-4 h-4 text-gray-400 group-hover:text-gray-600 transition-transform group-hover:rotate-180" />
+                    <ChevronDown 
+                      className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${
+                        mobileDropdownOpen === section.id ? 'rotate-180' : ''
+                      }`} 
+                    />
                   </div>
                   
-                  {/* Dropdown content - visible on hover */}
-                  <div className="absolute left-0 right-0 top-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
-                    <div className="p-2 space-y-1">
+                  {/* Dropdown content - visible when clicked */}
+                  {mobileDropdownOpen === section.id && (
+                    <div className="ml-4 space-y-1 bg-white rounded-lg border border-gray-200 p-2">
                       {section.subItems.map((item) => (
                         <Link 
                           key={item.href} 
                           href={item.href}
-                          onClick={() => setIsMobileMenuOpen(false)}
+                          onClick={() => {
+                            setIsMobileMenuOpen(false);
+                            setMobileDropdownOpen(null);
+                          }}
                         >
                           <Button 
                             variant={location === item.href || location.startsWith(item.href + "?") ? "secondary" : "ghost"} 
@@ -372,7 +385,7 @@ export function ImprovedNavigation() {
                         </Link>
                       ))}
                     </div>
-                  </div>
+                  )}
                 </div>
               ))}
               
