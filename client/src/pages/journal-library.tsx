@@ -27,6 +27,8 @@ import {
   Archive,
   Camera
 } from "lucide-react";
+import { TemplateTypeFilter } from "@/components/quick-journal-search";
+import { AdvancedSearchFilters, QuickSearchPresets } from "@/components/advanced-search-filters";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 
@@ -315,38 +317,82 @@ export default function JournalLibrary() {
           </Button>
         </div>
 
-        {/* Search and Filter Bar */}
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-              <Input
-                placeholder="Search by title, description, or tags..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-            
-            <div className="flex gap-2">
-              <Button
-                variant={showStarredOnly ? "default" : "outline"}
-                size="sm"
-                onClick={() => setShowStarredOnly(!showStarredOnly)}
-              >
-                <Star className="w-4 h-4 mr-2" />
-                Starred
-              </Button>
-              
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setViewMode(viewMode === "grid" ? "list" : "grid")}
-              >
-                {viewMode === "grid" ? <List className="w-4 h-4" /> : <Grid className="w-4 h-4" />}
-              </Button>
-            </div>
+        {/* Quick Search Presets */}
+        <div className="mb-4">
+          <label className="text-sm font-medium mb-2 block">Quick Search:</label>
+          <QuickSearchPresets
+            onPresetSelect={(filters) => {
+              if (filters.template) setSelectedTemplate(filters.template);
+              if (filters.status) setSelectedStatus(filters.status);
+              if (filters.year) setSelectedYear(filters.year);
+              if (filters.starredOnly !== undefined) setShowStarredOnly(filters.starredOnly);
+              if (filters.sortBy) setSortBy(filters.sortBy);
+              if (filters.sortOrder) setSortOrder(filters.sortOrder);
+            }}
+          />
+        </div>
+
+        {/* Main Search Bar */}
+        <div className="flex flex-col sm:flex-row gap-4 mb-4">
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+            <Input
+              placeholder="Search by title, description, or tags..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
           </div>
+          
+          <div className="flex gap-2">
+            <Button
+              variant={showStarredOnly ? "default" : "outline"}
+              size="sm"
+              onClick={() => setShowStarredOnly(!showStarredOnly)}
+            >
+              <Star className="w-4 h-4 mr-2" />
+              Starred
+            </Button>
+            
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setViewMode(viewMode === "grid" ? "list" : "grid")}
+            >
+              {viewMode === "grid" ? <List className="w-4 h-4" /> : <Grid className="w-4 h-4" />}
+            </Button>
+          </div>
+        </div>
+
+        {/* Advanced Search Filters */}
+        <AdvancedSearchFilters
+          filters={{
+            query: searchQuery,
+            tags: selectedTags,
+            status: selectedStatus,
+            template: selectedTemplate,
+            year: selectedYear,
+            dateRange: dateRange,
+            sortBy: sortBy,
+            sortOrder: sortOrder,
+            starredOnly: showStarredOnly
+          }}
+          onFiltersChange={(filters) => {
+            setSearchQuery(filters.query);
+            setSelectedTags(filters.tags);
+            setSelectedStatus(filters.status);
+            setSelectedTemplate(filters.template);
+            setSelectedYear(filters.year);
+            setDateRange(filters.dateRange);
+            setSortBy(filters.sortBy);
+            setSortOrder(filters.sortOrder);
+            setShowStarredOnly(filters.starredOnly);
+          }}
+          availableTags={allTags}
+          availableYears={availableYears}
+          className="mb-6"
+        />
+      </div>
 
           {/* Advanced Filters */}
           <div className="flex flex-wrap gap-2 sm:gap-4">
@@ -359,17 +405,6 @@ export default function JournalLibrary() {
                 <SelectItem value="draft">Draft</SelectItem>
                 <SelectItem value="completed">Completed</SelectItem>
                 <SelectItem value="published">Published</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
-              <SelectTrigger className="w-32">
-                <SelectValue placeholder="Type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Types</SelectItem>
-                <SelectItem value="journal">Journal</SelectItem>
-                <SelectItem value="photo_story">Photo Story</SelectItem>
               </SelectContent>
             </Select>
 

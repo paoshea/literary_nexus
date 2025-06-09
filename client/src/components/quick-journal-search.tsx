@@ -380,3 +380,56 @@ export function QuickTagFilter({
     </div>
   );
 }
+
+// Template type filter component
+export function TemplateTypeFilter({ 
+  selectedTemplate,
+  onTemplateSelect, 
+  className = "" 
+}: { 
+  selectedTemplate: string;
+  onTemplateSelect: (template: string) => void;
+  className?: string;
+}) {
+  const templateTypes = [
+    { value: 'all', label: 'All Types', icon: BookOpen, count: mockJournalStories.length },
+    { 
+      value: 'journal', 
+      label: 'Journal', 
+      icon: BookOpen, 
+      count: mockJournalStories.filter(s => s.template === 'journal').length 
+    },
+    { 
+      value: 'photo_story', 
+      label: 'Photo Story', 
+      icon: Camera, 
+      count: mockJournalStories.filter(s => s.template === 'photo_story').length 
+    }
+  ];
+
+  return (
+    <div className={`flex flex-wrap gap-2 ${className}`}>
+      {templateTypes.map(type => {
+        const Icon = type.icon;
+        return (
+          <Button
+            key={type.value}
+            variant={selectedTemplate === type.value ? "default" : "outline"}
+            size="sm"
+            onClick={() => onTemplateSelect(type.value)}
+            className="h-auto px-3 py-2"
+          >
+            <Icon className="w-3 h-3 mr-2" />
+            <span className="text-xs">{type.label}</span>
+            <Badge 
+              variant="secondary" 
+              className="ml-2 text-xs px-1.5 py-0.5 h-auto min-w-0"
+            >
+              {type.count}
+            </Badge>
+          </Button>
+        );
+      })}
+    </div>
+  );
+}

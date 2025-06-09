@@ -10,6 +10,7 @@ import { Slider } from "@/components/ui/slider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Camera, Upload, Type, Layout, Palette, Save, Eye, Share, X, Edit3, RotateCw, Filter, BookOpen, PenTool, Tag, Plus, Check, Clock, Calendar, ChevronLeft, ChevronRight, MapPin, Cloud, Smile, HelpCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { QuickJournalSearch } from "@/components/quick-journal-search";
 
 interface UploadedPhoto {
   id: string;
@@ -482,12 +483,25 @@ export default function PhotoStoryCreation() {
   return (
     <div className="container mx-auto px-2 sm:px-4 py-4 sm:py-8">
       <div className="mb-6 sm:mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
-          Create Photo Story
-        </h1>
-        <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400">
-          Build immersive multimedia narratives combining photos, text, and interactive elements
-        </p>
+        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-4">
+          <div className="flex-1">
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+              Create Photo Story
+            </h1>
+            <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400">
+              Build immersive multimedia narratives combining photos, text, and interactive elements
+            </p>
+          </div>
+          <div className="lg:w-80">
+            <QuickJournalSearch 
+              placeholder="Search existing journals..."
+              className="w-full"
+              onStorySelect={(story) => {
+                window.location.href = `/photo-story-creation?edit=${story.id}`;
+              }}
+            />
+          </div>
+        </div>
       </div>
 
       <Tabs defaultValue="details" className="w-full">
