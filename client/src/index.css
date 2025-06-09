@@ -9,9 +9,21 @@
     padding: 0;
   }
   
-  .mobile-header-fix {
+  /* Ensure no gaps between header and content */
+  main {
     margin-top: 0 !important;
-    padding-top: 0 !important;
+  }
+  
+  /* Fix mobile header positioning */
+  .mobile-header {
+    height: 56px !important;
+    min-height: 56px !important;
+    max-height: 56px !important;
+  }
+  
+  .mobile-content {
+    padding-top: 56px !important;
+    margin-top: 0 !important;
   }
 }
 

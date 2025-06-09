@@ -12,11 +12,9 @@ export function AppLayout({ children }: AppLayoutProps) {
       
       {/* Main content area with proper spacing for sidebar and mobile header */}
       <div className="lg:pl-80">
-        <div className="pt-[56px] lg:pt-0">
-          <main className="min-h-screen p-4 lg:p-6">
-            {children}
-          </main>
-        </div>
+        <main className="mobile-content min-h-screen pt-[56px] lg:pt-0 p-4 lg:p-6">
+          {children}
+        </main>
       </div>
       
       {/* Global founding member celebration */}
