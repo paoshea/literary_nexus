@@ -731,7 +731,7 @@ export const forumReplies = pgTable("forum_replies", {
   id: serial("id").primaryKey(),
   postId: integer("post_id").notNull().references(() => forumPosts.id),
   authorId: varchar("author_id").notNull().references(() => users.id),
-  parentReplyId: integer("parent_reply_id").references(() => forumReplies.id), // For nested replies
+  parentReplyId: integer("parent_reply_id"), // For nested replies - self-reference
   content: text("content").notNull(),
   contentHtml: text("content_html"), // Rendered HTML version
   status: varchar("status").default("published"), // 'published', 'deleted', 'moderated'
@@ -1072,28 +1072,7 @@ export const messagesRelations = relations(messages, ({ one, many }) => ({
   replies: many(messages),
 }));
 
-export const forumPostsRelations = relations(forumPosts, ({ one, many }) => ({
-  user: one(users, {
-    fields: [forumPosts.userId],
-    references: [users.id],
-  }),
-  book: one(books, {
-    fields: [forumPosts.bookId],
-    references: [books.id],
-  }),
-  replies: many(forumReplies),
-}));
 
-export const forumRepliesRelations = relations(forumReplies, ({ one }) => ({
-  post: one(forumPosts, {
-    fields: [forumReplies.postId],
-    references: [forumPosts.id],
-  }),
-  user: one(users, {
-    fields: [forumReplies.userId],
-    references: [users.id],
-  }),
-}));
 
 export const readingProgressRelations = relations(readingProgress, ({ one }) => ({
   user: one(users, {
@@ -1363,6 +1342,84 @@ export const readingHeatmapsRelations = relations(readingHeatmaps, ({ one }) => 
   }),
 }));
 
+// Forum Relations
+export const forumCategoriesRelations = relations(forumCategories, ({ many, one }) => ({
+  posts: many(forumPosts),
+  lastPost: one(forumPosts, {
+    fields: [forumCategories.lastPostId],
+    references: [forumPosts.id],
+  }),
+}));
+
+export const forumPostsRelations = relations(forumPosts, ({ one, many }) => ({
+  category: one(forumCategories, {
+    fields: [forumPosts.categoryId],
+    references: [forumCategories.id],
+  }),
+  author: one(users, {
+    fields: [forumPosts.authorId],
+    references: [users.id],
+  }),
+  replies: many(forumReplies),
+  likes: many(forumLikes),
+  subscriptions: many(forumSubscriptions),
+  lastReply: one(forumReplies, {
+    fields: [forumPosts.lastReplyId],
+    references: [forumReplies.id],
+  }),
+}));
+
+export const forumRepliesRelations = relations(forumReplies, ({ one, many }) => ({
+  post: one(forumPosts, {
+    fields: [forumReplies.postId],
+    references: [forumPosts.id],
+  }),
+  author: one(users, {
+    fields: [forumReplies.authorId],
+    references: [users.id],
+  }),
+  parentReply: one(forumReplies, {
+    fields: [forumReplies.parentReplyId],
+    references: [forumReplies.id],
+    relationName: "parentReply",
+  }),
+  childReplies: many(forumReplies, { relationName: "parentReply" }),
+  likes: many(forumLikes),
+}));
+
+export const forumLikesRelations = relations(forumLikes, ({ one }) => ({
+  user: one(users, {
+    fields: [forumLikes.userId],
+    references: [users.id],
+  }),
+  post: one(forumPosts, {
+    fields: [forumLikes.postId],
+    references: [forumPosts.id],
+  }),
+  reply: one(forumReplies, {
+    fields: [forumLikes.replyId],
+    references: [forumReplies.id],
+  }),
+}));
+
+export const forumSubscriptionsRelations = relations(forumSubscriptions, ({ one }) => ({
+  user: one(users, {
+    fields: [forumSubscriptions.userId],
+    references: [users.id],
+  }),
+  post: one(forumPosts, {
+    fields: [forumSubscriptions.postId],
+    references: [forumPosts.id],
+  }),
+}));
+
+export const forumUserStatsRelations = relations(forumUserStats, ({ one }) => ({
+  user: one(users, {
+    fields: [forumUserStats.userId],
+    references: [users.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   createdAt: true,
@@ -1592,8 +1649,12 @@ export type AiUsageLog = typeof aiUsageLogs.$inferSelect;
 export type Book = typeof books.$inferSelect;
 export type BookOwnership = typeof bookOwnerships.$inferSelect;
 export type Message = typeof messages.$inferSelect;
+export type ForumCategory = typeof forumCategories.$inferSelect;
 export type ForumPost = typeof forumPosts.$inferSelect;
 export type ForumReply = typeof forumReplies.$inferSelect;
+export type ForumLike = typeof forumLikes.$inferSelect;
+export type ForumSubscription = typeof forumSubscriptions.$inferSelect;
+export type ForumUserStats = typeof forumUserStats.$inferSelect;
 export type ReadingProgress = typeof readingProgress.$inferSelect;
 export type LiveSession = typeof liveSessions.$inferSelect;
 export type Chapter = typeof chapters.$inferSelect;
