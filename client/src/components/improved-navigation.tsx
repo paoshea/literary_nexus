@@ -43,7 +43,8 @@ import {
   Camera,
   MessageSquare,
   Calendar,
-  Trophy
+  Trophy,
+
 } from "lucide-react";
 import { NotificationCenter } from "./notification-center";
 import { SearchTrigger } from "./search-trigger";
@@ -69,18 +70,20 @@ export function ImprovedNavigation() {
     return null;
   }
 
-  // Primary navigation sections based on IMPROVE.md recommendations
+  // Primary navigation sections with all current features
   const primarySections = [
     {
       id: "create",
       label: "Create",
       icon: Edit3,
       description: "Book Generation & Writing Tools",
-      active: location.includes("/create") || location.includes("/write") || location.includes("/ai-") || location.includes("/content-management") || location.includes("/book-generation"),
+      active: location.includes("/create") || location.includes("/write") || location.includes("/ai-") || location.includes("/content-management") || location.includes("/book-generation") || location.includes("/writing-timer"),
       subItems: [
         { href: "/book-generation", label: "AI Book Generation", icon: Bot, description: "Generate complete books with AI" },
         { href: "/create-book", label: "Manual Writing", icon: FileText, description: "Traditional writing interface" },
+        { href: "/ai-assistant", label: "AI Writing Assistant", icon: Bot, description: "AI-powered writing help" },
         { href: "/content-management", label: "Content Management", icon: LayoutDashboard, description: "Organize and manage content" },
+        { href: "/writing-timer", label: "Writing Timer", icon: Calendar, description: "Track writing sessions" },
         { href: "/collaboration", label: "Real-time Collaboration", icon: GitBranch, description: "Collaborative editing sessions" }
       ]
     },
@@ -89,9 +92,9 @@ export function ImprovedNavigation() {
       label: "Library",
       icon: Library,
       description: "Books, Reading & Progress",
-      active: location.includes("/books") || location.includes("/library") || location.includes("/read") || location === "/",
+      active: location.includes("/books") || location.includes("/library") || location.includes("/read") || location === "/" || location.includes("/writing-productivity"),
       subItems: [
-        { href: "/books", label: "My Books", icon: BookOpen, description: "All your books and reading progress" },
+        { href: "/books", label: "Enhanced Reading Experience", icon: BookOpen, description: "Professional reader with annotations" },
         { href: "/books?tab=reading", label: "Currently Reading", icon: BookOpen, description: "Books you're actively reading" },
         { href: "/books?tab=drafts", label: "Drafts & Works in Progress", icon: FileText, description: "Unpublished works" },
         { href: "/writing-productivity", label: "Reading Analytics", icon: BarChart3, description: "Reading habits and insights" }
@@ -102,11 +105,12 @@ export function ImprovedNavigation() {
       label: "Marketplace",
       icon: Store,
       description: "Discover, Publish & Sell",
-      active: location.includes("/marketplace") || location.includes("/self-publishing") || location.includes("/photo-books") || location.includes("/analytics"),
+      active: location.includes("/marketplace") || location.includes("/self-publishing") || location.includes("/photo-books") || location.includes("/analytics") || location.includes("/publishing-dashboard"),
       subItems: [
         { href: "/marketplace", label: "Discover Books", icon: Search, description: "Browse and purchase books" },
-        { href: "/self-publishing", label: "Publish & Sell", icon: ShoppingCart, description: "Self-publishing tools" },
-        { href: "/analytics", label: "Sales Dashboard", icon: BarChart3, description: "Revenue and performance metrics" },
+        { href: "/self-publishing", label: "Self-Publishing Tools", icon: ShoppingCart, description: "Publish and monetize books" },
+        { href: "/publishing-dashboard", label: "Publishing Dashboard", icon: LayoutDashboard, description: "Manage your publications" },
+        { href: "/analytics", label: "Sales Analytics", icon: BarChart3, description: "Revenue and performance metrics" },
         { href: "/photo-books", label: "Photo Books", icon: Camera, description: "Create visual storytelling books" }
       ]
     },
@@ -115,9 +119,11 @@ export function ImprovedNavigation() {
       label: "Community",
       icon: Users,
       description: "Connect & Collaborate",
-      active: location.includes("/community") || location.includes("/collaboration-sessions") || location.includes("/chat") || location.includes("/achievements"),
+      active: location.includes("/community") || location.includes("/collaboration-sessions") || location.includes("/chat") || location.includes("/achievements") || location.includes("/book-collaboration") || location.includes("/chapter-collaboration"),
       subItems: [
         { href: "/reader-author-interaction", label: "Reader-Author Interaction", icon: MessageSquare, description: "Connect with readers and authors" },
+        { href: "/book-collaboration", label: "Multi-Author Books", icon: Users, description: "Collaborate on book projects" },
+        { href: "/chapter-collaboration", label: "Chapter Collaboration", icon: GitBranch, description: "Collaborative chapter editing" },
         { href: "/collaboration-sessions", label: "Live Sessions", icon: Calendar, description: "Join collaborative sessions" },
         { href: "/community-forum", label: "Forums & Discussions", icon: Users, description: "Community discussions" },
         { href: "/achievements", label: "Achievements", icon: Trophy, description: "Track your progress and milestones" }
@@ -274,8 +280,8 @@ export function ImprovedNavigation() {
 
       {/* Mobile Navigation */}
       <div className="lg:hidden">
-        {/* Mobile Header */}
-        <div className="flex items-center justify-between p-4 bg-white border-b border-gray-200">
+        {/* Mobile Header - Fixed position */}
+        <div className="fixed top-0 left-0 right-0 z-40 flex items-center justify-between p-4 bg-white border-b border-gray-200">
           <Link href="/" className="flex items-center">
             <BookOpen className="w-6 h-6 text-blue-600 mr-2" />
             <span className="text-lg font-bold text-gray-900">Bridging Books</span>
