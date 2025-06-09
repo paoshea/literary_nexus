@@ -44,6 +44,10 @@ import {
   MessageSquare,
   Calendar,
   Trophy,
+  Eye,
+  Target,
+  TrendingUp,
+  DollarSign,
 
 } from "lucide-react";
 import { NotificationCenter } from "./notification-center";
@@ -110,9 +114,9 @@ export function ImprovedNavigation() {
       active: location.includes("/books") || location.includes("/library") || location.includes("/read") || location.includes("/writing-productivity"),
       subItems: [
         { href: "/books?tab=reading", label: "Currently Reading", icon: BookOpen, description: "Books you're actively reading" },
-        { href: "/books", label: "Enhanced Reading Experience", icon: BookOpen, description: "Professional reader with annotations" },
-        { href: "/books?tab=drafts", label: "Drafts & Works in Progress", icon: FileText, description: "Unpublished works" },
-        { href: "/writing-productivity", label: "Reading Analytics", icon: BarChart3, description: "Track reading progress and goals" }
+        { href: "/books", label: "Reading Experience", icon: BookOpen, description: "Professional reader with annotations" },
+        { href: "/books?tab=drafts", label: "My Books", icon: FileText, description: "Your book collection and drafts" },
+        { href: "/writing-productivity", label: "Reading Progress", icon: BarChart3, description: "Track reading progress and goals" }
       ]
     },
     {
@@ -122,10 +126,10 @@ export function ImprovedNavigation() {
       description: "Publish and monetize",
       active: location.includes("/marketplace") || location.includes("/self-publishing") || location.includes("/photo-books") || location.includes("/analytics") || location.includes("/publishing-dashboard"),
       subItems: [
-        { href: "/self-publishing", label: "Self-Publishing Tools", icon: FileText, description: "Publish your own books" },
-        { href: "/publishing-dashboard", label: "Publishing Dashboard", icon: LayoutDashboard, description: "Manage published content" },
-        { href: "/marketplace", label: "Discover Books", icon: Search, description: "Browse and find new books" },
-        { href: "/analytics", label: "Sales Analytics", icon: BarChart3, description: "Track book sales and revenue" },
+        { href: "/self-publishing", label: "Self-Publishing", icon: Store, description: "Publish your own books" },
+        { href: "/publishing-dashboard", label: "Revenue Analytics", icon: BarChart3, description: "Track sales and earnings" },
+        { href: "/marketplace", label: "Marketplace Browse", icon: ShoppingCart, description: "Discover and purchase books" },
+        { href: "/analytics", label: "Book Promotion", icon: Store, description: "Marketing and promotion tools" },
         { href: "/photo-books", label: "Photo Books", icon: Camera, description: "Create multimedia photo books" }
       ]
     },
@@ -136,13 +140,13 @@ export function ImprovedNavigation() {
       description: "Collaborate and grow",
       active: location.includes("/community") || location.includes("/collaboration-sessions") || location.includes("/chat") || location.includes("/achievements") || location.includes("/book-collaboration") || location.includes("/chapter-collaboration") || location.includes("/messages"),
       subItems: [
-        { href: "/book-collaboration", label: "Multi-Author Books", icon: Users, description: "Collaborative book projects" },
-        { href: "/chapter-collaboration", label: "Chapter Collaboration", icon: GitBranch, description: "Work together on chapters" },
-        { href: "/reader-author-interaction", label: "Reader–Author Interaction", icon: MessageSquare, description: "Connect readers and authors" },
-        { href: "/collaboration-sessions", label: "Live Sessions", icon: Calendar, description: "Real-time collaboration sessions" },
-        { href: "/community-forum", label: "Forums & Discussions", icon: MessageSquare, description: "Community discussions" },
-        { href: "/messages", label: "Messages", icon: MessageSquare, description: "Direct messaging system" },
-        { href: "/achievements", label: "Achievements", icon: Trophy, description: "Track writing milestones" }
+        { href: "/book-collaboration", label: "Author Connections", icon: Users, description: "Connect with other authors" },
+        { href: "/chapter-collaboration", label: "Collaboration Opportunities", icon: GitBranch, description: "Find collaboration projects" },
+        { href: "/community-forum", label: "Discussion Forums", icon: MessageSquare, description: "Community discussions and support" },
+        { href: "/collaboration-sessions", label: "Events & Live Sessions", icon: Calendar, description: "Live events and workshops" },
+        { href: "/reader-author-interaction", label: "Reader Connections", icon: MessageSquare, description: "Connect with your readers" },
+        { href: "/messages", label: "Direct Messages", icon: MessageSquare, description: "Private messaging system" },
+        { href: "/achievements", label: "Community Achievements", icon: Trophy, description: "Recognition and milestones" }
       ]
     }
   ];
@@ -213,7 +217,15 @@ export function ImprovedNavigation() {
                   <CollapsibleTrigger asChild>
                     <Button
                       variant={section.active ? "default" : "ghost"}
-                      className="w-full justify-between p-3 h-auto"
+                      className={`w-full justify-between p-3 h-auto ${
+                        section.active 
+                          ? section.id === 'create' ? 'bg-blue-500 hover:bg-blue-600' 
+                          : section.id === 'library' ? 'bg-gray-500 hover:bg-gray-600'
+                          : section.id === 'marketplace' ? 'bg-green-500 hover:bg-green-600'
+                          : section.id === 'community' ? 'bg-orange-500 hover:bg-orange-600'
+                          : ''
+                          : ''
+                      }`}
                     >
                       <div className="flex items-center">
                         <section.icon className="w-5 h-5 mr-3" />

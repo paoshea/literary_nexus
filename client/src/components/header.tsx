@@ -61,8 +61,8 @@ export function Header() {
             <Link href="/books">
               <a className={`text-sm font-medium transition-colors ${
                 location.includes("/books") || location.includes("/library")
-                  ? "text-blue-600 dark:text-blue-400" 
-                  : "text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
+                  ? "text-gray-600 dark:text-gray-400" 
+                  : "text-gray-600 dark:text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
               }`}>
                 Library
               </a>
@@ -70,8 +70,8 @@ export function Header() {
             <Link href="/marketplace">
               <a className={`text-sm font-medium transition-colors ${
                 location.includes("/marketplace") || location.includes("/self-publishing")
-                  ? "text-blue-600 dark:text-blue-400" 
-                  : "text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
+                  ? "text-green-600 dark:text-green-400" 
+                  : "text-gray-600 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400"
               }`}>
                 Marketplace
               </a>
