@@ -40,7 +40,7 @@ export function Navbar() {
             <div className="flex items-center space-x-2 cursor-pointer">
               <BookOpen className="text-primary text-2xl" />
               <span className="font-serif text-xl font-semibold text-neutral">
-                Bridging Books
+                BookBridge
               </span>
             </div>
           </Link>

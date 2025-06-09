@@ -42,7 +42,7 @@ export default function DemoOnboarding() {
         <div className="max-w-6xl mx-auto py-16">
           <div className="text-center mb-12">
             <h1 className="text-4xl font-bold text-gray-900 mb-4">
-              Welcome to Bridging Books to Living Knowledge
+              Welcome to BookBridge
             </h1>
             <p className="text-xl text-gray-600 mb-8">
               Choose your role to get started with your personalized experience

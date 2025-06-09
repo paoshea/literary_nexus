@@ -73,7 +73,7 @@ export default function AuthLogin() {
           <div className="flex items-center justify-center space-x-2">
             <BookOpen className="text-primary text-3xl" />
             <span className="font-serif text-2xl font-semibold text-gray-900 dark:text-gray-100">
-              Bridging Books
+              BookBridge
             </span>
           </div>
           <p className="text-gray-600 dark:text-gray-400">
