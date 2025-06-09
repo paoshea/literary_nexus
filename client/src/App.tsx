@@ -79,7 +79,7 @@ import SelfPublishingMarketplace from "@/pages/self-publishing-marketplace";
 import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import PhotoBooks from "@/pages/photo-books";
 import PhotoBooksDemo from "@/pages/photo-books-demo";
-import PhotoStoryCreation from "@/pages/photo-story-creation";
+import PhotoStoryCreation from "@/pages/photo-story-creation-new";
 import PhotoCollaboration from "@/pages/photo-collaboration";
 import JournalSharing from "@/pages/journal-sharing";
 import PhotoStorySharing from "@/pages/photo-story-sharing";
