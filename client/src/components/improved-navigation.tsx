@@ -154,7 +154,9 @@ export function ImprovedNavigation() {
           {/* Quick Actions Bar */}
           <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
             <div className="flex items-center space-x-2">
-              <SearchTrigger />
+              <Button variant="ghost" size="sm">
+                <Search className="w-4 h-4" />
+              </Button>
               <Button variant="ghost" size="sm" className="relative">
                 <Bell className="w-4 h-4" />
                 {totalUnread > 0 && (
@@ -280,17 +282,17 @@ export function ImprovedNavigation() {
           </Link>
           
           <div className="flex items-center space-x-2">
-            <SearchTrigger />
-            <NotificationCenter>
-              <Button variant="ghost" size="sm" className="relative">
-                <Bell className="w-4 h-4" />
-                {totalUnread > 0 && (
-                  <Badge className="absolute -top-1 -right-1 w-5 h-5 p-0 text-xs bg-red-500">
-                    {totalUnread}
-                  </Badge>
-                )}
-              </Button>
-            </NotificationCenter>
+            <Button variant="ghost" size="sm">
+              <Search className="w-4 h-4" />
+            </Button>
+            <Button variant="ghost" size="sm" className="relative">
+              <Bell className="w-4 h-4" />
+              {totalUnread > 0 && (
+                <Badge className="absolute -top-1 -right-1 w-5 h-5 p-0 text-xs bg-red-500">
+                  {totalUnread}
+                </Badge>
+              )}
+            </Button>
             <Button
               variant="ghost"
               size="sm"
