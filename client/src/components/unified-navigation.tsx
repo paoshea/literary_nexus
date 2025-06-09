@@ -69,6 +69,13 @@ export function UnifiedNavigation() {
       icon: Home,
       active: location === "/"
     },
+    // Books section - Enhanced Reading Experience for all users
+    {
+      href: "/books",
+      label: "Books",
+      icon: BookOpen,
+      active: location.startsWith("/books") || location.includes("/read")
+    },
     // Writing section (Top)
     {
       href: "/create-book",

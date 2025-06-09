@@ -79,6 +79,7 @@ import SelfPublishingMarketplace from "@/pages/self-publishing-marketplace";
 import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import PhotoBooks from "@/pages/photo-books";
 import PhotoBooksDemo from "@/pages/photo-books-demo";
+import Books from "@/pages/books";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -184,6 +185,7 @@ function Router() {
         <Route path="/collaboration-leaderboard" component={CollaborationLeaderboard} />
         <Route path="/chapter-collaboration" component={ChapterCollaboration} />
         <Route path="/book-collaboration/:bookId?" component={BookCollaboration} />
+        <Route path="/books" component={Books} />
         <Route path="/books/:bookId/read" component={BookReader} />
         <Route path="/chat/:userId/:bookId?" component={Chat} />
         <Route path="/community/:bookId" component={Community} />
