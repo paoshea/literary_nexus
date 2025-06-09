@@ -24,7 +24,7 @@
   
   /* Content wrapper must start exactly at 56px */
   .mobile-content-wrapper {
-    margin-top: 0 !important;
+    margin-top: 56px !important;
     padding-top: 0 !important;
   }
   
