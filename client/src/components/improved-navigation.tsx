@@ -49,6 +49,7 @@ import {
   TrendingUp,
   DollarSign,
   Share2,
+  Share,
 
 } from "lucide-react";
 import { NotificationCenter } from "./notification-center";
@@ -128,7 +129,8 @@ export function ImprovedNavigation() {
       active: location.includes("/photo-books") || location.includes("/photo-story") || location.includes("/multimedia-creation") || location.includes("/photo-collaboration") || location.includes("/group-collections"),
       subItems: [
         { href: "/photo-story-creation", label: "Create Photo Story", icon: Camera, description: "Build multimedia photo narratives" },
-        { href: "/journal-sharing", label: "Share Journal as Blog", icon: Share, description: "Transform journal entries into shareable blog posts" },
+        { href: "/journal-sharing", label: "Share Journal as Blog", icon: Share2, description: "Transform journal entries into shareable blog posts" },
+        { href: "/blog-analytics", label: "Blog Analytics", icon: BarChart3, description: "Track performance of your published journal blogs" },
         { href: "/photo-collaboration", label: "Collaborative Stories", icon: GitBranch, description: "Co-create with other authors" },
         { href: "/group-collections", label: "Group Collections", icon: Users, description: "Community photo story projects" },
         { href: "/multimedia-templates", label: "Story Templates", icon: FileText, description: "Pre-designed photo story layouts" },
