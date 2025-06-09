@@ -282,7 +282,7 @@ export function ImprovedNavigation() {
       {/* Mobile Navigation */}
       <div className="lg:hidden">
         {/* Mobile Header - Fixed position */}
-        <div className="mobile-header fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-4 bg-white h-[56px]">
+        <div className="mobile-header fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-4 bg-white">
           <Link href="/" className="flex items-center">
             <BookOpen className="w-6 h-6 text-blue-600 mr-2" />
             <span className="text-lg font-bold text-gray-900">Bridging Books</span>
