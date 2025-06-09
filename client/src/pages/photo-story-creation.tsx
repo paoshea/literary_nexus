@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
-import { Camera, Upload, Type, Layout, Palette, Save, Eye, Share, X, Edit3, Move, RotateCw, ZoomIn, ZoomOut, Filter, Layers } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Camera, Upload, Type, Layout, Palette, Save, Eye, Share, X, Edit3, Move, RotateCw, ZoomIn, ZoomOut, Filter, Layers, BookOpen, PenTool, Tag, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface UploadedPhoto {
@@ -18,12 +19,21 @@ interface UploadedPhoto {
   size: { width: number; height: number };
   rotation: number;
   caption: string;
+  storyText: string;
   filters: {
     brightness: number;
     contrast: number;
     saturation: number;
     blur: number;
   };
+}
+
+interface StoryChapter {
+  id: string;
+  title: string;
+  content: string;
+  photos: string[];
+  order: number;
 }
 
 export default function PhotoStoryCreation() {
@@ -35,6 +45,11 @@ export default function PhotoStoryCreation() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [storyTags, setStoryTags] = useState<string[]>([]);
+  const [newTag, setNewTag] = useState("");
+  const [chapters, setChapters] = useState<StoryChapter[]>([]);
+  const [currentChapter, setCurrentChapter] = useState<StoryChapter | null>(null);
+  const [storyMode, setStoryMode] = useState<'photos' | 'writing' | 'chapters'>('photos');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -75,6 +90,7 @@ export default function PhotoStoryCreation() {
           size: { width: 300, height: 200 },
           rotation: 0,
           caption: "",
+          storyText: "",
           filters: {
             brightness: 100,
             contrast: 100,
@@ -148,6 +164,40 @@ export default function PhotoStoryCreation() {
     }
   };
 
+  const addTag = () => {
+    if (newTag.trim() && !storyTags.includes(newTag.trim())) {
+      setStoryTags([...storyTags, newTag.trim()]);
+      setNewTag("");
+    }
+  };
+
+  const removeTag = (tagToRemove: string) => {
+    setStoryTags(storyTags.filter(tag => tag !== tagToRemove));
+  };
+
+  const addChapter = () => {
+    const newChapter: StoryChapter = {
+      id: Math.random().toString(36).substr(2, 9),
+      title: `Chapter ${chapters.length + 1}`,
+      content: "",
+      photos: [],
+      order: chapters.length
+    };
+    setChapters([...chapters, newChapter]);
+    setCurrentChapter(newChapter);
+  };
+
+  const updateChapter = (chapterId: string, updates: Partial<StoryChapter>) => {
+    setChapters(prev => 
+      prev.map(chapter => 
+        chapter.id === chapterId ? { ...chapter, ...updates } : chapter
+      )
+    );
+    if (currentChapter?.id === chapterId) {
+      setCurrentChapter({ ...currentChapter, ...updates });
+    }
+  };
+
   const saveStory = async () => {
     if (!storyTitle.trim()) {
       toast({
@@ -184,68 +234,158 @@ export default function PhotoStoryCreation() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Main Creation Area */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Story Details */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Type className="w-5 h-5 mr-2" />
-                Story Details
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <label className="text-sm font-medium mb-2 block">Title</label>
-                <Input
-                  placeholder="Enter your photo story title..."
-                  value={storyTitle}
-                  onChange={(e) => setStoryTitle(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium mb-2 block">Description</label>
-                <Textarea
-                  placeholder="Describe your story..."
-                  value={storyDescription}
-                  onChange={(e) => setStoryDescription(e.target.value)}
-                  rows={3}
-                />
-              </div>
-            </CardContent>
-          </Card>
+      {/* Story Creation Tabs */}
+      <Tabs defaultValue="details" className="w-full">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="details">Story Details</TabsTrigger>
+          <TabsTrigger value="photos">Photos</TabsTrigger>
+          <TabsTrigger value="writing">Writing</TabsTrigger>
+          <TabsTrigger value="chapters">Chapters</TabsTrigger>
+        </TabsList>
 
-          {/* Template Selection */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Layout className="w-5 h-5 mr-2" />
-                Choose Template
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 gap-4">
-                {templates.map((template) => (
-                  <div
-                    key={template.id}
-                    className={`p-4 border rounded-lg cursor-pointer transition-all ${
-                      selectedTemplate === template.id
-                        ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
-                        : "border-gray-200 dark:border-gray-700 hover:border-gray-300"
-                    }`}
-                    onClick={() => setSelectedTemplate(template.id)}
-                  >
-                    <h3 className="font-medium mb-1">{template.name}</h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">{template.preview}</p>
+        <TabsContent value="details" className="mt-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2 space-y-6">
+              {/* Story Details */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <Type className="w-5 h-5 mr-2" />
+                    Story Information
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Title</label>
+                    <Input
+                      placeholder="Enter your photo story title..."
+                      value={storyTitle}
+                      onChange={(e) => setStoryTitle(e.target.value)}
+                    />
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Description</label>
+                    <Textarea
+                      placeholder="Describe your story..."
+                      value={storyDescription}
+                      onChange={(e) => setStoryDescription(e.target.value)}
+                      rows={4}
+                    />
+                  </div>
+                  
+                  {/* Tags Section */}
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Tags</label>
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      {storyTags.map((tag, index) => (
+                        <Badge key={index} variant="secondary" className="flex items-center gap-1">
+                          <Tag className="w-3 h-3" />
+                          {tag}
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-4 w-4 p-0 hover:bg-transparent"
+                            onClick={() => removeTag(tag)}
+                          >
+                            <X className="w-3 h-3" />
+                          </Button>
+                        </Badge>
+                      ))}
+                    </div>
+                    <div className="flex gap-2">
+                      <Input
+                        placeholder="Add a tag..."
+                        value={newTag}
+                        onChange={(e) => setNewTag(e.target.value)}
+                        onKeyPress={(e) => e.key === 'Enter' && addTag()}
+                        className="flex-1"
+                      />
+                      <Button onClick={addTag} size="sm">
+                        <Plus className="w-4 h-4" />
+                      </Button>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Tags help readers discover your story. Try: travel, family, adventure, memories
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
 
-          {/* Photo Upload Area */}
-          <Card>
+              {/* Template Selection */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <Layout className="w-5 h-5 mr-2" />
+                    Choose Template
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 gap-4">
+                    {templates.map((template) => (
+                      <div
+                        key={template.id}
+                        className={`p-4 border rounded-lg cursor-pointer transition-all ${
+                          selectedTemplate === template.id
+                            ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
+                            : "border-gray-200 dark:border-gray-700 hover:border-gray-300"
+                        }`}
+                        onClick={() => setSelectedTemplate(template.id)}
+                      >
+                        <h3 className="font-medium mb-1">{template.name}</h3>
+                        <p className="text-sm text-gray-600 dark:text-gray-400">{template.preview}</p>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Sidebar for Details Tab */}
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Quick Actions</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <Button className="w-full" onClick={saveStory}>
+                    <Save className="w-4 h-4 mr-2" />
+                    Save Story
+                  </Button>
+                  <Button variant="outline" className="w-full">
+                    <Share className="w-4 h-4 mr-2" />
+                    Share Story
+                  </Button>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Story Statistics</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-600">Photos</span>
+                    <Badge variant="outline">{uploadedPhotos.length}</Badge>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-600">Chapters</span>
+                    <Badge variant="outline">{chapters.length}</Badge>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-600">Tags</span>
+                    <Badge variant="outline">{storyTags.length}</Badge>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="photos" className="mt-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2 space-y-6">
+              {/* Photo Upload Area */}
+              <Card>
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
                 <div className="flex items-center">
