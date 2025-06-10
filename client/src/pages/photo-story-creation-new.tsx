@@ -126,6 +126,23 @@ export default function PhotoStoryCreation() {
 
   const steps = getStepsForTemplate(selectedTemplate);
 
+  // Step completion tracking
+  const getStepCompletion = () => {
+    const completion = {
+      setup: !!(storyTitle && storyDescription),
+      template: !!selectedTemplate,
+      chapters: chapters.length > 0,
+      photos: uploadedPhotos.length > 0,
+      preview: !!(storyTitle && (uploadedPhotos.length > 0 || chapters.length > 0))
+    };
+    
+    return completion;
+  };
+
+  const stepCompletion = getStepCompletion();
+  const completedSteps = Object.values(stepCompletion).filter(Boolean).length;
+  const totalSteps = steps.length;
+
   const templates = [
     {
       id: "modern",
@@ -521,23 +538,71 @@ export default function PhotoStoryCreation() {
           </div>
         </div>
 
-        {/* Progress indicator */}
+        {/* Enhanced Progress indicator */}
         <div className="mb-6">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm font-medium">Progress</span>
-            <span className="text-sm text-gray-500">{currentStep + 1} of {steps.length}</span>
+            <span className="text-sm text-gray-500">{completedSteps} of {totalSteps} completed</span>
           </div>
-          <Progress value={(currentStep + 1) / steps.length * 100} className="h-2" />
+          <Progress value={(completedSteps / totalSteps) * 100} className="h-2" />
+          
+          {/* Step completion indicators */}
+          <div className="flex items-center gap-2 mt-3">
+            {steps.map((step, index) => {
+              const isCompleted = stepCompletion[step.key as keyof typeof stepCompletion];
+              const isCurrent = index === currentStep;
+              const StepIcon = step.icon;
+              
+              return (
+                <div key={step.key} className="flex items-center gap-1">
+                  <div className={`flex items-center justify-center w-6 h-6 rounded-full text-xs font-medium transition-all ${
+                    isCompleted 
+                      ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-100' 
+                      : isCurrent 
+                        ? 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-100'
+                        : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'
+                  }`}>
+                    {isCompleted ? (
+                      <Check className="w-3 h-3" />
+                    ) : (
+                      <StepIcon className="w-3 h-3" />
+                    )}
+                  </div>
+                  <span className={`text-xs font-medium ${
+                    isCompleted 
+                      ? 'text-green-700 dark:text-green-100' 
+                      : isCurrent 
+                        ? 'text-blue-700 dark:text-blue-100'
+                        : 'text-gray-500 dark:text-gray-400'
+                  }`}>
+                    {step.title}
+                  </span>
+                  {index < steps.length - 1 && (
+                    <div className={`w-4 h-px mx-1 ${
+                      isCompleted ? 'bg-green-300' : 'bg-gray-200 dark:bg-gray-700'
+                    }`} />
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Step navigation */}
+        {/* Enhanced Step navigation */}
         <div className="flex flex-wrap gap-2 mb-6">
           {steps.map((step, index) => {
             const StepIcon = step.icon;
+            const isCompleted = stepCompletion[step.key as keyof typeof stepCompletion];
+            const isCurrent = index === currentStep;
+            
             return (
               <Button
                 key={step.key}
-                variant={index === currentStep ? "default" : index < currentStep ? "secondary" : "outline"}
+                variant={
+                  isCompleted ? "default" : 
+                  isCurrent ? "secondary" : 
+                  "outline"
+                }
                 size="sm"
                 onClick={() => {
                   setCurrentStep(index);
@@ -546,11 +611,19 @@ export default function PhotoStoryCreation() {
                     block: 'start' 
                   });
                 }}
-                className="flex items-center gap-2"
+                className={`flex items-center gap-2 transition-all ${
+                  isCompleted ? 'bg-green-600 hover:bg-green-700 text-white' :
+                  isCurrent ? 'bg-blue-600 hover:bg-blue-700 text-white' :
+                  'hover:bg-gray-100 dark:hover:bg-gray-800'
+                }`}
               >
-                <StepIcon className="w-4 h-4" />
+                {isCompleted ? (
+                  <Check className="w-4 h-4" />
+                ) : (
+                  <StepIcon className="w-4 h-4" />
+                )}
                 <span className="hidden sm:inline">{step.title}</span>
-                {index < currentStep && <Check className="w-3 h-3" />}
+                {isCompleted && <span className="text-xs opacity-75">✓</span>}
               </Button>
             );
           })}
