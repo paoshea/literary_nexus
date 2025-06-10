@@ -832,10 +832,28 @@ export const readingSessions = pgTable("reading_sessions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Photo Stories table (for drafts and saved stories)
+export const photoStories = pgTable("photo_stories", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  template: varchar("template").notNull(), // 'modern', 'vintage', 'journal', 'magazine'
+  coverImageUrl: varchar("cover_image_url"),
+  tags: text("tags").array(),
+  status: varchar("status").default("draft"), // 'draft', 'published'
+  chapters: jsonb("chapters").default([]), // Array of chapter objects
+  photos: jsonb("photos").default([]), // Array of photo objects
+  settings: jsonb("settings").default({}), // Story-specific settings
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Published Photo Stories table
 export const publishedPhotoStories = pgTable("published_photo_stories", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull().references(() => users.id),
+  originalStoryId: integer("original_story_id").references(() => photoStories.id),
   title: varchar("title").notNull(),
   description: text("description"),
   slug: varchar("slug").notNull().unique(), // URL-friendly identifier
@@ -1621,6 +1639,12 @@ export const insertReadingHeatmapSchema = createInsertSchema(readingHeatmaps).om
   createdAt: true,
 });
 
+export const insertPhotoStorySchema = createInsertSchema(photoStories).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertPublishedPhotoStorySchema = createInsertSchema(publishedPhotoStories).omit({
   id: true,
   publishedAt: true,
@@ -1674,6 +1698,7 @@ export type WritingSessionTimer = typeof writingSessionTimers.$inferSelect;
 export type WritingReward = typeof writingRewards.$inferSelect;
 export type UserWritingStats = typeof userWritingStats.$inferSelect;
 export type WritingSessionParticipant = typeof writingSessionParticipants.$inferSelect;
+export type PhotoStory = typeof photoStories.$inferSelect;
 export type PublishedPhotoStory = typeof publishedPhotoStories.$inferSelect;
 export type PublishedStoryView = typeof publishedStoryViews.$inferSelect;
 
@@ -1705,6 +1730,7 @@ export type InsertSelfPublishingSubscription = z.infer<typeof insertSelfPublishi
 export type InsertAiGeneratedMetadata = z.infer<typeof insertAiGeneratedMetadataSchema>;
 export type InsertAiEditingSuggestion = z.infer<typeof insertAiEditingSuggestionSchema>;
 export type InsertReadingHeatmap = z.infer<typeof insertReadingHeatmapSchema>;
+export type InsertPhotoStory = z.infer<typeof insertPhotoStorySchema>;
 export type InsertPublishedPhotoStory = z.infer<typeof insertPublishedPhotoStorySchema>;
 export type InsertPublishedStoryView = z.infer<typeof insertPublishedStoryViewSchema>;
 
