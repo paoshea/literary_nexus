@@ -55,53 +55,41 @@ export default function JournalLibrary() {
   const { isAuthenticated, user } = useAuth();
   const { toast } = useToast();
   
-  // Force complete cache clear and fresh fetch
+  // Invalidate photo stories cache when authentication changes
   React.useEffect(() => {
     if (isAuthenticated) {
-      queryClient.removeQueries({ queryKey: ['/api/photo-stories'] });
-      queryClient.clear();
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
     }
   }, [isAuthenticated, queryClient]);
 
-  // Fetch photo stories from API with proper error handling
-  const { data: photoStoriesData = [], isLoading, error, refetch } = useQuery({
-    queryKey: ['/api/photo-stories', isAuthenticated], // Include auth state in key
+  // Fetch photo stories from API
+  const { data: photoStoriesData = [], isLoading, error } = useQuery({
+    queryKey: ['/api/photo-stories'],
     queryFn: async () => {
-      if (!isAuthenticated) {
+      console.log('Fetching photo stories...');
+      const response = await fetch('/api/photo-stories', {
+        credentials: 'include',
+      });
+      
+      if (response.status === 401) {
+        console.log('Authentication required for photo stories');
         return [];
       }
       
-      console.log('Fetching photo stories...');
-      try {
-        const response = await apiRequest('GET', '/api/photo-stories');
-        const data = await response.json();
-        console.log('Photo Stories API Response:', data);
-        console.log('Response type:', typeof data);
-        console.log('Is array:', Array.isArray(data));
-        console.log('Data length:', data?.length);
-        
-        return Array.isArray(data) ? data : [];
-      } catch (error: any) {
-        console.error('Photo stories fetch error:', error);
-        if (error.message?.includes('401')) {
-          // Force re-authentication
-          window.location.href = '/api/login';
-          return [];
-        }
-        throw error;
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
+      
+      const data = await response.json();
+      console.log('Photo Stories API Response:', data);
+      console.log('Data length:', data?.length);
+      
+      return Array.isArray(data) ? data : [];
     },
     enabled: isAuthenticated,
-    retry: (failureCount, error: any) => {
-      // Don't retry auth errors
-      if (error?.message?.includes('401')) {
-        return false;
-      }
-      return failureCount < 2;
-    },
-    staleTime: 0,
-    cacheTime: 0, // Don't cache at all for now
-    refetchOnMount: 'always',
+    retry: false,
+    staleTime: 2 * 60 * 1000,
+    refetchOnMount: true,
     refetchOnWindowFocus: false
   });
 
