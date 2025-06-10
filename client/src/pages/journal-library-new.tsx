@@ -254,7 +254,12 @@ export default function JournalLibrary() {
       return [];
     }
     
-    return stories
+    // Additional deduplication for recent activity
+    const uniqueStories = stories.filter((story, index, self) => 
+      index === self.findIndex(s => s.id === story.id)
+    );
+    
+    return uniqueStories
       .sort((a, b) => new Date(b.lastModified || b.createdAt).getTime() - new Date(a.lastModified || a.createdAt).getTime())
       .slice(0, 5);
   }, [stories, isLoading, photoStoriesData]);
