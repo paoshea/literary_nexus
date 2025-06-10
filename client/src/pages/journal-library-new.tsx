@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,16 +55,54 @@ export default function JournalLibrary() {
   const { isAuthenticated, user } = useAuth();
   const { toast } = useToast();
   
-  // Fetch photo stories from API
-  const { data: photoStoriesData = [], isLoading, error } = useQuery({
-    queryKey: ['/api/photo-stories'],
+  // Force complete cache clear and fresh fetch
+  React.useEffect(() => {
+    if (isAuthenticated) {
+      queryClient.removeQueries({ queryKey: ['/api/photo-stories'] });
+      queryClient.clear();
+    }
+  }, [isAuthenticated, queryClient]);
+
+  // Fetch photo stories from API with proper error handling
+  const { data: photoStoriesData = [], isLoading, error, refetch } = useQuery({
+    queryKey: ['/api/photo-stories', isAuthenticated], // Include auth state in key
     queryFn: async () => {
-      const response = await apiRequest('GET', '/api/photo-stories');
-      const data = await response.json();
-      console.log('Photo Stories API Response:', data);
-      return Array.isArray(data) ? data : [];
+      if (!isAuthenticated) {
+        return [];
+      }
+      
+      console.log('Fetching photo stories...');
+      try {
+        const response = await apiRequest('GET', '/api/photo-stories');
+        const data = await response.json();
+        console.log('Photo Stories API Response:', data);
+        console.log('Response type:', typeof data);
+        console.log('Is array:', Array.isArray(data));
+        console.log('Data length:', data?.length);
+        
+        return Array.isArray(data) ? data : [];
+      } catch (error: any) {
+        console.error('Photo stories fetch error:', error);
+        if (error.message?.includes('401')) {
+          // Force re-authentication
+          window.location.href = '/api/login';
+          return [];
+        }
+        throw error;
+      }
     },
-    enabled: isAuthenticated
+    enabled: isAuthenticated,
+    retry: (failureCount, error: any) => {
+      // Don't retry auth errors
+      if (error?.message?.includes('401')) {
+        return false;
+      }
+      return failureCount < 2;
+    },
+    staleTime: 0,
+    cacheTime: 0, // Don't cache at all for now
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: false
   });
 
   // Transform API data to journal stories format
