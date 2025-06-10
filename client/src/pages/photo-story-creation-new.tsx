@@ -234,6 +234,36 @@ export default function PhotoStoryCreation() {
     }
   };
 
+  // Create mutation for saving photo stories
+  const saveStoryMutation = useMutation({
+    mutationFn: async (storyData: any) => {
+      const method = currentStoryId ? 'PUT' : 'POST';
+      const url = currentStoryId ? `/api/photo-stories/${currentStoryId}` : '/api/photo-stories';
+      
+      return await apiRequest(method, url, storyData);
+    },
+    onSuccess: (savedStory: any) => {
+      setSaveStatus('saved');
+      setLastSaved(new Date());
+      setCurrentStoryId(savedStory.id);
+      
+      toast({
+        title: "Story saved successfully",
+        description: "Your photo story has been saved with all photos and descriptions."
+      });
+      
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+    },
+    onError: (error) => {
+      setSaveStatus('unsaved');
+      toast({
+        title: "Save failed",
+        description: "Failed to save your story. Please try again.",
+        variant: "destructive"
+      });
+    }
+  });
+
   const saveStory = async () => {
     if (!storyTitle.trim()) {
       toast({
@@ -245,25 +275,55 @@ export default function PhotoStoryCreation() {
     }
 
     setSaveStatus('saving');
-    try {
-      // Simulate save
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      setSaveStatus('saved');
-      setLastSaved(new Date());
+    
+    // Collect all photo tags for storage
+    const photoTags = uploadedPhotos.reduce((acc: string[], photo) => {
+      if (photo.tags) {
+        acc.push(...photo.tags);
+      }
+      return acc;
+    }, []);
+
+    const storyData = {
+      title: storyTitle,
+      description: storyDescription,
+      template: selectedTemplate,
+      storyData: {
+        photos: uploadedPhotos,
+        chapters,
+        settings: { theme: 'default' }
+      },
+      tags: photoTags.filter((tag, index) => photoTags.indexOf(tag) === index), // Remove duplicates
+      metadata: {
+        photoCount: uploadedPhotos.length,
+        chapterCount: chapters.length
+      }
+    };
+
+    saveStoryMutation.mutate(storyData);
+  };
+
+  // Create mutation for publishing photo stories
+  const publishStoryMutation = useMutation({
+    mutationFn: async (publishData: any) => {
+      return await apiRequest('POST', '/api/photo-stories/publish', publishData);
+    },
+    onSuccess: (publishedStory: any) => {
+      setPublishedUrl(publishedStory.shareUrl);
       
       toast({
-        title: "Story saved successfully",
-        description: "Your photo story has been saved with all photos and descriptions."
+        title: "Story Published!",
+        description: "Your photo story is now live and ready to share."
       });
-    } catch (error) {
-      setSaveStatus('unsaved');
+    },
+    onError: (error) => {
       toast({
-        title: "Save failed",
-        description: "Failed to save your story. Please try again.",
+        title: "Publishing failed",
+        description: "Failed to publish your story. Please try again.",
         variant: "destructive"
       });
     }
-  };
+  });
 
   const publishStory = async () => {
     if (!storyTitle.trim()) {
@@ -275,26 +335,38 @@ export default function PhotoStoryCreation() {
       return;
     }
 
-    setIsPublishing(true);
-    try {
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      const storyId = Date.now().toString();
-      const url = `story-${storyId}.bookbridge.app`;
-      setPublishedUrl(url);
-      
-      toast({
-        title: "Story Published!",
-        description: "Your photo story is now live and ready to share."
-      });
-    } catch (error) {
-      toast({
-        title: "Publishing failed",
-        description: "Failed to publish your story. Please try again.",
-        variant: "destructive"
-      });
-    } finally {
-      setIsPublishing(false);
+    // Save story first if not saved
+    if (!currentStoryId) {
+      await saveStory();
     }
+
+    setIsPublishing(true);
+    
+    // Collect all photo tags for publishing
+    const photoTags = uploadedPhotos.reduce((acc: string[], photo) => {
+      if (photo.tags) {
+        acc.push(...photo.tags);
+      }
+      return acc;
+    }, []);
+
+    const publishData = {
+      originalStoryId: currentStoryId,
+      title: storyTitle,
+      description: storyDescription,
+      template: selectedTemplate,
+      theme: 'default',
+      storyData: {
+        photos: uploadedPhotos,
+        chapters,
+        settings: { theme: 'default' }
+      },
+      tags: photoTags.filter((tag, index) => photoTags.indexOf(tag) === index),
+      isPublic: true
+    };
+
+    publishStoryMutation.mutate(publishData);
+    setIsPublishing(false);
   };
 
   const generateQRCode = async () => {
