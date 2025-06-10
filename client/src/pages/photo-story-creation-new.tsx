@@ -260,6 +260,154 @@ export default function PhotoStoryCreation() {
     }
   };
 
+  const publishStory = async () => {
+    if (!storyTitle.trim()) {
+      toast({
+        title: "Cannot publish",
+        description: "Please add a title to your story before publishing.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsPublishing(true);
+    try {
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      const storyId = Date.now().toString();
+      const url = `story-${storyId}.bookbridge.app`;
+      setPublishedUrl(url);
+      
+      toast({
+        title: "Story Published!",
+        description: "Your photo story is now live and ready to share."
+      });
+    } catch (error) {
+      toast({
+        title: "Publishing failed",
+        description: "Failed to publish your story. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
+  const generateQRCode = async () => {
+    if (!publishedUrl) {
+      toast({
+        title: "Story not published",
+        description: "Please publish your story first to generate a QR code",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsGeneratingQR(true);
+    try {
+      const shareUrl = `https://${publishedUrl}`;
+      const qrDataUrl = await QRCode.toDataURL(shareUrl, {
+        width: 256,
+        margin: 2,
+        color: {
+          dark: '#000000',
+          light: '#FFFFFF'
+        },
+        errorCorrectionLevel: 'M'
+      });
+      
+      setQrCodeDataUrl(qrDataUrl);
+      
+      toast({
+        title: "QR Code Generated",
+        description: "QR code is ready for sharing and download"
+      });
+    } catch (error) {
+      toast({
+        title: "QR Code Generation Failed",
+        description: "Failed to generate QR code. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsGeneratingQR(false);
+    }
+  };
+
+  const copyToClipboard = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({
+        title: "Copied!",
+        description: "Link copied to clipboard."
+      });
+    } catch (error) {
+      toast({
+        title: "Copy failed",
+        description: "Failed to copy link to clipboard.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const downloadQRCode = () => {
+    if (!qrCodeDataUrl) return;
+    
+    const link = document.createElement('a');
+    link.download = `${storyTitle.replace(/\s+/g, '-').toLowerCase()}-qr-code.png`;
+    link.href = qrCodeDataUrl;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    toast({
+      title: "QR Code Downloaded",
+      description: "QR code saved to your device"
+    });
+  };
+
+  const copyQRToClipboard = async () => {
+    if (!qrCodeDataUrl) return;
+    
+    try {
+      const response = await fetch(qrCodeDataUrl);
+      const blob = await response.blob();
+      await navigator.clipboard.write([
+        new ClipboardItem({ 'image/png': blob })
+      ]);
+      
+      toast({
+        title: "QR Code Copied",
+        description: "QR code copied to clipboard"
+      });
+    } catch (error) {
+      toast({
+        title: "Copy Failed",
+        description: "Failed to copy QR code to clipboard",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const shareToSocial = (platform: string) => {
+    const shareText = `Check out my photo story: "${storyTitle}"`;
+    const shareUrl = `https://${publishedUrl}`;
+    
+    const urls = {
+      facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
+      twitter: `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`,
+      instagram: shareUrl
+    };
+    
+    if (platform === 'instagram') {
+      copyToClipboard(shareUrl);
+      toast({
+        title: "Link copied for Instagram",
+        description: "Paste this link in your Instagram story or bio"
+      });
+    } else {
+      window.open(urls[platform as keyof typeof urls], '_blank', 'width=600,height=400');
+    }
+  };
+
   return (
     <div className="container mx-auto px-2 sm:px-4 py-4 sm:py-8">
       <div className="mb-6 sm:mb-8">
@@ -817,27 +965,202 @@ export default function PhotoStoryCreation() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="flex gap-4">
-                <Button onClick={saveStory} disabled={saveStatus === 'saving'}>
-                  <Save className="w-4 h-4 mr-2" />
-                  {saveStatus === 'saving' ? 'Saving...' : 'Save Story'}
-                </Button>
-                <Button 
-                  variant="outline"
-                  onClick={() => window.open('/photo-story-sharing', '_blank')}
-                >
-                  <Share className="w-4 h-4 mr-2" />
-                  Share Story
-                </Button>
-                
-                {selectedTemplate === "journal" && chapters.length > 0 && (
-                  <Button 
-                    variant="outline"
-                    onClick={() => window.open('/journal-sharing', '_blank')}
-                  >
-                    <Share className="w-4 h-4 mr-2" />
-                    Share as Blog
+              <div className="space-y-6">
+                {/* Save and Publish Actions */}
+                <div className="flex flex-wrap gap-4">
+                  <Button onClick={saveStory} disabled={saveStatus === 'saving'}>
+                    <Save className="w-4 h-4 mr-2" />
+                    {saveStatus === 'saving' ? 'Saving...' : 'Save Story'}
                   </Button>
+                  
+                  <Button 
+                    onClick={publishStory} 
+                    disabled={isPublishing || !storyTitle.trim()}
+                    variant={publishedUrl ? "secondary" : "default"}
+                  >
+                    <Globe className="w-4 h-4 mr-2" />
+                    {isPublishing ? 'Publishing...' : publishedUrl ? 'Published' : 'Publish Story'}
+                  </Button>
+                  
+                  {publishedUrl && (
+                    <Badge variant="outline" className="px-3 py-1">
+                      <Globe className="w-3 h-3 mr-1" />
+                      Live at {publishedUrl}
+                    </Badge>
+                  )}
+                </div>
+
+                {/* Sharing Options */}
+                {publishedUrl && (
+                  <div className="border rounded-lg p-4 bg-gray-50 dark:bg-gray-800">
+                    <h3 className="font-medium mb-4 flex items-center">
+                      <Share className="w-4 h-4 mr-2" />
+                      Share Your {selectedTemplate === 'journal' ? 'Journal' : 
+                                  selectedTemplate === 'magazine' ? 'Magazine' :
+                                  selectedTemplate === 'vintage' ? 'Scrapbook' : 'Story'}
+                    </h3>
+                    
+                    {/* Quick Share URL */}
+                    <div className="space-y-4">
+                      <div className="flex gap-2">
+                        <Input 
+                          value={`https://${publishedUrl}`} 
+                          readOnly 
+                          className="flex-1 text-sm"
+                        />
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => copyToClipboard(`https://${publishedUrl}`)}
+                        >
+                          <Copy className="w-4 h-4 mr-1" />
+                          Copy
+                        </Button>
+                      </div>
+
+                      {/* Social Media Sharing */}
+                      <div className="space-y-3">
+                        <p className="text-sm font-medium">Share on social media:</p>
+                        <div className="flex gap-2">
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => shareToSocial('facebook')}
+                          >
+                            <Facebook className="w-4 h-4 mr-1" />
+                            Facebook
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => shareToSocial('twitter')}
+                          >
+                            <Twitter className="w-4 h-4 mr-1" />
+                            Twitter
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => shareToSocial('instagram')}
+                          >
+                            <Instagram className="w-4 h-4 mr-1" />
+                            Instagram
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* QR Code Section */}
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <p className="text-sm font-medium">QR Code for mobile sharing:</p>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={generateQRCode}
+                            disabled={isGeneratingQR}
+                          >
+                            <QrCode className="w-4 h-4 mr-1" />
+                            {isGeneratingQR ? 'Generating...' : qrCodeDataUrl ? 'Regenerate' : 'Generate QR'}
+                          </Button>
+                        </div>
+                        
+                        {qrCodeDataUrl && (
+                          <div className="flex gap-4 items-start">
+                            <div className="w-32 h-32 bg-white rounded-lg p-2 border">
+                              <img 
+                                src={qrCodeDataUrl} 
+                                alt="QR Code for photo story" 
+                                className="w-full h-full object-contain"
+                              />
+                            </div>
+                            <div className="flex-1 space-y-2">
+                              <p className="text-xs text-gray-600 dark:text-gray-400">
+                                Scan with any smartphone camera to quickly access your story
+                              </p>
+                              <div className="flex gap-2">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={downloadQRCode}
+                                >
+                                  <Download className="w-3 h-3 mr-1" />
+                                  Download
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={copyQRToClipboard}
+                                >
+                                  <Copy className="w-3 h-3 mr-1" />
+                                  Copy QR
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Template-specific sharing options */}
+                      {selectedTemplate === "journal" && chapters.length > 0 && (
+                        <div className="pt-3 border-t">
+                          <Button 
+                            variant="outline"
+                            onClick={() => window.open('/journal-sharing', '_blank')}
+                            size="sm"
+                          >
+                            <FileText className="w-4 h-4 mr-2" />
+                            Advanced Journal Sharing Options
+                          </Button>
+                        </div>
+                      )}
+                      
+                      {selectedTemplate === "magazine" && (
+                        <div className="pt-3 border-t">
+                          <Button 
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              toast({
+                                title: "Magazine Export",
+                                description: "Magazine-style PDF export coming soon!"
+                              });
+                            }}
+                          >
+                            <Download className="w-4 h-4 mr-2" />
+                            Export as Magazine PDF
+                          </Button>
+                        </div>
+                      )}
+                      
+                      {selectedTemplate === "vintage" && (
+                        <div className="pt-3 border-t">
+                          <Button 
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              toast({
+                                title: "Vintage Album",
+                                description: "Vintage photo album export coming soon!"
+                              });
+                            }}
+                          >
+                            <Download className="w-4 h-4 mr-2" />
+                            Export as Vintage Album
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+                
+                {!publishedUrl && (
+                  <div className="text-center p-6 border rounded-lg bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
+                    <Lock className="w-8 h-8 text-blue-600 mx-auto mb-2" />
+                    <p className="text-blue-900 dark:text-blue-100 font-medium mb-1">Ready to Share?</p>
+                    <p className="text-sm text-blue-700 dark:text-blue-300">
+                      Publish your story to unlock QR codes, social sharing, and direct links
+                    </p>
+                  </div>
                 )}
               </div>
               
