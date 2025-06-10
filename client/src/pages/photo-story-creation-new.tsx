@@ -45,6 +45,7 @@ interface StoryChapter {
 export default function PhotoStoryCreation() {
   const [storyTitle, setStoryTitle] = useState("");
   const [storyDescription, setStoryDescription] = useState("");
+  const [storyTags, setStoryTags] = useState<string[]>([]);
   const [selectedTemplate, setSelectedTemplate] = useState("modern");
   const [uploadedPhotos, setUploadedPhotos] = useState<UploadedPhoto[]>([]);
   const [selectedPhoto, setSelectedPhoto] = useState<UploadedPhoto | null>(null);
@@ -251,6 +252,31 @@ export default function PhotoStoryCreation() {
     }
   };
 
+  // Story-level tagging functions
+  const addStoryTag = () => {
+    if (newTag.trim() && !storyTags.includes(newTag.trim())) {
+      setStoryTags(prev => [...prev, newTag.trim()]);
+      setNewTag("");
+      setSaveStatus('unsaved');
+    }
+  };
+
+  const removeStoryTag = (tagToRemove: string) => {
+    setStoryTags(prev => prev.filter(tag => tag !== tagToRemove));
+    setSaveStatus('unsaved');
+  };
+
+  const handleTagKeyPress = (e: React.KeyboardEvent, isPhotoTag = false, photoId?: string) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (isPhotoTag && photoId) {
+        addTag(photoId);
+      } else {
+        addStoryTag();
+      }
+    }
+  };
+
   // Create mutation for saving photo stories
   const saveStoryMutation = useMutation({
     mutationFn: async (storyData: any) => {
@@ -310,7 +336,7 @@ export default function PhotoStoryCreation() {
         chapters,
         settings: { theme: 'default' }
       },
-      tags: photoTags.filter((tag, index) => photoTags.indexOf(tag) === index), // Remove duplicates
+      tags: Array.from(new Set([...storyTags, ...photoTags])), // Combine story and photo tags, remove duplicates
       metadata: {
         photoCount: uploadedPhotos.length,
         chapterCount: chapters.length
@@ -656,6 +682,48 @@ export default function PhotoStoryCreation() {
                   onChange={(e) => setStoryDescription(e.target.value)}
                   className="min-h-[100px]"
                 />
+              </div>
+              
+              {/* Story Tags Section */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Tag className="w-4 h-4" />
+                  <label className="text-sm font-medium">Story Tags</label>
+                </div>
+                <div className="flex flex-wrap gap-2 min-h-[2rem] p-3 border rounded-lg bg-gray-50 dark:bg-gray-800">
+                  {storyTags.map((tag) => (
+                    <Badge key={tag} variant="secondary" className="flex items-center gap-1">
+                      {tag}
+                      <X 
+                        className="w-3 h-3 cursor-pointer hover:text-red-500" 
+                        onClick={() => removeStoryTag(tag)}
+                      />
+                    </Badge>
+                  ))}
+                  {storyTags.length === 0 && (
+                    <span className="text-sm text-gray-500 italic">No tags added yet</span>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Add a tag (e.g., travel, family, memories)..."
+                    value={newTag}
+                    onChange={(e) => setNewTag(e.target.value)}
+                    onKeyPress={(e) => handleTagKeyPress(e)}
+                    className="flex-1"
+                  />
+                  <Button 
+                    type="button"
+                    onClick={addStoryTag}
+                    disabled={!newTag.trim() || storyTags.includes(newTag.trim())}
+                    size="sm"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </div>
+                <p className="text-xs text-gray-500">
+                  Tags help organize and discover your stories. Add themes, locations, or topics.
+                </p>
               </div>
             </CardContent>
           </Card>
