@@ -321,7 +321,17 @@ export default function CollaborativeQuoteBook() {
                 }}
                 disabled={createBookMutation.isPending}
               >
-                Create Quote Book
+                {createBookMutation.isPending ? (
+                  <>
+                    <div className="animate-spin w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full" />
+                    Creating...
+                  </>
+                ) : (
+                  <>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create Quote Book
+                  </>
+                )}
               </Button>
             </div>
           </DialogContent>
@@ -341,12 +351,24 @@ export default function CollaborativeQuoteBook() {
             <p className="text-muted-foreground mb-6">
               Create your first collaborative quote book to start collecting meaningful quotes with others.
             </p>
-            <Button onClick={() => createBookMutation.mutate({
-              title: "My First Quote Collection",
-              description: "A collection of quotes that inspire me"
-            })}>
-              <Plus className="w-4 h-4 mr-2" />
-              Create Your First Quote Book
+            <Button 
+              onClick={() => createBookMutation.mutate({
+                title: "My First Quote Collection",
+                description: "A collection of quotes that inspire me"
+              })}
+              disabled={createBookMutation.isPending}
+            >
+              {createBookMutation.isPending ? (
+                <>
+                  <div className="animate-spin w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full" />
+                  Creating...
+                </>
+              ) : (
+                <>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Create Your First Quote Book
+                </>
+              )}
             </Button>
           </CardContent>
         </Card>

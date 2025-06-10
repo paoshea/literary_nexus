@@ -1549,9 +1549,9 @@ export default function PhotoStoryCreation() {
                     )}
                   </div>
 
-                  <Button className="w-full" onClick={saveStory}>
+                  <Button className="w-full" onClick={saveStory} disabled={saveStatus === 'saving'}>
                     <Save className="w-4 h-4 mr-2" />
-                    Save Story
+                    {saveStatus === 'saving' ? 'Saving...' : 'Save Story'}
                   </Button>
 
                   {selectedTemplate === "journal" && chapters.length > 0 && (
