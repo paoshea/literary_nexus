@@ -23,6 +23,7 @@ import {
   Star,
   ThumbsUp,
   MessageCircle,
+  RefreshCw,
   Sparkles,
   BookOpen,
   Eye,
@@ -112,16 +113,20 @@ export default function CollaborativeQuoteBook() {
   });
 
   // Fetch user's quote books
-  const { data: quoteBooks = [], isLoading: loadingBooks } = useQuery({
+  const { data: quoteBooks = [], isLoading: loadingBooks, refetch: refetchBooks } = useQuery({
     queryKey: ['/api/photo-stories', 'quote_book'],
     queryFn: async () => {
       const response = await apiRequest('GET', '/api/photo-stories');
       // Handle both direct array and wrapped response
       const stories = Array.isArray(response) ? response : (response as any)?.data || [];
+      console.log('🔍 All stories:', stories.length, stories.map(s => ({ id: s.id, title: s.title, template: s.template })));
       const quoteBooks = stories.filter((story: any) => story.template === 'quote_book');
+      console.log('📚 Quote books found:', quoteBooks.length, quoteBooks);
       return quoteBooks;
     },
-    enabled: isAuthenticated
+    enabled: isAuthenticated,
+    staleTime: 0, // Always fresh
+    refetchOnMount: true
   });
 
   // Fetch quotes for selected book
@@ -288,9 +293,17 @@ export default function CollaborativeQuoteBook() {
           <p className="text-muted-foreground mt-2">
             Create shared collections of meaningful quotes with AI-powered insights
           </p>
+          <p className="text-xs text-muted-foreground mt-1">
+            Debug: Found {quoteBooks.length} quote books | Auth: {isAuthenticated ? 'Yes' : 'No'} | Loading: {loadingBooks ? 'Yes' : 'No'}
+          </p>
         </div>
         
-        <Dialog open={newBookDialog} onOpenChange={setNewBookDialog}>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => refetchBooks()}>
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Refresh
+          </Button>
+          <Dialog open={newBookDialog} onOpenChange={setNewBookDialog}>
           <DialogTrigger asChild>
             <Button>
               <Plus className="w-4 h-4 mr-2" />
@@ -353,7 +366,8 @@ export default function CollaborativeQuoteBook() {
               </Button>
             </div>
           </DialogContent>
-        </Dialog>
+          </Dialog>
+        </div>
       </div>
 
       {loadingBooks ? (
