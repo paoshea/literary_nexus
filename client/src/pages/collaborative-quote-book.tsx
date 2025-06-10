@@ -466,7 +466,11 @@ export default function CollaborativeQuoteBook() {
                 className={`cursor-pointer transition-all hover:shadow-md ${
                   selectedBook?.id === book.id ? 'ring-2 ring-primary' : ''
                 }`}
-                onClick={() => setSelectedBook(book)}
+                onClick={() => {
+                  console.log('Card clicked for book:', book.id, book.title);
+                  setSelectedBook(book);
+                  console.log('Selected book set to:', book);
+                }}
               >
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg">{book.title}</CardTitle>
@@ -488,7 +492,12 @@ export default function CollaborativeQuoteBook() {
           </div>
 
           {/* Selected Book Content */}
-          {selectedBook && (
+          {(() => {
+            if (selectedBook) {
+              console.log('Rendering selected book interface for:', selectedBook.title, selectedBook.id);
+            }
+            return selectedBook;
+          })() && (
             <div className="space-y-6">
               {/* Header with search and filters */}
               <Card>
