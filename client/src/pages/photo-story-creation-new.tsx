@@ -366,17 +366,24 @@ export default function PhotoStoryCreation() {
     },
     onSuccess: (publishedStory: any) => {
       setPublishedUrl(publishedStory.shareUrl);
+      setIsPublishing(false);
       
       toast({
         title: "Story Published!",
-        description: "Your photo story is now live and ready to share."
+        description: "Your photo story is now live and ready to share.",
+        duration: 5000
       });
     },
-    onError: (error) => {
+    onError: (error: any) => {
+      setIsPublishing(false);
+      console.error('Publishing error:', error);
+      
+      const errorMessage = error?.message || "Failed to publish your story. Please try again.";
       toast({
         title: "Publishing failed",
-        description: "Failed to publish your story. Please try again.",
-        variant: "destructive"
+        description: errorMessage,
+        variant: "destructive",
+        duration: 5000
       });
     }
   });
@@ -391,38 +398,72 @@ export default function PhotoStoryCreation() {
       return;
     }
 
-    // Save story first if not saved
-    if (!currentStoryId) {
-      await handleSaveStory();
+    if (uploadedPhotos.length === 0 && chapters.length === 0) {
+      toast({
+        title: "Cannot publish",
+        description: "Please add at least one photo or chapter before publishing.",
+        variant: "destructive"
+      });
+      return;
     }
 
     setIsPublishing(true);
     
-    // Collect all photo tags for publishing
-    const photoTags = uploadedPhotos.reduce((acc: string[], photo) => {
-      if (photo.tags) {
-        acc.push(...photo.tags);
+    try {
+      // Save story first if not saved
+      if (!currentStoryId) {
+        await handleSaveStory();
       }
-      return acc;
-    }, []);
 
-    const publishData = {
-      originalStoryId: currentStoryId,
-      title: storyTitle,
-      description: storyDescription,
-      template: selectedTemplate,
-      theme: 'default',
-      storyData: {
-        photos: uploadedPhotos,
-        chapters,
-        settings: { theme: 'default' }
-      },
-      tags: photoTags.filter((tag, index) => photoTags.indexOf(tag) === index),
-      isPublic: true
-    };
+      // Collect all photo tags for publishing
+      const photoTags = uploadedPhotos.reduce((acc: string[], photo) => {
+        if (photo.tags) {
+          acc.push(...photo.tags);
+        }
+        return acc;
+      }, []);
 
-    publishStoryMutation.mutate(publishData);
-    setIsPublishing(false);
+      const publishData = {
+        originalStoryId: currentStoryId,
+        title: storyTitle.trim(),
+        description: storyDescription?.trim() || '',
+        template: selectedTemplate,
+        theme: 'gallery',
+        storyData: {
+          photos: uploadedPhotos.map(photo => ({
+            id: photo.id,
+            caption: photo.caption,
+            storyText: photo.storyText,
+            detailedDescription: photo.detailedDescription,
+            tags: photo.tags || [],
+            rotation: photo.rotation,
+            filters: photo.filters
+          })),
+          chapters,
+          settings: { 
+            theme: selectedTemplate === 'vintage' ? 'sepia' : 'modern',
+            template: selectedTemplate 
+          }
+        },
+        tags: [...new Set([...storyTags, ...photoTags])],
+        isPublic: true,
+        publishSettings: {
+          allowComments: true,
+          allowSharing: true,
+          seoEnabled: true
+        }
+      };
+
+      publishStoryMutation.mutate(publishData);
+    } catch (error) {
+      console.error('Publishing error:', error);
+      toast({
+        title: "Publishing failed",
+        description: "Failed to prepare story for publishing. Please try again.",
+        variant: "destructive"
+      });
+      setIsPublishing(false);
+    }
   };
 
   const generateQRCode = async () => {
