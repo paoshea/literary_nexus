@@ -1493,56 +1493,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/photo-stories', async (req: any, res) => {
+  app.get('/api/photo-stories', isAuthenticated, async (req: any, res) => {
     try {
-      // Check if user is authenticated
-      const isUserAuthenticated = req.isAuthenticated && req.isAuthenticated();
-      const userId = isUserAuthenticated ? (req.user.claims?.sub || req.user.id) : 'test-user-1';
+      const userId = req.user.claims?.sub || req.user.id;
       const { search, template } = req.query;
       
+      console.log('Fetching photo stories for user:', userId);
+      
       let stories;
-      try {
-        // Try to get user stories from database
-        if (search || template) {
-          stories = await storage.searchPhotoStories(userId, search, template);
-        } else {
-          stories = await storage.getUserPhotoStories(userId);
-        }
-        
-        // If no stories found in database, return demo data
-        if (!stories || stories.length === 0) {
-          stories = [
-            {
-              id: 1,
-              title: "Demo Photo Story",
-              description: "Experience our photo story creation system",
-              template: "modern",
-              coverImageUrl: null,
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-              tags: ["demo", "sample"],
-              isDemo: true
-            }
-          ];
-        }
-      } catch (dbError) {
-        console.warn('Database query failed, using demo data:', dbError);
-        stories = [
-          {
-            id: 1,
-            title: "Demo Photo Story",
-            description: "Experience our photo story creation system",
-            template: "modern",
-            coverImageUrl: null,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-            tags: ["demo", "sample"],
-            isDemo: true
-          }
-        ];
+      if (search || template) {
+        stories = await storage.searchPhotoStories(userId, search, template);
+      } else {
+        stories = await storage.getUserPhotoStories(userId);
       }
       
-      res.json(stories);
+      console.log('Found photo stories:', stories?.length || 0);
+      res.json(stories || []);
     } catch (error) {
       console.error('Error fetching photo stories:', error);
       res.status(500).json({ message: 'Failed to fetch photo stories' });
