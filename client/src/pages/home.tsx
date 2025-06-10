@@ -64,24 +64,16 @@ export default function Home() {
           )}
         </div>
 
-        {/* Featured Template Promotion */}
-        <div className="mb-12 max-w-4xl mx-auto">
-          <FeaturedTemplateBadge 
-            onInteraction={() => {
-              // Track homepage promotion interaction
-              console.log('Featured template clicked from homepage');
-              if (typeof window !== 'undefined' && (window as any).gtag) {
-                (window as any).gtag('event', 'quote_book_promotion_click', {
-                  source: 'homepage_featured_badge',
-                  user_type: user ? 'authenticated' : 'guest'
-                });
-              }
-            }}
-          />
-        </div>
 
-        {/* Quote Book Special Promotion Section */}
-        <div className="mb-12 bg-gradient-to-r from-amber-100 via-yellow-50 to-orange-100 dark:from-amber-900/30 dark:via-yellow-900/20 dark:to-orange-900/30 rounded-2xl p-8 border border-amber-200 dark:border-amber-800">
+
+        {/* Collaborative Quote Book - Comprehensive Feature Section */}
+        <div className="mb-12 bg-gradient-to-r from-amber-100 via-yellow-50 to-orange-100 dark:from-amber-900/30 dark:via-yellow-900/20 dark:to-orange-900/30 rounded-2xl p-8 border border-amber-200 dark:border-amber-800 relative overflow-hidden">
+          <div className="absolute top-4 right-4">
+            <div className="bg-gradient-to-r from-emerald-400 to-teal-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg animate-pulse">
+              ✨ Featuring Now
+            </div>
+          </div>
+          
           <div className="text-center">
             <div className="inline-flex items-center gap-2 bg-amber-200 dark:bg-amber-800 text-amber-900 dark:text-amber-100 px-4 py-2 rounded-full text-sm font-semibold mb-4">
               <Quote className="w-4 h-4" />
@@ -89,12 +81,11 @@ export default function Home() {
             </div>
             
             <h2 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-4">
-              Collaborative Quote Collections
+              Collaborative Quote Book
             </h2>
             
             <p className="text-lg text-gray-600 dark:text-gray-400 mb-6 max-w-2xl mx-auto">
-              Transform how you collect, organize, and share meaningful quotes. Build collaborative books 
-              with friends, family, or colleagues - perfect for inspiration, learning, or team building.
+              Group your favorite quotes into our interactive book. Perfect for families, teams, or classrooms to collect and reflect on meaningful quotes together.
             </p>
             
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-6">
@@ -111,7 +102,7 @@ export default function Home() {
                     }
                   }}
                 >
-                  Start Your Quote Book
+                  Try It Now
                   <ArrowRight className="w-5 h-5 ml-2" />
                 </Button>
               </Link>
@@ -126,7 +117,11 @@ export default function Home() {
             <div className="flex flex-wrap justify-center gap-6 text-sm text-gray-600 dark:text-gray-400">
               <div className="flex items-center gap-2">
                 <Users className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <span>Multi-user collaboration</span>
+                <span>Multi-user</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Bot className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <span>AI-powered</span>
               </div>
               <div className="flex items-center gap-2">
                 <MessageCircle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
@@ -227,29 +222,7 @@ export default function Home() {
             </CardContent>
           </Card>
 
-          <Card className="hover:shadow-lg transition-shadow border-amber-200 dark:border-amber-800 relative">
-            <div className="absolute -top-2 -right-2 z-10">
-              <div className="bg-gradient-to-r from-amber-400 to-orange-500 text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg">
-                ✨ NEW
-              </div>
-            </div>
-            <CardHeader>
-              <div className="w-10 h-10 bg-amber-100 dark:bg-amber-900 rounded-lg flex items-center justify-center mb-2">
-                <Quote className="h-6 w-6 text-amber-600 dark:text-amber-400" />
-              </div>
-              <CardTitle className="text-amber-700 dark:text-amber-300">Quote Collection</CardTitle>
-              <CardDescription>
-                Build collaborative collections of meaningful quotes and insights
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Link href="/collaborative-quote-book">
-                <Button variant="ghost" className="w-full bg-amber-50 hover:bg-amber-100 dark:bg-amber-900/20 dark:hover:bg-amber-900/40">
-                  Start Quote Book
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
+
 
           <Card className="hover:shadow-lg transition-shadow">
             <CardHeader>
