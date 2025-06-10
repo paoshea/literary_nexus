@@ -1,0 +1,601 @@
+import { useState, useEffect, useMemo } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { 
+  MessageSquare, 
+  Plus, 
+  Heart, 
+  Share2, 
+  Edit3, 
+  Users, 
+  Bot, 
+  Search,
+  Filter,
+  Calendar,
+  Tag,
+  Quote,
+  Star,
+  ThumbsUp,
+  MessageCircle,
+  Sparkles,
+  BookOpen,
+  Eye,
+  Settings
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { format } from "date-fns";
+
+interface QuoteEntry {
+  id: number;
+  quoteText: string;
+  author: string;
+  source?: string;
+  contributor: {
+    id: string;
+    name: string;
+    profileImageUrl?: string;
+  };
+  reflection?: string;
+  theme: string;
+  tags: string[];
+  reactions: Array<{
+    userId: string;
+    type: 'like' | 'love' | 'inspiring' | 'thoughtful';
+    userName: string;
+  }>;
+  comments: Array<{
+    id: number;
+    userId: string;
+    userName: string;
+    content: string;
+    createdAt: string;
+  }>;
+  createdAt: string;
+  aiInsight?: string;
+}
+
+interface QuoteBook {
+  id: number;
+  title: string;
+  description: string;
+  collaborators: Array<{
+    id: string;
+    name: string;
+    role: 'owner' | 'editor' | 'contributor';
+    profileImageUrl?: string;
+  }>;
+  settings: {
+    theme: string;
+    aiEnabled: boolean;
+    publicViewEnabled: boolean;
+  };
+  currentTheme?: string;
+  weeklyInsight?: string;
+}
+
+export default function CollaborativeQuoteBook() {
+  const { isAuthenticated, user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
+  const [selectedBook, setSelectedBook] = useState<QuoteBook | null>(null);
+  const [newQuoteDialog, setNewQuoteDialog] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterTheme, setFilterTheme] = useState("all");
+  const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
+  
+  // New quote form state
+  const [newQuote, setNewQuote] = useState({
+    quoteText: "",
+    author: "",
+    source: "",
+    reflection: "",
+    theme: "",
+    customTheme: "",
+    tags: [] as string[]
+  });
+
+  // Fetch user's quote books
+  const { data: quoteBooks = [], isLoading: loadingBooks } = useQuery({
+    queryKey: ['/api/photo-stories', 'quote_book'],
+    queryFn: async () => {
+      const response = await apiRequest('GET', '/api/photo-stories');
+      const stories = Array.isArray(response) ? response : [];
+      return stories.filter((story: any) => story.template === 'quote_book');
+    },
+    enabled: isAuthenticated
+  });
+
+  // Fetch quotes for selected book
+  const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
+    queryKey: ['/api/quote-entries', selectedBook?.id],
+    queryFn: async () => {
+      if (!selectedBook) return [];
+      // For now, using the storyData field to store quotes
+      const response = await apiRequest('GET', `/api/photo-stories/${selectedBook.id}`);
+      const storyData = (response as any)?.storyData;
+      return storyData?.quotes || [];
+    },
+    enabled: !!selectedBook
+  });
+
+  // AI suggestion mutation
+  const aiSuggestionMutation = useMutation({
+    mutationFn: async (theme: string) => {
+      return await apiRequest('POST', '/api/ai/quote-suggestions', { theme });
+    },
+    onSuccess: (data) => {
+      if (data.suggestions?.length > 0) {
+        setNewQuote(prev => ({
+          ...prev,
+          quoteText: data.suggestions[0].text,
+          author: data.suggestions[0].author
+        }));
+      }
+    }
+  });
+
+  // Create quote mutation
+  const createQuoteMutation = useMutation({
+    mutationFn: async (quoteData: any) => {
+      if (!selectedBook) throw new Error('No book selected');
+      
+      const existingData = quotes;
+      const newQuoteEntry = {
+        id: Date.now(),
+        quoteText: quoteData.quoteText,
+        author: quoteData.author,
+        source: quoteData.source,
+        contributor: {
+          id: user?.id,
+          name: user?.firstName + ' ' + user?.lastName,
+          profileImageUrl: user?.profileImageUrl
+        },
+        reflection: quoteData.reflection,
+        theme: quoteData.theme || quoteData.customTheme,
+        tags: quoteData.tags,
+        reactions: [],
+        comments: [],
+        createdAt: new Date().toISOString()
+      };
+
+      const updatedQuotes = [...existingData, newQuoteEntry];
+      
+      return await apiRequest('PUT', `/api/photo-stories/${selectedBook.id}`, {
+        storyData: { quotes: updatedQuotes }
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/quote-entries', selectedBook?.id] });
+      setNewQuoteDialog(false);
+      setNewQuote({
+        quoteText: "",
+        author: "",
+        source: "",
+        reflection: "",
+        theme: "",
+        customTheme: "",
+        tags: []
+      });
+      toast({
+        title: "Quote added successfully",
+        description: "Your quote has been added to the collection."
+      });
+    }
+  });
+
+  // Create new quote book mutation
+  const createBookMutation = useMutation({
+    mutationFn: async (bookData: { title: string; description: string }) => {
+      return await apiRequest('POST', '/api/photo-stories', {
+        title: bookData.title,
+        description: bookData.description,
+        template: 'quote_book',
+        storyData: { 
+          quotes: [],
+          settings: {
+            theme: 'inspiration',
+            aiEnabled: true,
+            publicViewEnabled: false
+          }
+        }
+      });
+    },
+    onSuccess: (newBook) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories', 'quote_book'] });
+      setSelectedBook(newBook);
+      toast({
+        title: "Quote book created",
+        description: "Your collaborative quote book is ready!"
+      });
+    }
+  });
+
+  // Filtered quotes
+  const filteredQuotes = useMemo(() => {
+    let filtered = quotes;
+    
+    if (searchQuery) {
+      filtered = filtered.filter((quote: QuoteEntry) =>
+        quote.quoteText.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        quote.author.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        quote.reflection?.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+    
+    if (filterTheme !== "all") {
+      filtered = filtered.filter((quote: QuoteEntry) => quote.theme === filterTheme);
+    }
+    
+    return filtered.sort((a: QuoteEntry, b: QuoteEntry) => 
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }, [quotes, searchQuery, filterTheme]);
+
+  // Get unique themes
+  const availableThemes = useMemo(() => {
+    const themes = quotes.map((quote: QuoteEntry) => quote.theme);
+    return [...new Set(themes)].filter(Boolean);
+  }, [quotes]);
+
+  const commonThemes = [
+    "Inspiration", "Wisdom", "Love", "Courage", "Growth", 
+    "Gratitude", "Success", "Friendship", "Family", "Dreams"
+  ];
+
+  if (!isAuthenticated) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <Card>
+          <CardContent className="text-center py-8">
+            <MessageSquare className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+            <h3 className="text-lg font-semibold mb-2">Sign in to create quote books</h3>
+            <p className="text-muted-foreground">
+              Create collaborative collections of meaningful quotes with friends and family.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto px-4 py-8">
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-3xl font-bold">Collaborative Quote Books</h1>
+          <p className="text-muted-foreground mt-2">
+            Create shared collections of meaningful quotes with AI-powered insights
+          </p>
+        </div>
+        
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button>
+              <Plus className="w-4 h-4 mr-2" />
+              New Quote Book
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Create New Quote Book</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <label className="text-sm font-medium">Book Title</label>
+                <Input 
+                  placeholder="e.g., Family Wisdom Collection"
+                  onChange={(e) => {
+                    // Handle title change
+                  }}
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium">Description</label>
+                <Textarea 
+                  placeholder="Describe what this quote collection is about..."
+                  onChange={(e) => {
+                    // Handle description change
+                  }}
+                />
+              </div>
+              <Button 
+                onClick={() => {
+                  createBookMutation.mutate({
+                    title: "Family Wisdom Collection",
+                    description: "A collection of meaningful quotes for our family"
+                  });
+                }}
+                disabled={createBookMutation.isPending}
+              >
+                Create Quote Book
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {loadingBooks ? (
+        <div className="text-center py-8">
+          <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto"></div>
+          <p className="mt-2 text-muted-foreground">Loading your quote books...</p>
+        </div>
+      ) : quoteBooks.length === 0 ? (
+        <Card>
+          <CardContent className="text-center py-12">
+            <MessageSquare className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
+            <h3 className="text-xl font-semibold mb-2">No Quote Books Yet</h3>
+            <p className="text-muted-foreground mb-6">
+              Create your first collaborative quote book to start collecting meaningful quotes with others.
+            </p>
+            <Button onClick={() => createBookMutation.mutate({
+              title: "My First Quote Collection",
+              description: "A collection of quotes that inspire me"
+            })}>
+              <Plus className="w-4 h-4 mr-2" />
+              Create Your First Quote Book
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-6">
+          {/* Quote Books Selection */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {quoteBooks.map((book: any) => (
+              <Card 
+                key={book.id} 
+                className={`cursor-pointer transition-all hover:shadow-md ${
+                  selectedBook?.id === book.id ? 'ring-2 ring-primary' : ''
+                }`}
+                onClick={() => setSelectedBook(book)}
+              >
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-lg">{book.title}</CardTitle>
+                  <p className="text-sm text-muted-foreground">{book.description}</p>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <MessageSquare className="w-4 h-4" />
+                      <span className="text-sm">{book.storyData?.quotes?.length || 0} quotes</span>
+                    </div>
+                    <Badge variant="secondary">
+                      {book.status}
+                    </Badge>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {/* Selected Book Content */}
+          {selectedBook && (
+            <div className="space-y-6">
+              {/* Header with search and filters */}
+              <Card>
+                <CardContent className="p-6">
+                  <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
+                    <div>
+                      <h2 className="text-2xl font-bold">{selectedBook.title}</h2>
+                      <p className="text-muted-foreground">{selectedBook.description}</p>
+                    </div>
+                    
+                    <div className="flex items-center gap-2">
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                        <Input
+                          placeholder="Search quotes..."
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          className="pl-10 w-64"
+                        />
+                      </div>
+                      
+                      <Select value={filterTheme} onValueChange={setFilterTheme}>
+                        <SelectTrigger className="w-40">
+                          <SelectValue placeholder="Filter by theme" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Themes</SelectItem>
+                          {availableThemes.map((theme) => (
+                            <SelectItem key={theme} value={theme}>{theme}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+
+                      <Dialog open={newQuoteDialog} onOpenChange={setNewQuoteDialog}>
+                        <DialogTrigger asChild>
+                          <Button>
+                            <Plus className="w-4 h-4 mr-2" />
+                            Add Quote
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent className="max-w-2xl">
+                          <DialogHeader>
+                            <DialogTitle>Add New Quote</DialogTitle>
+                          </DialogHeader>
+                          <div className="space-y-4">
+                            <div>
+                              <label className="text-sm font-medium">Quote Text</label>
+                              <Textarea
+                                placeholder="Enter the quote..."
+                                value={newQuote.quoteText}
+                                onChange={(e) => setNewQuote(prev => ({ ...prev, quoteText: e.target.value }))}
+                                className="min-h-24"
+                              />
+                            </div>
+                            
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <label className="text-sm font-medium">Author</label>
+                                <Input
+                                  placeholder="Quote author"
+                                  value={newQuote.author}
+                                  onChange={(e) => setNewQuote(prev => ({ ...prev, author: e.target.value }))}
+                                />
+                              </div>
+                              <div>
+                                <label className="text-sm font-medium">Source (Optional)</label>
+                                <Input
+                                  placeholder="Book, speech, etc."
+                                  value={newQuote.source}
+                                  onChange={(e) => setNewQuote(prev => ({ ...prev, source: e.target.value }))}
+                                />
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="text-sm font-medium">Your Reflection</label>
+                              <Textarea
+                                placeholder="What does this quote mean to you?"
+                                value={newQuote.reflection}
+                                onChange={(e) => setNewQuote(prev => ({ ...prev, reflection: e.target.value }))}
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-sm font-medium">Theme</label>
+                              <Select value={newQuote.theme} onValueChange={(value) => setNewQuote(prev => ({ ...prev, theme: value }))}>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Choose a theme" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {commonThemes.map((theme) => (
+                                    <SelectItem key={theme} value={theme.toLowerCase()}>{theme}</SelectItem>
+                                  ))}
+                                  <SelectItem value="custom">Custom Theme</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              
+                              {newQuote.theme === "custom" && (
+                                <Input
+                                  placeholder="Enter custom theme"
+                                  value={newQuote.customTheme}
+                                  onChange={(e) => setNewQuote(prev => ({ ...prev, customTheme: e.target.value }))}
+                                  className="mt-2"
+                                />
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              <Button
+                                variant="outline"
+                                onClick={() => aiSuggestionMutation.mutate(newQuote.theme || 'inspiration')}
+                                disabled={aiSuggestionMutation.isPending}
+                              >
+                                <Sparkles className="w-4 h-4 mr-2" />
+                                AI Suggest Quote
+                              </Button>
+                              
+                              <Button
+                                onClick={() => createQuoteMutation.mutate(newQuote)}
+                                disabled={createQuoteMutation.isPending || !newQuote.quoteText || !newQuote.author}
+                              >
+                                Add Quote
+                              </Button>
+                            </div>
+                          </div>
+                        </DialogContent>
+                      </Dialog>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Quotes Display */}
+              {loadingQuotes ? (
+                <div className="text-center py-8">
+                  <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto"></div>
+                  <p className="mt-2 text-muted-foreground">Loading quotes...</p>
+                </div>
+              ) : filteredQuotes.length === 0 ? (
+                <Card>
+                  <CardContent className="text-center py-12">
+                    <MessageSquare className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
+                    <h3 className="text-xl font-semibold mb-2">No Quotes Yet</h3>
+                    <p className="text-muted-foreground mb-6">
+                      Start building your collection by adding your first meaningful quote.
+                    </p>
+                    <Button onClick={() => setNewQuoteDialog(true)}>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Add First Quote
+                    </Button>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {filteredQuotes.map((quote: QuoteEntry) => (
+                    <Card key={quote.id} className="hover:shadow-lg transition-shadow">
+                      <CardHeader>
+                        <div className="flex items-start justify-between">
+                          <div className="flex items-center gap-3">
+                            <Avatar className="w-8 h-8">
+                              <AvatarImage src={quote.contributor.profileImageUrl} />
+                              <AvatarFallback>{quote.contributor.name.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <p className="text-sm font-medium">{quote.contributor.name}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {format(new Date(quote.createdAt), 'MMM dd, yyyy')}
+                              </p>
+                            </div>
+                          </div>
+                          <Badge variant="secondary">{quote.theme}</Badge>
+                        </div>
+                      </CardHeader>
+                      
+                      <CardContent className="space-y-4">
+                        <blockquote className="text-lg italic border-l-4 border-primary pl-4">
+                          "{quote.quoteText}"
+                        </blockquote>
+                        
+                        <div className="text-right">
+                          <p className="font-medium">— {quote.author}</p>
+                          {quote.source && (
+                            <p className="text-sm text-muted-foreground">{quote.source}</p>
+                          )}
+                        </div>
+                        
+                        {quote.reflection && (
+                          <div className="bg-muted/50 p-3 rounded-lg">
+                            <p className="text-sm">{quote.reflection}</p>
+                          </div>
+                        )}
+                        
+                        <div className="flex items-center justify-between pt-2">
+                          <div className="flex items-center gap-2">
+                            <Button variant="ghost" size="sm">
+                              <Heart className="w-4 h-4 mr-1" />
+                              {quote.reactions.length}
+                            </Button>
+                            <Button variant="ghost" size="sm">
+                              <MessageCircle className="w-4 h-4 mr-1" />
+                              {quote.comments.length}
+                            </Button>
+                          </div>
+                          
+                          <Button variant="ghost" size="sm">
+                            <Share2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
