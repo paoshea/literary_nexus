@@ -93,6 +93,12 @@ export default function CollaborativeQuoteBook() {
   const [filterTheme, setFilterTheme] = useState("all");
   const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
   
+  // New book form state
+  const [newBookForm, setNewBookForm] = useState({
+    title: "",
+    description: ""
+  });
+  
   // New quote form state
   const [newQuote, setNewQuote] = useState({
     quoteText: "",
@@ -112,8 +118,6 @@ export default function CollaborativeQuoteBook() {
       // Handle both direct array and wrapped response
       const stories = Array.isArray(response) ? response : (response as any)?.data || [];
       const quoteBooks = stories.filter((story: any) => story.template === 'quote_book');
-      console.log('Debug - Stories fetched:', stories.length, 'Quote books filtered:', quoteBooks.length);
-      console.log('Debug - Quote books:', quoteBooks);
       return quoteBooks;
     },
     enabled: isAuthenticated
@@ -218,6 +222,7 @@ export default function CollaborativeQuoteBook() {
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories', 'quote_book'] });
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
       setSelectedBook(newBook);
+      setNewBookForm({ title: "", description: "" }); // Reset form
       toast({
         title: "Quote book created",
         description: "Your collaborative quote book is ready!"
@@ -299,8 +304,9 @@ export default function CollaborativeQuoteBook() {
                 <label className="text-sm font-medium">Book Title</label>
                 <Input 
                   placeholder="e.g., Family Wisdom Collection"
+                  value={newBookForm.title}
                   onChange={(e) => {
-                    // Handle title change
+                    setNewBookForm(prev => ({ ...prev, title: e.target.value }));
                   }}
                 />
               </div>
@@ -308,16 +314,25 @@ export default function CollaborativeQuoteBook() {
                 <label className="text-sm font-medium">Description</label>
                 <Textarea 
                   placeholder="Describe what this quote collection is about..."
+                  value={newBookForm.description}
                   onChange={(e) => {
-                    // Handle description change
+                    setNewBookForm(prev => ({ ...prev, description: e.target.value }));
                   }}
                 />
               </div>
               <Button 
                 onClick={() => {
+                  if (!newBookForm.title.trim()) {
+                    toast({
+                      title: "Title required",
+                      description: "Please enter a title for your quote book",
+                      variant: "destructive"
+                    });
+                    return;
+                  }
                   createBookMutation.mutate({
-                    title: "Family Wisdom Collection",
-                    description: "A collection of meaningful quotes for our family"
+                    title: newBookForm.title,
+                    description: newBookForm.description
                   });
                 }}
                 disabled={createBookMutation.isPending}
