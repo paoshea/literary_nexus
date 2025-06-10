@@ -43,6 +43,31 @@
     margin-top: 0 !important;
     padding-top: 0 !important;
   }
+
+  /* Ensure proper scroll behavior on mobile */
+  .mobile-hero {
+    padding-top: 2rem !important;
+  }
+}
+
+/* Desktop navigation fixes */
+@media (min-width: 1024px) {
+  /* Ensure consistent header behavior on desktop */
+  .lg\:pt-6 {
+    padding-top: 1.5rem !important;
+  }
+}
+
+/* Global layout improvements */
+.page-container {
+  min-height: calc(100vh - 3.5rem);
+  overflow-x: hidden;
+}
+
+/* Ensure proper scroll behavior for long content */
+.scrollable-content {
+  overflow-y: auto;
+  height: auto;
 }
 
 @layer base {
