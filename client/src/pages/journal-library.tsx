@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -145,8 +145,37 @@ export default function JournalLibrary() {
     enabled: isAuthenticated
   });
 
-  // Use demo data for guests, database data for authenticated users
-  const stories = isAuthenticated ? (databaseStories || []) : mockJournalStories;
+  // Transform photo stories to journal story format and ensure we have an array
+  const transformedStories = useMemo(() => {
+    if (!isAuthenticated) return mockJournalStories;
+    
+    if (!Array.isArray(databaseStories)) return [];
+    
+    return databaseStories.map((story: any) => ({
+      id: story.id,
+      title: story.title || 'Untitled',
+      description: story.description || '',
+      template: story.template || 'journal',
+      status: story.isPublic ? 'published' : 'draft',
+      tags: Array.isArray(story.tags) ? story.tags : [],
+      chapters: story.chapters || [],
+      photos: story.photos || [],
+      settings: story.settings || { theme: 'modern' },
+      coverImageUrl: story.coverImageUrl || '',
+      shareUrl: story.shareUrl || '',
+      publishedAt: story.publishedAt || story.createdAt,
+      viewCount: story.viewCount || 0,
+      slug: story.slug || '',
+      entryCount: story.chapters?.length || 0,
+      photoCount: story.photos?.length || 0,
+      wordCount: story.wordCount || 0,
+      lastModified: story.updatedAt || story.createdAt,
+      createdAt: story.createdAt,
+      isStarred: false
+    }));
+  }, [isAuthenticated, databaseStories]);
+
+  const stories = transformedStories;
   const [filteredStories, setFilteredStories] = useState<JournalStory[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
