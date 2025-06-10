@@ -113,7 +113,64 @@ export default function PhotoStoryCreation() {
   const [magazineSectionHeader, setMagazineSectionHeader] = useState("");
   
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { toast } = useToast();
+  
+  // Load existing story data if in edit mode
+  useEffect(() => {
+    if (isEditMode && editStoryId && isAuthenticated) {
+      setIsLoadingStory(true);
+      loadExistingStory(editStoryId);
+    }
+  }, [isEditMode, editStoryId, isAuthenticated]);
+
+  const loadExistingStory = async (storyId: string) => {
+    try {
+      const response = await apiRequest('GET', `/api/photo-stories/${storyId}`);
+      const storyData = await response.json();
+      
+      // Populate form fields
+      setStoryTitle(storyData.title || '');
+      setStoryDescription(storyData.description || '');
+      setSelectedTemplate(storyData.template || 'modern');
+      
+      // Parse and load story data
+      let parsedStoryData = storyData.storyData;
+      if (typeof parsedStoryData === 'string') {
+        try {
+          parsedStoryData = JSON.parse(parsedStoryData);
+        } catch (e) {
+          parsedStoryData = { chapters: [], photos: [] };
+        }
+      }
+      
+      // Load chapters
+      if (parsedStoryData?.chapters && Array.isArray(parsedStoryData.chapters)) {
+        setChapters(parsedStoryData.chapters);
+      }
+      
+      // Load tags
+      if (Array.isArray(storyData.tags)) {
+        setStoryTags(storyData.tags);
+      }
+      
+      setSaveStatus('saved');
+      setLastSaved(new Date(storyData.updatedAt || storyData.createdAt));
+      
+      toast({
+        title: "Story loaded",
+        description: `Editing: ${storyData.title || 'Untitled Story'}`
+      });
+      
+    } catch (error) {
+      console.error('Error loading story:', error);
+      toast({
+        title: "Failed to load story",
+        description: "Could not load the story for editing",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoadingStory(false);
+    }
+  };
 
   // Template-specific step configurations
   const getStepsForTemplate = (template: string) => {
@@ -418,26 +475,44 @@ export default function PhotoStoryCreation() {
         description: storyDescription,
         template: selectedTemplate,
         tags: storyTags,
-        overallStoryText,
-        photos: uploadedPhotos.map(photo => ({
-          id: photo.id,
-          caption: photo.caption,
-          storyText: photo.storyText,
-          rotation: photo.rotation,
-          filters: photo.filters
-        })),
-        chapters,
-        journalData: selectedTemplate === "journal" ? {
-          journalDate,
-          journalEndDate,
-          journalLocation,
-          journalMood,
-          journalWeather
-        } : null,
-        lastModified: new Date().toISOString(),
+        storyData: JSON.stringify({
+          overallStoryText,
+          photos: uploadedPhotos.map(photo => ({
+            id: photo.id,
+            caption: photo.caption,
+            storyText: photo.storyText,
+            rotation: photo.rotation,
+            filters: photo.filters
+          })),
+          chapters,
+          journalData: selectedTemplate === "journal" ? {
+            journalDate,
+            journalEndDate,
+            journalLocation,
+            journalMood,
+            journalWeather
+          } : null
+        }),
         wordCount: overallStoryText.split(' ').filter(w => w.length > 0).length + 
                    uploadedPhotos.reduce((acc, p) => acc + p.storyText.split(' ').filter(w => w.length > 0).length, 0)
       };
+
+      // Save to server (create or update)
+      if (isEditMode && editStoryId) {
+        // Update existing story
+        await apiRequest('PUT', `/api/photo-stories/${editStoryId}`, storyData);
+      } else {
+        // Create new story (but only if there's actual content)
+        if (storyTitle.trim() || uploadedPhotos.length > 0 || chapters.length > 0) {
+          const response = await apiRequest('POST', '/api/photo-stories', storyData);
+          const createdStory = await response.json();
+          
+          // Switch to edit mode for future saves
+          if (createdStory?.id) {
+            window.history.replaceState(null, '', `/photo-story-creation?edit=${createdStory.id}`);
+          }
+        }
+      }
 
       // Enhanced local storage with version control
       const existingData = localStorage.getItem('photoStory_autoSave');
@@ -452,13 +527,13 @@ export default function PhotoStoryCreation() {
         }
       }
 
-      await new Promise(resolve => setTimeout(resolve, 300));
       localStorage.setItem('photoStory_autoSave', JSON.stringify(storyData));
       
       setSaveStatus('saved');
       setLastSaved(new Date());
     } catch (error) {
       setSaveStatus('unsaved');
+      console.error('Auto-save error:', error);
       toast({
         title: "Auto-save failed",
         description: "Your changes couldn't be saved automatically. Please save manually.",
@@ -518,10 +593,12 @@ export default function PhotoStoryCreation() {
     debouncedAutoSave();
   }, [chapters, debouncedAutoSave]);
 
-  // Load auto-saved data on component mount
+  // Load auto-saved data on component mount (skip if in edit mode)
   useEffect(() => {
-    loadAutoSavedData();
-  }, []);
+    if (!isEditMode) {
+      loadAutoSavedData();
+    }
+  }, [isEditMode]);
 
   // Keyboard shortcuts for saving
   useEffect(() => {
@@ -666,11 +743,25 @@ export default function PhotoStoryCreation() {
       <div className="mb-6 sm:mb-8">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-4">
           <div className="flex-1">
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
-              Create Photo Story
-            </h1>
+            <div className="flex items-center gap-3 mb-2">
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">
+                {isEditMode ? 'Edit Photo Story' : 'Create Photo Story'}
+              </h1>
+              {isEditMode && (
+                <Badge variant="secondary" className="text-xs">
+                  <Edit3 className="w-3 h-3 mr-1" />
+                  Editing
+                </Badge>
+              )}
+              {isLoadingStory && (
+                <div className="animate-spin w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full" />
+              )}
+            </div>
             <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400">
-              Build immersive multimedia narratives combining photos, text, and interactive elements
+              {isEditMode 
+                ? 'Update your multimedia narrative with photos, text, and interactive elements'
+                : 'Build immersive multimedia narratives combining photos, text, and interactive elements'
+              }
             </p>
           </div>
           <div className="lg:w-80">
