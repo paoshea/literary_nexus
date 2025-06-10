@@ -1293,6 +1293,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI Quote Suggestions API
+  app.post('/api/ai/quote-suggestions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      const { theme } = req.body;
+
+      // Sample quote suggestions based on theme
+      const quoteSuggestions = {
+        inspiration: [
+          { text: "The only way to do great work is to love what you do.", author: "Steve Jobs" },
+          { text: "Innovation distinguishes between a leader and a follower.", author: "Steve Jobs" },
+          { text: "Your limitation—it's only your imagination.", author: "Unknown" }
+        ],
+        wisdom: [
+          { text: "The only true wisdom is in knowing you know nothing.", author: "Socrates" },
+          { text: "It is during our darkest moments that we must focus to see the light.", author: "Aristotle" },
+          { text: "Knowing yourself is the beginning of all wisdom.", author: "Aristotle" }
+        ],
+        love: [
+          { text: "Being deeply loved by someone gives you strength, while loving someone deeply gives you courage.", author: "Lao Tzu" },
+          { text: "The best thing to hold onto in life is each other.", author: "Audrey Hepburn" },
+          { text: "Love is not about how many days, months, or years you have been together.", author: "Unknown" }
+        ]
+      };
+
+      const suggestions = quoteSuggestions[theme.toLowerCase()] || quoteSuggestions.inspiration;
+      
+      res.json({ suggestions, theme });
+    } catch (error) {
+      console.error("Error generating quote suggestions:", error);
+      res.status(500).json({ message: "Failed to generate quote suggestions" });
+    }
+  });
+
   // Photo Books Collaboration API Routes
   app.get('/api/photo-books', isAuthenticated, async (req: any, res) => {
     try {

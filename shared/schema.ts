@@ -10,6 +10,7 @@ import {
   decimal,
   boolean,
   unique,
+  foreignKey,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
@@ -104,7 +105,7 @@ export const messages = pgTable("messages", {
   price: decimal("price", { precision: 10, scale: 2 }).default("0"),
   isPaid: boolean("is_paid").default(false),
   isRead: boolean("is_read").default(false),
-  parentMessageId: integer("parent_message_id").references(() => messages.id),
+  parentMessageId: integer("parent_message_id"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
