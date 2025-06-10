@@ -5171,8 +5171,8 @@ export class DatabaseStorage implements IStorage {
     return stories.map(story => {
       let parsedStoryData = {};
       try {
-        // Access the correct database column name
-        const rawStoryData = (story as any).story_data;
+        // Access the storyData field which maps to story_data column
+        const rawStoryData = story.storyData;
         // Handle both JSON string and object formats
         if (typeof rawStoryData === 'string') {
           parsedStoryData = JSON.parse(rawStoryData);
@@ -5185,13 +5185,20 @@ export class DatabaseStorage implements IStorage {
       }
       
       const storyData = parsedStoryData as any;
+      // Prioritize storyData content over individual columns
+      const finalPhotos = storyData?.photos || story.photos || [];
+      const finalChapters = storyData?.chapters || story.chapters || [];
+      const finalSettings = storyData?.settings || story.settings || {};
+      
       return {
         ...story,
-        photos: storyData?.photos || [],
-        chapters: storyData?.chapters || [],
-        settings: storyData?.settings || {},
-        photoCount: storyData?.photos?.length || 0,
-        chapterCount: storyData?.chapters?.length || 0
+        photos: finalPhotos,
+        chapters: finalChapters,
+        settings: finalSettings,
+        photoCount: finalPhotos.length,
+        chapterCount: finalChapters.length,
+        // Keep storyData for reference but prioritize extracted data
+        storyData: storyData
       };
     });
   }
