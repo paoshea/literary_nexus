@@ -24,8 +24,8 @@
   
   /* Remove any padding or margin from the first child */
   .mobile-content-start > *:first-child {
-    margin-top: 0 !important;
-    padding-top: 0 !important;
+    margin-top: -3.5rem !important;
+    padding-top: 3.5rem !important;
   }
 }
 

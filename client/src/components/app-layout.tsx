@@ -10,10 +10,10 @@ export function AppLayout({ children }: AppLayoutProps) {
   return (
     <>
       <ImprovedNavigation />
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
+      <div className="min-h-screen">
         {/* Main content area with proper spacing for sidebar and mobile header */}
         <div className="lg:pl-80">
-          <main className="px-4 pt-14 lg:p-6 lg:pt-6 mobile-main-content">
+          <main className="mobile-main-content">
             <div className="mobile-content-start">
               {children}
             </div>
