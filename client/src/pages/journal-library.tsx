@@ -21,6 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/useAuth";
 
 interface JournalStory {
   id: number;
@@ -39,22 +40,174 @@ interface JournalStory {
   publishedAt?: string;
   viewCount?: number;
   slug?: string;
+  entryCount?: number;
+  photoCount?: number;
+  wordCount?: number;
+  lastModified?: string;
+  isStarred?: boolean;
 }
+
+// Demo data for guest users
+const mockJournalStories: JournalStory[] = [
+  {
+    id: 1,
+    title: "Portugal Travel Adventures",
+    description: "My incredible journey through Portugal's stunning landscapes and culture",
+    template: "journal",
+    status: "published",
+    createdAt: "2024-05-01T00:00:00Z",
+    updatedAt: "2024-05-25T00:00:00Z",
+    tags: ["Travel", "Portugal", "Food", "Culture"],
+    chapters: [
+      { id: "1", title: "Day 1: Arrival in Lisbon", content: "Amazing first day exploring the city...", photos: ["photo1"] },
+      { id: "2", title: "Day 5: Porto Adventure", content: "The northern city captivated us...", photos: ["photo2"] }
+    ],
+    photos: [
+      { id: "photo1", url: "/demo/portugal1.jpg", caption: "Lisbon sunset" },
+      { id: "photo2", url: "/demo/porto.jpg", caption: "Porto riverside" }
+    ],
+    settings: { theme: "vintage" },
+    coverImageUrl: "/demo/portugal-cover.jpg",
+    shareUrl: "bookbridge.app/demo/portugal-travel",
+    publishedAt: "2024-05-25T00:00:00Z",
+    viewCount: 142,
+    slug: "portugal-travel-adventures",
+    entryCount: 8,
+    photoCount: 12,
+    wordCount: 2840,
+    lastModified: "2024-05-25T00:00:00Z",
+    isStarred: true
+  },
+  {
+    id: 2,
+    title: "Daily Reflections 2024",
+    description: "Personal thoughts and daily experiences throughout the year",
+    template: "journal",
+    status: "draft",
+    createdAt: "2024-01-01T00:00:00Z",
+    updatedAt: "2024-05-26T00:00:00Z",
+    tags: ["Personal", "Reflection", "Daily", "Growth"],
+    chapters: [
+      { id: "1", title: "January Goals", content: "Setting intentions for the new year...", photos: [] },
+      { id: "2", title: "Spring Reflections", content: "Growth and change in my life...", photos: ["photo3"] }
+    ],
+    photos: [
+      { id: "photo3", url: "/demo/reflection.jpg", caption: "Morning meditation" }
+    ],
+    settings: { theme: "modern" },
+    slug: "daily-reflections-2024",
+    entryCount: 42,
+    photoCount: 18,
+    wordCount: 8650,
+    lastModified: "2024-05-26T00:00:00Z",
+    isStarred: false
+  },
+  {
+    id: 3,
+    title: "Mountain Hiking Chronicles",
+    description: "Adventures and discoveries in mountain trails",
+    template: "photo_story",
+    status: "published",
+    createdAt: "2024-04-15T00:00:00Z",
+    updatedAt: "2024-05-10T00:00:00Z",
+    tags: ["Hiking", "Mountains", "Nature", "Adventure"],
+    chapters: [
+      { id: "1", title: "Trail Preparation", content: "Getting ready for the adventure...", photos: ["photo4", "photo5"] },
+      { id: "2", title: "Summit Victory", content: "Reaching the top was incredible...", photos: ["photo6"] }
+    ],
+    photos: [
+      { id: "photo4", url: "/demo/hiking-gear.jpg", caption: "Ready for the trail" },
+      { id: "photo5", url: "/demo/mountain-view.jpg", caption: "Breathtaking views" },
+      { id: "photo6", url: "/demo/summit.jpg", caption: "At the summit" }
+    ],
+    settings: { theme: "modern" },
+    coverImageUrl: "/demo/mountain-cover.jpg",
+    shareUrl: "bookbridge.app/demo/mountain-hiking",
+    publishedAt: "2024-05-10T00:00:00Z",
+    viewCount: 89,
+    slug: "mountain-hiking-chronicles",
+    entryCount: 15,
+    photoCount: 32,
+    wordCount: 4200,
+    lastModified: "2024-05-10T00:00:00Z",
+    isStarred: false
+  }
+];
 
 export default function JournalLibrary() {
   const queryClient = useQueryClient();
+  const { isAuthenticated, user } = useAuth();
   
-  // Fetch journal stories from database
-  const { data: stories = [], isLoading, error } = useQuery({
+  // For authenticated users, fetch from database; for guests, use demo data
+  const { data: databaseStories = [], isLoading, error } = useQuery({
     queryKey: ['/api/photo-stories', { template: 'journal' }],
     queryFn: () => apiRequest('GET', '/api/photo-stories?template=journal'),
+    enabled: isAuthenticated
   });
 
+  // Use demo data for guests, database data for authenticated users
+  const stories = isAuthenticated ? databaseStories : mockJournalStories;
   const [filteredStories, setFilteredStories] = useState<JournalStory[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
   const [selectedTemplate, setSelectedTemplate] = useState<string>("all");
+
+  // Mutation for sharing a journal story
+  const shareStoryMutation = useMutation({
+    mutationFn: async (storyId: number) => {
+      return await apiRequest('POST', `/api/photo-stories/${storyId}/share`);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Story shared successfully",
+        description: "Your journal has been shared and is now accessible via the share link."
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Share failed",
+        description: error.message || "Failed to share the story. Please try again.",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Mutation for publishing a journal story
+  const publishStoryMutation = useMutation({
+    mutationFn: async (storyId: number) => {
+      const story = stories.find(s => s.id === storyId);
+      if (!story) throw new Error('Story not found');
+      
+      return await apiRequest('POST', '/api/photo-stories/publish', {
+        title: story.title,
+        description: story.description,
+        storyData: {
+          chapters: story.chapters,
+          photos: story.photos,
+          settings: story.settings
+        },
+        template: story.template,
+        tags: story.tags,
+        isPublic: true
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Story published successfully",
+        description: "Your journal is now publicly available."
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Publish failed",
+        description: error.message || "Failed to publish the story. Please try again.",
+        variant: "destructive"
+      });
+    }
+  });
   const [dateRange, setDateRange] = useState<{ start?: Date; end?: Date }>({});
   const [selectedYear, setSelectedYear] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("lastModified");
@@ -63,6 +216,69 @@ export default function JournalLibrary() {
   const [showStarredOnly, setShowStarredOnly] = useState(false);
   
   const { toast } = useToast();
+
+  // Helper functions
+  const toggleStarred = (storyId: number) => {
+    if (!isAuthenticated) {
+      toast({
+        title: "Authentication required",
+        description: "Please sign in to star stories.",
+        variant: "destructive"
+      });
+      return;
+    }
+    // For demo, just show toast - in real app would update database
+    toast({
+      title: "Story starred",
+      description: "Story has been added to your favorites."
+    });
+  };
+
+  const handleShare = async (storyId: number) => {
+    if (!isAuthenticated) {
+      toast({
+        title: "Authentication required", 
+        description: "Please sign in to share stories.",
+        variant: "destructive"
+      });
+      return;
+    }
+    shareStoryMutation.mutate(storyId);
+  };
+
+  const handlePublish = async (storyId: number) => {
+    if (!isAuthenticated) {
+      toast({
+        title: "Authentication required",
+        description: "Please sign in to publish stories.", 
+        variant: "destructive"
+      });
+      return;
+    }
+    publishStoryMutation.mutate(storyId);
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'published':
+        return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100';
+      case 'draft':
+        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100';
+      default:
+        return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-100';
+    }
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'published':
+        return <Eye className="w-3 h-3" />;
+      case 'draft':
+        return <Edit className="w-3 h-3" />;
+      default:
+        return <Clock className="w-3 h-3" />;
+    }
+  };
 
   // Get all available tags
   const allTags = Array.from(new Set(stories.flatMap(story => story.tags)));
@@ -168,32 +384,6 @@ export default function JournalLibrary() {
 
     setFilteredStories(filtered);
   }, [stories, searchQuery, selectedTags, selectedStatus, selectedTemplate, dateRange, selectedYear, sortBy, sortOrder, showStarredOnly]);
-
-  const toggleStarred = (storyId: string) => {
-    setStories(prev => prev.map(story => 
-      story.id === storyId 
-        ? { ...story, isStarred: !story.isStarred }
-        : story
-    ));
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "draft": return "bg-yellow-100 text-yellow-800";
-      case "completed": return "bg-green-100 text-green-800";
-      case "published": return "bg-blue-100 text-blue-800";
-      default: return "bg-gray-100 text-gray-800";
-    }
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "draft": return <Edit className="w-3 h-3" />;
-      case "completed": return <BookOpen className="w-3 h-3" />;
-      case "published": return <Share2 className="w-3 h-3" />;
-      default: return <BookOpen className="w-3 h-3" />;
-    }
-  };
 
   return (
     <div className="container mx-auto px-2 sm:px-4 py-4 sm:py-8">
