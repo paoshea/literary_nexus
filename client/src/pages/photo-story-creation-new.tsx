@@ -7,10 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
-import { Camera, Upload, Type, Layout, Palette, Save, Eye, Share, X, Edit3, RotateCw, Filter, BookOpen, PenTool, Tag, Plus, Check, Clock, Calendar, ChevronLeft, ChevronRight, MapPin, Cloud, Smile, HelpCircle, FileText, Users, Star, Smartphone, ArrowDown, ArrowUp } from "lucide-react";
+import { Camera, Upload, Type, Layout, Palette, Save, Eye, Share, X, Edit3, RotateCw, Filter, BookOpen, PenTool, Tag, Plus, Check, Clock, Calendar, ChevronLeft, ChevronRight, MapPin, Cloud, Smile, HelpCircle, FileText, Users, Star, Smartphone, ArrowDown, ArrowUp, QrCode, Copy, Download, ExternalLink, Facebook, Twitter, Instagram, Mail, Globe, Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { QuickJournalSearch } from "@/components/quick-journal-search";
 import { format } from "date-fns";
+import QRCode from "qrcode";
 
 interface UploadedPhoto {
   id: string;
@@ -51,6 +52,10 @@ export default function PhotoStoryCreation() {
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [newTag, setNewTag] = useState("");
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>("");
+  const [isGeneratingQR, setIsGeneratingQR] = useState(false);
+  const [publishedUrl, setPublishedUrl] = useState("");
+  const [isPublishing, setIsPublishing] = useState(false);
   
   // Refs for smooth scrolling
   const stepRefs = {
