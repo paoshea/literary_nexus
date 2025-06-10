@@ -5167,8 +5167,13 @@ export class DatabaseStorage implements IStorage {
       .where(eq(photoStories.userId, userId))
       .orderBy(desc(photoStories.updatedAt));
     
+    // Remove duplicates at database level by ensuring unique IDs
+    const uniqueStories = stories.filter((story, index, self) => 
+      index === self.findIndex(s => s.id === story.id)
+    );
+    
     // Parse and merge story_data with the main story object
-    return stories.map(story => {
+    return uniqueStories.map(story => {
       let parsedStoryData = {};
       try {
         // Access the storyData field which maps to story_data column
