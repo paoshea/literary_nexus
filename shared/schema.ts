@@ -854,7 +854,6 @@ export const photoStories = pgTable("photo_stories", {
 export const publishedPhotoStories = pgTable("published_photo_stories", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull().references(() => users.id),
-  originalStoryId: integer("original_story_id").references(() => photoStories.id),
   title: varchar("title").notNull(),
   description: text("description"),
   slug: varchar("slug").notNull().unique(), // URL-friendly identifier

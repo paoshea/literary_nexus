@@ -424,7 +424,6 @@ export default function PhotoStoryCreation() {
       }, []);
 
       const publishData = {
-        originalStoryId: currentStoryId,
         title: storyTitle.trim(),
         description: storyDescription?.trim() || '',
         template: selectedTemplate,
