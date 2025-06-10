@@ -1913,6 +1913,39 @@ export const photoComments = pgTable("photo_comments", {
   updatedAt: timestamp("updated_at").defaultNow()
 });
 
+export const quoteComments = pgTable("quote_comments", {
+  id: serial("id").primaryKey(),
+  photoStoryId: integer("photo_story_id").notNull().references(() => photoStories.id, { onDelete: "cascade" }),
+  quoteIndex: integer("quote_index").notNull(), // Index of quote in the quotes array
+  authorId: varchar("author_id").notNull().references(() => users.id),
+  content: text("content").notNull(),
+  parentCommentId: integer("parent_comment_id"),
+  isAuthorReply: boolean("is_author_reply").default(false),
+  likeCount: integer("like_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow()
+});
+
+export const aiQuoteSuggestions = pgTable("ai_quote_suggestions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  photoStoryId: integer("photo_story_id").references(() => photoStories.id), // Optional - for context
+  theme: varchar("theme").notNull(),
+  prompt: text("prompt").notNull(),
+  suggestedQuote: text("suggested_quote").notNull(),
+  suggestedAuthor: varchar("suggested_author"),
+  suggestedReflection: text("suggested_reflection"),
+  aiProvider: varchar("ai_provider").notNull(), // 'openai', 'anthropic', 'deepseek'
+  model: varchar("model").notNull(),
+  tokensUsed: integer("tokens_used"),
+  cost: decimal("cost", { precision: 10, scale: 4 }),
+  responseTime: integer("response_time"), // milliseconds
+  isAccepted: boolean("is_accepted").default(false),
+  isRejected: boolean("is_rejected").default(false),
+  feedback: text("feedback"), // User feedback on suggestion quality
+  createdAt: timestamp("created_at").defaultNow()
+});
+
 export const photoBookInvitations = pgTable("photo_book_invitations", {
   id: serial("id").primaryKey(),
   photoBookId: integer("photo_book_id").notNull().references(() => photoBooks.id, { onDelete: "cascade" }),
@@ -2215,12 +2248,16 @@ export const insertPhotoBookCollaboratorSchema = createInsertSchema(photoBookCol
 export const insertPhotoSchema = createInsertSchema(photos);
 export const insertPhotoCommentSchema = createInsertSchema(photoComments);
 export const insertPhotoBookInvitationSchema = createInsertSchema(photoBookInvitations);
+export const insertQuoteCommentSchema = createInsertSchema(quoteComments);
+export const insertAiQuoteSuggestionSchema = createInsertSchema(aiQuoteSuggestions);
 
 export type PhotoBook = typeof photoBooks.$inferSelect;
 export type PhotoBookCollaborator = typeof photoBookCollaborators.$inferSelect;
 export type Photo = typeof photos.$inferSelect;
 export type PhotoComment = typeof photoComments.$inferSelect;
 export type PhotoBookInvitation = typeof photoBookInvitations.$inferSelect;
+export type QuoteComment = typeof quoteComments.$inferSelect;
+export type AiQuoteSuggestion = typeof aiQuoteSuggestions.$inferSelect;
 
 export type InsertPhotoBook = z.infer<typeof insertPhotoBookSchema>;
 export type InsertPhotoBookCollaborator = z.infer<typeof insertPhotoBookCollaboratorSchema>;
