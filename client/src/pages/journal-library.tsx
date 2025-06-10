@@ -140,8 +140,8 @@ export default function JournalLibrary() {
   
   // For authenticated users, fetch from database; for guests, use demo data
   const { data: databaseStories = [], isLoading, error } = useQuery({
-    queryKey: ['/api/photo-stories', { template: 'journal' }],
-    queryFn: () => apiRequest('GET', '/api/photo-stories?template=journal'),
+    queryKey: ['/api/photo-stories'],
+    queryFn: () => apiRequest('GET', '/api/photo-stories'),
     enabled: isAuthenticated
   });
 
@@ -149,30 +149,63 @@ export default function JournalLibrary() {
   const transformedStories = useMemo(() => {
     if (!isAuthenticated) return mockJournalStories;
     
-    if (!Array.isArray(databaseStories)) return [];
+    if (!Array.isArray(databaseStories)) {
+      console.log('Database stories is not an array:', databaseStories);
+      return [];
+    }
     
-    return databaseStories.map((story: any) => ({
-      id: story.id,
-      title: story.title || 'Untitled',
-      description: story.description || '',
-      template: story.template || 'journal',
-      status: story.isPublic ? 'published' : 'draft',
-      tags: Array.isArray(story.tags) ? story.tags : [],
-      chapters: story.chapters || [],
-      photos: story.photos || [],
-      settings: story.settings || { theme: 'modern' },
-      coverImageUrl: story.coverImageUrl || '',
-      shareUrl: story.shareUrl || '',
-      publishedAt: story.publishedAt || story.createdAt,
-      viewCount: story.viewCount || 0,
-      slug: story.slug || '',
-      entryCount: story.chapters?.length || 0,
-      photoCount: story.photos?.length || 0,
-      wordCount: story.wordCount || 0,
-      lastModified: story.updatedAt || story.createdAt,
-      createdAt: story.createdAt,
-      isStarred: false
-    }));
+    console.log('Raw database stories:', databaseStories);
+    
+    const transformed = databaseStories.map((story: any) => {
+      // Handle different data structures from the API
+      let photos = [];
+      let chapters = [];
+      
+      // Check if story has storyData field (JSON structure)
+      if (story.storyData) {
+        let storyData = story.storyData;
+        if (typeof storyData === 'string') {
+          try {
+            storyData = JSON.parse(storyData);
+          } catch (e) {
+            console.error('Failed to parse storyData:', e);
+            storyData = { photos: [], chapters: [] };
+          }
+        }
+        photos = storyData?.photos || [];
+        chapters = storyData?.chapters || [];
+      } else {
+        // Handle direct properties
+        photos = story.photos || [];
+        chapters = story.chapters || [];
+      }
+      
+      return {
+        id: story.id,
+        title: story.title || 'Untitled',
+        description: story.description || '',
+        template: story.template || 'journal',
+        status: story.isPublic ? 'published' : 'draft',
+        tags: Array.isArray(story.tags) ? story.tags : [],
+        chapters: chapters,
+        photos: photos,
+        settings: story.settings || { theme: 'modern' },
+        coverImageUrl: story.coverImageUrl || '',
+        shareUrl: story.shareUrl || '',
+        publishedAt: story.publishedAt || story.createdAt,
+        viewCount: story.viewCount || 0,
+        slug: story.slug || '',
+        entryCount: chapters.length || 0,
+        photoCount: photos.length || 0,
+        wordCount: story.wordCount || 0,
+        lastModified: story.updatedAt || story.createdAt,
+        createdAt: story.createdAt,
+        isStarred: false
+      };
+    });
+    
+    console.log('Transformed stories:', transformed);
+    return transformed;
   }, [isAuthenticated, databaseStories]);
 
   const stories = transformedStories;
