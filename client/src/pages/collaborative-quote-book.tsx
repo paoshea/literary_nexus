@@ -252,6 +252,9 @@ export default function CollaborativeQuoteBook() {
 
   // Filtered quotes
   const filteredQuotes = useMemo(() => {
+    console.log('Filtering quotes - Input:', quotes.length, 'quotes');
+    console.log('Search query:', searchQuery, 'Filter theme:', filterTheme);
+    
     let filtered = quotes;
     
     if (searchQuery) {
@@ -260,15 +263,20 @@ export default function CollaborativeQuoteBook() {
         quote.author.toLowerCase().includes(searchQuery.toLowerCase()) ||
         quote.reflection?.toLowerCase().includes(searchQuery.toLowerCase())
       );
+      console.log('After search filter:', filtered.length);
     }
     
     if (filterTheme !== "all") {
       filtered = filtered.filter((quote: QuoteEntry) => quote.theme === filterTheme);
+      console.log('After theme filter:', filtered.length);
     }
     
-    return filtered.sort((a: QuoteEntry, b: QuoteEntry) => 
+    const sorted = filtered.sort((a: QuoteEntry, b: QuoteEntry) => 
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
+    
+    console.log('Final filtered quotes:', sorted.length, sorted);
+    return sorted;
   }, [quotes, searchQuery, filterTheme]);
 
   // Get unique themes
@@ -504,26 +512,26 @@ export default function CollaborativeQuoteBook() {
             <div className="space-y-6">
               {/* Header with search and filters */}
               <Card>
-                <CardContent className="p-6">
-                  <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
+                <CardContent className="p-4 sm:p-6">
+                  <div className="flex flex-col gap-4">
                     <div>
-                      <h2 className="text-2xl font-bold">{selectedBook.title}</h2>
-                      <p className="text-muted-foreground">{selectedBook.description}</p>
+                      <h2 className="text-xl sm:text-2xl font-bold">{selectedBook.title}</h2>
+                      <p className="text-sm sm:text-base text-muted-foreground">{selectedBook.description}</p>
                     </div>
                     
-                    <div className="flex items-center gap-2">
-                      <div className="relative">
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <div className="relative flex-1">
                         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                         <Input
                           placeholder="Search quotes..."
                           value={searchQuery}
                           onChange={(e) => setSearchQuery(e.target.value)}
-                          className="pl-10 w-64"
+                          className="pl-10 w-full"
                         />
                       </div>
                       
                       <Select value={filterTheme} onValueChange={setFilterTheme}>
-                        <SelectTrigger className="w-40">
+                        <SelectTrigger className="w-full sm:w-40">
                           <SelectValue placeholder="Filter by theme" />
                         </SelectTrigger>
                         <SelectContent>
@@ -654,24 +662,24 @@ export default function CollaborativeQuoteBook() {
                   </CardContent>
                 </Card>
               ) : (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                   {filteredQuotes.map((quote: QuoteEntry) => (
                     <Card key={quote.id} className="hover:shadow-lg transition-shadow">
-                      <CardHeader>
-                        <div className="flex items-start justify-between">
-                          <div className="flex items-center gap-3">
-                            <Avatar className="w-8 h-8">
+                      <CardHeader className="pb-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                            <Avatar className="w-7 h-7 sm:w-8 sm:h-8 flex-shrink-0">
                               <AvatarImage src={quote.contributor.profileImageUrl} />
                               <AvatarFallback>{quote.contributor.name.charAt(0)}</AvatarFallback>
                             </Avatar>
-                            <div>
-                              <p className="text-sm font-medium">{quote.contributor.name}</p>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-medium truncate">{quote.contributor.name}</p>
                               <p className="text-xs text-muted-foreground">
                                 {format(new Date(quote.createdAt), 'MMM dd, yyyy')}
                               </p>
                             </div>
                           </div>
-                          <Badge variant="secondary">{quote.theme}</Badge>
+                          <Badge variant="secondary" className="flex-shrink-0 text-xs">{quote.theme}</Badge>
                         </div>
                       </CardHeader>
                       
