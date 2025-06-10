@@ -838,7 +838,7 @@ export const photoStories = pgTable("photo_stories", {
   userId: varchar("user_id").notNull().references(() => users.id),
   title: varchar("title").notNull(),
   description: text("description"),
-  template: varchar("template").notNull(), // 'modern', 'vintage', 'journal', 'magazine'
+  template: varchar("template").notNull(), // 'modern', 'vintage', 'journal', 'magazine', 'quote_book'
   coverImageUrl: varchar("cover_image_url"),
   tags: text("tags").array(),
   status: varchar("status").default("draft"), // 'draft', 'published'
@@ -858,7 +858,7 @@ export const publishedPhotoStories = pgTable("published_photo_stories", {
   description: text("description"),
   slug: varchar("slug").notNull().unique(), // URL-friendly identifier
   coverImageUrl: varchar("cover_image_url"),
-  template: varchar("template").notNull(), // 'modern', 'vintage', 'journal', 'magazine'
+  template: varchar("template").notNull(), // 'modern', 'vintage', 'journal', 'magazine', 'quote_book'
   theme: varchar("theme").default("gallery"), // 'gallery', 'magazine', 'minimal'
   isPublic: boolean("is_public").default(true),
   viewCount: integer("view_count").default(0),
