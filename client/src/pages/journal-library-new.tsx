@@ -71,7 +71,17 @@ export default function JournalLibrary() {
   const stories = useMemo(() => {
     if (!isAuthenticated) return [];
     
-    return photoStoriesData.map((story: any) => {
+    console.log('Raw photo stories data:', photoStoriesData);
+    console.log('Number of stories:', photoStoriesData.length);
+    
+    // Remove duplicates based on story ID
+    const uniqueStories = photoStoriesData.filter((story: any, index: number, array: any[]) => 
+      array.findIndex(s => s.id === story.id) === index
+    );
+    
+    console.log('Unique stories after deduplication:', uniqueStories.length);
+    
+    return uniqueStories.map((story: any) => {
       // Handle storyData parsing if it exists
       let storyData = story.storyData;
       if (typeof storyData === 'string') {
