@@ -10,23 +10,6 @@
     min-height: 3.5rem !important;
     max-height: 3.5rem !important;
   }
-  
-  /* Zero-gap mobile content - match header height exactly */
-  .mobile-main-content {
-    padding-top: 3.5rem !important;
-    margin-top: 0 !important;
-  }
-  
-  .mobile-content-start {
-    margin-top: 0 !important;
-    padding-top: 0 !important;
-  }
-  
-  /* Remove any padding or margin from the first child */
-  .mobile-content-start > *:first-child {
-    margin-top: -3.5rem !important;
-    padding-top: 3.5rem !important;
-  }
 }
 
 @layer base {
