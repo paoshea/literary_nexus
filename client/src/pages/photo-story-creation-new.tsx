@@ -58,6 +58,7 @@ export default function PhotoStoryCreation() {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>("");
   const [isGeneratingQR, setIsGeneratingQR] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState("");
+  const [qrCodeUrl, setQrCodeUrl] = useState("");
   const [isPublishing, setIsPublishing] = useState(false);
   const [currentStoryId, setCurrentStoryId] = useState<number | null>(null);
   
@@ -366,6 +367,7 @@ export default function PhotoStoryCreation() {
     },
     onSuccess: (publishedStory: any) => {
       setPublishedUrl(publishedStory.shareUrl);
+      setQrCodeUrl(publishedStory.qrCodeUrl);
       setIsPublishing(false);
       
       toast({
