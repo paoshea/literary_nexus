@@ -60,8 +60,9 @@ export default function JournalLibrary() {
     queryKey: ['/api/photo-stories'],
     queryFn: async () => {
       const response = await apiRequest('GET', '/api/photo-stories');
-      console.log('Photo Stories API Response:', response);
-      return Array.isArray(response) ? response : [];
+      const data = await response.json();
+      console.log('Photo Stories API Response:', data);
+      return Array.isArray(data) ? data : [];
     },
     enabled: isAuthenticated
   });
