@@ -65,7 +65,7 @@ export function FeaturedTemplateBadge({ onInteraction }: FeaturedTemplateBadgePr
               </div>
             </div>
             
-            <Link to="/quote-books" onClick={handleClick}>
+            <Link to="/collaborative-quote-book" onClick={handleClick}>
               <Button 
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium transition-all duration-200 group"
                 size="sm"
