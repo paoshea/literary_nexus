@@ -119,8 +119,17 @@ export default function CollaborativeQuoteBook() {
       const response = await apiRequest('GET', '/api/photo-stories');
       // Handle both direct array and wrapped response
       const stories = Array.isArray(response) ? response : (response as any)?.data || [];
-      console.log('🔍 All stories:', stories.length, stories.map(s => ({ id: s.id, title: s.title, template: s.template })));
-      const quoteBooks = stories.filter((story: any) => story.template === 'quote_book');
+      console.log('🔍 All stories:', stories.length, stories.map((s: any) => ({ id: s.id, title: s.title, template: s.template })));
+      
+      // Debug: check all available templates
+      const templates = [...new Set(stories.map((s: any) => s.template))];
+      console.log('📋 Available templates:', templates);
+      
+      const quoteBooks = stories.filter((story: any) => {
+        const isQuoteBook = story.template === 'quote_book';
+        console.log(`Story ${story.id} "${story.title}" has template "${story.template}" - isQuoteBook: ${isQuoteBook}`);
+        return isQuoteBook;
+      });
       console.log('📚 Quote books found:', quoteBooks.length, quoteBooks);
       return quoteBooks;
     },
