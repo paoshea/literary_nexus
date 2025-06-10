@@ -5124,6 +5124,75 @@ export class DatabaseStorage implements IStorage {
     return [...baseTags, ...contextualTags, ...activityTags];
   }
 
+  // Photo Story operations (draft stories)
+  async createPhotoStory(storyData: InsertPhotoStory): Promise<PhotoStory> {
+    const [story] = await db
+      .insert(photoStories)
+      .values({
+        ...storyData,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      })
+      .returning();
+    return story;
+  }
+
+  async updatePhotoStory(id: number, updates: Partial<InsertPhotoStory>): Promise<PhotoStory> {
+    const [story] = await db
+      .update(photoStories)
+      .set({
+        ...updates,
+        updatedAt: new Date()
+      })
+      .where(eq(photoStories.id, id))
+      .returning();
+    return story;
+  }
+
+  async getPhotoStory(id: number): Promise<PhotoStory | undefined> {
+    const [story] = await db
+      .select()
+      .from(photoStories)
+      .where(eq(photoStories.id, id));
+    return story;
+  }
+
+  async getUserPhotoStories(userId: string): Promise<PhotoStory[]> {
+    return await db
+      .select()
+      .from(photoStories)
+      .where(eq(photoStories.userId, userId))
+      .orderBy(desc(photoStories.updatedAt));
+  }
+
+  async searchPhotoStories(userId: string, searchTerm: string, template?: string): Promise<PhotoStory[]> {
+    let query = db
+      .select()
+      .from(photoStories)
+      .where(eq(photoStories.userId, userId));
+
+    if (searchTerm) {
+      query = query.where(
+        or(
+          ilike(photoStories.title, `%${searchTerm}%`),
+          ilike(photoStories.description, `%${searchTerm}%`)
+        )
+      );
+    }
+
+    if (template) {
+      query = query.where(eq(photoStories.template, template));
+    }
+
+    return await query.orderBy(desc(photoStories.updatedAt));
+  }
+
+  async deletePhotoStory(id: number): Promise<void> {
+    await db
+      .delete(photoStories)
+      .where(eq(photoStories.id, id));
+  }
+
   // Photo Story Publishing operations
   async publishPhotoStory(storyData: InsertPublishedPhotoStory): Promise<PublishedPhotoStory> {
     const [story] = await db

@@ -12,6 +12,8 @@ import { useToast } from "@/hooks/use-toast";
 import { QuickJournalSearch } from "@/components/quick-journal-search";
 import { format } from "date-fns";
 import QRCode from "qrcode";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 interface UploadedPhoto {
   id: string;
@@ -56,6 +58,9 @@ export default function PhotoStoryCreation() {
   const [isGeneratingQR, setIsGeneratingQR] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState("");
   const [isPublishing, setIsPublishing] = useState(false);
+  const [currentStoryId, setCurrentStoryId] = useState<number | null>(null);
+  
+  const queryClient = useQueryClient();
   
   // Refs for smooth scrolling
   const stepRefs = {

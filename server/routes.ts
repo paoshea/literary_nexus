@@ -1455,6 +1455,99 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Photo Story CRUD routes
+  app.post('/api/photo-stories', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      const storyData = {
+        ...req.body,
+        userId,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+      
+      const story = await storage.createPhotoStory(storyData);
+      res.json(story);
+    } catch (error) {
+      console.error('Error creating photo story:', error);
+      res.status(500).json({ message: 'Failed to create photo story' });
+    }
+  });
+
+  app.put('/api/photo-stories/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const storyId = parseInt(req.params.id);
+      const userId = req.user.claims?.sub || req.user.id;
+      
+      // Check ownership
+      const existingStory = await storage.getPhotoStory(storyId);
+      if (!existingStory || existingStory.userId !== userId) {
+        return res.status(404).json({ message: 'Story not found' });
+      }
+      
+      const story = await storage.updatePhotoStory(storyId, req.body);
+      res.json(story);
+    } catch (error) {
+      console.error('Error updating photo story:', error);
+      res.status(500).json({ message: 'Failed to update photo story' });
+    }
+  });
+
+  app.get('/api/photo-stories', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      const { search, template } = req.query;
+      
+      let stories;
+      if (search || template) {
+        stories = await storage.searchPhotoStories(userId, search, template);
+      } else {
+        stories = await storage.getUserPhotoStories(userId);
+      }
+      
+      res.json(stories);
+    } catch (error) {
+      console.error('Error fetching photo stories:', error);
+      res.status(500).json({ message: 'Failed to fetch photo stories' });
+    }
+  });
+
+  app.get('/api/photo-stories/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const storyId = parseInt(req.params.id);
+      const userId = req.user.claims?.sub || req.user.id;
+      
+      const story = await storage.getPhotoStory(storyId);
+      if (!story || story.userId !== userId) {
+        return res.status(404).json({ message: 'Story not found' });
+      }
+      
+      res.json(story);
+    } catch (error) {
+      console.error('Error fetching photo story:', error);
+      res.status(500).json({ message: 'Failed to fetch photo story' });
+    }
+  });
+
+  app.delete('/api/photo-stories/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const storyId = parseInt(req.params.id);
+      const userId = req.user.claims?.sub || req.user.id;
+      
+      // Check ownership
+      const existingStory = await storage.getPhotoStory(storyId);
+      if (!existingStory || existingStory.userId !== userId) {
+        return res.status(404).json({ message: 'Story not found' });
+      }
+      
+      await storage.deletePhotoStory(storyId);
+      res.json({ message: 'Story deleted successfully' });
+    } catch (error) {
+      console.error('Error deleting photo story:', error);
+      res.status(500).json({ message: 'Failed to delete photo story' });
+    }
+  });
+
   // Get all available tags for a photo book
   app.get('/api/photo-books/:photoBookId/tags', isAuthenticated, async (req: any, res) => {
     try {
