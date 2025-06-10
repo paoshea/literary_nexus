@@ -112,7 +112,7 @@ export default function CollaborativeQuoteBook() {
       // Handle both direct array and wrapped response
       const stories = Array.isArray(response) ? response : (response as any)?.data || [];
       const quoteBooks = stories.filter((story: any) => story.template === 'quote_book');
-      console.log('Fetched stories:', stories.length, 'Quote books:', quoteBooks.length);
+      console.log('Fetched stories:', stories.length, 'Quote books:', quoteBooks.length, 'Quote books data:', quoteBooks);
       return quoteBooks;
     },
     enabled: isAuthenticated
@@ -215,6 +215,7 @@ export default function CollaborativeQuoteBook() {
     },
     onSuccess: (newBook: any) => {
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories', 'quote_book'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
       setSelectedBook(newBook);
       toast({
         title: "Quote book created",
