@@ -1542,7 +1542,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       console.log('Found photo stories:', stories?.length || 0);
-      res.json(stories || []);
+      console.log('Sample story structure:', stories?.[0] ? {
+        id: stories[0].id,
+        title: stories[0].title,
+        template: stories[0].template,
+        hasPhotos: !!stories[0].photos,
+        hasChapters: !!stories[0].chapters
+      } : 'No stories');
+      
+      // Ensure proper JSON serialization
+      const serializedStories = JSON.parse(JSON.stringify(stories || []));
+      console.log('Serialized response length:', serializedStories.length);
+      
+      res.json(serializedStories);
     } catch (error) {
       console.error('Error fetching photo stories:', error);
       res.status(500).json({ message: 'Failed to fetch photo stories' });
