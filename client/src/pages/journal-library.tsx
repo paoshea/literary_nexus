@@ -19,80 +19,38 @@ import {
 import { AdvancedSearchFilters, QuickSearchPresets } from "@/components/advanced-search-filters";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 interface JournalStory {
-  id: string;
+  id: number;
   title: string;
   description: string;
-  template: 'journal' | 'photo_story';
-  status: 'draft' | 'completed' | 'published';
+  template: 'journal' | 'photo_story' | 'modern' | 'vintage' | 'magazine';
+  status: 'draft' | 'published';
   createdAt: string;
-  lastModified: string;
+  updatedAt: string;
   tags: string[];
-  entryCount: number;
-  photoCount: number;
-  wordCount: number;
-  dateRange?: { start: string; end?: string };
-  coverImage?: string;
-  isStarred: boolean;
+  chapters: any[];
+  photos: any[];
+  settings: any;
+  coverImageUrl?: string;
   shareUrl?: string;
+  publishedAt?: string;
+  viewCount?: number;
+  slug?: string;
 }
 
-const mockJournalStories: JournalStory[] = [
-  {
-    id: "1",
-    title: "Portugal Travel Adventures",
-    description: "My incredible journey through Portugal's stunning landscapes and culture",
-    template: "journal",
-    status: "completed",
-    createdAt: "2024-05-01",
-    lastModified: "2024-05-25",
-    tags: ["Travel", "Portugal", "Food", "Culture"],
-    entryCount: 12,
-    photoCount: 45,
-    wordCount: 3200,
-    dateRange: { start: "2024-05-01", end: "2024-05-20" },
-    coverImage: "portugal-cover.jpg",
-    isStarred: true,
-    shareUrl: "bookbridge.app/demo-user/portugal-travel"
-  },
-  {
-    id: "2",
-    title: "Daily Reflections 2024",
-    description: "Personal thoughts and daily experiences throughout the year",
-    template: "journal",
-    status: "draft",
-    createdAt: "2024-01-01",
-    lastModified: "2024-05-26",
-    tags: ["Personal", "Reflection", "Daily", "Growth"],
-    entryCount: 89,
-    photoCount: 23,
-    wordCount: 12500,
-    dateRange: { start: "2024-01-01" },
-    isStarred: false
-  },
-  {
-    id: "3",
-    title: "Mountain Hiking Chronicles",
-    description: "Adventures and discoveries in mountain trails",
-    template: "photo_story",
-    status: "completed",
-    createdAt: "2024-04-15",
-    lastModified: "2024-05-10",
-    tags: ["Hiking", "Mountains", "Nature", "Adventure"],
-    entryCount: 8,
-    photoCount: 67,
-    wordCount: 1800,
-    dateRange: { start: "2024-04-15", end: "2024-05-10" },
-    coverImage: "mountain-cover.jpg",
-    isStarred: true,
-    shareUrl: "bookbridge.app/demo-user/mountain-hiking"
-  }
-];
-
 export default function JournalLibrary() {
-  const [stories, setStories] = useState<JournalStory[]>(mockJournalStories);
-  const [filteredStories, setFilteredStories] = useState<JournalStory[]>(mockJournalStories);
+  const queryClient = useQueryClient();
+  
+  // Fetch journal stories from database
+  const { data: stories = [], isLoading, error } = useQuery({
+    queryKey: ['/api/photo-stories', { template: 'journal' }],
+    queryFn: () => apiRequest('GET', '/api/photo-stories?template=journal'),
+  });
+
+  const [filteredStories, setFilteredStories] = useState<JournalStory[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
