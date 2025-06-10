@@ -94,6 +94,7 @@ export default function CollaborativeQuoteBook() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterTheme, setFilterTheme] = useState("all");
   const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
+  const [cleanupLoading, setCleanupLoading] = useState(false);
   
   // New book form state
   const [newBookForm, setNewBookForm] = useState({
@@ -128,8 +129,10 @@ export default function CollaborativeQuoteBook() {
       const quoteBooks = stories.filter((story: any) => {
         console.log(`Story ${story.id} "${story.title}" has template "${story.template}" (type: ${typeof story.template})`);
         const isQuoteBook = story.template === 'quote_book';
-        console.log(`Comparison result: "${story.template}" === "quote_book" = ${isQuoteBook}`);
-        return isQuoteBook;
+        const hasQuotes = story.storyData?.quotes?.length > 0;
+        console.log(`Quote book "${story.title}" has ${story.storyData?.quotes?.length || 0} quotes`);
+        console.log(`Comparison result: "${story.template}" === "quote_book" = ${isQuoteBook}, hasQuotes = ${hasQuotes}`);
+        return isQuoteBook && hasQuotes;
       });
       console.log('📚 Quote books found:', quoteBooks.length, quoteBooks);
       return quoteBooks;

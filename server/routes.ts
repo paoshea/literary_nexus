@@ -1561,6 +1561,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Clean up empty quote books
+  app.delete('/api/quote-books/cleanup-empty', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      console.log('Cleaning up empty quote books for user:', userId);
+      
+      const stories = await storage.getUserPhotoStories(userId);
+      const emptyQuoteBooks = stories.filter((story: any) => 
+        story.template === 'quote_book' && (!story.storyData?.quotes || story.storyData.quotes.length === 0)
+      );
+      
+      console.log(`Found ${emptyQuoteBooks.length} empty quote books to delete`);
+      
+      let deletedCount = 0;
+      for (const book of emptyQuoteBooks) {
+        try {
+          await storage.deletePhotoStory(book.id);
+          deletedCount++;
+          console.log(`Deleted empty quote book: "${book.title}" (ID: ${book.id})`);
+        } catch (error) {
+          console.error(`Failed to delete quote book ${book.id}:`, error);
+        }
+      }
+      
+      res.json({ 
+        message: `Successfully deleted ${deletedCount} empty quote books`,
+        deletedCount,
+        totalFound: emptyQuoteBooks.length
+      });
+    } catch (error) {
+      console.error('Error cleaning up empty quote books:', error);
+      res.status(500).json({ message: 'Failed to clean up empty quote books' });
+    }
+  });
+
   // Quote Comments API
   app.get('/api/quote-books/:id/comments', isAuthenticated, async (req: any, res) => {
     try {
