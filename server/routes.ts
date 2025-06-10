@@ -10382,7 +10382,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/photo-stories/publish', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user?.claims?.sub || req.user?.id;
-      const { title, description, storyData, template, theme, tags, isPublic } = req.body;
+      const { title, description, storyData, template, theme, tags, isPublic, coverImageUrl } = req.body;
 
       if (!title || !storyData || !template) {
         return res.status(400).json({ message: "Title, story data, and template are required" });
@@ -10399,6 +10399,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         title: title.trim(),
         description: description?.trim() || '',
         slug,
+        coverImageUrl: coverImageUrl || null,
         template,
         theme: theme || 'gallery',
         isPublic: isPublic !== false,

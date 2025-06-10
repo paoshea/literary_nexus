@@ -378,15 +378,28 @@ export default function JournalLibrary() {
                     {format(new Date(story.lastModified || story.createdAt), 'MMM d, yyyy')}
                   </span>
                   <div className="flex gap-1">
-                    <Button variant="ghost" size="sm">
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => window.location.href = `/photo-story-creation?edit=${story.id}`}
+                      title="Edit Story"
+                    >
                       <Edit className="w-4 h-4" />
                     </Button>
-                    {story.status === 'published' && (
-                      <Button variant="ghost" size="sm">
-                        <Share2 className="w-4 h-4" />
-                      </Button>
-                    )}
-                    <Button variant="ghost" size="sm">
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => window.location.href = `/photo-story-sharing?id=${story.id}`}
+                      title="Share Story"
+                    >
+                      <Share2 className="w-4 h-4" />
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => window.location.href = `/photo-story-viewer?id=${story.id}`}
+                      title="View Story"
+                    >
                       <Eye className="w-4 h-4" />
                     </Button>
                   </div>
