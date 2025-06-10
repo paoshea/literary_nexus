@@ -211,7 +211,12 @@ export default function JournalLibrary() {
 
   // Recent activity data (top 5 most recently modified)
   const recentActivity = useMemo(() => {
-    return stories
+    // First deduplicate stories in recent activity as well
+    const uniqueRecentStories = stories.filter((story, index, array) => 
+      array.findIndex(s => s.id === story.id) === index
+    );
+    
+    return uniqueRecentStories
       .sort((a, b) => new Date(b.lastModified || b.createdAt).getTime() - new Date(a.lastModified || a.createdAt).getTime())
       .slice(0, 5);
   }, [stories]);
@@ -263,7 +268,9 @@ export default function JournalLibrary() {
                 <div 
                   key={`recent-${story.id}`} 
                   className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted/50 transition-colors cursor-pointer group"
-                  onClick={() => window.location.href = `/photo-story-creation?edit=${story.id}`}
+                  onClick={() => {
+                    window.location.href = `/photo-story-creation?edit=${story.id}`;
+                  }}
                 >
                   <div className="flex-shrink-0">
                     {story.template === 'journal' ? (
@@ -399,7 +406,9 @@ export default function JournalLibrary() {
                     <Button 
                       variant="ghost" 
                       size="sm"
-                      onClick={() => window.location.href = `/photo-story-creation?edit=${story.id}`}
+                      onClick={() => {
+                        window.location.href = `/photo-story-creation?edit=${story.id}`;
+                      }}
                       title="Edit Story"
                     >
                       <Edit className="w-4 h-4" />
