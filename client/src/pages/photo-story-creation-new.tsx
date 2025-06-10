@@ -336,7 +336,7 @@ export default function PhotoStoryCreation() {
         chapters,
         settings: { theme: 'default' }
       },
-      tags: Array.from(new Set([...storyTags, ...photoTags])), // Combine story and photo tags, remove duplicates
+      tags: [...storyTags, ...photoTags].filter((tag, index, arr) => arr.indexOf(tag) === index), // Combine story and photo tags, remove duplicates
       metadata: {
         photoCount: uploadedPhotos.length,
         chapterCount: chapters.length
