@@ -51,13 +51,6 @@ export default function PhotoStoryCreation() {
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [newTag, setNewTag] = useState("");
-  const [showShareDialog, setShowShareDialog] = useState(false);
-  const [shareUrl, setShareUrl] = useState("");
-  const [shareOptions, setShareOptions] = useState({
-    public: false,
-    allowComments: true,
-    downloadable: false
-  });
   
   // Refs for smooth scrolling
   const stepRefs = {
@@ -824,10 +817,23 @@ export default function PhotoStoryCreation() {
                   <Save className="w-4 h-4 mr-2" />
                   {saveStatus === 'saving' ? 'Saving...' : 'Save Story'}
                 </Button>
-                <Button variant="outline">
+                <Button 
+                  variant="outline"
+                  onClick={() => window.open('/photo-story-sharing', '_blank')}
+                >
                   <Share className="w-4 h-4 mr-2" />
-                  Share
+                  Share Story
                 </Button>
+                
+                {selectedTemplate === "journal" && chapters.length > 0 && (
+                  <Button 
+                    variant="outline"
+                    onClick={() => window.open('/journal-sharing', '_blank')}
+                  >
+                    <Share className="w-4 h-4 mr-2" />
+                    Share as Blog
+                  </Button>
+                )}
               </div>
               
               {storyTitle && (
