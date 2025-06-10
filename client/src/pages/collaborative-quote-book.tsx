@@ -304,37 +304,37 @@ export default function CollaborativeQuoteBook() {
             Refresh
           </Button>
           <Dialog open={newBookDialog} onOpenChange={setNewBookDialog}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="w-4 h-4 mr-2" />
-              New Quote Book
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Create New Quote Book</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div>
-                <label className="text-sm font-medium">Book Title</label>
-                <Input 
-                  placeholder="e.g., Family Wisdom Collection"
-                  value={newBookForm.title}
-                  onChange={(e) => {
-                    setNewBookForm(prev => ({ ...prev, title: e.target.value }));
-                  }}
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium">Description</label>
-                <Textarea 
-                  placeholder="Describe what this quote collection is about..."
-                  value={newBookForm.description}
-                  onChange={(e) => {
-                    setNewBookForm(prev => ({ ...prev, description: e.target.value }));
-                  }}
-                />
-              </div>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="w-4 h-4 mr-2" />
+                New Quote Book
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Create New Quote Book</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium">Book Title</label>
+                  <Input 
+                    placeholder="e.g., Family Wisdom Collection"
+                    value={newBookForm.title}
+                    onChange={(e) => {
+                      setNewBookForm(prev => ({ ...prev, title: e.target.value }));
+                    }}
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Description</label>
+                  <Textarea 
+                    placeholder="Describe what this quote collection is about..."
+                    value={newBookForm.description}
+                    onChange={(e) => {
+                      setNewBookForm(prev => ({ ...prev, description: e.target.value }));
+                    }}
+                  />
+                </div>
               <Button 
                 onClick={() => {
                   if (!newBookForm.title.trim()) {
