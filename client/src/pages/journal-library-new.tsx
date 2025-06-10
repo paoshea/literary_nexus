@@ -325,7 +325,22 @@ export default function JournalLibrary() {
                   key={`recent-${story.id}`} 
                   className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted/50 transition-colors cursor-pointer group"
                   onClick={() => {
-                    window.location.href = `/photo-story-creation?edit=${story.id}`;
+                    // Route to appropriate editor based on template
+                    const getEditorUrl = (template: string, storyId: number) => {
+                      switch (template) {
+                        case 'journal':
+                          return `/journal-library?edit=${storyId}`;
+                        case 'modern':
+                        case 'vintage': 
+                        case 'magazine':
+                          return `/photo-story-creation?edit=${storyId}&template=${template}`;
+                        case 'photo_story':
+                        default:
+                          return `/photo-story-creation?edit=${storyId}`;
+                      }
+                    };
+                    
+                    window.location.href = getEditorUrl(story.template, story.id);
                   }}
                 >
                   <div className="flex-shrink-0">
@@ -417,7 +432,24 @@ export default function JournalLibrary() {
         }>
           {filteredStories.map((story) => (
             <Card key={`grid-${story.id}`} className="hover:shadow-md transition-shadow cursor-pointer" 
-                  onClick={() => window.location.href = `/photo-story-creation?edit=${story.id}`}>
+                  onClick={() => {
+                    // Route to appropriate editor based on template
+                    const getEditorUrl = (template: string, storyId: number) => {
+                      switch (template) {
+                        case 'journal':
+                          return `/journal-library?edit=${storyId}`;
+                        case 'modern':
+                        case 'vintage': 
+                        case 'magazine':
+                          return `/photo-story-creation?edit=${storyId}&template=${template}`;
+                        case 'photo_story':
+                        default:
+                          return `/photo-story-creation?edit=${storyId}`;
+                      }
+                    };
+                    
+                    window.location.href = getEditorUrl(story.template, story.id);
+                  }}>
               <CardContent className="p-4">
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-2">
