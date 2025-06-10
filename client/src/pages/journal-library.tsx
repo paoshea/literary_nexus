@@ -47,92 +47,8 @@ interface JournalStory {
   isStarred?: boolean;
 }
 
-// Demo data for guest users
-const mockJournalStories: JournalStory[] = [
-  {
-    id: 1,
-    title: "Portugal Travel Adventures",
-    description: "My incredible journey through Portugal's stunning landscapes and culture",
-    template: "journal",
-    status: "published",
-    createdAt: "2024-05-01T00:00:00Z",
-    updatedAt: "2024-05-25T00:00:00Z",
-    tags: ["Travel", "Portugal", "Food", "Culture"],
-    chapters: [
-      { id: "1", title: "Day 1: Arrival in Lisbon", content: "Amazing first day exploring the city...", photos: ["photo1"] },
-      { id: "2", title: "Day 5: Porto Adventure", content: "The northern city captivated us...", photos: ["photo2"] }
-    ],
-    photos: [
-      { id: "photo1", url: "/demo/portugal1.jpg", caption: "Lisbon sunset" },
-      { id: "photo2", url: "/demo/porto.jpg", caption: "Porto riverside" }
-    ],
-    settings: { theme: "vintage" },
-    coverImageUrl: "/demo/portugal-cover.jpg",
-    shareUrl: "bookbridge.app/demo/portugal-travel",
-    publishedAt: "2024-05-25T00:00:00Z",
-    viewCount: 142,
-    slug: "portugal-travel-adventures",
-    entryCount: 8,
-    photoCount: 12,
-    wordCount: 2840,
-    lastModified: "2024-05-25T00:00:00Z",
-    isStarred: true
-  },
-  {
-    id: 2,
-    title: "Daily Reflections 2024",
-    description: "Personal thoughts and daily experiences throughout the year",
-    template: "journal",
-    status: "draft",
-    createdAt: "2024-01-01T00:00:00Z",
-    updatedAt: "2024-05-26T00:00:00Z",
-    tags: ["Personal", "Reflection", "Daily", "Growth"],
-    chapters: [
-      { id: "1", title: "January Goals", content: "Setting intentions for the new year...", photos: [] },
-      { id: "2", title: "Spring Reflections", content: "Growth and change in my life...", photos: ["photo3"] }
-    ],
-    photos: [
-      { id: "photo3", url: "/demo/reflection.jpg", caption: "Morning meditation" }
-    ],
-    settings: { theme: "modern" },
-    slug: "daily-reflections-2024",
-    entryCount: 42,
-    photoCount: 18,
-    wordCount: 8650,
-    lastModified: "2024-05-26T00:00:00Z",
-    isStarred: false
-  },
-  {
-    id: 3,
-    title: "Mountain Hiking Chronicles",
-    description: "Adventures and discoveries in mountain trails",
-    template: "photo_story",
-    status: "published",
-    createdAt: "2024-04-15T00:00:00Z",
-    updatedAt: "2024-05-10T00:00:00Z",
-    tags: ["Hiking", "Mountains", "Nature", "Adventure"],
-    chapters: [
-      { id: "1", title: "Trail Preparation", content: "Getting ready for the adventure...", photos: ["photo4", "photo5"] },
-      { id: "2", title: "Summit Victory", content: "Reaching the top was incredible...", photos: ["photo6"] }
-    ],
-    photos: [
-      { id: "photo4", url: "/demo/hiking-gear.jpg", caption: "Ready for the trail" },
-      { id: "photo5", url: "/demo/mountain-view.jpg", caption: "Breathtaking views" },
-      { id: "photo6", url: "/demo/summit.jpg", caption: "At the summit" }
-    ],
-    settings: { theme: "modern" },
-    coverImageUrl: "/demo/mountain-cover.jpg",
-    shareUrl: "bookbridge.app/demo/mountain-hiking",
-    publishedAt: "2024-05-10T00:00:00Z",
-    viewCount: 89,
-    slug: "mountain-hiking-chronicles",
-    entryCount: 15,
-    photoCount: 32,
-    wordCount: 4200,
-    lastModified: "2024-05-10T00:00:00Z",
-    isStarred: false
-  }
-];
+// No stories for guests - only authenticated users see their data
+const emptyStories: JournalStory[] = [];
 
 export default function JournalLibrary() {
   const queryClient = useQueryClient();
@@ -141,13 +57,17 @@ export default function JournalLibrary() {
   // For authenticated users, fetch from database; for guests, use demo data
   const { data: databaseStories = [], isLoading, error } = useQuery({
     queryKey: ['/api/photo-stories'],
-    queryFn: () => apiRequest('GET', '/api/photo-stories'),
+    queryFn: async () => {
+      const response = await apiRequest('GET', '/api/photo-stories');
+      console.log('API Response:', response);
+      return response;
+    },
     enabled: isAuthenticated
   });
 
   // Transform photo stories to journal story format and ensure we have an array
   const transformedStories = useMemo(() => {
-    if (!isAuthenticated) return mockJournalStories;
+    if (!isAuthenticated) return emptyStories;
     
     if (!Array.isArray(databaseStories)) {
       console.log('Database stories is not an array:', databaseStories);
