@@ -17,7 +17,7 @@
     padding: 0 !important;
   }
   
-  /* Zero-gap mobile content */
+  /* Zero-gap mobile content - match header height exactly */
   .mobile-main-content {
     padding-top: 56px !important;
     margin-top: 0 !important;
@@ -36,6 +36,12 @@
   .mobile-content-start > *:first-child {
     padding-top: 0 !important;
     margin-top: 0 !important;
+  }
+
+  /* Fix specific white space gap below header */
+  .min-h-screen {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
   }
 }
 
