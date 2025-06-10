@@ -367,25 +367,67 @@ export default function CollaborativeQuoteBook() {
             <p className="text-muted-foreground mb-6">
               Create your first collaborative quote book to start collecting meaningful quotes with others.
             </p>
-            <Button 
-              onClick={() => createBookMutation.mutate({
-                title: "My First Quote Collection",
-                description: "A collection of quotes that inspire me"
-              })}
-              disabled={createBookMutation.isPending}
-            >
-              {createBookMutation.isPending ? (
-                <>
-                  <div className="animate-spin w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full" />
-                  Creating...
-                </>
-              ) : (
-                <>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button>
                   <Plus className="w-4 h-4 mr-2" />
                   Create Your First Quote Book
-                </>
-              )}
-            </Button>
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Create New Quote Book</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-sm font-medium">Book Title</label>
+                    <Input 
+                      placeholder="e.g., Family Wisdom Collection"
+                      value={newBookForm.title}
+                      onChange={(e) => {
+                        setNewBookForm(prev => ({ ...prev, title: e.target.value }));
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium">Description</label>
+                    <Textarea 
+                      placeholder="Describe what this quote collection is about..."
+                      value={newBookForm.description}
+                      onChange={(e) => {
+                        setNewBookForm(prev => ({ ...prev, description: e.target.value }));
+                      }}
+                    />
+                  </div>
+                  <Button 
+                    onClick={() => {
+                      if (!newBookForm.title.trim()) {
+                        toast({
+                          title: "Title required",
+                          description: "Please enter a title for your quote book",
+                          variant: "destructive"
+                        });
+                        return;
+                      }
+                      createBookMutation.mutate({
+                        title: newBookForm.title,
+                        description: newBookForm.description
+                      });
+                    }}
+                    disabled={createBookMutation.isPending}
+                  >
+                    {createBookMutation.isPending ? (
+                      <>
+                        <div className="animate-spin w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full" />
+                        Creating...
+                      </>
+                    ) : (
+                      "Create Quote Book"
+                    )}
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
           </CardContent>
         </Card>
       ) : (
