@@ -446,7 +446,7 @@ export default function PhotoStoryCreation() {
             template: selectedTemplate 
           }
         },
-        tags: [...new Set([...storyTags, ...photoTags].filter(tag => tag && tag.trim()))],
+        tags: storyTags.concat(photoTags).filter((tag, index, arr) => tag && tag.trim() && arr.indexOf(tag) === index),
         isPublic: true,
         publishSettings: {
           allowComments: true,
@@ -1376,27 +1376,7 @@ export default function PhotoStoryCreation() {
                   </div>
                 )}
 
-                {/* Share prompt for unpublished stories */}
-                {!publishedUrl && storyTitle && uploadedPhotos.length > 0 && (
-                  <div className="border-2 border-dashed border-blue-300 dark:border-blue-600 rounded-lg p-6 bg-blue-50 dark:bg-blue-900/20 text-center">
-                    <Share className="w-8 h-8 text-blue-600 mx-auto mb-3" />
-                    <h3 className="font-medium text-blue-900 dark:text-blue-100 mb-2">
-                      Ready to Share Your Story?
-                    </h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300 mb-4">
-                      Click "Publish Story" above to make your story available for sharing with QR codes, social media, and direct links.
-                    </p>
-                    <Button 
-                      onClick={publishStory} 
-                      disabled={isPublishing || !storyTitle.trim()}
-                      size="sm"
-                      className="bg-blue-600 hover:bg-blue-700"
-                    >
-                      <Globe className="w-4 h-4 mr-2" />
-                      {isPublishing ? 'Publishing...' : 'Publish Now'}
-                    </Button>
-                  </div>
-                )}
+
 
                 {/* Export Options */}
                 {selectedTemplate === "magazine" && (
@@ -1447,12 +1427,15 @@ export default function PhotoStoryCreation() {
                   </div>
                 )}
 
-                {!publishedUrl && (
-                  <div className="text-center p-6 border rounded-lg bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
-                    <Lock className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <p className="text-blue-900 dark:text-blue-100 font-medium mb-1">Ready to Share?</p>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">
-                      Publish your story to unlock QR codes, social sharing, and direct links
+                {!publishedUrl && storyTitle && uploadedPhotos.length > 0 && (
+                  <div className="text-center p-6 border-2 border-dashed border-amber-300 dark:border-amber-600 rounded-lg bg-amber-50 dark:bg-amber-900/20">
+                    <Globe className="w-8 h-8 text-amber-600 mx-auto mb-2" />
+                    <p className="text-amber-900 dark:text-amber-100 font-medium mb-1">Story Ready for Publishing</p>
+                    <p className="text-sm text-amber-700 dark:text-amber-300 mb-3">
+                      Your story is complete. Click "Publish Story" above to make it live and shareable.
+                    </p>
+                    <p className="text-xs text-amber-600 dark:text-amber-400">
+                      Once published, you'll get sharing options, QR codes, and direct links.
                     </p>
                   </div>
                 )}
