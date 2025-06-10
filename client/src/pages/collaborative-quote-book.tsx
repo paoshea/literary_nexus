@@ -27,7 +27,8 @@ import {
   Sparkles,
   BookOpen,
   Eye,
-  Settings
+  Settings,
+  Trash2
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -253,6 +254,29 @@ export default function CollaborativeQuoteBook() {
     }
   });
 
+  // Cleanup empty quote books mutation
+  const cleanupMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest('DELETE', '/api/quote-books/cleanup-empty');
+    },
+    onSuccess: (result: any) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories', 'quote_book'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+      toast({
+        title: "Cleanup completed",
+        description: `Removed ${result.deletedCount} empty quote books.`
+      });
+    },
+    onError: (error) => {
+      console.error('Cleanup error:', error);
+      toast({
+        title: "Cleanup failed",
+        description: "Unable to clean up empty quote books.",
+        variant: "destructive"
+      });
+    }
+  });
+
   // Filtered quotes
   const filteredQuotes = useMemo(() => {
     console.log('Filtering quotes - Input:', quotes.length, 'quotes');
@@ -326,6 +350,14 @@ export default function CollaborativeQuoteBook() {
           <Button variant="outline" onClick={() => refetchBooks()}>
             <RefreshCw className="w-4 h-4 mr-2" />
             Refresh
+          </Button>
+          <Button 
+            variant="outline" 
+            onClick={() => cleanupMutation.mutate()}
+            disabled={cleanupMutation.isPending}
+          >
+            <Trash2 className="w-4 h-4 mr-2" />
+            {cleanupMutation.isPending ? "Cleaning..." : "Remove Empty"}
           </Button>
           <Dialog open={newBookDialog} onOpenChange={setNewBookDialog}>
             <DialogTrigger asChild>
