@@ -84,7 +84,7 @@ import PhotoCollaboration from "@/pages/photo-collaboration";
 import JournalSharing from "@/pages/journal-sharing";
 import PhotoStorySharing from "@/pages/photo-story-sharing";
 import BlogAnalytics from "@/pages/blog-analytics";
-import JournalLibrary from "@/pages/journal-library";
+import JournalLibrary from "@/pages/journal-library-new";
 import Books from "@/pages/books";
 import Forum from "@/pages/forum";
 import NotFound from "@/pages/not-found";

@@ -90,6 +90,8 @@ export default function JournalLibrary() {
         description: story.description || '',
         template: story.template || 'journal',
         status: story.isPublic ? 'published' : 'draft',
+        createdAt: story.createdAt,
+        updatedAt: story.updatedAt || story.createdAt,
         tags: Array.isArray(story.tags) ? story.tags : [],
         chapters: chapters,
         photos: photos,
@@ -103,7 +105,6 @@ export default function JournalLibrary() {
         photoCount: photos.length || 0,
         wordCount: story.wordCount || 0,
         lastModified: story.updatedAt || story.createdAt,
-        createdAt: story.createdAt,
         isStarred: false
       };
     });
