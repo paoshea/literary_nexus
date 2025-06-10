@@ -13,6 +13,8 @@ import { useToast } from "@/hooks/use-toast";
 import { QuickJournalSearch } from "@/components/quick-journal-search";
 import { CurrentlyWritingSection } from "@/components/currently-writing-section";
 import { format } from "date-fns";
+import { apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/useAuth";
 
 interface UploadedPhoto {
   id: string;
@@ -52,6 +54,14 @@ interface JournalEntry {
 }
 
 export default function PhotoStoryCreation() {
+  const { isAuthenticated } = useAuth();
+  const { toast } = useToast();
+  
+  // Check for edit mode from URL parameters
+  const urlParams = new URLSearchParams(window.location.search);
+  const editStoryId = urlParams.get('edit');
+  const isEditMode = !!editStoryId;
+  
   const [storyTitle, setStoryTitle] = useState("");
   const [storyDescription, setStoryDescription] = useState("");
   const [selectedTemplate, setSelectedTemplate] = useState("modern");
@@ -79,6 +89,7 @@ export default function PhotoStoryCreation() {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [selectedPreviewDate, setSelectedPreviewDate] = useState<string | null>(null);
   const [currentStep, setCurrentStep] = useState(0);
+  const [isLoadingStory, setIsLoadingStory] = useState(false);
   
   // Refs for smooth scrolling
   const stepRefs = {

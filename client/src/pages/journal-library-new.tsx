@@ -211,15 +211,14 @@ export default function JournalLibrary() {
 
   // Recent activity data (top 5 most recently modified)
   const recentActivity = useMemo(() => {
-    // First deduplicate stories in recent activity as well
-    const uniqueRecentStories = stories.filter((story, index, array) => 
-      array.findIndex(s => s.id === story.id) === index
-    );
+    if (isLoading || !photoStoriesData || photoStoriesData.length === 0) {
+      return [];
+    }
     
-    return uniqueRecentStories
+    return stories
       .sort((a, b) => new Date(b.lastModified || b.createdAt).getTime() - new Date(a.lastModified || a.createdAt).getTime())
       .slice(0, 5);
-  }, [stories]);
+  }, [stories, isLoading, photoStoriesData]);
 
   if (!isAuthenticated) {
     return (
@@ -258,7 +257,20 @@ export default function JournalLibrary() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {recentActivity.length === 0 ? (
+          {isLoading ? (
+            <div className="space-y-3">
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="flex items-center gap-3 p-3">
+                  <div className="w-5 h-5 bg-gray-200 rounded animate-pulse"></div>
+                  <div className="flex-grow">
+                    <div className="w-32 h-4 bg-gray-200 rounded animate-pulse mb-2"></div>
+                    <div className="w-48 h-3 bg-gray-200 rounded animate-pulse"></div>
+                  </div>
+                  <div className="w-16 h-3 bg-gray-200 rounded animate-pulse"></div>
+                </div>
+              ))}
+            </div>
+          ) : recentActivity.length === 0 ? (
             <p className="text-muted-foreground text-center py-8">
               No recent activity. Create your first story to get started!
             </p>
