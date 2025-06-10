@@ -55,10 +55,10 @@ export default function JournalLibrary() {
   const { isAuthenticated, user } = useAuth();
   const { toast } = useToast();
   
-  // Invalidate photo stories cache when authentication changes
+  // Clear and refetch photo stories when authentication changes
   React.useEffect(() => {
     if (isAuthenticated) {
-      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+      queryClient.resetQueries({ queryKey: ['/api/photo-stories'] });
     }
   }, [isAuthenticated, queryClient]);
 
@@ -66,7 +66,7 @@ export default function JournalLibrary() {
   const { data: photoStoriesData = [], isLoading, error } = useQuery({
     queryKey: ['/api/photo-stories'],
     queryFn: async () => {
-      console.log('Fetching photo stories...');
+      console.log('=== FETCHING PHOTO STORIES ===');
       const response = await fetch('/api/photo-stories', {
         credentials: 'include',
       });
@@ -81,33 +81,42 @@ export default function JournalLibrary() {
       }
       
       const data = await response.json();
-      console.log('Photo Stories API Response:', data);
+      console.log('=== API RESPONSE ===');
+      console.log('Raw data:', JSON.stringify(data, null, 2));
       console.log('Data length:', data?.length);
+      console.log('Story IDs:', data.map((s: any) => s.id));
       
       return Array.isArray(data) ? data : [];
     },
     enabled: isAuthenticated,
     retry: false,
-    staleTime: 2 * 60 * 1000,
+    staleTime: 0, // Always fresh
     refetchOnMount: true,
     refetchOnWindowFocus: false
   });
 
   // Transform API data to journal stories format
   const stories = useMemo(() => {
-    if (!isAuthenticated) return [];
+    if (!isAuthenticated || !Array.isArray(photoStoriesData)) return [];
     
     console.log('Raw photo stories data:', photoStoriesData);
     console.log('Number of stories:', photoStoriesData.length);
     
-    // Remove duplicates based on story ID with Map for better performance
-    const storyMap = new Map();
-    photoStoriesData.forEach((story: any) => {
-      if (!storyMap.has(story.id)) {
-        storyMap.set(story.id, story);
+    // Ensure uniqueness and log duplicates for debugging
+    const seen = new Set();
+    const duplicates: any[] = [];
+    const uniqueStories = photoStoriesData.filter((story: any) => {
+      if (seen.has(story.id)) {
+        duplicates.push(story.id);
+        return false;
       }
+      seen.add(story.id);
+      return true;
     });
-    const uniqueStories = Array.from(storyMap.values());
+    
+    if (duplicates.length > 0) {
+      console.log('Found duplicate story IDs:', duplicates);
+    }
     
     console.log('Unique stories after deduplication:', uniqueStories.length);
     
@@ -403,7 +412,7 @@ export default function JournalLibrary() {
         }>
           {filteredStories.map((story) => (
             <Card key={`grid-${story.id}`} className="hover:shadow-md transition-shadow cursor-pointer" 
-                  onClick={() => window.location.href = `/photo-story-creation?editId=${story.id}`}>
+                  onClick={() => window.location.href = `/photo-story-creation?edit=${story.id}`}>
               <CardContent className="p-4">
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-2">
@@ -451,7 +460,7 @@ export default function JournalLibrary() {
                       size="sm"
                       onClick={(e) => {
                         e.stopPropagation();
-                        window.location.href = `/photo-story-creation?editId=${story.id}`;
+                        window.location.href = `/photo-story-creation?edit=${story.id}`;
                       }}
                       title="Edit Story"
                     >
