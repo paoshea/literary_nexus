@@ -1493,16 +1493,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/photo-stories', isAuthenticated, async (req: any, res) => {
+  app.get('/api/photo-stories', async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      // Check if user is authenticated
+      const isUserAuthenticated = req.isAuthenticated && req.isAuthenticated();
+      const userId = isUserAuthenticated ? (req.user.claims?.sub || req.user.id) : null;
       const { search, template } = req.query;
       
       let stories;
-      if (search || template) {
-        stories = await storage.searchPhotoStories(userId, search, template);
+      if (userId) {
+        // Authenticated user - get their stories
+        if (search || template) {
+          stories = await storage.searchPhotoStories(userId, search, template);
+        } else {
+          stories = await storage.getUserPhotoStories(userId);
+        }
       } else {
-        stories = await storage.getUserPhotoStories(userId);
+        // Guest user - return demo data
+        stories = [
+          {
+            id: 1,
+            title: "Demo Photo Story",
+            description: "Experience our photo story creation system",
+            template: "modern",
+            coverImageUrl: null,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            tags: ["demo", "sample"],
+            isDemo: true
+          }
+        ];
       }
       
       res.json(stories);
