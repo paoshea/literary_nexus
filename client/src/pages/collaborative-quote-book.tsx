@@ -89,6 +89,7 @@ export default function CollaborativeQuoteBook() {
   
   const [selectedBook, setSelectedBook] = useState<QuoteBook | null>(null);
   const [newQuoteDialog, setNewQuoteDialog] = useState(false);
+  const [newBookDialog, setNewBookDialog] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterTheme, setFilterTheme] = useState("all");
   const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
@@ -223,6 +224,7 @@ export default function CollaborativeQuoteBook() {
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
       setSelectedBook(newBook);
       setNewBookForm({ title: "", description: "" }); // Reset form
+      setNewBookDialog(false); // Close dialog
       toast({
         title: "Quote book created",
         description: "Your collaborative quote book is ready!"
@@ -288,7 +290,7 @@ export default function CollaborativeQuoteBook() {
           </p>
         </div>
         
-        <Dialog>
+        <Dialog open={newBookDialog} onOpenChange={setNewBookDialog}>
           <DialogTrigger asChild>
             <Button>
               <Plus className="w-4 h-4 mr-2" />
@@ -367,7 +369,7 @@ export default function CollaborativeQuoteBook() {
             <p className="text-muted-foreground mb-6">
               Create your first collaborative quote book to start collecting meaningful quotes with others.
             </p>
-            <Dialog>
+            <Dialog open={newBookDialog} onOpenChange={setNewBookDialog}>
               <DialogTrigger asChild>
                 <Button>
                   <Plus className="w-4 h-4 mr-2" />
