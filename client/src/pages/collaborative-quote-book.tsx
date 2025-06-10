@@ -109,8 +109,11 @@ export default function CollaborativeQuoteBook() {
     queryKey: ['/api/photo-stories', 'quote_book'],
     queryFn: async () => {
       const response = await apiRequest('GET', '/api/photo-stories');
-      const stories = Array.isArray(response) ? response : [];
-      return stories.filter((story: any) => story.template === 'quote_book');
+      // Handle both direct array and wrapped response
+      const stories = Array.isArray(response) ? response : (response as any)?.data || [];
+      const quoteBooks = stories.filter((story: any) => story.template === 'quote_book');
+      console.log('Fetched stories:', stories.length, 'Quote books:', quoteBooks.length);
+      return quoteBooks;
     },
     enabled: isAuthenticated
   });
@@ -119,13 +122,13 @@ export default function CollaborativeQuoteBook() {
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['/api/quote-entries', selectedBook?.id],
     queryFn: async () => {
-      if (!selectedBook) return [];
+      if (!selectedBook?.id) return [];
       // For now, using the storyData field to store quotes
       const response = await apiRequest('GET', `/api/photo-stories/${selectedBook.id}`);
       const storyData = (response as any)?.storyData;
       return storyData?.quotes || [];
     },
-    enabled: !!selectedBook
+    enabled: !!selectedBook?.id
   });
 
   // AI suggestion mutation

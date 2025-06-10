@@ -1554,6 +1554,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const storyId = parseInt(req.params.id);
       const userId = req.user.claims?.sub || req.user.id;
       
+      if (isNaN(storyId)) {
+        return res.status(400).json({ message: 'Invalid story ID' });
+      }
+      
       const story = await storage.getPhotoStory(storyId);
       if (!story || story.userId !== userId) {
         return res.status(404).json({ message: 'Story not found' });
