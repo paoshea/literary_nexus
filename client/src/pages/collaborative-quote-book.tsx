@@ -118,12 +118,7 @@ export default function CollaborativeQuoteBook() {
       const response = await apiRequest('GET', '/api/photo-stories');
       // Handle both direct array and wrapped response
       const stories = Array.isArray(response) ? response : (response as any)?.data || [];
-      console.log('📚 All stories received:', stories.length, stories);
-      const quoteBooks = stories.filter((story: any) => {
-        console.log('📖 Checking story:', story.title, 'Template:', story.template);
-        return story.template === 'quote_book';
-      });
-      console.log('✅ Filtered quote books:', quoteBooks.length, quoteBooks);
+      const quoteBooks = stories.filter((story: any) => story.template === 'quote_book');
       return quoteBooks;
     },
     enabled: isAuthenticated
