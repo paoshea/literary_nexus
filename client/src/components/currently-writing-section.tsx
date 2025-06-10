@@ -180,7 +180,24 @@ export function CurrentlyWritingSection() {
           <Card 
             key={book.id}
             className="hover:shadow-lg transition-all duration-200 cursor-pointer group"
-            onClick={() => window.location.href = `/photo-story-creation?edit=${book.id}`}
+            onClick={() => {
+              // Route to appropriate editor based on template
+              const getEditorUrl = (template: string, storyId: number) => {
+                switch (template) {
+                  case 'journal':
+                    return `/journal-library?edit=${storyId}`;
+                  case 'modern':
+                  case 'vintage': 
+                  case 'magazine':
+                    return `/photo-story-creation?edit=${storyId}&template=${template}`;
+                  case 'photo_story':
+                  default:
+                    return `/photo-story-creation?edit=${storyId}`;
+                }
+              };
+              
+              window.location.href = getEditorUrl(book.template || 'photo_story', book.id);
+            }}
           >
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between">

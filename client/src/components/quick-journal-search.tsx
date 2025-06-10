@@ -140,7 +140,22 @@ export function QuickJournalSearch({
     if (onStorySelect) {
       onStorySelect(story);
     } else {
-      window.location.href = `/photo-story-creation?edit=${story.id}`;
+      // Route to appropriate editor based on template
+      const getEditorUrl = (template: string, storyId: number) => {
+        switch (template) {
+          case 'journal':
+            return `/journal-library?edit=${storyId}`;
+          case 'modern':
+          case 'vintage': 
+          case 'magazine':
+            return `/photo-story-creation?edit=${storyId}&template=${template}`;
+          case 'photo_story':
+          default:
+            return `/photo-story-creation?edit=${storyId}`;
+        }
+      };
+      
+      window.location.href = getEditorUrl(story.template || 'photo_story', story.id);
     }
     setIsOpen(false);
     setQuery("");
