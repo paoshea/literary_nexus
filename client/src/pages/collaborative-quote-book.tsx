@@ -335,37 +335,37 @@ export default function CollaborativeQuoteBook() {
                     }}
                   />
                 </div>
-              <Button 
-                onClick={() => {
-                  if (!newBookForm.title.trim()) {
-                    toast({
-                      title: "Title required",
-                      description: "Please enter a title for your quote book",
-                      variant: "destructive"
+                <Button 
+                  onClick={() => {
+                    if (!newBookForm.title.trim()) {
+                      toast({
+                        title: "Title required",
+                        description: "Please enter a title for your quote book",
+                        variant: "destructive"
+                      });
+                      return;
+                    }
+                    createBookMutation.mutate({
+                      title: newBookForm.title,
+                      description: newBookForm.description
                     });
-                    return;
-                  }
-                  createBookMutation.mutate({
-                    title: newBookForm.title,
-                    description: newBookForm.description
-                  });
-                }}
-                disabled={createBookMutation.isPending}
-              >
-                {createBookMutation.isPending ? (
-                  <>
-                    <div className="animate-spin w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full" />
-                    Creating...
-                  </>
-                ) : (
-                  <>
-                    <Plus className="w-4 h-4 mr-2" />
-                    Create Quote Book
-                  </>
-                )}
-              </Button>
-            </div>
-          </DialogContent>
+                  }}
+                  disabled={createBookMutation.isPending}
+                >
+                  {createBookMutation.isPending ? (
+                    <>
+                      <div className="animate-spin w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full" />
+                      Creating...
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Create Quote Book
+                    </>
+                  )}
+                </Button>
+              </div>
+            </DialogContent>
           </Dialog>
         </div>
       </div>
