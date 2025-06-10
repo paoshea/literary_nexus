@@ -5160,12 +5160,23 @@ export class DatabaseStorage implements IStorage {
     return story;
   }
 
-  async getUserPhotoStories(userId: string): Promise<PhotoStory[]> {
-    return await db
+  async getUserPhotoStories(userId: string): Promise<any[]> {
+    const stories = await db
       .select()
       .from(photoStories)
       .where(eq(photoStories.userId, userId))
       .orderBy(desc(photoStories.updatedAt));
+    
+    // Parse and merge story_data with the main story object
+    return stories.map(story => {
+      const storyData = story.storyData as any;
+      return {
+        ...story,
+        photos: storyData?.photos || [],
+        chapters: storyData?.chapters || [],
+        settings: storyData?.settings || {}
+      };
+    });
   }
 
   async searchPhotoStories(userId: string, searchTerm: string, template?: string): Promise<PhotoStory[]> {
