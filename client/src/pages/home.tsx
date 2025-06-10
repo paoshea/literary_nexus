@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { FeaturedTemplateBadge } from "@/components/FeaturedTemplateBadge";
 import { 
   BookOpen, 
   Users, 
@@ -60,6 +61,18 @@ export default function Home() {
             </div>
           )}
         </div>
+
+        {/* Featured Template Promotion */}
+        {!user && (
+          <div className="mb-12 max-w-4xl mx-auto">
+            <FeaturedTemplateBadge 
+              onInteraction={() => {
+                // Track homepage promotion interaction
+                console.log('Featured template clicked from homepage');
+              }}
+            />
+          </div>
+        )}
 
         {/* Feature Cards */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
