@@ -112,6 +112,8 @@ export default function CollaborativeQuoteBook() {
       // Handle both direct array and wrapped response
       const stories = Array.isArray(response) ? response : (response as any)?.data || [];
       const quoteBooks = stories.filter((story: any) => story.template === 'quote_book');
+      console.log('Debug - Stories fetched:', stories.length, 'Quote books filtered:', quoteBooks.length);
+      console.log('Debug - Quote books:', quoteBooks);
       return quoteBooks;
     },
     enabled: isAuthenticated
