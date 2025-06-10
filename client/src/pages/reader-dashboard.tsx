@@ -23,7 +23,8 @@ export default function ReaderDashboard() {
   });
 
   return (
-    <div className="container mx-auto px-6 py-8">
+    <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 min-h-screen -mt-14 pt-14 lg:mt-0 lg:pt-0">
+      <div className="container mx-auto px-6 py-8">
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <div>
@@ -250,6 +251,7 @@ export default function ReaderDashboard() {
           </Card>
         </TabsContent>
       </Tabs>
+      </div>
     </div>
   );
 }
