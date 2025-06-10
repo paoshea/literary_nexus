@@ -100,10 +100,14 @@ export default function JournalLibrary() {
     console.log('Raw photo stories data:', photoStoriesData);
     console.log('Number of stories:', photoStoriesData.length);
     
-    // Remove duplicates based on story ID
-    const uniqueStories = photoStoriesData.filter((story: any, index: number, array: any[]) => 
-      array.findIndex(s => s.id === story.id) === index
-    );
+    // Remove duplicates based on story ID with Map for better performance
+    const storyMap = new Map();
+    photoStoriesData.forEach((story: any) => {
+      if (!storyMap.has(story.id)) {
+        storyMap.set(story.id, story);
+      }
+    });
+    const uniqueStories = Array.from(storyMap.values());
     
     console.log('Unique stories after deduplication:', uniqueStories.length);
     
@@ -172,7 +176,7 @@ export default function JournalLibrary() {
       filtered = filtered.filter(story =>
         story.title.toLowerCase().includes(query) ||
         story.description.toLowerCase().includes(query) ||
-        story.tags.some(tag => tag.toLowerCase().includes(query))
+        story.tags.some((tag: string) => tag.toLowerCase().includes(query))
       );
     }
 
@@ -398,7 +402,8 @@ export default function JournalLibrary() {
           : "space-y-4"
         }>
           {filteredStories.map((story) => (
-            <Card key={`grid-${story.id}`} className="hover:shadow-md transition-shadow">
+            <Card key={`grid-${story.id}`} className="hover:shadow-md transition-shadow cursor-pointer" 
+                  onClick={() => window.location.href = `/photo-story-creation?editId=${story.id}`}>
               <CardContent className="p-4">
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-2">
@@ -418,7 +423,7 @@ export default function JournalLibrary() {
                 <p className="text-sm text-muted-foreground mb-3 line-clamp-2">{story.description}</p>
                 
                 <div className="flex flex-wrap gap-1 mb-3">
-                  {story.tags.slice(0, 3).map((tag) => (
+                  {story.tags.slice(0, 3).map((tag: string) => (
                     <Badge key={tag} variant="outline" className="text-xs">
                       {tag}
                     </Badge>
@@ -444,8 +449,9 @@ export default function JournalLibrary() {
                     <Button 
                       variant="ghost" 
                       size="sm"
-                      onClick={() => {
-                        window.location.href = `/photo-story-creation?edit=${story.id}`;
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        window.location.href = `/photo-story-creation?editId=${story.id}`;
                       }}
                       title="Edit Story"
                     >
@@ -454,7 +460,10 @@ export default function JournalLibrary() {
                     <Button 
                       variant="ghost" 
                       size="sm"
-                      onClick={() => window.location.href = `/photo-story-sharing?id=${story.id}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        window.location.href = `/photo-story-sharing?id=${story.id}`;
+                      }}
                       title="Share Story"
                     >
                       <Share2 className="w-4 h-4" />
@@ -462,7 +471,10 @@ export default function JournalLibrary() {
                     <Button 
                       variant="ghost" 
                       size="sm"
-                      onClick={() => window.location.href = `/photo-story-viewer?id=${story.id}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        window.location.href = `/photo-story-viewer?id=${story.id}`;
+                      }}
                       title="View Story"
                     >
                       <Eye className="w-4 h-4" />
