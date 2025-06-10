@@ -6,20 +6,14 @@
 @media (max-width: 1023px) {
   /* Ensure mobile header is exactly 56px with no gaps */
   .mobile-header {
-    height: 56px !important;
-    min-height: 56px !important;
-    max-height: 56px !important;
-  }
-  
-  /* Reset any margins or paddings that could cause gaps */
-  body {
-    margin: 0 !important;
-    padding: 0 !important;
+    height: 3.5rem !important;
+    min-height: 3.5rem !important;
+    max-height: 3.5rem !important;
   }
   
   /* Zero-gap mobile content - match header height exactly */
   .mobile-main-content {
-    padding-top: 56px !important;
+    padding-top: 3.5rem !important;
     margin-top: 0 !important;
   }
   
@@ -28,46 +22,11 @@
     padding-top: 0 !important;
   }
   
-  /* Eliminate any gap from hero sections */
-  .mobile-content-start > * {
-    margin-top: 0 !important;
-  }
-  
+  /* Remove any padding or margin from the first child */
   .mobile-content-start > *:first-child {
-    padding-top: 0 !important;
-    margin-top: 0 !important;
-  }
-
-  /* Fix specific white space gap below header */
-  .min-h-screen {
     margin-top: 0 !important;
     padding-top: 0 !important;
   }
-
-  /* Ensure proper scroll behavior on mobile */
-  .mobile-hero {
-    padding-top: 2rem !important;
-  }
-}
-
-/* Desktop navigation fixes */
-@media (min-width: 1024px) {
-  /* Ensure consistent header behavior on desktop */
-  .lg\:pt-6 {
-    padding-top: 1.5rem !important;
-  }
-}
-
-/* Global layout improvements */
-.page-container {
-  min-height: calc(100vh - 3.5rem);
-  overflow-x: hidden;
-}
-
-/* Ensure proper scroll behavior for long content */
-.scrollable-content {
-  overflow-y: auto;
-  height: auto;
 }
 
 @layer base {

@@ -18,7 +18,7 @@ export default function Home() {
   const { user } = useAuth();
 
   return (
-    <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 min-h-[calc(100vh-3.5rem)]">
+    <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 min-h-screen -mt-14 pt-14 lg:mt-0 lg:pt-0">
       <div className="container mx-auto px-4 py-8">
         {/* Hero Section */}
         <div className="mobile-hero text-center mb-12">

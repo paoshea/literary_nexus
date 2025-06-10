@@ -13,8 +13,8 @@ export function AppLayout({ children }: AppLayoutProps) {
       <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
         {/* Main content area with proper spacing for sidebar and mobile header */}
         <div className="lg:pl-80">
-          <main className="min-h-[calc(100vh-3.5rem)] px-4 pt-14 lg:p-6 lg:pt-6 mobile-main-content scrollable-content">
-            <div className="mobile-content-start page-container">
+          <main className="px-4 pt-14 lg:p-6 lg:pt-6 mobile-main-content">
+            <div className="mobile-content-start">
               {children}
             </div>
           </main>
