@@ -264,7 +264,7 @@ export default function PhotoStoryCreation() {
     }
   });
 
-  const saveStory = async () => {
+  const handleSaveStory = async () => {
     if (!storyTitle.trim()) {
       toast({
         title: "Title required",
@@ -303,6 +303,19 @@ export default function PhotoStoryCreation() {
     saveStoryMutation.mutate(storyData);
   };
 
+  // Auto-save functionality
+  useEffect(() => {
+    if (!uploadedPhotos.length || !storyTitle.trim()) return;
+    
+    const autoSaveTimer = setTimeout(() => {
+      if (saveStatus !== 'saving') {
+        handleSaveStory();
+      }
+    }, 5000); // Auto-save every 5 seconds
+
+    return () => clearTimeout(autoSaveTimer);
+  }, [uploadedPhotos, storyTitle, storyDescription, chapters, selectedTemplate]);
+
   // Create mutation for publishing photo stories
   const publishStoryMutation = useMutation({
     mutationFn: async (publishData: any) => {
@@ -337,7 +350,7 @@ export default function PhotoStoryCreation() {
 
     // Save story first if not saved
     if (!currentStoryId) {
-      await saveStory();
+      await handleSaveStory();
     }
 
     setIsPublishing(true);
@@ -1045,7 +1058,7 @@ export default function PhotoStoryCreation() {
               <div className="space-y-6">
                 {/* Save and Publish Actions */}
                 <div className="flex flex-wrap gap-4">
-                  <Button onClick={saveStory} disabled={saveStatus === 'saving'}>
+                  <Button onClick={handleSaveStory} disabled={saveStatus === 'saving'}>
                     <Save className="w-4 h-4 mr-2" />
                     {saveStatus === 'saving' ? 'Saving...' : 'Save Story'}
                   </Button>
