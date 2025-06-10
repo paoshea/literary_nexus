@@ -144,10 +144,13 @@ export default function CollaborativeQuoteBook() {
     queryKey: ['/api/quote-entries', selectedBook?.id],
     queryFn: async () => {
       if (!selectedBook?.id) return [];
-      // For now, using the storyData field to store quotes
+      console.log('Fetching quotes for book ID:', selectedBook.id);
       const response = await apiRequest('GET', `/api/photo-stories/${selectedBook.id}`);
-      const storyData = (response as any)?.storyData;
-      return storyData?.quotes || [];
+      const bookData = await response.json();
+      console.log('Book data received:', bookData);
+      console.log('Story data:', bookData?.storyData);
+      console.log('Quotes in story data:', bookData?.storyData?.quotes);
+      return bookData?.storyData?.quotes || [];
     },
     enabled: !!selectedBook?.id
   });
