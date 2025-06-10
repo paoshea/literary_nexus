@@ -5169,12 +5169,29 @@ export class DatabaseStorage implements IStorage {
     
     // Parse and merge story_data with the main story object
     return stories.map(story => {
-      const storyData = story.storyData as any;
+      let parsedStoryData = {};
+      try {
+        // Access the correct database column name
+        const rawStoryData = (story as any).story_data;
+        // Handle both JSON string and object formats
+        if (typeof rawStoryData === 'string') {
+          parsedStoryData = JSON.parse(rawStoryData);
+        } else {
+          parsedStoryData = rawStoryData || {};
+        }
+      } catch (error) {
+        console.warn('Failed to parse story data:', error);
+        parsedStoryData = {};
+      }
+      
+      const storyData = parsedStoryData as any;
       return {
         ...story,
         photos: storyData?.photos || [],
         chapters: storyData?.chapters || [],
-        settings: storyData?.settings || {}
+        settings: storyData?.settings || {},
+        photoCount: storyData?.photos?.length || 0,
+        chapterCount: storyData?.chapters?.length || 0
       };
     });
   }

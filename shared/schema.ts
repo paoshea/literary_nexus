@@ -845,6 +845,7 @@ export const photoStories = pgTable("photo_stories", {
   chapters: jsonb("chapters").default([]), // Array of chapter objects
   photos: jsonb("photos").default([]), // Array of photo objects
   settings: jsonb("settings").default({}), // Story-specific settings
+  storyData: jsonb("story_data").default({}), // Complete story content with chapters and photos
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
