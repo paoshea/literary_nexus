@@ -110,15 +110,15 @@ export default function AuthorDashboard() {
     <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 min-h-screen -mt-14 pt-14 lg:mt-0 lg:pt-0">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-serif font-bold text-neutral-900 mb-2">
-          Author Dashboard
-        </h1>
-        <p className="text-gray-600">Manage your books, connect with readers, and track your impact</p>
-      </div>
+        <div className="mb-8">
+          <h1 className="text-3xl font-serif font-bold text-neutral-900 mb-2">
+            Author Dashboard
+          </h1>
+          <p className="text-gray-600">Manage your books, connect with readers, and track your impact</p>
+        </div>
 
-      {/* Author Tools */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        {/* Author Tools */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 hover:shadow-md transition-shadow cursor-pointer">
           <Link href="/submissions">
             <CardContent className="p-6">
@@ -551,6 +551,7 @@ export default function AuthorDashboard() {
             </CardContent>
           </Card>
         </div>
+      </div>
       </div>
     </div>
   );
