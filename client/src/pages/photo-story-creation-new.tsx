@@ -445,7 +445,7 @@ export default function PhotoStoryCreation() {
             template: selectedTemplate 
           }
         },
-        tags: [...new Set([...storyTags, ...photoTags])],
+        tags: [...new Set([...storyTags, ...photoTags].filter(tag => tag && tag.trim()))],
         isPublic: true,
         publishSettings: {
           allowComments: true,
@@ -1262,82 +1262,241 @@ export default function PhotoStoryCreation() {
                   )}
                 </div>
 
-                {/* Sharing Options */}
+                {/* Enhanced Sharing Options */}
                 {publishedUrl && (
-                  <div className="border rounded-lg p-4 bg-gray-50 dark:bg-gray-800">
-                    <h3 className="font-medium mb-4 flex items-center">
-                      <Share className="w-4 h-4 mr-2" />
-                      Share Your {selectedTemplate === 'journal' ? 'Journal' : 
-                                  selectedTemplate === 'magazine' ? 'Magazine' :
-                                  selectedTemplate === 'vintage' ? 'Scrapbook' : 'Story'}
+                  <div className="border-2 border-green-200 dark:border-green-700 rounded-lg p-6 bg-gradient-to-br from-green-50 to-blue-50 dark:from-green-900/20 dark:to-blue-900/20">
+                    <h3 className="font-semibold text-lg mb-4 flex items-center text-green-700 dark:text-green-300">
+                      <Share className="w-5 h-5 mr-2" />
+                      🎉 Story Published! Share It Now
                     </h3>
                     
-                    {/* Quick Share URL */}
+                    {/* Quick Share URL with prominent styling */}
                     <div className="space-y-4">
-                      <div className="flex gap-2">
-                        <Input 
-                          value={`https://${publishedUrl}`} 
-                          readOnly 
-                          className="flex-1 text-sm"
-                        />
-                        <Button 
-                          size="sm" 
-                          variant="outline"
-                          onClick={() => copyToClipboard(`https://${publishedUrl}`)}
-                        >
-                          <Copy className="w-4 h-4 mr-1" />
-                          Copy
-                        </Button>
+                      <div className="p-3 bg-white dark:bg-gray-800 rounded-lg border shadow-sm">
+                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
+                          Your story is live at:
+                        </label>
+                        <div className="flex gap-2">
+                          <Input 
+                            value={`https://${publishedUrl}`} 
+                            readOnly 
+                            className="flex-1 text-sm font-mono bg-gray-50 dark:bg-gray-900"
+                          />
+                          <Button 
+                            size="sm" 
+                            variant="default"
+                            onClick={() => copyToClipboard(`https://${publishedUrl}`)}
+                            className="bg-green-600 hover:bg-green-700"
+                          >
+                            <Copy className="w-4 h-4 mr-1" />
+                            Copy Link
+                          </Button>
+                        </div>
                       </div>
 
-                      {/* Social Media Sharing */}
+                      {/* Social Media Sharing with clear CTAs */}
                       <div className="space-y-3">
-                        <p className="text-sm font-medium">Share on social media:</p>
-                        <div className="flex gap-2">
+                        <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                          Click to share on social media:
+                        </p>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                           <Button 
                             size="sm" 
                             variant="outline"
                             onClick={() => shareToSocial('facebook')}
+                            className="w-full justify-center border-blue-300 hover:bg-blue-50"
                           >
-                            <Facebook className="w-4 h-4 mr-1" />
-                            Facebook
+                            📘 Facebook
                           </Button>
                           <Button 
                             size="sm" 
                             variant="outline"
                             onClick={() => shareToSocial('twitter')}
+                            className="w-full justify-center border-sky-300 hover:bg-sky-50"
                           >
-                            <Twitter className="w-4 h-4 mr-1" />
-                            Twitter
+                            🐦 Twitter
                           </Button>
                           <Button 
                             size="sm" 
                             variant="outline"
-                            onClick={() => shareToSocial('instagram')}
+                            onClick={() => shareToSocial('linkedin')}
+                            className="w-full justify-center border-blue-400 hover:bg-blue-50"
                           >
-                            <Instagram className="w-4 h-4 mr-1" />
-                            Instagram
+                            💼 LinkedIn
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => shareToSocial('whatsapp')}
+                            className="w-full justify-center border-green-400 hover:bg-green-50"
+                          >
+                            📱 WhatsApp
                           </Button>
                         </div>
                       </div>
 
                       {/* QR Code Section */}
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between">
-                          <p className="text-sm font-medium">QR Code for mobile sharing:</p>
+                      <div className="pt-4 border-t border-green-200 dark:border-green-700">
+                        <div className="flex items-center justify-between mb-3">
+                          <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                            Generate QR code for easy sharing:
+                          </p>
                           <Button 
                             size="sm" 
                             variant="outline"
                             onClick={generateQRCode}
                             disabled={isGeneratingQR}
+                            className="border-purple-300 hover:bg-purple-50"
                           >
-                            <QrCode className="w-4 h-4 mr-1" />
-                            {isGeneratingQR ? 'Generating...' : qrCodeDataUrl ? 'Regenerate' : 'Generate QR'}
+                            {isGeneratingQR ? (
+                              <>
+                                <div className="animate-spin w-3 h-3 border border-purple-600 border-t-transparent rounded-full mr-2"></div>
+                                Generating...
+                              </>
+                            ) : (
+                              <>
+                                <QrCode className="w-4 h-4 mr-1" />
+                                Create QR Code
+                              </>
+                            )}
                           </Button>
                         </div>
                         
-                        {qrCodeDataUrl && (
-                          <div className="flex gap-4 items-start">
+                        {qrCodeUrl && (
+                          <div className="text-center p-4 bg-white dark:bg-gray-800 rounded-lg border">
+                            <img src={qrCodeUrl} alt="QR Code" className="mx-auto mb-2" />
+                            <p className="text-xs text-gray-600 dark:text-gray-400">
+                              Scan to view your story
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Share prompt for unpublished stories */}
+                {!publishedUrl && storyTitle && uploadedPhotos.length > 0 && (
+                  <div className="border-2 border-dashed border-blue-300 dark:border-blue-600 rounded-lg p-6 bg-blue-50 dark:bg-blue-900/20 text-center">
+                    <Share className="w-8 h-8 text-blue-600 mx-auto mb-3" />
+                    <h3 className="font-medium text-blue-900 dark:text-blue-100 mb-2">
+                      Ready to Share Your Story?
+                    </h3>
+                    <p className="text-sm text-blue-700 dark:text-blue-300 mb-4">
+                      Click "Publish Story" above to make your story available for sharing with QR codes, social media, and direct links.
+                    </p>
+                    <Button 
+                      onClick={publishStory} 
+                      disabled={isPublishing || !storyTitle.trim()}
+                      size="sm"
+                      className="bg-blue-600 hover:bg-blue-700"
+                    >
+                      <Globe className="w-4 h-4 mr-2" />
+                      {isPublishing ? 'Publishing...' : 'Publish Now'}
+                    </Button>
+                  </div>
+                )}
+
+                {/* Export Options */}
+                {selectedTemplate === "magazine" && (
+                  <div className="border rounded-lg p-4 bg-gray-50 dark:bg-gray-800">
+                    <h3 className="font-medium mb-3 flex items-center">
+                      <BookOpen className="w-4 h-4 mr-2" />
+                      Magazine Export Options
+                    </h3>
+                    <div className="space-y-2">
+                      <Button 
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          toast({
+                            title: "Magazine Export",
+                            description: "Magazine layout export coming soon!"
+                          });
+                        }}
+                      >
+                        <Download className="w-4 h-4 mr-2" />
+                        Export as Magazine PDF
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                
+                {selectedTemplate === "vintage" && (
+                  <div className="border rounded-lg p-4 bg-gray-50 dark:bg-gray-800">
+                    <h3 className="font-medium mb-3 flex items-center">
+                      <Camera className="w-4 h-4 mr-2" />
+                      Vintage Album Export Options
+                    </h3>
+                    <div className="space-y-2">
+                      <Button 
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          toast({
+                            title: "Vintage Album",
+                            description: "Vintage photo album export coming soon!"
+                          });
+                        }}
+                      >
+                        <Download className="w-4 h-4 mr-2" />
+                        Export as Vintage Album
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {!publishedUrl && (
+                  <div className="text-center p-6 border rounded-lg bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
+                    <Lock className="w-8 h-8 text-blue-600 mx-auto mb-2" />
+                    <p className="text-blue-900 dark:text-blue-100 font-medium mb-1">Ready to Share?</p>
+                    <p className="text-sm text-blue-700 dark:text-blue-300">
+                      Publish your story to unlock QR codes, social sharing, and direct links
+                    </p>
+                  </div>
+                )}
+              </div>
+              
+              {storyTitle && (
+                <div className="mt-6 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <h3 className="font-medium text-lg mb-2">{storyTitle}</h3>
+                  <p className="text-gray-600 dark:text-gray-400 mb-4">{storyDescription}</p>
+                  <div className="text-sm text-gray-500">
+                    {uploadedPhotos.length} photos • {chapters.length} {selectedTemplate === 'journal' ? 'entries' : 'chapters'}
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+      </div>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        accept="image/*"
+        onChange={(e) => handleFileUpload(Array.from(e.target.files || []))}
+        className="hidden"
+      />
+
+      {/* Auto-save status indicator */}
+      <div className="fixed bottom-4 right-4 z-20">
+        {saveStatus === 'saving' && (
+          <div className="bg-blue-100 dark:bg-blue-900 border border-blue-300 dark:border-blue-600 text-blue-700 dark:text-blue-300 px-3 py-2 rounded-lg text-sm flex items-center gap-2">
+            <div className="animate-spin w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full"></div>
+            Saving...
+          </div>
+        )}
+        {saveStatus === 'saved' && lastSaved && (
+          <div className="bg-green-100 dark:bg-green-900 border border-green-300 dark:border-green-600 text-green-700 dark:text-green-300 px-3 py-2 rounded-lg text-sm">
+            Saved {format(lastSaved, 'HH:mm')}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
                             <div className="w-32 h-32 bg-white rounded-lg p-2 border">
                               <img 
                                 src={qrCodeDataUrl} 
