@@ -51,6 +51,13 @@ export default function PhotoStoryCreation() {
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [newTag, setNewTag] = useState("");
+  const [showShareDialog, setShowShareDialog] = useState(false);
+  const [shareUrl, setShareUrl] = useState("");
+  const [shareOptions, setShareOptions] = useState({
+    public: false,
+    allowComments: true,
+    downloadable: false
+  });
   
   // Refs for smooth scrolling
   const stepRefs = {
@@ -429,6 +436,44 @@ export default function PhotoStoryCreation() {
                       <X className="w-4 h-4" />
                     </Button>
                   </div>
+                  
+                  {/* Journal-specific date fields */}
+                  {selectedTemplate === "journal" && (
+                    <div className="space-y-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800 mb-4">
+                      <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-3">Journal Entry Details</h4>
+                      
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Entry Date</label>
+                          <Input
+                            type="date"
+                            value={chapter.date || ''}
+                            onChange={(e) => {
+                              setChapters(prev => prev.map(c => 
+                                c.id === chapter.id ? { ...c, date: e.target.value } : c
+                              ));
+                            }}
+                            className="w-full text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">End Date (Optional)</label>
+                          <Input
+                            type="date"
+                            value={chapter.endDate || ''}
+                            onChange={(e) => {
+                              setChapters(prev => prev.map(c => 
+                                c.id === chapter.id ? { ...c, endDate: e.target.value } : c
+                              ));
+                            }}
+                            className="w-full text-sm"
+                            placeholder="For multi-day entries"
+                          />
+                          <p className="text-xs text-gray-500 mt-1">Leave empty for single-day entries</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                   <Textarea
                     placeholder={`Write your ${selectedTemplate === 'journal' ? 'entry' : 'chapter'} content...`}
                     value={chapter.content}
