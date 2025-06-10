@@ -146,7 +146,7 @@ export default function JournalLibrary() {
   });
 
   // Use demo data for guests, database data for authenticated users
-  const stories = isAuthenticated ? databaseStories : mockJournalStories;
+  const stories = isAuthenticated ? (databaseStories || []) : mockJournalStories;
   const [filteredStories, setFilteredStories] = useState<JournalStory[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -177,7 +177,7 @@ export default function JournalLibrary() {
   // Mutation for publishing a journal story
   const publishStoryMutation = useMutation({
     mutationFn: async (storyId: number) => {
-      const story = stories.find(s => s.id === storyId);
+      const story = stories?.find(s => s.id === storyId);
       if (!story) throw new Error('Story not found');
       
       return await apiRequest('POST', '/api/photo-stories/publish', {
@@ -281,16 +281,16 @@ export default function JournalLibrary() {
   };
 
   // Get all available tags
-  const allTags = Array.from(new Set(stories.flatMap(story => story.tags)));
+  const allTags = Array.from(new Set(stories?.flatMap(story => story.tags) || []));
   
   // Get available years
   const availableYears = Array.from(new Set(
-    stories.map(story => new Date(story.createdAt).getFullYear())
+    stories?.map(story => new Date(story.createdAt).getFullYear()) || []
   )).sort((a, b) => b - a);
 
   // Filter and sort stories
   useEffect(() => {
-    let filtered = stories;
+    let filtered = stories || [];
 
     // Text search
     if (searchQuery) {
