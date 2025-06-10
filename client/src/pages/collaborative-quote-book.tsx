@@ -133,8 +133,8 @@ export default function CollaborativeQuoteBook() {
     mutationFn: async (theme: string) => {
       return await apiRequest('POST', '/api/ai/quote-suggestions', { theme });
     },
-    onSuccess: (data) => {
-      if (data.suggestions?.length > 0) {
+    onSuccess: (data: any) => {
+      if (data?.suggestions?.length > 0) {
         setNewQuote(prev => ({
           ...prev,
           quoteText: data.suggestions[0].text,
@@ -210,7 +210,7 @@ export default function CollaborativeQuoteBook() {
         }
       });
     },
-    onSuccess: (newBook) => {
+    onSuccess: (newBook: any) => {
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories', 'quote_book'] });
       setSelectedBook(newBook);
       toast({
@@ -244,7 +244,7 @@ export default function CollaborativeQuoteBook() {
   // Get unique themes
   const availableThemes = useMemo(() => {
     const themes = quotes.map((quote: QuoteEntry) => quote.theme);
-    return [...new Set(themes)].filter(Boolean);
+    return Array.from(new Set(themes)).filter(Boolean);
   }, [quotes]);
 
   const commonThemes = [
@@ -407,7 +407,7 @@ export default function CollaborativeQuoteBook() {
                         <SelectContent>
                           <SelectItem value="all">All Themes</SelectItem>
                           {availableThemes.map((theme) => (
-                            <SelectItem key={theme} value={theme}>{theme}</SelectItem>
+                            <SelectItem key={String(theme)} value={String(theme)}>{String(theme)}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>

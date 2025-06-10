@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
-import { Camera, Upload, Type, Layout, Palette, Save, Eye, Share, X, Edit3, RotateCw, Filter, BookOpen, PenTool, Tag, Plus, Check, Clock, Calendar, ChevronLeft, ChevronRight, MapPin, Cloud, Smile, HelpCircle, FileText, Users, Star, Smartphone, ArrowDown, ArrowUp, QrCode, Copy, Download, ExternalLink, Facebook, Twitter, Instagram, Mail, Globe, Lock } from "lucide-react";
+import { Camera, Upload, Type, Layout, Palette, Save, Eye, Share, X, Edit3, RotateCw, Filter, BookOpen, PenTool, Tag, Plus, Check, Clock, Calendar, ChevronLeft, ChevronRight, MapPin, Cloud, Smile, HelpCircle, FileText, Users, Star, Smartphone, ArrowDown, ArrowUp, QrCode, Copy, Download, ExternalLink, Facebook, Twitter, Instagram, Mail, Globe, Lock, MessageSquare } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { QuickJournalSearch } from "@/components/quick-journal-search";
 import { format } from "date-fns";
@@ -116,6 +116,14 @@ export default function PhotoStoryCreation() {
           { key: 'preview', title: 'Magazine Layout', description: 'Review editorial design', icon: Eye }
         ];
       
+      case 'quote_book':
+        return [
+          ...baseSteps,
+          { key: 'chapters', title: 'Add Quotes', description: 'Collect meaningful quotes', icon: MessageSquare },
+          { key: 'photos', title: 'Visual Elements', description: 'Add images to enhance quotes', icon: Camera },
+          { key: 'preview', title: 'Quote Collection', description: 'Review your quote book', icon: Eye }
+        ];
+      
       default:
         return [
           ...baseSteps,
@@ -169,6 +177,12 @@ export default function PhotoStoryCreation() {
       name: "Magazine",
       description: "Editorial layout with professional styling",
       preview: "📰"
+    },
+    {
+      id: "quote_book",
+      name: "Quote Book",
+      description: "Collaborative collection of meaningful quotes and reflections",
+      preview: "💬"
     }
   ];
 
