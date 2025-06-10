@@ -260,7 +260,11 @@ export default function JournalLibrary() {
           ) : (
             <div className="space-y-3">
               {recentActivity.map((story) => (
-                <div key={story.id} className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted/50 transition-colors">
+                <div 
+                  key={`recent-${story.id}`} 
+                  className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted/50 transition-colors cursor-pointer group"
+                  onClick={() => window.location.href = `/photo-story-creation?edit=${story.id}`}
+                >
                   <div className="flex-shrink-0">
                     {story.template === 'journal' ? (
                       <FileText className="w-5 h-5 text-blue-600" />
@@ -269,13 +273,16 @@ export default function JournalLibrary() {
                     )}
                   </div>
                   <div className="flex-grow min-w-0">
-                    <h4 className="font-medium truncate">{story.title}</h4>
+                    <h4 className="font-medium truncate group-hover:text-primary">{story.title}</h4>
                     <p className="text-sm text-muted-foreground">
                       {story.status === 'published' ? 'Published' : 'Draft'} • {story.entryCount} entries • {story.photoCount} photos
                     </p>
                   </div>
-                  <div className="text-right text-sm text-muted-foreground">
-                    {format(new Date(story.lastModified || story.createdAt), 'MMM d')}
+                  <div className="flex items-center gap-2">
+                    <div className="text-right text-sm text-muted-foreground">
+                      {format(new Date(story.lastModified || story.createdAt), 'MMM d')}
+                    </div>
+                    <Edit className="w-4 h-4 text-muted-foreground group-hover:text-primary" />
                   </div>
                 </div>
               ))}
@@ -346,7 +353,7 @@ export default function JournalLibrary() {
           : "space-y-4"
         }>
           {filteredStories.map((story) => (
-            <Card key={story.id} className="hover:shadow-md transition-shadow">
+            <Card key={`grid-${story.id}`} className="hover:shadow-md transition-shadow">
               <CardContent className="p-4">
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-2">
