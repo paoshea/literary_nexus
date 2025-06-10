@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { BookOpen, Users, Building2, ArrowRight, CheckCircle } from "lucide-react";
+import { BookOpen, Users, Building2, ArrowRight, CheckCircle, Home } from "lucide-react";
 
 // Simplified demo component that works without authentication
 export default function DemoOnboarding() {
@@ -33,10 +33,19 @@ export default function DemoOnboarding() {
   if (demoStep === 'onboarding') {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 p-4">
-        <div className="fixed top-4 right-4 z-50">
+        <div className="fixed top-4 right-4 z-50 flex gap-2">
           <Badge variant="outline" className="bg-blue-600 text-white border-blue-600">
             🎭 Demo Mode: Onboarding Flow
           </Badge>
+          <Button 
+            onClick={() => window.location.href = '/'}
+            variant="outline"
+            size="sm"
+            className="flex items-center gap-1"
+          >
+            <Home className="w-3 h-3" />
+            Home
+          </Button>
         </div>
         
         <div className="max-w-6xl mx-auto py-16">
@@ -188,6 +197,15 @@ export default function DemoOnboarding() {
         <Badge className="bg-green-600 text-white">
           🎭 Demo Mode: {selectedRole.charAt(0).toUpperCase() + selectedRole.slice(1)} Dashboard
         </Badge>
+        <Button 
+          onClick={() => window.location.href = '/'}
+          variant="outline"
+          size="sm"
+          className="flex items-center gap-1"
+        >
+          <Home className="w-3 h-3" />
+          Home
+        </Button>
         <Button 
           onClick={resetDemo}
           variant="outline"
