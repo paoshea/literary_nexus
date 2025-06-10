@@ -2264,3 +2264,5 @@ export type InsertPhotoBookCollaborator = z.infer<typeof insertPhotoBookCollabor
 export type InsertPhoto = z.infer<typeof insertPhotoSchema>;
 export type InsertPhotoComment = z.infer<typeof insertPhotoCommentSchema>;
 export type InsertPhotoBookInvitation = z.infer<typeof insertPhotoBookInvitationSchema>;
+export type InsertQuoteComment = z.infer<typeof insertQuoteCommentSchema>;
+export type InsertAiQuoteSuggestion = z.infer<typeof insertAiQuoteSuggestionSchema>;

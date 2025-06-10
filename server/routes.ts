@@ -1549,6 +1549,105 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Quote Comments API
+  app.get('/api/quote-books/:id/comments', isAuthenticated, async (req: any, res) => {
+    try {
+      const storyId = parseInt(req.params.id);
+      const quoteIndex = req.query.quoteIndex ? parseInt(req.query.quoteIndex) : undefined;
+      
+      const comments = await storage.getQuoteComments(storyId, quoteIndex);
+      res.json(comments);
+    } catch (error) {
+      console.error('Error fetching quote comments:', error);
+      res.status(500).json({ message: 'Failed to fetch comments' });
+    }
+  });
+
+  app.post('/api/quote-books/:id/comments', isAuthenticated, async (req: any, res) => {
+    try {
+      const storyId = parseInt(req.params.id);
+      const userId = req.user.claims?.sub || req.user.id;
+      
+      const commentData = {
+        ...req.body,
+        photoStoryId: storyId,
+        authorId: userId,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+      
+      const comment = await storage.createQuoteComment(commentData);
+      res.json(comment);
+    } catch (error) {
+      console.error('Error creating quote comment:', error);
+      res.status(500).json({ message: 'Failed to create comment' });
+    }
+  });
+
+  // AI Quote Suggestions API
+  app.post('/api/ai/quote-suggestions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      const { theme, context, photoStoryId } = req.body;
+      
+      // Get user for AI provider settings
+      const user = await storage.getUserById(userId);
+      if (!user) {
+        return res.status(401).json({ message: 'User not found' });
+      }
+
+      // Generate AI quote suggestion
+      const startTime = Date.now();
+      const suggestion = await aiService.generateQuoteSuggestion(user, {
+        theme,
+        context,
+        photoStoryId
+      });
+      const responseTime = Date.now() - startTime;
+
+      // Save suggestion to database
+      const suggestionData = {
+        userId,
+        photoStoryId,
+        theme,
+        prompt: `Generate a meaningful quote for theme: ${theme}${context ? ` with context: ${context}` : ''}`,
+        suggestedQuote: suggestion.quote,
+        suggestedAuthor: suggestion.author,
+        suggestedReflection: suggestion.reflection,
+        aiProvider: suggestion.provider,
+        model: suggestion.model,
+        tokensUsed: suggestion.tokensUsed,
+        cost: suggestion.cost,
+        responseTime,
+        createdAt: new Date()
+      };
+
+      const savedSuggestion = await storage.createAiQuoteSuggestion(suggestionData);
+      res.json(savedSuggestion);
+    } catch (error) {
+      console.error('Error generating AI quote suggestion:', error);
+      res.status(500).json({ message: 'Failed to generate quote suggestion' });
+    }
+  });
+
+  app.put('/api/ai/quote-suggestions/:id/feedback', isAuthenticated, async (req: any, res) => {
+    try {
+      const suggestionId = parseInt(req.params.id);
+      const { isAccepted, isRejected, feedback } = req.body;
+      
+      const updatedSuggestion = await storage.updateAiQuoteSuggestion(suggestionId, {
+        isAccepted,
+        isRejected,
+        feedback
+      });
+      
+      res.json(updatedSuggestion);
+    } catch (error) {
+      console.error('Error updating suggestion feedback:', error);
+      res.status(500).json({ message: 'Failed to update feedback' });
+    }
+  });
+
   app.get('/api/photo-stories/:id', isAuthenticated, async (req: any, res) => {
     try {
       const storyId = parseInt(req.params.id);

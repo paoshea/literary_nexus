@@ -1067,6 +1067,108 @@ Write the complete chapter content now:`;
   }
 
   /**
+   * Generate AI quote suggestion
+   */
+  async generateQuoteSuggestion(
+    user: User,
+    request: { theme: string; context?: string; photoStoryId?: number }
+  ): Promise<QuoteSuggestionResponse> {
+    await this.initializeClients(user);
+    
+    const messages: ChatMessage[] = [
+      {
+        role: 'system',
+        content: this.buildQuoteSuggestionPrompt(request)
+      },
+      {
+        role: 'user',
+        content: `Generate a meaningful quote for the theme "${request.theme}"${request.context ? ` with context: ${request.context}` : ''}`
+      }
+    ];
+
+    let response: AiResponse;
+    
+    if (user.preferredAiProvider === 'anthropic' && this.anthropicClient) {
+      response = await this.callAnthropic(messages, this.getDefaultModel('anthropic'));
+    } else if (this.openaiClient) {
+      response = await this.callOpenAI(messages, this.getDefaultModel('openai'));
+    } else {
+      throw new Error('No AI provider configured');
+    }
+
+    return this.parseQuoteSuggestion(response.content, request, response);
+  }
+
+  /**
+   * Build quote suggestion prompt
+   */
+  private buildQuoteSuggestionPrompt(request: { theme: string; context?: string }): string {
+    return `You are an expert curator of meaningful quotes and wisdom. Generate inspiring, thoughtful quotes that resonate with the given theme.
+
+Guidelines:
+- Create original quotes or suggest well-known quotes from famous authors, philosophers, or historical figures
+- Ensure quotes are authentic and accurately attributed
+- Provide a brief reflection on why this quote fits the theme
+- Focus on universal wisdom that can inspire and motivate
+
+Response format (JSON):
+{
+  "quote": "The actual quote text",
+  "author": "Author name (or 'Original' if you created it)",
+  "reflection": "Brief explanation of why this quote fits the theme and its meaning",
+  "category": "The thematic category this quote belongs to"
+}
+
+Theme: ${request.theme}
+${request.context ? `Context: ${request.context}` : ''}`;
+  }
+
+  /**
+   * Parse quote suggestion response
+   */
+  private parseQuoteSuggestion(
+    response: string, 
+    request: { theme: string; context?: string }, 
+    aiResponse: AiResponse
+  ): QuoteSuggestionResponse {
+    try {
+      const parsed = JSON.parse(response);
+      return {
+        quote: parsed.quote || 'The journey of a thousand miles begins with one step.',
+        author: parsed.author || 'Lao Tzu',
+        reflection: parsed.reflection || 'This quote reminds us that every great achievement starts with taking the first step.',
+        category: parsed.category || request.theme,
+        provider: aiResponse.provider,
+        model: aiResponse.model,
+        tokensUsed: aiResponse.tokensUsed,
+        cost: aiResponse.cost
+      };
+    } catch (error) {
+      // Fallback with a themed quote
+      const fallbackQuotes = {
+        inspiration: { quote: 'Be yourself; everyone else is already taken.', author: 'Oscar Wilde' },
+        wisdom: { quote: 'The only true wisdom is in knowing you know nothing.', author: 'Socrates' },
+        love: { quote: 'Love is not about how many days, months, or years you have been together. Love is about how much you love each other every single day.', author: 'Unknown' },
+        success: { quote: 'Success is not final, failure is not fatal: it is the courage to continue that counts.', author: 'Winston Churchill' },
+        courage: { quote: 'Courage is not the absence of fear, but the triumph over it.', author: 'Nelson Mandela' }
+      };
+
+      const fallback = fallbackQuotes[request.theme as keyof typeof fallbackQuotes] || fallbackQuotes.inspiration;
+      
+      return {
+        quote: fallback.quote,
+        author: fallback.author,
+        reflection: `This quote embodies the essence of ${request.theme} and provides meaningful insight for reflection.`,
+        category: request.theme,
+        provider: aiResponse.provider,
+        model: aiResponse.model,
+        tokensUsed: aiResponse.tokensUsed,
+        cost: aiResponse.cost
+      };
+    }
+  }
+
+  /**
    * Count words in text
    */
   private countWords(text: string): number {
@@ -1124,6 +1226,17 @@ export interface BookGenerationResponse {
     tokensUsed: number;
     cost: number;
   };
+}
+
+export interface QuoteSuggestionResponse {
+  quote: string;
+  author: string;
+  reflection: string;
+  category: string;
+  provider: string;
+  model: string;
+  tokensUsed: number;
+  cost: number;
 }
 
 export const aiService = new AiService();

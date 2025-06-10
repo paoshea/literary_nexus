@@ -47,6 +47,8 @@ import {
   photoStories,
   publishedPhotoStories,
   publishedStoryViews,
+  quoteComments,
+  aiQuoteSuggestions,
   type User,
   type UpsertUser,
   type PhotoStory,
@@ -5306,6 +5308,92 @@ export class DatabaseStorage implements IStorage {
     await db
       .delete(publishedPhotoStories)
       .where(eq(publishedPhotoStories.id, id));
+  }
+
+  // Quote Comments methods
+  async getQuoteComments(photoStoryId: number, quoteIndex?: number): Promise<any[]> {
+    let query = db
+      .select({
+        id: quoteComments.id,
+        photoStoryId: quoteComments.photoStoryId,
+        quoteIndex: quoteComments.quoteIndex,
+        content: quoteComments.content,
+        parentCommentId: quoteComments.parentCommentId,
+        isAuthorReply: quoteComments.isAuthorReply,
+        likeCount: quoteComments.likeCount,
+        createdAt: quoteComments.createdAt,
+        updatedAt: quoteComments.updatedAt,
+        authorId: quoteComments.authorId,
+        authorName: users.firstName,
+        authorLastName: users.lastName
+      })
+      .from(quoteComments)
+      .leftJoin(users, eq(quoteComments.authorId, users.id))
+      .where(eq(quoteComments.photoStoryId, photoStoryId));
+
+    if (quoteIndex !== undefined) {
+      query = query.where(eq(quoteComments.quoteIndex, quoteIndex));
+    }
+
+    return await query.orderBy(quoteComments.createdAt);
+  }
+
+  async createQuoteComment(data: any): Promise<any> {
+    const [comment] = await db
+      .insert(quoteComments)
+      .values(data)
+      .returning();
+    return comment;
+  }
+
+  async updateQuoteComment(id: number, data: any): Promise<any> {
+    const [comment] = await db
+      .update(quoteComments)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(quoteComments.id, id))
+      .returning();
+    return comment;
+  }
+
+  async deleteQuoteComment(id: number): Promise<void> {
+    await db
+      .delete(quoteComments)
+      .where(eq(quoteComments.id, id));
+  }
+
+  // AI Quote Suggestions methods
+  async createAiQuoteSuggestion(data: any): Promise<any> {
+    const [suggestion] = await db
+      .insert(aiQuoteSuggestions)
+      .values(data)
+      .returning();
+    return suggestion;
+  }
+
+  async updateAiQuoteSuggestion(id: number, data: any): Promise<any> {
+    const [suggestion] = await db
+      .update(aiQuoteSuggestions)
+      .set(data)
+      .where(eq(aiQuoteSuggestions.id, id))
+      .returning();
+    return suggestion;
+  }
+
+  async getUserAiQuoteSuggestions(userId: string, limit: number = 10): Promise<any[]> {
+    return await db
+      .select()
+      .from(aiQuoteSuggestions)
+      .where(eq(aiQuoteSuggestions.userId, userId))
+      .orderBy(desc(aiQuoteSuggestions.createdAt))
+      .limit(limit);
+  }
+
+  async getUserById(userId: string): Promise<any> {
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, userId));
+    return user;
   }
 }
 
