@@ -347,40 +347,7 @@ export default function CollaborativeQuoteBookWorking() {
         });
       } catch (error) {
         console.error('Error fetching photo stories:', error);
-        // Transform the database photo stories into quote books format
-        return data.map((story: any) => ({
-          id: story.id,
-          title: story.title,
-          description: story.description || "A collaborative collection of meaningful quotes",
-          storyData: story.storyData || { quotes: [] },
-          collaborators: [{
-            id: user?.id || '',
-            name: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Anonymous',
-            role: 'owner' as const,
-            profileImageUrl: user?.profileImageUrl,
-            joinedAt: new Date().toISOString()
-          }],
-          settings: {
-            theme: story.storyData?.quotes?.[0]?.theme || 'wisdom',
-            aiEnabled: true,
-            publicViewEnabled: true,
-            requireApproval: false,
-            allowAnonymousContributions: false
-          },
-          currentTheme: story.storyData?.quotes?.[0]?.theme || 'Wisdom',
-          weeklyInsight: `Your ${story.title.toLowerCase()} showcases meaningful insights and reflections.`,
-          permissions: {
-            canEdit: true,
-            canApprove: true,
-            canInvite: true,
-            canDelete: true
-          },
-          stats: {
-            totalQuotes: story.storyData?.quotes?.length || 0,
-            pendingApprovals: 0,
-            weeklyActivity: story.storyData?.quotes?.length || 0
-          }
-        }));
+        return [];
       }
     },
     enabled: !!user && isAuthenticated,
