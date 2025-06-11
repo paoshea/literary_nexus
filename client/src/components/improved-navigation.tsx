@@ -332,14 +332,23 @@ export function ImprovedNavigation() {
           </Link>
           
           <div className="flex items-center space-x-2">
-            <SearchTrigger />
-            <NotificationBell />
-            <ThemeToggle />
+            <div onClick={() => console.log('🔍 Search clicked!')}>
+              <SearchTrigger />
+            </div>
+            <div onClick={() => console.log('🔔 Notification clicked!')}>
+              <NotificationBell />
+            </div>
+            <div onClick={() => console.log('🎨 Theme clicked!')}>
+              <ThemeToggle />
+            </div>
             <Button
               variant="ghost"
               size="sm"
               className="lg:hidden"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              onClick={() => {
+                console.log('🍔 Hamburger clicked!');
+                setIsMobileMenuOpen(!isMobileMenuOpen);
+              }}
             >
               {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </Button>
