@@ -941,10 +941,13 @@ export default function CollaborativeQuoteBookWorking() {
         quoteToDeleteExists: existingQuotes.some((q: any) => q.id === quoteId)
       });
       
-      // Filter out the specific quote by ID
+      // Filter out the specific quote by ID - ensure type consistency
       const updatedQuotes = existingQuotes.filter((quote: any) => {
-        const shouldKeep = quote.id !== quoteId;
-        console.log(`🔍 Quote ID ${quote.id} ${shouldKeep ? 'KEPT' : 'DELETED'} (target: ${quoteId})`);
+        // Convert both IDs to strings for comparison to avoid type mismatch
+        const quoteIdStr = String(quote.id);
+        const targetIdStr = String(quoteId);
+        const shouldKeep = quoteIdStr !== targetIdStr;
+        console.log(`🔍 Quote ID ${quote.id} (${typeof quote.id}) vs target ${quoteId} (${typeof quoteId}) - ${shouldKeep ? 'KEPT' : 'DELETED'}`);
         return shouldKeep;
       });
       
