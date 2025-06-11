@@ -129,27 +129,39 @@ export async function setupAuth(app: Express) {
         return cb(null, false);
       }
       
-      // Check if user has claims (token info)
       const userObj = user as any;
+      
+      // Handle OAuth users (with claims structure)
       if (userObj.claims && userObj.claims.sub) {
-        // Verify user still exists in database
         try {
           const dbUser = await storage.getUserById(userObj.claims.sub);
           if (dbUser) {
-            // Merge database user info with session claims
             const enhancedUser = {
               ...userObj,
               dbUser: dbUser
             };
-            console.log('Successfully deserialized user:', userObj.claims.sub);
+            console.log('Successfully deserialized OAuth user:', userObj.claims.sub);
             return cb(null, enhancedUser);
           }
         } catch (dbError) {
-          console.log('Database error during user verification:', dbError);
+          console.log('Database error during OAuth user verification:', dbError);
         }
       }
       
-      console.log('User deserialization failed - invalid user data');
+      // Handle direct database users (with id field)
+      if (userObj.id) {
+        try {
+          const dbUser = await storage.getUserById(userObj.id);
+          if (dbUser) {
+            console.log('Successfully deserialized database user:', userObj.id);
+            return cb(null, dbUser);
+          }
+        } catch (dbError) {
+          console.log('Database error during direct user verification:', dbError);
+        }
+      }
+      
+      console.log('User deserialization failed - no valid user identifier found');
       cb(null, false);
     } catch (error) {
       console.error('Error during user deserialization:', error);
