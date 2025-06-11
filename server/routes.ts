@@ -10762,7 +10762,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ reflection });
     } catch (error) {
       console.error("Error generating AI reflection:", error);
-      res.status(500).json({ message: "Failed to generate reflection", error: error.message });
+      
+      // Handle specific OpenAI quota errors
+      if (error.status === 429 && error.code === 'insufficient_quota') {
+        return res.status(503).json({ 
+          message: "AI reflection temporarily unavailable", 
+          error: "OpenAI API quota exceeded. Please check billing settings.",
+          fallback: "You can add a manual reflection for this quote."
+        });
+      }
+      
+      res.status(500).json({ 
+        message: "Failed to generate reflection", 
+        error: error.message,
+        fallback: "You can add a manual reflection for this quote."
+      });
     }
   });
 
