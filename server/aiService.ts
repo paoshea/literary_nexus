@@ -1169,6 +1169,353 @@ ${request.context ? `Context: ${request.context}` : ''}`;
   }
 
   /**
+   * Analyze individual quote for sentiment, categorization, and insights
+   */
+  async analyzeQuote(
+    user: User,
+    request: QuoteAnalysisRequest
+  ): Promise<QuoteAnalysisResponse> {
+    await this.initializeClients(user);
+
+    const prompt = this.buildQuoteAnalysisPrompt(request);
+    const messages: ChatMessage[] = [
+      { role: 'system', content: prompt },
+      { role: 'user', content: request.quoteText }
+    ];
+
+    let response: AiResponse;
+
+    if (this.openaiClient) {
+      response = await this.callOpenAI(messages, this.getDefaultModel('openai'));
+    } else if (this.anthropicClient) {
+      response = await this.callAnthropic(messages, this.getDefaultModel('anthropic'));
+    } else {
+      throw new Error('No AI providers configured. Please add your API keys.');
+    }
+
+    return this.parseQuoteAnalysis(response.content, request);
+  }
+
+  /**
+   * Generate collection insights and weekly summary
+   */
+  async generateCollectionInsights(
+    user: User,
+    request: CollectionInsightsRequest
+  ): Promise<CollectionInsightsResponse> {
+    await this.initializeClients(user);
+
+    const prompt = this.buildCollectionInsightsPrompt(request);
+    const messages: ChatMessage[] = [
+      { role: 'system', content: prompt },
+      { role: 'user', content: JSON.stringify(request.quotes) }
+    ];
+
+    let response: AiResponse;
+
+    if (this.openaiClient) {
+      response = await this.callOpenAI(messages, this.getDefaultModel('openai'));
+    } else if (this.anthropicClient) {
+      response = await this.callAnthropic(messages, this.getDefaultModel('anthropic'));
+    } else {
+      throw new Error('No AI providers configured. Please add your API keys.');
+    }
+
+    return this.parseCollectionInsights(response.content, request);
+  }
+
+  /**
+   * Find related quotes based on content similarity
+   */
+  async findRelatedQuotes(
+    user: User,
+    request: RelatedQuotesRequest
+  ): Promise<QuoteSuggestionResponse[]> {
+    await this.initializeClients(user);
+
+    const prompt = this.buildRelatedQuotesPrompt(request);
+    const messages: ChatMessage[] = [
+      { role: 'system', content: prompt },
+      { role: 'user', content: request.targetQuote }
+    ];
+
+    let response: AiResponse;
+
+    if (this.openaiClient) {
+      response = await this.callOpenAI(messages, this.getDefaultModel('openai'));
+    } else if (this.anthropicClient) {
+      response = await this.callAnthropic(messages, this.getDefaultModel('anthropic'));
+    } else {
+      throw new Error('No AI providers configured. Please add your API keys.');
+    }
+
+    return this.parseRelatedQuotes(response.content, response);
+  }
+
+  /**
+   * Build quote analysis prompt
+   */
+  private buildQuoteAnalysisPrompt(request: QuoteAnalysisRequest): string {
+    return `You are an expert quote analyst and literary scholar. Analyze the provided quote and return a JSON response with the following structure:
+
+{
+  "sentiment": {
+    "overall": "positive|negative|neutral",
+    "emotions": ["emotion1", "emotion2"],
+    "intensity": 0.8,
+    "confidence": 0.95
+  },
+  "categorization": {
+    "primaryCategory": "inspiration|wisdom|love|courage|growth|gratitude|success|friendship|family|dreams",
+    "secondaryCategories": ["category1", "category2"],
+    "themes": ["theme1", "theme2"],
+    "confidence": 0.9
+  },
+  "insights": {
+    "summary": "Brief analysis of the quote's meaning",
+    "keyMessages": ["message1", "message2"],
+    "applicability": ["context1", "context2"],
+    "relatedConcepts": ["concept1", "concept2"]
+  },
+  "metadata": {
+    "complexity": "simple|moderate|complex",
+    "readingLevel": "elementary|middle|high|graduate",
+    "culturalContext": ["context1", "context2"],
+    "timeperiod": "modern|classical|ancient|contemporary"
+  }
+}
+
+Analyze for:
+- Emotional tone and sentiment intensity
+- Primary and secondary thematic categories
+- Key insights and practical applications
+- Literary complexity and cultural context
+- Related philosophical or motivational concepts
+
+${request.author ? `Author: ${request.author}` : ''}
+${request.source ? `Source: ${request.source}` : ''}
+${request.context ? `Context: ${request.context}` : ''}`;
+  }
+
+  /**
+   * Build collection insights prompt
+   */
+  private buildCollectionInsightsPrompt(request: CollectionInsightsRequest): string {
+    const themeStats = request.quotes.reduce((acc, quote) => {
+      acc[quote.theme] = (acc[quote.theme] || 0) + 1;
+      return acc;
+    }, {} as { [key: string]: number });
+
+    const uniqueAuthors = new Set(request.quotes.map(q => q.author)).size;
+
+    return `You are an expert curator and analyst of quote collections. Analyze this collection "${request.collectionTitle}" with ${request.quotes.length} quotes and generate insights in JSON format:
+
+{
+  "weeklyInsight": "A thoughtful, engaging weekly insight about the collection (2-3 sentences)",
+  "patterns": {
+    "dominantThemes": [{"theme": "inspiration", "count": 5, "percentage": 25}],
+    "sentimentTrend": "predominantly positive|balanced|introspective",
+    "authorDiversity": ${uniqueAuthors},
+    "growthTrend": "expanding|stable|focused"
+  },
+  "recommendations": {
+    "suggestedThemes": ["theme1", "theme2"],
+    "balanceInsights": ["insight1", "insight2"],
+    "curationTips": ["tip1", "tip2"]
+  },
+  "statistics": {
+    "totalQuotes": ${request.quotes.length},
+    "uniqueAuthors": ${uniqueAuthors},
+    "averageSentiment": 0.7,
+    "themeDistribution": ${JSON.stringify(themeStats)}
+  }
+}
+
+Current theme distribution: ${Object.entries(themeStats).map(([theme, count]) => `${theme}: ${count}`).join(', ')}
+
+Generate insights that:
+- Identify meaningful patterns in the collection
+- Suggest areas for growth or balance
+- Provide actionable curation advice
+- Offer a compelling weekly insight that connects themes
+- Calculate sentiment trends across quotes`;
+  }
+
+  /**
+   * Build related quotes prompt
+   */
+  private buildRelatedQuotesPrompt(request: RelatedQuotesRequest): string {
+    const maxSuggestions = request.maxSuggestions || 3;
+    
+    return `You are a quote curator expert. Based on the target quote provided, suggest ${maxSuggestions} related quotes that share similar themes, wisdom, or emotional resonance. 
+
+Return a JSON array of quotes:
+[
+  {
+    "quote": "Related quote text",
+    "author": "Author name",
+    "reflection": "Brief explanation of why this quote relates",
+    "category": "thematic category"
+  }
+]
+
+Consider:
+- Thematic similarity and complementary wisdom
+- Different perspectives on the same topic
+- Progressive depth or alternative viewpoints
+- Diverse authors and time periods
+- Quotes that would create meaningful dialogue
+
+${request.theme ? `Target theme: ${request.theme}` : ''}
+${request.author ? `Original author: ${request.author}` : ''}
+${request.existingQuotes ? `Avoid duplicating: ${request.existingQuotes.slice(0, 5).join('; ')}` : ''}
+
+Focus on authentic, well-known quotes that enhance the collection's depth.`;
+  }
+
+  /**
+   * Parse quote analysis response
+   */
+  private parseQuoteAnalysis(response: string, request: QuoteAnalysisRequest): QuoteAnalysisResponse {
+    try {
+      const parsed = JSON.parse(response);
+      return {
+        sentiment: {
+          overall: parsed.sentiment?.overall || 'neutral',
+          emotions: parsed.sentiment?.emotions || [],
+          intensity: parsed.sentiment?.intensity || 0.5,
+          confidence: parsed.sentiment?.confidence || 0.8
+        },
+        categorization: {
+          primaryCategory: parsed.categorization?.primaryCategory || 'inspiration',
+          secondaryCategories: parsed.categorization?.secondaryCategories || [],
+          themes: parsed.categorization?.themes || [],
+          confidence: parsed.categorization?.confidence || 0.8
+        },
+        insights: {
+          summary: parsed.insights?.summary || 'A meaningful quote with valuable insights.',
+          keyMessages: parsed.insights?.keyMessages || [],
+          applicability: parsed.insights?.applicability || [],
+          relatedConcepts: parsed.insights?.relatedConcepts || []
+        },
+        metadata: {
+          complexity: parsed.metadata?.complexity || 'moderate',
+          readingLevel: parsed.metadata?.readingLevel || 'high',
+          culturalContext: parsed.metadata?.culturalContext || [],
+          timeperiod: parsed.metadata?.timeperiod || 'modern'
+        }
+      };
+    } catch (error) {
+      return {
+        sentiment: {
+          overall: 'neutral',
+          emotions: ['reflective'],
+          intensity: 0.5,
+          confidence: 0.7
+        },
+        categorization: {
+          primaryCategory: 'inspiration',
+          secondaryCategories: [],
+          themes: ['wisdom'],
+          confidence: 0.7
+        },
+        insights: {
+          summary: 'A thoughtful quote with meaningful implications.',
+          keyMessages: ['Contains valuable insights'],
+          applicability: ['Personal reflection'],
+          relatedConcepts: ['wisdom', 'growth']
+        },
+        metadata: {
+          complexity: 'moderate',
+          readingLevel: 'high',
+          culturalContext: ['universal'],
+          timeperiod: 'modern'
+        }
+      };
+    }
+  }
+
+  /**
+   * Parse collection insights response
+   */
+  private parseCollectionInsights(response: string, request: CollectionInsightsRequest): CollectionInsightsResponse {
+    try {
+      const parsed = JSON.parse(response);
+      return {
+        weeklyInsight: parsed.weeklyInsight || 'Your collection shows thoughtful curation with diverse perspectives.',
+        patterns: {
+          dominantThemes: parsed.patterns?.dominantThemes || [],
+          sentimentTrend: parsed.patterns?.sentimentTrend || 'balanced',
+          authorDiversity: parsed.patterns?.authorDiversity || 0,
+          growthTrend: parsed.patterns?.growthTrend || 'stable'
+        },
+        recommendations: {
+          suggestedThemes: parsed.recommendations?.suggestedThemes || [],
+          balanceInsights: parsed.recommendations?.balanceInsights || [],
+          curationTips: parsed.recommendations?.curationTips || []
+        },
+        statistics: {
+          totalQuotes: request.quotes.length,
+          uniqueAuthors: new Set(request.quotes.map(q => q.author)).size,
+          averageSentiment: parsed.statistics?.averageSentiment || 0.7,
+          themeDistribution: parsed.statistics?.themeDistribution || {}
+        }
+      };
+    } catch (error) {
+      const themeStats = request.quotes.reduce((acc, quote) => {
+        acc[quote.theme] = (acc[quote.theme] || 0) + 1;
+        return acc;
+      }, {} as { [key: string]: number });
+
+      return {
+        weeklyInsight: 'Your collection demonstrates thoughtful curation with meaningful quotes that offer diverse perspectives on life and wisdom.',
+        patterns: {
+          dominantThemes: Object.entries(themeStats).map(([theme, count]) => ({
+            theme,
+            count,
+            percentage: Math.round((count / request.quotes.length) * 100)
+          })),
+          sentimentTrend: 'balanced',
+          authorDiversity: new Set(request.quotes.map(q => q.author)).size,
+          growthTrend: 'expanding'
+        },
+        recommendations: {
+          suggestedThemes: ['growth', 'wisdom', 'inspiration'],
+          balanceInsights: ['Consider adding quotes from different time periods'],
+          curationTips: ['Look for quotes that complement your existing themes']
+        },
+        statistics: {
+          totalQuotes: request.quotes.length,
+          uniqueAuthors: new Set(request.quotes.map(q => q.author)).size,
+          averageSentiment: 0.7,
+          themeDistribution: themeStats
+        }
+      };
+    }
+  }
+
+  /**
+   * Parse related quotes response
+   */
+  private parseRelatedQuotes(response: string, aiResponse: AiResponse): QuoteSuggestionResponse[] {
+    try {
+      const parsed = JSON.parse(response);
+      return parsed.map((quote: any) => ({
+        quote: quote.quote || '',
+        author: quote.author || 'Unknown',
+        reflection: quote.reflection || '',
+        category: quote.category || 'inspiration',
+        provider: aiResponse.provider,
+        model: aiResponse.model,
+        tokensUsed: Math.floor(aiResponse.tokensUsed / parsed.length),
+        cost: aiResponse.cost / parsed.length
+      }));
+    } catch (error) {
+      return [];
+    }
+  }
+
+  /**
    * Count words in text
    */
   private countWords(text: string): number {
@@ -1237,6 +1584,80 @@ export interface QuoteSuggestionResponse {
   model: string;
   tokensUsed: number;
   cost: number;
+}
+
+export interface QuoteAnalysisRequest {
+  quoteText: string;
+  author?: string;
+  source?: string;
+  context?: string;
+}
+
+export interface QuoteAnalysisResponse {
+  sentiment: {
+    overall: 'positive' | 'negative' | 'neutral';
+    emotions: string[];
+    intensity: number; // 0-1 scale
+    confidence: number;
+  };
+  categorization: {
+    primaryCategory: string;
+    secondaryCategories: string[];
+    themes: string[];
+    confidence: number;
+  };
+  insights: {
+    summary: string;
+    keyMessages: string[];
+    applicability: string[];
+    relatedConcepts: string[];
+  };
+  metadata: {
+    complexity: 'simple' | 'moderate' | 'complex';
+    readingLevel: string;
+    culturalContext: string[];
+    timeperiod: string;
+  };
+}
+
+export interface CollectionInsightsRequest {
+  quotes: Array<{
+    quoteText: string;
+    author: string;
+    theme: string;
+    createdAt: string;
+  }>;
+  collectionTitle: string;
+  timeframe?: string;
+}
+
+export interface CollectionInsightsResponse {
+  weeklyInsight: string;
+  patterns: {
+    dominantThemes: Array<{ theme: string; count: number; percentage: number }>;
+    sentimentTrend: string;
+    authorDiversity: number;
+    growthTrend: string;
+  };
+  recommendations: {
+    suggestedThemes: string[];
+    balanceInsights: string[];
+    curationTips: string[];
+  };
+  statistics: {
+    totalQuotes: number;
+    uniqueAuthors: number;
+    averageSentiment: number;
+    themeDistribution: { [theme: string]: number };
+  };
+}
+
+export interface RelatedQuotesRequest {
+  targetQuote: string;
+  author?: string;
+  theme?: string;
+  existingQuotes?: string[];
+  maxSuggestions?: number;
 }
 
 export const aiService = new AiService();

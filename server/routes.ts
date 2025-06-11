@@ -11592,6 +11592,447 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI Enhancement Integration API Endpoints
+  
+  // Analyze individual quote with AI
+  app.post('/api/ai/analyze-quote', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user.id;
+      const user = await storage.getUserById(userId);
+      
+      if (!user) {
+        return res.status(401).json({ message: 'User not found' });
+      }
+
+      const { quoteText, author, source, context } = req.body;
+      
+      if (!quoteText) {
+        return res.status(400).json({ message: 'Quote text is required' });
+      }
+
+      const analysis = await aiService.analyzeQuote(user, {
+        quoteText,
+        author,
+        source,
+        context
+      });
+
+      res.json(analysis);
+    } catch (error) {
+      console.error('Error analyzing quote:', error);
+      res.status(500).json({ message: 'Failed to analyze quote' });
+    }
+  });
+
+  // Generate collection insights
+  app.post('/api/ai/collection-insights/:bookId', isAuthenticated, async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const userId = req.user?.claims?.sub || req.user.id;
+      const user = await storage.getUserById(userId);
+      
+      if (!user) {
+        return res.status(401).json({ message: 'User not found' });
+      }
+
+      const book = await storage.getPhotoStory(bookId);
+      if (!book) {
+        return res.status(404).json({ message: 'Quote book not found' });
+      }
+
+      // Check access
+      const hasAccess = book.userId === userId || 
+        (book.storyData?.collaborators && book.storyData.collaborators.some((c: any) => c.id === userId));
+      
+      if (!hasAccess) {
+        return res.status(403).json({ message: 'Access denied' });
+      }
+
+      const quotes = book.storyData?.quotes || [];
+      
+      if (quotes.length === 0) {
+        return res.status(400).json({ message: 'No quotes found in collection' });
+      }
+
+      const formattedQuotes = quotes.map((quote: any) => ({
+        quoteText: quote.quoteText,
+        author: quote.author,
+        theme: quote.theme || 'general',
+        createdAt: quote.createdAt || new Date().toISOString()
+      }));
+
+      const insights = await aiService.generateCollectionInsights(user, {
+        quotes: formattedQuotes,
+        collectionTitle: book.title,
+        timeframe: req.body.timeframe || 'weekly'
+      });
+
+      // Store the weekly insight in the book data
+      const updatedStoryData = {
+        ...book.storyData,
+        weeklyInsight: insights.weeklyInsight,
+        lastInsightGenerated: new Date().toISOString(),
+        aiInsights: insights
+      };
+
+      await storage.updatePhotoStory(bookId, { storyData: updatedStoryData });
+
+      res.json(insights);
+    } catch (error) {
+      console.error('Error generating collection insights:', error);
+      res.status(500).json({ message: 'Failed to generate insights' });
+    }
+  });
+
+  // Find related quotes
+  app.post('/api/ai/related-quotes', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user.id;
+      const user = await storage.getUserById(userId);
+      
+      if (!user) {
+        return res.status(401).json({ message: 'User not found' });
+      }
+
+      const { targetQuote, author, theme, existingQuotes, maxSuggestions } = req.body;
+      
+      if (!targetQuote) {
+        return res.status(400).json({ message: 'Target quote is required' });
+      }
+
+      const relatedQuotes = await aiService.findRelatedQuotes(user, {
+        targetQuote,
+        author,
+        theme,
+        existingQuotes: existingQuotes || [],
+        maxSuggestions: maxSuggestions || 3
+      });
+
+      res.json(relatedQuotes);
+    } catch (error) {
+      console.error('Error finding related quotes:', error);
+      res.status(500).json({ message: 'Failed to find related quotes' });
+    }
+  });
+
+  // Auto-categorize quote
+  app.post('/api/ai/categorize-quote', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user.id;
+      const user = await storage.getUserById(userId);
+      
+      if (!user) {
+        return res.status(401).json({ message: 'User not found' });
+      }
+
+      const { quoteText, author } = req.body;
+      
+      if (!quoteText) {
+        return res.status(400).json({ message: 'Quote text is required' });
+      }
+
+      const analysis = await aiService.analyzeQuote(user, {
+        quoteText,
+        author
+      });
+
+      // Return just the categorization data
+      res.json({
+        primaryCategory: analysis.categorization.primaryCategory,
+        secondaryCategories: analysis.categorization.secondaryCategories,
+        themes: analysis.categorization.themes,
+        confidence: analysis.categorization.confidence,
+        suggestedTags: analysis.insights.relatedConcepts
+      });
+    } catch (error) {
+      console.error('Error categorizing quote:', error);
+      res.status(500).json({ message: 'Failed to categorize quote' });
+    }
+  });
+
+  // Get quote sentiment analysis
+  app.post('/api/ai/quote-sentiment', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user.id;
+      const user = await storage.getUserById(userId);
+      
+      if (!user) {
+        return res.status(401).json({ message: 'User not found' });
+      }
+
+      const { quoteText } = req.body;
+      
+      if (!quoteText) {
+        return res.status(400).json({ message: 'Quote text is required' });
+      }
+
+      const analysis = await aiService.analyzeQuote(user, {
+        quoteText
+      });
+
+      // Return just the sentiment data
+      res.json(analysis.sentiment);
+    } catch (error) {
+      console.error('Error analyzing quote sentiment:', error);
+      res.status(500).json({ message: 'Failed to analyze sentiment' });
+    }
+  });
+
+  // Analytics and Insights API Endpoints
+  
+  // Get quote book analytics
+  app.get('/api/quote-books/:bookId/analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const userId = req.user?.claims?.sub || req.user.id;
+      const timeframe = req.query.timeframe || '30d';
+      
+      const book = await storage.getPhotoStory(bookId);
+      if (!book) {
+        return res.status(404).json({ message: 'Quote book not found' });
+      }
+
+      // Check access
+      const hasAccess = book.userId === userId || 
+        (book.storyData?.collaborators && book.storyData.collaborators.some((c: any) => c.id === userId));
+      
+      if (!hasAccess) {
+        return res.status(403).json({ message: 'Access denied' });
+      }
+
+      const quotes = book.storyData?.quotes || [];
+      
+      // Calculate engagement metrics
+      const totalViews = book.viewCount || 0;
+      const totalReactions = quotes.reduce((sum: number, quote: any) => 
+        sum + (quote.reactions?.length || 0), 0);
+      const totalComments = quotes.reduce((sum: number, quote: any) => 
+        sum + (quote.comments?.length || 0), 0);
+      
+      // Theme analysis
+      const themeStats = quotes.reduce((acc: any, quote: any) => {
+        const theme = quote.theme || 'uncategorized';
+        acc[theme] = (acc[theme] || 0) + 1;
+        return acc;
+      }, {});
+
+      const popularThemes = Object.entries(themeStats)
+        .map(([theme, count]) => ({ theme, count, percentage: (count as number / quotes.length) * 100 }))
+        .sort((a, b) => b.count - a.count);
+
+      // Contributor statistics
+      const contributorStats = quotes.reduce((acc: any, quote: any) => {
+        const contributorId = quote.contributor?.id || 'unknown';
+        const contributorName = quote.contributor?.name || 'Unknown';
+        
+        if (!acc[contributorId]) {
+          acc[contributorId] = {
+            id: contributorId,
+            name: contributorName,
+            quotesCount: 0,
+            totalReactions: 0,
+            totalComments: 0
+          };
+        }
+        
+        acc[contributorId].quotesCount++;
+        acc[contributorId].totalReactions += quote.reactions?.length || 0;
+        acc[contributorId].totalComments += quote.comments?.length || 0;
+        
+        return acc;
+      }, {});
+
+      const topContributors = Object.values(contributorStats)
+        .sort((a: any, b: any) => b.quotesCount - a.quotesCount);
+
+      // Engagement over time (mock data for demonstration)
+      const engagementTrend = Array.from({ length: 30 }, (_, i) => ({
+        date: new Date(Date.now() - (29 - i) * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        views: Math.floor(Math.random() * 20) + 5,
+        reactions: Math.floor(Math.random() * 10) + 1,
+        comments: Math.floor(Math.random() * 5) + 1
+      }));
+
+      // Reading time estimate
+      const totalWords = quotes.reduce((sum: number, quote: any) => 
+        sum + (quote.quoteText?.split(' ').length || 0), 0);
+      const estimatedReadingTime = Math.ceil(totalWords / 200); // Average 200 words per minute
+
+      // Most engaging quotes
+      const mostEngaging = quotes
+        .map((quote: any, index: number) => ({
+          ...quote,
+          id: quote.id || index,
+          engagementScore: (quote.reactions?.length || 0) * 2 + (quote.comments?.length || 0) * 3
+        }))
+        .sort((a, b) => b.engagementScore - a.engagementScore)
+        .slice(0, 5);
+
+      const analytics = {
+        overview: {
+          totalQuotes: quotes.length,
+          totalViews,
+          totalReactions,
+          totalComments,
+          estimatedReadingTime,
+          engagementRate: totalViews > 0 ? ((totalReactions + totalComments) / totalViews * 100).toFixed(2) : 0
+        },
+        themes: {
+          distribution: popularThemes,
+          totalThemes: Object.keys(themeStats).length,
+          mostPopular: popularThemes[0]?.theme || 'none'
+        },
+        contributors: {
+          total: Object.keys(contributorStats).length,
+          topContributors: topContributors.slice(0, 10),
+          averageQuotesPerContributor: quotes.length / Math.max(Object.keys(contributorStats).length, 1)
+        },
+        engagement: {
+          trend: engagementTrend,
+          mostEngaging,
+          averageReactionsPerQuote: totalReactions / Math.max(quotes.length, 1),
+          averageCommentsPerQuote: totalComments / Math.max(quotes.length, 1)
+        },
+        growth: {
+          recentActivity: quotes.filter((quote: any) => {
+            const createdAt = new Date(quote.createdAt);
+            const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+            return createdAt > thirtyDaysAgo;
+          }).length,
+          timeframe
+        }
+      };
+
+      res.json(analytics);
+    } catch (error) {
+      console.error('Error fetching quote book analytics:', error);
+      res.status(500).json({ message: 'Failed to fetch analytics' });
+    }
+  });
+
+  // Get user's overall quote analytics
+  app.get('/api/analytics/quotes/overview', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user.id;
+      
+      // Get all user's quote books
+      const userStories = await storage.getUserPhotoStories(userId);
+      const quoteBooks = userStories.filter((story: any) => 
+        story.template === 'quote_book' && story.storyData?.quotes?.length > 0
+      );
+
+      const totalQuotes = quoteBooks.reduce((sum: number, book: any) => 
+        sum + (book.storyData?.quotes?.length || 0), 0);
+      
+      const totalViews = quoteBooks.reduce((sum: number, book: any) => 
+        sum + (book.viewCount || 0), 0);
+
+      // Aggregate theme statistics across all books
+      const globalThemeStats = quoteBooks.reduce((acc: any, book: any) => {
+        const quotes = book.storyData?.quotes || [];
+        quotes.forEach((quote: any) => {
+          const theme = quote.theme || 'uncategorized';
+          acc[theme] = (acc[theme] || 0) + 1;
+        });
+        return acc;
+      }, {});
+
+      const popularThemes = Object.entries(globalThemeStats)
+        .map(([theme, count]) => ({ 
+          theme, 
+          count, 
+          percentage: (count as number / Math.max(totalQuotes, 1)) * 100 
+        }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 10);
+
+      // Recent activity
+      const recentQuotes = quoteBooks.flatMap((book: any) => 
+        (book.storyData?.quotes || []).map((quote: any) => ({
+          ...quote,
+          bookTitle: book.title,
+          bookId: book.id
+        }))
+      ).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+        .slice(0, 10);
+
+      const overview = {
+        totalQuoteBooks: quoteBooks.length,
+        totalQuotes,
+        totalViews,
+        averageQuotesPerBook: totalQuotes / Math.max(quoteBooks.length, 1),
+        mostActiveBook: quoteBooks.reduce((max: any, book: any) => 
+          (book.storyData?.quotes?.length || 0) > (max?.storyData?.quotes?.length || 0) ? book : max, null
+        ),
+        themes: {
+          popular: popularThemes,
+          totalThemes: Object.keys(globalThemeStats).length,
+          distribution: globalThemeStats
+        },
+        recentActivity: recentQuotes,
+        monthlyGrowth: {
+          currentMonth: recentQuotes.filter((quote: any) => {
+            const quoteDate = new Date(quote.createdAt);
+            const currentMonth = new Date().getMonth();
+            return quoteDate.getMonth() === currentMonth;
+          }).length,
+          lastMonth: recentQuotes.filter((quote: any) => {
+            const quoteDate = new Date(quote.createdAt);
+            const lastMonth = new Date().getMonth() - 1;
+            return quoteDate.getMonth() === lastMonth;
+          }).length
+        }
+      };
+
+      res.json(overview);
+    } catch (error) {
+      console.error('Error fetching user quote analytics:', error);
+      res.status(500).json({ message: 'Failed to fetch user analytics' });
+    }
+  });
+
+  // Track quote engagement event
+  app.post('/api/analytics/quotes/track-engagement', isAuthenticated, async (req: any, res) => {
+    try {
+      const { quoteBookId, quoteId, eventType, metadata } = req.body;
+      const userId = req.user?.claims?.sub || req.user.id;
+      
+      // For now, we'll store engagement events in the quote book data
+      // In a production system, you'd want a separate analytics database
+      
+      const book = await storage.getPhotoStory(parseInt(quoteBookId));
+      if (!book) {
+        return res.status(404).json({ message: 'Quote book not found' });
+      }
+
+      // Create engagement event
+      const engagementEvent = {
+        id: Date.now(),
+        userId,
+        quoteId,
+        eventType, // 'view', 'reaction', 'comment', 'share'
+        timestamp: new Date().toISOString(),
+        metadata: metadata || {}
+      };
+
+      // Store in book's analytics data
+      const updatedStoryData = {
+        ...book.storyData,
+        analyticsEvents: [
+          ...(book.storyData?.analyticsEvents || []),
+          engagementEvent
+        ].slice(-1000) // Keep last 1000 events
+      };
+
+      await storage.updatePhotoStory(parseInt(quoteBookId), { storyData: updatedStoryData });
+
+      res.json({ success: true, eventId: engagementEvent.id });
+    } catch (error) {
+      console.error('Error tracking engagement:', error);
+      res.status(500).json({ message: 'Failed to track engagement' });
+    }
+  });
+
   // WebSocket server for real-time collaboration
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
   
