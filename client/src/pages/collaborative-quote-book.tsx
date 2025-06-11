@@ -205,7 +205,7 @@ export default function CollaborativeQuoteBook() {
       console.log('📚 Quote books found:', quoteBooks.length, quoteBooks);
       return quoteBooks;
     },
-    enabled: isAuthenticated && !authLoading,
+    enabled: true, // Always fetch since auth is bypassed
     staleTime: 0, // Always fresh
     refetchOnMount: true
   });
@@ -584,6 +584,12 @@ export default function CollaborativeQuoteBook() {
     userEmail: user?.email,
     userRole: user?.platformRole,
     isFoundingAuthor: user?.isFoundingAuthor
+  });
+
+  console.log('📊 Component state:', {
+    quoteBooks: quoteBooks?.length || 0,
+    loadingBooks,
+    selectedBook: selectedBook?.title || 'none'
   });
 
   return (
