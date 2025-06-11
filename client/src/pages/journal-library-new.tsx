@@ -59,8 +59,9 @@ export default function JournalLibrary() {
   // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: async (storyId: number) => {
-      const response = await apiRequest(`/api/photo-stories/${storyId}`, {
-        method: 'DELETE'
+      const response = await fetch(`/api/photo-stories/${storyId}`, {
+        method: 'DELETE',
+        credentials: 'include'
       });
       if (!response.ok) {
         throw new Error('Failed to delete story');

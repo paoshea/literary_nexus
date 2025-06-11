@@ -114,8 +114,48 @@ export async function setupAuth(app: Express) {
     passport.use(localhostStrategy);
   }
 
-  passport.serializeUser((user: Express.User, cb) => cb(null, user));
-  passport.deserializeUser((user: Express.User, cb) => cb(null, user));
+  passport.serializeUser((user: Express.User, cb) => {
+    console.log('Serializing user:', user);
+    cb(null, user);
+  });
+  
+  passport.deserializeUser(async (user: Express.User, cb) => {
+    try {
+      console.log('Deserializing user:', user);
+      
+      // Ensure user object has the required properties
+      if (!user || typeof user !== 'object') {
+        console.log('Invalid user object during deserialization');
+        return cb(null, false);
+      }
+      
+      // Check if user has claims (token info)
+      const userObj = user as any;
+      if (userObj.claims && userObj.claims.sub) {
+        // Verify user still exists in database
+        try {
+          const dbUser = await storage.getUserById(userObj.claims.sub);
+          if (dbUser) {
+            // Merge database user info with session claims
+            const enhancedUser = {
+              ...userObj,
+              dbUser: dbUser
+            };
+            console.log('Successfully deserialized user:', userObj.claims.sub);
+            return cb(null, enhancedUser);
+          }
+        } catch (dbError) {
+          console.log('Database error during user verification:', dbError);
+        }
+      }
+      
+      console.log('User deserialization failed - invalid user data');
+      cb(null, false);
+    } catch (error) {
+      console.error('Error during user deserialization:', error);
+      cb(error, false);
+    }
+  });
 
   app.get("/api/login", (req, res, next) => {
     passport.authenticate(`replitauth:${req.hostname}`, {
