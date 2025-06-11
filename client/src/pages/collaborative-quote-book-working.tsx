@@ -254,13 +254,6 @@ export default function CollaborativeQuoteBookWorking() {
     userRole: user?.platformRole
   });
 
-  console.log('📚 Quote Books State:', {
-    quoteBooksLength: quoteBooks.length,
-    booksLoading,
-    selectedBookId: selectedBook?.id,
-    quoteBooksPreview: quoteBooks.slice(0, 2).map((b: any) => ({ id: b.id, title: b.title }))
-  });
-
   // Form setup
   const quoteForm = useForm<z.infer<typeof quoteFormSchema>>({
     resolver: zodResolver(quoteFormSchema),
@@ -508,20 +501,29 @@ export default function CollaborativeQuoteBookWorking() {
     enabled: !!selectedBook && quoteBooks.length > 0
   });
 
+  // Debug the quote books data after it's loaded
+  console.log('📚 Quote Books State:', {
+    quoteBooksLength: quoteBooks.length,
+    booksLoading,
+    selectedBookId: selectedBook?.id,
+    quoteBooksPreview: quoteBooks.slice(0, 2).map((b: any) => ({ id: b.id, title: b.title }))
+  });
+
   // Auto-select first book if available
   useEffect(() => {
     console.log('🔄 Auto-select effect:', {
       quoteBooksLength: quoteBooks.length,
       hasSelectedBook: !!selectedBook,
       selectedBookId: selectedBook?.id,
-      quoteBooksIds: quoteBooks.map((b: any) => b.id)
+      quoteBooksIds: quoteBooks.map((b: any) => b.id),
+      booksLoading
     });
     
-    if (quoteBooks.length > 0 && !selectedBook) {
+    if (quoteBooks.length > 0 && !selectedBook && !booksLoading) {
       console.log('✅ Auto-selecting first book:', quoteBooks[0]);
       setSelectedBook(quoteBooks[0]);
     }
-  }, [quoteBooks, selectedBook]);
+  }, [quoteBooks, selectedBook, booksLoading]);
 
   // Filter quotes
   const filteredQuotes = quotes.filter((quote: QuoteEntry) => {
