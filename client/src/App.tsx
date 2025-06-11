@@ -152,11 +152,13 @@ function Router() {
   const DashboardComponent = getUserDashboard();
 
   return (
-    <AppLayout>
-      <Switch>
-        <Route path="/" component={Home} />
-        <Route path="/dashboard" component={DashboardComponent} />
-        <Route path="/author-dashboard" component={AuthorDashboard} />
+    <Switch>
+      <Route path="/" component={Home} />
+      <Route>
+        <AppLayout>
+          <Switch>
+            <Route path="/dashboard" component={DashboardComponent} />
+            <Route path="/author-dashboard" component={AuthorDashboard} />
         <Route path="/reader-dashboard" component={ReaderDashboard} />
         <Route path="/publisher-dashboard" component={PublisherDashboard} />
         <Route path="/platform-admin" component={PlatformAdmin} />
@@ -239,9 +241,11 @@ function Router() {
         <Route path="/multimedia-templates" component={PhotoStoryCreation} />
         <Route path="/photo-story-gallery" component={PhotoBooks} />
         <Route path="/multimedia-tools" component={PhotoStoryCreation} />
-        <Route component={NotFound} />
-      </Switch>
-    </AppLayout>
+            <Route component={NotFound} />
+          </Switch>
+        </AppLayout>
+      </Route>
+    </Switch>
   );
 }
 

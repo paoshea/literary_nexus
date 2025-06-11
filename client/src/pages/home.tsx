@@ -24,7 +24,10 @@ import {
   Quote,
   ArrowRight,
   Plus,
-  Sparkles
+  Sparkles,
+  Bell,
+  User,
+  Menu
 } from "lucide-react";
 
 export default function Home() {
@@ -198,8 +201,36 @@ export default function Home() {
   const themes = ['inspiration', 'wisdom', 'love', 'courage', 'growth', 'gratitude', 'success', 'friendship', 'family', 'dreams'];
 
   return (
-    <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
-      <div className="max-w-7xl mx-auto px-4 pt-14 lg:pt-8 pb-4 md:pb-8">
+    <>
+      {/* Direct navigation header */}
+      <nav className="fixed top-0 left-0 right-0 h-14 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 z-50">
+        <div className="flex items-center justify-between h-14 px-4">
+          <div className="flex items-center space-x-3">
+            <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+              <BookOpen className="text-white text-lg" />
+            </div>
+            <span className="text-xl font-serif font-bold text-gray-900 dark:text-gray-100">BookBridge</span>
+          </div>
+          <div className="flex items-center space-x-4">
+            <Button variant="ghost" size="sm">
+              <Search className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="sm">
+              <Bell className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="sm">
+              <User className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="sm">
+              <Menu className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </nav>
+
+      {/* Main content */}
+      <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 pt-14">
+        <div className="max-w-7xl mx-auto px-4 py-4">
         {/* Hero Section */}
         <div className="text-center mb-8 md:mb-12">
           <div className="flex items-center justify-center space-x-3 mb-4 md:mb-6">
@@ -617,7 +648,8 @@ export default function Home() {
             </div>
           )}
         </div>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
