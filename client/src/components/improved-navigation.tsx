@@ -357,7 +357,10 @@ export function ImprovedNavigation() {
           className={`fixed inset-0 z-[9999] transition-all duration-300 ${
             isMobileMenuOpen ? 'visible' : 'invisible'
           }`}
-          style={{ zIndex: 9999 }}
+          style={{ 
+            zIndex: 9999,
+            pointerEvents: isMobileMenuOpen ? 'auto' : 'none'
+          }}
         >
           {console.log('🎯 Mobile menu container rendered, isOpen:', isMobileMenuOpen)}
           {/* Overlay */}
