@@ -37,6 +37,7 @@ export default function Home() {
   const [quickQuote, setQuickQuote] = useState({
     quoteText: "",
     author: "",
+    customAuthor: "",
     source: "",
     theme: "",
     reflection: ""
@@ -87,10 +88,13 @@ export default function Home() {
       // Use unified quote submission system
       const { submitQuote } = await import('@/lib/quote-submission');
       
+      // Handle custom author selection
+      const finalAuthor = quoteData.author === "Custom" ? quoteData.customAuthor : quoteData.author;
+      
       const result = await submitQuote(
         {
           quoteText: quoteData.quoteText,
-          author: quoteData.author,
+          author: finalAuthor,
           source: quoteData.source,
           reflection: quoteData.reflection,
           theme: quoteData.theme || 'inspiration',
@@ -159,7 +163,7 @@ export default function Home() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
       setQuickQuoteDialog(false);
-      setQuickQuote({ quoteText: "", author: "", source: "", theme: "", reflection: "" });
+      setQuickQuote({ quoteText: "", author: "", customAuthor: "", source: "", theme: "", reflection: "" });
       toast({
         title: "Quote added successfully",
         description: "Your quote has been added to your collection."
@@ -253,11 +257,33 @@ export default function Home() {
                         
                         <div>
                           <label className="text-sm font-medium">Author *</label>
-                          <Input
-                            placeholder="Who said this?"
+                          <Select
                             value={quickQuote.author}
-                            onChange={(e) => setQuickQuote(prev => ({ ...prev, author: e.target.value }))}
-                          />
+                            onValueChange={(value) => setQuickQuote(prev => ({ ...prev, author: value }))}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select or type author name" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="Anonymous">Anonymous</SelectItem>
+                              <SelectItem value="Unknown">Unknown</SelectItem>
+                              <SelectItem value="Ancient Proverb">Ancient Proverb</SelectItem>
+                              <SelectItem value="Traditional Saying">Traditional Saying</SelectItem>
+                              <SelectItem value="Folk Wisdom">Folk Wisdom</SelectItem>
+                              <SelectItem value="Chinese Proverb">Chinese Proverb</SelectItem>
+                              <SelectItem value="African Proverb">African Proverb</SelectItem>
+                              <SelectItem value="Latin Saying">Latin Saying</SelectItem>
+                              <SelectItem value="Custom">Custom (type below)</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          {quickQuote.author === "Custom" && (
+                            <Input
+                              placeholder="Enter custom author name"
+                              value={quickQuote.customAuthor || ""}
+                              onChange={(e) => setQuickQuote(prev => ({ ...prev, customAuthor: e.target.value }))}
+                              className="mt-2"
+                            />
+                          )}
                         </div>
                         
                         <div>
@@ -310,7 +336,7 @@ export default function Home() {
                         <div className="flex gap-2 pt-2">
                           <Button 
                             onClick={() => quickQuoteMutation.mutate(quickQuote)}
-                            disabled={!quickQuote.quoteText || !quickQuote.author || quickQuoteMutation.isPending}
+                            disabled={!quickQuote.quoteText || !quickQuote.author || (quickQuote.author === "Custom" && !quickQuote.customAuthor) || quickQuoteMutation.isPending}
                             className="flex-1"
                           >
                             {quickQuoteMutation.isPending ? "Adding..." : "Add Quote"}
