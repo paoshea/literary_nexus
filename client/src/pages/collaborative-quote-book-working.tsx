@@ -626,7 +626,7 @@ export default function CollaborativeQuoteBookWorking() {
     }
   });
 
-  // Add quote mutation
+  // Add quote mutation with AI reflection for founding members
   const addQuoteMutation = useMutation({
     mutationFn: async (data: z.infer<typeof quoteFormSchema>) => {
       if (!selectedBook) throw new Error('No book selected');
@@ -642,6 +642,39 @@ export default function CollaborativeQuoteBookWorking() {
       const existingQuotes = freshBook?.storyData?.quotes || [];
       console.log('📝 Fresh quotes count:', existingQuotes.length);
       
+      let finalReflection = data.reflection || '';
+      
+      // Generate AI reflection for founding members if reflection is empty
+      const isFoundingMember = user?.subscriptionTier === 'founding_member' || user?.lifetimeMembership;
+      if (isFoundingMember && !finalReflection.trim()) {
+        try {
+          console.log('🤖 Generating AI reflection for founding member...');
+          const aiResponse = await fetch('/api/ai/quote-reflection', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              quoteText: data.quoteText,
+              author: data.author,
+              theme: data.theme,
+              source: data.source
+            }),
+            credentials: 'include'
+          });
+          
+          if (aiResponse.ok) {
+            const aiData = await aiResponse.json();
+            finalReflection = aiData.reflection || '';
+            console.log('✨ AI reflection generated:', finalReflection.substring(0, 100) + '...');
+          } else {
+            console.log('⚠️ AI reflection failed, using empty reflection');
+          }
+        } catch (error) {
+          console.error('❌ AI reflection error:', error);
+        }
+      }
+      
       // Create new quote entry
       const newQuote = {
         id: Date.now(),
@@ -653,7 +686,7 @@ export default function CollaborativeQuoteBookWorking() {
           name: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Anonymous',
           profileImageUrl: user?.profileImageUrl || null
         },
-        reflection: data.reflection || '',
+        reflection: finalReflection,
         theme: data.theme,
         tags: data.tags || [],
         reactions: [],
@@ -702,7 +735,7 @@ export default function CollaborativeQuoteBookWorking() {
         
         const result = await response.json();
         console.log('📋 API response data:', result);
-        return result;
+        return { ...result, newQuote };
       } catch (error) {
         console.error('❌ API request failed:', error);
         console.error('❌ Error details:', error.message);
@@ -1102,6 +1135,22 @@ export default function CollaborativeQuoteBookWorking() {
                       <Plus className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
                       <span className="hidden sm:inline">Add Quote</span>
                       <span className="sm:hidden">Add</span>
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => {
+                        queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+                        toast({
+                          title: "Refreshed",
+                          description: "Quote collection updated"
+                        });
+                      }}
+                      className="text-xs sm:text-sm"
+                    >
+                      <Eye className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                      <span className="hidden sm:inline">Refresh</span>
+                      <span className="sm:hidden">↻</span>
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => setShowShareDialog(true)} className="text-xs sm:text-sm">
                       <Share2 className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
@@ -1593,7 +1642,7 @@ export default function CollaborativeQuoteBookWorking() {
 
         {/* Add Quote Dialog */}
         <Dialog open={showAddQuote} onOpenChange={setShowAddQuote}>
-          <DialogContent className="sm:max-w-lg">
+          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Add New Quote</DialogTitle>
               <DialogDescription>
@@ -1713,14 +1762,31 @@ export default function CollaborativeQuoteBookWorking() {
                   name="reflection"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Personal Reflection (Optional)</FormLabel>
+                      <div className="flex items-center gap-2">
+                        <FormLabel>Personal Reflection (Optional)</FormLabel>
+                        {(user?.subscriptionTier === 'founding_member' || user?.lifetimeMembership) && (
+                          <Badge variant="secondary" className="text-xs px-2 py-0.5 bg-gradient-to-r from-purple-100 to-blue-100 text-purple-700 border-purple-200">
+                            <Sparkles className="w-3 h-3 mr-1" />
+                            AI Enhanced
+                          </Badge>
+                        )}
+                      </div>
                       <FormControl>
                         <Textarea
-                          placeholder="Why does this quote resonate with you?"
+                          placeholder={
+                            (user?.subscriptionTier === 'founding_member' || user?.lifetimeMembership)
+                              ? "Leave empty to auto-generate with AI, or write your own reflection..."
+                              : "Why does this quote resonate with you?"
+                          }
                           {...field}
                           rows={2}
                         />
                       </FormControl>
+                      {(user?.subscriptionTier === 'founding_member' || user?.lifetimeMembership) && (
+                        <p className="text-xs text-muted-foreground">
+                          As a founding member, AI will generate a thoughtful reflection if you leave this blank
+                        </p>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}
