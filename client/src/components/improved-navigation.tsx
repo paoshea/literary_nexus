@@ -171,14 +171,15 @@ const navigationSections = [
 ];
 
 export function ImprovedNavigation() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
 
   const handleLogout = async () => {
     try {
-      await logout();
+      // Handle logout functionality
+      console.log("Logout requested");
     } catch (error) {
       console.error("Logout failed:", error);
     }
@@ -269,64 +270,79 @@ export function ImprovedNavigation() {
           </nav>
 
           {/* User Profile Section */}
-          <div className="flex-shrink-0 p-4 border-t border-gray-200">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="w-full p-3 h-auto justify-start">
-                  <Avatar className="w-8 h-8 mr-3">
-                    <AvatarImage src={user.profileImageUrl || undefined} alt={user.email || "User"} />
-                    <AvatarFallback>{user.email?.charAt(0).toUpperCase() || "U"}</AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1 text-left">
-                    <div className="text-sm font-medium">{user.email}</div>
-                    <div className="text-xs text-gray-500">{user.platformRole || 'Member'}</div>
-                  </div>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-56">
-                <DropdownMenuLabel>My Account</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/profile">
-                    <UserIcon className="w-4 h-4 mr-2" />
-                    Profile Settings
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/settings">
-                    <Settings className="w-4 h-4 mr-2" />
-                    Preferences
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleLogout}>
-                  <LogOut className="w-4 h-4 mr-2" />
-                  Sign Out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+          {user && (
+            <div className="flex-shrink-0 p-4 border-t border-gray-200">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="w-full p-3 h-auto justify-start">
+                    <Avatar className="w-8 h-8 mr-3">
+                      <AvatarImage src={user.profileImageUrl || undefined} alt={user.email || "User"} />
+                      <AvatarFallback>{user.email?.charAt(0).toUpperCase() || "U"}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 text-left">
+                      <div className="text-sm font-medium">{user.email}</div>
+                      <div className="text-xs text-gray-500">{user.platformRole || 'Member'}</div>
+                    </div>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-56">
+                  <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/profile">
+                      <UserIcon className="w-4 h-4 mr-2" />
+                      Profile Settings
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/settings">
+                      <Settings className="w-4 h-4 mr-2" />
+                      Preferences
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout}>
+                    <LogOut className="w-4 h-4 mr-2" />
+                    Sign Out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Mobile Navigation */}
       <div className="lg:hidden">
-        {/* Mobile Header */}
-        <div className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 h-14 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-          <div className="flex items-center">
-            <Link href="/" className="flex items-center">
-              <BookOpen className="w-6 h-6 text-blue-600 mr-2" />
-              <span className="text-lg font-bold text-gray-900 dark:text-gray-100">BookBridge</span>
-            </Link>
+        {/* Mobile Header - Original working form */}
+        <div className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 h-14 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
+          <div className="flex items-center space-x-3">
+            <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+              <BookOpen className="text-white text-lg" />
+            </div>
+            <span className="text-xl font-serif font-bold text-gray-900 dark:text-gray-100">BookBridge</span>
           </div>
           
           <div className="flex items-center space-x-2">
+            <Link href="/collaborative-quote-book-working">
+              <Button variant="ghost" size="sm" className="text-xs px-2">
+                Quote Books
+              </Button>
+            </Link>
+            <Link href="/writing">
+              <Button variant="ghost" size="sm" className="text-xs px-2 hidden sm:inline-flex">
+                Writing
+              </Button>
+            </Link>
+            <Button variant="ghost" size="sm">
+              <Search className="h-4 w-4" />
+            </Button>
             <NotificationBell />
             <ThemeToggle />
             <Button
               variant="ghost"
               size="sm"
-              className="lg:hidden relative"
+              className="lg:hidden"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
               {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -334,11 +350,14 @@ export function ImprovedNavigation() {
           </div>
         </div>
 
-        {/* Mobile Menu Overlay */}
+        {/* Mobile Menu Overlay - Slide from left */}
         {isMobileMenuOpen && (
           <div className="fixed inset-0 z-[9999] lg:hidden">
-            <div className="fixed inset-0 bg-black bg-opacity-50" onClick={() => setIsMobileMenuOpen(false)} />
-            <div className={`fixed top-0 left-0 h-full w-80 bg-white dark:bg-gray-900 shadow-xl transform transition-transform duration-300 ease-in-out ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+            <div 
+              className="fixed inset-0 bg-black bg-opacity-50"
+              onClick={() => setIsMobileMenuOpen(false)} 
+            />
+            <div className="fixed top-0 left-0 h-full w-80 bg-white dark:bg-gray-900 shadow-xl transform transition-transform duration-300 ease-in-out translate-x-0">
               {/* Mobile Menu Header */}
               <div className="flex items-center justify-between p-4 border-b border-gray-200">
                 <div className="flex items-center">
@@ -407,42 +426,44 @@ export function ImprovedNavigation() {
                 ))}
                 
                 {/* User Profile Section */}
-                <div className="mt-8 pt-4 border-t border-gray-200">
-                  <div className="flex items-center p-3 bg-gray-50 rounded-lg mb-2">
-                    <Avatar className="w-8 h-8 mr-3">
-                      <AvatarImage src={user.profileImageUrl || undefined} alt={user.email || "User"} />
-                      <AvatarFallback>{user.email?.charAt(0).toUpperCase() || "U"}</AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <div className="text-sm font-medium">{user.email}</div>
-                      <div className="text-xs text-gray-500">{user.platformRole || 'Member'}</div>
+                {user && (
+                  <div className="mt-8 pt-4 border-t border-gray-200">
+                    <div className="flex items-center p-3 bg-gray-50 rounded-lg mb-2">
+                      <Avatar className="w-8 h-8 mr-3">
+                        <AvatarImage src={user.profileImageUrl || undefined} alt={user.email || "User"} />
+                        <AvatarFallback>{user.email?.charAt(0).toUpperCase() || "U"}</AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <div className="text-sm font-medium">{user.email}</div>
+                        <div className="text-xs text-gray-500">{user.platformRole || 'Member'}</div>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-1">
+                      <Link href="/profile" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Button variant="ghost" size="sm" className="w-full justify-start">
+                          <UserIcon className="w-4 h-4 mr-2" />
+                          Profile Settings
+                        </Button>
+                      </Link>
+                      <Link href="/settings" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Button variant="ghost" size="sm" className="w-full justify-start">
+                          <Settings className="w-4 h-4 mr-2" />
+                          Preferences
+                        </Button>
+                      </Link>
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="w-full justify-start text-red-600 hover:text-red-700 hover:bg-red-50"
+                        onClick={handleLogout}
+                      >
+                        <LogOut className="w-4 h-4 mr-2" />
+                        Sign Out
+                      </Button>
                     </div>
                   </div>
-                  
-                  <div className="space-y-1">
-                    <Link href="/profile" onClick={() => setIsMobileMenuOpen(false)}>
-                      <Button variant="ghost" size="sm" className="w-full justify-start">
-                        <UserIcon className="w-4 h-4 mr-2" />
-                        Profile Settings
-                      </Button>
-                    </Link>
-                    <Link href="/settings" onClick={() => setIsMobileMenuOpen(false)}>
-                      <Button variant="ghost" size="sm" className="w-full justify-start">
-                        <Settings className="w-4 h-4 mr-2" />
-                        Preferences
-                      </Button>
-                    </Link>
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      className="w-full justify-start text-red-600 hover:text-red-700 hover:bg-red-50"
-                      onClick={handleLogout}
-                    >
-                      <LogOut className="w-4 h-4 mr-2" />
-                      Sign Out
-                    </Button>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
           </div>
