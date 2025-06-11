@@ -464,9 +464,7 @@ export default function CollaborativeQuoteBookWorking() {
       }
     },
     enabled: !!user && isAuthenticated,
-    retry: false,
-    refetchOnMount: true,
-    refetchOnWindowFocus: false
+    retry: false
   });
 
   // Fetch quotes for selected book
