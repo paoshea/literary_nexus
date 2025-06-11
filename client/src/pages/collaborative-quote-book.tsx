@@ -241,6 +241,16 @@ export default function CollaborativeQuoteBookWorking() {
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [quoteToDelete, setQuoteToDelete] = useState<QuoteEntry | null>(null);
+  
+  // Simple form data state (matching Quick Quote structure)
+  const [quoteFormData, setQuoteFormData] = useState({
+    quoteText: "",
+    author: "",
+    customAuthor: "",
+    source: "",
+    theme: "",
+    reflection: ""
+  });
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -1503,158 +1513,131 @@ export default function CollaborativeQuoteBookWorking() {
               <DialogTitle>Add New Quote</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 pb-4">
-              <Form {...quoteForm}>
-                <form onSubmit={quoteForm.handleSubmit((data) => addQuoteMutation.mutate(data))} className="space-y-4">
-                <FormField
-                  control={quoteForm.control}
-                  name="quoteText"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Quote</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="Enter the quote text..."
-                          {...field}
-                          rows={3}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
+              <div>
+                <label className="text-sm font-medium">Quote Text *</label>
+                <Textarea
+                  placeholder="Enter the quote..."
+                  value={quoteFormData.quoteText}
+                  onChange={(e) => setQuoteFormData(prev => ({ ...prev, quoteText: e.target.value }))}
+                  className="min-h-20"
                 />
-
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={quoteForm.control}
-                    name="author"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Quote Author</FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="Who said this? (e.g., Marcus Aurelius, Maya Angelou)" 
-                            {...field} 
-                            list="popular-authors"
-                          />
-                        </FormControl>
-                        <datalist id="popular-authors">
-                          <option value="Marcus Aurelius" />
-                          <option value="Maya Angelou" />
-                          <option value="Albert Einstein" />
-                          <option value="Winston Churchill" />
-                          <option value="Nelson Mandela" />
-                          <option value="Ralph Waldo Emerson" />
-                          <option value="Henry David Thoreau" />
-                          <option value="Friedrich Nietzsche" />
-                          <option value="Aristotle" />
-                          <option value="Confucius" />
-                          <option value="Buddha" />
-                          <option value="Lao Tzu" />
-                          <option value="Socrates" />
-                          <option value="Plato" />
-                          <option value="Benjamin Franklin" />
-                          <option value="Theodore Roosevelt" />
-                          <option value="Martin Luther King Jr." />
-                          <option value="Mahatma Gandhi" />
-                          <option value="Unknown" />
-                          <option value="Anonymous" />
-                        </datalist>
-                        <p className="text-xs text-muted-foreground">
-                          Enter the name of the person who said or wrote this quote
-                        </p>
-                        <FormMessage />
-                      </FormItem>
-                    )}
+              </div>
+              
+              <div>
+                <label className="text-sm font-medium">Author *</label>
+                <Select
+                  value={quoteFormData.author}
+                  onValueChange={(value) => setQuoteFormData(prev => ({ ...prev, author: value }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select or type author name" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Anonymous">Anonymous</SelectItem>
+                    <SelectItem value="Unknown">Unknown</SelectItem>
+                    <SelectItem value="Ancient Proverb">Ancient Proverb</SelectItem>
+                    <SelectItem value="Traditional Saying">Traditional Saying</SelectItem>
+                    <SelectItem value="Folk Wisdom">Folk Wisdom</SelectItem>
+                    <SelectItem value="Chinese Proverb">Chinese Proverb</SelectItem>
+                    <SelectItem value="African Proverb">African Proverb</SelectItem>
+                    <SelectItem value="Latin Saying">Latin Saying</SelectItem>
+                    <SelectItem value="Custom">Custom (type below)</SelectItem>
+                  </SelectContent>
+                </Select>
+                {quoteFormData.author === "Custom" && (
+                  <Input
+                    placeholder="Enter custom author name"
+                    value={quoteFormData.customAuthor || ""}
+                    onChange={(e) => setQuoteFormData(prev => ({ ...prev, customAuthor: e.target.value }))}
+                    className="mt-2"
                   />
-
-                  <FormField
-                    control={quoteForm.control}
-                    name="source"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Source (Optional)</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Book, speech, etc." {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <FormField
-                  control={quoteForm.control}
-                  name="theme"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Theme</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select a theme" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="Wisdom">Wisdom</SelectItem>
-                          <SelectItem value="Love">Love</SelectItem>
-                          <SelectItem value="Success">Success</SelectItem>
-                          <SelectItem value="Inspiration">Inspiration</SelectItem>
-                          <SelectItem value="Life">Life</SelectItem>
-                          <SelectItem value="Leadership">Leadership</SelectItem>
-                          <SelectItem value="Courage">Courage</SelectItem>
-                          <SelectItem value="Friendship">Friendship</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
+                )}
+              </div>
+              
+              <div>
+                <label className="text-sm font-medium">Source</label>
+                <Input
+                  placeholder="Book, speech, interview, etc. (optional)"
+                  value={quoteFormData.source || ''}
+                  onChange={(e) => setQuoteFormData(prev => ({ ...prev, source: e.target.value }))}
                 />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Where is this quote from?
+                </p>
+              </div>
+              
+              <div>
+                <label className="text-sm font-medium">Theme</label>
+                <Select value={quoteFormData.theme} onValueChange={(value) => setQuoteFormData(prev => ({ ...prev, theme: value }))}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose a theme" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="inspiration">Inspiration</SelectItem>
+                    <SelectItem value="wisdom">Wisdom</SelectItem>
+                    <SelectItem value="love">Love</SelectItem>
+                    <SelectItem value="courage">Courage</SelectItem>
+                    <SelectItem value="success">Success</SelectItem>
+                    <SelectItem value="friendship">Friendship</SelectItem>
+                    <SelectItem value="leadership">Leadership</SelectItem>
+                    <SelectItem value="life">Life</SelectItem>
+                    <SelectItem value="growth">Growth</SelectItem>
+                    <SelectItem value="gratitude">Gratitude</SelectItem>
+                    <SelectItem value="family">Family</SelectItem>
+                    <SelectItem value="dreams">Dreams</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-                <FormField
-                  control={quoteForm.control}
-                  name="reflection"
-                  render={({ field }) => (
-                    <FormItem>
-                      <div className="flex items-center gap-2 mb-2">
-                        <FormLabel>Personal Reflection (Optional)</FormLabel>
-                        {user?.isFoundingAuthor && (
-                          <div className="flex items-center gap-1 px-2 py-1 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md">
-                            <Bot className="w-3 h-3 text-blue-600 dark:text-blue-400" />
-                            <span className="text-xs text-blue-600 dark:text-blue-400">AI-generated if left blank</span>
-                          </div>
-                        )}
-                      </div>
-                      <FormControl>
-                        <Textarea
-                          placeholder="Why does this quote resonate with you?"
-                          {...field}
-                          rows={2}
-                        />
-                      </FormControl>
-                      {user?.isFoundingAuthor && (
-                        <p className="text-xs text-muted-foreground">
-                          As a founding member, we'll generate a thoughtful reflection if you leave this blank.
-                        </p>
-                      )}
-                      <FormMessage />
-                    </FormItem>
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <label className="text-sm font-medium">Personal Reflection (Optional)</label>
+                  {user?.isFoundingAuthor && (
+                    <div className="flex items-center gap-1 px-2 py-1 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md">
+                      <Bot className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+                      <span className="text-xs text-blue-600 dark:text-blue-400">AI-generated if left blank</span>
+                    </div>
                   )}
-                />
-
-                <div className="flex gap-2 pt-2">
-                  <Button 
-                    type="submit" 
-                    disabled={addQuoteMutation.isPending}
-                    className="flex-1"
-                  >
-                    {addQuoteMutation.isPending ? "Adding..." : "Add Quote"}
-                  </Button>
-                  <Button type="button" variant="outline" onClick={() => setShowAddQuote(false)}>
-                    Cancel
-                  </Button>
                 </div>
-              </form>
-            </Form>
+                <Textarea
+                  placeholder="What does this quote mean to you? (optional)"
+                  value={quoteFormData.reflection}
+                  onChange={(e) => setQuoteFormData(prev => ({ ...prev, reflection: e.target.value }))}
+                  className="min-h-16 text-sm"
+                />
+                {user?.isFoundingAuthor && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Share your thoughts about why this quote resonates with you. As a founding member, we'll generate a thoughtful reflection if you leave this blank.
+                  </p>
+                )}
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <Button 
+                  onClick={() => {
+                    const submitData = {
+                      quoteText: quoteFormData.quoteText,
+                      author: quoteFormData.author === "Custom" ? quoteFormData.customAuthor : quoteFormData.author,
+                      source: quoteFormData.source,
+                      theme: quoteFormData.theme,
+                      reflection: quoteFormData.reflection,
+                      tags: []
+                    };
+                    addQuoteMutation.mutate(submitData);
+                  }}
+                  disabled={!quoteFormData.quoteText || !quoteFormData.author || (quoteFormData.author === "Custom" && !quoteFormData.customAuthor) || addQuoteMutation.isPending}
+                  className="flex-1"
+                >
+                  {addQuoteMutation.isPending ? "Adding..." : "Add Quote"}
+                </Button>
+                <Button variant="outline" onClick={() => setShowAddQuote(false)}>
+                  Cancel
+                </Button>
+              </div>
+              
+              <p className="text-xs text-muted-foreground text-center">
+                Will be added to "{selectedBook?.title}"
+              </p>
             </div>
           </DialogContent>
         </Dialog>
