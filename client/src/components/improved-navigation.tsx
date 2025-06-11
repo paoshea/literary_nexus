@@ -325,26 +325,36 @@ export function ImprovedNavigation() {
       {/* Mobile Navigation */}
       <div className="lg:hidden">
         {/* Mobile Header - Fixed position */}
-        <div className="mobile-header fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-4 h-14 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700" style={{ pointerEvents: 'auto' }}>
-          <Link href="/" className="flex items-center">
-            <BookOpen className="w-6 h-6 text-blue-600 mr-2" />
-            <span className="text-lg font-bold text-gray-900 dark:text-gray-100">BookBridge</span>
-          </Link>
+        <div className="mobile-header fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 h-14 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700" style={{ pointerEvents: 'auto' }}>
+          <div onClick={() => console.log('🏠 Logo clicked!')} className="flex items-center cursor-pointer">
+            <Link href="/" className="flex items-center">
+              <BookOpen className="w-6 h-6 text-blue-600 mr-2" />
+              <span className="text-lg font-bold text-gray-900 dark:text-gray-100">BookBridge</span>
+            </Link>
+          </div>
           
           <div className="flex items-center space-x-2">
-            <div onClick={() => console.log('🔍 Search clicked!')}>
+            <button 
+              onClick={() => console.log('🧪 TEST BUTTON CLICKED!')} 
+              className="bg-red-500 text-white px-2 py-1 text-xs rounded z-50"
+              style={{ pointerEvents: 'auto', zIndex: 9999 }}
+            >
+              TEST
+            </button>
+            <div onClick={() => console.log('🔍 Search clicked!')} style={{ pointerEvents: 'auto', zIndex: 50 }}>
               <SearchTrigger />
             </div>
-            <div onClick={() => console.log('🔔 Notification clicked!')}>
+            <div onClick={() => console.log('🔔 Notification clicked!')} style={{ pointerEvents: 'auto', zIndex: 50 }}>
               <NotificationBell />
             </div>
-            <div onClick={() => console.log('🎨 Theme clicked!')}>
+            <div onClick={() => console.log('🎨 Theme clicked!')} style={{ pointerEvents: 'auto', zIndex: 50 }}>
               <ThemeToggle />
             </div>
             <Button
               variant="ghost"
               size="sm"
               className="lg:hidden"
+              style={{ pointerEvents: 'auto', zIndex: 50 }}
               onClick={() => {
                 console.log('🍔 Hamburger clicked!');
                 setIsMobileMenuOpen(!isMobileMenuOpen);
