@@ -78,7 +78,7 @@ export default function Home() {
 
       // Get existing quotes
       const existingBook = await apiRequest('GET', `/api/photo-stories/${targetBookId}`);
-      const existingQuotes = existingBook.storyData?.quotes || [];
+      const existingQuotes = (existingBook as any).storyData?.quotes || [];
 
       // Create new quote entry
       const newQuoteEntry = {
