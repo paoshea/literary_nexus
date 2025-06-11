@@ -10738,15 +10738,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // AI quote reflection generation for founding members (no auth required - validates founding member status internally)
-  app.post('/api/ai/generate-quote-reflection', async (req: any, res) => {
+  app.post('/api/ai/generate-quote-reflection', isAuthenticated, async (req: any, res) => {
     try {
       console.log('🤖 AI reflection request received:', req.body);
       
-      // Default to known founding member ID for AI reflection feature
-      const userId = '9023199'; // Phil O - Founding Member #1
-      console.log('🔑 Using founding member ID:', userId);
+      const userId = req.user?.claims?.sub || req.user?.id;
+      console.log('🔑 Using authenticated user ID:', userId);
       
-      const user = await storage.getUserById(userId);
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+      
+      const user = await storage.getUser(userId);
       
       console.log('👤 User found:', { 
         userId: user?.id,
