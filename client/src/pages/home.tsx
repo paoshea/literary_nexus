@@ -1,4 +1,4 @@
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -51,6 +51,8 @@ export default function Home() {
     select: (data: any[]) => data.filter(story => story.template === 'quote_book')
   });
 
+  const [, navigate] = useLocation();
+
   // Quick quote submission mutation
   const quickQuoteMutation = useMutation({
     mutationFn: async (quoteData: typeof quickQuote) => {
@@ -77,9 +79,10 @@ export default function Home() {
         targetBookId = (newBook as any).id;
       }
 
-      // Get existing quotes
+      // Get existing book data
       const existingBook = await apiRequest('GET', `/api/photo-stories/${targetBookId}`);
-      const existingQuotes = (existingBook as any).storyData?.quotes || [];
+      const currentStoryData = (existingBook as any).storyData || {};
+      const existingQuotes = currentStoryData.quotes || [];
 
       // Create new quote entry
       const newQuoteEntry = {
@@ -102,8 +105,14 @@ export default function Home() {
 
       const updatedQuotes = [...existingQuotes, newQuoteEntry];
       
+      // Preserve existing storyData structure and only update quotes
+      const updatedStoryData = {
+        ...currentStoryData,
+        quotes: updatedQuotes
+      };
+      
       return await apiRequest('PUT', `/api/photo-stories/${targetBookId}`, {
-        storyData: { quotes: updatedQuotes }
+        storyData: updatedStoryData
       });
     },
     onSuccess: () => {
@@ -114,6 +123,11 @@ export default function Home() {
         title: "Quote added successfully",
         description: "Your quote has been added to your collection."
       });
+      
+      // Redirect to collaborative quote book to view the new quote
+      setTimeout(() => {
+        navigate('/collaborative-quote-book-working');
+      }, 1000);
     },
     onError: (error) => {
       console.error('Quick quote error:', error);
