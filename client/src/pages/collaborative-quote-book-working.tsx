@@ -296,8 +296,18 @@ export default function CollaborativeQuoteBookWorking() {
             try {
               storyData = JSON.parse(storyData);
             } catch (e) {
+              console.error('Failed to parse storyData for book:', book.id, e);
               storyData = { quotes: [] };
             }
+          }
+          
+          console.log(`📖 Processing book "${book.title}" (ID: ${book.id}) - quotes:`, storyData?.quotes?.length || 0);
+          if (storyData?.quotes) {
+            console.log(`📝 Quotes in "${book.title}":`, storyData.quotes.map((q: any) => ({
+              id: q.id,
+              text: q.quoteText?.substring(0, 50) + '...',
+              author: q.author
+            })));
           }
           
           return {
