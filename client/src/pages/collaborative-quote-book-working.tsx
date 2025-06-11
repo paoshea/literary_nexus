@@ -872,11 +872,17 @@ export default function CollaborativeQuoteBookWorking() {
                   />
                   <Button
                     size="sm"
-                    onClick={async () => {
+                    onClick={async (e) => {
+                      e.preventDefault();
                       const shareUrl = `${window.location.origin}/shared/quote-book/${selectedBook?.id}`;
+                      console.log('Attempting to copy:', shareUrl);
+                      console.log('Clipboard API available:', !!navigator.clipboard);
+                      console.log('Secure context:', window.isSecureContext);
+                      
                       try {
                         // Try modern clipboard API first
                         if (navigator.clipboard && window.isSecureContext) {
+                          console.log('Using modern clipboard API');
                           await navigator.clipboard.writeText(shareUrl);
                           toast({
                             title: "Link Copied",
@@ -885,19 +891,22 @@ export default function CollaborativeQuoteBookWorking() {
                           return;
                         }
                         
-                        // Fallback for older browsers or non-secure contexts
+                        console.log('Falling back to execCommand');
+                        // Create text area approach
                         const textArea = document.createElement('textarea');
                         textArea.value = shareUrl;
-                        textArea.style.position = 'fixed';
-                        textArea.style.left = '-999999px';
-                        textArea.style.top = '-999999px';
-                        textArea.style.opacity = '0';
+                        textArea.style.position = 'absolute';
+                        textArea.style.left = '-9999px';
+                        textArea.style.top = '0';
                         document.body.appendChild(textArea);
+                        
+                        // Focus and select
                         textArea.focus();
                         textArea.select();
-                        textArea.setSelectionRange(0, 99999); // For mobile devices
                         
                         const successful = document.execCommand('copy');
+                        console.log('ExecCommand result:', successful);
+                        
                         document.body.removeChild(textArea);
                         
                         if (successful) {
@@ -906,35 +915,19 @@ export default function CollaborativeQuoteBookWorking() {
                             description: "Share link copied to clipboard."
                           });
                         } else {
-                          throw new Error('Copy command failed');
+                          throw new Error('Copy command returned false');
                         }
                       } catch (err) {
-                        console.error('Copy failed:', err);
-                        // Last resort - select the input field text
-                        const inputField = document.querySelector('input[readonly]') as HTMLInputElement;
-                        if (inputField) {
-                          inputField.select();
-                          inputField.setSelectionRange(0, 99999);
-                          try {
-                            document.execCommand('copy');
-                            toast({
-                              title: "Link Selected",
-                              description: "Link selected in field. Press Ctrl+C to copy."
-                            });
-                          } catch (e) {
-                            toast({
-                              title: "Copy Failed",
-                              description: "Please manually copy the link from the field above.",
-                              variant: "destructive"
-                            });
-                          }
-                        } else {
-                          toast({
-                            title: "Copy Failed",
-                            description: "Please manually copy the link from the field above.",
-                            variant: "destructive"
-                          });
-                        }
+                        console.error('Copy failed with error:', err);
+                        
+                        // Show the URL in an alert as a last resort
+                        alert(`Copy failed. Please manually copy this link:\n\n${shareUrl}`);
+                        
+                        toast({
+                          title: "Copy Failed",
+                          description: "Link shown in popup - please copy manually.",
+                          variant: "destructive"
+                        });
                       }
                     }}
                   >
