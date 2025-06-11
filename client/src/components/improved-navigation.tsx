@@ -332,6 +332,7 @@ export function ImprovedNavigation() {
           </Link>
           
           <div className="flex items-center space-x-2">
+            <button onClick={() => console.log('🔥 TEST BUTTON CLICKED!')} style={{background: 'red', color: 'white', padding: '8px'}}>TEST</button>
             <SearchTrigger />
             <NotificationBell />
             <div onClick={() => console.log('🎨 Theme toggle area clicked!')}>
