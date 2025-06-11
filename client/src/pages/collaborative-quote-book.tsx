@@ -281,6 +281,8 @@ export default function CollaborativeQuoteBookWorking() {
     queryKey: ['/api/photo-stories'],
     staleTime: 0, // Always refetch to ensure fresh data
     gcTime: 0, // Don't cache to ensure we get latest quotes
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       console.log('📚 Fetching photo stories...');
       try {
@@ -938,7 +940,7 @@ export default function CollaborativeQuoteBookWorking() {
         totalQuotes: existingQuotes.length,
         quoteIds: existingQuotes.map((q: any) => q.id),
         targetQuoteId: quoteId,
-        quoteToDeleteExists: existingQuotes.some((q: any) => q.id === quoteId)
+        quoteToDeleteExists: existingQuotes.some((q: any) => String(q.id) === String(quoteId))
       });
       
       // Filter out the specific quote by ID - ensure type consistency
