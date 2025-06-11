@@ -187,10 +187,13 @@ export function ImprovedNavigation() {
     setExpandedSections(newExpanded);
   };
 
+  // Check if we're on the Home page which needs full-width layout
+  const isHomePage = location === "/";
+  
   return (
     <div className="flex h-screen bg-gray-50">
-      {/* Desktop Sidebar */}
-      <div className="hidden lg:flex lg:w-80 lg:flex-col lg:fixed lg:inset-y-0">
+      {/* Desktop Sidebar - Hidden on Home page */}
+      <div className={`${isHomePage ? 'hidden' : 'hidden lg:flex lg:w-80 lg:flex-col lg:fixed lg:inset-y-0'}`}>
         <div className="flex flex-col flex-grow pt-5 bg-white border-r border-gray-200 overflow-y-auto">
           {/* Header */}
           <div className="flex items-center flex-shrink-0 px-6">
