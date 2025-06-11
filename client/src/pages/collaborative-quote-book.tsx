@@ -980,7 +980,7 @@ export default function CollaborativeQuoteBookWorking() {
       // Snapshot the previous value for rollback
       const previousData = queryClient.getQueryData(['/api/photo-stories']);
       
-      // Optimistically update the cache immediately
+      // Optimistically update the cache immediately with same string conversion fix
       queryClient.setQueryData(['/api/photo-stories'], (old: any) => {
         if (!old) return old;
         
@@ -990,7 +990,12 @@ export default function CollaborativeQuoteBookWorking() {
               ...book,
               storyData: {
                 ...book.storyData,
-                quotes: book.storyData.quotes.filter((quote: any) => quote.id !== quoteId)
+                quotes: book.storyData.quotes.filter((quote: any) => {
+                  // Use same string conversion logic as main delete function
+                  const quoteIdStr = String(quote.id);
+                  const targetIdStr = String(quoteId);
+                  return quoteIdStr !== targetIdStr;
+                })
               }
             };
           }
@@ -1001,8 +1006,14 @@ export default function CollaborativeQuoteBookWorking() {
       return { previousData };
     },
     onSuccess: () => {
-      // Ensure the server data is fresh
+      // Aggressively invalidate all related queries to force refresh
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+      queryClient.refetchQueries({ queryKey: ['/api/photo-stories'] });
+      
+      // Force re-render by clearing and refetching data
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+      }, 100);
       
       setShowDeleteDialog(false);
       setQuoteToDelete(null);
@@ -1010,6 +1021,8 @@ export default function CollaborativeQuoteBookWorking() {
         title: "Quote Deleted",
         description: "The quote has been removed from your collection."
       });
+      
+      console.log('🗑️ Delete completed - forcing cache refresh');
     },
     onError: (error, quoteId, context) => {
       // Rollback the optimistic update on error
