@@ -87,21 +87,70 @@ export default function Landing() {
                   <span className="hidden sm:inline">Login to Get Started</span>
                   <span className="sm:hidden">Login</span>
                 </Button>
-                <Button variant="outline" size="lg" asChild className="w-full sm:w-auto">
-                  <a href="/demo/reader">
-                    <span className="hidden sm:inline">Try Demo First</span>
-                    <span className="sm:hidden">Demo</span>
-                  </a>
-                </Button>
               </div>
               
-              <div className="flex items-center justify-center">
-                <Button variant="ghost" size="sm" asChild>
-                  <a href="/demo/publisher" className="text-gray-500 hover:text-primary">
-                    <Building2 className="w-4 h-4 mr-2" />
-                    Publishers & Organizations
-                  </a>
-                </Button>
+              {/* Demo Access Section */}
+              <div className="space-y-4">
+                <div className="text-center lg:text-left">
+                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">
+                    Try our platform as:
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {/* Reader Demo */}
+                  <Button 
+                    variant="outline" 
+                    size="lg" 
+                    asChild 
+                    className="group relative overflow-hidden border-blue-200 dark:border-blue-800 hover:border-blue-400 dark:hover:border-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950 transition-all duration-300"
+                  >
+                    <a href="/demo/reader" className="flex items-center justify-center gap-2">
+                      <BookOpen className="w-4 h-4 text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform duration-300" />
+                      <span className="text-blue-700 dark:text-blue-300 font-medium">Reader Demo</span>
+                      <ArrowRight className="w-3 h-3 text-blue-500 group-hover:translate-x-1 transition-transform duration-300" />
+                    </a>
+                  </Button>
+
+                  {/* Author Demo */}
+                  <Button 
+                    variant="outline" 
+                    size="lg" 
+                    asChild 
+                    className="group relative overflow-hidden border-emerald-200 dark:border-emerald-800 hover:border-emerald-400 dark:hover:border-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950 transition-all duration-300"
+                  >
+                    <a href="/demo/author" className="flex items-center justify-center gap-2">
+                      <GraduationCap className="w-4 h-4 text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform duration-300" />
+                      <span className="text-emerald-700 dark:text-emerald-300 font-medium">Author Demo</span>
+                      <ArrowRight className="w-3 h-3 text-emerald-500 group-hover:translate-x-1 transition-transform duration-300" />
+                    </a>
+                  </Button>
+
+                  {/* Publisher Demo */}
+                  <Button 
+                    variant="outline" 
+                    size="lg" 
+                    asChild 
+                    className="group relative overflow-hidden border-purple-200 dark:border-purple-800 hover:border-purple-400 dark:hover:border-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950 transition-all duration-300"
+                  >
+                    <a href="/demo/publisher" className="flex items-center justify-center gap-2">
+                      <Building2 className="w-4 h-4 text-purple-600 dark:text-purple-400 group-hover:scale-110 transition-transform duration-300" />
+                      <span className="text-purple-700 dark:text-purple-300 font-medium">Publisher Demo</span>
+                      <ArrowRight className="w-3 h-3 text-purple-500 group-hover:translate-x-1 transition-transform duration-300" />
+                    </a>
+                  </Button>
+                </div>
+                
+                {/* Special Feature Callout */}
+                <div className="flex items-center justify-center lg:justify-start">
+                  <Button variant="ghost" size="sm" asChild className="group">
+                    <a href="/demo/quote-book" className="flex items-center gap-2 text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 transition-colors duration-300">
+                      <Quote className="w-4 h-4 group-hover:scale-110 transition-transform duration-300" />
+                      <span className="font-medium">NEW: Collaborative Quote Books</span>
+                      <Sparkles className="w-3 h-3 animate-pulse" />
+                    </a>
+                  </Button>
+                </div>
               </div>
               
               <div className="flex items-center space-x-6 text-sm text-gray-500">
