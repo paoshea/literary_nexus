@@ -473,48 +473,49 @@ export default function CollaborativeQuoteBookWorking() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
-      <div className="max-w-7xl mx-auto p-6">
+      <div className="max-w-7xl mx-auto p-4 sm:p-6">
         {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">
+        <div className="mb-6 sm:mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
+            <div className="flex-1">
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
                 Collaborative Quote Books
               </h1>
-              <p className="text-gray-600">
+              <p className="text-sm sm:text-base text-gray-600">
                 Create, curate, and share meaningful quotes with your community
               </p>
             </div>
-            <div className="flex gap-3">
-              <Button onClick={() => setShowCreateBook(true)} className="bg-blue-600 hover:bg-blue-700">
-                <Plus className="w-4 h-4 mr-2" />
-                New Book
+            <div className="flex gap-2 sm:gap-3">
+              <Button onClick={() => setShowCreateBook(true)} className="bg-blue-600 hover:bg-blue-700 text-sm sm:text-base">
+                <Plus className="w-4 h-4 mr-1 sm:mr-2" />
+                <span className="hidden sm:inline">New Book</span>
+                <span className="sm:hidden">New</span>
               </Button>
             </div>
           </div>
 
           {/* Book selector */}
           {quoteBooks.length > 0 && (
-            <div className="flex gap-4 overflow-x-auto pb-2">
+            <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
               {quoteBooks.map((book: QuoteBook) => (
                 <Card 
                   key={book.id} 
-                  className={`min-w-64 cursor-pointer transition-all ${
+                  className={`min-w-64 sm:min-w-72 cursor-pointer transition-all ${
                     selectedBook?.id === book.id 
                       ? 'ring-2 ring-blue-500 bg-blue-50' 
                       : 'hover:shadow-md'
                   }`}
                   onClick={() => setSelectedBook(book)}
                 >
-                  <CardHeader className="pb-3">
+                  <CardHeader className="pb-3 p-4 sm:p-6">
                     <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <CardTitle className="text-lg">{book.title}</CardTitle>
-                        <CardDescription className="mt-1">
+                      <div className="flex-1 pr-2">
+                        <CardTitle className="text-base sm:text-lg line-clamp-2">{book.title}</CardTitle>
+                        <CardDescription className="mt-1 text-sm">
                           {book.stats.totalQuotes} quotes
                         </CardDescription>
                       </div>
-                      <Badge variant="secondary" className="ml-2">
+                      <Badge variant="secondary" className="text-xs shrink-0">
                         {getUserRole(book)}
                       </Badge>
                     </div>
@@ -528,44 +529,47 @@ export default function CollaborativeQuoteBookWorking() {
         {selectedBook ? (
           <>
             {/* Book header */}
-            <Card className="mb-6">
-              <CardHeader>
-                <div className="flex items-start justify-between">
+            <Card className="mb-4 sm:mb-6">
+              <CardHeader className="p-4 sm:p-6">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                   <div className="flex-1">
-                    <CardTitle className="text-2xl mb-2">{selectedBook.title}</CardTitle>
-                    <CardDescription className="text-base mb-4">
+                    <CardTitle className="text-xl sm:text-2xl mb-2 line-clamp-2">{selectedBook.title}</CardTitle>
+                    <CardDescription className="text-sm sm:text-base mb-4 line-clamp-3">
                       {selectedBook.description}
                     </CardDescription>
                     
                     {/* Book stats */}
-                    <div className="flex gap-6 text-sm text-gray-600">
+                    <div className="flex flex-wrap gap-3 sm:gap-6 text-xs sm:text-sm text-gray-600">
                       <div className="flex items-center gap-1">
-                        <BookOpen className="w-4 h-4" />
-                        {selectedBook.stats.totalQuotes} quotes
+                        <BookOpen className="w-3 h-3 sm:w-4 sm:h-4" />
+                        <span>{selectedBook.stats.totalQuotes} quotes</span>
                       </div>
                       <div className="flex items-center gap-1">
-                        <Users className="w-4 h-4" />
-                        {selectedBook.collaborators.length} collaborators
+                        <Users className="w-3 h-3 sm:w-4 sm:h-4" />
+                        <span>{selectedBook.collaborators.length} collaborators</span>
                       </div>
                       <div className="flex items-center gap-1">
-                        <TrendingUp className="w-4 h-4" />
-                        {selectedBook.stats.weeklyActivity} this week
+                        <TrendingUp className="w-3 h-3 sm:w-4 sm:h-4" />
+                        <span>{selectedBook.stats.weeklyActivity} this week</span>
                       </div>
                     </div>
                   </div>
                   
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={() => setShowAddQuote(true)}>
-                      <Plus className="w-4 h-4 mr-2" />
-                      Add Quote
+                  <div className="flex flex-wrap gap-2 sm:gap-2">
+                    <Button variant="outline" size="sm" onClick={() => setShowAddQuote(true)} className="text-xs sm:text-sm">
+                      <Plus className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                      <span className="hidden sm:inline">Add Quote</span>
+                      <span className="sm:hidden">Add</span>
                     </Button>
-                    <Button variant="outline" size="sm" onClick={() => setShowShareDialog(true)}>
-                      <Share2 className="w-4 h-4 mr-2" />
-                      Share
+                    <Button variant="outline" size="sm" onClick={() => setShowShareDialog(true)} className="text-xs sm:text-sm">
+                      <Share2 className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                      <span className="hidden sm:inline">Share</span>
+                      <span className="sm:hidden">Share</span>
                     </Button>
-                    <Button variant="outline" size="sm" onClick={() => setShowInviteDialog(true)}>
-                      <UserPlus className="w-4 h-4 mr-2" />
-                      Invite
+                    <Button variant="outline" size="sm" onClick={() => setShowInviteDialog(true)} className="text-xs sm:text-sm">
+                      <UserPlus className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                      <span className="hidden sm:inline">Invite</span>
+                      <span className="sm:hidden">Invite</span>
                     </Button>
                   </div>
                 </div>
@@ -573,82 +577,84 @@ export default function CollaborativeQuoteBookWorking() {
             </Card>
 
             {/* Filters and search */}
-            <Card className="mb-6">
-              <CardContent className="pt-6">
-                <div className="flex gap-4 items-center">
+            <Card className="mb-4 sm:mb-6">
+              <CardContent className="pt-4 sm:pt-6 p-4 sm:p-6">
+                <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:items-center">
                   <div className="flex-1 relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-3 h-3 sm:w-4 sm:h-4" />
                     <Input
                       placeholder="Search quotes or authors..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="pl-10"
+                      className="pl-9 sm:pl-10 text-sm sm:text-base"
                     />
                   </div>
-                  <Select value={filterTheme} onValueChange={setFilterTheme}>
-                    <SelectTrigger className="w-48">
-                      <SelectValue placeholder="Filter by theme" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Themes</SelectItem>
-                      {availableThemes.map((theme: string) => (
-                        <SelectItem key={theme} value={theme}>{theme}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Select value={filterStatus} onValueChange={setFilterStatus}>
-                    <SelectTrigger className="w-48">
-                      <SelectValue placeholder="Filter by status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Status</SelectItem>
-                      <SelectItem value="approved">Approved</SelectItem>
-                      <SelectItem value="pending_approval">Pending</SelectItem>
-                      <SelectItem value="draft">Draft</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
+                    <Select value={filterTheme} onValueChange={setFilterTheme}>
+                      <SelectTrigger className="w-full sm:w-48 text-sm sm:text-base">
+                        <SelectValue placeholder="Filter by theme" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Themes</SelectItem>
+                        {availableThemes.map((theme: string) => (
+                          <SelectItem key={theme} value={theme}>{theme}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Select value={filterStatus} onValueChange={setFilterStatus}>
+                      <SelectTrigger className="w-full sm:w-48 text-sm sm:text-base">
+                        <SelectValue placeholder="Filter by status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Status</SelectItem>
+                        <SelectItem value="approved">Approved</SelectItem>
+                        <SelectItem value="pending_approval">Pending</SelectItem>
+                        <SelectItem value="draft">Draft</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
               </CardContent>
             </Card>
 
             {/* Quotes grid */}
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {quotesLoading ? (
                 Array.from({ length: 6 }).map((_, i) => (
                   <Card key={i} className="animate-pulse">
-                    <CardContent className="pt-6">
-                      <div className="h-4 bg-gray-200 rounded mb-3"></div>
-                      <div className="h-4 bg-gray-200 rounded mb-3"></div>
-                      <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                    <CardContent className="pt-4 sm:pt-6 p-4 sm:p-6">
+                      <div className="h-3 sm:h-4 bg-gray-200 rounded mb-2 sm:mb-3"></div>
+                      <div className="h-3 sm:h-4 bg-gray-200 rounded mb-2 sm:mb-3"></div>
+                      <div className="h-3 sm:h-4 bg-gray-200 rounded w-3/4"></div>
                     </CardContent>
                   </Card>
                 ))
               ) : filteredQuotes.length > 0 ? (
                 filteredQuotes.map((quote: QuoteEntry) => (
                   <Card key={quote.id} className="hover:shadow-lg transition-shadow">
-                    <CardContent className="pt-6">
-                      <blockquote className="text-lg font-medium mb-4 leading-relaxed">
+                    <CardContent className="pt-4 sm:pt-6 p-4 sm:p-6">
+                      <blockquote className="text-base sm:text-lg font-medium mb-3 sm:mb-4 leading-relaxed line-clamp-4">
                         "{quote.quoteText}"
                       </blockquote>
                       
-                      <div className="flex items-center justify-between mb-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
                         <p className="text-sm font-medium text-gray-700">
                           — {quote.author}
                         </p>
-                        <Badge variant="secondary" className="text-xs">
+                        <Badge variant="secondary" className="text-xs self-start">
                           {quote.theme}
                         </Badge>
                       </div>
 
                       {quote.source && (
-                        <p className="text-sm text-gray-500 mb-3">
+                        <p className="text-xs sm:text-sm text-gray-500 mb-3 line-clamp-2">
                           Source: {quote.source}
                         </p>
                       )}
 
                       {quote.reflection && (
-                        <div className="bg-gray-50 rounded-lg p-3 mb-4">
-                          <p className="text-sm text-gray-700 italic">
+                        <div className="bg-gray-50 rounded-lg p-2 sm:p-3 mb-3 sm:mb-4">
+                          <p className="text-xs sm:text-sm text-gray-700 italic line-clamp-3">
                             {quote.reflection}
                           </p>
                         </div>
@@ -656,23 +662,23 @@ export default function CollaborativeQuoteBookWorking() {
 
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <Avatar className="w-6 h-6">
+                          <Avatar className="w-5 h-5 sm:w-6 sm:h-6">
                             <AvatarImage src={quote.contributor.profileImageUrl} />
                             <AvatarFallback className="text-xs">
                               {quote.contributor.name.charAt(0)}
                             </AvatarFallback>
                           </Avatar>
-                          <span className="text-xs text-gray-500">
+                          <span className="text-xs text-gray-500 truncate">
                             {quote.contributor.name}
                           </span>
                         </div>
                         
                         <div className="flex items-center gap-1">
-                          <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                            <Heart className="w-4 h-4" />
+                          <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 p-0">
+                            <Heart className="w-3 h-3 sm:w-4 sm:h-4" />
                           </Button>
-                          <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                            <MessageCircle className="w-4 h-4" />
+                          <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 p-0">
+                            <MessageCircle className="w-3 h-3 sm:w-4 sm:h-4" />
                           </Button>
                         </div>
                       </div>
