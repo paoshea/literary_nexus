@@ -1003,13 +1003,11 @@ export default function CollaborativeQuoteBookWorking() {
                   </div>
                   
                   <div className="flex flex-wrap gap-2 sm:gap-2">
-                    <Link href="/">
-                      <Button variant="outline" size="sm" className="text-xs sm:text-sm">
-                        <Plus className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
-                        <span className="hidden sm:inline">Add Quote</span>
-                        <span className="sm:hidden">Add</span>
-                      </Button>
-                    </Link>
+                    <Button variant="outline" size="sm" onClick={() => setShowAddQuote(true)} className="text-xs sm:text-sm">
+                      <Plus className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                      <span className="hidden sm:inline">Add Quote</span>
+                      <span className="sm:hidden">Add</span>
+                    </Button>
                     <Button variant="outline" size="sm" onClick={() => setShowShareDialog(true)} className="text-xs sm:text-sm">
                       <Share2 className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
                       <span className="hidden sm:inline">Share</span>
@@ -1500,12 +1498,13 @@ export default function CollaborativeQuoteBookWorking() {
 
         {/* Add Quote Dialog */}
         <Dialog open={showAddQuote} onOpenChange={setShowAddQuote}>
-          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
+          <DialogContent className="max-w-md max-h-[85vh] flex flex-col">
+            <DialogHeader className="flex-shrink-0">
               <DialogTitle>Add New Quote</DialogTitle>
             </DialogHeader>
-            <Form {...quoteForm}>
-              <form onSubmit={quoteForm.handleSubmit((data) => addQuoteMutation.mutate(data))} className="space-y-4 pb-4">
+            <div className="flex-1 overflow-y-auto">
+              <Form {...quoteForm}>
+                <form onSubmit={quoteForm.handleSubmit((data) => addQuoteMutation.mutate(data))} className="space-y-4 p-1">
                 <FormField
                   control={quoteForm.control}
                   name="quoteText"
@@ -1656,6 +1655,7 @@ export default function CollaborativeQuoteBookWorking() {
                 </div>
               </form>
             </Form>
+            </div>
           </DialogContent>
         </Dialog>
 
