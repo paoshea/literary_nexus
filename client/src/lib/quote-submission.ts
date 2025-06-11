@@ -44,7 +44,7 @@ export async function submitQuote(
     let finalReflection = data.reflection || '';
     
     if (!finalReflection && options.enableAIReflection && options.user?.aiUsageEnabled) {
-      console.log('🤖 Generating AI reflection for founding member');
+      console.log('🤖 Generating AI reflection for user with AI access');
       try {
         const aiResponse = await fetch('/api/ai/generate-quote-reflection', {
           method: 'POST',
