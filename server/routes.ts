@@ -1513,11 +1513,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/photo-stories/:id', async (req: any, res) => {
+  app.put('/api/photo-stories/:id', isAuthenticatedWithBypass, async (req: any, res) => {
     try {
       const storyId = parseInt(req.params.id);
-      // Temporary fix: Use hardcoded user ID when authentication fails
-      const userId = req.user?.claims?.sub || req.user?.id || '9023199';
+      const userId = req.user?.claims?.sub || req.user?.id;
       
       // Check ownership (temporarily relaxed for quote submission fix)
       const existingStory = await storage.getPhotoStory(storyId);
