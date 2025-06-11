@@ -677,113 +677,71 @@ export default function CollaborativeQuoteBookWorking() {
       }
       
       return result.quote;
-        console.log('📋 API response data:', result);
-        return result;
-      } catch (error) {
-        console.error('❌ API request failed:', error);
-        console.error('❌ Error details:', error.message);
-        throw error;
-      }
     },
     onMutate: async (newQuote) => {
       const startTime = performance.now();
       console.log(`⏱️ Regular Add Quote: Starting optimistic update at ${startTime}ms`);
       
-      // Cancel outgoing refetches
+      // Import optimistic quote creation function
+      const { createOptimisticQuote } = await import('@/lib/quote-submission');
+      
+      // Cancel outgoing refetches to avoid overwriting optimistic update
       await queryClient.cancelQueries({ queryKey: ['/api/photo-stories'] });
       
-      // Snapshot the previous value for rollback
+      // Snapshot previous value for rollback
       const previousData = queryClient.getQueryData(['/api/photo-stories']);
       
-      // Create optimistic quote entry
-      const optimisticQuote = {
-        id: Date.now(), // Temporary ID for optimistic update
-        quoteText: newQuote.quoteText,
-        author: newQuote.author,
-        source: newQuote.source || '',
-        contributor: {
-          id: user?.id || 'unknown',
-          name: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Anonymous',
-          profileImageUrl: user?.profileImageUrl || null
-        },
-        reflection: newQuote.reflection || '',
-        theme: newQuote.theme,
-        tags: newQuote.tags || [],
-        reactions: [],
-        comments: [],
-        createdAt: new Date().toISOString()
-      };
+      // Create optimistic quote entry for immediate display
+      const optimisticQuote = createOptimisticQuote(newQuote, user);
       
-      console.log('🚀 Optimistic update - adding quote:', optimisticQuote);
-      
-      // Optimistically update the cache immediately
+      // Optimistically update cache for immediate display
       queryClient.setQueryData(['/api/photo-stories'], (old: any) => {
-        if (!old || !Array.isArray(old)) {
-          console.log('⚠️ Invalid cache data for optimistic update');
-          return old;
-        }
+        if (!old || !Array.isArray(old)) return old;
         
-        const updated = old.map((book: any) => {
+        return old.map((book: any) => {
           if (book.id === selectedBook?.id) {
             const existingQuotes = book.storyData?.quotes || [];
-            const updatedQuotes = [...existingQuotes, optimisticQuote];
-            
-            console.log('📚 Optimistically updating book quotes:', {
-              bookId: book.id,
-              oldCount: existingQuotes.length,
-              newCount: updatedQuotes.length
-            });
-            
             return {
               ...book,
               storyData: {
                 ...book.storyData,
-                quotes: updatedQuotes
+                quotes: [...existingQuotes, optimisticQuote]
               }
             };
           }
           return book;
         });
-        
-        console.log('✅ Optimistic cache update complete');
-        return updated;
       });
       
-      const endTime = performance.now();
-      console.log(`✅ Regular Add Quote: Optimistic update completed in ${(endTime - startTime).toFixed(2)}ms`);
-      
-      return { previousData, startTime };
+      // Return context for rollback
+      return { previousData, optimisticQuote };
     },
-    onSuccess: (data) => {
-      console.log('🎉 Quote added successfully:', data);
-      
-      // Force immediate cache refresh with multiple strategies
+    onSuccess: (data, newQuote, context) => {
+      // Force immediate refresh with multiple strategies
       queryClient.removeQueries({ queryKey: ['/api/photo-stories'] });
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
       
-      // Force immediate refetch to ensure fresh data
+      // Force immediate refetch
       setTimeout(() => {
         queryClient.refetchQueries({ queryKey: ['/api/photo-stories'] });
-      }, 50);
+      }, 100);
       
       setShowAddQuote(false);
       quoteForm.reset();
       toast({
-        title: "Quote Added Successfully",
-        description: "Your quote has been added to the collection."
+        title: "Quote Added",
+        description: "Your quote has been added successfully."
       });
     },
     onError: (error, newQuote, context) => {
-      console.error('💥 Quote submission error:', error);
-      
-      // Rollback the optimistic update on error
+      // Rollback optimistic update on error
       if (context?.previousData) {
         queryClient.setQueryData(['/api/photo-stories'], context.previousData);
       }
       
       toast({
         title: "Failed to Add Quote",
-        description: `Error: ${error.message || 'Unknown error occurred'}. Please try again.`,
+        description: `Error: ${error.message}`,
         variant: "destructive"
       });
     }

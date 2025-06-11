@@ -54,164 +54,67 @@ export default function Home() {
 
   const [, navigate] = useLocation();
 
-  // Quick quote submission mutation
+  // Quick quote submission mutation using unified system
   const quickQuoteMutation = useMutation({
     mutationFn: async (quoteData: typeof quickQuote) => {
       console.log('🚀 Starting quick quote submission:', quoteData);
       let targetBookId = null;
       
-      try {
-        // Find first available quote book or create one
-        if (quoteBooks && quoteBooks.length > 0) {
-          targetBookId = quoteBooks[0].id;
-          console.log('📚 Using existing quote book:', targetBookId);
-        } else {
-          console.log('📝 Creating new quote book...');
-          // Create a default quote book if none exists
-          const newBook = await apiRequest('POST', '/api/photo-stories', {
-            title: "My Quote Collection",
-            description: "A collection of meaningful quotes",
-            template: 'quote_book',
-            storyData: { 
-              quotes: [],
-              settings: {
-                theme: 'inspiration',
-                aiEnabled: true,
-                publicViewEnabled: false
-              }
+      // Find first available quote book or create one
+      if (quoteBooks && quoteBooks.length > 0) {
+        targetBookId = quoteBooks[0].id;
+        console.log('📚 Using existing quote book:', targetBookId);
+      } else {
+        console.log('📝 Creating new quote book...');
+        // Create a default quote book if none exists
+        const newBook = await apiRequest('POST', '/api/photo-stories', {
+          title: "My Quote Collection",
+          description: "A collection of meaningful quotes",
+          template: 'quote_book',
+          storyData: { 
+            quotes: [],
+            settings: {
+              theme: 'inspiration',
+              aiEnabled: true,
+              publicViewEnabled: false
             }
-          });
-          targetBookId = (newBook as any).id;
-          console.log('✅ New quote book created:', targetBookId);
-        }
-
-        // Get existing book data with improved retry mechanism
-        console.log('📖 Fetching existing book data...');
-        let currentStoryData = {};
-        let existingQuotes = [];
-        
-        try {
-          const existingBook = await apiRequest('GET', `/api/photo-stories/${targetBookId}`);
-          console.log('📖 Existing book:', existingBook);
-          currentStoryData = (existingBook as any).storyData || {};
-          existingQuotes = currentStoryData.quotes || [];
-          console.log('📊 Current quotes count:', existingQuotes.length);
-        } catch (fetchError) {
-          console.warn('📖 Could not fetch existing book data:', fetchError);
-          
-          // Try direct fetch with credentials to handle auth issues
-          try {
-            console.log('🔄 Attempting direct fetch with credentials...');
-            const directResponse = await fetch(`/api/photo-stories/${targetBookId}`, {
-              method: 'GET',
-              credentials: 'include',
-              headers: {
-                'Accept': 'application/json',
-                'Content-Type': 'application/json'
-              }
-            });
-            
-            if (directResponse.ok) {
-              const directBook = await directResponse.json();
-              currentStoryData = directBook.storyData || {};
-              existingQuotes = currentStoryData.quotes || [];
-              console.log('✅ Direct fetch successful - Current quotes count:', existingQuotes.length);
-            } else {
-              console.error('📖 Direct fetch failed - ABORTING to prevent data loss');
-              throw new Error('Unable to fetch existing book data - preventing potential data loss');
-            }
-          } catch (directError) {
-            console.error('❌ All fetch attempts failed - ABORTING to prevent data loss:', directError);
-            throw new Error('Critical error: Unable to access existing book data - operation aborted to prevent data loss');
           }
-        }
-
-        // Generate AI reflection for founding members if reflection is empty
-        let finalReflection = quoteData.reflection || '';
-        
-        if (!finalReflection && user?.isFoundingAuthor) {
-          console.log('🤖 Generating AI reflection for founding member (Quick Quote)');
-          console.log('🤖 AI Request data:', {
-            quoteText: quoteData.quoteText,
-            author: quoteData.author,
-            theme: quoteData.theme || 'inspiration',
-            source: quoteData.source,
-            userIsFoundingAuthor: user?.isFoundingAuthor
-          });
-          
-          try {
-            const aiResponse = await fetch('/api/ai/generate-quote-reflection', {
-              method: 'POST',
-              headers: { 
-                'Content-Type': 'application/json',
-                'Accept': 'application/json'
-              },
-              credentials: 'include',
-              body: JSON.stringify({
-                quoteText: quoteData.quoteText,
-                author: quoteData.author,
-                theme: quoteData.theme || 'inspiration',
-                source: quoteData.source || ''
-              })
-            });
-            
-            console.log('🤖 AI Response status:', aiResponse.status, aiResponse.statusText);
-            
-            if (aiResponse.ok) {
-              const aiResult = await aiResponse.json();
-              finalReflection = aiResult.reflection || '';
-              console.log('✨ AI-generated reflection (Quick Quote):', finalReflection);
-            } else {
-              const errorText = await aiResponse.text();
-              console.error('❌ AI reflection API error:', aiResponse.status, errorText);
-            }
-          } catch (error) {
-            console.error('⚠️ AI reflection generation failed for Quick Quote:', error);
-          }
-        }
-
-        // Create new quote entry
-        const newQuoteEntry = {
-          id: Date.now(),
+        });
+        targetBookId = (newBook as any).id;
+        console.log('✅ New quote book created:', targetBookId);
+      }
+      
+      // Use unified quote submission system
+      const { submitQuote } = await import('@/lib/quote-submission');
+      
+      const result = await submitQuote(
+        {
           quoteText: quoteData.quoteText,
           author: quoteData.author,
-          source: quoteData.source || "",
-          contributor: {
-            id: user?.id || 'unknown',
-            name: user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : 'User',
-            profileImageUrl: user?.profileImageUrl
-          },
-          reflection: finalReflection,
+          source: quoteData.source,
+          reflection: quoteData.reflection,
           theme: quoteData.theme || 'inspiration',
-          tags: [],
-          reactions: [],
-          comments: [],
-          createdAt: new Date().toISOString()
-        };
-        console.log('📝 New quote entry:', newQuoteEntry);
-
-        const updatedQuotes = [...existingQuotes, newQuoteEntry];
-        
-        // Preserve existing storyData structure and only update quotes
-        const updatedStoryData = {
-          ...currentStoryData,
-          quotes: updatedQuotes
-        };
-        console.log('🔄 Updating story data...');
-        
-        const result = await apiRequest('PUT', `/api/photo-stories/${targetBookId}`, {
-          storyData: updatedStoryData
-        });
-        console.log('✅ Story updated successfully:', result);
-        return result;
-      } catch (error) {
-        console.error('💥 Error in quick quote mutation:', error);
-        throw error;
+          tags: []
+        },
+        {
+          bookId: targetBookId,
+          user,
+          enableAIReflection: true
+        }
+      );
+      
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to submit quick quote');
       }
+      
+      return result.quote;
     },
     onMutate: async (quoteData) => {
       const startTime = performance.now();
       console.log(`⏱️ Quick Quote: Starting optimistic update at ${startTime}ms`);
+      
+      // Use unified optimistic quote creation
+      const { createOptimisticQuote } = await import('@/lib/quote-submission');
       
       // Cancel outgoing refetches to avoid overwriting optimistic update
       await queryClient.cancelQueries({ queryKey: ['/api/photo-stories'] });
@@ -219,24 +122,15 @@ export default function Home() {
       // Snapshot previous value for rollback
       const previousData = queryClient.getQueryData(['/api/photo-stories']);
       
-      // Create optimistic quote entry for immediate display
-      const optimisticQuote = {
-        id: Date.now(),
+      // Create optimistic quote entry using unified system
+      const optimisticQuote = createOptimisticQuote({
         quoteText: quoteData.quoteText,
         author: quoteData.author,
-        source: quoteData.source || "",
-        contributor: {
-          id: user?.id || 'unknown',
-          name: user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : 'User',
-          profileImageUrl: user?.profileImageUrl
-        },
-        reflection: quoteData.reflection || "",
+        source: quoteData.source,
+        reflection: quoteData.reflection,
         theme: quoteData.theme || 'inspiration',
-        tags: [],
-        reactions: [],
-        comments: [],
-        createdAt: new Date().toISOString()
-      };
+        tags: []
+      }, user);
       
       // Optimistically update cache for immediate display
       queryClient.setQueryData(['/api/photo-stories'], (old: any) => {
