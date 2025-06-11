@@ -325,7 +325,7 @@ export function ImprovedNavigation() {
       {/* Mobile Navigation */}
       <div className="lg:hidden">
         {/* Mobile Header - Fixed position */}
-        <div className="mobile-header fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-4 h-14 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+        <div className="mobile-header fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-4 h-14 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700" style={{ pointerEvents: 'auto' }}>
           <Link href="/" className="flex items-center">
             <BookOpen className="w-6 h-6 text-blue-600 mr-2" />
             <span className="text-lg font-bold text-gray-900 dark:text-gray-100">BookBridge</span>
@@ -334,7 +334,9 @@ export function ImprovedNavigation() {
           <div className="flex items-center space-x-2">
             <SearchTrigger />
             <NotificationBell />
-            <ThemeToggle />
+            <div onClick={() => console.log('🎨 Theme toggle area clicked!')}>
+              <ThemeToggle />
+            </div>
             <Button
               variant="ghost"
               size="sm"
