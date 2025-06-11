@@ -85,7 +85,7 @@ export default function Home() {
           console.log('✅ New quote book created:', targetBookId);
         }
 
-        // Get existing book data with proper retry mechanism
+        // Get existing book data with improved retry mechanism
         console.log('📖 Fetching existing book data...');
         let currentStoryData = {};
         let existingQuotes = [];
@@ -97,25 +97,28 @@ export default function Home() {
           existingQuotes = currentStoryData.quotes || [];
           console.log('📊 Current quotes count:', existingQuotes.length);
         } catch (fetchError) {
-          console.warn('📖 Could not fetch existing book data, retrying after auth refresh:', fetchError);
+          console.warn('📖 Could not fetch existing book data:', fetchError);
           
-          // If authentication failed, try to refresh and retry
-          if (fetchError.message.includes('401')) {
-            console.log('🔄 Authentication issue detected, refreshing session...');
+          // Try direct fetch with credentials to handle auth issues
+          try {
+            console.log('🔄 Attempting direct fetch with credentials...');
+            const directResponse = await fetch(`/api/photo-stories/${targetBookId}`, {
+              method: 'GET',
+              credentials: 'include',
+              headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json'
+              }
+            });
             
-            // Trigger auth refresh by making a new auth request
-            try {
-              await apiRequest('GET', '/api/auth/user');
-              console.log('✅ Auth refreshed, retrying book fetch...');
-              
-              // Retry the book fetch
-              const retryBook = await apiRequest('GET', `/api/photo-stories/${targetBookId}`);
-              currentStoryData = (retryBook as any).storyData || {};
+            if (directResponse.ok) {
+              const directBook = await directResponse.json();
+              currentStoryData = directBook.storyData || {};
               existingQuotes = currentStoryData.quotes || [];
-              console.log('📊 Retry successful - Current quotes count:', existingQuotes.length);
-            } catch (retryError) {
-              console.error('❌ Retry failed, proceeding with minimal structure:', retryError);
-              // Only use fallback if retry also fails
+              console.log('✅ Direct fetch successful - Current quotes count:', existingQuotes.length);
+            } else {
+              console.warn('📖 Direct fetch failed, using fallback structure');
+              // Use fallback but warn about potential data loss
               currentStoryData = {
                 settings: {
                   theme: 'inspiration',
@@ -125,8 +128,16 @@ export default function Home() {
               };
               existingQuotes = [];
             }
-          } else {
-            throw fetchError; // Re-throw non-auth errors
+          } catch (directError) {
+            console.error('❌ All fetch attempts failed, using minimal structure:', directError);
+            currentStoryData = {
+              settings: {
+                theme: 'inspiration',
+                aiEnabled: true,
+                publicViewEnabled: false
+              }
+            };
+            existingQuotes = [];
           }
         }
 
@@ -135,26 +146,42 @@ export default function Home() {
         
         if (!finalReflection && user?.isFoundingAuthor) {
           console.log('🤖 Generating AI reflection for founding member (Quick Quote)');
+          console.log('🤖 AI Request data:', {
+            quoteText: quoteData.quoteText,
+            author: quoteData.author,
+            theme: quoteData.theme || 'inspiration',
+            source: quoteData.source,
+            userIsFoundingAuthor: user?.isFoundingAuthor
+          });
+          
           try {
             const aiResponse = await fetch('/api/ai/generate-quote-reflection', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+              },
               credentials: 'include',
               body: JSON.stringify({
                 quoteText: quoteData.quoteText,
                 author: quoteData.author,
                 theme: quoteData.theme || 'inspiration',
-                source: quoteData.source
+                source: quoteData.source || ''
               })
             });
+            
+            console.log('🤖 AI Response status:', aiResponse.status, aiResponse.statusText);
             
             if (aiResponse.ok) {
               const aiResult = await aiResponse.json();
               finalReflection = aiResult.reflection || '';
               console.log('✨ AI-generated reflection (Quick Quote):', finalReflection);
+            } else {
+              const errorText = await aiResponse.text();
+              console.error('❌ AI reflection API error:', aiResponse.status, errorText);
             }
           } catch (error) {
-            console.log('⚠️ AI reflection generation failed for Quick Quote, proceeding without');
+            console.error('⚠️ AI reflection generation failed for Quick Quote:', error);
           }
         }
 

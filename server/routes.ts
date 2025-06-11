@@ -10722,19 +10722,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // AI quote reflection generation for founding members
   app.post('/api/ai/generate-quote-reflection', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUserById(req.user.claims.sub);
+      console.log('🤖 AI reflection request received:', req.body);
+      console.log('🔑 User info:', { 
+        userId: req.user?.claims?.sub || req.user?.id,
+        hasUser: !!req.user,
+        hasClaims: !!req.user?.claims
+      });
+      
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const user = await storage.getUserById(userId);
+      
+      console.log('👤 User found:', { 
+        userId: user?.id,
+        isFoundingAuthor: user?.isFoundingAuthor,
+        email: user?.email
+      });
       
       // Only allow founding members to use this feature
       if (!user?.isFoundingAuthor) {
+        console.log('❌ User not a founding member');
         return res.status(403).json({ message: "This feature is only available to founding members" });
       }
 
       const { quoteText, author, theme, source } = req.body;
       
       if (!quoteText || !author || !theme) {
+        console.log('❌ Missing required fields:', { quoteText: !!quoteText, author: !!author, theme: !!theme });
         return res.status(400).json({ message: "Quote text, author, and theme are required" });
       }
 
+      console.log('🤖 Generating AI reflection...');
       // Use platform's OpenAI API key for founding members
       const reflection = await aiService.generateQuoteReflection({
         quoteText,
@@ -10743,10 +10760,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         source: source || ''
       });
 
+      console.log('✅ AI reflection generated successfully:', reflection);
       res.json({ reflection });
     } catch (error) {
       console.error("Error generating AI reflection:", error);
-      res.status(500).json({ message: "Failed to generate reflection" });
+      res.status(500).json({ message: "Failed to generate reflection", error: error.message });
     }
   });
 

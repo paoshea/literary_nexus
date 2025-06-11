@@ -41,7 +41,8 @@ import {
   Calendar,
   Copy,
   ChevronDown,
-  RefreshCw
+  RefreshCw,
+  Bot
 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Facebook, Twitter } from "lucide-react";
