@@ -119,6 +119,21 @@ export default function CollaborativeQuoteBook() {
     title: "",
     description: ""
   });
+
+  // Enhanced collaboration state
+  const [editingQuote, setEditingQuote] = useState<number | null>(null);
+  const [pendingApprovals, setPendingApprovals] = useState<number[]>([]);
+  const [collaboratorDialog, setCollaboratorDialog] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState<'editor' | 'contributor'>('contributor');
+  const [realTimeChanges, setRealTimeChanges] = useState<{[key: number]: any}>({});
+  const [editingForm, setEditingForm] = useState({
+    quoteText: "",
+    author: "",
+    source: "",
+    reflection: "",
+    theme: ""
+  });
   
   // New quote form state
   const [newQuote, setNewQuote] = useState({
@@ -283,16 +298,161 @@ export default function CollaborativeQuoteBook() {
         title: "Cleanup completed",
         description: `Removed ${result.deletedCount} empty quote books.`
       });
+    }
+  });
+
+  // Enhanced collaboration mutations
+  const editQuoteMutation = useMutation({
+    mutationFn: async ({ quoteId, updatedData }: { quoteId: number; updatedData: any }) => {
+      if (!selectedBook) throw new Error('No book selected');
+      
+      const existingQuotes = quotes;
+      const updatedQuotes = existingQuotes.map((quote: QuoteEntry) => 
+        quote.id === quoteId 
+          ? { 
+              ...quote, 
+              ...updatedData,
+              lastEditedBy: {
+                id: user?.id,
+                name: `${user?.firstName} ${user?.lastName}`,
+                editedAt: new Date().toISOString()
+              }
+            }
+          : quote
+      );
+      
+      return await apiRequest('PUT', `/api/photo-stories/${selectedBook.id}`, {
+        storyData: { quotes: updatedQuotes }
+      });
     },
-    onError: (error) => {
-      console.error('Cleanup error:', error);
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/quote-entries', selectedBook?.id] });
+      setEditingQuote(null);
+      setEditingForm({ quoteText: "", author: "", source: "", reflection: "", theme: "" });
       toast({
-        title: "Cleanup failed",
-        description: "Unable to clean up empty quote books.",
-        variant: "destructive"
+        title: "Quote updated",
+        description: "Your changes have been saved."
       });
     }
   });
+
+  const approveQuoteMutation = useMutation({
+    mutationFn: async (quoteId: number) => {
+      if (!selectedBook) throw new Error('No book selected');
+      
+      const existingQuotes = quotes;
+      const updatedQuotes = existingQuotes.map((quote: QuoteEntry) => 
+        quote.id === quoteId 
+          ? { 
+              ...quote, 
+              approved: true,
+              approvedBy: {
+                id: user?.id,
+                name: `${user?.firstName} ${user?.lastName}`,
+                approvedAt: new Date().toISOString()
+              }
+            }
+          : quote
+      );
+      
+      return await apiRequest('PUT', `/api/photo-stories/${selectedBook.id}`, {
+        storyData: { quotes: updatedQuotes }
+      });
+    },
+    onSuccess: (_, quoteId) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/quote-entries', selectedBook?.id] });
+      setPendingApprovals(prev => prev.filter(id => id !== quoteId));
+      toast({
+        title: "Quote approved",
+        description: "The quote has been approved and published."
+      });
+    }
+  });
+
+  const inviteCollaboratorMutation = useMutation({
+    mutationFn: async ({ email, role }: { email: string; role: 'editor' | 'contributor' }) => {
+      if (!selectedBook) throw new Error('No book selected');
+      
+      return await apiRequest('POST', `/api/photo-stories/${selectedBook.id}/collaborators`, {
+        email,
+        role
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/quote-entries', selectedBook?.id] });
+      setCollaboratorDialog(false);
+      setInviteEmail("");
+      setInviteRole('contributor');
+      toast({
+        title: "Invitation sent",
+        description: "The collaborator has been invited to join this quote book."
+      });
+    }
+  });
+
+  // Helper functions for collaboration
+  const getUserRole = (collaborators: any[], userId: string) => {
+    const collaborator = collaborators?.find(c => c.id === userId);
+    return collaborator?.role || 'viewer';
+  };
+
+  const canEditQuote = (quote: QuoteEntry, userRole: string) => {
+    return userRole === 'owner' || userRole === 'editor' || quote.contributor.id === user?.id;
+  };
+
+  const canApproveQuote = (userRole: string) => {
+    return userRole === 'owner' || userRole === 'editor';
+  };
+
+  const startEditingQuote = (quote: QuoteEntry) => {
+    setEditingQuote(quote.id);
+    setEditingForm({
+      quoteText: quote.quoteText,
+      author: quote.author,
+      source: quote.source || "",
+      reflection: quote.reflection || "",
+      theme: quote.theme
+    });
+  };
+
+  const saveQuoteEdit = () => {
+    if (editingQuote) {
+      editQuoteMutation.mutate({
+        quoteId: editingQuote,
+        updatedData: editingForm
+      });
+    }
+  };
+
+  const cancelEdit = () => {
+    setEditingQuote(null);
+    setEditingForm({ quoteText: "", author: "", source: "", reflection: "", theme: "" });
+  };
+
+  // Share functions
+  const generateShareUrl = async () => {
+    setIsGeneratingShare(true);
+    try {
+      const response = await apiRequest('POST', `/api/photo-stories/${selectedBook?.id}/share`);
+      const shareData = await response.json();
+      setShareUrl(shareData.shareUrl);
+      setQrCodeUrl(shareData.qrCodeUrl);
+      setShareDialog(true);
+      toast({
+        title: "Share link generated",
+        description: "Your quote book is ready to share!"
+      });
+    } catch (error) {
+      console.error('Share generation error:', error);
+      toast({
+        title: "Share generation failed",
+        description: "Unable to generate share link.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsGeneratingShare(false);
+    }
+  };
 
   // Share quote book mutation
   const shareBookMutation = useMutation({

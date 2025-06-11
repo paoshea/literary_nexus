@@ -40,7 +40,7 @@ async function testQuickQuoteFeature() {
     
     // 2. Check existing quote books
     const photostoriesResult = await pool.query(
-      'SELECT id, title, template, story_data FROM photostories WHERE user_id = $1 AND template = $2',
+      'SELECT id, title, template, story_data FROM photo_stories WHERE user_id = $1 AND template = $2',
       [user.id, 'quote_book']
     );
     
