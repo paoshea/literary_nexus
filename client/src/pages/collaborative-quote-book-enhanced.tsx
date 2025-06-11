@@ -319,6 +319,12 @@ export default function CollaborativeQuoteBookEnhanced() {
     return userRole === 'owner' || userRole === 'editor' || quote.contributor.id === user?.id;
   };
 
+  const getUserRole = (book: QuoteBook | null): string => {
+    if (!book || !user) return 'viewer';
+    const collaborator = book.collaborators?.find(c => c.id === user.id);
+    return collaborator?.role || 'viewer';
+  };
+
   const canApproveQuote = (userRole: string) => {
     return userRole === 'owner' || userRole === 'editor';
   };
@@ -419,8 +425,39 @@ export default function CollaborativeQuoteBookEnhanced() {
   console.log('🔑 Enhanced Quote Book - User auth state:', { 
     hasUser: !!user, 
     userEmail: user?.email,
-    userRole: user?.platformRole
+    userRole: user?.platformRole,
+    quoteBooks: quoteBooks?.length || 0,
+    booksLoading
   });
+
+  // Show loading state while data loads
+  if (booksLoading) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="text-center">
+          <h1 className="text-3xl font-bold mb-4">Collaborative Quote Books</h1>
+          <p>Loading your quote books...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show empty state if no quote books
+  if (!quoteBooks || quoteBooks.length === 0) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="text-center">
+          <h1 className="text-3xl font-bold mb-4">Collaborative Quote Books</h1>
+          <p className="text-muted-foreground mb-6">
+            No quote books found. Create your first quote book to get started.
+          </p>
+          <Button onClick={() => window.location.href = '/quote-book'}>
+            Create Quote Book
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto px-4 py-8">
