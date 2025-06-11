@@ -10771,8 +10771,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // For founding members, use system OpenAI API key if user doesn't have one configured
       const userWithApiKey = {
-        ...foundingUser,
-        openaiApiKey: foundingUser.openaiApiKey || process.env.OPENAI_API_KEY
+        ...user,
+        openaiApiKey: user.openaiApiKey || process.env.OPENAI_API_KEY
       };
       
       const reflection = await aiService.generateQuoteReflection(userWithApiKey, {
