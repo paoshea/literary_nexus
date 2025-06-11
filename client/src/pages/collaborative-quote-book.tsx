@@ -716,43 +716,73 @@ export default function CollaborativeQuoteBookWorking() {
       // Snapshot the previous value for rollback
       const previousData = queryClient.getQueryData(['/api/photo-stories']);
       
+      // Create optimistic quote entry
+      const optimisticQuote = {
+        id: Date.now(), // Temporary ID for optimistic update
+        quoteText: newQuote.quoteText,
+        author: newQuote.author,
+        source: newQuote.source || '',
+        contributor: {
+          id: user?.id || 'unknown',
+          name: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Anonymous',
+          profileImageUrl: user?.profileImageUrl || null
+        },
+        reflection: newQuote.reflection || '',
+        theme: newQuote.theme,
+        tags: newQuote.tags || [],
+        reactions: [],
+        comments: [],
+        createdAt: new Date().toISOString()
+      };
+      
+      console.log('🚀 Optimistic update - adding quote:', optimisticQuote);
+      
       // Optimistically update the cache immediately
       queryClient.setQueryData(['/api/photo-stories'], (old: any) => {
-        if (!old) return old;
+        if (!old || !Array.isArray(old)) {
+          console.log('⚠️ Invalid cache data for optimistic update');
+          return old;
+        }
         
-        return old.map((book: any) => {
+        const updated = old.map((book: any) => {
           if (book.id === selectedBook?.id) {
-            const newQuoteEntry = {
-              id: Date.now(), // Temporary ID for optimistic update
-              ...newQuote,
-              contributor: {
-                id: user.id,
-                name: `${user.firstName} ${user.lastName}`.trim(),
-                profileImageUrl: user.profileImageUrl
-              },
-              reactions: [],
-              comments: [],
-              createdAt: new Date().toISOString()
-            };
+            const existingQuotes = book.storyData?.quotes || [];
+            const updatedQuotes = [...existingQuotes, optimisticQuote];
+            
+            console.log('📚 Optimistically updating book quotes:', {
+              bookId: book.id,
+              oldCount: existingQuotes.length,
+              newCount: updatedQuotes.length
+            });
             
             return {
               ...book,
               storyData: {
                 ...book.storyData,
-                quotes: [...(book.storyData?.quotes || []), newQuoteEntry]
+                quotes: updatedQuotes
               }
             };
           }
           return book;
         });
+        
+        console.log('✅ Optimistic cache update complete');
+        return updated;
       });
       
       return { previousData };
     },
     onSuccess: (data) => {
       console.log('🎉 Quote added successfully:', data);
-      // Ensure the server data is fresh
+      
+      // Force immediate cache refresh with multiple strategies
+      queryClient.removeQueries({ queryKey: ['/api/photo-stories'] });
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+      
+      // Force immediate refetch to ensure fresh data
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ['/api/photo-stories'] });
+      }, 50);
       
       setShowAddQuote(false);
       quoteForm.reset();
