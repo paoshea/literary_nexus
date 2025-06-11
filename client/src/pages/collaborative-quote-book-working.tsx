@@ -170,50 +170,84 @@ export default function CollaborativeQuoteBookWorking() {
     }
   });
 
-  // Fetch quote books
+  // Fetch quote books from photo stories
   const { data: quoteBooks = [], isLoading: booksLoading } = useQuery({
-    queryKey: ['/api/photo-stories', 'quote_book'],
+    queryKey: ['/api/photo-stories'],
     queryFn: async () => {
-      const response = await apiRequest('GET', '/api/photo-stories');
+      console.log('📚 Fetching photo stories...');
+      const response = await fetch('/api/photo-stories', {
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (response.status === 401) {
+        console.log('Authentication required for photo stories');
+        return [];
+      }
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      
       const stories = await response.json();
+      console.log('📖 All stories:', stories.length);
       
       const quoteBooks = stories.filter((story: any) => story.template === 'quote_book');
-      console.log('📚 Quote books found:', quoteBooks.length, quoteBooks);
+      console.log('📚 Quote books found:', quoteBooks.length, quoteBooks.map((b: any) => ({ id: b.id, title: b.title })));
       
-      return quoteBooks.map((book: any) => ({
-        id: book.id,
-        title: book.title,
-        description: book.description || '',
-        collaborators: [{
-          id: user?.id || '',
-          name: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Anonymous',
-          role: 'owner' as const,
-          profileImageUrl: user?.profileImageUrl,
-          joinedAt: new Date().toISOString()
-        }],
-        settings: {
-          theme: 'default',
-          aiEnabled: true,
-          publicViewEnabled: false,
-          requireApproval: false,
-          allowAnonymousContributions: false
-        },
-        currentTheme: 'Wisdom',
-        weeklyInsight: 'Your quote collection reflects thoughtfulness and wisdom.',
-        permissions: {
-          canEdit: true,
-          canApprove: true,
-          canInvite: true,
-          canDelete: true
-        },
-        stats: {
-          totalQuotes: book.storyData?.quotes?.length || 0,
-          pendingApprovals: 0,
-          weeklyActivity: 5
+      return quoteBooks.map((book: any) => {
+        // Parse storyData if it's a string
+        let storyData = book.storyData;
+        if (typeof storyData === 'string') {
+          try {
+            storyData = JSON.parse(storyData);
+          } catch (e) {
+            storyData = { quotes: [] };
+          }
         }
-      }));
+        
+        return {
+          id: book.id,
+          title: book.title,
+          description: book.description || '',
+          storyData: storyData || { quotes: [] },
+          collaborators: [{
+            id: user?.id || '',
+            name: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Anonymous',
+            role: 'owner' as const,
+            profileImageUrl: user?.profileImageUrl,
+            joinedAt: new Date().toISOString()
+          }],
+          settings: {
+            theme: storyData?.settings?.theme || 'inspiration',
+            aiEnabled: storyData?.settings?.aiEnabled ?? true,
+            publicViewEnabled: storyData?.settings?.publicViewEnabled ?? false,
+            requireApproval: storyData?.settings?.requireApproval ?? false,
+            allowAnonymousContributions: storyData?.settings?.allowAnonymousContributions ?? false
+          },
+          currentTheme: 'Wisdom',
+          weeklyInsight: 'Your quote collection reflects thoughtfulness and wisdom.',
+          permissions: {
+            canEdit: true,
+            canApprove: true,
+            canInvite: true,
+            canDelete: true
+          },
+          stats: {
+            totalQuotes: storyData?.quotes?.length || 0,
+            pendingApprovals: 0,
+            weeklyActivity: Math.min(storyData?.quotes?.length || 0, 10)
+          }
+        };
+      });
     },
-    enabled: !!user && isAuthenticated
+    enabled: !!user && isAuthenticated,
+    retry: false,
+    staleTime: 0,
+    refetchOnMount: true,
+    refetchOnWindowFocus: false
   });
 
   // Fetch quotes for selected book
@@ -225,22 +259,24 @@ export default function CollaborativeQuoteBookWorking() {
       const book = quoteBooks.find((b: any) => b.id === selectedBook.id);
       const bookQuotes = book?.storyData?.quotes || [];
       
+      console.log('📖 Processing quotes for book:', selectedBook.title, bookQuotes);
+      
       return bookQuotes.map((quote: any, index: number) => ({
-        id: index + 1,
-        quoteText: quote.quote || quote.text || '',
+        id: quote.id || index + 1,
+        quoteText: quote.quoteText || quote.quote || quote.text || '',
         author: quote.author || 'Unknown',
         source: quote.source || '',
         contributor: {
-          id: user?.id || '',
-          name: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Anonymous',
-          profileImageUrl: user?.profileImageUrl
+          id: quote.contributor?.id || user?.id || '',
+          name: quote.contributor?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Anonymous',
+          profileImageUrl: quote.contributor?.profileImageUrl || user?.profileImageUrl
         },
         reflection: quote.reflection || '',
         theme: quote.theme || 'Wisdom',
         tags: quote.tags || [],
-        reactions: [],
-        comments: [],
-        createdAt: new Date().toISOString(),
+        reactions: quote.reactions || [],
+        comments: quote.comments || [],
+        createdAt: quote.createdAt || quote.addedAt || new Date().toISOString(),
         aiInsight: null,
         approved: true,
         status: 'approved' as const
