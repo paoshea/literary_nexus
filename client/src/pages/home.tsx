@@ -212,10 +212,16 @@ export default function Home() {
             <span className="text-xl font-serif font-bold text-gray-900 dark:text-gray-100">BookBridge</span>
           </div>
           <div className="flex items-center space-x-4">
-            <Button variant="ghost" size="sm">
+            <button 
+              onClick={() => console.log('🧪 HOME TEST BUTTON CLICKED!')} 
+              className="bg-red-500 text-white px-2 py-1 text-xs rounded"
+            >
+              TEST
+            </button>
+            <Button variant="ghost" size="sm" onClick={() => console.log('🔍 Search clicked!')}>
               <Search className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="sm">
+            <Button variant="ghost" size="sm" onClick={() => console.log('🔔 Bell clicked!')}>
               <Bell className="h-4 w-4" />
             </Button>
             <Button variant="ghost" size="sm">
