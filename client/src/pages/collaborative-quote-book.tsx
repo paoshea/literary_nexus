@@ -1502,8 +1502,9 @@ export default function CollaborativeQuoteBookWorking() {
             <DialogHeader>
               <DialogTitle>Add New Quote</DialogTitle>
             </DialogHeader>
-            <Form {...quoteForm}>
-              <form onSubmit={quoteForm.handleSubmit((data) => addQuoteMutation.mutate(data))} className="space-y-4 pb-4">
+            <div className="space-y-4 pb-4">
+              <Form {...quoteForm}>
+                <form onSubmit={quoteForm.handleSubmit((data) => addQuoteMutation.mutate(data))} className="space-y-4">
                 <FormField
                   control={quoteForm.control}
                   name="quoteText"
@@ -1654,6 +1655,7 @@ export default function CollaborativeQuoteBookWorking() {
                 </div>
               </form>
             </Form>
+            </div>
           </DialogContent>
         </Dialog>
 
