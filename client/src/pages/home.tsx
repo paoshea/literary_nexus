@@ -240,11 +240,11 @@ export default function Home() {
                         <Sparkles className="w-4 h-4 ml-2" />
                       </Button>
                     </DialogTrigger>
-                    <DialogContent className="max-w-md">
+                    <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
                       <DialogHeader>
                         <DialogTitle>Add Quick Quote</DialogTitle>
                       </DialogHeader>
-                      <div className="space-y-4">
+                      <div className="space-y-4 pb-4">
                         <div>
                           <label className="text-sm font-medium">Quote Text *</label>
                           <Textarea

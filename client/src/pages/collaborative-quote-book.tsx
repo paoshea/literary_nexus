@@ -1479,7 +1479,7 @@ export default function CollaborativeQuoteBookWorking() {
 
         {/* Add Quote Dialog */}
         <Dialog open={showAddQuote} onOpenChange={setShowAddQuote}>
-          <DialogContent className="sm:max-w-lg">
+          <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Add New Quote</DialogTitle>
               <DialogDescription>
@@ -1488,7 +1488,7 @@ export default function CollaborativeQuoteBookWorking() {
             </DialogHeader>
             
             <Form {...quoteForm}>
-              <form onSubmit={quoteForm.handleSubmit((data) => addQuoteMutation.mutate(data))} className="space-y-4">
+              <form onSubmit={quoteForm.handleSubmit((data) => addQuoteMutation.mutate(data))} className="space-y-4 pb-4">
                 <FormField
                   control={quoteForm.control}
                   name="quoteText"
@@ -1640,7 +1640,7 @@ export default function CollaborativeQuoteBookWorking() {
 
         {/* Edit Quote Dialog */}
         <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
-          <DialogContent className="sm:max-w-lg">
+          <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Edit Quote</DialogTitle>
               <DialogDescription>
