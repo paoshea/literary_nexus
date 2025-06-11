@@ -500,7 +500,7 @@ export default function Home() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Link href="/collaborative-quote-book-working">
+              <Link href="/quote-book">
                 <Button variant="ghost" className="w-full">Manage Quote Books</Button>
               </Link>
             </CardContent>

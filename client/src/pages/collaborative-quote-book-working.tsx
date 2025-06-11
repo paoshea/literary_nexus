@@ -883,7 +883,12 @@ export default function CollaborativeQuoteBookWorking() {
     quoteBooks: quoteBooks.length,
     selectedBook: selectedBook?.title,
     quotes: quotes.length,
-    filteredQuotes: filteredQuotes.length
+    filteredQuotes: filteredQuotes.length,
+    allBooks: quoteBooks.map((b: any) => ({
+      id: b.id,
+      title: b.title,
+      quotesCount: b.storyData?.quotes?.length || 0
+    }))
   });
 
   return (
