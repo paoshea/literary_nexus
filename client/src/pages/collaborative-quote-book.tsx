@@ -118,8 +118,14 @@ export default function CollaborativeQuoteBook() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
-  // Debug auth state
-  console.log('🔐 Auth State:', { isAuthenticated, user: !!user, authLoading });
+  // Debug auth state with detailed logging
+  console.log('🔐 Auth State Details:', { 
+    isAuthenticated, 
+    hasUser: !!user, 
+    authLoading, 
+    userObject: user,
+    timestamp: new Date().toISOString()
+  });
   
   const [selectedBook, setSelectedBook] = useState<QuoteBook | null>(null);
   const [newQuoteDialog, setNewQuoteDialog] = useState(false);
