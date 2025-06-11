@@ -277,8 +277,10 @@ export default function CollaborativeQuoteBookWorking() {
   });
 
   // Fetch quote books from photo stories using the working apiRequest
-  const { data: quoteBooks = [], isLoading: booksLoading } = useQuery({
+  const { data: quoteBooks = [], isLoading: booksLoading, refetch: refetchBooks } = useQuery({
     queryKey: ['/api/photo-stories'],
+    staleTime: 0, // Always refetch to ensure fresh data
+    cacheTime: 0, // Don't cache to ensure we get latest quotes
     queryFn: async () => {
       console.log('📚 Fetching photo stories...');
       try {
@@ -287,7 +289,7 @@ export default function CollaborativeQuoteBookWorking() {
         console.log('📖 All stories:', stories.length);
         
         const quoteBooks = stories.filter((story: any) => story.template === 'quote_book');
-        console.log('📚 Quote books found:', quoteBooks.length, quoteBooks.map((b: any) => ({ id: b.id, title: b.title })));
+        console.log('📚 Quote books found:', quoteBooks.length, quoteBooks.map((b: any) => ({ id: b.id, title: b.title, quotesCount: b.storyData?.quotes?.length || 0 })));
         
         return quoteBooks.map((book: any) => {
           // Parse storyData if it's a string
@@ -300,6 +302,8 @@ export default function CollaborativeQuoteBookWorking() {
               storyData = { quotes: [] };
             }
           }
+          
+          console.log(`📖 Book "${book.title}" has ${storyData?.quotes?.length || 0} quotes:`, storyData?.quotes?.map((q: any) => ({ id: q.id, text: q.quoteText?.substring(0, 50) + '...', author: q.author })));
           
 
           
