@@ -198,6 +198,14 @@ export function ImprovedNavigation() {
   // Check if we're on the Home page which needs full-width layout
   const isHomePage = location === "/";
   
+  console.log('📱 ImprovedNavigation mobile header check:', { 
+    location, 
+    isHomePage, 
+    isAuthenticated: !!user, 
+    userId: user?.id,
+    isMobileMenuOpen 
+  });
+  
   return (
     <>
       {/* Desktop Sidebar - Hidden on Home page */}
@@ -312,7 +320,7 @@ export function ImprovedNavigation() {
         </div>
       </div>
 
-      {/* Mobile Navigation */}
+      {/* Mobile Navigation - Always visible on mobile */}
       <div className="lg:hidden">
         {/* Mobile Header - Original working form */}
         <div className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 h-14 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
