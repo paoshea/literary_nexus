@@ -714,6 +714,9 @@ export default function CollaborativeQuoteBookWorking() {
       }
     },
     onMutate: async (newQuote) => {
+      const startTime = performance.now();
+      console.log(`⏱️ Regular Add Quote: Starting optimistic update at ${startTime}ms`);
+      
       // Cancel outgoing refetches
       await queryClient.cancelQueries({ queryKey: ['/api/photo-stories'] });
       
@@ -774,7 +777,10 @@ export default function CollaborativeQuoteBookWorking() {
         return updated;
       });
       
-      return { previousData };
+      const endTime = performance.now();
+      console.log(`✅ Regular Add Quote: Optimistic update completed in ${(endTime - startTime).toFixed(2)}ms`);
+      
+      return { previousData, startTime };
     },
     onSuccess: (data) => {
       console.log('🎉 Quote added successfully:', data);

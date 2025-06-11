@@ -170,6 +170,9 @@ export default function Home() {
       }
     },
     onMutate: async (quoteData) => {
+      const startTime = performance.now();
+      console.log(`⏱️ Quick Quote: Starting optimistic update at ${startTime}ms`);
+      
       // Cancel outgoing refetches to avoid overwriting optimistic update
       await queryClient.cancelQueries({ queryKey: ['/api/photo-stories'] });
       
@@ -214,7 +217,10 @@ export default function Home() {
         });
       });
       
-      return { previousData };
+      const endTime = performance.now();
+      console.log(`✅ Quick Quote: Optimistic update completed in ${(endTime - startTime).toFixed(2)}ms`);
+      
+      return { previousData, startTime };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
