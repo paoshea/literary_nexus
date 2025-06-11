@@ -10993,6 +10993,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  function generateQuoteBookPDF(book: any, quotes: any[]): string {
+    const htmlContent = `
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>${book.title}</title>
+    <style>
+        body { font-family: Georgia, serif; max-width: 800px; margin: 0 auto; padding: 40px; line-height: 1.6; }
+        .header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 20px; margin-bottom: 40px; }
+        .title { font-size: 28px; font-weight: bold; margin-bottom: 10px; }
+        .description { font-size: 16px; color: #666; }
+        .quote { margin-bottom: 40px; page-break-inside: avoid; }
+        .quote-text { font-size: 18px; font-style: italic; margin-bottom: 10px; padding-left: 20px; border-left: 4px solid #ddd; }
+        .quote-author { text-align: right; font-weight: bold; margin-bottom: 5px; }
+        .quote-source { text-align: right; font-size: 14px; color: #666; margin-bottom: 10px; }
+        .quote-reflection { background: #f9f9f9; padding: 15px; border-radius: 8px; font-size: 14px; margin-bottom: 10px; }
+        .quote-meta { font-size: 12px; color: #999; border-top: 1px solid #eee; padding-top: 10px; }
+        .theme-badge { background: #e7f3ff; padding: 2px 8px; border-radius: 12px; font-size: 11px; margin-right: 10px; }
+        .footer { margin-top: 60px; text-align: center; font-size: 12px; color: #999; border-top: 1px solid #eee; padding-top: 20px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="title">${book.title}</div>
+        <div class="description">${book.description || ''}</div>
+        <div style="margin-top: 10px; font-size: 14px; color: #999;">
+            ${quotes.length} Quotes • Generated on ${new Date().toLocaleDateString()}
+        </div>
+    </div>
+    
+    ${quotes.map((quote: any, index: number) => `
+        <div class="quote">
+            <div class="quote-text">"${quote.quoteText}"</div>
+            <div class="quote-author">— ${quote.author}</div>
+            ${quote.source ? `<div class="quote-source">${quote.source}</div>` : ''}
+            ${quote.reflection ? `<div class="quote-reflection"><strong>Reflection:</strong> ${quote.reflection}</div>` : ''}
+            <div class="quote-meta">
+                <span class="theme-badge">${quote.theme}</span>
+                Contributed by ${quote.contributor?.name || 'Anonymous'} • ${new Date(quote.createdAt).toLocaleDateString()}
+            </div>
+        </div>
+    `).join('')}
+    
+    <div class="footer">
+        <div>Generated from BookBridge Collaborative Quote Book</div>
+        <div>Total: ${quotes.length} meaningful quotes</div>
+    </div>
+</body>
+</html>`;
+    return htmlContent;
+  }
+
   function generatePDFContent(exportData: any): string {
     const { title, description, chapters, tags } = exportData;
     

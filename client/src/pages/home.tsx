@@ -2,7 +2,15 @@ import { Link } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FeaturedTemplateBadge } from "@/components/FeaturedTemplateBadge";
+import { useToast } from "@/hooks/use-toast";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useState } from "react";
 import { 
   BookOpen, 
   Users, 
@@ -14,11 +22,109 @@ import {
   Store,
   Camera,
   Quote,
-  ArrowRight
+  ArrowRight,
+  Plus,
+  Sparkles
 } from "lucide-react";
 
 export default function Home() {
   const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
+  // Quick Quote state
+  const [quickQuoteDialog, setQuickQuoteDialog] = useState(false);
+  const [quickQuote, setQuickQuote] = useState({
+    quoteText: "",
+    author: "",
+    theme: ""
+  });
+
+  // Check if user is founding member
+  const isFoundingMember = user?.isFoundingAuthor || user?.isFoundingReader || user?.lifetimeMembership;
+
+  // Fetch user's quote books
+  const { data: quoteBooks } = useQuery({
+    queryKey: ['/api/photo-stories', 'quote_book'],
+    enabled: Boolean(isFoundingMember && user),
+    select: (data: any[]) => data.filter(story => story.template === 'quote_book')
+  });
+
+  // Quick quote submission mutation
+  const quickQuoteMutation = useMutation({
+    mutationFn: async (quoteData: typeof quickQuote) => {
+      let targetBookId = null;
+      
+      // Find first available quote book or create one
+      if (quoteBooks && quoteBooks.length > 0) {
+        targetBookId = quoteBooks[0].id;
+      } else {
+        // Create a default quote book if none exists
+        const newBook = await apiRequest('POST', '/api/photo-stories', {
+          title: "My Quote Collection",
+          description: "A collection of meaningful quotes",
+          template: 'quote_book',
+          storyData: { 
+            quotes: [],
+            settings: {
+              theme: 'inspiration',
+              aiEnabled: true,
+              publicViewEnabled: false
+            }
+          }
+        });
+        targetBookId = (newBook as any).id;
+      }
+
+      // Get existing quotes
+      const existingBook = await apiRequest('GET', `/api/photo-stories/${targetBookId}`);
+      const existingQuotes = existingBook.storyData?.quotes || [];
+
+      // Create new quote entry
+      const newQuoteEntry = {
+        id: Date.now(),
+        quoteText: quoteData.quoteText,
+        author: quoteData.author,
+        source: "",
+        contributor: {
+          id: user?.id || 'unknown',
+          name: user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : 'User',
+          profileImageUrl: user?.profileImageUrl
+        },
+        reflection: "",
+        theme: quoteData.theme || 'inspiration',
+        tags: [],
+        reactions: [],
+        comments: [],
+        createdAt: new Date().toISOString()
+      };
+
+      const updatedQuotes = [...existingQuotes, newQuoteEntry];
+      
+      return await apiRequest('PUT', `/api/photo-stories/${targetBookId}`, {
+        storyData: { quotes: updatedQuotes }
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+      setQuickQuoteDialog(false);
+      setQuickQuote({ quoteText: "", author: "", theme: "" });
+      toast({
+        title: "Quote added successfully",
+        description: "Your quote has been added to your collection."
+      });
+    },
+    onError: (error) => {
+      console.error('Quick quote error:', error);
+      toast({
+        title: "Failed to add quote",
+        description: "Please try again later.",
+        variant: "destructive"
+      });
+    }
+  });
+
+  const themes = ['inspiration', 'wisdom', 'love', 'courage', 'growth', 'gratitude', 'success', 'friendship', 'family', 'dreams'];
 
   return (
     <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 min-h-screen -mt-14 pt-14 lg:mt-0 lg:pt-0">
@@ -38,17 +144,108 @@ export default function Home() {
           </p>
           
           {user ? (
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link href="/dashboard">
-                <Button size="lg" className="w-full sm:w-auto">
-                  Go to My Dashboard
-                </Button>
-              </Link>
-              <Link href="/search">
-                <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                  Explore Books
-                </Button>
-              </Link>
+            <div className="space-y-4">
+              {/* Quick Quote for Founding Members */}
+              {isFoundingMember && (
+                <div className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 mb-4">
+                  <div className="flex items-center justify-center gap-3 mb-3">
+                    <div className="w-8 h-8 bg-gradient-to-r from-amber-400 to-orange-500 rounded-full flex items-center justify-center">
+                      <Quote className="w-4 h-4 text-white" />
+                    </div>
+                    <div className="text-center">
+                      <h3 className="font-semibold text-amber-900 dark:text-amber-100">Quick Quote</h3>
+                      <p className="text-xs text-amber-700 dark:text-amber-300">Founding Member Feature</p>
+                    </div>
+                  </div>
+                  
+                  <Dialog open={quickQuoteDialog} onOpenChange={setQuickQuoteDialog}>
+                    <DialogTrigger asChild>
+                      <Button 
+                        size="lg" 
+                        className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold shadow-lg hover:shadow-xl transition-all duration-300"
+                      >
+                        <Plus className="w-4 h-4 mr-2" />
+                        Add Quick Quote
+                        <Sparkles className="w-4 h-4 ml-2" />
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-md">
+                      <DialogHeader>
+                        <DialogTitle>Add Quick Quote</DialogTitle>
+                      </DialogHeader>
+                      <div className="space-y-4">
+                        <div>
+                          <label className="text-sm font-medium">Quote Text *</label>
+                          <Textarea
+                            placeholder="Enter the quote..."
+                            value={quickQuote.quoteText}
+                            onChange={(e) => setQuickQuote(prev => ({ ...prev, quoteText: e.target.value }))}
+                            className="min-h-20"
+                          />
+                        </div>
+                        
+                        <div>
+                          <label className="text-sm font-medium">Author *</label>
+                          <Input
+                            placeholder="Who said this?"
+                            value={quickQuote.author}
+                            onChange={(e) => setQuickQuote(prev => ({ ...prev, author: e.target.value }))}
+                          />
+                        </div>
+                        
+                        <div>
+                          <label className="text-sm font-medium">Theme</label>
+                          <Select value={quickQuote.theme} onValueChange={(value) => setQuickQuote(prev => ({ ...prev, theme: value }))}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Choose a theme" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {themes.map((theme) => (
+                                <SelectItem key={theme} value={theme}>
+                                  {theme.charAt(0).toUpperCase() + theme.slice(1)}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div className="flex gap-2 pt-2">
+                          <Button 
+                            onClick={() => quickQuoteMutation.mutate(quickQuote)}
+                            disabled={!quickQuote.quoteText || !quickQuote.author || quickQuoteMutation.isPending}
+                            className="flex-1"
+                          >
+                            {quickQuoteMutation.isPending ? "Adding..." : "Add Quote"}
+                          </Button>
+                          <Button variant="outline" onClick={() => setQuickQuoteDialog(false)}>
+                            Cancel
+                          </Button>
+                        </div>
+                        
+                        <p className="text-xs text-muted-foreground text-center">
+                          {quoteBooks && quoteBooks.length > 0 
+                            ? `Will be added to "${quoteBooks[0].title}"`
+                            : "Will create a new quote collection for you"
+                          }
+                        </p>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                </div>
+              )}
+              
+              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                <Link href="/dashboard">
+                  <Button size="lg" className="w-full sm:w-auto">
+                    Go to My Dashboard
+                  </Button>
+                </Link>
+                <Link href="/search">
+                  <Button variant="outline" size="lg" className="w-full sm:w-auto">
+                    Explore Books
+                  </Button>
+                </Link>
+              </div>
             </div>
           ) : (
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
