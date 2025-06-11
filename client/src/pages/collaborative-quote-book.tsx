@@ -40,7 +40,8 @@ import {
   Star,
   Calendar,
   Copy,
-  ChevronDown
+  ChevronDown,
+  RefreshCw
 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Facebook, Twitter } from "lucide-react";
@@ -1121,6 +1122,19 @@ export default function CollaborativeQuoteBookWorking() {
               </p>
             </div>
             <div className="flex gap-2 sm:gap-3">
+              <Button 
+                onClick={() => {
+                  queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+                  refetchBooks();
+                  console.log('🔄 Manual refresh triggered');
+                }} 
+                variant="outline"
+                className="text-sm sm:text-base"
+              >
+                <RefreshCw className="w-4 h-4 mr-1 sm:mr-2" />
+                <span className="hidden sm:inline">Refresh</span>
+                <span className="sm:hidden">↻</span>
+              </Button>
               <Button onClick={() => setShowCreateBook(true)} className="bg-blue-600 hover:bg-blue-700 text-sm sm:text-base">
                 <Plus className="w-4 h-4 mr-1 sm:mr-2" />
                 <span className="hidden sm:inline">New Book</span>
