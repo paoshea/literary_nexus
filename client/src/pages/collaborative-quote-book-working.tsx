@@ -301,14 +301,7 @@ export default function CollaborativeQuoteBookWorking() {
             }
           }
           
-          console.log(`📖 Processing book "${book.title}" (ID: ${book.id}) - quotes:`, storyData?.quotes?.length || 0);
-          if (storyData?.quotes) {
-            console.log(`📝 Quotes in "${book.title}":`, storyData.quotes.map((q: any) => ({
-              id: q.id,
-              text: q.quoteText?.substring(0, 50) + '...',
-              author: q.author
-            })));
-          }
+
           
           return {
             id: book.id,
@@ -670,7 +663,16 @@ export default function CollaborativeQuoteBookWorking() {
       const updatedQuotes = [...existingQuotes, newQuote];
       console.log('📚 Updated quotes count:', updatedQuotes.length);
       
-      const requestData = { storyData: { quotes: updatedQuotes } };
+      // Preserve existing storyData structure
+      const book = quoteBooks.find((b: any) => b.id === selectedBook.id);
+      const existingStoryData = book?.storyData || {};
+      
+      const requestData = { 
+        storyData: { 
+          ...existingStoryData,
+          quotes: updatedQuotes 
+        } 
+      };
       console.log('📡 API request data:', requestData);
       
       try {
@@ -766,7 +768,14 @@ export default function CollaborativeQuoteBookWorking() {
         return quote;
       });
       
-      const requestData = { storyData: { quotes: updatedQuotes } };
+      // Preserve existing storyData structure
+      const existingStoryData = book?.storyData || {};
+      const requestData = { 
+        storyData: { 
+          ...existingStoryData,
+          quotes: updatedQuotes 
+        } 
+      };
       const response = await apiRequest('PUT', `/api/photo-stories/${selectedBook.id}`, requestData);
       
       if (!response.ok) {
@@ -806,7 +815,14 @@ export default function CollaborativeQuoteBookWorking() {
       
       const updatedQuotes = existingQuotes.filter((quote: any) => quote.id !== quoteId);
       
-      const requestData = { storyData: { quotes: updatedQuotes } };
+      // Preserve existing storyData structure
+      const existingStoryData = book?.storyData || {};
+      const requestData = { 
+        storyData: { 
+          ...existingStoryData,
+          quotes: updatedQuotes 
+        } 
+      };
       const response = await apiRequest('PUT', `/api/photo-stories/${selectedBook.id}`, requestData);
       
       if (!response.ok) {
