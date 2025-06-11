@@ -5,19 +5,26 @@ export function useAuth() {
   const { data: user, isLoading, error } = useQuery<User>({
     queryKey: ["/api/auth/user"],
     queryFn: async () => {
+      console.log('🔑 Making auth request...');
       const response = await fetch("/api/auth/user", {
         credentials: "include",
       });
       
+      console.log('🔑 Auth response:', response.status, response.statusText);
+      
       if (response.status === 401) {
+        console.log('🔑 Unauthorized - returning null');
         return null;
       }
       
       if (!response.ok) {
+        console.log('🔑 Response not ok:', response.status);
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
       
-      return response.json();
+      const userData = await response.json();
+      console.log('🔑 User data received:', userData);
+      return userData;
     },
     retry: false,
     staleTime: 0, // Always fresh to fix auth state
@@ -26,9 +33,12 @@ export function useAuth() {
     refetchOnMount: true, // Always refetch on mount
   });
 
+  const isAuthenticated = !!user && !error;
+  console.log('🔑 useAuth result:', { user: !!user, isLoading, error: !!error, isAuthenticated });
+
   return {
     user,
     isLoading,
-    isAuthenticated: !!user && !error,
+    isAuthenticated,
   };
 }
