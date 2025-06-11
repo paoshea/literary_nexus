@@ -463,7 +463,14 @@ export default function CollaborativeQuoteBookWorking() {
       
       console.log('📖 Processing quotes for book:', selectedBook.title, bookQuotes);
       
-      return bookQuotes.map((quote: any, index: number) => ({
+      // Sort quotes by creation date (newest first)
+      const sortedQuotes = [...bookQuotes].sort((a, b) => {
+        const dateA = new Date(a.createdAt || '2000-01-01').getTime();
+        const dateB = new Date(b.createdAt || '2000-01-01').getTime();
+        return dateB - dateA; // Newest first
+      });
+
+      return sortedQuotes.map((quote: any, index: number) => ({
         id: quote.id || index + 1,
         quoteText: quote.quoteText || quote.quote || quote.text || '',
         author: quote.author || 'Unknown',
