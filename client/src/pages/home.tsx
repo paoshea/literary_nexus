@@ -179,7 +179,7 @@ export default function Home() {
       
       // Redirect to collaborative quote book to view the new quote
       setTimeout(() => {
-        navigate('/collaborative-quote-book-working');
+        navigate('/collaborative-quote-book');
       }, 1000);
     },
     onError: (error) => {

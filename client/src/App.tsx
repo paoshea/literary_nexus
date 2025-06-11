@@ -85,8 +85,6 @@ import JournalSharing from "@/pages/journal-sharing";
 import PhotoStorySharing from "@/pages/photo-story-sharing";
 import BlogAnalytics from "@/pages/blog-analytics";
 import JournalLibrary from "@/pages/journal-library-new";
-import CollaborativeQuoteBookEnhanced from "@/pages/collaborative-quote-book-enhanced";
-import CollaborativeQuoteBook from "@/pages/collaborative-quote-book";
 import CollaborativeQuoteBookWorking from "@/pages/collaborative-quote-book-working";
 import SharedQuoteBook from "@/pages/shared-quote-book";
 import DemoQuoteBook from "@/pages/demo-quote-book";
@@ -234,7 +232,6 @@ function Router() {
         <Route path="/blog-analytics" component={BlogAnalytics} />
         <Route path="/journal-library" component={JournalLibrary} />
         <Route path="/collaborative-quote-book" component={CollaborativeQuoteBookWorking} />
-        <Route path="/collaborative-quote-book-working" component={CollaborativeQuoteBookWorking} />
         <Route path="/quote-book" component={CollaborativeQuoteBookWorking} />
         <Route path="/shared/quote-book/:id" component={SharedQuoteBook} />
         <Route path="/group-collections" component={PhotoCollaboration} />
