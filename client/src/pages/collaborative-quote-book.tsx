@@ -536,11 +536,14 @@ export default function CollaborativeQuoteBookWorking() {
     }
   });
 
-  // Add quote mutation using unified submission system
+  // Add quote mutation using exact Quick Quote working implementation
   const addQuoteMutation = useMutation({
     mutationFn: async (data: z.infer<typeof quoteFormSchema>) => {
       if (!selectedBook) throw new Error('No book selected');
       
+      console.log('🚀 Starting collaborative quote submission:', data);
+      
+      // Use unified quote submission system
       const { submitQuote } = await import('@/lib/quote-submission');
       
       const result = await submitQuote(
@@ -549,8 +552,8 @@ export default function CollaborativeQuoteBookWorking() {
           author: data.author,
           source: data.source,
           reflection: data.reflection,
-          theme: data.theme,
-          tags: data.tags
+          theme: data.theme || 'inspiration',
+          tags: data.tags || []
         },
         {
           bookId: selectedBook.id,
@@ -565,11 +568,11 @@ export default function CollaborativeQuoteBookWorking() {
       
       return result.quote;
     },
-    onMutate: async (newQuote) => {
+    onMutate: async (data) => {
       const startTime = performance.now();
-      console.log(`⏱️ Regular Add Quote: Starting optimistic update at ${startTime}ms`);
+      console.log(`⏱️ Collaborative Quote: Starting optimistic update at ${startTime}ms`);
       
-      // Import optimistic quote creation function
+      // Use unified optimistic quote creation
       const { createOptimisticQuote } = await import('@/lib/quote-submission');
       
       // Cancel outgoing refetches to avoid overwriting optimistic update
@@ -578,10 +581,17 @@ export default function CollaborativeQuoteBookWorking() {
       // Snapshot previous value for rollback
       const previousData = queryClient.getQueryData(['/api/photo-stories']);
       
-      // Create optimistic quote entry for immediate display
-      const optimisticQuote = createOptimisticQuote(newQuote, user);
+      // Create optimistic quote entry using unified system
+      const optimisticQuote = createOptimisticQuote({
+        quoteText: data.quoteText,
+        author: data.author,
+        source: data.source,
+        reflection: data.reflection,
+        theme: data.theme || 'inspiration',
+        tags: data.tags || []
+      }, user);
       
-      // Optimistically update cache for immediate display with quote count
+      // Optimistically update cache for immediate display
       queryClient.setQueryData(['/api/photo-stories'], (old: any) => {
         if (!old || !Array.isArray(old)) return old;
         
@@ -594,54 +604,34 @@ export default function CollaborativeQuoteBookWorking() {
               storyData: {
                 ...book.storyData,
                 quotes: newQuotes
-              },
-              // Update quote count for immediate display
-              quotesCount: newQuotes.length
+              }
             };
           }
           return book;
         });
       });
+      
+      console.log(`⚡ Collaborative Quote: Optimistic update completed in ${performance.now() - startTime}ms`);
       
       // Return context for rollback
       return { previousData, optimisticQuote };
     },
-    onSuccess: (data, newQuote, context) => {
-      console.log(`✅ Quote added successfully`);
+    onSuccess: (data, variables, context) => {
+      const endTime = performance.now();
+      console.log(`✅ Collaborative Quote: Successfully completed`);
       
-      // Single, final cache update with actual server data
-      queryClient.setQueryData(['/api/photo-stories'], (old: any) => {
-        if (!old || !Array.isArray(old)) return old;
-        
-        return old.map((book: any) => {
-          if (book.id === selectedBook?.id) {
-            const updatedQuotes = book.storyData?.quotes || [];
-            // Ensure the new quote is properly added
-            const finalQuotes = updatedQuotes.some((q: any) => q.id === data.id) 
-              ? updatedQuotes 
-              : [...updatedQuotes.filter((q: any) => q.id !== context?.optimisticQuote?.id), data];
-            
-            return {
-              ...book,
-              storyData: {
-                ...book.storyData,
-                quotes: finalQuotes
-              },
-              quotesCount: finalQuotes.length
-            };
-          }
-          return book;
-        });
-      });
-      
-      // Close dialog and reset form
+      // Close dialog and reset form immediately
       setShowAddQuote(false);
       quoteForm.reset();
       
+      // Show success message
       toast({
         title: "Quote Added",
         description: "Your quote has been added successfully."
       });
+      
+      // Force cache refresh to sync with server data
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
     },
     onError: (error, newQuote, context) => {
       // Rollback optimistic update on error
@@ -1508,18 +1498,12 @@ export default function CollaborativeQuoteBookWorking() {
 
         {/* Add Quote Dialog */}
         <Dialog open={showAddQuote} onOpenChange={setShowAddQuote}>
-          <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-            <div className="flex flex-col max-h-full">
-              <DialogHeader className="flex-shrink-0">
-                <DialogTitle>Add New Quote</DialogTitle>
-                <DialogDescription>
-                  Add a meaningful quote to "{selectedBook?.title}"
-                </DialogDescription>
-              </DialogHeader>
-              
-              <div className="flex-1 overflow-y-auto">
-                <Form {...quoteForm}>
-                  <form onSubmit={quoteForm.handleSubmit((data) => addQuoteMutation.mutate(data))} className="space-y-4 pb-4">
+          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Add New Quote</DialogTitle>
+            </DialogHeader>
+            <Form {...quoteForm}>
+              <form onSubmit={quoteForm.handleSubmit((data) => addQuoteMutation.mutate(data))} className="space-y-4 pb-4">
                 <FormField
                   control={quoteForm.control}
                   name="quoteText"
@@ -1656,18 +1640,20 @@ export default function CollaborativeQuoteBookWorking() {
                   )}
                 />
 
-                    <DialogFooter className="flex-shrink-0">
-                      <Button type="button" variant="outline" onClick={() => setShowAddQuote(false)}>
-                        Cancel
-                      </Button>
-                      <Button type="submit" disabled={addQuoteMutation.isPending}>
-                        {addQuoteMutation.isPending ? "Adding..." : "Add Quote"}
-                      </Button>
-                    </DialogFooter>
-                  </form>
-                </Form>
-              </div>
-            </div>
+                <div className="flex gap-2 pt-2">
+                  <Button 
+                    type="submit" 
+                    disabled={addQuoteMutation.isPending}
+                    className="flex-1"
+                  >
+                    {addQuoteMutation.isPending ? "Adding..." : "Add Quote"}
+                  </Button>
+                  <Button type="button" variant="outline" onClick={() => setShowAddQuote(false)}>
+                    Cancel
+                  </Button>
+                </div>
+              </form>
+            </Form>
           </DialogContent>
         </Dialog>
 
