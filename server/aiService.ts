@@ -1546,40 +1546,106 @@ Focus on authentic, well-known quotes that enhance the collection's depth.`;
 
     const openai = new OpenAI({ apiKey });
 
-    const prompt = `Generate a thoughtful, personal reflection on this quote:
+    const prompt = `Generate a deeply personal and insightful reflection on this quote:
 
 Quote: "${request.quoteText}"
 Author: ${request.author}
 Theme: ${request.theme}
 ${request.source ? `Source: ${request.source}` : ''}
 
-Create a reflection that:
-- Connects the quote to personal growth or life experience
-- Explores the deeper meaning behind the words
-- Relates to the theme of ${request.theme}
-- Is 1-3 sentences long
-- Feels authentic and contemplative
-- Avoids clichés or overly generic statements
+Create a reflection that demonstrates genuine understanding by:
+- Analyzing the deeper philosophical or psychological meaning
+- Connecting to universal human experiences (struggle, growth, relationships, purpose)
+- Exploring how this wisdom applies to modern life challenges
+- Considering the historical or cultural context of the author
+- Reflecting on personal transformation or insight this quote might inspire
 
-Write in a warm, thoughtful tone as if reflecting in a personal journal.`;
+Style guidelines:
+- Write 2-4 thoughtful sentences
+- Use sophisticated vocabulary while remaining accessible
+- Employ metaphors or imagery when appropriate
+- Avoid generic phrases like "this quote reminds us" or "we should all"
+- Write as if sharing a profound personal insight with a close friend
+- Make it specific enough that it couldn't apply to any other quote
+
+Focus on the ${request.theme} theme while revealing unexpected connections or perspectives.`;
 
     try {
       const response = await openai.chat.completions.create({
-        model: "gpt-3.5-turbo", // Using gpt-3.5-turbo as fallback for better quota compatibility
+        model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
         messages: [
-          { role: "system", content: "You are a thoughtful writer helping create personal reflections on meaningful quotes." },
+          { 
+            role: "system", 
+            content: "You are a profound literary scholar and philosopher with expertise in wisdom traditions, psychology, and human nature. Your reflections reveal deeper truths and unexpected insights while maintaining accessibility and emotional resonance. You understand that great quotes contain layers of meaning that connect across time periods and cultures." 
+          },
           { role: "user", content: prompt }
         ],
-        max_tokens: 200,
-        temperature: 0.7
+        max_tokens: 300,
+        temperature: 0.8,
+        presence_penalty: 0.3,
+        frequency_penalty: 0.2
       });
 
       return response.choices[0].message.content?.trim() || '';
     } catch (error: any) {
       console.error('Error generating quote reflection:', error);
-      // Re-throw the original error to preserve status codes and error details
-      throw error;
+      
+      // Fallback to GPT-3.5-turbo if GPT-4o fails
+      if (error.status === 429 || error.status === 503) {
+        console.log('Falling back to GPT-3.5-turbo for reflection generation');
+        try {
+          const fallbackResponse = await openai.chat.completions.create({
+            model: "gpt-3.5-turbo",
+            messages: [
+              { 
+                role: "system", 
+                content: "You are a thoughtful writer creating insightful personal reflections on meaningful quotes. Focus on deeper meaning and personal connection." 
+              },
+              { role: "user", content: prompt }
+            ],
+            max_tokens: 250,
+            temperature: 0.7
+          });
+          
+          return fallbackResponse.choices[0].message.content?.trim() || '';
+        } catch (fallbackError: any) {
+          console.error('Fallback reflection generation also failed:', fallbackError);
+        }
+      }
+      
+      // Generate a thoughtful default reflection based on the quote content
+      return this.generateDefaultReflection(request);
     }
+  }
+
+  /**
+   * Generate a thoughtful default reflection when AI is unavailable
+   */
+  private generateDefaultReflection(request: {
+    quoteText: string;
+    author: string;
+    theme: string;
+    source?: string;
+  }): string {
+    const themeReflections = {
+      inspiration: "This quote speaks to the power of human potential and the importance of believing in our ability to grow and achieve.",
+      wisdom: "These words offer timeless insight into the human experience, reminding us to consider deeper truths in our daily lives.",
+      love: "This reflection on love reveals the profound connections that shape our humanity and give meaning to our relationships.",
+      growth: "This quote challenges us to embrace change and see obstacles as opportunities for personal development.",
+      courage: "These words remind us that true strength often comes from facing our fears and taking action despite uncertainty.",
+      perseverance: "This insight speaks to the enduring human spirit and our capacity to overcome challenges through persistence.",
+      gratitude: "This quote invites us to appreciate the present moment and recognize the abundance already in our lives.",
+      success: "These words reframe our understanding of achievement, suggesting that true success encompasses more than external accomplishments."
+    };
+
+    const baseReflection = themeReflections[request.theme as keyof typeof themeReflections] || 
+      "This quote offers valuable perspective on life's complexities and invites us to reflect on our own journey.";
+
+    if (request.author && request.author !== 'Unknown') {
+      return `${baseReflection} Coming from ${request.author}, these words carry the weight of experience and invite us to consider how this wisdom might apply to our own circumstances.`;
+    }
+
+    return baseReflection;
   }
 
   /**

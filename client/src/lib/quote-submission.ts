@@ -43,7 +43,7 @@ export async function submitQuote(
     // Handle AI reflection generation for founding members
     let finalReflection = data.reflection || '';
     
-    if (!finalReflection && options.enableAIReflection && options.user?.isFoundingAuthor) {
+    if (!finalReflection && options.enableAIReflection && options.user?.aiUsageEnabled) {
       console.log('🤖 Generating AI reflection for founding member');
       try {
         const aiResponse = await fetch('/api/ai/generate-quote-reflection', {
