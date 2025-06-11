@@ -988,7 +988,7 @@ export default function CollaborativeQuoteBookWorking() {
   });
 
   // Handle edit quote
-  const handleEditQuote = (quote: QuoteEntry) => {
+  const handleEditQuote = (quote: any) => {
     setEditingQuote(quote);
     editQuoteForm.reset({
       quoteText: quote.quoteText,
@@ -1001,14 +1001,14 @@ export default function CollaborativeQuoteBookWorking() {
   };
 
   // Handle delete quote
-  const handleDeleteQuote = (quote: QuoteEntry) => {
+  const handleDeleteQuote = (quote: any) => {
     setQuoteToDelete(quote);
     setShowDeleteDialog(true);
   };
 
   // Check if user can edit quote
-  const canEditQuote = (quote: QuoteEntry) => {
-    const userRole = getUserRole(selectedBook);
+  const canEditQuote = (quote: any) => {
+    const userRole = selectedBook ? getUserRole(selectedBook) : 'viewer';
     return quote.contributor?.id === user?.id || userRole === 'owner' || userRole === 'editor';
   };
 
@@ -1212,7 +1212,7 @@ export default function CollaborativeQuoteBookWorking() {
                   </Card>
                 ))
               ) : paginatedQuotes.length > 0 ? (
-                paginatedQuotes.map((quote: QuoteEntry) => {
+                paginatedQuotes.map((quote: any) => {
                   const themeColors = getThemeColors(quote.theme);
                   return (
                     <Card 
