@@ -1537,25 +1537,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: existingStory.userId
       });
       
-      // Enhanced quote tracking for overwrite detection
+      // Data integrity protection - merge quotes instead of overwriting
       if (req.body.storyData && req.body.storyData.quotes) {
         const existingQuotes = existingStory.storyData?.quotes || [];
         const newQuotes = req.body.storyData.quotes;
         
-        console.log('📊 QUOTE TRACKING - Before update:');
+        console.log('📊 QUOTE MERGE OPERATION:');
         console.log('   📖 Existing quotes count:', existingQuotes.length);
-        console.log('   📝 New quotes count:', newQuotes.length);
-        console.log('   🔍 Existing quote IDs:', existingQuotes.map((q: any) => q.id));
-        console.log('   🔍 New quote IDs:', newQuotes.map((q: any) => q.id));
+        console.log('   📝 Incoming quotes count:', newQuotes.length);
         
-        if (existingQuotes.length > 0 && newQuotes.length < existingQuotes.length) {
-          console.log('⚠️  POTENTIAL OVERWRITE DETECTED - Quote count decreased!');
-          console.log('   📉 Lost quotes:', existingQuotes.length - newQuotes.length);
-        }
-        
-        if (existingQuotes.length > 0 && newQuotes.length === 1 && existingQuotes.length > 1) {
-          console.log('🚨 OVERWRITE CONFIRMED - Multiple quotes replaced with single quote!');
-          console.log('   💥 This is the source of the overwriting issue');
+        // Protect against data loss by merging quotes intelligently
+        if (existingQuotes.length > 0) {
+          // Create a map of existing quotes by ID for efficient lookup
+          const existingQuotesMap = new Map();
+          existingQuotes.forEach((quote: any) => {
+            existingQuotesMap.set(quote.id, quote);
+          });
+          
+          // Merge new quotes with existing ones, preserving all data
+          const mergedQuotes = [...existingQuotes];
+          
+          newQuotes.forEach((newQuote: any) => {
+            const existingIndex = mergedQuotes.findIndex((q: any) => q.id === newQuote.id);
+            if (existingIndex >= 0) {
+              // Update existing quote
+              mergedQuotes[existingIndex] = { ...mergedQuotes[existingIndex], ...newQuote };
+            } else {
+              // Add new quote
+              mergedQuotes.push(newQuote);
+            }
+          });
+          
+          // Update the request body with merged quotes
+          req.body.storyData.quotes = mergedQuotes;
+          
+          console.log('✅ QUOTES MERGED:', mergedQuotes.length, 'total quotes preserved');
+        } else {
+          console.log('📝 No existing quotes - using incoming quotes directly');
         }
       }
       
@@ -10750,8 +10768,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       console.log('🤖 Generating AI reflection...');
-      // Use user's OpenAI API key for founding members
-      const reflection = await aiService.generateQuoteReflection(foundingUser, {
+      
+      // For founding members, use system OpenAI API key if user doesn't have one configured
+      const userWithApiKey = {
+        ...foundingUser,
+        openaiApiKey: foundingUser.openaiApiKey || process.env.OPENAI_API_KEY
+      };
+      
+      const reflection = await aiService.generateQuoteReflection(userWithApiKey, {
         quoteText,
         author,
         theme,
