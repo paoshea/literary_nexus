@@ -613,11 +613,25 @@ export default function CollaborativeQuoteBookWorking() {
       console.log('📡 API request data:', requestData);
       
       try {
-        const response = await apiRequest('PUT', `/api/photo-stories/${selectedBook.id}`, requestData);
-        console.log('✅ API response status:', response.status);
+        console.log('📡 Making API request to:', `/api/photo-stories/${selectedBook.id}`);
+        console.log('📡 Request payload:', JSON.stringify(requestData, null, 2));
+        
+        const response = await fetch(`/api/photo-stories/${selectedBook.id}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(requestData),
+          credentials: 'include',
+        });
+        
+        console.log('✅ Raw API response status:', response.status);
+        console.log('✅ Raw API response ok:', response.ok);
         
         if (!response.ok) {
-          throw new Error(`API request failed with status ${response.status}`);
+          const errorText = await response.text();
+          console.error('❌ API error response:', errorText);
+          throw new Error(`API request failed with status ${response.status}: ${errorText}`);
         }
         
         const result = await response.json();
@@ -625,6 +639,7 @@ export default function CollaborativeQuoteBookWorking() {
         return result;
       } catch (error) {
         console.error('❌ API request failed:', error);
+        console.error('❌ Error details:', error.message);
         throw error;
       }
     },
