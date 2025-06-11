@@ -86,6 +86,7 @@ import PhotoStorySharing from "@/pages/photo-story-sharing";
 import BlogAnalytics from "@/pages/blog-analytics";
 import JournalLibrary from "@/pages/journal-library-new";
 import CollaborativeQuoteBookEnhanced from "@/pages/collaborative-quote-book-enhanced";
+import CollaborativeQuoteBook from "@/pages/collaborative-quote-book";
 import DemoQuoteBook from "@/pages/demo-quote-book";
 import Books from "@/pages/books";
 import Forum from "@/pages/forum";
