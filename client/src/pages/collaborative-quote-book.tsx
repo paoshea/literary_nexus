@@ -562,7 +562,9 @@ export default function CollaborativeQuoteBookWorking() {
     renderCondition: `quotesLoading: ${quotesLoading}, paginatedQuotes.length: ${paginatedQuotes.length}`,
     quotes: quotes.slice(0, 2),
     filteredQuotes: filteredQuotes.slice(0, 2),
-    paginatedQuotes: paginatedQuotes.slice(0, 2)
+    paginatedQuotes: paginatedQuotes.slice(0, 2),
+    selectedBook: selectedBook?.title,
+    quoteBooksLength: quoteBooks.length
   });
 
   // Load more quotes function
@@ -1188,7 +1190,7 @@ export default function CollaborativeQuoteBookWorking() {
                     </CardContent>
                   </Card>
                 ))
-              ) : paginatedQuotes.length > 0 ? (
+              ) : quotes.length > 0 ? (
                 paginatedQuotes.map((quote: any) => {
                   const themeColors = getThemeColors(quote.theme);
                   return (
