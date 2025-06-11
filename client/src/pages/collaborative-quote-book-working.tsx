@@ -709,16 +709,50 @@ export default function CollaborativeQuoteBookWorking() {
         throw error;
       }
     },
+    onMutate: async (newQuote) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ['/api/photo-stories'] });
+      
+      // Snapshot the previous value for rollback
+      const previousData = queryClient.getQueryData(['/api/photo-stories']);
+      
+      // Optimistically update the cache immediately
+      queryClient.setQueryData(['/api/photo-stories'], (old: any) => {
+        if (!old) return old;
+        
+        return old.map((book: any) => {
+          if (book.id === selectedBook?.id) {
+            const newQuoteEntry = {
+              id: Date.now(), // Temporary ID for optimistic update
+              ...newQuote,
+              contributor: {
+                id: user.id,
+                name: `${user.firstName} ${user.lastName}`.trim(),
+                profileImageUrl: user.profileImageUrl
+              },
+              reactions: [],
+              comments: [],
+              createdAt: new Date().toISOString()
+            };
+            
+            return {
+              ...book,
+              storyData: {
+                ...book.storyData,
+                quotes: [...(book.storyData?.quotes || []), newQuoteEntry]
+              }
+            };
+          }
+          return book;
+        });
+      });
+      
+      return { previousData };
+    },
     onSuccess: (data) => {
       console.log('🎉 Quote added successfully:', data);
-      // Force immediate refresh with multiple strategies
-      queryClient.removeQueries({ queryKey: ['/api/photo-stories'] });
+      // Ensure the server data is fresh
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
-      
-      // Force immediate refetch
-      setTimeout(() => {
-        queryClient.refetchQueries({ queryKey: ['/api/photo-stories'] });
-      }, 100);
       
       setShowAddQuote(false);
       quoteForm.reset();
@@ -727,8 +761,14 @@ export default function CollaborativeQuoteBookWorking() {
         description: "Your quote has been added to the collection."
       });
     },
-    onError: (error) => {
+    onError: (error, newQuote, context) => {
       console.error('💥 Quote submission error:', error);
+      
+      // Rollback the optimistic update on error
+      if (context?.previousData) {
+        queryClient.setQueryData(['/api/photo-stories'], context.previousData);
+      }
+      
       toast({
         title: "Failed to Add Quote",
         description: `Error: ${error.message || 'Unknown error occurred'}. Please try again.`,
@@ -855,15 +895,36 @@ export default function CollaborativeQuoteBookWorking() {
       
       return await response.json();
     },
-    onSuccess: () => {
-      // Force immediate refresh with multiple strategies
-      queryClient.removeQueries({ queryKey: ['/api/photo-stories'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+    onMutate: async (quoteId: number) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ['/api/photo-stories'] });
       
-      // Force immediate refetch
-      setTimeout(() => {
-        queryClient.refetchQueries({ queryKey: ['/api/photo-stories'] });
-      }, 100);
+      // Snapshot the previous value for rollback
+      const previousData = queryClient.getQueryData(['/api/photo-stories']);
+      
+      // Optimistically update the cache immediately
+      queryClient.setQueryData(['/api/photo-stories'], (old: any) => {
+        if (!old) return old;
+        
+        return old.map((book: any) => {
+          if (book.id === selectedBook?.id && book.storyData?.quotes) {
+            return {
+              ...book,
+              storyData: {
+                ...book.storyData,
+                quotes: book.storyData.quotes.filter((quote: any) => quote.id !== quoteId)
+              }
+            };
+          }
+          return book;
+        });
+      });
+      
+      return { previousData };
+    },
+    onSuccess: () => {
+      // Ensure the server data is fresh
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
       
       setShowDeleteDialog(false);
       setQuoteToDelete(null);
@@ -872,7 +933,12 @@ export default function CollaborativeQuoteBookWorking() {
         description: "The quote has been removed from your collection."
       });
     },
-    onError: (error) => {
+    onError: (error, quoteId, context) => {
+      // Rollback the optimistic update on error
+      if (context?.previousData) {
+        queryClient.setQueryData(['/api/photo-stories'], context.previousData);
+      }
+      
       toast({
         title: "Failed to Delete Quote",
         description: `Error: ${error.message}`,
