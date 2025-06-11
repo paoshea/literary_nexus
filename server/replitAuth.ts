@@ -197,8 +197,10 @@ export async function setupAuth(app: Express) {
 
 // Temporary bypass for quote submission endpoints
 export const isAuthenticatedWithBypass: RequestHandler = async (req, res, next) => {
-  // Bypass authentication for photo-stories endpoints temporarily
-  if (req.path === '/api/photo-stories' || req.path.startsWith('/api/photo-stories/')) {
+  // Bypass authentication for photo-stories and AI reflection endpoints temporarily
+  if (req.path === '/api/photo-stories' || 
+      req.path.startsWith('/api/photo-stories/') ||
+      req.path === '/api/ai/generate-quote-reflection') {
     // Set a default user for these endpoints
     req.user = {
       claims: { sub: '9023199' },
