@@ -5143,15 +5143,30 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updatePhotoStory(id: number, updates: Partial<InsertPhotoStory>): Promise<PhotoStory> {
-    const [story] = await db
-      .update(photoStories)
-      .set({
-        ...updates,
-        updatedAt: new Date()
-      })
-      .where(eq(photoStories.id, id))
-      .returning();
-    return story;
+    try {
+      console.log('📊 Storage: Updating photo story', { id, updates });
+      
+      const [story] = await db
+        .update(photoStories)
+        .set({
+          ...updates,
+          updatedAt: new Date()
+        })
+        .where(eq(photoStories.id, id))
+        .returning();
+      
+      console.log('✅ Storage: Photo story updated successfully', { id, hasStoryData: !!story.storyData });
+      return story;
+    } catch (error) {
+      console.error('💥 Storage: Error updating photo story:', error);
+      console.error('Storage error details:', {
+        id,
+        updates,
+        errorMessage: error.message,
+        errorStack: error.stack
+      });
+      throw error;
+    }
   }
 
   async getPhotoStory(id: number): Promise<PhotoStory | undefined> {

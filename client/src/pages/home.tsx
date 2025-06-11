@@ -56,64 +56,81 @@ export default function Home() {
   // Quick quote submission mutation
   const quickQuoteMutation = useMutation({
     mutationFn: async (quoteData: typeof quickQuote) => {
+      console.log('🚀 Starting quick quote submission:', quoteData);
       let targetBookId = null;
       
-      // Find first available quote book or create one
-      if (quoteBooks && quoteBooks.length > 0) {
-        targetBookId = quoteBooks[0].id;
-      } else {
-        // Create a default quote book if none exists
-        const newBook = await apiRequest('POST', '/api/photo-stories', {
-          title: "My Quote Collection",
-          description: "A collection of meaningful quotes",
-          template: 'quote_book',
-          storyData: { 
-            quotes: [],
-            settings: {
-              theme: 'inspiration',
-              aiEnabled: true,
-              publicViewEnabled: false
+      try {
+        // Find first available quote book or create one
+        if (quoteBooks && quoteBooks.length > 0) {
+          targetBookId = quoteBooks[0].id;
+          console.log('📚 Using existing quote book:', targetBookId);
+        } else {
+          console.log('📝 Creating new quote book...');
+          // Create a default quote book if none exists
+          const newBook = await apiRequest('POST', '/api/photo-stories', {
+            title: "My Quote Collection",
+            description: "A collection of meaningful quotes",
+            template: 'quote_book',
+            storyData: { 
+              quotes: [],
+              settings: {
+                theme: 'inspiration',
+                aiEnabled: true,
+                publicViewEnabled: false
+              }
             }
-          }
+          });
+          targetBookId = (newBook as any).id;
+          console.log('✅ New quote book created:', targetBookId);
+        }
+
+        // Get existing book data
+        console.log('📖 Fetching existing book data...');
+        const existingBook = await apiRequest('GET', `/api/photo-stories/${targetBookId}`);
+        console.log('📖 Existing book:', existingBook);
+        
+        const currentStoryData = (existingBook as any).storyData || {};
+        const existingQuotes = currentStoryData.quotes || [];
+        console.log('📊 Current quotes count:', existingQuotes.length);
+
+        // Create new quote entry
+        const newQuoteEntry = {
+          id: Date.now(),
+          quoteText: quoteData.quoteText,
+          author: quoteData.author,
+          source: "",
+          contributor: {
+            id: user?.id || 'unknown',
+            name: user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : 'User',
+            profileImageUrl: user?.profileImageUrl
+          },
+          reflection: quoteData.reflection || "",
+          theme: quoteData.theme || 'inspiration',
+          tags: [],
+          reactions: [],
+          comments: [],
+          createdAt: new Date().toISOString()
+        };
+        console.log('📝 New quote entry:', newQuoteEntry);
+
+        const updatedQuotes = [...existingQuotes, newQuoteEntry];
+        
+        // Preserve existing storyData structure and only update quotes
+        const updatedStoryData = {
+          ...currentStoryData,
+          quotes: updatedQuotes
+        };
+        console.log('🔄 Updating story data...');
+        
+        const result = await apiRequest('PUT', `/api/photo-stories/${targetBookId}`, {
+          storyData: updatedStoryData
         });
-        targetBookId = (newBook as any).id;
+        console.log('✅ Story updated successfully:', result);
+        return result;
+      } catch (error) {
+        console.error('💥 Error in quick quote mutation:', error);
+        throw error;
       }
-
-      // Get existing book data
-      const existingBook = await apiRequest('GET', `/api/photo-stories/${targetBookId}`);
-      const currentStoryData = (existingBook as any).storyData || {};
-      const existingQuotes = currentStoryData.quotes || [];
-
-      // Create new quote entry
-      const newQuoteEntry = {
-        id: Date.now(),
-        quoteText: quoteData.quoteText,
-        author: quoteData.author,
-        source: "",
-        contributor: {
-          id: user?.id || 'unknown',
-          name: user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : 'User',
-          profileImageUrl: user?.profileImageUrl
-        },
-        reflection: quoteData.reflection || "",
-        theme: quoteData.theme || 'inspiration',
-        tags: [],
-        reactions: [],
-        comments: [],
-        createdAt: new Date().toISOString()
-      };
-
-      const updatedQuotes = [...existingQuotes, newQuoteEntry];
-      
-      // Preserve existing storyData structure and only update quotes
-      const updatedStoryData = {
-        ...currentStoryData,
-        quotes: updatedQuotes
-      };
-      
-      return await apiRequest('PUT', `/api/photo-stories/${targetBookId}`, {
-        storyData: updatedStoryData
-      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
@@ -131,9 +148,15 @@ export default function Home() {
     },
     onError: (error) => {
       console.error('Quick quote error:', error);
+      console.error('Error details:', {
+        message: error.message,
+        stack: error.stack,
+        name: error.name,
+        response: error.response
+      });
       toast({
         title: "Failed to add quote",
-        description: "Please try again later.",
+        description: error.message || "Please try again later.",
         variant: "destructive"
       });
     }
