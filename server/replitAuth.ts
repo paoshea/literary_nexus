@@ -199,7 +199,11 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
   const user = req.user as any;
 
   if (!req.isAuthenticated()) {
-    return res.status(401).json({ message: "Unauthorized" });
+    // For API requests, return JSON error instead of redirect
+    if (req.path.startsWith('/api/') && req.path !== '/api/login' && req.path !== '/api/callback') {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+    return res.redirect("/api/login");
   }
 
   // Handle OAuth authentication (with expiration checking)
@@ -211,6 +215,10 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
 
     const refreshToken = user.refresh_token;
     if (!refreshToken) {
+      // For API requests, return JSON error instead of redirect
+      if (req.path.startsWith('/api/') && req.path !== '/api/login' && req.path !== '/api/callback') {
+        return res.status(401).json({ message: "Token expired, please re-authenticate" });
+      }
       return res.redirect("/api/login");
     }
 
@@ -220,6 +228,10 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
       updateUserSession(user, tokenResponse);
       return next();
     } catch (error) {
+      // For API requests, return JSON error instead of redirect
+      if (req.path.startsWith('/api/') && req.path !== '/api/login' && req.path !== '/api/callback') {
+        return res.status(401).json({ message: "Token refresh failed, please re-authenticate" });
+      }
       return res.redirect("/api/login");
     }
   }
