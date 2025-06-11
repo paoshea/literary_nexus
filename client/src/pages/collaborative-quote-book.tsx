@@ -604,14 +604,8 @@ export default function CollaborativeQuoteBookWorking() {
       return { previousData, optimisticQuote };
     },
     onSuccess: (data, newQuote, context) => {
-      // Force immediate refresh with multiple strategies
-      queryClient.removeQueries({ queryKey: ['/api/photo-stories'] });
+      // Single invalidation strategy to prevent race conditions
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
-      
-      // Force immediate refetch
-      setTimeout(() => {
-        queryClient.refetchQueries({ queryKey: ['/api/photo-stories'] });
-      }, 100);
       
       setShowAddQuote(false);
       quoteForm.reset();
@@ -696,14 +690,8 @@ export default function CollaborativeQuoteBookWorking() {
       return await response.json();
     },
     onSuccess: () => {
-      // Force immediate refresh with multiple strategies
-      queryClient.removeQueries({ queryKey: ['/api/photo-stories'] });
+      // Single invalidation strategy to prevent race conditions
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
-      
-      // Force immediate refetch
-      setTimeout(() => {
-        queryClient.refetchQueries({ queryKey: ['/api/photo-stories'] });
-      }, 100);
       
       setShowEditDialog(false);
       setEditingQuote(null);
@@ -808,14 +796,8 @@ export default function CollaborativeQuoteBookWorking() {
       return { previousData };
     },
     onSuccess: () => {
-      // Aggressively invalidate all related queries to force refresh
+      // Single invalidation strategy to prevent race conditions
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
-      queryClient.refetchQueries({ queryKey: ['/api/photo-stories'] });
-      
-      // Force re-render by clearing and refetching data
-      setTimeout(() => {
-        queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
-      }, 100);
       
       setShowDeleteDialog(false);
       setQuoteToDelete(null);
@@ -823,8 +805,6 @@ export default function CollaborativeQuoteBookWorking() {
         title: "Quote Deleted",
         description: "The quote has been removed from your collection."
       });
-      
-      console.log('🗑️ Delete completed - forcing cache refresh');
     },
     onError: (error, quoteId, context) => {
       // Rollback the optimistic update on error

@@ -33,7 +33,10 @@ export async function submitQuote(
     console.log('📖 Target book ID:', options.bookId);
     
     // Fetch fresh book data to prevent race conditions
-    const freshBook = await apiRequest('GET', `/api/photo-stories/${options.bookId}`);
+    const freshBookResponse = await fetch(`/api/photo-stories/${options.bookId}`, {
+      credentials: 'include'
+    });
+    const freshBook = await freshBookResponse.json();
     const existingQuotes = freshBook?.story_data?.quotes || freshBook?.storyData?.quotes || [];
     console.log('📝 Current quotes count:', existingQuotes.length);
     
@@ -43,13 +46,21 @@ export async function submitQuote(
     if (!finalReflection && options.enableAIReflection && options.user?.isFoundingAuthor) {
       console.log('🤖 Generating AI reflection for founding member');
       try {
-        const aiResult = await apiRequest('POST', '/api/ai/generate-quote-reflection', {
-          quoteText: data.quoteText,
-          author: data.author,
-          theme: data.theme,
-          source: data.source || ''
+        const aiResponse = await fetch('/api/ai/generate-quote-reflection', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            quoteText: data.quoteText,
+            author: data.author,
+            theme: data.theme,
+            source: data.source || ''
+          })
         });
         
+        const aiResult = await aiResponse.json();
         finalReflection = aiResult.reflection || '';
         console.log('✨ AI-generated reflection:', finalReflection);
       } catch (error) {
@@ -89,8 +100,20 @@ export async function submitQuote(
       } 
     };
     
-    // Submit to API using apiRequest for proper authentication
-    const result = await apiRequest('PUT', `/api/photo-stories/${options.bookId}`, requestData);
+    // Submit to API using proper fetch for authentication
+    const submitResponse = await fetch(`/api/photo-stories/${options.bookId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      credentials: 'include',
+      body: JSON.stringify(requestData)
+    });
+    
+    if (!submitResponse.ok) {
+      throw new Error(`Failed to submit quote: ${submitResponse.status}`);
+    }
+    
     console.log('✅ Quote submitted successfully');
     
     return {
