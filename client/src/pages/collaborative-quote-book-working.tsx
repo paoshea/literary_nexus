@@ -41,6 +41,8 @@ import {
   Calendar,
   Copy
 } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Facebook, Twitter } from "lucide-react";
 
 // Form schemas
 const quoteFormSchema = z.object({
@@ -815,6 +817,82 @@ export default function CollaborativeQuoteBookWorking() {
                           <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 p-0 text-gray-400 hover:text-blue-500">
                             <MessageCircle className="w-3 h-3 sm:w-4 sm:h-4" />
                           </Button>
+                          
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 p-0 text-gray-400 hover:text-blue-500">
+                                <Share2 className="w-3 h-3 sm:w-4 sm:h-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem
+                                onClick={() => {
+                                  const shareText = `"${quote.quoteText}" - ${quote.author}`;
+                                  const userAgent = navigator.userAgent.toLowerCase();
+                                  const isMobile = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/.test(userAgent);
+                                  
+                                  if (isMobile) {
+                                    prompt("Tap and hold to copy this quote:", shareText);
+                                    toast({
+                                      title: "Quote Ready",
+                                      description: "Long press the quote to copy it."
+                                    });
+                                  } else {
+                                    try {
+                                      if (navigator.clipboard && window.isSecureContext) {
+                                        navigator.clipboard.writeText(shareText).then(() => {
+                                          toast({
+                                            title: "Quote Copied",
+                                            description: "Quote copied to clipboard."
+                                          });
+                                        }).catch(() => {
+                                          alert(`Copy this quote:\n\n${shareText}`);
+                                        });
+                                      } else {
+                                        const textArea = document.createElement('textarea');
+                                        textArea.value = shareText;
+                                        document.body.appendChild(textArea);
+                                        textArea.select();
+                                        document.execCommand('copy');
+                                        document.body.removeChild(textArea);
+                                        toast({
+                                          title: "Quote Copied",
+                                          description: "Quote copied to clipboard."
+                                        });
+                                      }
+                                    } catch (err) {
+                                      alert(`Copy this quote:\n\n${shareText}`);
+                                    }
+                                  }
+                                }}
+                              >
+                                <Copy className="w-4 h-4 mr-2" />
+                                Copy Quote
+                              </DropdownMenuItem>
+                              
+                              <DropdownMenuItem
+                                onClick={() => {
+                                  const shareText = `"${quote.quoteText}" - ${quote.author}`;
+                                  const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`;
+                                  window.open(twitterUrl, '_blank');
+                                }}
+                              >
+                                <Twitter className="w-4 h-4 mr-2" />
+                                Share on Twitter
+                              </DropdownMenuItem>
+                              
+                              <DropdownMenuItem
+                                onClick={() => {
+                                  const shareText = `"${quote.quoteText}" - ${quote.author}`;
+                                  const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}&quote=${encodeURIComponent(shareText)}`;
+                                  window.open(facebookUrl, '_blank');
+                                }}
+                              >
+                                <Facebook className="w-4 h-4 mr-2" />
+                                Share on Facebook
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
                       </div>
                     </CardContent>
