@@ -420,8 +420,12 @@ export default function CollaborativeQuoteBookWorking() {
     mutationFn: async (data: z.infer<typeof quoteFormSchema>) => {
       if (!selectedBook) throw new Error('No book selected');
       
+      console.log('🚀 Submitting quote:', data);
+      console.log('📖 Selected book:', selectedBook.id, selectedBook.title);
+      
       // Get current quotes from the selected book
       const existingQuotes = selectedBook.storyData?.quotes || [];
+      console.log('📝 Existing quotes count:', existingQuotes.length);
       
       // Create new quote entry
       const newQuote = {
@@ -442,28 +446,46 @@ export default function CollaborativeQuoteBookWorking() {
         createdAt: new Date().toISOString()
       };
       
+      console.log('✨ New quote created:', newQuote);
+      
       // Update the story data with new quote
       const updatedQuotes = [...existingQuotes, newQuote];
+      console.log('📚 Updated quotes count:', updatedQuotes.length);
       
-      const response = await apiRequest('PUT', `/api/photo-stories/${selectedBook.id}`, {
-        storyData: { quotes: updatedQuotes }
-      });
-      return response.json();
+      const requestData = { storyData: { quotes: updatedQuotes } };
+      console.log('📡 API request data:', requestData);
+      
+      try {
+        const response = await apiRequest('PUT', `/api/photo-stories/${selectedBook.id}`, requestData);
+        console.log('✅ API response status:', response.status);
+        
+        if (!response.ok) {
+          throw new Error(`API request failed with status ${response.status}`);
+        }
+        
+        const result = await response.json();
+        console.log('📋 API response data:', result);
+        return result;
+      } catch (error) {
+        console.error('❌ API request failed:', error);
+        throw error;
+      }
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log('🎉 Quote added successfully:', data);
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
       setShowAddQuote(false);
       quoteForm.reset();
       toast({
-        title: "Quote Added",
+        title: "Quote Added Successfully",
         description: "Your quote has been added to the collection."
       });
     },
     onError: (error) => {
-      console.error('Error adding quote:', error);
+      console.error('💥 Quote submission error:', error);
       toast({
-        title: "Error",
-        description: "Failed to add quote. Please try again.",
+        title: "Failed to Add Quote",
+        description: `Error: ${error.message || 'Unknown error occurred'}. Please try again.`,
         variant: "destructive"
       });
     }
