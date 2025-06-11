@@ -16,7 +16,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   return (
     <>
       <ImprovedNavigation />
-      <div className="min-h-screen">
+      <div className={isHomePage ? "" : "min-h-screen"}>
         {/* Main content area with conditional spacing for sidebar */}
         <div className={isHomePage ? "" : "lg:pl-80"}>
           <main className={isHomePage ? "lg:pt-0" : ""}>
