@@ -16,10 +16,11 @@ export function AppLayout({ children }: AppLayoutProps) {
   return (
     <>
       <ImprovedNavigation />
-      <div className={isHomePage ? "" : "min-h-screen"}>
+      {/* Remove min-h-screen to eliminate mobile spacing issues */}
+      <div className="pt-14">
         {/* Main content area with conditional spacing for sidebar */}
         <div className={isHomePage ? "" : "lg:pl-80"}>
-          <main className={isHomePage ? "lg:pt-0" : ""}>
+          <main>
             {children}
           </main>
         </div>
