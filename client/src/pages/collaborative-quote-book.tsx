@@ -1216,7 +1216,7 @@ export default function CollaborativeQuoteBookWorking() {
 
             {/* Quotes grid */}
             <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {quotesLoading && paginatedQuotes.length === 0 ? (
+              {quotesLoading ? (
                 Array.from({ length: 6 }).map((_, i) => (
                   <Card key={i} className="animate-pulse">
                     <CardContent className="pt-4 sm:pt-6 p-4 sm:p-6">
