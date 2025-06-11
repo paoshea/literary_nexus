@@ -503,7 +503,15 @@ export default function CollaborativeQuoteBookWorking() {
 
   // Auto-select first book if available
   useEffect(() => {
+    console.log('🔄 Auto-select effect:', {
+      quoteBooksLength: quoteBooks.length,
+      hasSelectedBook: !!selectedBook,
+      selectedBookId: selectedBook?.id,
+      quoteBooksIds: quoteBooks.map((b: any) => b.id)
+    });
+    
     if (quoteBooks.length > 0 && !selectedBook) {
+      console.log('✅ Auto-selecting first book:', quoteBooks[0]);
       setSelectedBook(quoteBooks[0]);
     }
   }, [quoteBooks, selectedBook]);
