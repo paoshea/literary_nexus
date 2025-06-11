@@ -338,7 +338,7 @@ export function ImprovedNavigation() {
             <Button
               variant="ghost"
               size="sm"
-              className="md:hidden"
+              className="lg:hidden"
               onClick={() => {
                 console.log('🍔 Hamburger clicked! Current state:', isMobileMenuOpen);
                 setIsMobileMenuOpen(!isMobileMenuOpen);
