@@ -1498,13 +1498,12 @@ export default function CollaborativeQuoteBookWorking() {
 
         {/* Add Quote Dialog */}
         <Dialog open={showAddQuote} onOpenChange={setShowAddQuote}>
-          <DialogContent className="max-w-md max-h-[85vh] flex flex-col">
-            <DialogHeader className="flex-shrink-0">
+          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
               <DialogTitle>Add New Quote</DialogTitle>
             </DialogHeader>
-            <div className="flex-1 overflow-y-auto">
-              <Form {...quoteForm}>
-                <form onSubmit={quoteForm.handleSubmit((data) => addQuoteMutation.mutate(data))} className="space-y-4 p-1">
+            <Form {...quoteForm}>
+              <form onSubmit={quoteForm.handleSubmit((data) => addQuoteMutation.mutate(data))} className="space-y-4 pb-4">
                 <FormField
                   control={quoteForm.control}
                   name="quoteText"
@@ -1655,7 +1654,6 @@ export default function CollaborativeQuoteBookWorking() {
                 </div>
               </form>
             </Form>
-            </div>
           </DialogContent>
         </Dialog>
 
