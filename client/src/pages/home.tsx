@@ -169,6 +169,53 @@ export default function Home() {
         throw error;
       }
     },
+    onMutate: async (quoteData) => {
+      // Cancel outgoing refetches to avoid overwriting optimistic update
+      await queryClient.cancelQueries({ queryKey: ['/api/photo-stories'] });
+      
+      // Snapshot previous value for rollback
+      const previousData = queryClient.getQueryData(['/api/photo-stories']);
+      
+      // Create optimistic quote entry for immediate display
+      const optimisticQuote = {
+        id: Date.now(),
+        quoteText: quoteData.quoteText,
+        author: quoteData.author,
+        source: quoteData.source || "",
+        contributor: {
+          id: user?.id || 'unknown',
+          name: user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : 'User',
+          profileImageUrl: user?.profileImageUrl
+        },
+        reflection: quoteData.reflection || "",
+        theme: quoteData.theme || 'inspiration',
+        tags: [],
+        reactions: [],
+        comments: [],
+        createdAt: new Date().toISOString()
+      };
+      
+      // Optimistically update cache for immediate display
+      queryClient.setQueryData(['/api/photo-stories'], (old: any) => {
+        if (!old || !Array.isArray(old)) return old;
+        
+        return old.map((book: any) => {
+          if (book.template === 'quote_book') {
+            const existingQuotes = book.storyData?.quotes || [];
+            return {
+              ...book,
+              storyData: {
+                ...book.storyData,
+                quotes: [...existingQuotes, optimisticQuote]
+              }
+            };
+          }
+          return book;
+        });
+      });
+      
+      return { previousData };
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
       setQuickQuoteDialog(false);
@@ -183,7 +230,12 @@ export default function Home() {
         navigate('/collaborative-quote-book');
       }, 1000);
     },
-    onError: (error) => {
+    onError: (error, newQuote, context) => {
+      // Rollback optimistic update on error
+      if (context?.previousData) {
+        queryClient.setQueryData(['/api/photo-stories'], context.previousData);
+      }
+      
       console.error('Quick quote error:', error);
       console.error('Error details:', {
         message: error.message,
@@ -297,7 +349,7 @@ export default function Home() {
                         </div>
 
                         <div>
-                          <label className="text-sm font-medium">Personal Reflection</label>
+                          <label className="text-sm font-medium">Personal Reflection (Optional)</label>
                           <Textarea
                             placeholder="What does this quote mean to you? (optional)"
                             value={quickQuote.reflection}
