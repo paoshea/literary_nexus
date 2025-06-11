@@ -211,24 +211,14 @@ export default function Home() {
             </div>
             <span className="text-xl font-serif font-bold text-gray-900 dark:text-gray-100">BookBridge</span>
           </div>
-          <div className="flex items-center space-x-2">
-            <Link href="/collaborative-quote-book-working">
-              <Button variant="ghost" size="sm" className="text-xs px-2">
-                Quote Books
-              </Button>
-            </Link>
-            <Link href="/writing">
-              <Button variant="ghost" size="sm" className="text-xs px-2">
-                Writing
-              </Button>
-            </Link>
-            <Button variant="ghost" size="sm">
+          <div className="flex items-center space-x-1">
+            <Button variant="ghost" size="sm" className="p-1">
               <Search className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="sm">
+            <Button variant="ghost" size="sm" className="p-1">
               <Bell className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="sm">
+            <Button variant="ghost" size="sm" className="p-1">
               <User className="h-4 w-4" />
             </Button>
           </div>

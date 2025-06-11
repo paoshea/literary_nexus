@@ -331,18 +331,8 @@ export function ImprovedNavigation() {
             <span className="text-xl font-serif font-bold text-gray-900 dark:text-gray-100">BookBridge</span>
           </div>
           
-          <div className="flex items-center space-x-2">
-            <Link href="/collaborative-quote-book-working">
-              <Button variant="ghost" size="sm" className="text-xs px-2">
-                Quote Books
-              </Button>
-            </Link>
-            <Link href="/writing">
-              <Button variant="ghost" size="sm" className="text-xs px-2 hidden sm:inline-flex">
-                Writing
-              </Button>
-            </Link>
-            <Button variant="ghost" size="sm">
+          <div className="flex items-center space-x-1">
+            <Button variant="ghost" size="sm" className="p-1">
               <Search className="h-4 w-4" />
             </Button>
             <NotificationBell />
@@ -350,7 +340,7 @@ export function ImprovedNavigation() {
             <Button
               variant="ghost"
               size="sm"
-              className="lg:hidden"
+              className="lg:hidden p-1"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
               {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -383,6 +373,22 @@ export function ImprovedNavigation() {
               
               {/* Mobile Menu Content */}
               <div className="flex-1 overflow-y-auto p-4">
+                {/* Quick Access Navigation */}
+                <div className="mb-6 space-y-2">
+                  <Link href="/collaborative-quote-book-working" onClick={() => setIsMobileMenuOpen(false)}>
+                    <Button variant="outline" className="w-full justify-start">
+                      <BookOpen className="w-4 h-4 mr-2" />
+                      Quote Books
+                    </Button>
+                  </Link>
+                  <Link href="/writing" onClick={() => setIsMobileMenuOpen(false)}>
+                    <Button variant="outline" className="w-full justify-start">
+                      <PenTool className="w-4 h-4 mr-2" />
+                      Writing
+                    </Button>
+                  </Link>
+                </div>
+
                 {/* Navigation Sections */}
                 {navigationSections.map((section) => (
                   <Collapsible
