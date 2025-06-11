@@ -179,11 +179,20 @@ export default function CollaborativeQuoteBookEnhanced() {
     }
   });
 
-  // Fetch user data using correct endpoint
-  const { data: user } = useQuery({
-    queryKey: ['/api/auth/user'],
-    enabled: true
+  // Authentication and user data
+  const { user: authUser, isLoading: authLoading, error: authError, isAuthenticated } = useAuth();
+  
+  console.log('🔐 Auth State Details:', {
+    isAuthenticated,
+    hasUser: !!authUser,
+    authLoading,
+    userEmail: (authUser as any)?.email,
+    userRole: (authUser as any)?.platformRole,
+    timestamp: new Date().toISOString()
   });
+
+  // Use the authenticated user
+  const user = authUser as any;
 
   // Fetch quote books from photo stories with quote_book template
   const { data: quoteBooks = [], isLoading: booksLoading } = useQuery({
@@ -191,10 +200,46 @@ export default function CollaborativeQuoteBookEnhanced() {
     queryFn: async () => {
       const response = await apiRequest('GET', '/api/photo-stories');
       const stories = await response.json();
+      console.log('🔍 All stories:', stories.length, stories.map((s: any) => ({ id: s.id, title: s.title, template: s.template })));
+      
       const quoteBooks = stories.filter((story: any) => story.template === 'quote_book');
-      return quoteBooks;
+      console.log('📚 Quote books found:', quoteBooks.length, quoteBooks);
+      
+      // Transform to expected format
+      return quoteBooks.map((book: any) => ({
+        id: book.id,
+        title: book.title,
+        description: book.description || '',
+        collaborators: [{
+          id: user?.id || '',
+          name: `${user?.firstName || ''} ${user?.lastName || ''}`.trim(),
+          role: 'owner' as const,
+          profileImageUrl: user?.profileImageUrl,
+          joinedAt: new Date().toISOString()
+        }],
+        settings: {
+          theme: 'default',
+          aiEnabled: true,
+          publicViewEnabled: false,
+          requireApproval: false,
+          allowAnonymousContributions: false
+        },
+        currentTheme: 'Wisdom',
+        weeklyInsight: 'Your quote collection reflects deep thoughtfulness this week.',
+        permissions: {
+          canEdit: true,
+          canApprove: true,
+          canInvite: true,
+          canDelete: true
+        },
+        stats: {
+          totalQuotes: book.storyData?.quotes?.length || 0,
+          pendingApprovals: 0,
+          weeklyActivity: 5
+        }
+      }));
     },
-    enabled: !!user
+    enabled: !!user && isAuthenticated
   });
 
   // Fetch quotes with real-time updates

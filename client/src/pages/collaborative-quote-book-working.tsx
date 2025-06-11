@@ -1,0 +1,695 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAuth } from "@/hooks/useAuth";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { 
+  BookOpen, 
+  Plus, 
+  Share2, 
+  Users, 
+  Settings, 
+  Heart, 
+  MessageCircle, 
+  Sparkles,
+  Download,
+  Filter,
+  Search,
+  MoreVertical,
+  Edit3,
+  Trash2,
+  UserPlus,
+  Globe,
+  Lock,
+  TrendingUp,
+  Eye,
+  ThumbsUp,
+  Star,
+  Calendar
+} from "lucide-react";
+
+// Form schemas
+const quoteFormSchema = z.object({
+  quoteText: z.string().min(10, 'Quote must be at least 10 characters'),
+  author: z.string().min(2, 'Author name is required'),
+  source: z.string().optional(),
+  reflection: z.string().optional(),
+  theme: z.string().min(1, 'Please select a theme'),
+  tags: z.array(z.string()).default([])
+});
+
+const collaboratorInviteSchema = z.object({
+  email: z.string().email('Valid email required'),
+  role: z.enum(['editor', 'contributor', 'viewer']),
+  message: z.string().optional()
+});
+
+interface QuoteEntry {
+  id: number;
+  quoteText: string;
+  author: string;
+  source?: string;
+  contributor: {
+    id: string;
+    name: string;
+    profileImageUrl?: string;
+  };
+  reflection?: string;
+  theme: string;
+  tags: string[];
+  reactions: Array<{
+    userId: string;
+    type: 'like' | 'love' | 'inspiring' | 'thoughtful';
+    userName: string;
+  }>;
+  comments: Array<{
+    id: number;
+    userId: string;
+    userName: string;
+    content: string;
+    createdAt: string;
+  }>;
+  createdAt: string;
+  aiInsight?: string;
+  approved?: boolean;
+  status?: 'draft' | 'pending_approval' | 'approved' | 'rejected';
+}
+
+interface QuoteBook {
+  id: number;
+  title: string;
+  description: string;
+  collaborators: Array<{
+    id: string;
+    name: string;
+    role: 'owner' | 'editor' | 'contributor' | 'viewer';
+    profileImageUrl?: string;
+    joinedAt: string;
+  }>;
+  settings: {
+    theme: string;
+    aiEnabled: boolean;
+    publicViewEnabled: boolean;
+    requireApproval: boolean;
+    allowAnonymousContributions: boolean;
+  };
+  currentTheme?: string;
+  weeklyInsight?: string;
+  permissions?: {
+    canEdit: boolean;
+    canApprove: boolean;
+    canInvite: boolean;
+    canDelete: boolean;
+  };
+  stats: {
+    totalQuotes: number;
+    pendingApprovals: number;
+    weeklyActivity: number;
+  };
+}
+
+export default function CollaborativeQuoteBookWorking() {
+  // State management
+  const [selectedBook, setSelectedBook] = useState<QuoteBook | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterTheme, setFilterTheme] = useState('all');
+  const [filterStatus, setFilterStatus] = useState('all');
+  const [showAddQuote, setShowAddQuote] = useState(false);
+  const [showCreateBook, setShowCreateBook] = useState(false);
+  const [showInviteDialog, setShowInviteDialog] = useState(false);
+  const [showShareDialog, setShowShareDialog] = useState(false);
+  const [showSettingsDialog, setShowSettingsDialog] = useState(false);
+
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Authentication
+  const { user: authUser, isLoading: authLoading, isAuthenticated } = useAuth();
+  const user = authUser as any;
+
+  console.log('🔐 Auth State:', {
+    isAuthenticated,
+    hasUser: !!user,
+    authLoading,
+    userEmail: user?.email,
+    userRole: user?.platformRole
+  });
+
+  // Form setup
+  const quoteForm = useForm<z.infer<typeof quoteFormSchema>>({
+    resolver: zodResolver(quoteFormSchema),
+    defaultValues: {
+      quoteText: '',
+      author: '',
+      source: '',
+      reflection: '',
+      theme: 'Wisdom',
+      tags: []
+    }
+  });
+
+  const collaboratorForm = useForm<z.infer<typeof collaboratorInviteSchema>>({
+    resolver: zodResolver(collaboratorInviteSchema),
+    defaultValues: {
+      email: '',
+      role: 'contributor',
+      message: ''
+    }
+  });
+
+  // Fetch quote books
+  const { data: quoteBooks = [], isLoading: booksLoading } = useQuery({
+    queryKey: ['/api/photo-stories', 'quote_book'],
+    queryFn: async () => {
+      const response = await apiRequest('GET', '/api/photo-stories');
+      const stories = await response.json();
+      
+      const quoteBooks = stories.filter((story: any) => story.template === 'quote_book');
+      console.log('📚 Quote books found:', quoteBooks.length, quoteBooks);
+      
+      return quoteBooks.map((book: any) => ({
+        id: book.id,
+        title: book.title,
+        description: book.description || '',
+        collaborators: [{
+          id: user?.id || '',
+          name: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Anonymous',
+          role: 'owner' as const,
+          profileImageUrl: user?.profileImageUrl,
+          joinedAt: new Date().toISOString()
+        }],
+        settings: {
+          theme: 'default',
+          aiEnabled: true,
+          publicViewEnabled: false,
+          requireApproval: false,
+          allowAnonymousContributions: false
+        },
+        currentTheme: 'Wisdom',
+        weeklyInsight: 'Your quote collection reflects thoughtfulness and wisdom.',
+        permissions: {
+          canEdit: true,
+          canApprove: true,
+          canInvite: true,
+          canDelete: true
+        },
+        stats: {
+          totalQuotes: book.storyData?.quotes?.length || 0,
+          pendingApprovals: 0,
+          weeklyActivity: 5
+        }
+      }));
+    },
+    enabled: !!user && isAuthenticated
+  });
+
+  // Fetch quotes for selected book
+  const { data: quotes = [], isLoading: quotesLoading } = useQuery({
+    queryKey: ['/api/quotes', selectedBook?.id],
+    queryFn: async () => {
+      if (!selectedBook) return [];
+      
+      const book = quoteBooks.find((b: any) => b.id === selectedBook.id);
+      const bookQuotes = book?.storyData?.quotes || [];
+      
+      return bookQuotes.map((quote: any, index: number) => ({
+        id: index + 1,
+        quoteText: quote.quote || quote.text || '',
+        author: quote.author || 'Unknown',
+        source: quote.source || '',
+        contributor: {
+          id: user?.id || '',
+          name: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Anonymous',
+          profileImageUrl: user?.profileImageUrl
+        },
+        reflection: quote.reflection || '',
+        theme: quote.theme || 'Wisdom',
+        tags: quote.tags || [],
+        reactions: [],
+        comments: [],
+        createdAt: new Date().toISOString(),
+        aiInsight: null,
+        approved: true,
+        status: 'approved' as const
+      }));
+    },
+    enabled: !!selectedBook && quoteBooks.length > 0
+  });
+
+  // Auto-select first book if available
+  useEffect(() => {
+    if (quoteBooks.length > 0 && !selectedBook) {
+      setSelectedBook(quoteBooks[0]);
+    }
+  }, [quoteBooks, selectedBook]);
+
+  // Filter quotes
+  const filteredQuotes = quotes.filter((quote: QuoteEntry) => {
+    const matchesSearch = searchQuery === '' || 
+      quote.quoteText.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      quote.author.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    const matchesTheme = filterTheme === 'all' || quote.theme === filterTheme;
+    const matchesStatus = filterStatus === 'all' || quote.status === filterStatus;
+    
+    return matchesSearch && matchesTheme && matchesStatus;
+  });
+
+  // Get unique themes
+  const availableThemes = Array.from(new Set(quotes.map((quote: QuoteEntry) => quote.theme)));
+
+  const getUserRole = (book: QuoteBook) => {
+    const userCollaborator = book.collaborators.find(c => c.id === user?.id);
+    return userCollaborator?.role || 'viewer';
+  };
+
+  // Add quote mutation
+  const addQuoteMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof quoteFormSchema>) => {
+      const response = await apiRequest('POST', '/api/quotes', {
+        ...data,
+        bookId: selectedBook?.id
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/quotes'] });
+      setShowAddQuote(false);
+      quoteForm.reset();
+      toast({
+        title: "Quote Added",
+        description: "Your quote has been added to the collection."
+      });
+    }
+  });
+
+  // Loading state
+  if (authLoading || booksLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-2 text-gray-600">Loading your quote books...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Not authenticated
+  if (!isAuthenticated || !user) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Card className="w-full max-w-md">
+          <CardHeader className="text-center">
+            <BookOpen className="w-12 h-12 mx-auto mb-4 text-blue-600" />
+            <CardTitle>Authentication Required</CardTitle>
+            <CardDescription>
+              Please sign in to access your collaborative quote books.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+    );
+  }
+
+  console.log('📊 Component state:', {
+    quoteBooks: quoteBooks.length,
+    selectedBook: selectedBook?.title,
+    quotes: quotes.length,
+    filteredQuotes: filteredQuotes.length
+  });
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
+      <div className="max-w-7xl mx-auto p-6">
+        {/* Header */}
+        <div className="mb-8">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                Collaborative Quote Books
+              </h1>
+              <p className="text-gray-600">
+                Create, curate, and share meaningful quotes with your community
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <Button onClick={() => setShowCreateBook(true)} className="bg-blue-600 hover:bg-blue-700">
+                <Plus className="w-4 h-4 mr-2" />
+                New Book
+              </Button>
+            </div>
+          </div>
+
+          {/* Book selector */}
+          {quoteBooks.length > 0 && (
+            <div className="flex gap-4 overflow-x-auto pb-2">
+              {quoteBooks.map((book: QuoteBook) => (
+                <Card 
+                  key={book.id} 
+                  className={`min-w-64 cursor-pointer transition-all ${
+                    selectedBook?.id === book.id 
+                      ? 'ring-2 ring-blue-500 bg-blue-50' 
+                      : 'hover:shadow-md'
+                  }`}
+                  onClick={() => setSelectedBook(book)}
+                >
+                  <CardHeader className="pb-3">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <CardTitle className="text-lg">{book.title}</CardTitle>
+                        <CardDescription className="mt-1">
+                          {book.stats.totalQuotes} quotes
+                        </CardDescription>
+                      </div>
+                      <Badge variant="secondary" className="ml-2">
+                        {getUserRole(book)}
+                      </Badge>
+                    </div>
+                  </CardHeader>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {selectedBook ? (
+          <>
+            {/* Book header */}
+            <Card className="mb-6">
+              <CardHeader>
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <CardTitle className="text-2xl mb-2">{selectedBook.title}</CardTitle>
+                    <CardDescription className="text-base mb-4">
+                      {selectedBook.description}
+                    </CardDescription>
+                    
+                    {/* Book stats */}
+                    <div className="flex gap-6 text-sm text-gray-600">
+                      <div className="flex items-center gap-1">
+                        <BookOpen className="w-4 h-4" />
+                        {selectedBook.stats.totalQuotes} quotes
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Users className="w-4 h-4" />
+                        {selectedBook.collaborators.length} collaborators
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <TrendingUp className="w-4 h-4" />
+                        {selectedBook.stats.weeklyActivity} this week
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => setShowAddQuote(true)}>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Add Quote
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => setShowShareDialog(true)}>
+                      <Share2 className="w-4 h-4 mr-2" />
+                      Share
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => setShowInviteDialog(true)}>
+                      <UserPlus className="w-4 h-4 mr-2" />
+                      Invite
+                    </Button>
+                  </div>
+                </div>
+              </CardHeader>
+            </Card>
+
+            {/* Filters and search */}
+            <Card className="mb-6">
+              <CardContent className="pt-6">
+                <div className="flex gap-4 items-center">
+                  <div className="flex-1 relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <Input
+                      placeholder="Search quotes or authors..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                  <Select value={filterTheme} onValueChange={setFilterTheme}>
+                    <SelectTrigger className="w-48">
+                      <SelectValue placeholder="Filter by theme" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Themes</SelectItem>
+                      {availableThemes.map((theme: string) => (
+                        <SelectItem key={theme} value={theme}>{theme}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select value={filterStatus} onValueChange={setFilterStatus}>
+                    <SelectTrigger className="w-48">
+                      <SelectValue placeholder="Filter by status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Status</SelectItem>
+                      <SelectItem value="approved">Approved</SelectItem>
+                      <SelectItem value="pending_approval">Pending</SelectItem>
+                      <SelectItem value="draft">Draft</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Quotes grid */}
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {quotesLoading ? (
+                Array.from({ length: 6 }).map((_, i) => (
+                  <Card key={i} className="animate-pulse">
+                    <CardContent className="pt-6">
+                      <div className="h-4 bg-gray-200 rounded mb-3"></div>
+                      <div className="h-4 bg-gray-200 rounded mb-3"></div>
+                      <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                    </CardContent>
+                  </Card>
+                ))
+              ) : filteredQuotes.length > 0 ? (
+                filteredQuotes.map((quote: QuoteEntry) => (
+                  <Card key={quote.id} className="hover:shadow-lg transition-shadow">
+                    <CardContent className="pt-6">
+                      <blockquote className="text-lg font-medium mb-4 leading-relaxed">
+                        "{quote.quoteText}"
+                      </blockquote>
+                      
+                      <div className="flex items-center justify-between mb-3">
+                        <p className="text-sm font-medium text-gray-700">
+                          — {quote.author}
+                        </p>
+                        <Badge variant="secondary" className="text-xs">
+                          {quote.theme}
+                        </Badge>
+                      </div>
+
+                      {quote.source && (
+                        <p className="text-sm text-gray-500 mb-3">
+                          Source: {quote.source}
+                        </p>
+                      )}
+
+                      {quote.reflection && (
+                        <div className="bg-gray-50 rounded-lg p-3 mb-4">
+                          <p className="text-sm text-gray-700 italic">
+                            {quote.reflection}
+                          </p>
+                        </div>
+                      )}
+
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Avatar className="w-6 h-6">
+                            <AvatarImage src={quote.contributor.profileImageUrl} />
+                            <AvatarFallback className="text-xs">
+                              {quote.contributor.name.charAt(0)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className="text-xs text-gray-500">
+                            {quote.contributor.name}
+                          </span>
+                        </div>
+                        
+                        <div className="flex items-center gap-1">
+                          <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                            <Heart className="w-4 h-4" />
+                          </Button>
+                          <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                            <MessageCircle className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))
+              ) : (
+                <div className="col-span-full text-center py-12">
+                  <BookOpen className="w-12 h-12 mx-auto mb-4 text-gray-400" />
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">No quotes found</h3>
+                  <p className="text-gray-500 mb-4">
+                    {searchQuery || filterTheme !== 'all' || filterStatus !== 'all'
+                      ? 'Try adjusting your filters or search query.'
+                      : 'Start building your collection by adding your first quote.'}
+                  </p>
+                  <Button onClick={() => setShowAddQuote(true)}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Your First Quote
+                  </Button>
+                </div>
+              )}
+            </div>
+          </>
+        ) : (
+          <div className="text-center py-12">
+            <BookOpen className="w-16 h-16 mx-auto mb-4 text-gray-400" />
+            <h2 className="text-2xl font-semibold text-gray-900 mb-2">Welcome to Quote Books</h2>
+            <p className="text-gray-600 mb-6 max-w-md mx-auto">
+              Create your first collaborative quote book to start collecting and sharing meaningful quotes with others.
+            </p>
+            <Button onClick={() => setShowCreateBook(true)} className="bg-blue-600 hover:bg-blue-700">
+              <Plus className="w-4 h-4 mr-2" />
+              Create Your First Book
+            </Button>
+          </div>
+        )}
+
+        {/* Add Quote Dialog */}
+        <Dialog open={showAddQuote} onOpenChange={setShowAddQuote}>
+          <DialogContent className="sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Add New Quote</DialogTitle>
+              <DialogDescription>
+                Add a meaningful quote to "{selectedBook?.title}"
+              </DialogDescription>
+            </DialogHeader>
+            
+            <Form {...quoteForm}>
+              <form onSubmit={quoteForm.handleSubmit((data) => addQuoteMutation.mutate(data))} className="space-y-4">
+                <FormField
+                  control={quoteForm.control}
+                  name="quoteText"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Quote</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Enter the quote text..."
+                          {...field}
+                          rows={3}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={quoteForm.control}
+                    name="author"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Author</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Author name" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={quoteForm.control}
+                    name="source"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Source (Optional)</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Book, speech, etc." {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <FormField
+                  control={quoteForm.control}
+                  name="theme"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Theme</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a theme" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="Wisdom">Wisdom</SelectItem>
+                          <SelectItem value="Love">Love</SelectItem>
+                          <SelectItem value="Success">Success</SelectItem>
+                          <SelectItem value="Inspiration">Inspiration</SelectItem>
+                          <SelectItem value="Life">Life</SelectItem>
+                          <SelectItem value="Leadership">Leadership</SelectItem>
+                          <SelectItem value="Courage">Courage</SelectItem>
+                          <SelectItem value="Friendship">Friendship</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={quoteForm.control}
+                  name="reflection"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Personal Reflection (Optional)</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Why does this quote resonate with you?"
+                          {...field}
+                          rows={2}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setShowAddQuote(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={addQuoteMutation.isPending}>
+                    {addQuoteMutation.isPending ? "Adding..." : "Add Quote"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </div>
+  );
+}
