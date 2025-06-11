@@ -33,15 +33,7 @@ export async function submitQuote(
     console.log('📖 Target book ID:', options.bookId);
     
     // Fetch fresh book data to prevent race conditions
-    const freshResponse = await fetch(`/api/photo-stories/${options.bookId}`, {
-      credentials: 'include'
-    });
-    
-    if (!freshResponse.ok) {
-      throw new Error(`Failed to fetch book data: ${freshResponse.status}`);
-    }
-    
-    const freshBook = await freshResponse.json();
+    const freshBook = await apiRequest('GET', `/api/photo-stories/${options.bookId}`);
     const existingQuotes = freshBook?.storyData?.quotes || [];
     console.log('📝 Current quotes count:', existingQuotes.length);
     
