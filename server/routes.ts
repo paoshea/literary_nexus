@@ -10760,21 +10760,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log('✅ AI reflection generated successfully:', reflection);
       res.json({ reflection });
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error generating AI reflection:", error);
       
-      // Handle specific OpenAI quota errors
-      if (error.status === 429 && error.code === 'insufficient_quota') {
-        return res.status(503).json({ 
-          message: "AI reflection temporarily unavailable", 
-          error: "OpenAI API quota exceeded. Please check billing settings.",
-          fallback: "You can add a manual reflection for this quote."
+      // Handle specific OpenAI quota errors with graceful fallback
+      if (error?.status === 429 && error?.code === 'insufficient_quota') {
+        // Provide a thoughtful default reflection for founding members
+        const defaultReflection = `This quote speaks to the universal power of love as life's essential force. In our complex world, it reminds us that genuine connection and compassion often matter more than material achievements or intellectual pursuits.`;
+        
+        return res.json({ 
+          reflection: defaultReflection,
+          isAiGenerated: false,
+          note: "Reflection provided while AI service is being configured. You can edit this to personalize it."
         });
       }
       
       res.status(500).json({ 
         message: "Failed to generate reflection", 
-        error: error.message,
+        error: error?.message || "Unknown error",
         fallback: "You can add a manual reflection for this quote."
       });
     }

@@ -1560,9 +1560,10 @@ Write in a warm, thoughtful tone as if reflecting in a personal journal.`;
       });
 
       return response.choices[0].message.content?.trim() || '';
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error generating quote reflection:', error);
-      throw new Error('Failed to generate reflection');
+      // Re-throw the original error to preserve status codes and error details
+      throw error;
     }
   }
 
