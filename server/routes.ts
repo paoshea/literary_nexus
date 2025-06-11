@@ -1494,6 +1494,107 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Direct Quote Addition API - Bypasses complex photo stories system
+  app.post('/api/quote-books/:bookId/quotes-direct', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      const { bookId } = req.params;
+      const { quoteText, author, source, theme, reflection } = req.body;
+      
+      console.log('🚀 Direct quote addition:', { bookId, userId, quoteText: quoteText?.substring(0, 50) });
+      
+      // Get the current book
+      const bookResponse = await fetch(`http://localhost:${process.env.PORT || 3000}/api/photo-stories/${bookId}`, {
+        headers: {
+          'Cookie': req.headers.cookie || ''
+        }
+      });
+      
+      if (!bookResponse.ok) {
+        throw new Error('Book not found');
+      }
+      
+      const book = await bookResponse.json();
+      const existingQuotes = book.storyData?.quotes || [];
+      
+      // Create new quote with AI reflection for founding members
+      const user = req.user;
+      let aiReflection = '';
+      
+      if (user.isFoundingAuthor) {
+        try {
+          const { aiService } = await import('./aiService');
+          await aiService.initializeClients(user);
+          
+          const reflectionResponse = await aiService.generateQuoteReflection(user, {
+            quoteText,
+            author,
+            context: `This quote was added to "${book.title}"`
+          });
+          
+          aiReflection = reflectionResponse.reflection;
+          console.log('✨ AI reflection generated for founding member');
+        } catch (error) {
+          console.error('AI reflection failed:', error);
+          aiReflection = `This ${theme || 'inspirational'} quote offers valuable insights for reflection and personal growth.`;
+        }
+      }
+      
+      const newQuote = {
+        id: Date.now(),
+        quoteText,
+        author,
+        source: source || '',
+        theme: theme || 'inspiration',
+        reflection: reflection || aiReflection,
+        tags: [],
+        reactions: [],
+        comments: [],
+        createdAt: new Date().toISOString(),
+        contributor: {
+          id: userId,
+          name: `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Anonymous',
+          profileImageUrl: user.profileImageUrl
+        }
+      };
+      
+      // Update the book
+      const updatedQuotes = [...existingQuotes, newQuote];
+      const updateResponse = await fetch(`http://localhost:${process.env.PORT || 3000}/api/photo-stories/${bookId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Cookie': req.headers.cookie || ''
+        },
+        body: JSON.stringify({
+          storyData: {
+            ...book.storyData,
+            quotes: updatedQuotes
+          }
+        })
+      });
+      
+      if (!updateResponse.ok) {
+        throw new Error('Failed to update book');
+      }
+      
+      console.log('✅ Quote added successfully via direct API');
+      
+      res.json({ 
+        success: true, 
+        quote: newQuote,
+        totalQuotes: updatedQuotes.length
+      });
+      
+    } catch (error) {
+      console.error('Direct quote addition error:', error);
+      res.status(500).json({ 
+        success: false, 
+        error: error.message || 'Failed to add quote' 
+      });
+    }
+  });
+
   // Photo Story CRUD routes
   app.post('/api/photo-stories', isAuthenticated, async (req: any, res) => {
     try {
