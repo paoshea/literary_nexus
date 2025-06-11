@@ -749,8 +749,9 @@ export default function CollaborativeQuoteBookWorking() {
       return await response.json();
     },
     onSuccess: () => {
+      // Immediately invalidate and refetch data for real-time update
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/quotes', selectedBook?.id] });
+      queryClient.refetchQueries({ queryKey: ['/api/photo-stories'] });
       setShowEditDialog(false);
       setEditingQuote(null);
       editQuoteForm.reset();
@@ -788,8 +789,9 @@ export default function CollaborativeQuoteBookWorking() {
       return await response.json();
     },
     onSuccess: () => {
+      // Immediately invalidate and refetch data for real-time update
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/quotes', selectedBook?.id] });
+      queryClient.refetchQueries({ queryKey: ['/api/photo-stories'] });
       setShowDeleteDialog(false);
       setQuoteToDelete(null);
       toast({
@@ -1109,18 +1111,32 @@ export default function CollaborativeQuoteBookWorking() {
                           {canEditQuote(quote) && (
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 p-0 text-gray-400 hover:text-green-500">
-                                  <Edit3 className="w-3 h-3 sm:w-4 sm:h-4" />
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  className="h-7 w-7 sm:h-8 sm:w-8 p-0 text-gray-400 hover:text-green-500"
+                                  disabled={editQuoteMutation.isPending || deleteQuoteMutation.isPending}
+                                >
+                                  {(editQuoteMutation.isPending && editingQuote?.id === quote.id) || 
+                                   (deleteQuoteMutation.isPending && quoteToDelete?.id === quote.id) ? (
+                                    <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-gray-400"></div>
+                                  ) : (
+                                    <Edit3 className="w-3 h-3 sm:w-4 sm:h-4" />
+                                  )}
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => handleEditQuote(quote)}>
+                                <DropdownMenuItem 
+                                  onClick={() => handleEditQuote(quote)}
+                                  disabled={editQuoteMutation.isPending || deleteQuoteMutation.isPending}
+                                >
                                   <Edit3 className="w-4 h-4 mr-2" />
                                   Edit Quote
                                 </DropdownMenuItem>
                                 <DropdownMenuItem 
                                   onClick={() => handleDeleteQuote(quote)}
                                   className="text-red-600 focus:text-red-600"
+                                  disabled={editQuoteMutation.isPending || deleteQuoteMutation.isPending}
                                 >
                                   <Trash2 className="w-4 h-4 mr-2" />
                                   Delete Quote
