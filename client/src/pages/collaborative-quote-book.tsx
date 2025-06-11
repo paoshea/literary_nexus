@@ -664,6 +664,34 @@ export default function CollaborativeQuoteBookWorking() {
       const existingQuotes = freshBook?.storyData?.quotes || [];
       console.log('📝 Fresh quotes count:', existingQuotes.length);
       
+      // Generate AI reflection for founding members if reflection is empty
+      let finalReflection = data.reflection || '';
+      
+      if (!finalReflection && user?.isFoundingAuthor) {
+        console.log('🤖 Generating AI reflection for founding member');
+        try {
+          const aiResponse = await fetch('/api/ai/generate-quote-reflection', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+              quoteText: data.quoteText,
+              author: data.author,
+              theme: data.theme,
+              source: data.source
+            })
+          });
+          
+          if (aiResponse.ok) {
+            const aiResult = await aiResponse.json();
+            finalReflection = aiResult.reflection || '';
+            console.log('✨ AI-generated reflection:', finalReflection);
+          }
+        } catch (error) {
+          console.log('⚠️ AI reflection generation failed, proceeding without');
+        }
+      }
+
       // Create new quote entry
       const newQuote = {
         id: Date.now(),
@@ -675,7 +703,7 @@ export default function CollaborativeQuoteBookWorking() {
           name: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Anonymous',
           profileImageUrl: user?.profileImageUrl || null
         },
-        reflection: data.reflection || '',
+        reflection: finalReflection,
         theme: data.theme,
         tags: data.tags || [],
         reactions: [],

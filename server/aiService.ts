@@ -1516,6 +1516,57 @@ Focus on authentic, well-known quotes that enhance the collection's depth.`;
   }
 
   /**
+   * Generate quote reflection for founding members
+   */
+  async generateQuoteReflection(request: {
+    quoteText: string;
+    author: string;
+    theme: string;
+    source?: string;
+  }): Promise<string> {
+    // Use platform OpenAI API key for founding members
+    if (!process.env.OPENAI_API_KEY) {
+      throw new Error('OpenAI API key not configured');
+    }
+
+    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+    const prompt = `Generate a thoughtful, personal reflection on this quote:
+
+Quote: "${request.quoteText}"
+Author: ${request.author}
+Theme: ${request.theme}
+${request.source ? `Source: ${request.source}` : ''}
+
+Create a reflection that:
+- Connects the quote to personal growth or life experience
+- Explores the deeper meaning behind the words
+- Relates to the theme of ${request.theme}
+- Is 1-3 sentences long
+- Feels authentic and contemplative
+- Avoids clichés or overly generic statements
+
+Write in a warm, thoughtful tone as if reflecting in a personal journal.`;
+
+    try {
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+        messages: [
+          { role: "system", content: "You are a thoughtful writer helping create personal reflections on meaningful quotes." },
+          { role: "user", content: prompt }
+        ],
+        max_tokens: 200,
+        temperature: 0.7
+      });
+
+      return response.choices[0].message.content?.trim() || '';
+    } catch (error) {
+      console.error('Error generating quote reflection:', error);
+      throw new Error('Failed to generate reflection');
+    }
+  }
+
+  /**
    * Count words in text
    */
   private countWords(text: string): number {

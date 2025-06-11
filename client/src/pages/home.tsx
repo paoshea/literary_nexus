@@ -130,6 +130,34 @@ export default function Home() {
           }
         }
 
+        // Generate AI reflection for founding members if reflection is empty
+        let finalReflection = quoteData.reflection || '';
+        
+        if (!finalReflection && user?.isFoundingAuthor) {
+          console.log('🤖 Generating AI reflection for founding member (Quick Quote)');
+          try {
+            const aiResponse = await fetch('/api/ai/generate-quote-reflection', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'include',
+              body: JSON.stringify({
+                quoteText: quoteData.quoteText,
+                author: quoteData.author,
+                theme: quoteData.theme || 'inspiration',
+                source: quoteData.source
+              })
+            });
+            
+            if (aiResponse.ok) {
+              const aiResult = await aiResponse.json();
+              finalReflection = aiResult.reflection || '';
+              console.log('✨ AI-generated reflection (Quick Quote):', finalReflection);
+            }
+          } catch (error) {
+            console.log('⚠️ AI reflection generation failed for Quick Quote, proceeding without');
+          }
+        }
+
         // Create new quote entry
         const newQuoteEntry = {
           id: Date.now(),
@@ -141,7 +169,7 @@ export default function Home() {
             name: user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : 'User',
             profileImageUrl: user?.profileImageUrl
           },
-          reflection: quoteData.reflection || "",
+          reflection: finalReflection,
           theme: quoteData.theme || 'inspiration',
           tags: [],
           reactions: [],

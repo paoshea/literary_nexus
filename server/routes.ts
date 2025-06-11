@@ -10719,6 +10719,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI quote reflection generation for founding members
+  app.post('/api/ai/generate-quote-reflection', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUserById(req.user.claims.sub);
+      
+      // Only allow founding members to use this feature
+      if (!user?.isFoundingAuthor) {
+        return res.status(403).json({ message: "This feature is only available to founding members" });
+      }
+
+      const { quoteText, author, theme, source } = req.body;
+      
+      if (!quoteText || !author || !theme) {
+        return res.status(400).json({ message: "Quote text, author, and theme are required" });
+      }
+
+      // Use platform's OpenAI API key for founding members
+      const reflection = await aiService.generateQuoteReflection({
+        quoteText,
+        author,
+        theme,
+        source: source || ''
+      });
+
+      res.json({ reflection });
+    } catch (error) {
+      console.error("Error generating AI reflection:", error);
+      res.status(500).json({ message: "Failed to generate reflection" });
+    }
+  });
+
   // Book collaboration settings routes
   app.get('/api/books/:bookId/collaboration-settings', isAuthenticated, async (req: any, res) => {
     try {
