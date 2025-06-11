@@ -61,6 +61,9 @@ export function ImprovedNavigation() {
   const { user, isAuthenticated } = useAuth();
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  
+  // Debug logging
+  console.log('🍔 Mobile menu state:', isMobileMenuOpen);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
   const [mobileDropdownOpen, setMobileDropdownOpen] = useState<string | null>(null);
 
@@ -335,7 +338,11 @@ export function ImprovedNavigation() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              onClick={() => {
+                console.log('🍔 Hamburger clicked! Current state:', isMobileMenuOpen);
+                setIsMobileMenuOpen(!isMobileMenuOpen);
+                console.log('🍔 Setting state to:', !isMobileMenuOpen);
+              }}
             >
               {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </Button>
