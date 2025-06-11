@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -1002,11 +1003,13 @@ export default function CollaborativeQuoteBookWorking() {
                   </div>
                   
                   <div className="flex flex-wrap gap-2 sm:gap-2">
-                    <Button variant="outline" size="sm" onClick={() => setShowAddQuote(true)} className="text-xs sm:text-sm">
-                      <Plus className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
-                      <span className="hidden sm:inline">Add Quote</span>
-                      <span className="sm:hidden">Add</span>
-                    </Button>
+                    <Link href="/">
+                      <Button variant="outline" size="sm" className="text-xs sm:text-sm">
+                        <Plus className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                        <span className="hidden sm:inline">Add Quote</span>
+                        <span className="sm:hidden">Add</span>
+                      </Button>
+                    </Link>
                     <Button variant="outline" size="sm" onClick={() => setShowShareDialog(true)} className="text-xs sm:text-sm">
                       <Share2 className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
                       <span className="hidden sm:inline">Share</span>
