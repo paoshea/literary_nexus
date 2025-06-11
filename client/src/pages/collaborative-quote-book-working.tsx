@@ -234,6 +234,10 @@ export default function CollaborativeQuoteBookWorking() {
   const [inviteRole, setInviteRole] = useState('contributor');
   const [displayedQuotes, setDisplayedQuotes] = useState(20);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [editingQuote, setEditingQuote] = useState<QuoteEntry | null>(null);
+  const [showEditDialog, setShowEditDialog] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [quoteToDelete, setQuoteToDelete] = useState<QuoteEntry | null>(null);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -694,6 +698,139 @@ export default function CollaborativeQuoteBookWorking() {
     }
   });
 
+  // Edit quote form
+  const editQuoteForm = useForm({
+    resolver: zodResolver(z.object({
+      quoteText: z.string().min(1, "Quote text is required"),
+      author: z.string().min(1, "Author is required"), 
+      source: z.string().optional(),
+      reflection: z.string().optional(),
+      theme: z.string().min(1, "Theme is required")
+    })),
+    defaultValues: {
+      quoteText: '',
+      author: '',
+      source: '',
+      reflection: '',
+      theme: 'Inspiration'
+    }
+  });
+
+  // Edit quote mutation
+  const editQuoteMutation = useMutation({
+    mutationFn: async (data: any) => {
+      if (!selectedBook || !editingQuote) throw new Error('No book or quote selected');
+      
+      const book = quoteBooks.find((b: any) => b.id === selectedBook.id);
+      const existingQuotes = book?.storyData?.quotes || [];
+      
+      const updatedQuotes = existingQuotes.map((quote: any) => {
+        if (quote.id === editingQuote.id) {
+          return {
+            ...quote,
+            quoteText: data.quoteText,
+            author: data.author,
+            source: data.source || '',
+            reflection: data.reflection || '',
+            theme: data.theme,
+            updatedAt: new Date().toISOString()
+          };
+        }
+        return quote;
+      });
+      
+      const requestData = { storyData: { quotes: updatedQuotes } };
+      const response = await apiRequest('PUT', `/api/photo-stories/${selectedBook.id}`, requestData);
+      
+      if (!response.ok) {
+        throw new Error(`Failed to update quote: ${response.status}`);
+      }
+      
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/quotes', selectedBook?.id] });
+      setShowEditDialog(false);
+      setEditingQuote(null);
+      editQuoteForm.reset();
+      toast({
+        title: "Quote Updated",
+        description: "Your quote has been updated successfully."
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to Update Quote",
+        description: `Error: ${error.message}`,
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Delete quote mutation
+  const deleteQuoteMutation = useMutation({
+    mutationFn: async (quoteId: number) => {
+      if (!selectedBook) throw new Error('No book selected');
+      
+      const book = quoteBooks.find((b: any) => b.id === selectedBook.id);
+      const existingQuotes = book?.storyData?.quotes || [];
+      
+      const updatedQuotes = existingQuotes.filter((quote: any) => quote.id !== quoteId);
+      
+      const requestData = { storyData: { quotes: updatedQuotes } };
+      const response = await apiRequest('PUT', `/api/photo-stories/${selectedBook.id}`, requestData);
+      
+      if (!response.ok) {
+        throw new Error(`Failed to delete quote: ${response.status}`);
+      }
+      
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/quotes', selectedBook?.id] });
+      setShowDeleteDialog(false);
+      setQuoteToDelete(null);
+      toast({
+        title: "Quote Deleted",
+        description: "The quote has been removed from your collection."
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to Delete Quote",
+        description: `Error: ${error.message}`,
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Handle edit quote
+  const handleEditQuote = (quote: QuoteEntry) => {
+    setEditingQuote(quote);
+    editQuoteForm.reset({
+      quoteText: quote.quoteText,
+      author: quote.author,
+      source: quote.source || '',
+      reflection: quote.reflection || '',
+      theme: quote.theme
+    });
+    setShowEditDialog(true);
+  };
+
+  // Handle delete quote
+  const handleDeleteQuote = (quote: QuoteEntry) => {
+    setQuoteToDelete(quote);
+    setShowDeleteDialog(true);
+  };
+
+  // Check if user can edit quote
+  const canEditQuote = (quote: QuoteEntry) => {
+    const userRole = getUserRole(selectedBook);
+    return quote.contributor?.id === user?.id || userRole === 'owner' || userRole === 'editor';
+  };
+
   // Loading state
   if (authLoading || booksLoading) {
     return (
@@ -917,9 +1054,15 @@ export default function CollaborativeQuoteBookWorking() {
                         )}
 
                         {quote.reflection && (
-                          <div className="bg-white/50 dark:bg-gray-800/30 rounded-lg p-2 sm:p-3 mb-3 sm:mb-4 border border-white/20 dark:border-gray-700/30">
-                            <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-300 italic line-clamp-3">
-                              {quote.reflection}
+                          <div className="bg-gradient-to-r from-blue-50/50 to-purple-50/50 dark:from-blue-950/20 dark:to-purple-950/20 rounded-lg p-3 sm:p-4 mb-3 sm:mb-4 border border-blue-200/30 dark:border-blue-700/30">
+                            <div className="flex items-start gap-2 mb-2">
+                              <div className="w-4 h-4 rounded-full bg-blue-500/20 flex items-center justify-center mt-0.5">
+                                <span className="text-xs text-blue-600">💭</span>
+                              </div>
+                              <span className="text-xs font-medium text-blue-700 dark:text-blue-300">Personal Reflection</span>
+                            </div>
+                            <p className="text-sm text-gray-700 dark:text-gray-300 italic leading-relaxed">
+                              "{quote.reflection}"
                             </p>
                           </div>
                         )}
@@ -961,6 +1104,30 @@ export default function CollaborativeQuoteBookWorking() {
                           <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 p-0 text-gray-400 hover:text-blue-500">
                             <MessageCircle className="w-3 h-3 sm:w-4 sm:h-4" />
                           </Button>
+
+                          {/* Edit and Delete Options */}
+                          {canEditQuote(quote) && (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 p-0 text-gray-400 hover:text-green-500">
+                                  <Edit3 className="w-3 h-3 sm:w-4 sm:h-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => handleEditQuote(quote)}>
+                                  <Edit3 className="w-4 h-4 mr-2" />
+                                  Edit Quote
+                                </DropdownMenuItem>
+                                <DropdownMenuItem 
+                                  onClick={() => handleDeleteQuote(quote)}
+                                  className="text-red-600 focus:text-red-600"
+                                >
+                                  <Trash2 className="w-4 h-4 mr-2" />
+                                  Delete Quote
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          )}
                           
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -1380,6 +1547,162 @@ export default function CollaborativeQuoteBookWorking() {
                 </DialogFooter>
               </form>
             </Form>
+          </DialogContent>
+        </Dialog>
+
+        {/* Edit Quote Dialog */}
+        <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
+          <DialogContent className="sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Edit Quote</DialogTitle>
+              <DialogDescription>
+                Make changes to your quote below.
+              </DialogDescription>
+            </DialogHeader>
+
+            <Form {...editQuoteForm}>
+              <form onSubmit={editQuoteForm.handleSubmit((data) => editQuoteMutation.mutate(data))} className="space-y-4">
+                <FormField
+                  control={editQuoteForm.control}
+                  name="quoteText"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Quote Text</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Enter the quote..."
+                          {...field}
+                          rows={3}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={editQuoteForm.control}
+                  name="author"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Author</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Author name" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={editQuoteForm.control}
+                  name="source"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Source (Optional)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Book, speech, etc." {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={editQuoteForm.control}
+                  name="theme"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Theme</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a theme" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="Wisdom">Wisdom</SelectItem>
+                          <SelectItem value="Love">Love</SelectItem>
+                          <SelectItem value="Success">Success</SelectItem>
+                          <SelectItem value="Inspiration">Inspiration</SelectItem>
+                          <SelectItem value="Life">Life</SelectItem>
+                          <SelectItem value="Leadership">Leadership</SelectItem>
+                          <SelectItem value="Courage">Courage</SelectItem>
+                          <SelectItem value="Friendship">Friendship</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={editQuoteForm.control}
+                  name="reflection"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Personal Reflection (Optional)</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Why does this quote resonate with you?"
+                          {...field}
+                          rows={2}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setShowEditDialog(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={editQuoteMutation.isPending}>
+                    {editQuoteMutation.isPending ? "Updating..." : "Update Quote"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+
+        {/* Delete Quote Dialog */}
+        <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Delete Quote</DialogTitle>
+              <DialogDescription>
+                Are you sure you want to delete this quote? This action cannot be undone.
+              </DialogDescription>
+            </DialogHeader>
+            
+            {quoteToDelete && (
+              <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 my-4">
+                <blockquote className="text-sm italic text-gray-700 dark:text-gray-300 mb-2">
+                  "{quoteToDelete.quoteText}"
+                </blockquote>
+                <p className="text-xs text-gray-500">— {quoteToDelete.author}</p>
+              </div>
+            )}
+
+            <DialogFooter>
+              <Button 
+                type="button" 
+                variant="outline" 
+                onClick={() => setShowDeleteDialog(false)}
+              >
+                Cancel
+              </Button>
+              <Button 
+                type="button" 
+                variant="destructive"
+                onClick={() => quoteToDelete && deleteQuoteMutation.mutate(quoteToDelete.id)}
+                disabled={deleteQuoteMutation.isPending}
+              >
+                {deleteQuoteMutation.isPending ? "Deleting..." : "Delete Quote"}
+              </Button>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       </div>
