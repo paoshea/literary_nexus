@@ -27,10 +27,10 @@ export function useAuth() {
       return userData;
     },
     retry: false,
-    staleTime: 0, // Always fresh to fix auth state
+    staleTime: 5 * 60 * 1000, // 5 minutes - stable auth state
     gcTime: 10 * 60 * 1000, // 10 minutes
-    refetchOnWindowFocus: true, // Refetch when window gains focus
-    refetchOnMount: true, // Always refetch on mount
+    refetchOnWindowFocus: false, // Prevent constant refetching
+    refetchOnMount: false // Use cached data on mount
   });
 
   const isAuthenticated = !!user && !error;
