@@ -649,109 +649,34 @@ export default function CollaborativeQuoteBookWorking() {
     }
   });
 
-  // Add quote mutation
+  // Add quote mutation using unified submission system
   const addQuoteMutation = useMutation({
     mutationFn: async (data: z.infer<typeof quoteFormSchema>) => {
       if (!selectedBook) throw new Error('No book selected');
       
-      console.log('🚀 Submitting quote:', data);
-      console.log('📖 Selected book:', selectedBook.id, selectedBook.title);
+      const { submitQuote } = await import('@/lib/quote-submission');
       
-      // Fetch fresh data to prevent race conditions
-      const freshResponse = await fetch(`/api/photo-stories/${selectedBook.id}`, {
-        credentials: 'include'
-      });
-      const freshBook = await freshResponse.json();
-      const existingQuotes = freshBook?.storyData?.quotes || [];
-      console.log('📝 Fresh quotes count:', existingQuotes.length);
-      
-      // Generate AI reflection for founding members if reflection is empty
-      let finalReflection = data.reflection || '';
-      
-      if (!finalReflection && user?.isFoundingAuthor) {
-        console.log('🤖 Generating AI reflection for founding member');
-        try {
-          const aiResponse = await fetch('/api/ai/generate-quote-reflection', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({
-              quoteText: data.quoteText,
-              author: data.author,
-              theme: data.theme,
-              source: data.source
-            })
-          });
-          
-          if (aiResponse.ok) {
-            const aiResult = await aiResponse.json();
-            finalReflection = aiResult.reflection || '';
-            console.log('✨ AI-generated reflection:', finalReflection);
-          }
-        } catch (error) {
-          console.log('⚠️ AI reflection generation failed, proceeding without');
-        }
-      }
-
-      // Create new quote entry
-      const newQuote = {
-        id: Date.now(),
-        quoteText: data.quoteText,
-        author: data.author,
-        source: data.source || '',
-        contributor: {
-          id: user?.id || 'unknown',
-          name: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Anonymous',
-          profileImageUrl: user?.profileImageUrl || null
+      const result = await submitQuote(
+        {
+          quoteText: data.quoteText,
+          author: data.author,
+          source: data.source,
+          reflection: data.reflection,
+          theme: data.theme,
+          tags: data.tags
         },
-        reflection: finalReflection,
-        theme: data.theme,
-        tags: data.tags || [],
-        reactions: [],
-        comments: [],
-        createdAt: new Date().toISOString()
-      };
-      
-      console.log('✨ New quote created:', newQuote);
-      
-      // Update the story data with new quote
-      const updatedQuotes = [...existingQuotes, newQuote];
-      console.log('📚 Updated quotes count:', updatedQuotes.length);
-      
-      // Preserve existing storyData structure
-      const existingStoryData = freshBook?.storyData || {};
-      
-      const requestData = { 
-        storyData: { 
-          ...existingStoryData,
-          quotes: updatedQuotes 
-        } 
-      };
-      console.log('📡 API request data:', requestData);
-      
-      try {
-        console.log('📡 Making API request to:', `/api/photo-stories/${selectedBook.id}`);
-        console.log('📡 Request payload:', JSON.stringify(requestData, null, 2));
-        
-        const response = await fetch(`/api/photo-stories/${selectedBook.id}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(requestData),
-          credentials: 'include',
-        });
-        
-        console.log('✅ Raw API response status:', response.status);
-        console.log('✅ Raw API response ok:', response.ok);
-        
-        if (!response.ok) {
-          const errorText = await response.text();
-          console.error('❌ API error response:', errorText);
-          throw new Error(`API request failed with status ${response.status}: ${errorText}`);
+        {
+          bookId: selectedBook.id,
+          user,
+          enableAIReflection: true
         }
-        
-        const result = await response.json();
+      );
+      
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to submit quote');
+      }
+      
+      return result.quote;
         console.log('📋 API response data:', result);
         return result;
       } catch (error) {
