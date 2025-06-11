@@ -418,19 +418,53 @@ export default function CollaborativeQuoteBookWorking() {
   // Add quote mutation
   const addQuoteMutation = useMutation({
     mutationFn: async (data: z.infer<typeof quoteFormSchema>) => {
-      const response = await apiRequest('POST', '/api/quotes', {
-        ...data,
-        bookId: selectedBook?.id
+      if (!selectedBook) throw new Error('No book selected');
+      
+      // Get current quotes from the selected book
+      const existingQuotes = selectedBook.storyData?.quotes || [];
+      
+      // Create new quote entry
+      const newQuote = {
+        id: Date.now(),
+        quoteText: data.quoteText,
+        author: data.author,
+        source: data.source || '',
+        contributor: {
+          id: user?.id || 'unknown',
+          name: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Anonymous',
+          profileImageUrl: user?.profileImageUrl || null
+        },
+        reflection: data.reflection || '',
+        theme: data.theme,
+        tags: data.tags || [],
+        reactions: [],
+        comments: [],
+        createdAt: new Date().toISOString()
+      };
+      
+      // Update the story data with new quote
+      const updatedQuotes = [...existingQuotes, newQuote];
+      
+      const response = await apiRequest('PUT', `/api/photo-stories/${selectedBook.id}`, {
+        storyData: { quotes: updatedQuotes }
       });
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
       setShowAddQuote(false);
       quoteForm.reset();
       toast({
         title: "Quote Added",
         description: "Your quote has been added to the collection."
+      });
+    },
+    onError: (error) => {
+      console.error('Error adding quote:', error);
+      toast({
+        title: "Error",
+        description: "Failed to add quote. Please try again.",
+        variant: "destructive"
       });
     }
   });
