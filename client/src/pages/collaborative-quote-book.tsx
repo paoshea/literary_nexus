@@ -925,6 +925,8 @@ export default function CollaborativeQuoteBookWorking() {
     mutationFn: async (quoteId: number) => {
       if (!selectedBook) throw new Error('No book selected');
       
+      console.log('🗑️ Delete operation starting:', { quoteId, selectedBookId: selectedBook.id });
+      
       // Fetch fresh data to prevent race conditions
       const freshResponse = await fetch(`/api/photo-stories/${selectedBook.id}`, {
         credentials: 'include'
@@ -932,7 +934,25 @@ export default function CollaborativeQuoteBookWorking() {
       const freshBook = await freshResponse.json();
       const existingQuotes = freshBook?.storyData?.quotes || [];
       
-      const updatedQuotes = existingQuotes.filter((quote: any) => quote.id !== quoteId);
+      console.log('📊 Before delete:', {
+        totalQuotes: existingQuotes.length,
+        quoteIds: existingQuotes.map((q: any) => q.id),
+        targetQuoteId: quoteId,
+        quoteToDeleteExists: existingQuotes.some((q: any) => q.id === quoteId)
+      });
+      
+      // Filter out the specific quote by ID
+      const updatedQuotes = existingQuotes.filter((quote: any) => {
+        const shouldKeep = quote.id !== quoteId;
+        console.log(`🔍 Quote ID ${quote.id} ${shouldKeep ? 'KEPT' : 'DELETED'} (target: ${quoteId})`);
+        return shouldKeep;
+      });
+      
+      console.log('📊 After delete:', {
+        originalCount: existingQuotes.length,
+        newCount: updatedQuotes.length,
+        deletedCount: existingQuotes.length - updatedQuotes.length
+      });
       
       // Preserve existing storyData structure
       const existingStoryData = freshBook?.storyData || {};
