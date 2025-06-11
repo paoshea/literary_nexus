@@ -338,6 +338,7 @@ export function ImprovedNavigation() {
             <Button
               variant="ghost"
               size="sm"
+              className="md:hidden"
               onClick={() => {
                 console.log('🍔 Hamburger clicked! Current state:', isMobileMenuOpen);
                 setIsMobileMenuOpen(!isMobileMenuOpen);
@@ -356,6 +357,7 @@ export function ImprovedNavigation() {
           }`}
           style={{ zIndex: 9999 }}
         >
+          {console.log('🎯 Mobile menu container rendered, isOpen:', isMobileMenuOpen)}
           {/* Overlay */}
           <div 
             className={`absolute inset-0 bg-black transition-opacity duration-300 ${
