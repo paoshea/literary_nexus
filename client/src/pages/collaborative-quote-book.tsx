@@ -114,9 +114,12 @@ interface QuoteBook {
 }
 
 export default function CollaborativeQuoteBook() {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  
+  // Debug auth state
+  console.log('🔐 Auth State:', { isAuthenticated, user: !!user, authLoading });
   
   const [selectedBook, setSelectedBook] = useState<QuoteBook | null>(null);
   const [newQuoteDialog, setNewQuoteDialog] = useState(false);
@@ -182,15 +185,15 @@ export default function CollaborativeQuoteBook() {
       const quoteBooks = stories.filter((story: any) => {
         console.log(`Story ${story.id} "${story.title}" has template "${story.template}" (type: ${typeof story.template})`);
         const isQuoteBook = story.template === 'quote_book';
-        const hasQuotes = story.storyData?.quotes?.length > 0;
-        console.log(`Quote book "${story.title}" has ${story.storyData?.quotes?.length || 0} quotes`);
-        console.log(`Comparison result: "${story.template}" === "quote_book" = ${isQuoteBook}, hasQuotes = ${hasQuotes}`);
-        return isQuoteBook && hasQuotes;
+        const quotesCount = story.storyData?.quotes?.length || 0;
+        console.log(`Quote book "${story.title}" has ${quotesCount} quotes`);
+        console.log(`Comparison result: "${story.template}" === "quote_book" = ${isQuoteBook}`);
+        return isQuoteBook; // Show all quote books, even empty ones
       });
       console.log('📚 Quote books found:', quoteBooks.length, quoteBooks);
       return quoteBooks;
     },
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && !authLoading,
     staleTime: 0, // Always fresh
     refetchOnMount: true
   });
@@ -549,16 +552,34 @@ export default function CollaborativeQuoteBook() {
     "Gratitude", "Success", "Friendship", "Family", "Dreams"
   ];
 
-  if (!isAuthenticated) {
+  // Show loading state while checking authentication
+  if (authLoading) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <Card>
+          <CardContent className="text-center py-8">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto mb-4"></div>
+            <p className="text-muted-foreground">Loading...</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Show auth required only if definitely not authenticated and not loading
+  if (!isAuthenticated && !authLoading) {
     return (
       <div className="container mx-auto px-4 py-8">
         <Card>
           <CardContent className="text-center py-8">
             <MessageSquare className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-            <h3 className="text-lg font-semibold mb-2">Sign in to create quote books</h3>
-            <p className="text-muted-foreground">
-              Create collaborative collections of meaningful quotes with friends and family.
+            <h3 className="text-lg font-semibold mb-2">Authentication Required</h3>
+            <p className="text-muted-foreground mb-4">
+              Please sign in to access collaborative quote books.
             </p>
+            <Button onClick={() => window.location.href = '/api/auth'}>
+              Sign In
+            </Button>
           </CardContent>
         </Card>
       </div>
