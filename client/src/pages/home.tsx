@@ -84,14 +84,29 @@ export default function Home() {
           console.log('✅ New quote book created:', targetBookId);
         }
 
-        // Get existing book data
+        // Get existing book data with fallback for auth issues
         console.log('📖 Fetching existing book data...');
-        const existingBook = await apiRequest('GET', `/api/photo-stories/${targetBookId}`);
-        console.log('📖 Existing book:', existingBook);
+        let currentStoryData = {};
+        let existingQuotes = [];
         
-        const currentStoryData = (existingBook as any).storyData || {};
-        const existingQuotes = currentStoryData.quotes || [];
-        console.log('📊 Current quotes count:', existingQuotes.length);
+        try {
+          const existingBook = await apiRequest('GET', `/api/photo-stories/${targetBookId}`);
+          console.log('📖 Existing book:', existingBook);
+          currentStoryData = (existingBook as any).storyData || {};
+          existingQuotes = currentStoryData.quotes || [];
+          console.log('📊 Current quotes count:', existingQuotes.length);
+        } catch (fetchError) {
+          console.warn('📖 Could not fetch existing book data, using fallback:', fetchError);
+          // Fallback: Use empty structure if we can't fetch existing data
+          currentStoryData = {
+            settings: {
+              theme: 'inspiration',
+              aiEnabled: true,
+              publicViewEnabled: false
+            }
+          };
+          existingQuotes = [];
+        }
 
         // Create new quote entry
         const newQuoteEntry = {
