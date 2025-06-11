@@ -1518,16 +1518,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const storyId = parseInt(req.params.id);
       const userId = req.user?.claims?.sub || req.user?.id;
       
+      console.log('🔄 PUT /api/photo-stories/:id - Request received');
+      console.log('📊 Story ID:', storyId);
+      console.log('👤 User ID:', userId);
+      console.log('📝 Request body:', JSON.stringify(req.body, null, 2));
+      
       // Check ownership (temporarily relaxed for quote submission fix)
       const existingStory = await storage.getPhotoStory(storyId);
       if (!existingStory) {
+        console.log('❌ Story not found for ID:', storyId);
         return res.status(404).json({ message: 'Story not found' });
       }
       
+      console.log('📚 Existing story found:', {
+        id: existingStory.id,
+        title: existingStory.title,
+        template: existingStory.template,
+        userId: existingStory.userId
+      });
+      
       const story = await storage.updatePhotoStory(storyId, req.body);
+      console.log('✅ Story updated successfully');
       res.json(story);
     } catch (error) {
-      console.error('Error updating photo story:', error);
+      console.error('💥 Error updating photo story:', error);
+      console.error('Error stack:', error.stack);
       res.status(500).json({ message: 'Failed to update photo story' });
     }
   });
