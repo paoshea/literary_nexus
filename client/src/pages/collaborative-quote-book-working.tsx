@@ -872,41 +872,30 @@ export default function CollaborativeQuoteBookWorking() {
                   />
                   <Button
                     size="sm"
-                    onClick={async (e) => {
-                      e.preventDefault();
+                    onClick={() => {
                       const shareUrl = `${window.location.origin}/shared/quote-book/${selectedBook?.id}`;
-                      console.log('Attempting to copy:', shareUrl);
-                      console.log('Clipboard API available:', !!navigator.clipboard);
-                      console.log('Secure context:', window.isSecureContext);
+                      
+                      // Use a simplified approach that works on mobile
+                      const textArea = document.createElement('textarea');
+                      textArea.value = shareUrl;
+                      textArea.style.position = 'fixed';
+                      textArea.style.top = '0';
+                      textArea.style.left = '0';
+                      textArea.style.width = '2em';
+                      textArea.style.height = '2em';
+                      textArea.style.padding = '0';
+                      textArea.style.border = 'none';
+                      textArea.style.outline = 'none';
+                      textArea.style.boxShadow = 'none';
+                      textArea.style.background = 'transparent';
+                      
+                      document.body.appendChild(textArea);
+                      textArea.focus();
+                      textArea.select();
+                      textArea.setSelectionRange(0, 99999);
                       
                       try {
-                        // Try modern clipboard API first
-                        if (navigator.clipboard && window.isSecureContext) {
-                          console.log('Using modern clipboard API');
-                          await navigator.clipboard.writeText(shareUrl);
-                          toast({
-                            title: "Link Copied",
-                            description: "Share link copied to clipboard."
-                          });
-                          return;
-                        }
-                        
-                        console.log('Falling back to execCommand');
-                        // Create text area approach
-                        const textArea = document.createElement('textarea');
-                        textArea.value = shareUrl;
-                        textArea.style.position = 'absolute';
-                        textArea.style.left = '-9999px';
-                        textArea.style.top = '0';
-                        document.body.appendChild(textArea);
-                        
-                        // Focus and select
-                        textArea.focus();
-                        textArea.select();
-                        
                         const successful = document.execCommand('copy');
-                        console.log('ExecCommand result:', successful);
-                        
                         document.body.removeChild(textArea);
                         
                         if (successful) {
@@ -915,18 +904,39 @@ export default function CollaborativeQuoteBookWorking() {
                             description: "Share link copied to clipboard."
                           });
                         } else {
-                          throw new Error('Copy command returned false');
+                          // Fallback: prompt user with the URL
+                          const userAgent = navigator.userAgent.toLowerCase();
+                          const isMobile = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/.test(userAgent);
+                          
+                          if (isMobile) {
+                            // On mobile, show a prompt
+                            prompt("Copy this link to share:", shareUrl);
+                          } else {
+                            // On desktop, show an alert
+                            alert(`Please copy this link manually:\n\n${shareUrl}`);
+                          }
+                          
+                          toast({
+                            title: "Copy Link",
+                            description: "Please copy the link from the popup.",
+                          });
                         }
                       } catch (err) {
-                        console.error('Copy failed with error:', err);
+                        document.body.removeChild(textArea);
                         
-                        // Show the URL in an alert as a last resort
-                        alert(`Copy failed. Please manually copy this link:\n\n${shareUrl}`);
+                        // Final fallback - show URL for manual copying
+                        const userAgent = navigator.userAgent.toLowerCase();
+                        const isMobile = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/.test(userAgent);
+                        
+                        if (isMobile) {
+                          prompt("Copy this link to share:", shareUrl);
+                        } else {
+                          alert(`Please copy this link manually:\n\n${shareUrl}`);
+                        }
                         
                         toast({
-                          title: "Copy Failed",
-                          description: "Link shown in popup - please copy manually.",
-                          variant: "destructive"
+                          title: "Copy Link",
+                          description: "Please copy the link from the popup.",
                         });
                       }
                     }}
