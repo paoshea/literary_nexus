@@ -107,9 +107,9 @@ function Router() {
         <Route path="/auth/login" component={AuthLogin} />
         <Route path="/auth/register" component={AuthRegister} />
         <Route path="/admin/login" component={AdminLogin} />
+        <Route path="/demo/quote-book" component={DemoQuoteBook} />
         <Route path="/demo" component={DemoOnboarding} />
         <Route path="/demo/:role" component={DemoOnboarding} />
-        <Route path="/demo/quote-book" component={DemoQuoteBook} />
         <Route path="/about" component={About} />
         <Route path="/privacy" component={Privacy} />
         <Route path="/terms" component={Terms} />
