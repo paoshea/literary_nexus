@@ -1550,7 +1550,7 @@ Write in a warm, thoughtful tone as if reflecting in a personal journal.`;
 
     try {
       const response = await openai.chat.completions.create({
-        model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+        model: "gpt-3.5-turbo", // Using gpt-3.5-turbo as fallback for better quota compatibility
         messages: [
           { role: "system", content: "You are a thoughtful writer helping create personal reflections on meaningful quotes." },
           { role: "user", content: prompt }
