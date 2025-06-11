@@ -175,7 +175,6 @@ export function ImprovedNavigation() {
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
-  const [mobileDropdownOpen, setMobileDropdownOpen] = useState<string | null>(null);
 
   const handleLogout = async () => {
     try {
@@ -312,9 +311,9 @@ export function ImprovedNavigation() {
 
       {/* Mobile Navigation */}
       <div className="lg:hidden">
-        {/* Mobile Header - Fixed position */}
-        <div className="mobile-header fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 h-14 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700" style={{ pointerEvents: 'auto' }}>
-          <div onClick={() => console.log('🏠 Logo clicked!')} className="flex items-center cursor-pointer">
+        {/* Mobile Header */}
+        <div className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 h-14 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+          <div className="flex items-center">
             <Link href="/" className="flex items-center">
               <BookOpen className="w-6 h-6 text-blue-600 mr-2" />
               <span className="text-lg font-bold text-gray-900 dark:text-gray-100">BookBridge</span>
@@ -322,58 +321,24 @@ export function ImprovedNavigation() {
           </div>
           
           <div className="flex items-center space-x-2">
-            <button 
-              onClick={() => console.log('🧪 TEST BUTTON CLICKED!')} 
-              className="bg-red-500 text-white px-2 py-1 text-xs rounded z-50"
-              style={{ pointerEvents: 'auto', zIndex: 9999 }}
-            >
-              TEST
-            </button>
-            <div onClick={() => console.log('🔔 Notification clicked!')} style={{ pointerEvents: 'auto', zIndex: 50 }}>
-              <NotificationBell />
-            </div>
-
-            <div onClick={() => console.log('🎨 Theme clicked!')} style={{ pointerEvents: 'auto', zIndex: 50 }}>
-              <ThemeToggle />
-            </div>
+            <NotificationBell />
+            <ThemeToggle />
             <Button
               variant="ghost"
               size="sm"
-              className="lg:hidden"
-              style={{ pointerEvents: 'auto', zIndex: 50 }}
-              onClick={() => {
-                console.log('🍔 Hamburger clicked!');
-                setIsMobileMenuOpen(!isMobileMenuOpen);
-              }}
+              className="lg:hidden relative"
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
               {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </Button>
           </div>
         </div>
 
-        {/* Mobile Menu - Slide from Left */}
+        {/* Mobile Menu Overlay */}
         {isMobileMenuOpen && (
-          <div
-            className="fixed inset-0 z-[9999] transition-all duration-300"
-            style={{ 
-              zIndex: 9999,
-              pointerEvents: 'auto'
-            }}
-          >
-            {/* Overlay */}
-            <div 
-              className={`absolute inset-0 bg-black transition-opacity duration-300 ${
-                isMobileMenuOpen ? 'opacity-50' : 'opacity-0'
-              }`}
-              onClick={() => setIsMobileMenuOpen(false)}
-            />
-            
-            {/* Sliding Menu Panel */}
-            <div 
-              className={`absolute top-0 left-0 h-full w-80 bg-white dark:bg-gray-900 shadow-xl transform transition-transform duration-300 ease-in-out flex flex-col ${
-                isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-              }`}
-            >
+          <div className="fixed inset-0 z-[9999] lg:hidden">
+            <div className="fixed inset-0 bg-black bg-opacity-50" onClick={() => setIsMobileMenuOpen(false)} />
+            <div className={`fixed top-0 left-0 h-full w-80 bg-white dark:bg-gray-900 shadow-xl transform transition-transform duration-300 ease-in-out ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
               {/* Mobile Menu Header */}
               <div className="flex items-center justify-between p-4 border-b border-gray-200">
                 <div className="flex items-center">
@@ -393,53 +358,52 @@ export function ImprovedNavigation() {
               <div className="flex-1 overflow-y-auto p-4">
                 {/* Navigation Sections */}
                 {navigationSections.map((section) => (
-                  <div key={section.id} className="mb-4">
-                    <div 
-                      className="flex items-center justify-between p-3 rounded-lg hover:bg-gray-50 cursor-pointer"
-                      onClick={() => setMobileDropdownOpen(mobileDropdownOpen === section.id ? null : section.id)}
-                    >
-                      <div className="flex items-center">
-                        <section.icon className="w-5 h-5 mr-3 text-gray-500" />
-                        <div>
-                          <div className="font-medium text-gray-900 dark:text-gray-100">{section.title}</div>
-                          <div className="text-xs text-gray-500 dark:text-gray-400">{section.description}</div>
+                  <Collapsible
+                    key={section.id}
+                    open={expandedSections.has(section.id)}
+                    onOpenChange={() => toggleSection(section.id)}
+                  >
+                    <CollapsibleTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        className="w-full justify-between p-3 h-auto hover:bg-gray-50 mb-2"
+                      >
+                        <div className="flex items-center">
+                          <section.icon className="w-5 h-5 mr-3 text-gray-500" />
+                          <div className="text-left">
+                            <div className="font-medium text-gray-900 dark:text-gray-100">{section.title}</div>
+                            <div className="text-xs text-gray-500 dark:text-gray-400">{section.description}</div>
+                          </div>
                         </div>
-                      </div>
-                      <ChevronDown 
-                        className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${
-                          mobileDropdownOpen === section.id ? 'rotate-180' : ''
-                        }`} 
-                      />
-                    </div>
-                    
-                    {/* Dropdown content - visible when clicked */}
-                    {mobileDropdownOpen === section.id && (
-                      <div className="ml-4 space-y-1 bg-white rounded-lg border border-gray-200 p-2">
-                        {section.subItems.map((item) => (
-                          <Link 
-                            key={item.href} 
-                            href={item.href}
-                            onClick={() => {
-                              setIsMobileMenuOpen(false);
-                              setMobileDropdownOpen(null);
-                            }}
+                        {expandedSections.has(section.id) ? (
+                          <ChevronDown className="w-4 h-4 text-gray-400" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 text-gray-400" />
+                        )}
+                      </Button>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="space-y-1 ml-8 mb-4">
+                      {section.subItems.map((item) => (
+                        <Link 
+                          key={item.href} 
+                          href={item.href}
+                          onClick={() => setIsMobileMenuOpen(false)}
+                        >
+                          <Button
+                            variant={location === item.href || location.startsWith(item.href + "?") ? "secondary" : "ghost"}
+                            size="sm"
+                            className="w-full justify-start h-auto p-3"
                           >
-                            <Button 
-                              variant={location === item.href || location.startsWith(item.href + "?") ? "secondary" : "ghost"} 
-                              size="sm" 
-                              className="w-full justify-start h-auto p-3"
-                            >
-                              <item.icon className="w-4 h-4 mr-2 flex-shrink-0" />
-                              <div className="text-left">
-                                <div className="text-sm font-medium">{item.label}</div>
-                                <div className="text-xs text-gray-500 mt-0.5">{item.description}</div>
-                              </div>
-                            </Button>
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                            <item.icon className="w-4 h-4 mr-2 flex-shrink-0" />
+                            <div className="text-left">
+                              <div className="text-sm font-medium">{item.label}</div>
+                              <div className="text-xs text-gray-500 mt-0.5">{item.description}</div>
+                            </div>
+                          </Button>
+                        </Link>
+                      ))}
+                    </CollapsibleContent>
+                  </Collapsible>
                 ))}
                 
                 {/* User Profile Section */}
