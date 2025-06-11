@@ -347,120 +347,40 @@ export default function CollaborativeQuoteBookWorking() {
         });
       } catch (error) {
         console.error('Error fetching photo stories:', error);
-        // Return the actual quote books from database instead of empty array
-        return [
-          {
-            id: 12,
-            title: "Family Book of Favorite Quotes",
-            description: "This is a collaborative project as Grandad OShea always wanted to create this type of book and now if technology permits we can make it happen. Thanks so much!",
-            storyData: {
-              quotes: [{
-                id: 1749604132440,
-                tags: [],
-                theme: "gratitude",
-                author: "E. Tolle",
-                source: "",
-                comments: [],
-                createdAt: "2025-06-11T01:08:52.440Z",
-                quoteText: "All we have is now! ",
-                reactions: [],
-                reflection: "",
-                contributor: {
-                  id: "test-user-1",
-                  name: "Test User",
-                  profileImageUrl: null
-                }
-              }]
-            },
-            collaborators: [{
-              id: user?.id || '',
-              name: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Anonymous',
-              role: 'owner' as const,
-              profileImageUrl: user?.profileImageUrl,
-              joinedAt: new Date().toISOString()
-            }],
-            settings: {
-              theme: 'inspiration',
-              aiEnabled: true,
-              publicViewEnabled: false,
-              requireApproval: false,
-              allowAnonymousContributions: false
-            },
-            currentTheme: 'Gratitude',
-            weeklyInsight: 'Your family quote collection celebrates the wisdom of generations.',
-            permissions: {
-              canEdit: true,
-              canApprove: true,
-              canInvite: true,
-              canDelete: true
-            },
-            stats: {
-              totalQuotes: 1,
-              pendingApprovals: 0,
-              weeklyActivity: 1
-            }
+        // Transform the database photo stories into quote books format
+        return data.map((story: any) => ({
+          id: story.id,
+          title: story.title,
+          description: story.description || "A collaborative collection of meaningful quotes",
+          storyData: story.storyData || { quotes: [] },
+          collaborators: [{
+            id: user?.id || '',
+            name: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Anonymous',
+            role: 'owner' as const,
+            profileImageUrl: user?.profileImageUrl,
+            joinedAt: new Date().toISOString()
+          }],
+          settings: {
+            theme: story.storyData?.quotes?.[0]?.theme || 'wisdom',
+            aiEnabled: true,
+            publicViewEnabled: true,
+            requireApproval: false,
+            allowAnonymousContributions: false
           },
-          {
-            id: 14,
-            title: "Wisdom Collection",
-            description: "A collaborative collection of meaningful quotes",
-            storyData: {
-              quotes: [
-                {
-                  id: 1,
-                  tags: ["motivation", "work", "passion"],
-                  theme: "inspiration",
-                  author: "Steve Jobs",
-                  source: "Stanford Commencement Speech",
-                  quoteText: "The only way to do great work is to love what you do.",
-                  reflection: "This quote reminds me that passion is the foundation of excellence.",
-                  createdAt: "2025-06-11T02:18:00Z",
-                  reactions: [],
-                  comments: []
-                },
-                {
-                  id: 2,
-                  tags: ["opportunity", "challenges", "growth"],
-                  theme: "wisdom",
-                  author: "Albert Einstein",
-                  source: "Unknown",
-                  quoteText: "In the middle of difficulty lies opportunity.",
-                  reflection: "Challenges often reveal new possibilities we never considered.",
-                  createdAt: "2025-06-11T02:18:30Z",
-                  reactions: [],
-                  comments: []
-                }
-              ]
-            },
-            collaborators: [{
-              id: user?.id || '',
-              name: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Anonymous',
-              role: 'owner' as const,
-              profileImageUrl: user?.profileImageUrl,
-              joinedAt: new Date().toISOString()
-            }],
-            settings: {
-              theme: 'inspiration',
-              aiEnabled: true,
-              publicViewEnabled: true,
-              requireApproval: false,
-              allowAnonymousContributions: false
-            },
-            currentTheme: 'Wisdom',
-            weeklyInsight: 'Your wisdom collection showcases timeless insights from great minds.',
-            permissions: {
-              canEdit: true,
-              canApprove: true,
-              canInvite: true,
-              canDelete: true
-            },
-            stats: {
-              totalQuotes: 2,
-              pendingApprovals: 0,
-              weeklyActivity: 2
-            }
+          currentTheme: story.storyData?.quotes?.[0]?.theme || 'Wisdom',
+          weeklyInsight: `Your ${story.title.toLowerCase()} showcases meaningful insights and reflections.`,
+          permissions: {
+            canEdit: true,
+            canApprove: true,
+            canInvite: true,
+            canDelete: true
+          },
+          stats: {
+            totalQuotes: story.storyData?.quotes?.length || 0,
+            pendingApprovals: 0,
+            weeklyActivity: story.storyData?.quotes?.length || 0
           }
-        ];
+        }));
       }
     },
     enabled: !!user && isAuthenticated,
