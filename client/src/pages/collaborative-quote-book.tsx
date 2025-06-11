@@ -1123,15 +1123,15 @@ export default function CollaborativeQuoteBookWorking() {
             </div>
             <div className="flex gap-2 sm:gap-3">
               <Button 
-                onClick={() => {
-                  queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
-                  refetchBooks();
-                  console.log('🔄 Manual refresh triggered');
+                onClick={async () => {
+                  queryClient.removeQueries({ queryKey: ['/api/photo-stories'] });
+                  await refetchBooks();
+                  window.location.reload();
                 }} 
                 variant="outline"
                 className="text-sm sm:text-base"
               >
-                <RefreshCw className="w-4 h-4 mr-1 sm:mr-2" />
+                <Copy className="w-4 h-4 mr-1 sm:mr-2" />
                 <span className="hidden sm:inline">Refresh</span>
                 <span className="sm:hidden">↻</span>
               </Button>
