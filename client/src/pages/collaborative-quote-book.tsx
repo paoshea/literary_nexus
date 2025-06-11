@@ -591,19 +591,18 @@ export default function CollaborativeQuoteBookWorking() {
         tags: data.tags || []
       }, user);
       
-      // Optimistically update cache for immediate display
+      // Optimistically update cache for immediate display - EXACTLY like Quick Quote
       queryClient.setQueryData(['/api/photo-stories'], (old: any) => {
         if (!old || !Array.isArray(old)) return old;
         
         return old.map((book: any) => {
-          if (book.id === selectedBook?.id) {
+          if (book.template === 'quote_book' && book.id === selectedBook?.id) {
             const existingQuotes = book.storyData?.quotes || [];
-            const newQuotes = [...existingQuotes, optimisticQuote];
             return {
               ...book,
               storyData: {
                 ...book.storyData,
-                quotes: newQuotes
+                quotes: [...existingQuotes, optimisticQuote]
               }
             };
           }
