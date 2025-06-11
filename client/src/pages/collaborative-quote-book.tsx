@@ -280,7 +280,7 @@ export default function CollaborativeQuoteBookWorking() {
   const { data: quoteBooks = [], isLoading: booksLoading, refetch: refetchBooks } = useQuery({
     queryKey: ['/api/photo-stories'],
     staleTime: 0, // Always refetch to ensure fresh data
-    cacheTime: 0, // Don't cache to ensure we get latest quotes
+    gcTime: 0, // Don't cache to ensure we get latest quotes
     queryFn: async () => {
       console.log('📚 Fetching photo stories...');
       try {
@@ -500,7 +500,7 @@ export default function CollaborativeQuoteBookWorking() {
         reactions: quote.reactions || [],
         comments: quote.comments || [],
         createdAt: quote.createdAt || quote.addedAt || new Date().toISOString(),
-        aiInsight: null,
+        aiInsight: undefined,
         approved: true,
         status: 'approved' as const
       }));
@@ -533,7 +533,7 @@ export default function CollaborativeQuoteBookWorking() {
   }, [quoteBooks, selectedBook, booksLoading]);
 
   // Filter quotes
-  const filteredQuotes = quotes.filter((quote: QuoteEntry) => {
+  const filteredQuotes = quotes.filter((quote: any) => {
     const matchesSearch = searchQuery === '' || 
       quote.quoteText.toLowerCase().includes(searchQuery.toLowerCase()) ||
       quote.author.toLowerCase().includes(searchQuery.toLowerCase());
@@ -565,7 +565,7 @@ export default function CollaborativeQuoteBookWorking() {
   }, [searchQuery, filterTheme, filterStatus, selectedBook]);
 
   // Get unique themes
-  const availableThemes = Array.from(new Set(quotes.map((quote: QuoteEntry) => quote.theme)));
+  const availableThemes = Array.from(new Set(quotes.map((quote: any) => quote.theme)));
 
   const getUserRole = (book: QuoteBook) => {
     const userCollaborator = book.collaborators.find(c => c.id === user?.id);
