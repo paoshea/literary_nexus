@@ -1084,7 +1084,7 @@ export default function CollaborativeQuoteBookWorking() {
     allBooks: quoteBooks.map((b: any) => ({
       id: b.id,
       title: b.title,
-      quotesCount: b.storyData?.quotes?.length || 0
+      quotesCount: b.stats?.totalQuotes || b.storyData?.quotes?.length || 0
     }))
   });
 
