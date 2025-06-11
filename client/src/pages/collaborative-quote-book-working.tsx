@@ -254,6 +254,13 @@ export default function CollaborativeQuoteBookWorking() {
     userRole: user?.platformRole
   });
 
+  console.log('📚 Quote Books State:', {
+    quoteBooksLength: quoteBooks.length,
+    booksLoading,
+    selectedBookId: selectedBook?.id,
+    quoteBooksPreview: quoteBooks.slice(0, 2).map((b: any) => ({ id: b.id, title: b.title }))
+  });
+
   // Form setup
   const quoteForm = useForm<z.infer<typeof quoteFormSchema>>({
     resolver: zodResolver(quoteFormSchema),
