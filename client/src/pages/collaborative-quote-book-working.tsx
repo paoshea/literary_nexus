@@ -872,12 +872,39 @@ export default function CollaborativeQuoteBookWorking() {
                   />
                   <Button
                     size="sm"
-                    onClick={() => {
-                      navigator.clipboard.writeText(`${window.location.origin}/shared/quote-book/${selectedBook?.id}`);
-                      toast({
-                        title: "Link Copied",
-                        description: "Share link copied to clipboard."
-                      });
+                    onClick={async () => {
+                      const shareUrl = `${window.location.origin}/shared/quote-book/${selectedBook?.id}`;
+                      try {
+                        if (navigator.clipboard && window.isSecureContext) {
+                          await navigator.clipboard.writeText(shareUrl);
+                          toast({
+                            title: "Link Copied",
+                            description: "Share link copied to clipboard."
+                          });
+                        } else {
+                          // Fallback for older browsers or non-secure contexts
+                          const textArea = document.createElement('textarea');
+                          textArea.value = shareUrl;
+                          textArea.style.position = 'fixed';
+                          textArea.style.left = '-999999px';
+                          textArea.style.top = '-999999px';
+                          document.body.appendChild(textArea);
+                          textArea.focus();
+                          textArea.select();
+                          document.execCommand('copy');
+                          textArea.remove();
+                          toast({
+                            title: "Link Copied",
+                            description: "Share link copied to clipboard."
+                          });
+                        }
+                      } catch (err) {
+                        toast({
+                          title: "Copy Failed",
+                          description: "Could not copy link. Please copy manually.",
+                          variant: "destructive"
+                        });
+                      }
                     }}
                   >
                     <Copy className="w-4 h-4" />
