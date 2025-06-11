@@ -60,30 +60,28 @@ export async function submitQuote(
     // Create standardized quote entry
     const newQuote = {
       id: Date.now(),
-      quoteText: data.quoteText,
-      author: data.author,
-      source: data.source || '',
-      contributor: {
-        id: options.user?.id || 'unknown',
-        name: `${options.user?.firstName || ''} ${options.user?.lastName || ''}`.trim() || 'Anonymous',
-        profileImageUrl: options.user?.profileImageUrl || null
-      },
-      reflection: finalReflection,
+      quoteText: data.quoteText.trim(),
+      author: data.author.trim(),
+      source: data.source?.trim() || '',
+      reflection: finalReflection.trim(),
       theme: data.theme,
       tags: data.tags || [],
+      contributor: {
+        id: options.user.id,
+        name: `${options.user.firstName} ${options.user.lastName}`.trim(),
+        profileImageUrl: options.user.profileImageUrl
+      },
+      createdAt: new Date().toISOString(),
       reactions: [],
-      comments: [],
-      createdAt: new Date().toISOString()
+      comments: []
     };
-    
-    console.log('✨ Standardized quote created:', newQuote);
-    
+
     // Update story data with new quote
     const updatedQuotes = [...existingQuotes, newQuote];
     console.log('📚 Updated quotes count:', updatedQuotes.length);
     
-    // Preserve existing storyData structure
-    const existingStoryData = freshBook?.storyData || {};
+    // Preserve existing storyData structure with correct key
+    const existingStoryData = freshBook?.story_data || freshBook?.storyData || {};
     const requestData = { 
       storyData: { 
         ...existingStoryData,
@@ -92,7 +90,6 @@ export async function submitQuote(
     };
     
     // Submit to API using apiRequest for proper authentication
-    const { apiRequest } = await import('@/lib/queryClient');
     const result = await apiRequest('PUT', `/api/photo-stories/${options.bookId}`, requestData);
     console.log('✅ Quote submitted successfully');
     
@@ -101,11 +98,11 @@ export async function submitQuote(
       quote: newQuote
     };
     
-  } catch (error: any) {
+  } catch (error) {
     console.error('❌ Quote submission failed:', error);
     return {
       success: false,
-      error: error.message
+      error: error instanceof Error ? error.message : 'Failed to submit quote'
     };
   }
 }
@@ -119,19 +116,20 @@ export function createOptimisticQuote(
 ): any {
   return {
     id: Date.now(),
-    quoteText: data.quoteText,
-    author: data.author,
-    source: data.source || '',
-    contributor: {
-      id: user?.id || 'unknown',
-      name: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Anonymous',
-      profileImageUrl: user?.profileImageUrl || null
-    },
-    reflection: data.reflection || '',
+    quoteText: data.quoteText.trim(),
+    author: data.author.trim(),
+    source: data.source?.trim() || '',
+    reflection: data.reflection?.trim() || '',
     theme: data.theme,
     tags: data.tags || [],
+    contributor: {
+      id: user.id,
+      name: `${user.firstName} ${user.lastName}`.trim(),
+      profileImageUrl: user.profileImageUrl
+    },
+    createdAt: new Date().toISOString(),
     reactions: [],
     comments: [],
-    createdAt: new Date().toISOString()
+    isOptimistic: true
   };
 }
