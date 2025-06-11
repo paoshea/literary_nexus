@@ -234,6 +234,7 @@ function Router() {
         <Route path="/blog-analytics" component={BlogAnalytics} />
         <Route path="/journal-library" component={JournalLibrary} />
         <Route path="/collaborative-quote-book" component={CollaborativeQuoteBookWorking} />
+        <Route path="/collaborative-quote-book-working" component={CollaborativeQuoteBookWorking} />
         <Route path="/quote-book" component={CollaborativeQuoteBookWorking} />
         <Route path="/shared/quote-book/:id" component={SharedQuoteBook} />
         <Route path="/group-collections" component={PhotoCollaboration} />

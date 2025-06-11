@@ -634,9 +634,13 @@ export default function CollaborativeQuoteBookWorking() {
       console.log('🚀 Submitting quote:', data);
       console.log('📖 Selected book:', selectedBook.id, selectedBook.title);
       
-      // Get current quotes from the selected book
-      const existingQuotes = selectedBook.storyData?.quotes || [];
-      console.log('📝 Existing quotes count:', existingQuotes.length);
+      // Fetch fresh data to prevent race conditions
+      const freshResponse = await fetch(`/api/photo-stories/${selectedBook.id}`, {
+        credentials: 'include'
+      });
+      const freshBook = await freshResponse.json();
+      const existingQuotes = freshBook?.storyData?.quotes || [];
+      console.log('📝 Fresh quotes count:', existingQuotes.length);
       
       // Create new quote entry
       const newQuote = {
@@ -664,8 +668,7 @@ export default function CollaborativeQuoteBookWorking() {
       console.log('📚 Updated quotes count:', updatedQuotes.length);
       
       // Preserve existing storyData structure
-      const book = quoteBooks.find((b: any) => b.id === selectedBook.id);
-      const existingStoryData = book?.storyData || {};
+      const existingStoryData = freshBook?.storyData || {};
       
       const requestData = { 
         storyData: { 
@@ -750,8 +753,12 @@ export default function CollaborativeQuoteBookWorking() {
     mutationFn: async (data: any) => {
       if (!selectedBook || !editingQuote) throw new Error('No book or quote selected');
       
-      const book = quoteBooks.find((b: any) => b.id === selectedBook.id);
-      const existingQuotes = book?.storyData?.quotes || [];
+      // Fetch fresh data to prevent race conditions
+      const freshResponse = await fetch(`/api/photo-stories/${selectedBook.id}`, {
+        credentials: 'include'
+      });
+      const freshBook = await freshResponse.json();
+      const existingQuotes = freshBook?.storyData?.quotes || [];
       
       const updatedQuotes = existingQuotes.map((quote: any) => {
         if (quote.id === editingQuote.id) {
@@ -769,7 +776,7 @@ export default function CollaborativeQuoteBookWorking() {
       });
       
       // Preserve existing storyData structure
-      const existingStoryData = book?.storyData || {};
+      const existingStoryData = freshBook?.storyData || {};
       const requestData = { 
         storyData: { 
           ...existingStoryData,
