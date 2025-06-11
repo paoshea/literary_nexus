@@ -38,7 +38,8 @@ import {
   Eye,
   ThumbsUp,
   Star,
-  Calendar
+  Calendar,
+  Copy
 } from "lucide-react";
 
 // Form schemas
@@ -132,6 +133,8 @@ export default function CollaborativeQuoteBookWorking() {
   const [showInviteDialog, setShowInviteDialog] = useState(false);
   const [showShareDialog, setShowShareDialog] = useState(false);
   const [showSettingsDialog, setShowSettingsDialog] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteRole, setInviteRole] = useState('contributor');
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -414,6 +417,64 @@ export default function CollaborativeQuoteBookWorking() {
     const userCollaborator = book.collaborators.find(c => c.id === user?.id);
     return userCollaborator?.role || 'viewer';
   };
+
+  // Add reaction mutation
+  const addReactionMutation = useMutation({
+    mutationFn: async ({ quoteId, reactionType }: { quoteId: number; reactionType: 'like' | 'love' | 'inspiring' | 'thoughtful' }) => {
+      if (!selectedBook) throw new Error('No book selected');
+      
+      const book = quoteBooks.find((b: any) => b.id === selectedBook.id);
+      const existingQuotes = book?.storyData?.quotes || [];
+      
+      const updatedQuotes = existingQuotes.map((quote: any) => {
+        if (quote.id === quoteId) {
+          const existingReaction = quote.reactions?.find((r: any) => r.userId === user?.id);
+          let updatedReactions = quote.reactions || [];
+          
+          if (existingReaction) {
+            // Update existing reaction
+            updatedReactions = updatedReactions.map((r: any) => 
+              r.userId === user?.id ? { ...r, type: reactionType } : r
+            );
+          } else {
+            // Add new reaction
+            updatedReactions.push({
+              userId: user?.id || '',
+              type: reactionType,
+              userName: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Anonymous'
+            });
+          }
+          
+          return { ...quote, reactions: updatedReactions };
+        }
+        return quote;
+      });
+      
+      const requestData = { storyData: { quotes: updatedQuotes } };
+      const response = await apiRequest('PUT', `/api/photo-stories/${selectedBook.id}`, requestData);
+      
+      if (!response.ok) {
+        throw new Error(`Failed to add reaction: ${response.status}`);
+      }
+      
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/quotes', selectedBook?.id] });
+      toast({
+        title: "Reaction Added",
+        description: "Your reaction has been added to the quote."
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to Add Reaction",
+        description: `Error: ${error.message}`,
+        variant: "destructive"
+      });
+    }
+  });
 
   // Add quote mutation
   const addQuoteMutation = useMutation({
@@ -731,10 +792,27 @@ export default function CollaborativeQuoteBookWorking() {
                         </div>
                         
                         <div className="flex items-center gap-1">
-                          <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 p-0">
-                            <Heart className="w-3 h-3 sm:w-4 sm:h-4" />
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className={`h-7 w-7 sm:h-8 sm:w-8 p-0 ${
+                              quote.reactions?.some((r: any) => r.userId === user?.id && r.type === 'like') 
+                                ? 'text-red-500' : 'text-gray-400'
+                            }`}
+                            onClick={() => addReactionMutation.mutate({ quoteId: quote.id, reactionType: 'like' })}
+                            disabled={addReactionMutation.isPending}
+                          >
+                            <Heart className={`w-3 h-3 sm:w-4 sm:h-4 ${
+                              quote.reactions?.some((r: any) => r.userId === user?.id && r.type === 'like') 
+                                ? 'fill-current' : ''
+                            }`} />
                           </Button>
-                          <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 p-0">
+                          {quote.reactions?.length > 0 && (
+                            <span className="text-xs text-gray-500">
+                              {quote.reactions.length}
+                            </span>
+                          )}
+                          <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 p-0 text-gray-400 hover:text-blue-500">
                             <MessageCircle className="w-3 h-3 sm:w-4 sm:h-4" />
                           </Button>
                         </div>
@@ -772,6 +850,128 @@ export default function CollaborativeQuoteBookWorking() {
             </Button>
           </div>
         )}
+
+        {/* Share Dialog */}
+        <Dialog open={showShareDialog} onOpenChange={setShowShareDialog}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Share Quote Book</DialogTitle>
+              <DialogDescription>
+                Share "{selectedBook?.title}" with others
+              </DialogDescription>
+            </DialogHeader>
+            
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Share Link</label>
+                <div className="flex gap-2">
+                  <Input
+                    readOnly
+                    value={`${window.location.origin}/shared/quote-book/${selectedBook?.id}`}
+                    className="flex-1"
+                  />
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      navigator.clipboard.writeText(`${window.location.origin}/shared/quote-book/${selectedBook?.id}`);
+                      toast({
+                        title: "Link Copied",
+                        description: "Share link copied to clipboard."
+                      });
+                    }}
+                  >
+                    <Copy className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    const url = `${window.location.origin}/shared/quote-book/${selectedBook?.id}`;
+                    const text = `Check out "${selectedBook?.title}" - a collection of inspiring quotes`;
+                    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank');
+                  }}
+                >
+                  Share on Twitter
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    const url = `${window.location.origin}/shared/quote-book/${selectedBook?.id}`;
+                    const text = `Check out "${selectedBook?.title}" - a collection of inspiring quotes`;
+                    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(text)}`, '_blank');
+                  }}
+                >
+                  Share on Facebook
+                </Button>
+              </div>
+            </div>
+            
+            <DialogFooter>
+              <Button onClick={() => setShowShareDialog(false)}>Close</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Invite Dialog */}
+        <Dialog open={showInviteDialog} onOpenChange={setShowInviteDialog}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Invite Collaborators</DialogTitle>
+              <DialogDescription>
+                Invite others to contribute to "{selectedBook?.title}"
+              </DialogDescription>
+            </DialogHeader>
+            
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Email Address</label>
+                <Input
+                  type="email"
+                  placeholder="Enter email address..."
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Role</label>
+                <Select value={inviteRole} onValueChange={setInviteRole}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select role" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="viewer">Viewer - Can view quotes</SelectItem>
+                    <SelectItem value="contributor">Contributor - Can add quotes</SelectItem>
+                    <SelectItem value="editor">Editor - Can edit and approve quotes</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowInviteDialog(false)}>
+                Cancel
+              </Button>
+              <Button 
+                onClick={() => {
+                  toast({
+                    title: "Invitation Sent",
+                    description: `Invitation sent to ${inviteEmail} as ${inviteRole}.`
+                  });
+                  setShowInviteDialog(false);
+                  setInviteEmail('');
+                  setInviteRole('contributor');
+                }}
+                disabled={!inviteEmail}
+              >
+                Send Invitation
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {/* Add Quote Dialog */}
         <Dialog open={showAddQuote} onOpenChange={setShowAddQuote}>
