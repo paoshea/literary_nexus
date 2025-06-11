@@ -461,7 +461,6 @@ export default function CollaborativeQuoteBookWorking() {
     },
     enabled: !!user && isAuthenticated,
     retry: false,
-    staleTime: 0,
     refetchOnMount: true,
     refetchOnWindowFocus: false
   });
@@ -547,6 +546,22 @@ export default function CollaborativeQuoteBookWorking() {
   // Paginated quotes for infinite scrolling
   const paginatedQuotes = filteredQuotes.slice(0, displayedQuotes);
   const hasMoreQuotes = filteredQuotes.length > displayedQuotes;
+
+  // Debug quote display issue
+  console.log('🔍 Quote Display Debug:', {
+    quotesLength: quotes.length,
+    filteredQuotesLength: filteredQuotes.length,
+    paginatedQuotesLength: paginatedQuotes.length,
+    displayedQuotes,
+    quotesLoading,
+    searchQuery,
+    filterTheme,
+    filterStatus,
+    renderCondition: `quotesLoading: ${quotesLoading}, paginatedQuotes.length: ${paginatedQuotes.length}`,
+    quotes: quotes.slice(0, 2),
+    filteredQuotes: filteredQuotes.slice(0, 2),
+    paginatedQuotes: paginatedQuotes.slice(0, 2)
+  });
 
   // Load more quotes function
   const loadMoreQuotes = () => {
@@ -1201,7 +1216,7 @@ export default function CollaborativeQuoteBookWorking() {
 
             {/* Quotes grid */}
             <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {quotesLoading ? (
+              {quotesLoading && paginatedQuotes.length === 0 ? (
                 Array.from({ length: 6 }).map((_, i) => (
                   <Card key={i} className="animate-pulse">
                     <CardContent className="pt-4 sm:pt-6 p-4 sm:p-6">
