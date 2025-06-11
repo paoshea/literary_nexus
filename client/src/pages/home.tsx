@@ -37,6 +37,7 @@ export default function Home() {
   const [quickQuote, setQuickQuote] = useState({
     quoteText: "",
     author: "",
+    source: "",
     theme: "",
     reflection: ""
   });
@@ -134,7 +135,7 @@ export default function Home() {
           id: Date.now(),
           quoteText: quoteData.quoteText,
           author: quoteData.author,
-          source: "",
+          source: quoteData.source || "",
           contributor: {
             id: user?.id || 'unknown',
             name: user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : 'User',
@@ -171,7 +172,7 @@ export default function Home() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
       setQuickQuoteDialog(false);
-      setQuickQuote({ quoteText: "", author: "", theme: "", reflection: "" });
+      setQuickQuote({ quoteText: "", author: "", source: "", theme: "", reflection: "" });
       toast({
         title: "Quote added successfully",
         description: "Your quote has been added to your collection."
@@ -265,6 +266,18 @@ export default function Home() {
                             value={quickQuote.author}
                             onChange={(e) => setQuickQuote(prev => ({ ...prev, author: e.target.value }))}
                           />
+                        </div>
+                        
+                        <div>
+                          <label className="text-sm font-medium">Source</label>
+                          <Input
+                            placeholder="Book, speech, interview, etc. (optional)"
+                            value={quickQuote.source || ''}
+                            onChange={(e) => setQuickQuote(prev => ({ ...prev, source: e.target.value }))}
+                          />
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Where is this quote from?
+                          </p>
                         </div>
                         
                         <div>
