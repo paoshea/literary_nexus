@@ -649,7 +649,7 @@ export default function CollaborativeQuoteBookWorking() {
       if (isFoundingMember && !finalReflection.trim()) {
         try {
           console.log('🤖 Generating AI reflection for founding member...');
-          const aiResponse = await fetch('/api/ai/quote-reflection', {
+          const aiResponse = await fetch('/api/ai/generate-quote-reflection', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -749,6 +749,12 @@ export default function CollaborativeQuoteBookWorking() {
       // Snapshot the previous value for rollback
       const previousData = queryClient.getQueryData(['/api/photo-stories']);
       
+      // For founding members, show placeholder reflection while AI generates
+      const isFoundingMember = user?.subscriptionTier === 'founding_member' || user?.lifetimeMembership;
+      const optimisticReflection = isFoundingMember && !newQuote.reflection 
+        ? 'Generating AI reflection...' 
+        : newQuote.reflection;
+      
       // Optimistically update the cache immediately
       queryClient.setQueryData(['/api/photo-stories'], (old: any) => {
         if (!old) return old;
@@ -758,6 +764,7 @@ export default function CollaborativeQuoteBookWorking() {
             const newQuoteEntry = {
               id: Date.now(), // Temporary ID for optimistic update
               ...newQuote,
+              reflection: optimisticReflection,
               contributor: {
                 id: user.id,
                 name: `${user.firstName} ${user.lastName}`.trim(),
@@ -784,14 +791,36 @@ export default function CollaborativeQuoteBookWorking() {
     },
     onSuccess: (data) => {
       console.log('🎉 Quote added successfully:', data);
-      // Ensure the server data is fresh
+      
+      // Force immediate cache update with new data
+      queryClient.setQueryData(['/api/photo-stories'], (old: any) => {
+        if (!old) return old;
+        
+        return old.map((book: any) => {
+          if (book.id === selectedBook?.id) {
+            return {
+              ...book,
+              storyData: {
+                ...book.storyData,
+                quotes: data.storyData?.quotes || book.storyData?.quotes || []
+              }
+            };
+          }
+          return book;
+        });
+      });
+      
+      // Force immediate refetch to ensure latest data
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+      queryClient.refetchQueries({ queryKey: ['/api/photo-stories'] });
       
       setShowAddQuote(false);
       quoteForm.reset();
       toast({
         title: "Quote Added Successfully",
-        description: "Your quote has been added to the collection."
+        description: data.newQuote?.reflection 
+          ? "Your quote has been added with AI-generated reflection."
+          : "Your quote has been added to the collection."
       });
     },
     onError: (error, newQuote, context) => {
