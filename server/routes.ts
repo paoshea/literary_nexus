@@ -11315,6 +11315,283 @@ export async function registerRoutes(app: Express): Promise<Server> {
     return content;
   }
 
+  // Enhanced Quote Book Collaboration API Endpoints
+  
+  // Get quote book with collaboration data
+  app.get('/api/quote-books/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.id);
+      const userId = req.user?.claims?.sub || req.user.id;
+      
+      const book = await storage.getPhotoStory(bookId);
+      if (!book) {
+        return res.status(404).json({ message: "Quote book not found" });
+      }
+
+      // Check if user has access to this book
+      const hasAccess = book.userId === userId || 
+        (book.storyData?.collaborators && book.storyData.collaborators.some((c: any) => c.id === userId));
+      
+      if (!hasAccess) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Add enhanced collaboration data
+      const enhancedBook = {
+        ...book,
+        collaborators: book.storyData?.collaborators || [
+          {
+            id: book.userId,
+            name: book.authorName || 'Owner',
+            role: 'owner',
+            joinedAt: book.createdAt
+          }
+        ],
+        settings: book.storyData?.settings || {
+          theme: 'light',
+          aiEnabled: true,
+          publicViewEnabled: false,
+          requireApproval: false,
+          allowAnonymousContributions: false
+        },
+        permissions: {
+          canEdit: book.userId === userId,
+          canApprove: book.userId === userId,
+          canInvite: book.userId === userId,
+          canDelete: book.userId === userId
+        },
+        stats: {
+          totalQuotes: book.storyData?.quotes?.length || 0,
+          pendingApprovals: book.storyData?.quotes?.filter((q: any) => q.status === 'pending_approval').length || 0,
+          weeklyActivity: 0
+        }
+      };
+
+      res.json(enhancedBook);
+    } catch (error) {
+      console.error('Error fetching quote book:', error);
+      res.status(500).json({ message: 'Failed to fetch quote book' });
+    }
+  });
+
+  // Get quote entries for a book
+  app.get('/api/quote-entries/:bookId', isAuthenticated, async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const userId = req.user?.claims?.sub || req.user.id;
+      
+      const book = await storage.getPhotoStory(bookId);
+      if (!book) {
+        return res.status(404).json({ message: "Quote book not found" });
+      }
+
+      // Check access
+      const hasAccess = book.userId === userId || 
+        (book.storyData?.collaborators && book.storyData.collaborators.some((c: any) => c.id === userId));
+      
+      if (!hasAccess) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const quotes = book.storyData?.quotes || [];
+      const enhancedQuotes = quotes.map((quote: any, index: number) => ({
+        ...quote,
+        id: quote.id || index,
+        reactions: quote.reactions || [],
+        comments: quote.comments || [],
+        status: quote.status || 'approved',
+        approved: quote.approved !== false
+      }));
+
+      res.json(enhancedQuotes);
+    } catch (error) {
+      console.error('Error fetching quote entries:', error);
+      res.status(500).json({ message: 'Failed to fetch quote entries' });
+    }
+  });
+
+  // Invite collaborator to quote book
+  app.post('/api/quote-books/:id/invite', isAuthenticated, async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.id);
+      const userId = req.user?.claims?.sub || req.user.id;
+      const { email, role, message } = req.body;
+      
+      const book = await storage.getPhotoStory(bookId);
+      if (!book || book.userId !== userId) {
+        return res.status(404).json({ message: "Quote book not found or access denied" });
+      }
+
+      // Create invitation record
+      const invitation = {
+        id: Date.now(),
+        bookId,
+        email,
+        role,
+        message,
+        status: 'pending',
+        invitedBy: userId,
+        createdAt: new Date()
+      };
+
+      // Add to book's collaboration data
+      const updatedStoryData = {
+        ...book.storyData,
+        pendingInvitations: [
+          ...(book.storyData?.pendingInvitations || []),
+          invitation
+        ]
+      };
+
+      await storage.updatePhotoStory(bookId, { storyData: updatedStoryData });
+
+      res.json({ success: true, invitation });
+    } catch (error) {
+      console.error('Error inviting collaborator:', error);
+      res.status(500).json({ message: 'Failed to send invitation' });
+    }
+  });
+
+  // Add reaction to quote
+  app.post('/api/quote-books/:bookId/quotes/:quoteId/react', isAuthenticated, async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const quoteId = parseInt(req.params.quoteId);
+      const userId = req.user?.claims?.sub || req.user.id;
+      const { type } = req.body;
+      
+      const book = await storage.getPhotoStory(bookId);
+      if (!book) {
+        return res.status(404).json({ message: "Quote book not found" });
+      }
+
+      const quotes = book.storyData?.quotes || [];
+      const quoteIndex = quotes.findIndex((q: any) => (q.id || quotes.indexOf(q)) === quoteId);
+      
+      if (quoteIndex === -1) {
+        return res.status(404).json({ message: "Quote not found" });
+      }
+
+      const quote = quotes[quoteIndex];
+      const reactions = quote.reactions || [];
+      
+      // Remove existing reaction from this user
+      const filteredReactions = reactions.filter((r: any) => r.userId !== userId);
+      
+      // Add new reaction
+      const newReaction = {
+        userId,
+        type,
+        userName: req.user?.name || 'User',
+        createdAt: new Date()
+      };
+      
+      quote.reactions = [...filteredReactions, newReaction];
+      
+      const updatedStoryData = {
+        ...book.storyData,
+        quotes
+      };
+
+      await storage.updatePhotoStory(bookId, { storyData: updatedStoryData });
+      
+      res.json({ success: true, reaction: newReaction });
+    } catch (error) {
+      console.error('Error adding reaction:', error);
+      res.status(500).json({ message: 'Failed to add reaction' });
+    }
+  });
+
+  // Add comment to quote
+  app.post('/api/quote-books/:bookId/quotes/:quoteId/comments', isAuthenticated, async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const quoteId = parseInt(req.params.quoteId);
+      const userId = req.user?.claims?.sub || req.user.id;
+      const { content } = req.body;
+      
+      const book = await storage.getPhotoStory(bookId);
+      if (!book) {
+        return res.status(404).json({ message: "Quote book not found" });
+      }
+
+      const quotes = book.storyData?.quotes || [];
+      const quoteIndex = quotes.findIndex((q: any) => (q.id || quotes.indexOf(q)) === quoteId);
+      
+      if (quoteIndex === -1) {
+        return res.status(404).json({ message: "Quote not found" });
+      }
+
+      const quote = quotes[quoteIndex];
+      const comments = quote.comments || [];
+      
+      const newComment = {
+        id: Date.now(),
+        userId,
+        userName: req.user?.name || 'User',
+        content,
+        createdAt: new Date()
+      };
+      
+      quote.comments = [...comments, newComment];
+      
+      const updatedStoryData = {
+        ...book.storyData,
+        quotes
+      };
+
+      await storage.updatePhotoStory(bookId, { storyData: updatedStoryData });
+      
+      res.json(newComment);
+    } catch (error) {
+      console.error('Error adding comment:', error);
+      res.status(500).json({ message: 'Failed to add comment' });
+    }
+  });
+
+  // Approve/reject quote
+  app.put('/api/quote-books/:bookId/quotes/:quoteId/approve', isAuthenticated, async (req: any, res) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const quoteId = parseInt(req.params.quoteId);
+      const userId = req.user?.claims?.sub || req.user.id;
+      const { approved } = req.body;
+      
+      const book = await storage.getPhotoStory(bookId);
+      if (!book || book.userId !== userId) {
+        return res.status(404).json({ message: "Quote book not found or access denied" });
+      }
+
+      const quotes = book.storyData?.quotes || [];
+      const quoteIndex = quotes.findIndex((q: any) => (q.id || quotes.indexOf(q)) === quoteId);
+      
+      if (quoteIndex === -1) {
+        return res.status(404).json({ message: "Quote not found" });
+      }
+
+      const quote = quotes[quoteIndex];
+      quote.approved = approved;
+      quote.status = approved ? 'approved' : 'rejected';
+      quote.approvedBy = {
+        id: userId,
+        name: req.user?.name || 'User',
+        approvedAt: new Date()
+      };
+      
+      const updatedStoryData = {
+        ...book.storyData,
+        quotes
+      };
+
+      await storage.updatePhotoStory(bookId, { storyData: updatedStoryData });
+      
+      res.json({ success: true, quote });
+    } catch (error) {
+      console.error('Error approving quote:', error);
+      res.status(500).json({ message: 'Failed to approve quote' });
+    }
+  });
+
   // WebSocket server for real-time collaboration
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
   
