@@ -39,7 +39,8 @@ import {
   ThumbsUp,
   Star,
   Calendar,
-  Copy
+  Copy,
+  ChevronDown
 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Facebook, Twitter } from "lucide-react";
@@ -231,6 +232,8 @@ export default function CollaborativeQuoteBookWorking() {
   const [showSettingsDialog, setShowSettingsDialog] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('contributor');
+  const [displayedQuotes, setDisplayedQuotes] = useState(20);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -512,6 +515,26 @@ export default function CollaborativeQuoteBookWorking() {
     
     return matchesSearch && matchesTheme && matchesStatus;
   });
+
+  // Paginated quotes for infinite scrolling
+  const paginatedQuotes = filteredQuotes.slice(0, displayedQuotes);
+  const hasMoreQuotes = filteredQuotes.length > displayedQuotes;
+
+  // Load more quotes function
+  const loadMoreQuotes = () => {
+    if (!loadingMore && hasMoreQuotes) {
+      setLoadingMore(true);
+      setTimeout(() => {
+        setDisplayedQuotes(prev => prev + 20);
+        setLoadingMore(false);
+      }, 500);
+    }
+  };
+
+  // Reset pagination when filters change
+  useEffect(() => {
+    setDisplayedQuotes(20);
+  }, [searchQuery, filterTheme, filterStatus, selectedBook]);
 
   // Get unique themes
   const availableThemes = Array.from(new Set(quotes.map((quote: QuoteEntry) => quote.theme)));
@@ -865,8 +888,8 @@ export default function CollaborativeQuoteBookWorking() {
                     </CardContent>
                   </Card>
                 ))
-              ) : filteredQuotes.length > 0 ? (
-                filteredQuotes.map((quote: QuoteEntry) => {
+              ) : paginatedQuotes.length > 0 ? (
+                paginatedQuotes.map((quote: QuoteEntry) => {
                   const themeColors = getThemeColors(quote.theme);
                   return (
                     <Card 
@@ -1036,6 +1059,37 @@ export default function CollaborativeQuoteBookWorking() {
                 </div>
               )}
             </div>
+
+            {/* Load More Button for Infinite Scrolling */}
+            {paginatedQuotes.length > 0 && hasMoreQuotes && (
+              <div className="text-center mt-8">
+                <Button 
+                  onClick={loadMoreQuotes}
+                  disabled={loadingMore}
+                  variant="outline"
+                  className="min-w-32"
+                >
+                  {loadingMore ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin mr-2"></div>
+                      Loading...
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-4 h-4 mr-2" />
+                      Load More ({filteredQuotes.length - displayedQuotes} remaining)
+                    </>
+                  )}
+                </Button>
+              </div>
+            )}
+
+            {/* Pagination Info */}
+            {paginatedQuotes.length > 0 && (
+              <div className="text-center mt-4 text-sm text-gray-500">
+                Showing {paginatedQuotes.length} of {filteredQuotes.length} quotes
+              </div>
+            )}
           </>
         ) : (
           <div className="text-center py-12">
