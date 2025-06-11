@@ -268,7 +268,7 @@ export default function PlatformAdmin() {
   };
 
   return (
-    <div className="container mx-auto px-6 py-8">
+    <div className="container mx-auto px-6 pt-20 lg:pt-8 py-8">
       <div className="mb-8">
         <h1 className="text-3xl font-bold">Platform Administration</h1>
         <p className="text-muted-foreground">Manage organizations, users, and platform settings</p>
