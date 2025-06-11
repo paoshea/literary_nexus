@@ -124,8 +124,19 @@ export class AiService {
    * Initialize AI clients based on user's API keys
    */
   async initializeClients(user: User): Promise<void> {
-    // For now, use environment variables
-    // In the future, this could use user-specific API keys from storage
+    // Initialize OpenAI client with user's API key
+    if (user.openaiApiKey) {
+      this.openaiClient = new OpenAI({
+        apiKey: user.openaiApiKey,
+      });
+    }
+
+    // Initialize Anthropic client with user's API key
+    if (user.anthropicApiKey) {
+      this.anthropicClient = new Anthropic({
+        apiKey: user.anthropicApiKey,
+      });
+    }
   }
 
   /**
@@ -136,12 +147,12 @@ export class AiService {
       {
         name: 'openai',
         models: ['gpt-4o', 'gpt-4', 'gpt-3.5-turbo'],
-        isConfigured: !!this.openaiClient || !!process.env.OPENAI_API_KEY
+        isConfigured: !!(user.openaiApiKey || process.env.OPENAI_API_KEY)
       },
       {
         name: 'anthropic',
         models: ['claude-3-7-sonnet-20250219', 'claude-3-5-haiku-20241022', 'claude-3-opus-20240229'],
-        isConfigured: !!this.anthropicClient || !!process.env.ANTHROPIC_API_KEY
+        isConfigured: !!(user.anthropicApiKey || process.env.ANTHROPIC_API_KEY)
       }
     ];
 
@@ -1518,18 +1529,22 @@ Focus on authentic, well-known quotes that enhance the collection's depth.`;
   /**
    * Generate quote reflection for founding members
    */
-  async generateQuoteReflection(request: {
-    quoteText: string;
-    author: string;
-    theme: string;
-    source?: string;
-  }): Promise<string> {
-    // Use platform OpenAI API key for founding members
-    if (!process.env.OPENAI_API_KEY) {
+  async generateQuoteReflection(
+    user: User,
+    request: {
+      quoteText: string;
+      author: string;
+      theme: string;
+      source?: string;
+    }
+  ): Promise<string> {
+    // Use user's OpenAI API key first, fallback to environment
+    const apiKey = user.openaiApiKey || process.env.OPENAI_API_KEY;
+    if (!apiKey) {
       throw new Error('OpenAI API key not configured');
     }
 
-    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+    const openai = new OpenAI({ apiKey });
 
     const prompt = `Generate a thoughtful, personal reflection on this quote:
 

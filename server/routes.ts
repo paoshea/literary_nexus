@@ -10750,8 +10750,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       console.log('🤖 Generating AI reflection...');
-      // Use platform's OpenAI API key for founding members
-      const reflection = await aiService.generateQuoteReflection({
+      // Use user's OpenAI API key for founding members
+      const reflection = await aiService.generateQuoteReflection(foundingUser, {
         quoteText,
         author,
         theme,
