@@ -1546,10 +1546,39 @@ export default function CollaborativeQuoteBookWorking() {
                     name="author"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Author</FormLabel>
+                        <FormLabel>Quote Author</FormLabel>
                         <FormControl>
-                          <Input placeholder="Author name" {...field} />
+                          <Input 
+                            placeholder="Who said this? (e.g., Marcus Aurelius, Maya Angelou)" 
+                            {...field} 
+                            list="popular-authors"
+                          />
                         </FormControl>
+                        <datalist id="popular-authors">
+                          <option value="Marcus Aurelius" />
+                          <option value="Maya Angelou" />
+                          <option value="Albert Einstein" />
+                          <option value="Winston Churchill" />
+                          <option value="Nelson Mandela" />
+                          <option value="Ralph Waldo Emerson" />
+                          <option value="Henry David Thoreau" />
+                          <option value="Friedrich Nietzsche" />
+                          <option value="Aristotle" />
+                          <option value="Confucius" />
+                          <option value="Buddha" />
+                          <option value="Lao Tzu" />
+                          <option value="Socrates" />
+                          <option value="Plato" />
+                          <option value="Benjamin Franklin" />
+                          <option value="Theodore Roosevelt" />
+                          <option value="Martin Luther King Jr." />
+                          <option value="Mahatma Gandhi" />
+                          <option value="Unknown" />
+                          <option value="Anonymous" />
+                        </datalist>
+                        <p className="text-xs text-muted-foreground">
+                          Enter the name of the person who said or wrote this quote
+                        </p>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -1664,10 +1693,39 @@ export default function CollaborativeQuoteBookWorking() {
                   name="author"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Author</FormLabel>
+                      <FormLabel>Quote Author</FormLabel>
                       <FormControl>
-                        <Input placeholder="Author name" {...field} />
+                        <Input 
+                          placeholder="Who said this? (e.g., Marcus Aurelius, Maya Angelou)" 
+                          {...field} 
+                          list="popular-authors-edit"
+                        />
                       </FormControl>
+                      <datalist id="popular-authors-edit">
+                        <option value="Marcus Aurelius" />
+                        <option value="Maya Angelou" />
+                        <option value="Albert Einstein" />
+                        <option value="Winston Churchill" />
+                        <option value="Nelson Mandela" />
+                        <option value="Ralph Waldo Emerson" />
+                        <option value="Henry David Thoreau" />
+                        <option value="Friedrich Nietzsche" />
+                        <option value="Aristotle" />
+                        <option value="Confucius" />
+                        <option value="Buddha" />
+                        <option value="Lao Tzu" />
+                        <option value="Socrates" />
+                        <option value="Plato" />
+                        <option value="Benjamin Franklin" />
+                        <option value="Theodore Roosevelt" />
+                        <option value="Martin Luther King Jr." />
+                        <option value="Mahatma Gandhi" />
+                        <option value="Unknown" />
+                        <option value="Anonymous" />
+                      </datalist>
+                      <p className="text-xs text-muted-foreground">
+                        Enter the name of the person who said or wrote this quote
+                      </p>
                       <FormMessage />
                     </FormItem>
                   )}
