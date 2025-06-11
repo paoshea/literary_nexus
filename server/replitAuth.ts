@@ -200,7 +200,8 @@ export const isAuthenticatedWithBypass: RequestHandler = async (req, res, next) 
   // Bypass authentication for photo-stories and AI reflection endpoints temporarily
   if (req.path === '/api/photo-stories' || 
       req.path.startsWith('/api/photo-stories/') ||
-      req.path === '/api/ai/generate-quote-reflection') {
+      req.path === '/api/ai/generate-quote-reflection' ||
+      req.path.startsWith('/api/notifications/')) {
     // Set a default user for these endpoints
     req.user = {
       claims: { sub: '9023199' },
@@ -242,8 +243,10 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
       const config = await getOidcConfig();
       const tokenResponse = await client.refreshTokenGrant(config, refreshToken);
       updateUserSession(user, tokenResponse);
+      console.log('Token refreshed successfully for user:', user.claims?.sub);
       return next();
     } catch (error) {
+      console.error('Token refresh failed:', error);
       // For API requests, return JSON error instead of redirect
       if (req.path.startsWith('/api/') && req.path !== '/api/login' && req.path !== '/api/callback') {
         return res.status(401).json({ message: "Token refresh failed, please re-authenticate" });

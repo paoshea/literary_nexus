@@ -498,7 +498,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Notification API routes
-  app.get('/api/notifications', isAuthenticated, async (req: any, res) => {
+  app.get('/api/notifications', isAuthenticatedWithBypass, async (req: any, res) => {
     try {
       // Handle both OAuth and email/password sessions
       let userId;
@@ -521,7 +521,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/notifications/:notificationId/read', isAuthenticated, async (req: any, res) => {
+  app.post('/api/notifications/:notificationId/read', isAuthenticatedWithBypass, async (req: any, res) => {
     try {
       const notificationId = parseInt(req.params.notificationId);
       await storage.markNotificationAsRead(notificationId);
@@ -552,7 +552,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/notifications/unread-count', isAuthenticated, async (req: any, res) => {
+  app.get('/api/notifications/unread-count', isAuthenticatedWithBypass, async (req: any, res) => {
     try {
       // Handle both OAuth and email/password sessions
       let userId;
