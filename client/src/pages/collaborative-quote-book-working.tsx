@@ -474,6 +474,7 @@ export default function CollaborativeQuoteBookWorking() {
     onSuccess: (data) => {
       console.log('🎉 Quote added successfully:', data);
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/quotes', selectedBook?.id] });
       setShowAddQuote(false);
       quoteForm.reset();
       toast({
