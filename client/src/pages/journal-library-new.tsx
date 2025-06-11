@@ -17,7 +17,8 @@ import {
   Camera,
   FileText,
   Calendar,
-  Tag
+  Tag,
+  Trash2
 } from "lucide-react";
 import { AdvancedSearchFilters, QuickSearchPresets } from "@/components/advanced-search-filters";
 import { useToast } from "@/hooks/use-toast";
@@ -54,6 +55,40 @@ export default function JournalLibrary() {
   const queryClient = useQueryClient();
   const { isAuthenticated, user } = useAuth();
   const { toast } = useToast();
+
+  // Delete mutation
+  const deleteMutation = useMutation({
+    mutationFn: async (storyId: number) => {
+      const response = await apiRequest(`/api/photo-stories/${storyId}`, {
+        method: 'DELETE'
+      });
+      if (!response.ok) {
+        throw new Error('Failed to delete story');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+      toast({
+        title: "Story deleted",
+        description: "The story has been successfully deleted.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to delete the story. Please try again.",
+        variant: "destructive",
+      });
+    }
+  });
+
+  // Handle delete with confirmation
+  const handleDelete = (storyId: number, storyTitle: string) => {
+    if (window.confirm(`Are you sure you want to delete "${storyTitle}"? This action cannot be undone.`)) {
+      deleteMutation.mutate(storyId);
+    }
+  };
   
   // Clear and refetch photo stories when authentication changes
   React.useEffect(() => {
@@ -323,25 +358,7 @@ export default function JournalLibrary() {
               {recentActivity.map((story) => (
                 <div 
                   key={`recent-${story.id}`} 
-                  className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted/50 transition-colors cursor-pointer group"
-                  onClick={() => {
-                    // Route to appropriate editor based on template
-                    const getEditorUrl = (template: string, storyId: number) => {
-                      switch (template) {
-                        case 'journal':
-                          return `/journal-library?edit=${storyId}`;
-                        case 'modern':
-                        case 'vintage': 
-                        case 'magazine':
-                          return `/photo-story-creation?edit=${storyId}&template=${template}`;
-                        case 'photo_story':
-                        default:
-                          return `/photo-story-creation?edit=${storyId}`;
-                      }
-                    };
-                    
-                    window.location.href = getEditorUrl(story.template, story.id);
-                  }}
+                  className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted/50 transition-colors group"
                 >
                   <div className="flex-shrink-0">
                     {story.template === 'journal' ? (
@@ -350,7 +367,27 @@ export default function JournalLibrary() {
                       <Camera className="w-5 h-5 text-green-600" />
                     )}
                   </div>
-                  <div className="flex-grow min-w-0">
+                  <div 
+                    className="flex-grow min-w-0 cursor-pointer"
+                    onClick={() => {
+                      // Route to appropriate editor based on template
+                      const getEditorUrl = (template: string, storyId: number) => {
+                        switch (template) {
+                          case 'journal':
+                            return `/journal-library?edit=${storyId}`;
+                          case 'modern':
+                          case 'vintage': 
+                          case 'magazine':
+                            return `/photo-story-creation?edit=${storyId}&template=${template}`;
+                          case 'photo_story':
+                          default:
+                            return `/photo-story-creation?edit=${storyId}`;
+                        }
+                      };
+                      
+                      window.location.href = getEditorUrl(story.template, story.id);
+                    }}
+                  >
                     <h4 className="font-medium truncate group-hover:text-primary">{story.title}</h4>
                     <p className="text-sm text-muted-foreground">
                       {story.status === 'published' ? 'Published' : 'Draft'} • {story.entryCount} entries • {story.photoCount} photos
@@ -360,7 +397,43 @@ export default function JournalLibrary() {
                     <div className="text-right text-sm text-muted-foreground">
                       {format(new Date(story.lastModified || story.createdAt), 'MMM d')}
                     </div>
-                    <Edit className="w-4 h-4 text-muted-foreground group-hover:text-primary" />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        // Route to appropriate editor based on template
+                        const getEditorUrl = (template: string, storyId: number) => {
+                          switch (template) {
+                            case 'journal':
+                              return `/journal-library?edit=${storyId}`;
+                            case 'modern':
+                            case 'vintage': 
+                            case 'magazine':
+                              return `/photo-story-creation?edit=${storyId}&template=${template}`;
+                            case 'photo_story':
+                            default:
+                              return `/photo-story-creation?edit=${storyId}`;
+                          }
+                        };
+                        
+                        window.location.href = getEditorUrl(story.template, story.id);
+                      }}
+                      className="opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      <Edit className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDelete(story.id, story.title);
+                      }}
+                      className="opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
                   </div>
                 </div>
               ))}
