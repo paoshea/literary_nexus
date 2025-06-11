@@ -179,54 +179,7 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Quote Book Special Promotion */}
-      <section className="py-16 bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 dark:from-amber-900/20 dark:via-yellow-900/10 dark:to-orange-900/20 border-y border-amber-200 dark:border-amber-800">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 bg-gradient-to-r from-amber-400 to-orange-500 text-white px-4 py-2 rounded-full text-sm font-bold mb-6 animate-pulse">
-            <Quote className="w-4 h-4" />
-            ✨ NEW FEATURE LAUNCH
-          </div>
-          
-          <h2 className="text-3xl md:text-4xl font-serif font-bold text-gray-900 dark:text-gray-100 mb-4">
-            Collaborative Quote Collections
-          </h2>
-          
-          <p className="text-lg text-gray-600 dark:text-gray-400 mb-8 max-w-3xl mx-auto">
-            Transform how you collect, organize, and share meaningful quotes. Build collaborative books 
-            with friends, family, or colleagues - perfect for inspiration, learning, or team building.
-          </p>
-          
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-8">
-            <Button 
-              size="lg" 
-              className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold px-8 py-3 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
-              onClick={() => window.location.href = '/collaborative-quote-book'}
-            >
-              Try Quote Book Demo
-              <ArrowRight className="w-5 h-5 ml-2" />
-            </Button>
-            
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              No signup required to explore
-            </p>
-          </div>
-          
-          <div className="flex flex-wrap justify-center gap-8 text-sm text-gray-600 dark:text-gray-400">
-            <div className="flex items-center gap-2">
-              <Users className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-              <span>Multi-user collaboration</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <MessageCircle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-              <span>Comment & discuss quotes</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-              <span>AI-powered insights</span>
-            </div>
-          </div>
-        </div>
-      </section>
+
 
       {/* How It Works */}
       <section id="how-it-works" className="py-20 bg-white">

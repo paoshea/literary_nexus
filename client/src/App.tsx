@@ -86,6 +86,7 @@ import PhotoStorySharing from "@/pages/photo-story-sharing";
 import BlogAnalytics from "@/pages/blog-analytics";
 import JournalLibrary from "@/pages/journal-library-new";
 import CollaborativeQuoteBookEnhanced from "@/pages/collaborative-quote-book-enhanced";
+import DemoQuoteBook from "@/pages/demo-quote-book";
 import Books from "@/pages/books";
 import Forum from "@/pages/forum";
 import NotFound from "@/pages/not-found";
@@ -108,6 +109,7 @@ function Router() {
         <Route path="/admin/login" component={AdminLogin} />
         <Route path="/demo" component={DemoOnboarding} />
         <Route path="/demo/:role" component={DemoOnboarding} />
+        <Route path="/demo/quote-book" component={DemoQuoteBook} />
         <Route path="/about" component={About} />
         <Route path="/privacy" component={Privacy} />
         <Route path="/terms" component={Terms} />

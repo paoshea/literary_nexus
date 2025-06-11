@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { BookOpen, Users, Building2, ArrowRight, CheckCircle, Home } from "lucide-react";
+import { BookOpen, Users, Building2, ArrowRight, CheckCircle, Home, Quote, Sparkles, MessageCircle } from "lucide-react";
 
 // Simplified demo component that works without authentication
 export default function DemoOnboarding() {
@@ -56,6 +56,60 @@ export default function DemoOnboarding() {
             <p className="text-xl text-gray-600 mb-8">
               Choose your role to get started with your personalized experience
             </p>
+          </div>
+
+          {/* Featured New Feature */}
+          <div className="mb-12 bg-gradient-to-r from-amber-100 via-yellow-50 to-orange-100 rounded-2xl p-8 border border-amber-200 relative overflow-hidden">
+            <div className="absolute top-4 right-4">
+              <div className="bg-gradient-to-r from-emerald-400 to-teal-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg animate-pulse">
+                ✨ NEW FEATURE LAUNCH
+              </div>
+            </div>
+            
+            <div className="text-center">
+              <div className="inline-flex items-center gap-2 bg-amber-200 text-amber-900 px-4 py-2 rounded-full text-sm font-semibold mb-4">
+                <Quote className="w-4 h-4" />
+                Collaborative Quote Collections
+              </div>
+              
+              <h2 className="text-3xl font-bold text-gray-900 mb-4">
+                Transform Quote Collection & Sharing
+              </h2>
+              
+              <p className="text-lg text-gray-600 mb-6 max-w-2xl mx-auto">
+                Build collaborative books with friends, family, or colleagues - perfect for inspiration, learning, or team building.
+              </p>
+              
+              <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-6">
+                <Button 
+                  size="lg" 
+                  className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold px-8 py-3 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
+                  onClick={() => window.location.href = '/demo/quote-book'}
+                >
+                  Try Quote Book Demo
+                  <ArrowRight className="w-5 h-5 ml-2" />
+                </Button>
+                
+                <p className="text-sm text-gray-500">
+                  No signup required to explore
+                </p>
+              </div>
+              
+              <div className="flex flex-wrap justify-center gap-6 text-sm text-gray-600">
+                <div className="flex items-center gap-2">
+                  <Users className="w-4 h-4 text-amber-600" />
+                  <span>Multi-user collaboration</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <MessageCircle className="w-4 h-4 text-amber-600" />
+                  <span>Comment & discuss quotes</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-amber-600" />
+                  <span>AI-powered insights</span>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8 mb-12">
