@@ -875,35 +875,66 @@ export default function CollaborativeQuoteBookWorking() {
                     onClick={async () => {
                       const shareUrl = `${window.location.origin}/shared/quote-book/${selectedBook?.id}`;
                       try {
+                        // Try modern clipboard API first
                         if (navigator.clipboard && window.isSecureContext) {
                           await navigator.clipboard.writeText(shareUrl);
                           toast({
                             title: "Link Copied",
                             description: "Share link copied to clipboard."
                           });
-                        } else {
-                          // Fallback for older browsers or non-secure contexts
-                          const textArea = document.createElement('textarea');
-                          textArea.value = shareUrl;
-                          textArea.style.position = 'fixed';
-                          textArea.style.left = '-999999px';
-                          textArea.style.top = '-999999px';
-                          document.body.appendChild(textArea);
-                          textArea.focus();
-                          textArea.select();
-                          document.execCommand('copy');
-                          textArea.remove();
+                          return;
+                        }
+                        
+                        // Fallback for older browsers or non-secure contexts
+                        const textArea = document.createElement('textarea');
+                        textArea.value = shareUrl;
+                        textArea.style.position = 'fixed';
+                        textArea.style.left = '-999999px';
+                        textArea.style.top = '-999999px';
+                        textArea.style.opacity = '0';
+                        document.body.appendChild(textArea);
+                        textArea.focus();
+                        textArea.select();
+                        textArea.setSelectionRange(0, 99999); // For mobile devices
+                        
+                        const successful = document.execCommand('copy');
+                        document.body.removeChild(textArea);
+                        
+                        if (successful) {
                           toast({
                             title: "Link Copied",
                             description: "Share link copied to clipboard."
                           });
+                        } else {
+                          throw new Error('Copy command failed');
                         }
                       } catch (err) {
-                        toast({
-                          title: "Copy Failed",
-                          description: "Could not copy link. Please copy manually.",
-                          variant: "destructive"
-                        });
+                        console.error('Copy failed:', err);
+                        // Last resort - select the input field text
+                        const inputField = document.querySelector('input[readonly]') as HTMLInputElement;
+                        if (inputField) {
+                          inputField.select();
+                          inputField.setSelectionRange(0, 99999);
+                          try {
+                            document.execCommand('copy');
+                            toast({
+                              title: "Link Selected",
+                              description: "Link selected in field. Press Ctrl+C to copy."
+                            });
+                          } catch (e) {
+                            toast({
+                              title: "Copy Failed",
+                              description: "Please manually copy the link from the field above.",
+                              variant: "destructive"
+                            });
+                          }
+                        } else {
+                          toast({
+                            title: "Copy Failed",
+                            description: "Please manually copy the link from the field above.",
+                            variant: "destructive"
+                          });
+                        }
                       }
                     }}
                   >
