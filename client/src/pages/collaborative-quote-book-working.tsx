@@ -711,8 +711,10 @@ export default function CollaborativeQuoteBookWorking() {
     },
     onSuccess: (data) => {
       console.log('🎉 Quote added successfully:', data);
+      // Force immediate cache invalidation for mobile compatibility
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/quotes', selectedBook?.id] });
+      queryClient.refetchQueries({ queryKey: ['/api/photo-stories'] });
+      queryClient.removeQueries({ queryKey: ['/api/photo-stories'] });
       setShowAddQuote(false);
       quoteForm.reset();
       toast({
@@ -792,9 +794,10 @@ export default function CollaborativeQuoteBookWorking() {
       return await response.json();
     },
     onSuccess: () => {
-      // Immediately invalidate and refetch data for real-time update
+      // Force immediate cache invalidation for mobile compatibility
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
       queryClient.refetchQueries({ queryKey: ['/api/photo-stories'] });
+      queryClient.removeQueries({ queryKey: ['/api/photo-stories'] });
       setShowEditDialog(false);
       setEditingQuote(null);
       editQuoteForm.reset();
@@ -817,13 +820,17 @@ export default function CollaborativeQuoteBookWorking() {
     mutationFn: async (quoteId: number) => {
       if (!selectedBook) throw new Error('No book selected');
       
-      const book = quoteBooks.find((b: any) => b.id === selectedBook.id);
-      const existingQuotes = book?.storyData?.quotes || [];
+      // Fetch fresh data to prevent race conditions
+      const freshResponse = await fetch(`/api/photo-stories/${selectedBook.id}`, {
+        credentials: 'include'
+      });
+      const freshBook = await freshResponse.json();
+      const existingQuotes = freshBook?.storyData?.quotes || [];
       
       const updatedQuotes = existingQuotes.filter((quote: any) => quote.id !== quoteId);
       
       // Preserve existing storyData structure
-      const existingStoryData = book?.storyData || {};
+      const existingStoryData = freshBook?.storyData || {};
       const requestData = { 
         storyData: { 
           ...existingStoryData,
@@ -839,9 +846,10 @@ export default function CollaborativeQuoteBookWorking() {
       return await response.json();
     },
     onSuccess: () => {
-      // Immediately invalidate and refetch data for real-time update
+      // Force immediate cache invalidation for mobile compatibility
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
       queryClient.refetchQueries({ queryKey: ['/api/photo-stories'] });
+      queryClient.removeQueries({ queryKey: ['/api/photo-stories'] });
       setShowDeleteDialog(false);
       setQuoteToDelete(null);
       toast({
