@@ -27,13 +27,18 @@ import {
   Sparkles,
   Bell,
   User,
-  Menu
+  Menu,
+  X,
+  PenTool
 } from "lucide-react";
 
 export default function Home() {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  
+  // Mobile menu state
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   
   // Quick Quote state
   const [quickQuoteDialog, setQuickQuoteDialog] = useState(false);
@@ -221,8 +226,74 @@ export default function Home() {
             <Button variant="ghost" size="sm" className="p-1">
               <User className="h-4 w-4" />
             </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="p-1"
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            >
+              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </Button>
           </div>
         </div>
+
+        {/* Mobile Menu Overlay - Slide from left */}
+        {isMobileMenuOpen && (
+          <div className="fixed inset-0 z-[9999] lg:hidden">
+            <div 
+              className="fixed inset-0 bg-black bg-opacity-50"
+              onClick={() => setIsMobileMenuOpen(false)} 
+            />
+            <div className="fixed top-0 left-0 h-full w-80 bg-white dark:bg-gray-900 shadow-xl transform transition-transform duration-300 ease-in-out translate-x-0">
+              <div className="flex flex-col h-full">
+                {/* Mobile Menu Header */}
+                <div className="flex items-center justify-between p-4 border-b border-gray-200">
+                  <div className="flex items-center">
+                    <BookOpen className="w-6 h-6 text-blue-600 mr-2" />
+                    <span className="text-lg font-bold text-gray-900 dark:text-gray-100">BookBridge</span>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    <X className="w-5 h-5" />
+                  </Button>
+                </div>
+                
+                {/* Quick Access Navigation */}
+                <div className="flex-1 overflow-y-auto p-4">
+                  <div className="space-y-2">
+                    <Link href="/collaborative-quote-book-working" onClick={() => setIsMobileMenuOpen(false)}>
+                      <Button variant="outline" className="w-full justify-start">
+                        <BookOpen className="w-4 h-4 mr-2" />
+                        Quote Books
+                      </Button>
+                    </Link>
+                    <Link href="/writing" onClick={() => setIsMobileMenuOpen(false)}>
+                      <Button variant="outline" className="w-full justify-start">
+                        <PenTool className="w-4 h-4 mr-2" />
+                        Writing
+                      </Button>
+                    </Link>
+                    <Link href="/dashboard" onClick={() => setIsMobileMenuOpen(false)}>
+                      <Button variant="outline" className="w-full justify-start">
+                        <User className="w-4 h-4 mr-2" />
+                        Dashboard
+                      </Button>
+                    </Link>
+                    <Link href="/profile" onClick={() => setIsMobileMenuOpen(false)}>
+                      <Button variant="outline" className="w-full justify-start">
+                        <User className="w-4 h-4 mr-2" />
+                        Profile
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </nav>
 
       {/* Main content */}
