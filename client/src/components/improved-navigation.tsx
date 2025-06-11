@@ -332,21 +332,14 @@ export function ImprovedNavigation() {
           </Link>
           
           <div className="flex items-center space-x-2">
-            <button onClick={() => console.log('🔥 TEST BUTTON CLICKED!')} style={{background: 'red', color: 'white', padding: '8px'}}>TEST</button>
             <SearchTrigger />
             <NotificationBell />
-            <div onClick={() => console.log('🎨 Theme toggle area clicked!')}>
-              <ThemeToggle />
-            </div>
+            <ThemeToggle />
             <Button
               variant="ghost"
               size="sm"
               className="lg:hidden"
-              onClick={() => {
-                console.log('🍔 Hamburger clicked! Current state:', isMobileMenuOpen);
-                setIsMobileMenuOpen(!isMobileMenuOpen);
-                console.log('🍔 Setting state to:', !isMobileMenuOpen);
-              }}
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
               {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </Button>
@@ -363,7 +356,6 @@ export function ImprovedNavigation() {
             pointerEvents: isMobileMenuOpen ? 'auto' : 'none'
           }}
         >
-          {console.log('🎯 Mobile menu container rendered, isOpen:', isMobileMenuOpen)}
           {/* Overlay */}
           <div 
             className={`absolute inset-0 bg-black transition-opacity duration-300 ${
