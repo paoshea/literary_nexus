@@ -34,7 +34,7 @@ export async function submitQuote(
     
     // Fetch fresh book data to prevent race conditions
     const freshBook = await apiRequest('GET', `/api/photo-stories/${options.bookId}`);
-    const existingQuotes = freshBook?.storyData?.quotes || [];
+    const existingQuotes = freshBook?.story_data?.quotes || freshBook?.storyData?.quotes || [];
     console.log('📝 Current quotes count:', existingQuotes.length);
     
     // Handle AI reflection generation for founding members
@@ -43,25 +43,15 @@ export async function submitQuote(
     if (!finalReflection && options.enableAIReflection && options.user?.isFoundingAuthor) {
       console.log('🤖 Generating AI reflection for founding member');
       try {
-        const aiResponse = await fetch('/api/ai/generate-quote-reflection', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({
-            quoteText: data.quoteText,
-            author: data.author,
-            theme: data.theme,
-            source: data.source || ''
-          })
+        const aiResult = await apiRequest('POST', '/api/ai/generate-quote-reflection', {
+          quoteText: data.quoteText,
+          author: data.author,
+          theme: data.theme,
+          source: data.source || ''
         });
         
-        if (aiResponse.ok) {
-          const aiResult = await aiResponse.json();
-          finalReflection = aiResult.reflection || '';
-          console.log('✨ AI-generated reflection:', finalReflection);
-        } else {
-          console.log('⚠️ AI reflection generation failed, proceeding without');
-        }
+        finalReflection = aiResult.reflection || '';
+        console.log('✨ AI-generated reflection:', finalReflection);
       } catch (error) {
         console.log('⚠️ AI reflection error, proceeding without:', error);
       }
@@ -101,22 +91,9 @@ export async function submitQuote(
       } 
     };
     
-    // Submit to API
-    const response = await fetch(`/api/photo-stories/${options.bookId}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(requestData),
-      credentials: 'include',
-    });
-    
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`API request failed: ${response.status} - ${errorText}`);
-    }
-    
-    const result = await response.json();
+    // Submit to API using apiRequest for proper authentication
+    const { apiRequest } = await import('@/lib/queryClient');
+    const result = await apiRequest('PUT', `/api/photo-stories/${options.bookId}`, requestData);
     console.log('✅ Quote submitted successfully');
     
     return {
