@@ -37,7 +37,8 @@ export default function Home() {
   const [quickQuote, setQuickQuote] = useState({
     quoteText: "",
     author: "",
-    theme: ""
+    theme: "",
+    reflection: ""
   });
 
   // Check if user is founding member
@@ -91,7 +92,7 @@ export default function Home() {
           name: user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : 'User',
           profileImageUrl: user?.profileImageUrl
         },
-        reflection: "",
+        reflection: quoteData.reflection || "",
         theme: quoteData.theme || 'inspiration',
         tags: [],
         reactions: [],
@@ -108,7 +109,7 @@ export default function Home() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
       setQuickQuoteDialog(false);
-      setQuickQuote({ quoteText: "", author: "", theme: "" });
+      setQuickQuote({ quoteText: "", author: "", theme: "", reflection: "" });
       toast({
         title: "Quote added successfully",
         description: "Your quote has been added to your collection."
@@ -207,6 +208,19 @@ export default function Home() {
                               ))}
                             </SelectContent>
                           </Select>
+                        </div>
+
+                        <div>
+                          <label className="text-sm font-medium">Personal Reflection</label>
+                          <Textarea
+                            placeholder="What does this quote mean to you? (optional)"
+                            value={quickQuote.reflection}
+                            onChange={(e) => setQuickQuote(prev => ({ ...prev, reflection: e.target.value }))}
+                            className="min-h-16 text-sm"
+                          />
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Share your thoughts about why this quote resonates with you
+                          </p>
                         </div>
 
                         <div className="flex gap-2 pt-2">
