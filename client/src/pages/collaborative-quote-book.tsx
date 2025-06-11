@@ -72,6 +72,18 @@ interface QuoteEntry {
   }>;
   createdAt: string;
   aiInsight?: string;
+  approved?: boolean;
+  approvedBy?: {
+    id: string;
+    name: string;
+    approvedAt: string;
+  };
+  lastEditedBy?: {
+    id: string;
+    name: string;
+    editedAt: string;
+  };
+  status?: 'draft' | 'pending_approval' | 'approved' | 'rejected';
 }
 
 interface QuoteBook {
@@ -88,9 +100,17 @@ interface QuoteBook {
     theme: string;
     aiEnabled: boolean;
     publicViewEnabled: boolean;
+    requireApproval: boolean;
+    allowAnonymousContributions: boolean;
   };
   currentTheme?: string;
   weeklyInsight?: string;
+  permissions?: {
+    canEdit: boolean;
+    canApprove: boolean;
+    canInvite: boolean;
+    canDelete: boolean;
+  };
 }
 
 export default function CollaborativeQuoteBook() {
@@ -313,10 +333,11 @@ export default function CollaborativeQuoteBook() {
               ...quote, 
               ...updatedData,
               lastEditedBy: {
-                id: user?.id,
+                id: user?.id || '',
                 name: `${user?.firstName} ${user?.lastName}`,
                 editedAt: new Date().toISOString()
-              }
+              },
+              status: selectedBook.settings?.requireApproval ? 'pending_approval' : 'approved'
             }
           : quote
       );
@@ -331,10 +352,12 @@ export default function CollaborativeQuoteBook() {
       setEditingForm({ quoteText: "", author: "", source: "", reflection: "", theme: "" });
       toast({
         title: "Quote updated",
-        description: "Your changes have been saved."
+        description: selectedBook?.settings?.requireApproval ? "Quote saved and sent for approval" : "Quote updated successfully"
       });
     }
   });
+
+
 
   const approveQuoteMutation = useMutation({
     mutationFn: async (quoteId: number) => {
