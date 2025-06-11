@@ -44,6 +44,100 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Facebook, Twitter } from "lucide-react";
 
+// Theme color configuration
+const THEME_COLORS = {
+  'Inspiration': {
+    bg: 'bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20',
+    border: 'border-blue-200 dark:border-blue-800',
+    badge: 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/50 dark:text-blue-200 dark:border-blue-800',
+    hover: 'hover:border-blue-300 dark:hover:border-blue-700',
+    accent: 'text-blue-600 dark:text-blue-400'
+  },
+  'Wisdom': {
+    bg: 'bg-gradient-to-br from-purple-50 to-violet-50 dark:from-purple-950/20 dark:to-violet-950/20',
+    border: 'border-purple-200 dark:border-purple-800',
+    badge: 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/50 dark:text-purple-200 dark:border-purple-800',
+    hover: 'hover:border-purple-300 dark:hover:border-purple-700',
+    accent: 'text-purple-600 dark:text-purple-400'
+  },
+  'Love': {
+    bg: 'bg-gradient-to-br from-pink-50 to-rose-50 dark:from-pink-950/20 dark:to-rose-950/20',
+    border: 'border-pink-200 dark:border-pink-800',
+    badge: 'bg-pink-100 text-pink-800 border-pink-200 dark:bg-pink-900/50 dark:text-pink-200 dark:border-pink-800',
+    hover: 'hover:border-pink-300 dark:hover:border-pink-700',
+    accent: 'text-pink-600 dark:text-pink-400'
+  },
+  'Courage': {
+    bg: 'bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-950/20 dark:to-amber-950/20',
+    border: 'border-orange-200 dark:border-orange-800',
+    badge: 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/50 dark:text-orange-200 dark:border-orange-800',
+    hover: 'hover:border-orange-300 dark:hover:border-orange-700',
+    accent: 'text-orange-600 dark:text-orange-400'
+  },
+  'Success': {
+    bg: 'bg-gradient-to-br from-emerald-50 to-green-50 dark:from-emerald-950/20 dark:to-green-950/20',
+    border: 'border-emerald-200 dark:border-emerald-800',
+    badge: 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-200 dark:border-emerald-800',
+    hover: 'hover:border-emerald-300 dark:hover:border-emerald-700',
+    accent: 'text-emerald-600 dark:text-emerald-400'
+  },
+  'Friendship': {
+    bg: 'bg-gradient-to-br from-cyan-50 to-teal-50 dark:from-cyan-950/20 dark:to-teal-950/20',
+    border: 'border-cyan-200 dark:border-cyan-800',
+    badge: 'bg-cyan-100 text-cyan-800 border-cyan-200 dark:bg-cyan-900/50 dark:text-cyan-200 dark:border-cyan-800',
+    hover: 'hover:border-cyan-300 dark:hover:border-cyan-700',
+    accent: 'text-cyan-600 dark:text-cyan-400'
+  },
+  'Leadership': {
+    bg: 'bg-gradient-to-br from-indigo-50 to-blue-50 dark:from-indigo-950/20 dark:to-blue-950/20',
+    border: 'border-indigo-200 dark:border-indigo-800',
+    badge: 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-900/50 dark:text-indigo-200 dark:border-indigo-800',
+    hover: 'hover:border-indigo-300 dark:hover:border-indigo-700',
+    accent: 'text-indigo-600 dark:text-indigo-400'
+  },
+  'Life': {
+    bg: 'bg-gradient-to-br from-slate-50 to-gray-50 dark:from-slate-950/20 dark:to-gray-950/20',
+    border: 'border-slate-200 dark:border-slate-800',
+    badge: 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-900/50 dark:text-slate-200 dark:border-slate-800',
+    hover: 'hover:border-slate-300 dark:hover:border-slate-700',
+    accent: 'text-slate-600 dark:text-slate-400'
+  },
+  'Growth': {
+    bg: 'bg-gradient-to-br from-green-50 to-lime-50 dark:from-green-950/20 dark:to-lime-950/20',
+    border: 'border-green-200 dark:border-green-800',
+    badge: 'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/50 dark:text-green-200 dark:border-green-800',
+    hover: 'hover:border-green-300 dark:hover:border-green-700',
+    accent: 'text-green-600 dark:text-green-400'
+  },
+  'Gratitude': {
+    bg: 'bg-gradient-to-br from-amber-50 to-yellow-50 dark:from-amber-950/20 dark:to-yellow-950/20',
+    border: 'border-amber-200 dark:border-amber-800',
+    badge: 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/50 dark:text-amber-200 dark:border-amber-800',
+    hover: 'hover:border-amber-300 dark:hover:border-amber-700',
+    accent: 'text-amber-600 dark:text-amber-400'
+  },
+  'Family': {
+    bg: 'bg-gradient-to-br from-rose-50 to-pink-50 dark:from-rose-950/20 dark:to-pink-950/20',
+    border: 'border-rose-200 dark:border-rose-800',
+    badge: 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/50 dark:text-rose-200 dark:border-rose-800',
+    hover: 'hover:border-rose-300 dark:hover:border-rose-700',
+    accent: 'text-rose-600 dark:text-rose-400'
+  },
+  'Dreams': {
+    bg: 'bg-gradient-to-br from-violet-50 to-purple-50 dark:from-violet-950/20 dark:to-purple-950/20',
+    border: 'border-violet-200 dark:border-violet-800',
+    badge: 'bg-violet-100 text-violet-800 border-violet-200 dark:bg-violet-900/50 dark:text-violet-200 dark:border-violet-800',
+    hover: 'hover:border-violet-300 dark:hover:border-violet-700',
+    accent: 'text-violet-600 dark:text-violet-400'
+  }
+};
+
+// Helper function to get theme colors with fallback
+const getThemeColors = (theme: string) => {
+  const normalizedTheme = theme.charAt(0).toUpperCase() + theme.slice(1).toLowerCase();
+  return THEME_COLORS[normalizedTheme as keyof typeof THEME_COLORS] || THEME_COLORS['Life'];
+};
+
 // Form schemas
 const quoteFormSchema = z.object({
   quoteText: z.string().min(10, 'Quote must be at least 10 characters'),
@@ -750,35 +844,40 @@ export default function CollaborativeQuoteBookWorking() {
                   </Card>
                 ))
               ) : filteredQuotes.length > 0 ? (
-                filteredQuotes.map((quote: QuoteEntry) => (
-                  <Card key={quote.id} className="hover:shadow-lg transition-shadow">
-                    <CardContent className="pt-4 sm:pt-6 p-4 sm:p-6">
-                      <blockquote className="text-base sm:text-lg font-medium mb-3 sm:mb-4 leading-relaxed line-clamp-4">
-                        "{quote.quoteText}"
-                      </blockquote>
-                      
-                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-                        <p className="text-sm font-medium text-gray-700">
-                          — {quote.author}
-                        </p>
-                        <Badge variant="secondary" className="text-xs self-start">
-                          {quote.theme}
-                        </Badge>
-                      </div>
-
-                      {quote.source && (
-                        <p className="text-xs sm:text-sm text-gray-500 mb-3 line-clamp-2">
-                          Source: {quote.source}
-                        </p>
-                      )}
-
-                      {quote.reflection && (
-                        <div className="bg-gray-50 rounded-lg p-2 sm:p-3 mb-3 sm:mb-4">
-                          <p className="text-xs sm:text-sm text-gray-700 italic line-clamp-3">
-                            {quote.reflection}
+                filteredQuotes.map((quote: QuoteEntry) => {
+                  const themeColors = getThemeColors(quote.theme);
+                  return (
+                    <Card 
+                      key={quote.id} 
+                      className={`hover:shadow-lg transition-all duration-200 ${themeColors.bg} ${themeColors.border} ${themeColors.hover}`}
+                    >
+                      <CardContent className="pt-4 sm:pt-6 p-4 sm:p-6">
+                        <blockquote className="text-base sm:text-lg font-medium mb-3 sm:mb-4 leading-relaxed line-clamp-4">
+                          "{quote.quoteText}"
+                        </blockquote>
+                        
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+                          <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                            — {quote.author}
                           </p>
+                          <Badge className={`text-xs self-start ${themeColors.badge}`}>
+                            {quote.theme}
+                          </Badge>
                         </div>
-                      )}
+
+                        {quote.source && (
+                          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-3 line-clamp-2">
+                            Source: {quote.source}
+                          </p>
+                        )}
+
+                        {quote.reflection && (
+                          <div className="bg-white/50 dark:bg-gray-800/30 rounded-lg p-2 sm:p-3 mb-3 sm:mb-4 border border-white/20 dark:border-gray-700/30">
+                            <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-300 italic line-clamp-3">
+                              {quote.reflection}
+                            </p>
+                          </div>
+                        )}
 
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
@@ -897,7 +996,8 @@ export default function CollaborativeQuoteBookWorking() {
                       </div>
                     </CardContent>
                   </Card>
-                ))
+                  )
+                })
               ) : (
                 <div className="col-span-full text-center py-12">
                   <BookOpen className="w-12 h-12 mx-auto mb-4 text-gray-400" />
