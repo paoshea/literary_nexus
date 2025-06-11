@@ -1537,6 +1537,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: existingStory.userId
       });
       
+      // Enhanced quote tracking for overwrite detection
+      if (req.body.storyData && req.body.storyData.quotes) {
+        const existingQuotes = existingStory.storyData?.quotes || [];
+        const newQuotes = req.body.storyData.quotes;
+        
+        console.log('📊 QUOTE TRACKING - Before update:');
+        console.log('   📖 Existing quotes count:', existingQuotes.length);
+        console.log('   📝 New quotes count:', newQuotes.length);
+        console.log('   🔍 Existing quote IDs:', existingQuotes.map((q: any) => q.id));
+        console.log('   🔍 New quote IDs:', newQuotes.map((q: any) => q.id));
+        
+        if (existingQuotes.length > 0 && newQuotes.length < existingQuotes.length) {
+          console.log('⚠️  POTENTIAL OVERWRITE DETECTED - Quote count decreased!');
+          console.log('   📉 Lost quotes:', existingQuotes.length - newQuotes.length);
+        }
+        
+        if (existingQuotes.length > 0 && newQuotes.length === 1 && existingQuotes.length > 1) {
+          console.log('🚨 OVERWRITE CONFIRMED - Multiple quotes replaced with single quote!');
+          console.log('   💥 This is the source of the overwriting issue');
+        }
+      }
+      
       const story = await storage.updatePhotoStory(storyId, req.body);
       console.log('✅ Story updated successfully');
       res.json(story);
