@@ -607,26 +607,41 @@ export default function CollaborativeQuoteBookWorking() {
       return { previousData, optimisticQuote };
     },
     onSuccess: (data, newQuote, context) => {
-      const endTime = performance.now();
-      console.log(`✅ Regular Add Quote: Successfully completed optimistic update`);
+      console.log(`✅ Quote added successfully`);
       
-      // Force immediate refresh of the display
-      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+      // Single, final cache update with actual server data
+      queryClient.setQueryData(['/api/photo-stories'], (old: any) => {
+        if (!old || !Array.isArray(old)) return old;
+        
+        return old.map((book: any) => {
+          if (book.id === selectedBook?.id) {
+            const updatedQuotes = book.storyData?.quotes || [];
+            // Ensure the new quote is properly added
+            const finalQuotes = updatedQuotes.some((q: any) => q.id === data.id) 
+              ? updatedQuotes 
+              : [...updatedQuotes.filter((q: any) => q.id !== context?.optimisticQuote?.id), data];
+            
+            return {
+              ...book,
+              storyData: {
+                ...book.storyData,
+                quotes: finalQuotes
+              },
+              quotesCount: finalQuotes.length
+            };
+          }
+          return book;
+        });
+      });
       
-      // Close dialog and reset form immediately
+      // Close dialog and reset form
       setShowAddQuote(false);
       quoteForm.reset();
       
-      // Show success message
       toast({
         title: "Quote Added",
         description: "Your quote has been added successfully."
       });
-      
-      // Force immediate re-render of quote count
-      setTimeout(() => {
-        queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
-      }, 100);
     },
     onError: (error, newQuote, context) => {
       // Rollback optimistic update on error
@@ -1494,15 +1509,17 @@ export default function CollaborativeQuoteBookWorking() {
         {/* Add Quote Dialog */}
         <Dialog open={showAddQuote} onOpenChange={setShowAddQuote}>
           <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Add New Quote</DialogTitle>
-              <DialogDescription>
-                Add a meaningful quote to "{selectedBook?.title}"
-              </DialogDescription>
-            </DialogHeader>
-            
-            <Form {...quoteForm}>
-              <form onSubmit={quoteForm.handleSubmit((data) => addQuoteMutation.mutate(data))} className="space-y-4 pb-4">
+            <div className="flex flex-col max-h-full">
+              <DialogHeader className="flex-shrink-0">
+                <DialogTitle>Add New Quote</DialogTitle>
+                <DialogDescription>
+                  Add a meaningful quote to "{selectedBook?.title}"
+                </DialogDescription>
+              </DialogHeader>
+              
+              <div className="flex-1 overflow-y-auto">
+                <Form {...quoteForm}>
+                  <form onSubmit={quoteForm.handleSubmit((data) => addQuoteMutation.mutate(data))} className="space-y-4 pb-4">
                 <FormField
                   control={quoteForm.control}
                   name="quoteText"
@@ -1639,16 +1656,18 @@ export default function CollaborativeQuoteBookWorking() {
                   )}
                 />
 
-                <DialogFooter>
-                  <Button type="button" variant="outline" onClick={() => setShowAddQuote(false)}>
-                    Cancel
-                  </Button>
-                  <Button type="submit" disabled={addQuoteMutation.isPending}>
-                    {addQuoteMutation.isPending ? "Adding..." : "Add Quote"}
-                  </Button>
-                </DialogFooter>
-              </form>
-            </Form>
+                    <DialogFooter className="flex-shrink-0">
+                      <Button type="button" variant="outline" onClick={() => setShowAddQuote(false)}>
+                        Cancel
+                      </Button>
+                      <Button type="submit" disabled={addQuoteMutation.isPending}>
+                        {addQuoteMutation.isPending ? "Adding..." : "Add Quote"}
+                      </Button>
+                    </DialogFooter>
+                  </form>
+                </Form>
+              </div>
+            </div>
           </DialogContent>
         </Dialog>
 

@@ -121,13 +121,17 @@ export class AiService {
   }
 
   /**
-   * Initialize AI clients based on user's API keys
+   * Initialize AI clients based on user's API keys or system keys for founding members
    */
   async initializeClients(user: User): Promise<void> {
-    // Initialize OpenAI client with user's API key
+    // Initialize OpenAI client - use user's key or system key for founding members
     if (user.openaiApiKey) {
       this.openaiClient = new OpenAI({
         apiKey: user.openaiApiKey,
+      });
+    } else if (user.isFoundingAuthor && process.env.OPENAI_API_KEY) {
+      this.openaiClient = new OpenAI({
+        apiKey: process.env.OPENAI_API_KEY,
       });
     }
 
