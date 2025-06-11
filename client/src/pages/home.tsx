@@ -84,7 +84,7 @@ export default function Home() {
           console.log('✅ New quote book created:', targetBookId);
         }
 
-        // Get existing book data with fallback for auth issues
+        // Get existing book data with proper retry mechanism
         console.log('📖 Fetching existing book data...');
         let currentStoryData = {};
         let existingQuotes = [];
@@ -96,16 +96,37 @@ export default function Home() {
           existingQuotes = currentStoryData.quotes || [];
           console.log('📊 Current quotes count:', existingQuotes.length);
         } catch (fetchError) {
-          console.warn('📖 Could not fetch existing book data, using fallback:', fetchError);
-          // Fallback: Use empty structure if we can't fetch existing data
-          currentStoryData = {
-            settings: {
-              theme: 'inspiration',
-              aiEnabled: true,
-              publicViewEnabled: false
+          console.warn('📖 Could not fetch existing book data, retrying after auth refresh:', fetchError);
+          
+          // If authentication failed, try to refresh and retry
+          if (fetchError.message.includes('401')) {
+            console.log('🔄 Authentication issue detected, refreshing session...');
+            
+            // Trigger auth refresh by making a new auth request
+            try {
+              await apiRequest('GET', '/api/auth/user');
+              console.log('✅ Auth refreshed, retrying book fetch...');
+              
+              // Retry the book fetch
+              const retryBook = await apiRequest('GET', `/api/photo-stories/${targetBookId}`);
+              currentStoryData = (retryBook as any).storyData || {};
+              existingQuotes = currentStoryData.quotes || [];
+              console.log('📊 Retry successful - Current quotes count:', existingQuotes.length);
+            } catch (retryError) {
+              console.error('❌ Retry failed, proceeding with minimal structure:', retryError);
+              // Only use fallback if retry also fails
+              currentStoryData = {
+                settings: {
+                  theme: 'inspiration',
+                  aiEnabled: true,
+                  publicViewEnabled: false
+                }
+              };
+              existingQuotes = [];
             }
-          };
-          existingQuotes = [];
+          } else {
+            throw fetchError; // Re-throw non-auth errors
+          }
         }
 
         // Create new quote entry
