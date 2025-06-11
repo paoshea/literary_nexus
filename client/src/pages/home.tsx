@@ -199,7 +199,7 @@ export default function Home() {
 
   return (
     <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 min-h-screen">
-      <div className="container mx-auto px-4 py-8 md:py-12">
+      <div className="max-w-7xl mx-auto px-4 py-8 md:py-12">
         {/* Hero Section */}
         <div className="text-center mb-8 md:mb-12">
           <div className="flex items-center justify-center space-x-3 mb-4 md:mb-6">
@@ -215,7 +215,7 @@ export default function Home() {
           </p>
           
           {user ? (
-            <div className="space-y-4 px-4">
+            <div className="space-y-4">
               {/* Quick Quote for Founding Members */}
               {isFoundingMember && (
                 <div className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 mb-4">
@@ -388,7 +388,7 @@ export default function Home() {
 
 
         {/* Collaborative Quote Book - Comprehensive Feature Section */}
-        <div className="mb-8 md:mb-12 bg-gradient-to-r from-amber-100 via-yellow-50 to-orange-100 dark:from-amber-900/30 dark:via-yellow-900/20 dark:to-orange-900/30 rounded-2xl p-6 md:p-8 border border-amber-200 dark:border-amber-800 relative overflow-hidden mx-4">
+        <div className="mb-8 md:mb-12 bg-gradient-to-r from-amber-100 via-yellow-50 to-orange-100 dark:from-amber-900/30 dark:via-yellow-900/20 dark:to-orange-900/30 rounded-2xl p-6 md:p-8 border border-amber-200 dark:border-amber-800 relative overflow-hidden">
           <div className="absolute top-3 md:top-4 right-3 md:right-4">
             <div className="bg-gradient-to-r from-emerald-400 to-teal-500 text-white text-xs font-bold px-2 md:px-3 py-1 rounded-full shadow-lg animate-pulse">
               ✨ Featuring Now
@@ -457,7 +457,7 @@ export default function Home() {
         </div>
 
         {/* Feature Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 mb-8 md:mb-12 px-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 mb-8 md:mb-12">
           <Card className="hover:shadow-lg transition-shadow">
             <CardHeader>
               <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center mb-2">
@@ -581,7 +581,7 @@ export default function Home() {
         </div>
 
         {/* Platform Stats */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 md:p-8 text-center mx-4">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 md:p-8 text-center">
           <h2 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4 md:mb-6">
             Transform Your Reading Experience
           </h2>
