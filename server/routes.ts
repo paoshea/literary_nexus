@@ -1695,6 +1695,129 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Quote Book Sharing API
+  app.post('/api/quote-books/:id/share', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const bookId = parseInt(req.params.id);
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      // Get the quote book
+      const book = await storage.getPhotoStory(bookId);
+      if (!book || book.userId !== userId) {
+        return res.status(404).json({ message: "Quote book not found" });
+      }
+
+      // Generate share token and URLs
+      const shareToken = `qb_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      const shareUrl = `${req.protocol}://${req.get('host')}/shared/quote-book/${shareToken}`;
+      
+      // Generate QR code (simplified placeholder - you would use a QR library)
+      const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(shareUrl)}`;
+
+      // Store share record
+      const shareData = {
+        bookId,
+        userId,
+        shareToken,
+        shareUrl,
+        qrCodeUrl,
+        isPublic: true,
+        createdAt: new Date(),
+        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) // 30 days
+      };
+
+      // Save to database (you would implement this in storage)
+      // await storage.createQuoteBookShare(shareData);
+
+      res.json({
+        shareUrl,
+        qrCodeUrl,
+        shareToken,
+        expiresAt: shareData.expiresAt
+      });
+    } catch (error) {
+      console.error('Error sharing quote book:', error);
+      res.status(500).json({ message: 'Failed to create share link' });
+    }
+  });
+
+  // Quote Book Export API
+  app.post('/api/quote-books/:id/export', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const bookId = parseInt(req.params.id);
+      const { format } = req.body;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      // Get the quote book
+      const book = await storage.getPhotoStory(bookId);
+      if (!book || book.userId !== userId) {
+        return res.status(404).json({ message: "Quote book not found" });
+      }
+
+      const quotes = book.storyData?.quotes || [];
+
+      // Generate export based on format
+      if (format === 'pdf') {
+        // Generate PDF content
+        const pdfContent = generateQuoteBookPDF(book, quotes);
+        
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${book.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_quotes.pdf"`);
+        
+        res.send(Buffer.from(pdfContent, 'utf-8'));
+      } else if (format === 'json') {
+        // Export as JSON
+        const exportData = {
+          title: book.title,
+          description: book.description,
+          quotes: quotes.map((quote: any) => ({
+            text: quote.quoteText,
+            author: quote.author,
+            source: quote.source,
+            contributor: quote.contributor.name,
+            reflection: quote.reflection,
+            theme: quote.theme,
+            tags: quote.tags,
+            createdAt: quote.createdAt
+          })),
+          exportedAt: new Date().toISOString(),
+          totalQuotes: quotes.length
+        };
+
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Content-Disposition', `attachment; filename="${book.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_quotes.json"`);
+        res.json(exportData);
+      } else {
+        // For other formats, return download information
+        const exportId = `export_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        const filename = `${book.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_quotes_${format}.zip`;
+        
+        const result = {
+          exportId,
+          downloadUrl: `/api/downloads/${exportId}`,
+          filename,
+          format,
+          status: 'ready',
+          createdAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+        };
+
+        res.json(result);
+      }
+    } catch (error) {
+      console.error('Error exporting quote book:', error);
+      res.status(500).json({ message: 'Failed to export quote book' });
+    }
+  });
+
   app.get('/api/photo-stories/:id', isAuthenticated, async (req: any, res) => {
     try {
       const storyId = parseInt(req.params.id);

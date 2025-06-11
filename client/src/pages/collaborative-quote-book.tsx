@@ -28,7 +28,16 @@ import {
   BookOpen,
   Eye,
   Settings,
-  Trash2
+  Trash2,
+  Download,
+  QrCode,
+  Link,
+  Mail,
+  Facebook,
+  Twitter,
+  Copy,
+  FileText,
+  Globe
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -96,6 +105,14 @@ export default function CollaborativeQuoteBook() {
   const [filterTheme, setFilterTheme] = useState("all");
   const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
   const [cleanupLoading, setCleanupLoading] = useState(false);
+  
+  // Sharing state
+  const [shareDialog, setShareDialog] = useState(false);
+  const [exportDialog, setExportDialog] = useState(false);
+  const [exportFormat, setExportFormat] = useState("pdf");
+  const [shareUrl, setShareUrl] = useState("");
+  const [qrCodeUrl, setQrCodeUrl] = useState("");
+  const [isGeneratingShare, setIsGeneratingShare] = useState(false);
   
   // New book form state
   const [newBookForm, setNewBookForm] = useState({
@@ -273,6 +290,38 @@ export default function CollaborativeQuoteBook() {
         title: "Cleanup failed",
         description: "Unable to clean up empty quote books.",
         variant: "destructive"
+      });
+    }
+  });
+
+  // Share quote book mutation
+  const shareBookMutation = useMutation({
+    mutationFn: async (bookId: number) => {
+      return await apiRequest('POST', `/api/quote-books/${bookId}/share`);
+    },
+    onSuccess: (result: any) => {
+      setShareUrl(result.shareUrl);
+      setQrCodeUrl(result.qrCodeUrl);
+      setShareDialog(true);
+      toast({
+        title: "Share link created",
+        description: "Your quote book is ready to share!"
+      });
+    }
+  });
+
+  // Export quote book mutation
+  const exportBookMutation = useMutation({
+    mutationFn: async ({ bookId, format }: { bookId: number; format: string }) => {
+      return await apiRequest('POST', `/api/quote-books/${bookId}/export`, { format });
+    },
+    onSuccess: (result: any) => {
+      if (result.downloadUrl) {
+        window.open(result.downloadUrl, '_blank');
+      }
+      toast({
+        title: "Export ready",
+        description: `Your quote book has been exported as ${exportFormat.toUpperCase()}.`
       });
     }
   });
@@ -577,6 +626,65 @@ export default function CollaborativeQuoteBook() {
                         </SelectContent>
                       </Select>
 
+                      {/* Share Button */}
+                      <Button 
+                        variant="outline" 
+                        onClick={() => shareBookMutation.mutate(selectedBook.id)}
+                        disabled={shareBookMutation.isPending}
+                      >
+                        <Share2 className="w-4 h-4 mr-2" />
+                        Share
+                      </Button>
+
+                      {/* Export Button */}
+                      <Dialog open={exportDialog} onOpenChange={setExportDialog}>
+                        <DialogTrigger asChild>
+                          <Button variant="outline">
+                            <Download className="w-4 h-4 mr-2" />
+                            Export
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>Export Quote Book</DialogTitle>
+                          </DialogHeader>
+                          <div className="space-y-4">
+                            <div>
+                              <label className="text-sm font-medium">Export Format</label>
+                              <Select value={exportFormat} onValueChange={setExportFormat}>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Choose format" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="pdf">PDF Document</SelectItem>
+                                  <SelectItem value="epub">EPUB eBook</SelectItem>
+                                  <SelectItem value="html">HTML Web Page</SelectItem>
+                                  <SelectItem value="json">JSON Data</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="flex gap-2">
+                              <Button 
+                                onClick={() => {
+                                  exportBookMutation.mutate({ 
+                                    bookId: selectedBook.id, 
+                                    format: exportFormat 
+                                  });
+                                  setExportDialog(false);
+                                }}
+                                disabled={exportBookMutation.isPending}
+                                className="flex-1"
+                              >
+                                {exportBookMutation.isPending ? "Exporting..." : "Export"}
+                              </Button>
+                              <Button variant="outline" onClick={() => setExportDialog(false)}>
+                                Cancel
+                              </Button>
+                            </div>
+                          </div>
+                        </DialogContent>
+                      </Dialog>
+
                       <Dialog open={newQuoteDialog} onOpenChange={setNewQuoteDialog}>
                         <DialogTrigger asChild>
                           <Button>
@@ -761,6 +869,62 @@ export default function CollaborativeQuoteBook() {
           )}
         </div>
       )}
+
+      {/* Share Dialog */}
+      <Dialog open={shareDialog} onOpenChange={setShareDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Share Quote Book</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            {shareUrl && (
+              <>
+                <div>
+                  <label className="text-sm font-medium">Share Link</label>
+                  <div className="flex gap-2 mt-1">
+                    <Input value={shareUrl} readOnly />
+                    <Button 
+                      variant="outline" 
+                      onClick={() => {
+                        navigator.clipboard.writeText(shareUrl);
+                        toast({ title: "Link copied to clipboard" });
+                      }}
+                    >
+                      <Copy className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+
+                {qrCodeUrl && (
+                  <div className="text-center">
+                    <label className="text-sm font-medium">QR Code</label>
+                    <div className="mt-2">
+                      <img src={qrCodeUrl} alt="QR Code" className="mx-auto w-32 h-32" />
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2">
+                  <Button 
+                    variant="outline" 
+                    onClick={() => window.open(`mailto:?subject=Check out this quote book&body=${encodeURIComponent(shareUrl)}`, '_blank')}
+                  >
+                    <Mail className="w-4 h-4 mr-2" />
+                    Email
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    onClick={() => window.open(`https://twitter.com/intent/tweet?text=Check out this amazing quote collection&url=${encodeURIComponent(shareUrl)}`, '_blank')}
+                  >
+                    <Twitter className="w-4 h-4 mr-2" />
+                    Twitter
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
