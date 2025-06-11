@@ -347,6 +347,12 @@ export function ImprovedNavigation() {
             <div onClick={() => console.log('🔔 Notification clicked!')} style={{ pointerEvents: 'auto', zIndex: 50 }}>
               <NotificationBell />
             </div>
+            <button 
+              onClick={() => console.log('🧪 CQB TEST BUTTON CLICKED!')} 
+              className="bg-red-500 text-white px-2 py-1 text-xs rounded"
+            >
+              TEST
+            </button>
             <div onClick={() => console.log('🎨 Theme clicked!')} style={{ pointerEvents: 'auto', zIndex: 50 }}>
               <ThemeToggle />
             </div>
@@ -366,15 +372,14 @@ export function ImprovedNavigation() {
         </div>
 
         {/* Mobile Menu - Slide from Left */}
-        <div
-          className={`fixed inset-0 z-[9999] transition-all duration-300 ${
-            isMobileMenuOpen ? 'visible' : 'invisible'
-          }`}
-          style={{ 
-            zIndex: 9999,
-            pointerEvents: isMobileMenuOpen ? 'auto' : 'none'
-          }}
-        >
+        {isMobileMenuOpen && (
+          <div
+            className="fixed inset-0 z-[9999] transition-all duration-300"
+            style={{ 
+              zIndex: 9999,
+              pointerEvents: 'auto'
+            }}
+          >
           {/* Overlay */}
           <div 
             className={`absolute inset-0 bg-black transition-opacity duration-300 ${
@@ -505,7 +510,7 @@ export function ImprovedNavigation() {
               </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </>
   );
