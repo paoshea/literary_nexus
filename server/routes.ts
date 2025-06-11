@@ -1695,6 +1695,227 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Enhanced Quote Book Collaboration APIs
+  app.put('/api/quote-books/:bookId/quotes/:quoteId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { bookId, quoteId } = req.params;
+      const updateData = req.body;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const book = await storage.getPhotoStory(parseInt(bookId));
+      if (!book) {
+        return res.status(404).json({ message: "Quote book not found" });
+      }
+
+      const storyData = book.storyData || {};
+      const quotes = storyData.quotes || [];
+      const collaborators = storyData.collaborators || [];
+      
+      const quoteIndex = quotes.findIndex((q: any) => q.id === parseInt(quoteId));
+      if (quoteIndex === -1) {
+        return res.status(404).json({ message: "Quote not found" });
+      }
+
+      // Check permissions
+      const userRole = collaborators.find((c: any) => c.id === userId)?.role || (book.userId === userId ? 'owner' : null);
+      const quote = quotes[quoteIndex];
+      
+      if (!userRole && book.userId !== userId) {
+        return res.status(403).json({ message: "Not authorized to edit this quote book" });
+      }
+
+      if (userRole !== 'owner' && userRole !== 'editor' && quote.contributor.id !== userId) {
+        return res.status(403).json({ message: "Not authorized to edit this quote" });
+      }
+
+      const user = await storage.getUser(userId);
+      
+      quotes[quoteIndex] = {
+        ...quote,
+        ...updateData,
+        lastEditedBy: {
+          id: userId,
+          name: `${user?.firstName} ${user?.lastName}`,
+          editedAt: new Date().toISOString()
+        }
+      };
+      
+      await storage.updatePhotoStory(parseInt(bookId), {
+        storyData: { ...storyData, quotes }
+      });
+      
+      res.json(quotes[quoteIndex]);
+    } catch (error) {
+      console.error('Error updating quote:', error);
+      res.status(500).json({ message: "Failed to update quote" });
+    }
+  });
+
+  app.post('/api/quote-books/:bookId/quotes/:quoteId/approve', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { bookId, quoteId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const book = await storage.getPhotoStory(parseInt(bookId));
+      if (!book) {
+        return res.status(404).json({ message: "Quote book not found" });
+      }
+
+      const storyData = book.storyData || {};
+      const quotes = storyData.quotes || [];
+      const collaborators = storyData.collaborators || [];
+      
+      // Check approval permissions
+      const userRole = collaborators.find((c: any) => c.id === userId)?.role || (book.userId === userId ? 'owner' : null);
+      if (userRole !== 'owner' && userRole !== 'editor') {
+        return res.status(403).json({ message: "Not authorized to approve quotes" });
+      }
+
+      const quoteIndex = quotes.findIndex((q: any) => q.id === parseInt(quoteId));
+      if (quoteIndex === -1) {
+        return res.status(404).json({ message: "Quote not found" });
+      }
+
+      const user = await storage.getUser(userId);
+      
+      quotes[quoteIndex] = {
+        ...quotes[quoteIndex],
+        status: 'approved',
+        approved: true,
+        approvedBy: {
+          id: userId,
+          name: `${user?.firstName} ${user?.lastName}`,
+          approvedAt: new Date().toISOString()
+        }
+      };
+      
+      await storage.updatePhotoStory(parseInt(bookId), {
+        storyData: { ...storyData, quotes }
+      });
+      
+      res.json(quotes[quoteIndex]);
+    } catch (error) {
+      console.error('Error approving quote:', error);
+      res.status(500).json({ message: "Failed to approve quote" });
+    }
+  });
+
+  app.post('/api/quote-books/:bookId/quotes/:quoteId/reactions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { bookId, quoteId } = req.params;
+      const { type } = req.body;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const book = await storage.getPhotoStory(parseInt(bookId));
+      if (!book) {
+        return res.status(404).json({ message: "Quote book not found" });
+      }
+
+      const storyData = book.storyData || {};
+      const quotes = storyData.quotes || [];
+      
+      const quoteIndex = quotes.findIndex((q: any) => q.id === parseInt(quoteId));
+      if (quoteIndex === -1) {
+        return res.status(404).json({ message: "Quote not found" });
+      }
+
+      const user = await storage.getUser(userId);
+      const reactions = quotes[quoteIndex].reactions || [];
+      const existingReaction = reactions.findIndex((r: any) => r.userId === userId && r.type === type);
+      
+      if (existingReaction === -1) {
+        reactions.push({
+          userId,
+          type,
+          userName: `${user?.firstName} ${user?.lastName}`
+        });
+      } else {
+        reactions.splice(existingReaction, 1);
+      }
+      
+      quotes[quoteIndex].reactions = reactions;
+      
+      await storage.updatePhotoStory(parseInt(bookId), {
+        storyData: { ...storyData, quotes }
+      });
+      
+      res.json({ success: true, reactions });
+    } catch (error) {
+      console.error('Error adding reaction:', error);
+      res.status(500).json({ message: "Failed to add reaction" });
+    }
+  });
+
+  app.post('/api/quote-books/:bookId/collaborators', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { bookId } = req.params;
+      const { email, role, message } = req.body;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const book = await storage.getPhotoStory(parseInt(bookId));
+      if (!book) {
+        return res.status(404).json({ message: "Quote book not found" });
+      }
+
+      // Check invitation permissions
+      const storyData = book.storyData || {};
+      const collaborators = storyData.collaborators || [];
+      const userRole = collaborators.find((c: any) => c.id === userId)?.role || (book.userId === userId ? 'owner' : null);
+      
+      if (userRole !== 'owner' && userRole !== 'editor') {
+        return res.status(403).json({ message: "Not authorized to invite collaborators" });
+      }
+
+      // Find user by email
+      const users = await storage.getAllUsers();
+      const invitedUser = users.find(u => u.email === email);
+      
+      if (!invitedUser) {
+        return res.status(404).json({ message: "User not found with this email address" });
+      }
+
+      // Check if already a collaborator
+      const existingCollaborator = collaborators.find((c: any) => c.id === invitedUser.id);
+      if (existingCollaborator) {
+        return res.status(400).json({ message: "User is already a collaborator" });
+      }
+
+      // Add new collaborator
+      collaborators.push({
+        id: invitedUser.id,
+        name: `${invitedUser.firstName} ${invitedUser.lastName}`,
+        role,
+        profileImageUrl: invitedUser.profileImageUrl,
+        joinedAt: new Date().toISOString()
+      });
+
+      await storage.updatePhotoStory(parseInt(bookId), {
+        storyData: { ...storyData, collaborators }
+      });
+
+      res.json({ success: true, message: "Collaborator invited successfully" });
+    } catch (error) {
+      console.error('Error inviting collaborator:', error);
+      res.status(500).json({ message: "Failed to invite collaborator" });
+    }
+  });
+
   // Quote Book Sharing API
   app.post('/api/quote-books/:id/share', isAuthenticated, async (req: any, res) => {
     try {
