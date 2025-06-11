@@ -1334,7 +1334,7 @@ export default function CollaborativeQuoteBookWorking() {
 
         {/* Share Dialog */}
         <Dialog open={showShareDialog} onOpenChange={setShowShareDialog}>
-          <DialogContent className="sm:max-w-md">
+          <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Share Quote Book</DialogTitle>
               <DialogDescription>
@@ -1435,7 +1435,7 @@ export default function CollaborativeQuoteBookWorking() {
 
         {/* Invite Dialog */}
         <Dialog open={showInviteDialog} onOpenChange={setShowInviteDialog}>
-          <DialogContent className="sm:max-w-md">
+          <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Invite Collaborators</DialogTitle>
               <DialogDescription>
@@ -1800,7 +1800,7 @@ export default function CollaborativeQuoteBookWorking() {
 
         {/* Delete Quote Dialog */}
         <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-          <DialogContent className="sm:max-w-md">
+          <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Delete Quote</DialogTitle>
               <DialogDescription>
