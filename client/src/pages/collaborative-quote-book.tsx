@@ -1848,7 +1848,15 @@ export default function CollaborativeQuoteBookWorking() {
                   name="reflection"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Personal Reflection (Optional)</FormLabel>
+                      <div className="flex items-center gap-2 mb-2">
+                        <FormLabel>Personal Reflection (Optional)</FormLabel>
+                        {user?.isFoundingAuthor && (
+                          <div className="flex items-center gap-1 px-2 py-1 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md">
+                            <Bot className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+                            <span className="text-xs text-blue-600 dark:text-blue-400">AI-generated if left blank</span>
+                          </div>
+                        )}
+                      </div>
                       <FormControl>
                         <Textarea
                           placeholder="Why does this quote resonate with you?"
@@ -1856,6 +1864,11 @@ export default function CollaborativeQuoteBookWorking() {
                           rows={2}
                         />
                       </FormControl>
+                      {user?.isFoundingAuthor && (
+                        <p className="text-xs text-muted-foreground">
+                          As a founding member, we'll generate a thoughtful reflection if you leave this blank.
+                        </p>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}

@@ -383,7 +383,13 @@ export default function Home() {
                         </div>
 
                         <div>
-                          <label className="text-sm font-medium">Personal Reflection (Optional)</label>
+                          <div className="flex items-center gap-2 mb-2">
+                            <label className="text-sm font-medium">Personal Reflection (Optional)</label>
+                            <div className="flex items-center gap-1 px-2 py-1 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md">
+                              <Bot className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+                              <span className="text-xs text-blue-600 dark:text-blue-400">AI-generated if left blank</span>
+                            </div>
+                          </div>
                           <Textarea
                             placeholder="What does this quote mean to you? (optional)"
                             value={quickQuote.reflection}
@@ -391,7 +397,7 @@ export default function Home() {
                             className="min-h-16 text-sm"
                           />
                           <p className="text-xs text-muted-foreground mt-1">
-                            Share your thoughts about why this quote resonates with you
+                            Share your thoughts about why this quote resonates with you. As a founding member, we'll generate a thoughtful reflection if you leave this blank.
                           </p>
                         </div>
 
