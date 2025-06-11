@@ -347,12 +347,7 @@ export function ImprovedNavigation() {
             <div onClick={() => console.log('🔔 Notification clicked!')} style={{ pointerEvents: 'auto', zIndex: 50 }}>
               <NotificationBell />
             </div>
-            <button 
-              onClick={() => console.log('🧪 CQB TEST BUTTON CLICKED!')} 
-              className="bg-red-500 text-white px-2 py-1 text-xs rounded"
-            >
-              TEST
-            </button>
+
             <div onClick={() => console.log('🎨 Theme clicked!')} style={{ pointerEvents: 'auto', zIndex: 50 }}>
               <ThemeToggle />
             </div>
