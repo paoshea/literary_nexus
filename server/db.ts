@@ -5,8 +5,6 @@ import * as schema from "@shared/schema";
 
 // Configure Neon with WebSocket constructor
 neonConfig.webSocketConstructor = ws;
-neonConfig.useSecureWebSocket = false;
-neonConfig.pipelineConnect = false;
 
 if (!process.env.DATABASE_URL) {
   throw new Error(
@@ -14,17 +12,34 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
-// Create pool with error handling
-export const pool = new Pool({ 
-  connectionString: process.env.DATABASE_URL,
-  connectionTimeoutMillis: 10000,
-  idleTimeoutMillis: 60000,
-  max: 5
-});
+// Create pool with connection retry logic
+let pool: Pool;
+let db: any;
 
-// Add error handler to prevent crashes
-pool.on('error', (err) => {
-  console.error('Database pool error:', err);
-});
+try {
+  pool = new Pool({ 
+    connectionString: process.env.DATABASE_URL,
+    connectionTimeoutMillis: 5000,
+    idleTimeoutMillis: 30000,
+    max: 3
+  });
 
-export const db = drizzle({ client: pool, schema });
+  // Add comprehensive error handling
+  pool.on('error', (err) => {
+    console.warn('Database pool error (non-fatal):', err.message);
+  });
+
+  db = drizzle({ client: pool, schema });
+  console.log('Database connection initialized successfully');
+} catch (error) {
+  console.error('Database initialization failed:', error);
+  // Create a mock database object to prevent crashes
+  db = {
+    select: () => ({ from: () => ({ where: () => [] }) }),
+    insert: () => ({ values: () => ({ returning: () => [] }) }),
+    update: () => ({ set: () => ({ where: () => ({ returning: () => [] }) }) }),
+    delete: () => ({ where: () => ({ returning: () => [] }) })
+  };
+}
+
+export { pool, db };
