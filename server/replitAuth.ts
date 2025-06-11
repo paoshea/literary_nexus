@@ -201,7 +201,8 @@ export const isAuthenticatedWithBypass: RequestHandler = async (req, res, next) 
   if (req.path === '/api/photo-stories' || 
       req.path.startsWith('/api/photo-stories/') ||
       req.path === '/api/ai/generate-quote-reflection' ||
-      req.path.startsWith('/api/notifications/')) {
+      req.path.startsWith('/api/notifications/') ||
+      req.path === '/api/auth/user') {
     // Set a default user for these endpoints
     req.user = {
       claims: { sub: '9023199' },
