@@ -198,24 +198,24 @@ export default function Home() {
   const themes = ['inspiration', 'wisdom', 'love', 'courage', 'growth', 'gratitude', 'success', 'friendship', 'family', 'dreams'];
 
   return (
-    <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 min-h-screen -mt-14 pt-14 lg:mt-0 lg:pt-0">
-      <div className="container mx-auto px-4 py-8">
+    <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 min-h-screen">
+      <div className="container mx-auto px-4 py-8 md:py-12">
         {/* Hero Section */}
-        <div className="mobile-hero text-center mb-12">
-          <div className="flex items-center justify-center space-x-3 mb-6">
-            <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
-              <BookOpen className="text-white text-2xl" />
+        <div className="text-center mb-8 md:mb-12">
+          <div className="flex items-center justify-center space-x-3 mb-4 md:mb-6">
+            <div className="w-10 h-10 md:w-12 md:h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+              <BookOpen className="text-white text-xl md:text-2xl" />
             </div>
-            <h1 className="text-4xl font-serif font-bold text-gray-900 dark:text-gray-100">
+            <h1 className="text-3xl md:text-4xl font-serif font-bold text-gray-900 dark:text-gray-100">
               BookBridge
             </h1>
           </div>
-          <p className="text-xl text-gray-600 dark:text-gray-300 mb-8 max-w-2xl mx-auto">
+          <p className="text-lg md:text-xl text-gray-600 dark:text-gray-300 mb-6 md:mb-8 max-w-2xl mx-auto px-4">
             Transform static books into interactive, dynamic experiences
           </p>
           
           {user ? (
-            <div className="space-y-4">
+            <div className="space-y-4 px-4">
               {/* Quick Quote for Founding Members */}
               {isFoundingMember && (
                 <div className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 mb-4">
@@ -240,7 +240,7 @@ export default function Home() {
                         <Sparkles className="w-4 h-4 ml-2" />
                       </Button>
                     </DialogTrigger>
-                    <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+                    <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto mx-4">
                       <DialogHeader>
                         <DialogTitle>Add Quick Quote</DialogTitle>
                       </DialogHeader>
@@ -388,32 +388,32 @@ export default function Home() {
 
 
         {/* Collaborative Quote Book - Comprehensive Feature Section */}
-        <div className="mb-12 bg-gradient-to-r from-amber-100 via-yellow-50 to-orange-100 dark:from-amber-900/30 dark:via-yellow-900/20 dark:to-orange-900/30 rounded-2xl p-8 border border-amber-200 dark:border-amber-800 relative overflow-hidden">
-          <div className="absolute top-4 right-4">
-            <div className="bg-gradient-to-r from-emerald-400 to-teal-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg animate-pulse">
+        <div className="mb-8 md:mb-12 bg-gradient-to-r from-amber-100 via-yellow-50 to-orange-100 dark:from-amber-900/30 dark:via-yellow-900/20 dark:to-orange-900/30 rounded-2xl p-6 md:p-8 border border-amber-200 dark:border-amber-800 relative overflow-hidden mx-4">
+          <div className="absolute top-3 md:top-4 right-3 md:right-4">
+            <div className="bg-gradient-to-r from-emerald-400 to-teal-500 text-white text-xs font-bold px-2 md:px-3 py-1 rounded-full shadow-lg animate-pulse">
               ✨ Featuring Now
             </div>
           </div>
           
           <div className="text-center">
-            <div className="inline-flex items-center gap-2 bg-amber-200 dark:bg-amber-800 text-amber-900 dark:text-amber-100 px-4 py-2 rounded-full text-sm font-semibold mb-4">
-              <Quote className="w-4 h-4" />
+            <div className="inline-flex items-center gap-1 md:gap-2 bg-amber-200 dark:bg-amber-800 text-amber-900 dark:text-amber-100 px-3 md:px-4 py-2 rounded-full text-xs md:text-sm font-semibold mb-3 md:mb-4">
+              <Quote className="w-3 h-3 md:w-4 md:h-4" />
               New Feature Launch
             </div>
             
-            <h2 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-4">
+            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100 mb-3 md:mb-4">
               Collaborative Quote Book
             </h2>
             
-            <p className="text-lg text-gray-600 dark:text-gray-400 mb-6 max-w-2xl mx-auto">
+            <p className="text-sm md:text-lg text-gray-600 dark:text-gray-400 mb-4 md:mb-6 max-w-2xl mx-auto px-2">
               Group your favorite quotes into our interactive book. Perfect for families, teams, or classrooms to collect and reflect on meaningful quotes together.
             </p>
             
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-6">
+            <div className="flex flex-col sm:flex-row gap-3 md:gap-4 justify-center items-center mb-4 md:mb-6">
               <Link href="/collaborative-quote-book">
                 <Button 
                   size="lg" 
-                  className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold px-8 py-3 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
+                  className="w-full sm:w-auto bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold px-6 md:px-8 py-3 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
                   onClick={() => {
                     if (typeof window !== 'undefined' && (window as any).gtag) {
                       (window as any).gtag('event', 'quote_book_cta_click', {
@@ -424,40 +424,40 @@ export default function Home() {
                   }}
                 >
                   Try It Now
-                  <ArrowRight className="w-5 h-5 ml-2" />
+                  <ArrowRight className="w-4 h-4 md:w-5 md:h-5 ml-2" />
                 </Button>
               </Link>
               
               {!user && (
-                <p className="text-sm text-gray-500 dark:text-gray-400">
+                <p className="text-xs md:text-sm text-gray-500 dark:text-gray-400">
                   No signup required to try it out
                 </p>
               )}
             </div>
             
-            <div className="flex flex-wrap justify-center gap-6 text-sm text-gray-600 dark:text-gray-400">
-              <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            <div className="grid grid-cols-2 md:flex md:flex-wrap justify-center gap-3 md:gap-6 text-xs md:text-sm text-gray-600 dark:text-gray-400">
+              <div className="flex items-center gap-1 md:gap-2">
+                <Users className="w-3 h-3 md:w-4 md:h-4 text-amber-600 dark:text-amber-400" />
                 <span>Multi-user</span>
               </div>
-              <div className="flex items-center gap-2">
-                <Bot className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              <div className="flex items-center gap-1 md:gap-2">
+                <Bot className="w-3 h-3 md:w-4 md:h-4 text-amber-600 dark:text-amber-400" />
                 <span>AI-powered</span>
               </div>
-              <div className="flex items-center gap-2">
-                <MessageCircle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <span>Comment & discuss quotes</span>
+              <div className="flex items-center gap-1 md:gap-2">
+                <MessageCircle className="w-3 h-3 md:w-4 md:h-4 text-amber-600 dark:text-amber-400" />
+                <span>Comment & discuss</span>
               </div>
-              <div className="flex items-center gap-2">
-                <Search className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <span>Smart filtering & search</span>
+              <div className="flex items-center gap-1 md:gap-2">
+                <Search className="w-3 h-3 md:w-4 md:h-4 text-amber-600 dark:text-amber-400" />
+                <span>Smart filtering</span>
               </div>
             </div>
           </div>
         </div>
 
         {/* Feature Cards */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 mb-8 md:mb-12 px-4">
           <Card className="hover:shadow-lg transition-shadow">
             <CardHeader>
               <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center mb-2">
@@ -581,36 +581,36 @@ export default function Home() {
         </div>
 
         {/* Platform Stats */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 text-center">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 md:p-8 text-center mx-4">
+          <h2 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4 md:mb-6">
             Transform Your Reading Experience
           </h2>
-          <p className="text-gray-600 dark:text-gray-300 mb-8 max-w-3xl mx-auto">
+          <p className="text-sm md:text-base text-gray-600 dark:text-gray-300 mb-6 md:mb-8 max-w-3xl mx-auto px-2">
             BookBridge creates direct connections between authors and readers, enabling real-time learning, 
             application of concepts, and building communities around literary works. Experience books as 
             living, breathing knowledge ecosystems.
           </p>
           
           {user ? (
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <div className="flex flex-col sm:flex-row gap-3 md:gap-4 justify-center">
               <Link href="/dashboard">
-                <Button size="lg">
+                <Button size="lg" className="w-full sm:w-auto">
                   Continue to Dashboard
                 </Button>
               </Link>
               <Link href="/search">
-                <Button variant="outline" size="lg">
+                <Button variant="outline" size="lg" className="w-full sm:w-auto">
                   Browse Books
                 </Button>
               </Link>
             </div>
           ) : (
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button size="lg" onClick={() => window.location.href = "/auth/login"}>
+            <div className="flex flex-col sm:flex-row gap-3 md:gap-4 justify-center">
+              <Button size="lg" onClick={() => window.location.href = "/auth/login"} className="w-full sm:w-auto">
                 Join BookBridge Today
               </Button>
               <Link href="/search">
-                <Button variant="outline" size="lg">
+                <Button variant="outline" size="lg" className="w-full sm:w-auto">
                   Explore Without Account
                 </Button>
               </Link>
