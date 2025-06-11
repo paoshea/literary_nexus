@@ -117,27 +117,12 @@ export default function Home() {
               existingQuotes = currentStoryData.quotes || [];
               console.log('✅ Direct fetch successful - Current quotes count:', existingQuotes.length);
             } else {
-              console.warn('📖 Direct fetch failed, using fallback structure');
-              // Use fallback but warn about potential data loss
-              currentStoryData = {
-                settings: {
-                  theme: 'inspiration',
-                  aiEnabled: true,
-                  publicViewEnabled: false
-                }
-              };
-              existingQuotes = [];
+              console.error('📖 Direct fetch failed - ABORTING to prevent data loss');
+              throw new Error('Unable to fetch existing book data - preventing potential data loss');
             }
           } catch (directError) {
-            console.error('❌ All fetch attempts failed, using minimal structure:', directError);
-            currentStoryData = {
-              settings: {
-                theme: 'inspiration',
-                aiEnabled: true,
-                publicViewEnabled: false
-              }
-            };
-            existingQuotes = [];
+            console.error('❌ All fetch attempts failed - ABORTING to prevent data loss:', directError);
+            throw new Error('Critical error: Unable to access existing book data - operation aborted to prevent data loss');
           }
         }
 
