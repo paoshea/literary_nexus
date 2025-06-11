@@ -178,8 +178,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth routes
   app.get('/api/auth/user', async (req: any, res) => {
     try {
-      // Check if user is authenticated
-      if (!req.isAuthenticated() || !req.user) {
+      // Check if user session exists (either OAuth or database user)
+      if (!req.user) {
         return res.status(401).json({ message: "Unauthorized" });
       }
 
