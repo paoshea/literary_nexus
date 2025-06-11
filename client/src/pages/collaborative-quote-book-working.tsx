@@ -711,10 +711,15 @@ export default function CollaborativeQuoteBookWorking() {
     },
     onSuccess: (data) => {
       console.log('🎉 Quote added successfully:', data);
-      // Force immediate cache invalidation for mobile compatibility
-      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
-      queryClient.refetchQueries({ queryKey: ['/api/photo-stories'] });
+      // Force immediate refresh with multiple strategies
       queryClient.removeQueries({ queryKey: ['/api/photo-stories'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+      
+      // Force immediate refetch
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ['/api/photo-stories'] });
+      }, 100);
+      
       setShowAddQuote(false);
       quoteForm.reset();
       toast({
@@ -794,10 +799,15 @@ export default function CollaborativeQuoteBookWorking() {
       return await response.json();
     },
     onSuccess: () => {
-      // Force immediate cache invalidation for mobile compatibility
-      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
-      queryClient.refetchQueries({ queryKey: ['/api/photo-stories'] });
+      // Force immediate refresh with multiple strategies
       queryClient.removeQueries({ queryKey: ['/api/photo-stories'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+      
+      // Force immediate refetch
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ['/api/photo-stories'] });
+      }, 100);
+      
       setShowEditDialog(false);
       setEditingQuote(null);
       editQuoteForm.reset();
@@ -846,10 +856,15 @@ export default function CollaborativeQuoteBookWorking() {
       return await response.json();
     },
     onSuccess: () => {
-      // Force immediate cache invalidation for mobile compatibility
-      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
-      queryClient.refetchQueries({ queryKey: ['/api/photo-stories'] });
+      // Force immediate refresh with multiple strategies
       queryClient.removeQueries({ queryKey: ['/api/photo-stories'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+      
+      // Force immediate refetch
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ['/api/photo-stories'] });
+      }, 100);
+      
       setShowDeleteDialog(false);
       setQuoteToDelete(null);
       toast({
