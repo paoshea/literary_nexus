@@ -104,7 +104,7 @@ export function ImprovedNavigation() {
       subItems: [
         { href: "/book-generation", label: "AI Book Generation", icon: Bot, description: "Generate complete books with AI" },
         { href: "/create-book", label: "Manual Writing", icon: FileText, description: "Traditional writing interface" },
-        { href: "/quote-book", label: "Collaborative Quote Book", icon: MessageSquare, description: "Create shared collections of meaningful quotes" },
+        { href: "/collaborative-quote-book", label: "Collaborative Quote Book", icon: MessageSquare, description: "Create shared collections of meaningful quotes" },
         { href: "/ai-assistant", label: "AI Writing Assistant", icon: Bot, description: "AI-powered writing help" },
         { href: "/content-management", label: "Content Management", icon: LayoutDashboard, description: "Organize and manage content" },
         { href: "/writing-timer", label: "Writing Timer", icon: Calendar, description: "Track writing sessions" },

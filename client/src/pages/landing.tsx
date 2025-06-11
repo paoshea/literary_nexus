@@ -200,7 +200,7 @@ export default function Landing() {
             <Button 
               size="lg" 
               className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold px-8 py-3 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
-              onClick={() => window.location.href = '/demo/reader'}
+              onClick={() => window.location.href = '/collaborative-quote-book'}
             >
               Try Quote Book Demo
               <ArrowRight className="w-5 h-5 ml-2" />
