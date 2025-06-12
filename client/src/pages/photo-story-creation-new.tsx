@@ -307,9 +307,12 @@ export default function PhotoStoryCreation() {
       const method = currentStoryId ? 'PUT' : 'POST';
       const url = currentStoryId ? `/api/photo-stories/${currentStoryId}` : '/api/photo-stories';
       
-      return await apiRequest(method, url, storyData);
+      console.log('💾 Save mutation:', method, url, 'currentStoryId:', currentStoryId);
+      const response = await apiRequest(method, url, storyData);
+      return response;
     },
     onSuccess: (savedStory: any) => {
+      console.log('💾 Save successful:', savedStory?.id);
       setSaveStatus('saved');
       setLastSaved(new Date());
       setCurrentStoryId(savedStory.id);
@@ -322,6 +325,7 @@ export default function PhotoStoryCreation() {
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
     },
     onError: (error) => {
+      console.error('💾 Save failed:', error);
       setSaveStatus('unsaved');
       toast({
         title: "Save failed",
@@ -338,6 +342,12 @@ export default function PhotoStoryCreation() {
         description: "Please enter a title for your photo story",
         variant: "destructive"
       });
+      return;
+    }
+
+    // Prevent multiple simultaneous save attempts
+    if (saveStatus === 'saving') {
+      console.log('🔍 Save already in progress, ignoring duplicate call');
       return;
     }
 
@@ -399,6 +409,7 @@ export default function PhotoStoryCreation() {
       }
     },
     onSuccess: (publishedStory: any) => {
+      console.log('🚀 Frontend: Publish successful:', publishedStory?.id);
       setPublishedUrl(publishedStory.shareUrl);
       setQrCodeUrl(publishedStory.qrCodeUrl);
       setIsPublishing(false);
@@ -408,10 +419,14 @@ export default function PhotoStoryCreation() {
         description: "Your photo story is now live and ready to share.",
         duration: 5000
       });
+      
+      // Invalidate cache to refresh data
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/published-stories'] });
     },
     onError: (error: any) => {
+      console.error('🚀 Frontend: Publishing error:', error);
       setIsPublishing(false);
-      console.error('Publishing error:', error);
       
       const errorMessage = error?.message || "Failed to publish your story. Please try again.";
       toast({
@@ -426,6 +441,17 @@ export default function PhotoStoryCreation() {
   const publishStory = async () => {
     console.log('🚀 Frontend: publishStory function called');
     console.log('🚀 Frontend: Story validation - title:', storyTitle?.trim(), 'photos:', uploadedPhotos.length, 'chapters:', chapters.length);
+    
+    // Prevent multiple simultaneous publish attempts
+    if (isPublishing) {
+      console.log('🚀 Frontend: Already publishing, ignoring duplicate call');
+      return;
+    }
+
+    if (publishedUrl) {
+      console.log('🚀 Frontend: Story already published, ignoring duplicate call');
+      return;
+    }
     
     if (!storyTitle.trim()) {
       console.log('🚀 Frontend: Validation failed - no title');

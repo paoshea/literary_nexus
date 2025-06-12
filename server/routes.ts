@@ -11386,6 +11386,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
   
   // Photo Story Publishing Routes
+  // Track active publish requests to prevent duplicates
+  const activePublishRequests = new Map();
+  
+  // Clean up stale requests every 5 minutes
+  setInterval(() => {
+    const now = Date.now();
+    const staleThreshold = 5 * 60 * 1000; // 5 minutes
+    
+    for (const [key, timestamp] of activePublishRequests.entries()) {
+      if (now - timestamp > staleThreshold) {
+        console.log('🧹 Cleaning up stale publish request:', key);
+        activePublishRequests.delete(key);
+      }
+    }
+  }, 5 * 60 * 1000);
+
   app.post('/api/photo-stories/publish', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user?.claims?.sub || req.user?.id;
@@ -11410,58 +11426,78 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Title, story data, and template are required" });
       }
 
-      // Validate storyData structure
-      if (typeof storyData !== 'object' || (!storyData.photos && !storyData.chapters)) {
-        console.error('❌ Publishing failed: Invalid story data structure');
-        return res.status(400).json({ message: "Story must contain either photos or chapters" });
+      // Create deduplication key based on user and title
+      const requestKey = `${userId}:${title.trim()}`;
+      
+      // Check if same request is already being processed
+      if (activePublishRequests.has(requestKey)) {
+        console.log('📝 Duplicate publish request detected, rejecting:', requestKey);
+        return res.status(409).json({ message: "Story with this title is already being published. Please wait." });
       }
 
-      // Generate unique slug with better collision handling
-      const baseSlug = title.toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .substring(0, 50); // Limit slug length
-      
-      const timestamp = Date.now();
-      const randomSuffix = Math.random().toString(36).substring(2, 8);
-      const slug = `${baseSlug}-${timestamp}-${randomSuffix}`;
+      // Mark request as active
+      activePublishRequests.set(requestKey, Date.now());
 
-      console.log('📝 Generated slug:', slug);
-
-      const publishData = {
-        userId,
-        title: title.trim(),
-        description: description?.trim() || '',
-        slug,
-        coverImageUrl: coverImageUrl || null,
-        template,
-        theme: theme || 'gallery',
-        isPublic: isPublic !== false,
-        tags: Array.isArray(tags) ? tags : [],
-        storyData,
-        publishSettings: {
-          allowComments: true,
-          allowSharing: true,
-          seoEnabled: true
+      try {
+        // Validate storyData structure
+        if (typeof storyData !== 'object' || (!storyData.photos && !storyData.chapters)) {
+          console.error('❌ Publishing failed: Invalid story data structure');
+          return res.status(400).json({ message: "Story must contain either photos or chapters" });
         }
-      };
 
-      console.log('📝 Publishing with data:', {
-        ...publishData,
-        storyData: { ...storyData, photos: `${storyData.photos?.length || 0} photos` }
-      });
+        // Generate unique slug with better collision handling
+        const baseSlug = title.toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .substring(0, 50); // Limit slug length
+        
+        const timestamp = Date.now();
+        const randomSuffix = Math.random().toString(36).substring(2, 8);
+        const slug = `${baseSlug}-${timestamp}-${randomSuffix}`;
 
-      const publishedStory = await storage.publishPhotoStory(publishData);
+        console.log('📝 Generated slug:', slug);
 
-      console.log('✅ Story published successfully:', publishedStory.id);
+        const publishData = {
+          userId,
+          title: title.trim(),
+          description: description?.trim() || '',
+          slug,
+          coverImageUrl: coverImageUrl || null,
+          template,
+          theme: theme || 'gallery',
+          isPublic: isPublic !== false,
+          tags: Array.isArray(tags) ? tags : [],
+          storyData,
+          publishSettings: {
+            allowComments: true,
+            allowSharing: true,
+            seoEnabled: true
+          }
+        };
 
-      const shareUrl = `${req.protocol}://${req.get('host')}/story/${slug}`;
-      
-      res.json({
-        ...publishedStory,
-        shareUrl,
-        qrCodeUrl: `${req.protocol}://${req.get('host')}/api/photo-stories/${publishedStory.id}/qr-code`
-      });
+        console.log('📝 Publishing with data:', {
+          ...publishData,
+          storyData: { ...storyData, photos: `${storyData.photos?.length || 0} photos` }
+        });
+
+        const publishedStory = await storage.publishPhotoStory(publishData);
+
+        console.log('✅ Story published successfully:', publishedStory.id);
+
+        const shareUrl = `${req.protocol}://${req.get('host')}/story/${slug}`;
+        
+        // Clean up the active request tracking
+        activePublishRequests.delete(requestKey);
+        
+        res.json({
+          ...publishedStory,
+          shareUrl,
+          qrCodeUrl: `${req.protocol}://${req.get('host')}/api/photo-stories/${publishedStory.id}/qr-code`
+        });
+      } finally {
+        // Ensure cleanup happens even if there's an error
+        activePublishRequests.delete(requestKey);
+      }
     } catch (error: any) {
       console.error("❌ Error publishing photo story:", error);
       console.error("❌ Error details:", {
