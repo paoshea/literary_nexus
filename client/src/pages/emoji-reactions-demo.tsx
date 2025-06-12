@@ -1,204 +1,206 @@
-import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import ChapterEmojiReactions from "@/components/ChapterEmojiReactions";
-import { BookOpen, Heart, Users, TrendingUp } from "lucide-react";
+import React, { useState } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { QuoteReactions } from '@/components/QuoteReactions';
+import { Heart, MessageSquare, Share } from 'lucide-react';
+
+// Demo data for showcase
+const DEMO_QUOTES = [
+  {
+    text: "The only way to do great work is to love what you do.",
+    author: "Steve Jobs",
+    theme: "motivation",
+    reflection: "This quote reminds us that passion is the foundation of excellence. When we genuinely love our work, it transforms from a mere task into a source of fulfillment and innovation."
+  },
+  {
+    text: "Be yourself; everyone else is already taken.",
+    author: "Oscar Wilde",
+    theme: "authenticity",
+    reflection: "Wilde's wit captures a profound truth about individuality. In a world of conformity, our authentic self is our greatest asset and most precious gift to the world."
+  },
+  {
+    text: "In the middle of difficulty lies opportunity.",
+    author: "Albert Einstein",
+    theme: "resilience",
+    reflection: "Einstein understood that challenges are not obstacles but doorways. Every difficulty contains within it the seeds of growth, learning, and breakthrough."
+  },
+  {
+    text: "The future belongs to those who believe in the beauty of their dreams.",
+    author: "Eleanor Roosevelt",
+    theme: "dreams",
+    reflection: "Roosevelt encourages us to maintain faith in our vision. Dreams are not mere fantasies but blueprints for the future we can create through belief and action."
+  }
+];
 
 export default function EmojiReactionsDemo() {
-  const [selectedChapter, setSelectedChapter] = useState(1);
-
-  // Sample book and chapter data for demonstration
-  const sampleBook = {
-    id: 1,
-    title: "The Art of Interactive Reading",
-    author: "Jane Smith",
-    description: "A comprehensive guide to modern digital reading experiences and engagement techniques."
-  };
-
-  const sampleChapters = [
-    { id: 1, title: "Introduction to Interactive Reading", content: "Welcome to the future of reading..." },
-    { id: 2, title: "Understanding Reader Engagement", content: "Engagement is the key to memorable content..." },
-    { id: 3, title: "Building Reading Communities", content: "Communities transform individual reading into shared experiences..." },
-    { id: 4, title: "The Psychology of Emotional Responses", content: "How readers connect emotionally with content..." },
-    { id: 5, title: "Future of Digital Publishing", content: "Where interactive reading is heading..." }
-  ];
+  const [selectedStoryType, setSelectedStoryType] = useState<'photo-story' | 'published-story'>('photo-story');
+  const [demoStoryId] = useState(1); // Using a fixed demo story ID
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
-      <div className="container mx-auto px-4 py-8 max-w-6xl">
+    <div className="container max-w-4xl mx-auto py-8 px-4">
+      <div className="space-y-8">
         {/* Header */}
-        <div className="text-center mb-8">
-          <div className="flex items-center justify-center gap-2 mb-4">
-            <Heart className="h-8 w-8 text-red-500" />
-            <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-              Emoji Reaction System
-            </h1>
-          </div>
-          <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
-            Experience how readers can express their emotions and reactions to specific chapters through our interactive emoji system. 
-            This feature creates deeper engagement and valuable feedback for authors.
+        <div className="text-center space-y-4">
+          <h1 className="text-3xl font-bold tracking-tight">Emoji Reaction System</h1>
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            Experience interactive quote engagement with real-time emoji reactions. 
+            Users can express their feelings about quotes and see community responses.
           </p>
+          <div className="flex justify-center gap-2">
+            <Badge variant="secondary">Real-time Updates</Badge>
+            <Badge variant="secondary">7 Reaction Types</Badge>
+            <Badge variant="secondary">User Analytics</Badge>
+          </div>
         </div>
 
-        {/* Book Information */}
-        <Card className="mb-8">
+        {/* Story Type Selector */}
+        <Card>
           <CardHeader>
-            <div className="flex items-start gap-4">
-              <div className="p-3 bg-blue-100 dark:bg-blue-900 rounded-lg">
-                <BookOpen className="h-8 w-8 text-blue-600 dark:text-blue-400" />
-              </div>
-              <div className="flex-1">
-                <CardTitle className="text-2xl mb-2">{sampleBook.title}</CardTitle>
-                <p className="text-muted-foreground mb-2">by {sampleBook.author}</p>
-                <p className="text-sm text-muted-foreground">{sampleBook.description}</p>
-              </div>
-              <div className="flex flex-col gap-2">
-                <Badge variant="secondary" className="flex items-center gap-1">
-                  <Users className="h-3 w-3" />
-                  Demo Mode
-                </Badge>
-                <Badge variant="outline" className="flex items-center gap-1">
-                  <TrendingUp className="h-3 w-3" />
-                  Interactive
-                </Badge>
-              </div>
-            </div>
+            <CardTitle>Demo Configuration</CardTitle>
+            <CardDescription>
+              Choose the story type to test different reaction contexts
+            </CardDescription>
           </CardHeader>
+          <CardContent>
+            <div className="flex gap-2">
+              <Button
+                variant={selectedStoryType === 'photo-story' ? 'default' : 'outline'}
+                onClick={() => setSelectedStoryType('photo-story')}
+              >
+                Photo Story
+              </Button>
+              <Button
+                variant={selectedStoryType === 'published-story' ? 'default' : 'outline'}
+                onClick={() => setSelectedStoryType('published-story')}
+              >
+                Published Story
+              </Button>
+            </div>
+            <div className="mt-4 text-sm text-muted-foreground">
+              <p><strong>Story Type:</strong> {selectedStoryType}</p>
+              <p><strong>Story ID:</strong> {demoStoryId}</p>
+            </div>
+          </CardContent>
         </Card>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Chapter Selection */}
-          <div className="lg:col-span-1">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <BookOpen className="h-5 w-5" />
-                  Chapters
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {sampleChapters.map((chapter) => (
-                  <Button
-                    key={chapter.id}
-                    variant={selectedChapter === chapter.id ? "default" : "ghost"}
-                    className="w-full justify-start text-left h-auto p-3"
-                    onClick={() => setSelectedChapter(chapter.id)}
-                  >
-                    <div>
-                      <div className="font-medium text-sm">Chapter {chapter.id}</div>
-                      <div className="text-xs text-muted-foreground mt-1 line-clamp-2">
-                        {chapter.title}
-                      </div>
-                    </div>
-                  </Button>
-                ))}
-              </CardContent>
-            </Card>
+        {/* Quote Collection with Reactions */}
+        <div className="space-y-6">
+          <h2 className="text-2xl font-semibold">Interactive Quote Collection</h2>
+          
+          {DEMO_QUOTES.map((quote, index) => (
+            <Card key={index} className="overflow-hidden">
+              <CardContent className="p-6">
+                <div className="space-y-4">
+                  {/* Quote */}
+                  <blockquote className="text-lg font-medium italic border-l-4 border-primary pl-4">
+                    "{quote.text}"
+                  </blockquote>
+                  
+                  {/* Author and Theme */}
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-medium text-muted-foreground">
+                      — {quote.author}
+                    </p>
+                    <Badge variant="outline">{quote.theme}</Badge>
+                  </div>
 
-            {/* Feature Highlights */}
-            <Card className="mt-6">
-              <CardHeader>
-                <CardTitle className="text-lg">System Features</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4 text-sm">
-                <div className="flex items-start gap-3">
-                  <Heart className="h-4 w-4 text-red-500 mt-0.5 flex-shrink-0" />
-                  <div>
-                    <div className="font-medium">Real-time Reactions</div>
-                    <div className="text-muted-foreground">Instant feedback with emoji responses</div>
+                  {/* Reflection */}
+                  <div className="bg-muted/50 rounded-lg p-4">
+                    <h4 className="text-sm font-medium mb-2">Reflection</h4>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      {quote.reflection}
+                    </p>
                   </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <Users className="h-4 w-4 text-blue-500 mt-0.5 flex-shrink-0" />
-                  <div>
-                    <div className="font-medium">Community Engagement</div>
-                    <div className="text-muted-foreground">See how others react to content</div>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <TrendingUp className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
-                  <div>
-                    <div className="font-medium">Analytics Insights</div>
-                    <div className="text-muted-foreground">Aggregate reaction data for authors</div>
+
+                  <Separator />
+
+                  {/* Reactions and Engagement */}
+                  <div className="flex items-center justify-between">
+                    <QuoteReactions
+                      storyId={demoStoryId}
+                      storyType={selectedStoryType}
+                      quoteIndex={index}
+                      className="flex-1"
+                    />
+                    
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Button variant="ghost" size="sm" className="h-8 px-2">
+                        <MessageSquare className="h-4 w-4 mr-1" />
+                        <span className="text-xs">Comment</span>
+                      </Button>
+                      <Button variant="ghost" size="sm" className="h-8 px-2">
+                        <Share className="h-4 w-4 mr-1" />
+                        <span className="text-xs">Share</span>
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </CardContent>
             </Card>
-          </div>
-
-          {/* Chapter Content and Reactions */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Chapter Content */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-xl">
-                  Chapter {selectedChapter}: {sampleChapters.find(c => c.id === selectedChapter)?.title}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="prose dark:prose-invert max-w-none">
-                  <p className="text-muted-foreground leading-relaxed">
-                    {sampleChapters.find(c => c.id === selectedChapter)?.content}
-                  </p>
-                  <p className="mt-4">
-                    This is sample chapter content to demonstrate how the emoji reaction system works. 
-                    In a real application, this would contain the full chapter text, images, and other rich content.
-                    Readers can express their feelings about specific chapters using the reaction system below.
-                  </p>
-                  <p className="mt-4">
-                    The system supports multiple types of reactions including love, happiness, approval, 
-                    excitement, and more nuanced emotional responses. This helps authors understand how 
-                    their content resonates with readers and identify the most impactful sections.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Separator />
-
-            {/* Emoji Reactions Component */}
-            <ChapterEmojiReactions 
-              chapterId={selectedChapter} 
-              bookId={sampleBook.id} 
-            />
-
-            {/* Usage Instructions */}
-            <Card className="border-dashed border-2 border-muted-foreground/20">
-              <CardContent className="pt-6">
-                <h3 className="font-semibold mb-3 text-center">How to Use Emoji Reactions</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg">👆</span>
-                      <span>Click any emoji to add your reaction</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg">🔄</span>
-                      <span>Click again to remove your reaction</span>
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg">📊</span>
-                      <span>View reaction counts and summaries</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg">🎯</span>
-                      <span>Access more emoji options via the "+" button</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="mt-4 p-3 bg-muted/50 rounded-lg">
-                  <p className="text-xs text-muted-foreground text-center">
-                    Note: You need to be signed in to add reactions. This demo uses real database storage.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+          ))}
         </div>
+
+        {/* Feature Highlights */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Emoji Reaction Features</CardTitle>
+            <CardDescription>
+              Complete reaction system with real-time updates and user engagement tracking
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-3">
+                <h4 className="font-medium">Available Reactions</h4>
+                <div className="flex flex-wrap gap-2">
+                  <div className="flex items-center gap-1 text-sm">❤️ Love</div>
+                  <div className="flex items-center gap-1 text-sm">👍 Like</div>
+                  <div className="flex items-center gap-1 text-sm">👎 Dislike</div>
+                  <div className="flex items-center gap-1 text-sm">😂 Funny</div>
+                  <div className="flex items-center gap-1 text-sm">😢 Sad</div>
+                  <div className="flex items-center gap-1 text-sm">😮 Surprised</div>
+                  <div className="flex items-center gap-1 text-sm">😠 Angry</div>
+                </div>
+              </div>
+              
+              <div className="space-y-3">
+                <h4 className="font-medium">System Features</h4>
+                <ul className="text-sm text-muted-foreground space-y-1">
+                  <li>• Real-time reaction counts</li>
+                  <li>• Toggle reactions on/off</li>
+                  <li>• User attribution tooltips</li>
+                  <li>• Reaction history tracking</li>
+                  <li>• Mobile-responsive design</li>
+                </ul>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Usage Instructions */}
+        <Card>
+          <CardHeader>
+            <CardTitle>How to Use</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4 text-sm">
+              <div>
+                <strong>1. React to Quotes:</strong> Click the reaction buttons or the smile icon to open the emoji picker
+              </div>
+              <div>
+                <strong>2. View Reactions:</strong> Hover over reaction buttons to see who reacted and when
+              </div>
+              <div>
+                <strong>3. Toggle Reactions:</strong> Click the same emoji again to remove your reaction
+              </div>
+              <div>
+                <strong>4. See Popular Reactions:</strong> The most popular reactions appear as buttons next to each quote
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

@@ -1926,6 +1926,22 @@ export const quoteComments = pgTable("quote_comments", {
   updatedAt: timestamp("updated_at").defaultNow()
 });
 
+// Quote Reactions table for emoji reactions on individual quotes
+export const quoteReactions = pgTable("quote_reactions", {
+  id: serial("id").primaryKey(),
+  photoStoryId: integer("photo_story_id").notNull().references(() => photoStories.id, { onDelete: "cascade" }),
+  publishedStoryId: integer("published_story_id").references(() => publishedPhotoStories.id, { onDelete: "cascade" }),
+  quoteIndex: integer("quote_index").notNull(), // Index of quote in the quotes array
+  userId: varchar("user_id").notNull().references(() => users.id),
+  emoji: varchar("emoji", { length: 10 }).notNull(), // The emoji character (e.g., "❤️", "👍", "😂")
+  emojiCode: varchar("emoji_code", { length: 50 }).notNull(), // The emoji code (e.g., "heart", "thumbs_up", "laughing")
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  // Ensure one reaction per user per quote
+  unique().on(table.photoStoryId, table.quoteIndex, table.userId, table.emojiCode),
+  unique().on(table.publishedStoryId, table.quoteIndex, table.userId, table.emojiCode)
+]);
+
 export const aiQuoteSuggestions = pgTable("ai_quote_suggestions", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull().references(() => users.id),
@@ -2064,6 +2080,11 @@ export const authorInvitationsRelations = relations(authorInvitations, ({ one })
 export const insertAuthorInvitationSchema = createInsertSchema(authorInvitations);
 export type AuthorInvitation = typeof authorInvitations.$inferSelect;
 export type InsertAuthorInvitation = z.infer<typeof insertAuthorInvitationSchema>;
+
+// Quote Reactions schema and types
+export const insertQuoteReactionSchema = createInsertSchema(quoteReactions);
+export type QuoteReaction = typeof quoteReactions.$inferSelect;
+export type InsertQuoteReaction = z.infer<typeof insertQuoteReactionSchema>;
 
 // Revenue tracking tables for publishing analytics
 export const revenueTransactions = pgTable("revenue_transactions", {
