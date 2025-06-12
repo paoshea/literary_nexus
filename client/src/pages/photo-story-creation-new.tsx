@@ -408,7 +408,11 @@ export default function PhotoStoryCreation() {
   });
 
   const publishStory = async () => {
+    console.log('🚀 Frontend: publishStory function called');
+    console.log('🚀 Frontend: Story validation - title:', storyTitle?.trim(), 'photos:', uploadedPhotos.length, 'chapters:', chapters.length);
+    
     if (!storyTitle.trim()) {
+      console.log('🚀 Frontend: Validation failed - no title');
       toast({
         title: "Cannot publish",
         description: "Please add a title to your story before publishing.",
@@ -418,6 +422,7 @@ export default function PhotoStoryCreation() {
     }
 
     if (uploadedPhotos.length === 0 && chapters.length === 0) {
+      console.log('🚀 Frontend: Validation failed - no content');
       toast({
         title: "Cannot publish",
         description: "Please add at least one photo or chapter before publishing.",
@@ -426,11 +431,14 @@ export default function PhotoStoryCreation() {
       return;
     }
 
+    console.log('🚀 Frontend: Setting publishing state to true');
     setIsPublishing(true);
     
     try {
+      console.log('🚀 Frontend: Current story ID:', currentStoryId);
       // Save story first if not saved
       if (!currentStoryId) {
+        console.log('🚀 Frontend: No story ID, saving story first...');
         await handleSaveStory();
       }
 
@@ -472,6 +480,12 @@ export default function PhotoStoryCreation() {
         }
       };
 
+      console.log('🚀 Frontend: Publishing with data:', {
+        ...publishData,
+        storyData: { ...publishData.storyData, photos: `${publishData.storyData.photos?.length || 0} photos` }
+      });
+
+      console.log('🚀 Frontend: Calling publishStoryMutation.mutate...');
       publishStoryMutation.mutate(publishData);
     } catch (error) {
       console.error('Publishing error:', error);
