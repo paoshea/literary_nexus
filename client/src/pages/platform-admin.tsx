@@ -368,7 +368,7 @@ export default function PlatformAdmin() {
               <div className="text-yellow-600">👑</div>
             </CardHeader>
             <CardContent>
-              <div className="text-lg sm:text-2xl font-bold text-yellow-700">{stats?.foundingAuthors || 0}</div>
+              <div className="text-lg sm:text-2xl font-bold text-yellow-700">{stats?.users?.foundingAuthors || 0}</div>
               <p className="text-xs text-yellow-600">
                 Authors with lifetime access
               </p>
@@ -381,7 +381,7 @@ export default function PlatformAdmin() {
               <div className="text-blue-600">👑</div>
             </CardHeader>
             <CardContent>
-              <div className="text-lg sm:text-2xl font-bold text-blue-700">{stats?.foundingReaders || 0}</div>
+              <div className="text-lg sm:text-2xl font-bold text-blue-700">{stats?.users?.foundingReaders || 0}</div>
               <p className="text-xs text-blue-600">
                 Readers with lifetime access
               </p>
@@ -394,9 +394,9 @@ export default function PlatformAdmin() {
               <div className="text-green-600">🌟</div>
             </CardHeader>
             <CardContent>
-              <div className="text-lg sm:text-2xl font-bold text-green-700">{stats?.totalFoundingMembers || 0}</div>
+              <div className="text-lg sm:text-2xl font-bold text-green-700">{stats?.users?.totalFoundingMembers || 0}</div>
               <p className="text-xs text-green-600">
-                {200 - (stats?.totalFoundingMembers || 0)} spots remaining
+                {200 - (stats?.users?.totalFoundingMembers || 0)} spots remaining
               </p>
             </CardContent>
           </Card>
@@ -407,7 +407,7 @@ export default function PlatformAdmin() {
               <div className="text-cyan-600">⭐</div>
             </CardHeader>
             <CardContent>
-              <div className="text-lg sm:text-2xl font-bold text-cyan-700">{stats?.premiumMembers || 0}</div>
+              <div className="text-lg sm:text-2xl font-bold text-cyan-700">{stats?.users?.premiumMembers || 0}</div>
               <p className="text-xs text-cyan-600">
                 Paid subscription users
               </p>
@@ -420,7 +420,7 @@ export default function PlatformAdmin() {
               <div className="text-purple-600">💎</div>
             </CardHeader>
             <CardContent>
-              <div className="text-lg sm:text-2xl font-bold text-purple-700">{stats?.lifetimeMembers || 0}</div>
+              <div className="text-lg sm:text-2xl font-bold text-purple-700">{stats?.users?.lifetimeMembers || 0}</div>
               <p className="text-xs text-purple-600">All founding members</p>
             </CardContent>
           </Card>
@@ -432,7 +432,7 @@ export default function PlatformAdmin() {
             </CardHeader>
             <CardContent>
               <div className="text-lg sm:text-2xl font-bold text-rose-700">
-                {Math.round((stats?.totalFoundingMembers || 0) / 200 * 100)}%
+                {Math.round((stats?.users?.totalFoundingMembers || 0) / 200 * 100)}%
               </div>
               <p className="text-xs text-rose-600">of 200 founding spots filled</p>
             </CardContent>
