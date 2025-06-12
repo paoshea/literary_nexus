@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,7 @@ import {
   Plus
 } from "lucide-react";
 import { format } from "date-fns";
+import { useAuth } from "@/hooks/useAuth";
 
 interface BookProject {
   id: string;
@@ -34,71 +36,67 @@ interface BookProject {
   chapterCount?: number;
 }
 
-const mockInProgressBooks: BookProject[] = [
-  {
-    id: "book-1",
-    title: "Portugal Travel Adventures",
-    description: "My incredible journey through Portugal's stunning landscapes and culture",
-    template: "journal",
-    status: "in_progress",
-    progress: 65,
-    wordCount: 12500,
-    targetWordCount: 20000,
-    lastModified: "2024-06-08T10:30:00Z",
-    createdAt: "2024-05-01T09:00:00Z",
-    isStarred: true,
-    entryCount: 18,
-    photoCount: 87
-  },
-  {
-    id: "book-2", 
-    title: "Mountain Hiking Chronicles",
-    description: "Adventures and discoveries in mountain trails across different seasons",
-    template: "photo_story",
-    status: "draft",
-    progress: 25,
-    wordCount: 3200,
-    lastModified: "2024-06-07T15:45:00Z",
-    createdAt: "2024-06-01T08:00:00Z",
-    isStarred: false,
-    entryCount: 6,
-    photoCount: 45
-  },
-  {
-    id: "book-3",
-    title: "The Art of Mindful Living",
-    description: "A memoir about finding peace and purpose in everyday moments",
-    template: "memoir",
-    status: "review",
-    progress: 85,
-    wordCount: 45000,
-    targetWordCount: 50000,
-    lastModified: "2024-06-08T14:20:00Z",
-    createdAt: "2024-03-15T10:00:00Z",
-    collaborators: 2,
-    isStarred: true,
-    chapterCount: 12
-  },
-  {
-    id: "book-4",
-    title: "Cooking Adventures with Family",
-    description: "Recipes and stories from three generations of family cooking traditions",
-    template: "photo_story",
-    status: "ready_to_finalize",
-    progress: 95,
-    wordCount: 8500,
-    targetWordCount: 9000,
-    lastModified: "2024-06-08T09:15:00Z",
-    createdAt: "2024-04-20T11:30:00Z",
-    isStarred: false,
-    entryCount: 24,
-    photoCount: 156
-  }
-];
-
-export function CurrentlyWritingSection() {
-  const [books, setBooks] = useState<BookProject[]>(mockInProgressBooks);
+function CurrentlyWritingSection() {
+  const { user } = useAuth();
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+
+  // Fetch real books data
+  const { data: authorBooks = [] } = useQuery({
+    queryKey: ["/api/books", "author", user?.id],
+    enabled: Boolean(user?.isAuthor && user?.id),
+  });
+
+  // Fetch real photo stories data  
+  const { data: photoStories = [] } = useQuery({
+    queryKey: ["/api/photo-stories"],
+    enabled: Boolean(user?.id),
+  });
+
+  // Combine and transform real data into BookProject format
+  const books: BookProject[] = [
+    // Transform books to BookProject format
+    ...authorBooks
+      .filter((book: any) => book.status !== 'published')
+      .map((book: any) => ({
+        id: book.id.toString(),
+        title: book.title,
+        description: book.description || "No description available",
+        template: 'novel' as const,
+        status: (book.status === 'draft' ? 'draft' : 
+                book.status === 'in_progress' ? 'in_progress' : 
+                book.status === 'review' ? 'review' : 'draft') as const,
+        progress: Math.min(100, Math.floor((book.wordCount || 0) / (book.targetWordCount || 50000) * 100)),
+        wordCount: book.wordCount || 0,
+        targetWordCount: book.targetWordCount || 50000,
+        lastModified: book.updatedAt || book.createdAt,
+        createdAt: book.createdAt,
+        isStarred: false,
+        chapterCount: book.chapters ? JSON.parse(book.chapters).length : 0
+      })),
+    // Transform photo stories to BookProject format
+    ...photoStories
+      .filter((story: any) => story.status !== 'published')
+      .map((story: any) => {
+        const storyData = story.storyData ? JSON.parse(story.storyData) : {};
+        const photos = story.photos ? JSON.parse(story.photos) : [];
+        const entryCount = Object.keys(storyData).length;
+        
+        return {
+          id: `story-${story.id}`,
+          title: story.title,
+          description: story.description || "Photo story project",
+          template: (story.template === 'journal' ? 'journal' : 'photo_story') as const,
+          status: (story.status === 'draft' ? 'draft' : 'in_progress') as const,
+          progress: Math.min(100, Math.floor((entryCount / 10) * 100)),
+          wordCount: Math.floor(JSON.stringify(storyData).length / 5), // Rough word estimate
+          lastModified: story.updatedAt || story.createdAt,
+          createdAt: story.createdAt,
+          isStarred: false,
+          photoCount: photos.length,
+          entryCount: entryCount
+        };
+      })
+  ].sort((a, b) => new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime());
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -131,17 +129,8 @@ export function CurrentlyWritingSection() {
   };
 
   const toggleStarred = (bookId: string) => {
-    setBooks(prev => prev.map(book => 
-      book.id === bookId 
-        ? { ...book, isStarred: !book.isStarred }
-        : book
-    ));
-  };
-
-  const getProgressColor = (progress: number) => {
-    if (progress < 30) return "bg-red-500";
-    if (progress < 70) return "bg-yellow-500";
-    return "bg-green-500";
+    // In a real implementation, this would update the database
+    console.log(`Toggling starred status for book ${bookId}`);
   };
 
   if (books.length === 0) {
@@ -181,22 +170,23 @@ export function CurrentlyWritingSection() {
             key={book.id}
             className="hover:shadow-lg transition-all duration-200 cursor-pointer group"
             onClick={() => {
-              // Route to appropriate editor based on template
-              const getEditorUrl = (template: string, storyId: number) => {
-                switch (template) {
-                  case 'journal':
-                    return `/journal-library?edit=${storyId}`;
-                  case 'modern':
-                  case 'vintage': 
-                  case 'magazine':
-                    return `/photo-story-creation?edit=${storyId}&template=${template}`;
-                  case 'photo_story':
-                  default:
-                    return `/photo-story-creation?edit=${storyId}`;
+              // Route to appropriate editor based on template and ID
+              const getEditorUrl = (template: string, bookId: string) => {
+                if (bookId.startsWith('story-')) {
+                  const storyId = bookId.replace('story-', '');
+                  switch (template) {
+                    case 'journal':
+                      return `/journal-library?edit=${storyId}`;
+                    case 'photo_story':
+                    default:
+                      return `/photo-story-creation?edit=${storyId}`;
+                  }
+                } else {
+                  return `/create-book?edit=${bookId}`;
                 }
               };
               
-              window.location.href = getEditorUrl(book.template || 'photo_story', book.id);
+              window.location.href = getEditorUrl(book.template, book.id);
             }}
           >
             <CardHeader className="pb-3">
@@ -255,10 +245,10 @@ export function CurrentlyWritingSection() {
                   {book.entryCount && (
                     <span>{book.entryCount} entries</span>
                   )}
-                  {book.photoCount && (
+                  {book.photoCount && book.photoCount > 0 && (
                     <span>{book.photoCount} photos</span>
                   )}
-                  {book.chapterCount && (
+                  {book.chapterCount && book.chapterCount > 0 && (
                     <span>{book.chapterCount} chapters</span>
                   )}
                   {book.collaborators && (
@@ -289,3 +279,5 @@ export function CurrentlyWritingSection() {
     </div>
   );
 }
+
+export { CurrentlyWritingSection };
