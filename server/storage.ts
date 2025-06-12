@@ -481,26 +481,37 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteBook(bookId: number): Promise<void> {
-    // Delete related data first to maintain referential integrity
-    // Use raw SQL for tables that may have different column names or don't exist in schema
+    console.log(`Starting deletion process for book ${bookId}`);
     
+    // First, check what chapters exist for this book
+    const chaptersResult = await db.execute(sql`SELECT id FROM chapters WHERE book_id = ${bookId}`);
+    console.log(`Found ${chaptersResult.rows.length} chapters for book ${bookId}:`, chaptersResult.rows);
+    
+    // Delete related data first to maintain referential integrity
     // Use raw SQL for all deletions to avoid schema mismatches
+    
+    // Delete chapters first (most critical for foreign key constraint)
     try {
-      await db.execute(sql`DELETE FROM chapters WHERE book_id = ${bookId}`);
+      const deleteChaptersResult = await db.execute(sql`DELETE FROM chapters WHERE book_id = ${bookId}`);
+      console.log(`Deleted chapters for book ${bookId}:`, deleteChaptersResult);
     } catch (e) {
-      console.log("Could not delete chapters for book:", bookId);
+      console.error("Error deleting chapters for book:", bookId, e);
+      throw e; // Re-throw since this is critical
     }
     
+    // Delete other related records
     try {
       await db.execute(sql`DELETE FROM forum_posts WHERE book_id = ${bookId}`);
+      console.log(`Deleted forum posts for book ${bookId}`);
     } catch (e) {
-      console.log("Could not delete forum posts for book:", bookId);
+      console.log("Could not delete forum posts for book:", bookId, e);
     }
     
     try {
       await db.execute(sql`DELETE FROM book_ownerships WHERE book_id = ${bookId}`);
+      console.log(`Deleted book ownerships for book ${bookId}`);
     } catch (e) {
-      console.log("Could not delete book ownerships for book:", bookId);
+      console.log("Could not delete book ownerships for book:", bookId, e);
     }
     
     // Use raw SQL for other tables to avoid schema mismatches
