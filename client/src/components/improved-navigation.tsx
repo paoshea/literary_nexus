@@ -395,22 +395,6 @@ export function ImprovedNavigation() {
               
               {/* Mobile Menu Content */}
               <div className="flex-1 overflow-y-auto p-4">
-                {/* Quick Access Navigation */}
-                <div className="mb-6 space-y-2">
-                  <Link href="/collaborative-quote-book-working" onClick={() => setIsMobileMenuOpen(false)}>
-                    <Button variant="outline" className="w-full justify-start">
-                      <BookOpen className="w-4 h-4 mr-2" />
-                      Quote Books
-                    </Button>
-                  </Link>
-                  <Link href="/writing" onClick={() => setIsMobileMenuOpen(false)}>
-                    <Button variant="outline" className="w-full justify-start">
-                      <PenTool className="w-4 h-4 mr-2" />
-                      Writing
-                    </Button>
-                  </Link>
-                </div>
-
                 {/* Navigation Sections */}
                 {navigationSections.map((section) => (
                   <Collapsible
