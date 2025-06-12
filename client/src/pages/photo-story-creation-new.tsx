@@ -1284,6 +1284,7 @@ export default function PhotoStoryCreation() {
                       publishStory();
                     }} 
                     disabled={isPublishing || !storyTitle.trim()}
+                    className={`${isPublishing || !storyTitle.trim() ? 'opacity-50 cursor-not-allowed' : ''}`}
                     variant={publishedUrl ? "secondary" : "default"}
                   >
                     <Globe className="w-4 h-4 mr-2" />
