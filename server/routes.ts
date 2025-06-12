@@ -3815,8 +3815,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error details:", {
         message: error?.message,
         stack: error?.stack,
-        bookId,
-        userId
+        bookId: parseInt(req.params.bookId),
+        userId: req.user?.id
       });
       res.status(500).json({ 
         message: "Failed to delete book",
