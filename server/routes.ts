@@ -11391,17 +11391,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user?.claims?.sub || req.user?.id;
       const { title, description, storyData, template, theme, tags, isPublic, coverImageUrl } = req.body;
 
+      console.log('📝 Publishing story for user:', userId);
+      console.log('📝 Story data validation:', { 
+        hasTitle: !!title, 
+        hasStoryData: !!storyData, 
+        hasTemplate: !!template,
+        titleLength: title?.length,
+        storyDataKeys: storyData ? Object.keys(storyData) : []
+      });
+
+      if (!userId) {
+        console.error('❌ Publishing failed: No user ID found');
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
       if (!title || !storyData || !template) {
+        console.error('❌ Publishing failed: Missing required fields', { title: !!title, storyData: !!storyData, template: !!template });
         return res.status(400).json({ message: "Title, story data, and template are required" });
       }
 
-      // Generate unique slug
+      // Validate storyData structure
+      if (typeof storyData !== 'object' || (!storyData.photos && !storyData.chapters)) {
+        console.error('❌ Publishing failed: Invalid story data structure');
+        return res.status(400).json({ message: "Story must contain either photos or chapters" });
+      }
+
+      // Generate unique slug with better collision handling
       const baseSlug = title.toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
-      const slug = `${baseSlug}-${Date.now()}`;
+        .replace(/^-+|-+$/g, '')
+        .substring(0, 50); // Limit slug length
+      
+      const timestamp = Date.now();
+      const randomSuffix = Math.random().toString(36).substring(2, 8);
+      const slug = `${baseSlug}-${timestamp}-${randomSuffix}`;
 
-      const publishedStory = await storage.publishPhotoStory({
+      console.log('📝 Generated slug:', slug);
+
+      const publishData = {
         userId,
         title: title.trim(),
         description: description?.trim() || '',
@@ -11410,14 +11437,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         template,
         theme: theme || 'gallery',
         isPublic: isPublic !== false,
-        tags: tags || [],
+        tags: Array.isArray(tags) ? tags : [],
         storyData,
         publishSettings: {
           allowComments: true,
           allowSharing: true,
           seoEnabled: true
         }
+      };
+
+      console.log('📝 Publishing with data:', {
+        ...publishData,
+        storyData: { ...storyData, photos: `${storyData.photos?.length || 0} photos` }
       });
+
+      const publishedStory = await storage.publishPhotoStory(publishData);
+
+      console.log('✅ Story published successfully:', publishedStory.id);
 
       const shareUrl = `${req.protocol}://${req.get('host')}/story/${slug}`;
       
@@ -11427,8 +11463,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         qrCodeUrl: `${req.protocol}://${req.get('host')}/api/photo-stories/${publishedStory.id}/qr-code`
       });
     } catch (error: any) {
-      console.error("Error publishing photo story:", error);
-      res.status(500).json({ message: "Failed to publish story" });
+      console.error("❌ Error publishing photo story:", error);
+      console.error("❌ Error details:", {
+        message: error.message,
+        code: error.code,
+        detail: error.detail,
+        constraint: error.constraint,
+        stack: error.stack?.split('\n').slice(0, 5)
+      });
+      
+      // Provide more specific error messages
+      if (error.code === '23505') {
+        res.status(409).json({ message: "A story with this title already exists. Please choose a different title." });
+      } else if (error.code === '23502') {
+        res.status(400).json({ message: "Missing required story information. Please check all fields are filled." });
+      } else if (error.message?.includes('slug')) {
+        res.status(400).json({ message: "Invalid story title format. Please use only letters, numbers, and spaces." });
+      } else {
+        res.status(500).json({ message: "Failed to publish story. Please try again." });
+      }
     }
   });
 
