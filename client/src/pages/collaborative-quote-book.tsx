@@ -793,28 +793,43 @@ export default function CollaborativeQuoteBookWorking() {
       return await response.json();
     },
     onMutate: async (quoteId: number) => {
-      // Cancel outgoing refetches
+      console.log('🔄 Starting optimistic delete for quote:', quoteId);
+      
+      // Cancel outgoing refetches to prevent overwriting optimistic update
       await queryClient.cancelQueries({ queryKey: ['/api/photo-stories'] });
       
       // Snapshot the previous value for rollback
       const previousData = queryClient.getQueryData(['/api/photo-stories']);
       
-      // Optimistically update the cache immediately with same string conversion fix
+      // Immediately close the delete dialog
+      setShowDeleteDialog(false);
+      setQuoteToDelete(null);
+      
+      // Optimistically update the cache immediately - remove the quote from view
       queryClient.setQueryData(['/api/photo-stories'], (old: any) => {
-        if (!old) return old;
+        if (!old || !Array.isArray(old)) return old;
+        
+        console.log('📝 Optimistically removing quote', quoteId, 'from book', selectedBook?.id);
         
         return old.map((book: any) => {
           if (book.id === selectedBook?.id && book.storyData?.quotes) {
+            const originalQuotes = book.storyData.quotes;
+            const filteredQuotes = originalQuotes.filter((quote: any) => {
+              // Use consistent string conversion for ID comparison
+              const quoteIdStr = String(quote.id);
+              const targetIdStr = String(quoteId);
+              const shouldKeep = quoteIdStr !== targetIdStr;
+              console.log(`🔍 Quote ${quote.id} vs target ${quoteId}: ${shouldKeep ? 'KEEP' : 'REMOVE'}`);
+              return shouldKeep;
+            });
+            
+            console.log(`📊 Optimistic update: ${originalQuotes.length} → ${filteredQuotes.length} quotes`);
+            
             return {
               ...book,
               storyData: {
                 ...book.storyData,
-                quotes: book.storyData.quotes.filter((quote: any) => {
-                  // Use same string conversion logic as main delete function
-                  const quoteIdStr = String(quote.id);
-                  const targetIdStr = String(quoteId);
-                  return quoteIdStr !== targetIdStr;
-                })
+                quotes: filteredQuotes
               }
             };
           }
@@ -828,8 +843,8 @@ export default function CollaborativeQuoteBookWorking() {
       // Single invalidation strategy to prevent race conditions
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
       
-      setShowDeleteDialog(false);
-      setQuoteToDelete(null);
+      // Don't need to close dialog here since it's already closed in onMutate
+      // Show success toast
       toast({
         title: "Quote Deleted",
         description: "The quote has been removed from your collection."
