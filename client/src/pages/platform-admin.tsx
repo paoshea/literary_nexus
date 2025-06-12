@@ -827,129 +827,16 @@ export default function PlatformAdmin() {
         </TabsContent>
 
         <TabsContent value="users" className="space-y-4 sm:space-y-6">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-            <h2 className="text-xl sm:text-2xl font-semibold">User Management</h2>
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <Users className="h-12 w-12 text-muted-foreground mb-4" />
+            <h3 className="text-lg font-semibold mb-2">User Management</h3>
+            <p className="text-muted-foreground mb-4 max-w-md">
+              User management features are available through the User Management card on the main dashboard.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Click the "View Details" button on the User Management card to access comprehensive user analytics and management tools.
+            </p>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-4 sm:mb-6">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Users</CardTitle>
-                <Users className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{stats?.users?.totalUsers || 0}</div>
-                <p className="text-xs text-muted-foreground">Registered platform users</p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Active Authors</CardTitle>
-                <BookOpen className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{usersData?.users?.filter((u: any) => u.isAuthor)?.length || 0}</div>
-                <p className="text-xs text-muted-foreground">Users creating content</p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Premium Users</CardTitle>
-                <DollarSign className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{stats?.revenue?.activeSubscriptions || 0}</div>
-                <p className="text-xs text-muted-foreground">Paid subscription tiers</p>
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent Users</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {usersData?.users ? (
-                <div className="space-y-4">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Email</TableHead>
-                        <TableHead>Role</TableHead>
-                        <TableHead>Subscription</TableHead>
-                        <TableHead>Books</TableHead>
-                        <TableHead>Joined</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {usersData.users.map((user: any) => (
-                        <TableRow key={user.id}>
-                          <TableCell>
-                            <div className="font-medium">
-                              {user.firstName || user.lastName 
-                                ? `${user.firstName || ''} ${user.lastName || ''}`.trim()
-                                : 'Anonymous User'
-                              }
-                            </div>
-                          </TableCell>
-                          <TableCell>{user.email}</TableCell>
-                          <TableCell>
-                            <Badge variant={user.isAuthor ? "default" : "secondary"}>
-                              {user.isAuthor ? "Author" : "Reader"}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={user.subscriptionTier === 'free' ? "outline" : "default"}>
-                              {user.subscriptionTier || 'free'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>{user.bookCount || 0}</TableCell>
-                          <TableCell>
-                            {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-
-                  {usersData.pagination && (
-                    <div className="flex items-center justify-between pt-4">
-                      <p className="text-sm text-muted-foreground">
-                        Showing {((usersData.pagination.page - 1) * usersData.pagination.limit) + 1} to{" "}
-                        {Math.min(usersData.pagination.page * usersData.pagination.limit, usersData.pagination.total)} of{" "}
-                        {usersData.pagination.total} users
-                      </p>
-                      <div className="space-x-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setSelectedUsersPage(prev => Math.max(1, prev - 1))}
-                          disabled={selectedUsersPage === 1}
-                        >
-                          Previous
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setSelectedUsersPage(prev => prev + 1)}
-                          disabled={selectedUsersPage >= usersData.pagination.totalPages}
-                        >
-                          Next
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  Loading user data...
-                </div>
-              )}
-            </CardContent>
-          </Card>
         </TabsContent>
 
         <TabsContent value="founding-members" className="space-y-6">
