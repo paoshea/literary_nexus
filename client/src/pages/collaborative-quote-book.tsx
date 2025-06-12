@@ -739,7 +739,7 @@ export default function CollaborativeQuoteBookWorking() {
     }
   });
 
-  // Delete quote mutation
+  // Delete quote mutation with immediate UI updates like book deletion
   const deleteQuoteMutation = useMutation({
     mutationFn: async (quoteId: number) => {
       if (!selectedBook) throw new Error('No book selected');
@@ -759,37 +759,31 @@ export default function CollaborativeQuoteBookWorking() {
       return await response.json();
     },
     onMutate: async (quoteId: number) => {
+      const startTime = performance.now();
       console.log('🔄 Starting optimistic delete for quote:', quoteId);
       
-      // Cancel outgoing refetches to prevent overwriting optimistic update
-      await queryClient.cancelQueries({ queryKey: ['/api/photo-stories'] });
-      
-      // Snapshot the previous value for rollback
-      const previousData = queryClient.getQueryData(['/api/photo-stories']);
-      
-      // Immediately close the delete dialog
+      // Immediately close the delete dialog and remove from UI
       setShowDeleteDialog(false);
       setQuoteToDelete(null);
       
-      // Optimistically update the cache immediately - remove the quote from view
+      // Cancel any outgoing refetches to prevent overwriting our optimistic update
+      await queryClient.cancelQueries({ queryKey: ['/api/photo-stories'] });
+      
+      // Snapshot the previous value for potential rollback
+      const previousData = queryClient.getQueryData(['/api/photo-stories']);
+      
+      // Immediately update the cache to remove the quote
       queryClient.setQueryData(['/api/photo-stories'], (old: any) => {
         if (!old || !Array.isArray(old)) return old;
-        
-        console.log('📝 Optimistically removing quote', quoteId, 'from book', selectedBook?.id);
         
         return old.map((book: any) => {
           if (book.id === selectedBook?.id && book.storyData?.quotes) {
             const originalQuotes = book.storyData.quotes;
             const filteredQuotes = originalQuotes.filter((quote: any) => {
-              // Use consistent string conversion for ID comparison
-              const quoteIdStr = String(quote.id);
-              const targetIdStr = String(quoteId);
-              const shouldKeep = quoteIdStr !== targetIdStr;
-              console.log(`🔍 Quote ${quote.id} vs target ${quoteId}: ${shouldKeep ? 'KEEP' : 'REMOVE'}`);
-              return shouldKeep;
+              return String(quote.id) !== String(quoteId);
             });
             
-            console.log(`📊 Optimistic update: ${originalQuotes.length} → ${filteredQuotes.length} quotes`);
+            console.log(`📊 Optimistic deletion: ${originalQuotes.length} → ${filteredQuotes.length} quotes (${performance.now() - startTime}ms)`);
             
             return {
               ...book,
@@ -806,11 +800,9 @@ export default function CollaborativeQuoteBookWorking() {
       return { previousData };
     },
     onSuccess: () => {
-      // Single invalidation strategy to prevent race conditions
+      // Invalidate queries to sync with server state - like book deletion
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
       
-      // Don't need to close dialog here since it's already closed in onMutate
-      // Show success toast
       toast({
         title: "Quote Deleted",
         description: "The quote has been removed from your collection."
@@ -820,6 +812,13 @@ export default function CollaborativeQuoteBookWorking() {
       // Rollback the optimistic update on error
       if (context?.previousData) {
         queryClient.setQueryData(['/api/photo-stories'], context.previousData);
+      }
+      
+      // Reopen dialog to allow retry
+      const failedQuote = quotes.find((q: any) => String(q.id) === String(quoteId));
+      if (failedQuote) {
+        setQuoteToDelete(failedQuote);
+        setShowDeleteDialog(true);
       }
       
       toast({
