@@ -1707,24 +1707,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: existingStory.userId
       });
       
-      // Data integrity protection - merge quotes instead of overwriting
-      if (req.body.storyData && req.body.storyData.quotes) {
+      // Handle quote updates with proper deletion support
+      if (req.body.storyData && req.body.storyData.quotes !== undefined) {
         const existingQuotes = existingStory.storyData?.quotes || [];
         const newQuotes = req.body.storyData.quotes;
         
-        console.log('📊 QUOTE MERGE OPERATION:');
+        console.log('📊 QUOTE UPDATE OPERATION:');
         console.log('   📖 Existing quotes count:', existingQuotes.length);
         console.log('   📝 Incoming quotes count:', newQuotes.length);
         
-        // Protect against data loss by merging quotes intelligently
-        if (existingQuotes.length > 0) {
-          // Create a map of existing quotes by ID for efficient lookup
+        // Check if this is a deletion operation (fewer incoming quotes than existing)
+        const isDeletionOperation = newQuotes.length < existingQuotes.length;
+        
+        if (isDeletionOperation) {
+          console.log('🗑️ DELETION DETECTED - Using incoming quotes directly (deletion operation)');
+          // For deletions, trust the frontend and use the incoming quotes directly
+          req.body.storyData.quotes = newQuotes;
+        } else if (existingQuotes.length > 0 && newQuotes.length > 0) {
+          // For additions/updates, merge intelligently
           const existingQuotesMap = new Map();
           existingQuotes.forEach((quote: any) => {
             existingQuotesMap.set(quote.id, quote);
           });
           
-          // Merge new quotes with existing ones, preserving all data
           const mergedQuotes = [...existingQuotes];
           
           newQuotes.forEach((newQuote: any) => {
@@ -1738,12 +1743,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           });
           
-          // Update the request body with merged quotes
           req.body.storyData.quotes = mergedQuotes;
-          
           console.log('✅ QUOTES MERGED:', mergedQuotes.length, 'total quotes preserved');
         } else {
-          console.log('📝 No existing quotes - using incoming quotes directly');
+          console.log('📝 Using incoming quotes directly');
         }
       }
       
