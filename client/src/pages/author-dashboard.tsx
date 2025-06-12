@@ -41,7 +41,8 @@ export default function AuthorDashboard() {
   // Delete book mutation
   const deleteBookMutation = useMutation({
     mutationFn: async (bookId: number) => {
-      return apiRequest("DELETE", `/api/books/${bookId}`);
+      const response = await apiRequest("DELETE", `/api/books/${bookId}`);
+      return response.json();
     },
     onSuccess: (data, bookId) => {
       queryClient.invalidateQueries({ queryKey: ["/api/author/books"] });

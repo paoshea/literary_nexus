@@ -3810,9 +3810,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         bookId,
         deletedAt: new Date().toISOString()
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error deleting book:", error);
-      res.status(500).json({ message: "Failed to delete book" });
+      console.error("Error details:", {
+        message: error?.message,
+        stack: error?.stack,
+        bookId,
+        userId
+      });
+      res.status(500).json({ 
+        message: "Failed to delete book",
+        error: error?.message || "Unknown error"
+      });
     }
   });
 
