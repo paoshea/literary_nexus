@@ -210,8 +210,9 @@ export function ImprovedNavigation() {
 
   const handleLogout = async () => {
     try {
-      // Handle logout functionality
       console.log("Logout requested");
+      // Redirect to logout endpoint which will clear the session
+      window.location.href = "/api/logout";
     } catch (error) {
       console.error("Logout failed:", error);
     }
