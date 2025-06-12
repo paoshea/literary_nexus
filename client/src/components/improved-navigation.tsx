@@ -77,6 +77,12 @@ const navigationSections = [
         description: 'Collaborative quote collections'
       },
       { 
+        href: '/photo-story-creation', 
+        label: 'Photo Stories', 
+        icon: Image, 
+        description: 'Create multimedia photo stories'
+      },
+      { 
         href: '/ai-assistant', 
         label: 'AI Assistant', 
         icon: Zap, 
