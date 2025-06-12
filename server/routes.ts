@@ -3781,13 +3781,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Delete a book
   app.delete('/api/books/:bookId', isAuthenticated, async (req: any, res) => {
     try {
-      // Handle both OAuth and email/password sessions
-      let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
-      } else if (req.user?.id) {
-        userId = req.user.id;
-      } else {
+      const userId = req.user.id;
+      if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
 
