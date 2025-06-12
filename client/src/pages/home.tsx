@@ -247,12 +247,10 @@ export default function Home() {
         {/* Transform Your Reading Experience */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 md:p-8 text-center mb-8 md:mb-12">
           <h2 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4 md:mb-6">
-            Transform Your Reading Experience
+            Transform How Your Work is Shared, Understood, and Impactful
           </h2>
           <p className="text-sm md:text-base text-gray-600 dark:text-gray-300 mb-6 md:mb-8 max-w-3xl mx-auto px-2">
-            BookBridge creates direct connections between authors and readers, enabling real-time learning, 
-            application of concepts, and building communities around literary works. Experience books as 
-            living, breathing knowledge ecosystems.
+            BookBridge empowers authors and publishers to go beyond static pages by turning books into interactive, evolving experiences. Build lasting connections with your readers through real-time engagement, reader reflections, and collaborative annotations. Whether you're self-publishing or managing a catalog, BookBridge helps you create vibrant knowledge communities around your work — where ideas grow, evolve, and inspire action.
           </p>
           
           {user ? (
