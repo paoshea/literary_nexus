@@ -482,27 +482,32 @@ export class DatabaseStorage implements IStorage {
 
   async deleteBook(bookId: number): Promise<void> {
     // Delete related data first to maintain referential integrity
-    // Order matters - delete most dependent tables first
-    await db.delete(readingProgress).where(eq(readingProgress.bookId, bookId));
+    // Use raw SQL for tables that may have different column names or don't exist in schema
+    
+    // Core tables with known schema mappings
+    await db.delete(chapters).where(eq(chapters.bookId, bookId));
     await db.delete(forumPosts).where(eq(forumPosts.bookId, bookId));
     await db.delete(bookOwnerships).where(eq(bookOwnerships.bookId, bookId));
-    await db.delete(chapters).where(eq(chapters.bookId, bookId));
     
-    // Delete additional tables that may reference the book
+    // Use raw SQL for other tables to avoid schema mismatches
     try {
-      await db.delete(liveSessions).where(eq(liveSessions.bookId, bookId));
+      await db.execute(sql`DELETE FROM reading_progress WHERE book_id = ${bookId}`);
     } catch (e) {
-      // Table might not exist or column might be different
+      console.log("Could not delete reading progress for book:", bookId);
+    }
+    
+    try {
+      await db.execute(sql`DELETE FROM live_sessions WHERE book_id = ${bookId}`);
+    } catch (e) {
       console.log("Could not delete live sessions for book:", bookId);
     }
     
     try {
-      await db.delete(messages).where(eq(messages.bookId, bookId));
+      await db.execute(sql`DELETE FROM messages WHERE book_id = ${bookId}`);
     } catch (e) {
       console.log("Could not delete messages for book:", bookId);
     }
     
-    // Delete from other tables that might exist
     try {
       await db.execute(sql`DELETE FROM advance_reader_copies WHERE book_id = ${bookId}`);
     } catch (e) {
