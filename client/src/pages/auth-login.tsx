@@ -68,6 +68,13 @@ export default function AuthLogin() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6">
+        {/* Fun Rock Star Message */}
+        <div className="text-center mb-4">
+          <p className="text-lg font-bold text-purple-600 dark:text-purple-400 animate-pulse">
+            🎸 Rock on and log in, you Rock Star! 🎸
+          </p>
+        </div>
+
         {/* Logo and Header */}
         <div className="text-center space-y-2">
           <div className="flex items-center justify-center space-x-2">
