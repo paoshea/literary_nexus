@@ -359,7 +359,7 @@ export default function PlatformAdmin() {
 
       {/* Founding Members Section */}
       <div className="mb-6 sm:mb-8">
-        <h2 className="text-lg sm:text-xl font-semibold mb-3 sm:mb-4">Lifetime Membership Prize Program</h2>
+        <h2 className="text-lg sm:text-xl font-semibold mb-3 sm:mb-4">Founding Members Program (200 Total Spots)</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
           <Card className="bg-gradient-to-r from-yellow-50 to-amber-50 border-yellow-200">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -367,9 +367,9 @@ export default function PlatformAdmin() {
               <div className="text-yellow-600">👑</div>
             </CardHeader>
             <CardContent>
-              <div className="text-lg sm:text-2xl font-bold text-yellow-700">{stats?.foundingAuthors || 0}/100</div>
+              <div className="text-lg sm:text-2xl font-bold text-yellow-700">{stats?.foundingAuthors || 0}/200</div>
               <p className="text-xs text-yellow-600">
-                {stats?.foundingAuthorsRemaining || 100} spots remaining
+                {stats?.foundingAuthorsRemaining || 200} spots remaining
               </p>
             </CardContent>
           </Card>
@@ -380,9 +380,9 @@ export default function PlatformAdmin() {
               <div className="text-blue-600">👑</div>
             </CardHeader>
             <CardContent>
-              <div className="text-lg sm:text-2xl font-bold text-blue-700">{stats?.foundingReaders || 0}/100</div>
+              <div className="text-lg sm:text-2xl font-bold text-blue-700">{stats?.foundingReaders || 0}/200</div>
               <p className="text-xs text-blue-600">
-                {stats?.foundingReadersRemaining || 100} spots remaining
+                {stats?.foundingReadersRemaining || 200} spots remaining
               </p>
             </CardContent>
           </Card>

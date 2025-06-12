@@ -3103,8 +3103,8 @@ export class DatabaseStorage implements IStorage {
       foundingAuthors: foundingMemberStats[0]?.foundingAuthors || 0,
       foundingReaders: foundingMemberStats[0]?.foundingReaders || 0,
       lifetimeMembers: foundingMemberStats[0]?.lifetimeMembers || 0,
-      foundingAuthorsRemaining: Math.max(0, 100 - (foundingMemberStats[0]?.foundingAuthors || 0)),
-      foundingReadersRemaining: Math.max(0, 100 - (foundingMemberStats[0]?.foundingReaders || 0))
+      foundingAuthorsRemaining: Math.max(0, 200 - (foundingMemberStats[0]?.foundingAuthors || 0)),
+      foundingReadersRemaining: Math.max(0, 200 - (foundingMemberStats[0]?.foundingReaders || 0))
     };
   }
 

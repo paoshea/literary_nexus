@@ -11224,15 +11224,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const stats = {
         authors: {
           current: eligibility.authorsCount,
-          total: 100,
-          remaining: Math.max(0, 100 - eligibility.authorsCount),
-          available: eligibility.authorsCount < 100
+          total: 200,
+          remaining: Math.max(0, 200 - eligibility.authorsCount),
+          available: eligibility.authorsCount < 200
         },
         readers: {
           current: eligibility.readersCount,
-          total: 100,
-          remaining: Math.max(0, 100 - eligibility.readersCount),
-          available: eligibility.readersCount < 100
+          total: 200,
+          remaining: Math.max(0, 200 - eligibility.readersCount),
+          available: eligibility.readersCount < 200
         },
         combined: {
           current: eligibility.authorsCount + eligibility.readersCount,
