@@ -6,6 +6,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { FeaturedTemplateBadge } from "@/components/FeaturedTemplateBadge";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,7 +34,17 @@ import {
   User,
   Menu,
   X,
-  PenTool
+  PenTool,
+  ChevronDown,
+  ChevronRight,
+  Edit3,
+  Library,
+  BarChart3,
+  Trophy,
+  Heart,
+  Star,
+  MessageSquare,
+  Zap
 } from "lucide-react";
 
 export default function Home() {
@@ -39,6 +54,157 @@ export default function Home() {
   
   // Mobile menu state
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
+
+  const toggleSection = (sectionId: string) => {
+    const newExpanded = new Set(expandedSections);
+    if (newExpanded.has(sectionId)) {
+      newExpanded.delete(sectionId);
+    } else {
+      newExpanded.add(sectionId);
+    }
+    setExpandedSections(newExpanded);
+  };
+
+  // Navigation sections configuration
+  const navigationSections = [
+    {
+      id: 'writing',
+      title: 'Writing',
+      icon: Edit3,
+      description: 'Create and manage your stories',
+      subItems: [
+        { 
+          href: '/writing', 
+          label: 'My Stories', 
+          icon: Library, 
+          description: 'View all your stories'
+        },
+        { 
+          href: '/writing/new-story', 
+          label: 'New Story', 
+          icon: PenTool, 
+          description: 'Start writing a new story'
+        },
+        { 
+          href: '/collaborative-quote-book-working', 
+          label: 'Quote Books', 
+          icon: BookOpen, 
+          description: 'Collaborative quote collections'
+        },
+        { 
+          href: '/writing/ai-assistant', 
+          label: 'AI Assistant', 
+          icon: Zap, 
+          description: 'Get writing help from AI'
+        }
+      ]
+    },
+    {
+      id: 'reading',
+      title: 'Reading',
+      icon: BookOpen,
+      description: 'Discover and engage with content',
+      subItems: [
+        { 
+          href: '/reading', 
+          label: 'Library', 
+          icon: Library, 
+          description: 'Browse available books'
+        },
+        { 
+          href: '/reading/recommendations', 
+          label: 'Recommendations', 
+          icon: Star, 
+          description: 'Personalized suggestions'
+        },
+        { 
+          href: '/reading/bookmarks', 
+          label: 'Bookmarks', 
+          icon: Heart, 
+          description: 'Your saved content'
+        }
+      ]
+    },
+    {
+      id: 'community',
+      title: 'Community',
+      icon: Users,
+      description: 'Connect with other writers and readers',
+      subItems: [
+        { 
+          href: '/community', 
+          label: 'Discussions', 
+          icon: MessageSquare, 
+          description: 'Join conversations'
+        },
+        { 
+          href: '/community/challenges', 
+          label: 'Challenges', 
+          icon: Trophy, 
+          description: 'Writing challenges'
+        },
+        { 
+          href: '/community/events', 
+          label: 'Events', 
+          icon: Calendar, 
+          description: 'Upcoming events'
+        }
+      ]
+    },
+    {
+      id: 'analytics',
+      title: 'Analytics',
+      icon: BarChart3,
+      description: 'Track your progress and engagement',
+      subItems: [
+        { 
+          href: '/analytics', 
+          label: 'Overview', 
+          icon: TrendingUp, 
+          description: 'Performance dashboard'
+        },
+        { 
+          href: '/analytics/writing', 
+          label: 'Writing Stats', 
+          icon: Edit3, 
+          description: 'Writing analytics'
+        },
+        { 
+          href: '/analytics/reading', 
+          label: 'Reading Stats', 
+          icon: BookOpen, 
+          description: 'Reading progress'
+        }
+      ]
+    },
+    {
+      id: 'marketplace',
+      title: 'Marketplace',
+      icon: Store,
+      description: 'Publish and discover content',
+      subItems: [
+        { 
+          href: '/marketplace', 
+          label: 'Browse', 
+          icon: Search, 
+          description: 'Discover content'
+        },
+        { 
+          href: '/marketplace/publish', 
+          label: 'Publish', 
+          icon: Plus, 
+          description: 'Share your work'
+        },
+        { 
+          href: '/marketplace/earnings', 
+          label: 'Earnings', 
+          icon: TrendingUp, 
+          description: 'Track revenue'
+        }
+      ]
+    }
+  ];
   
   // Quick Quote state
   const [quickQuoteDialog, setQuickQuoteDialog] = useState(false);
@@ -261,137 +427,67 @@ export default function Home() {
                   </Button>
                 </div>
                 
-                {/* Complete Navigation Structure */}
+                {/* Mobile Menu Content - Original Navigation Structure */}
                 <div className="flex-1 overflow-y-auto p-4">
-                  {/* Writing Section */}
+                  {/* Dashboard Quick Access */}
                   <div className="mb-6">
-                    <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center">
-                      <PenTool className="w-4 h-4 mr-2" />
-                      Writing
-                    </h3>
-                    <div className="space-y-1 ml-6">
-                      <Link href="/writing" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="ghost" className="w-full justify-start text-sm">
-                          My Stories
-                        </Button>
-                      </Link>
-                      <Link href="/writing/new-story" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="ghost" className="w-full justify-start text-sm">
-                          New Story
-                        </Button>
-                      </Link>
-                      <Link href="/collaborative-quote-book-working" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="ghost" className="w-full justify-start text-sm">
-                          Quote Books
-                        </Button>
-                      </Link>
-                      <Link href="/writing/ai-assistant" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="ghost" className="w-full justify-start text-sm">
-                          AI Assistant
-                        </Button>
-                      </Link>
-                    </div>
+                    <Link href="/dashboard" onClick={() => setIsMobileMenuOpen(false)}>
+                      <Button variant="outline" className="w-full justify-start mb-2">
+                        <User className="w-4 h-4 mr-2" />
+                        Dashboard
+                      </Button>
+                    </Link>
                   </div>
 
-                  {/* Reading Section */}
-                  <div className="mb-6">
-                    <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center">
-                      <BookOpen className="w-4 h-4 mr-2" />
-                      Reading
-                    </h3>
-                    <div className="space-y-1 ml-6">
-                      <Link href="/reading" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="ghost" className="w-full justify-start text-sm">
-                          Library
+                  {/* Navigation Sections */}
+                  {navigationSections.map((section) => (
+                    <Collapsible
+                      key={section.id}
+                      open={expandedSections.has(section.id)}
+                      onOpenChange={() => toggleSection(section.id)}
+                    >
+                      <CollapsibleTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          className="w-full justify-between p-3 h-auto hover:bg-gray-50 mb-2"
+                        >
+                          <div className="flex items-center">
+                            <section.icon className="w-5 h-5 mr-3 text-gray-500" />
+                            <div className="text-left">
+                              <div className="font-medium text-gray-900 dark:text-gray-100">{section.title}</div>
+                              <div className="text-xs text-gray-500 dark:text-gray-400">{section.description}</div>
+                            </div>
+                          </div>
+                          {expandedSections.has(section.id) ? (
+                            <ChevronDown className="w-4 h-4 text-gray-400" />
+                          ) : (
+                            <ChevronRight className="w-4 h-4 text-gray-400" />
+                          )}
                         </Button>
-                      </Link>
-                      <Link href="/reading/recommendations" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="ghost" className="w-full justify-start text-sm">
-                          Recommendations
-                        </Button>
-                      </Link>
-                      <Link href="/reading/bookmarks" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="ghost" className="w-full justify-start text-sm">
-                          Bookmarks
-                        </Button>
-                      </Link>
-                    </div>
-                  </div>
-
-                  {/* Community Section */}
-                  <div className="mb-6">
-                    <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center">
-                      <Users className="w-4 h-4 mr-2" />
-                      Community
-                    </h3>
-                    <div className="space-y-1 ml-6">
-                      <Link href="/community" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="ghost" className="w-full justify-start text-sm">
-                          Discussions
-                        </Button>
-                      </Link>
-                      <Link href="/community/challenges" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="ghost" className="w-full justify-start text-sm">
-                          Challenges
-                        </Button>
-                      </Link>
-                      <Link href="/community/events" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="ghost" className="w-full justify-start text-sm">
-                          Events
-                        </Button>
-                      </Link>
-                    </div>
-                  </div>
-
-                  {/* Analytics Section */}
-                  <div className="mb-6">
-                    <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center">
-                      <TrendingUp className="w-4 h-4 mr-2" />
-                      Analytics
-                    </h3>
-                    <div className="space-y-1 ml-6">
-                      <Link href="/analytics" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="ghost" className="w-full justify-start text-sm">
-                          Overview
-                        </Button>
-                      </Link>
-                      <Link href="/analytics/writing" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="ghost" className="w-full justify-start text-sm">
-                          Writing Stats
-                        </Button>
-                      </Link>
-                      <Link href="/analytics/reading" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="ghost" className="w-full justify-start text-sm">
-                          Reading Stats
-                        </Button>
-                      </Link>
-                    </div>
-                  </div>
-
-                  {/* Marketplace Section */}
-                  <div className="mb-6">
-                    <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center">
-                      <Store className="w-4 h-4 mr-2" />
-                      Marketplace
-                    </h3>
-                    <div className="space-y-1 ml-6">
-                      <Link href="/marketplace" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="ghost" className="w-full justify-start text-sm">
-                          Browse
-                        </Button>
-                      </Link>
-                      <Link href="/marketplace/publish" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="ghost" className="w-full justify-start text-sm">
-                          Publish
-                        </Button>
-                      </Link>
-                      <Link href="/marketplace/earnings" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="ghost" className="w-full justify-start text-sm">
-                          Earnings
-                        </Button>
-                      </Link>
-                    </div>
-                  </div>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent className="space-y-1 ml-8 mb-4">
+                        {section.subItems.map((item) => (
+                          <Link 
+                            key={item.href} 
+                            href={item.href}
+                            onClick={() => setIsMobileMenuOpen(false)}
+                          >
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="w-full justify-start h-auto p-3"
+                            >
+                              <item.icon className="w-4 h-4 mr-2 flex-shrink-0" />
+                              <div className="text-left">
+                                <div className="text-sm font-medium">{item.label}</div>
+                                <div className="text-xs text-gray-500 mt-0.5">{item.description}</div>
+                              </div>
+                            </Button>
+                          </Link>
+                        ))}
+                      </CollapsibleContent>
+                    </Collapsible>
+                  ))}
                 </div>
               </div>
             </div>
