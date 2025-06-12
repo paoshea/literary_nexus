@@ -12924,7 +12924,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin endpoint to upgrade existing users to founding member status
   app.post('/api/admin/upgrade-founding-members', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = extractUserId(req);
+      const userId = req.user?.claims?.sub || req.user?.id;
       const user = await storage.getUser(userId);
       
       // Only allow platform admins to run this operation
