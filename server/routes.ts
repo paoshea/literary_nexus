@@ -6250,7 +6250,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Unauthorized" });
       }
 
-      const analytics = await storage.getRevenueAnalytics();
+      const analytics = await storage.getDetailedRevenueAnalytics();
       res.json(analytics);
     } catch (error) {
       console.error("Error fetching revenue analytics:", error);
@@ -6285,6 +6285,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching emoji analytics:", error);
       res.status(500).json({ message: "Failed to fetch emoji analytics" });
+    }
+  });
+
+  app.get('/api/admin/founding-members-analytics', async (req: any, res) => {
+    try {
+      // Check if user is authenticated via passport session
+      if (req.isAuthenticated && req.isAuthenticated()) {
+        const user = req.user as any;
+        
+        // Check if it's platform admin (direct admin login)
+        if (user?.isPlatformAdmin) {
+          // Admin authenticated via session - proceed
+        } else {
+          // Check regular authenticated user for admin privileges
+          const userId = user?.claims?.sub || user?.id;
+          const dbUser = await storage.getUser(userId);
+          
+          if (!dbUser?.isPlatformAdmin) {
+            return res.status(403).json({ message: "Access denied. Platform admin required." });
+          }
+        }
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const foundingMembersAnalytics = await storage.getFoundingMembersAnalytics();
+      res.json(foundingMembersAnalytics);
+    } catch (error) {
+      console.error("Error fetching founding members analytics:", error);
+      res.status(500).json({ message: "Failed to fetch founding members analytics" });
     }
   });
 

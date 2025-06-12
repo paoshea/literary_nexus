@@ -3787,6 +3787,290 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  async getComprehensivePlatformAnalytics(): Promise<any> {
+    try {
+      // Get comprehensive user statistics
+      const userAnalytics = await db.select({
+        totalUsers: sql<number>`COUNT(*)`,
+        activeUsers: sql<number>`COUNT(CASE WHEN created_at >= NOW() - INTERVAL '30 days' THEN 1 END)`,
+        foundingAuthors: sql<number>`COUNT(CASE WHEN is_founding_author = true THEN 1 END)`,
+        foundingReaders: sql<number>`COUNT(CASE WHEN is_founding_reader = true THEN 1 END)`,
+        lifetimeMembers: sql<number>`COUNT(CASE WHEN lifetime_membership = true THEN 1 END)`,
+        paidSubscriptions: sql<number>`COUNT(CASE WHEN subscription_tier != 'free' THEN 1 END)`,
+        authorsCount: sql<number>`COUNT(CASE WHEN is_author = true THEN 1 END)`
+      }).from(users);
+
+      // Get organization statistics
+      const orgAnalytics = await db.select({
+        totalOrganizations: sql<number>`COUNT(*)`,
+        activeOrganizations: sql<number>`COUNT(CASE WHEN created_at >= NOW() - INTERVAL '30 days' THEN 1 END)`
+      }).from(organizations);
+
+      // Get book and content statistics
+      const contentAnalytics = await db.select({
+        totalBooks: sql<number>`COUNT(*)`,
+        publishedBooks: sql<number>`COUNT(CASE WHEN status = 'published' THEN 1 END)`,
+        draftBooks: sql<number>`COUNT(CASE WHEN status = 'draft' THEN 1 END)`
+      }).from(books);
+
+      // Get chapter statistics
+      const chapterAnalytics = await db.select({
+        totalChapters: sql<number>`COUNT(*)`
+      }).from(chapters);
+
+      // Get revenue analytics
+      const revenueAnalytics = await db.select({
+        totalRevenue: sql<number>`COALESCE(SUM(CASE 
+          WHEN subscription_tier = 'essential' THEN 19
+          WHEN subscription_tier = 'professional' THEN 49
+          WHEN subscription_tier = 'enterprise' THEN 99
+          ELSE 0
+        END), 0)`,
+        monthlyRevenue: sql<number>`COALESCE(SUM(CASE 
+          WHEN subscription_tier != 'free' AND created_at >= DATE_TRUNC('month', NOW()) THEN (
+            CASE 
+              WHEN subscription_tier = 'essential' THEN 19
+              WHEN subscription_tier = 'professional' THEN 49
+              WHEN subscription_tier = 'enterprise' THEN 99
+              ELSE 0
+            END
+          ) ELSE 0
+        END), 0)`
+      }).from(users);
+
+      // Get engagement metrics
+      const engagementAnalytics = await db.select({
+        totalReactions: sql<number>`COUNT(*)`
+      }).from(emojiReactions);
+
+      // Get recent activity data
+      const recentUsers = await db.select({
+        id: users.id,
+        email: users.email,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        createdAt: users.createdAt,
+        isAuthor: users.isAuthor,
+        subscriptionTier: users.subscriptionTier
+      })
+      .from(users)
+      .orderBy(desc(users.createdAt))
+      .limit(10);
+
+      // Get monthly trends
+      const monthlyTrends = await db.select({
+        month: sql<string>`TO_CHAR(DATE_TRUNC('month', created_at), 'Mon YYYY')`,
+        users: sql<number>`COUNT(*)`,
+        revenue: sql<number>`SUM(CASE 
+          WHEN subscription_tier = 'essential' THEN 19
+          WHEN subscription_tier = 'professional' THEN 49
+          WHEN subscription_tier = 'enterprise' THEN 99
+          ELSE 0
+        END)`
+      })
+      .from(users)
+      .where(gte(users.createdAt, sql`NOW() - INTERVAL '6 months'`))
+      .groupBy(sql`DATE_TRUNC('month', created_at)`)
+      .orderBy(sql`DATE_TRUNC('month', created_at)`);
+
+      return {
+        users: userAnalytics[0],
+        organizations: orgAnalytics[0],
+        content: {
+          ...contentAnalytics[0],
+          totalChapters: chapterAnalytics[0]?.totalChapters || 0
+        },
+        revenue: revenueAnalytics[0],
+        engagement: engagementAnalytics[0],
+        recentUsers,
+        monthlyTrends
+      };
+    } catch (error) {
+      console.error('Error fetching comprehensive platform analytics:', error);
+      return {
+        users: { totalUsers: 0, activeUsers: 0, foundingAuthors: 0, foundingReaders: 0, lifetimeMembers: 0, paidSubscriptions: 0, authorsCount: 0 },
+        organizations: { totalOrganizations: 0, activeOrganizations: 0 },
+        content: { totalBooks: 0, publishedBooks: 0, draftBooks: 0, totalChapters: 0 },
+        revenue: { totalRevenue: 0, monthlyRevenue: 0 },
+        engagement: { totalReactions: 0 },
+        recentUsers: [],
+        monthlyTrends: []
+      };
+    }
+  }
+
+  async getDetailedUserAnalytics(page: number = 1, limit: number = 10): Promise<any> {
+    try {
+      const offset = (page - 1) * limit;
+      
+      const users_data = await db.select({
+        id: users.id,
+        email: users.email,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        isAuthor: users.isAuthor,
+        subscriptionTier: users.subscriptionTier,
+        isFoundingAuthor: users.isFoundingAuthor,
+        isFoundingReader: users.isFoundingReader,
+        lifetimeMembership: users.lifetimeMembership,
+        createdAt: users.createdAt,
+        updatedAt: users.updatedAt
+      })
+      .from(users)
+      .orderBy(desc(users.createdAt))
+      .limit(limit)
+      .offset(offset);
+
+      const totalCount = await db.select({ count: sql<number>`COUNT(*)` }).from(users);
+
+      return {
+        users: users_data,
+        pagination: {
+          currentPage: page,
+          totalPages: Math.ceil((totalCount[0]?.count || 0) / limit),
+          totalUsers: totalCount[0]?.count || 0,
+          hasNextPage: page * limit < (totalCount[0]?.count || 0),
+          hasPreviousPage: page > 1
+        }
+      };
+    } catch (error) {
+      console.error('Error fetching detailed user analytics:', error);
+      return {
+        users: [],
+        pagination: {
+          currentPage: 1,
+          totalPages: 0,
+          totalUsers: 0,
+          hasNextPage: false,
+          hasPreviousPage: false
+        }
+      };
+    }
+  }
+
+  async getDetailedRevenueAnalytics(): Promise<any> {
+    try {
+      // Get total revenue and subscription breakdown
+      const revenueBreakdown = await db.select({
+        subscriptionTier: users.subscriptionTier,
+        count: sql<number>`COUNT(*)`,
+        revenue: sql<number>`SUM(CASE 
+          WHEN subscription_tier = 'essential' THEN 19
+          WHEN subscription_tier = 'professional' THEN 49
+          WHEN subscription_tier = 'enterprise' THEN 99
+          ELSE 0
+        END)`
+      })
+      .from(users)
+      .groupBy(users.subscriptionTier);
+
+      // Get monthly revenue trends for the last 12 months
+      const monthlyRevenue = await db.select({
+        month: sql<string>`TO_CHAR(DATE_TRUNC('month', created_at), 'Mon YYYY')`,
+        revenue: sql<number>`SUM(CASE 
+          WHEN subscription_tier = 'essential' THEN 19
+          WHEN subscription_tier = 'professional' THEN 49
+          WHEN subscription_tier = 'enterprise' THEN 99
+          ELSE 0
+        END)`,
+        subscribers: sql<number>`COUNT(CASE WHEN subscription_tier != 'free' THEN 1 END)`
+      })
+      .from(users)
+      .where(gte(users.createdAt, sql`NOW() - INTERVAL '12 months'`))
+      .groupBy(sql`DATE_TRUNC('month', created_at)`)
+      .orderBy(sql`DATE_TRUNC('month', created_at)`);
+
+      // Calculate totals
+      const totals = await db.select({
+        totalRevenue: sql<number>`SUM(CASE 
+          WHEN subscription_tier = 'essential' THEN 19
+          WHEN subscription_tier = 'professional' THEN 49
+          WHEN subscription_tier = 'enterprise' THEN 99
+          ELSE 0
+        END)`,
+        totalActiveSubscriptions: sql<number>`COUNT(CASE WHEN subscription_tier != 'free' THEN 1 END)`
+      }).from(users);
+
+      return {
+        totalRevenue: totals[0]?.totalRevenue || 0,
+        totalActiveSubscriptions: totals[0]?.totalActiveSubscriptions || 0,
+        subscriptionBreakdown: revenueBreakdown,
+        monthlyRevenue
+      };
+    } catch (error) {
+      console.error('Error fetching detailed revenue analytics:', error);
+      return {
+        totalRevenue: 0,
+        totalActiveSubscriptions: 0,
+        subscriptionBreakdown: [],
+        monthlyRevenue: []
+      };
+    }
+  }
+
+  async getFoundingMembersAnalytics(): Promise<any> {
+    try {
+      // Get founding member statistics
+      const foundingStats = await db.select({
+        totalMembers: sql<number>`COUNT(CASE WHEN is_founding_author = true OR is_founding_reader = true THEN 1 END)`,
+        foundingAuthors: sql<number>`COUNT(CASE WHEN is_founding_author = true THEN 1 END)`,
+        foundingReaders: sql<number>`COUNT(CASE WHEN is_founding_reader = true THEN 1 END)`,
+        lifetimeMembers: sql<number>`COUNT(CASE WHEN lifetime_membership = true THEN 1 END)`
+      }).from(users);
+
+      // Get all founding members with details
+      const allMembers = await db.select({
+        id: users.id,
+        email: users.email,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        foundingMemberNumber: users.foundingMemberNumber,
+        isFoundingAuthor: users.isFoundingAuthor,
+        isFoundingReader: users.isFoundingReader,
+        lifetimeMembership: users.lifetimeMembership,
+        createdAt: users.createdAt,
+        updatedAt: users.updatedAt
+      })
+      .from(users)
+      .where(or(eq(users.isFoundingAuthor, true), eq(users.isFoundingReader, true)))
+      .orderBy(users.foundingMemberNumber);
+
+      // Calculate engagement metrics
+      const engagementData = await db.select({
+        userId: emojiReactions.userId,
+        totalReactions: sql<number>`COUNT(*)`
+      })
+      .from(emojiReactions)
+      .leftJoin(users, eq(emojiReactions.userId, users.id))
+      .where(or(eq(users.isFoundingAuthor, true), eq(users.isFoundingReader, true)))
+      .groupBy(emojiReactions.userId);
+
+      return {
+        stats: foundingStats[0],
+        allMembers: allMembers.map(member => ({
+          ...member,
+          type: member.isFoundingAuthor ? 'author' : 'reader',
+          isActive: true, // You can implement last login tracking
+          lastLogin: member.updatedAt,
+          enrolledAt: member.createdAt
+        })),
+        engagement: {
+          averageReactionsPerMember: engagementData.length > 0 
+            ? Math.round(engagementData.reduce((sum, e) => sum + e.totalReactions, 0) / engagementData.length)
+            : 0,
+          activeMembers: engagementData.length
+        }
+      };
+    } catch (error) {
+      console.error('Error fetching founding members analytics:', error);
+      return {
+        stats: { totalMembers: 0, foundingAuthors: 0, foundingReaders: 0, lifetimeMembers: 0 },
+        allMembers: [],
+        engagement: { averageReactionsPerMember: 0, activeMembers: 0 }
+      };
+    }
+  }
+
   // Collaborative chapter color-coding operations
   async assignChapterToAuthor(chapterId: number, userId: string, color: string): Promise<Chapter> {
     const [updatedChapter] = await db
