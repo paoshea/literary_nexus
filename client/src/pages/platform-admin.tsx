@@ -280,21 +280,21 @@ export default function PlatformAdmin() {
   };
 
   return (
-    <div className="container mx-auto px-6 pt-20 lg:pt-8 py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold">Platform Administration</h1>
-        <p className="text-muted-foreground">Manage organizations, users, and platform settings</p>
+    <div className="container mx-auto px-4 sm:px-6 pt-20 lg:pt-8 py-4 sm:py-8">
+      <div className="mb-6 sm:mb-8">
+        <h1 className="text-2xl sm:text-3xl font-bold">Platform Administration</h1>
+        <p className="text-sm sm:text-base text-muted-foreground mt-1">Manage organizations, users, and platform settings</p>
       </div>
 
       {/* Stats Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mb-6 sm:mb-8">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Organizations</CardTitle>
+            <CardTitle className="text-xs sm:text-sm font-medium">Organizations</CardTitle>
             <Building2 className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats?.organizations?.totalOrganizations || 0}</div>
+            <div className="text-xl sm:text-2xl font-bold">{stats?.organizations?.totalOrganizations || 0}</div>
           </CardContent>
         </Card>
         
@@ -302,15 +302,15 @@ export default function PlatformAdmin() {
           <DialogTrigger asChild>
             <Card className="cursor-pointer hover:shadow-md transition-shadow">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Active Users</CardTitle>
-                <div className="flex items-center gap-2">
+                <CardTitle className="text-xs sm:text-sm font-medium">Active Users</CardTitle>
+                <div className="flex items-center gap-1 sm:gap-2">
                   <Users className="h-4 w-4 text-muted-foreground" />
                   <Eye className="h-3 w-3 text-muted-foreground" />
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{stats?.users?.activeUsers || 0}</div>
-                <p className="text-xs text-muted-foreground mt-1">Click to view details</p>
+                <div className="text-xl sm:text-2xl font-bold">{stats?.users?.activeUsers || 0}</div>
+                <p className="text-xs text-muted-foreground mt-1 hidden sm:block">Click to view details</p>
               </CardContent>
             </Card>
           </DialogTrigger>
@@ -324,11 +324,11 @@ export default function PlatformAdmin() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Published Books</CardTitle>
+            <CardTitle className="text-xs sm:text-sm font-medium">Books</CardTitle>
             <BookOpen className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats?.content?.publishedBooks || 0}</div>
+            <div className="text-xl sm:text-2xl font-bold">{stats?.content?.publishedBooks || 0}</div>
           </CardContent>
         </Card>
 
@@ -336,15 +336,15 @@ export default function PlatformAdmin() {
           <DialogTrigger asChild>
             <Card className="cursor-pointer hover:shadow-md transition-shadow">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Monthly Revenue</CardTitle>
-                <div className="flex items-center gap-2">
+                <CardTitle className="text-xs sm:text-sm font-medium">Revenue</CardTitle>
+                <div className="flex items-center gap-1 sm:gap-2">
                   <DollarSign className="h-4 w-4 text-muted-foreground" />
                   <TrendingUp className="h-3 w-3 text-muted-foreground" />
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">${stats?.revenue?.monthlyRevenue || 0}</div>
-                <p className="text-xs text-muted-foreground mt-1">Click for revenue breakdown</p>
+                <div className="text-xl sm:text-2xl font-bold">${stats?.revenue?.monthlyRevenue || 0}</div>
+                <p className="text-xs text-muted-foreground mt-1 hidden sm:block">Click for breakdown</p>
               </CardContent>
             </Card>
           </DialogTrigger>
@@ -358,16 +358,16 @@ export default function PlatformAdmin() {
       </div>
 
       {/* Founding Members Section */}
-      <div className="mb-8">
-        <h2 className="text-xl font-semibold mb-4">Lifetime Membership Prize Program</h2>
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+      <div className="mb-6 sm:mb-8">
+        <h2 className="text-lg sm:text-xl font-semibold mb-3 sm:mb-4">Lifetime Membership Prize Program</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
           <Card className="bg-gradient-to-r from-yellow-50 to-amber-50 border-yellow-200">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Founding Authors</CardTitle>
+              <CardTitle className="text-xs sm:text-sm font-medium">Founding Authors</CardTitle>
               <div className="text-yellow-600">👑</div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-yellow-700">{stats?.foundingAuthors || 0}/100</div>
+              <div className="text-lg sm:text-2xl font-bold text-yellow-700">{stats?.foundingAuthors || 0}/100</div>
               <p className="text-xs text-yellow-600">
                 {stats?.foundingAuthorsRemaining || 100} spots remaining
               </p>
@@ -376,7 +376,7 @@ export default function PlatformAdmin() {
 
           <Card className="bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Founding Readers</CardTitle>
+              <CardTitle className="text-xs sm:text-sm font-medium">Founding Readers</CardTitle>
               <div className="text-blue-600">👑</div>
             </CardHeader>
             <CardContent>
