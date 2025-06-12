@@ -91,8 +91,6 @@ export default function AuthorDashboard() {
     },
   });
 
-
-
   if (!user) {
     return <div>Loading...</div>;
   }
