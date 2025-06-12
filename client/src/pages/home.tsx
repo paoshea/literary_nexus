@@ -255,9 +255,9 @@ export default function Home() {
           
           {user ? (
             <div className="flex flex-col sm:flex-row gap-3 md:gap-4 justify-center">
-              <Link href="/search">
-                <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                  Browse Books
+              <Link href="/my-books">
+                <Button size="lg" className="w-full sm:w-auto">
+                  My Books
                 </Button>
               </Link>
             </div>
