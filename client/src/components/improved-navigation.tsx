@@ -65,16 +65,10 @@ const navigationSections = [
     description: 'Create and manage your stories',
     subItems: [
       { 
-        href: '/writing', 
-        label: 'My Stories', 
-        icon: Library, 
-        description: 'View all your stories'
-      },
-      { 
-        href: '/writing/new-story', 
-        label: 'New Story', 
+        href: '/create-book', 
+        label: 'Create Book', 
         icon: PenTool, 
-        description: 'Start writing a new story'
+        description: 'Start writing a new book'
       },
       { 
         href: '/collaborative-quote-book-working', 
@@ -83,10 +77,16 @@ const navigationSections = [
         description: 'Collaborative quote collections'
       },
       { 
-        href: '/writing/ai-assistant', 
+        href: '/ai-assistant', 
         label: 'AI Assistant', 
         icon: Zap, 
         description: 'Get writing help from AI'
+      },
+      { 
+        href: '/book-editor', 
+        label: 'Book Editor', 
+        icon: Edit3, 
+        description: 'Edit your books'
       }
     ]
   },
@@ -97,22 +97,22 @@ const navigationSections = [
     description: 'Discover and engage with content',
     subItems: [
       { 
-        href: '/reading', 
+        href: '/books', 
         label: 'Library', 
         icon: Library, 
         description: 'Browse available books'
       },
       { 
-        href: '/reading/recommendations', 
-        label: 'Recommendations', 
-        icon: Star, 
-        description: 'Personalized suggestions'
+        href: '/book-reader', 
+        label: 'Reader', 
+        icon: BookOpen, 
+        description: 'Enhanced reading experience'
       },
       { 
-        href: '/reading/bookmarks', 
-        label: 'Bookmarks', 
-        icon: Heart, 
-        description: 'Your saved content'
+        href: '/reading-analytics', 
+        label: 'Reading Analytics', 
+        icon: BarChart3, 
+        description: 'Track your reading progress'
       }
     ]
   },
@@ -129,16 +129,16 @@ const navigationSections = [
         description: 'Join conversations'
       },
       { 
-        href: '/community/challenges', 
-        label: 'Challenges', 
-        icon: Trophy, 
-        description: 'Writing challenges'
+        href: '/forum', 
+        label: 'Forum', 
+        icon: Users, 
+        description: 'Community discussions'
       },
       { 
-        href: '/community/events', 
-        label: 'Events', 
-        icon: Calendar, 
-        description: 'Upcoming events'
+        href: '/collaboration', 
+        label: 'Collaboration', 
+        icon: Users, 
+        description: 'Work together on projects'
       }
     ]
   },
@@ -149,19 +149,19 @@ const navigationSections = [
     description: 'Track your progress and engagement',
     subItems: [
       { 
-        href: '/analytics', 
-        label: 'Overview', 
+        href: '/analytics-dashboard', 
+        label: 'Dashboard', 
         icon: TrendingUp, 
-        description: 'Performance dashboard'
+        description: 'Performance overview'
       },
       { 
-        href: '/analytics/writing', 
-        label: 'Writing Stats', 
-        icon: Edit3, 
-        description: 'Writing analytics'
+        href: '/usage', 
+        label: 'Usage Stats', 
+        icon: BarChart3, 
+        description: 'Usage analytics'
       },
       { 
-        href: '/analytics/reading', 
+        href: '/reading-analytics', 
         label: 'Reading Stats', 
         icon: BookOpen, 
         description: 'Reading progress'
@@ -170,27 +170,27 @@ const navigationSections = [
   },
   {
     id: 'marketplace',
-    title: 'Marketplace',
+    title: 'Publishing',
     icon: Store,
     description: 'Publish and discover content',
     subItems: [
       { 
-        href: '/marketplace', 
-        label: 'Browse', 
-        icon: Globe, 
-        description: 'Discover content'
-      },
-      { 
-        href: '/marketplace/publish', 
-        label: 'Publish', 
+        href: '/self-publishing', 
+        label: 'Self Publishing', 
         icon: Gift, 
-        description: 'Share your work'
+        description: 'Publish your work'
       },
       { 
-        href: '/marketplace/earnings', 
-        label: 'Earnings', 
+        href: '/self-publishing-marketplace', 
+        label: 'Marketplace', 
+        icon: Store, 
+        description: 'Browse published content'
+      },
+      { 
+        href: '/publishing-dashboard', 
+        label: 'Publishing Dashboard', 
         icon: Crown, 
-        description: 'Track revenue'
+        description: 'Manage your publications'
       }
     ]
   }
@@ -352,9 +352,11 @@ export function ImprovedNavigation() {
           </div>
           
           <div className="flex items-center space-x-1">
-            <Button variant="ghost" size="sm" className="p-1">
-              <Search className="h-4 w-4" />
-            </Button>
+            <Link href="/search">
+              <Button variant="ghost" size="sm" className="p-1">
+                <Search className="h-4 w-4" />
+              </Button>
+            </Link>
             <NotificationBell />
             <ThemeToggle />
             <Button
