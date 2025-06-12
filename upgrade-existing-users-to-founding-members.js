@@ -6,7 +6,7 @@
 
 import { db } from "./server/db.js";
 import { users, notifications } from "./shared/schema.js";
-import { eq, and, isNull, or } from "drizzle-orm";
+import { eq, and, isNull, or, desc } from "drizzle-orm";
 
 async function upgradeExistingUsersToFoundingMembers() {
   try {

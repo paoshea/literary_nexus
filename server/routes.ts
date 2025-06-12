@@ -18,7 +18,9 @@ import { aiService } from "./aiService";
 import { emailService } from "./email-service";
 import { UserMappingService } from "./userMapping";
 import Stripe from "stripe";
-import { sql, eq, gte, desc } from "drizzle-orm";
+import { sql, eq, gte, desc, and, or, isNull } from "drizzle-orm";
+import { db } from "./db";
+import { users, notifications } from "@shared/schema";
 import QRCode from "qrcode";
 
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -12918,6 +12920,117 @@ export async function registerRoutes(app: Express): Promise<Server> {
       handleLeaveSession(ws, userSession);
     }
   }
+
+  // Admin endpoint to upgrade existing users to founding member status
+  app.post('/api/admin/upgrade-founding-members', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = extractUserId(req);
+      const user = await storage.getUser(userId);
+      
+      // Only allow platform admins to run this operation
+      if (!user?.isPlatformAdmin && user?.platformRole !== 'admin') {
+        return res.status(403).json({ message: "Only platform administrators can upgrade users to founding member status" });
+      }
+
+      // Get all users who are not already founding members
+      const existingUsers = await db
+        .select()
+        .from(users)
+        .where(
+          and(
+            or(
+              eq(users.isFoundingAuthor, false),
+              isNull(users.isFoundingAuthor)
+            ),
+            or(
+              eq(users.isFoundingReader, false),
+              isNull(users.isFoundingReader)
+            )
+          )
+        );
+
+      if (existingUsers.length === 0) {
+        return res.json({ message: "All users are already founding members", upgradedCount: 0 });
+      }
+
+      // Get the highest existing founding member number
+      const [lastFoundingMember] = await db
+        .select()
+        .from(users)
+        .where(sql`${users.foundingMemberNumber} IS NOT NULL`)
+        .orderBy(desc(users.foundingMemberNumber))
+        .limit(1);
+
+      let nextFoundingMemberNumber = 1;
+      if (lastFoundingMember?.foundingMemberNumber) {
+        nextFoundingMemberNumber = lastFoundingMember.foundingMemberNumber + 1;
+      }
+
+      let upgradeCount = 0;
+
+      // Upgrade users and create notifications
+      for (const existingUser of existingUsers) {
+        const isAuthor = existingUser.isAuthor || false;
+        const updateData = {
+          isFoundingAuthor: isAuthor,
+          isFoundingReader: !isAuthor,
+          foundingMemberNumber: nextFoundingMemberNumber,
+          lifetimeMembership: true,
+          subscriptionTier: 'premium',
+          updatedAt: new Date()
+        };
+
+        // Update user with founding member status
+        await db
+          .update(users)
+          .set(updateData)
+          .where(eq(users.id, existingUser.id));
+
+        // Create welcome notification
+        const foundingMemberType = isAuthor ? 'Founding Author' : 'Founding Reader';
+        const notificationTitle = `Welcome to the Founding Members Program!`;
+        const notificationMessage = `Congratulations! You've been granted ${foundingMemberType} status with lifetime membership benefits. As founding member #${nextFoundingMemberNumber}, you now have access to exclusive features including AI-powered quote reflections, collaborative tools, and priority support. Thank you for being part of our community from the beginning!`;
+
+        await storage.createNotification({
+          userId: existingUser.id,
+          title: notificationTitle,
+          content: notificationMessage,
+          type: 'founding_member_welcome',
+          metadata: {
+            foundingMemberNumber: nextFoundingMemberNumber,
+            foundingMemberType: foundingMemberType,
+            benefits: [
+              'Lifetime membership access',
+              'AI-powered quote reflections',
+              'Collaborative writing tools',
+              'Priority customer support',
+              'Exclusive founding member features'
+            ]
+          },
+          isRead: false
+        });
+
+        nextFoundingMemberNumber++;
+        upgradeCount++;
+      }
+
+      const authorCount = existingUsers.filter(u => u.isAuthor).length;
+      const readerCount = existingUsers.length - authorCount;
+
+      res.json({
+        message: `Successfully upgraded ${upgradeCount} users to founding member status`,
+        upgradedCount: upgradeCount,
+        foundingAuthors: authorCount,
+        foundingReaders: readerCount,
+        allGrantedLifetimeMembership: true,
+        notificationsCreated: upgradeCount
+      });
+
+    } catch (error) {
+      console.error("Error upgrading users to founding members:", error);
+      res.status(500).json({ message: "Failed to upgrade users to founding member status" });
+    }
+  });
 
   return httpServer;
 }
