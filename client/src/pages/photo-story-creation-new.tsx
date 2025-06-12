@@ -377,7 +377,10 @@ export default function PhotoStoryCreation() {
   // Create mutation for publishing photo stories
   const publishStoryMutation = useMutation({
     mutationFn: async (publishData: any) => {
-      return await apiRequest('POST', '/api/photo-stories/publish', publishData);
+      console.log('🚀 Frontend: Starting publish mutation with data:', publishData);
+      const response = await apiRequest('POST', '/api/photo-stories/publish', publishData);
+      console.log('🚀 Frontend: Publish response received:', response);
+      return response.json();
     },
     onSuccess: (publishedStory: any) => {
       setPublishedUrl(publishedStory.shareUrl);
