@@ -214,7 +214,7 @@ export default function SharedQuoteBook() {
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-2">
                       <Avatar className="w-5 h-5 sm:w-6 sm:h-6">
                         <AvatarImage src={quote.contributor.profileImageUrl} />
@@ -231,7 +231,7 @@ export default function SharedQuoteBook() {
                       storyId={parseInt(bookId || '0')}
                       storyType="shared-quote-book"
                       quoteIndex={sharedBook.quotes.indexOf(quote)}
-                      className="flex-shrink-0"
+                      className="flex-shrink-0 justify-start sm:justify-end"
                     />
                   </div>
                 </CardContent>

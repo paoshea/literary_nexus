@@ -1109,7 +1109,7 @@ export default function CollaborativeQuoteBookWorking() {
                           </div>
                         )}
 
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-center gap-2">
                           <Avatar className="w-5 h-5 sm:w-6 sm:h-6">
                             <AvatarImage src={quote.contributor.profileImageUrl} />
@@ -1122,14 +1122,14 @@ export default function CollaborativeQuoteBookWorking() {
                           </span>
                         </div>
                         
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1 justify-start sm:justify-end">
                           <QuoteReactions
                             storyId={selectedBook?.id || 0}
                             storyType="published-story"
                             quoteIndex={paginatedQuotes.indexOf(quote)}
-                            className="mr-2"
+                            className="mr-1 sm:mr-2"
                           />
-                          <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 p-0 text-gray-400 hover:text-blue-500">
+                          <Button variant="ghost" size="sm" className="h-6 w-6 sm:h-8 sm:w-8 p-0 text-gray-400 hover:text-blue-500">
                             <MessageCircle className="w-3 h-3 sm:w-4 sm:h-4" />
                           </Button>
 

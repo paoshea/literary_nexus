@@ -91,23 +91,23 @@ export default function EmojiReactionsDemo() {
           
           {DEMO_QUOTES.map((quote, index) => (
             <Card key={index} className="overflow-hidden">
-              <CardContent className="p-6">
-                <div className="space-y-4">
+              <CardContent className="p-4 sm:p-6">
+                <div className="space-y-3 sm:space-y-4">
                   {/* Quote */}
-                  <blockquote className="text-lg font-medium italic border-l-4 border-primary pl-4">
+                  <blockquote className="text-base sm:text-lg font-medium italic border-l-4 border-primary pl-3 sm:pl-4">
                     "{quote.text}"
                   </blockquote>
                   
                   {/* Author and Theme */}
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-sm font-medium text-muted-foreground">
                       — {quote.author}
                     </p>
-                    <Badge variant="outline">{quote.theme}</Badge>
+                    <Badge variant="outline" className="self-start">{quote.theme}</Badge>
                   </div>
 
                   {/* Reflection */}
-                  <div className="bg-muted/50 rounded-lg p-4">
+                  <div className="bg-muted/50 rounded-lg p-3 sm:p-4">
                     <h4 className="text-sm font-medium mb-2">Reflection</h4>
                     <p className="text-sm text-muted-foreground leading-relaxed">
                       {quote.reflection}
@@ -117,21 +117,21 @@ export default function EmojiReactionsDemo() {
                   <Separator />
 
                   {/* Reactions and Engagement */}
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <QuoteReactions
                       storyId={demoStoryId}
                       storyType={selectedStoryType}
                       quoteIndex={index}
-                      className="flex-1"
+                      className="justify-start"
                     />
                     
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <Button variant="ghost" size="sm" className="h-8 px-2">
-                        <MessageSquare className="h-4 w-4 mr-1" />
+                    <div className="flex items-center gap-1 sm:gap-2 text-muted-foreground">
+                      <Button variant="ghost" size="sm" className="h-6 px-2 sm:h-8 sm:px-2">
+                        <MessageSquare className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
                         <span className="text-xs">Comment</span>
                       </Button>
-                      <Button variant="ghost" size="sm" className="h-8 px-2">
-                        <Share className="h-4 w-4 mr-1" />
+                      <Button variant="ghost" size="sm" className="h-6 px-2 sm:h-8 sm:px-2">
+                        <Share className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
                         <span className="text-xs">Share</span>
                       </Button>
                     </div>

@@ -105,7 +105,7 @@ export function QuoteReactions({ storyId, storyType, quoteIndex, className }: Qu
   };
 
   return (
-    <div className={cn("flex items-center gap-2", className)}>
+    <div className={cn("flex items-center gap-1 sm:gap-2", className)}>
       {/* Display top reactions */}
       {getTopReactions().map((reaction) => {
         const userHasReacted = getUserReactionForEmoji(reaction.emojiCode);
@@ -119,13 +119,13 @@ export function QuoteReactions({ storyId, storyType, quoteIndex, className }: Qu
                   variant={userHasReacted ? "default" : "outline"}
                   size="sm"
                   className={cn(
-                    "h-8 px-2 text-sm transition-all duration-200",
+                    "h-6 px-1.5 sm:h-8 sm:px-2 text-xs sm:text-sm transition-all duration-200 min-w-0",
                     userHasReacted && "bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100"
                   )}
                   onClick={() => handleEmojiClick(reaction.emoji, reaction.emojiCode)}
                   disabled={addReactionMutation.isPending}
                 >
-                  <span className="mr-1">{reaction.emoji}</span>
+                  <span className="text-sm sm:text-base mr-0.5 sm:mr-1">{reaction.emoji}</span>
                   <span className="text-xs">{reaction.count}</span>
                 </Button>
               </TooltipTrigger>
@@ -149,15 +149,15 @@ export function QuoteReactions({ storyId, storyType, quoteIndex, className }: Qu
           <Button
             variant="outline"
             size="sm"
-            className="h-8 px-2 text-muted-foreground hover:text-foreground"
+            className="h-6 px-1.5 sm:h-8 sm:px-2 text-muted-foreground hover:text-foreground min-w-0"
           >
-            <Smile className="h-4 w-4" />
+            <Smile className="h-3 w-3 sm:h-4 sm:w-4" />
             {getTotalReactions() === 0 && (
-              <span className="ml-1 text-xs">React</span>
+              <span className="ml-1 text-xs hidden sm:inline">React</span>
             )}
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-2" align="start">
+        <PopoverContent className="w-auto p-2" align="start" side="top">
           <div className="grid grid-cols-4 gap-1">
             {AVAILABLE_EMOJIS.map((emojiData) => {
               const userHasReacted = getUserReactionForEmoji(emojiData.code);
@@ -171,7 +171,7 @@ export function QuoteReactions({ storyId, storyType, quoteIndex, className }: Qu
                         variant={userHasReacted ? "default" : "ghost"}
                         size="sm"
                         className={cn(
-                          "h-10 w-10 p-0 text-lg hover:scale-110 transition-all duration-200",
+                          "h-8 w-8 sm:h-10 sm:w-10 p-0 text-base sm:text-lg hover:scale-110 transition-all duration-200 relative",
                           userHasReacted && "bg-blue-50 border-blue-200"
                         )}
                         onClick={() => handleEmojiClick(emojiData.emoji, emojiData.code)}
@@ -179,7 +179,7 @@ export function QuoteReactions({ storyId, storyType, quoteIndex, className }: Qu
                       >
                         {emojiData.emoji}
                         {count > 0 && (
-                          <span className="absolute -top-1 -right-1 bg-blue-500 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center">
+                          <span className="absolute -top-1 -right-1 bg-blue-500 text-white text-xs rounded-full h-3 w-3 sm:h-4 sm:w-4 flex items-center justify-center text-[10px] sm:text-xs">
                             {count}
                           </span>
                         )}
