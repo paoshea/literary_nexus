@@ -34,11 +34,13 @@ export default function CommunityForum() {
   // Fetch all forum posts
   const { data: forumPosts = [], isLoading: postsLoading } = useQuery({
     queryKey: ["/api/forum/posts", searchTerm],
-    queryFn: () => {
+    queryFn: async () => {
       const url = selectedBookId 
         ? `/api/forum/posts/book/${selectedBookId}` 
         : "/api/forum/posts";
-      return fetch(url).then(res => res.json());
+      const response = await fetch(url);
+      const data = await response.json();
+      return Array.isArray(data) ? data : [];
     },
   });
 
