@@ -74,6 +74,11 @@ export default function AuthorDashboard() {
     enabled: Boolean(user?.isAuthor && user?.id),
   });
 
+  const { data: analytics, isLoading: analyticsLoading } = useQuery({
+    queryKey: ["/api/author/analytics"],
+    enabled: Boolean(user?.isAuthor),
+  });
+
   const makeAuthorMutation = useMutation({
     mutationFn: () => apiRequest("PATCH", "/api/user/make-author"),
     onSuccess: () => {
@@ -120,14 +125,14 @@ export default function AuthorDashboard() {
     );
   }
 
-  // Mock stats - in production these would come from actual analytics
-  const stats = {
-    monthlyRevenue: 3247,
-    activeReaders: 1432,
-    totalBooks: (authorBooks as any[]).length,
-    messagesSent: (messages as any[]).filter((m: any) => m.fromUserId === user.id).length,
-    messagesReceived: (messages as any[]).filter((m: any) => m.toUserId === user.id).length,
-    upcomingSessions: (liveSessions as any[]).filter((s: any) => new Date(s.scheduledAt) > new Date()).length
+  // Use real analytics data from the database
+  const stats = analytics || {
+    monthlyRevenue: 0,
+    activeReaders: 0,
+    totalBooks: 0,
+    messagesSent: 0,
+    messagesReceived: 0,
+    upcomingSessions: 0
   };
 
   const recentMessages = (messages as any[])

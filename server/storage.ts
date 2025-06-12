@@ -185,6 +185,11 @@ export interface IStorage {
   updateLiveSessionAttendees(sessionId: number, attendeeCount: number): Promise<void>;
   updateLiveSessionStatus(sessionId: number, status: string, sessionUrl?: string): Promise<void>;
   
+  // Author analytics operations
+  getAuthorBooks(userId: string): Promise<Book[]>;
+  getMessages(userId: string): Promise<Message[]>;
+  getBookReaders(bookId: number, since?: Date): Promise<any[]>;
+  
   // Chapter operations
   createChapter(chapter: InsertChapter): Promise<Chapter>;
   getChapter(id: number): Promise<Chapter | undefined>;
@@ -478,6 +483,39 @@ export class DatabaseStorage implements IStorage {
       .from(books)
       .where(eq(books.authorUserId, authorId))
       .orderBy(desc(books.createdAt));
+  }
+
+  async getAuthorBooks(userId: string): Promise<Book[]> {
+    return await db
+      .select()
+      .from(books)
+      .where(eq(books.authorUserId, userId))
+      .orderBy(desc(books.createdAt));
+  }
+
+  async getMessages(userId: string): Promise<Message[]> {
+    return await db
+      .select()
+      .from(messages)
+      .where(sql`${messages.fromUserId} = ${userId} OR ${messages.toUserId} = ${userId}`)
+      .orderBy(desc(messages.createdAt));
+  }
+
+  async getBookReaders(bookId: number, since?: Date): Promise<any[]> {
+    const query = db
+      .select({
+        userId: readingProgress.userId,
+        lastReadAt: readingProgress.updatedAt,
+        progress: readingProgress.progress
+      })
+      .from(readingProgress)
+      .where(eq(readingProgress.bookId, bookId));
+
+    if (since) {
+      query.where(gte(readingProgress.updatedAt, since));
+    }
+
+    return await query.orderBy(desc(readingProgress.updatedAt));
   }
 
   async deleteBook(bookId: number): Promise<void> {

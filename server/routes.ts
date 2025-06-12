@@ -12073,6 +12073,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Author Analytics API
+  app.get('/api/author/analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user.id;
+      
+      // Get author's books count
+      const authorBooks = await storage.getAuthorBooks(userId);
+      const totalBooks = authorBooks.length;
+      
+      // Get messages data
+      const messages = await storage.getMessages(userId);
+      const messagesSent = messages.filter((m: any) => m.fromUserId === userId).length;
+      const messagesReceived = messages.filter((m: any) => m.toUserId === userId).length;
+      
+      // Get live sessions data
+      const liveSessions = await storage.getLiveSessions(userId);
+      const upcomingSessions = liveSessions.filter((s: any) => new Date(s.scheduledAt) > new Date()).length;
+      
+      // Calculate active readers (users who have interacted with author's books in last 30 days)
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      
+      // Get reading progress and interactions for author's books
+      let activeReaders = 0;
+      for (const book of authorBooks) {
+        try {
+          const bookReaders = await storage.getBookReaders(book.id, thirtyDaysAgo);
+          activeReaders += bookReaders.length;
+        } catch (error) {
+          console.log(`Could not get readers for book ${book.id}:`, error);
+        }
+      }
+      
+      // Monthly revenue would come from subscription/payment data
+      // For now, set to 0 since we don't have payment tracking yet
+      const monthlyRevenue = 0;
+      
+      const analytics = {
+        monthlyRevenue,
+        activeReaders,
+        totalBooks,
+        messagesSent,
+        messagesReceived,
+        upcomingSessions
+      };
+      
+      res.json(analytics);
+    } catch (error) {
+      console.error('Error fetching author analytics:', error);
+      res.status(500).json({ message: 'Failed to fetch analytics' });
+    }
+  });
+
   // AI Enhancement Integration API Endpoints
   
   // Analyze individual quote with AI
