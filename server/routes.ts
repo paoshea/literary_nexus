@@ -6258,6 +6258,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/admin/emoji-analytics', async (req: any, res) => {
+    try {
+      // Check if user is authenticated via passport session
+      if (req.isAuthenticated && req.isAuthenticated()) {
+        const user = req.user as any;
+        
+        // Check if it's platform admin (direct admin login)
+        if (user?.isPlatformAdmin) {
+          // Admin authenticated via session - proceed
+        } else {
+          // Check regular authenticated user for admin privileges
+          const userId = user?.claims?.sub || user?.id;
+          const dbUser = await storage.getUser(userId);
+          
+          if (!dbUser?.isPlatformAdmin) {
+            return res.status(403).json({ message: "Access denied. Platform admin required." });
+          }
+        }
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const emojiAnalytics = await storage.getEmojiAnalytics();
+      res.json(emojiAnalytics);
+    } catch (error) {
+      console.error("Error fetching emoji analytics:", error);
+      res.status(500).json({ message: "Failed to fetch emoji analytics" });
+    }
+  });
+
   app.get('/api/user/check-limits/:limitType', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user?.claims?.sub;

@@ -3617,6 +3617,176 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  async getEmojiAnalytics(): Promise<any> {
+    try {
+      // Get total reactions count
+      const totalReactionsResult = await db
+        .select({ count: count() })
+        .from(emojiReactions);
+      const totalReactions = totalReactionsResult[0]?.count || 0;
+
+      // Get active reactors (users who reacted in the last 7 days)
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+      
+      const activeReactorsResult = await db
+        .select({ count: sql<number>`COUNT(DISTINCT ${emojiReactions.userId})` })
+        .from(emojiReactions)
+        .where(gte(emojiReactions.createdAt, sevenDaysAgo));
+      const activeReactors = activeReactorsResult[0]?.count || 0;
+
+      // Get engagement rate (percentage of chapters that have reactions)
+      const totalChaptersResult = await db
+        .select({ count: count() })
+        .from(chapters);
+      const totalChapters = totalChaptersResult[0]?.count || 1;
+
+      const chaptersWithReactionsResult = await db
+        .select({ count: sql<number>`COUNT(DISTINCT ${emojiReactions.chapterId})` })
+        .from(emojiReactions);
+      const chaptersWithReactions = chaptersWithReactionsResult[0]?.count || 0;
+      
+      const engagementRate = Math.round((chaptersWithReactions / totalChapters) * 100);
+
+      // Get daily average (reactions per day over last 30 days)
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      
+      const recentReactionsResult = await db
+        .select({ count: count() })
+        .from(emojiReactions)
+        .where(gte(emojiReactions.createdAt, thirtyDaysAgo));
+      const recentReactions = recentReactionsResult[0]?.count || 0;
+      const dailyAverage = Math.round(recentReactions / 30);
+
+      // Get top emojis with counts
+      const topEmojis = await db
+        .select({
+          emoji: emojiReactions.emoji,
+          emojiLabel: emojiReactions.emojiLabel,
+          count: count(),
+        })
+        .from(emojiReactions)
+        .groupBy(emojiReactions.emoji, emojiReactions.emojiLabel)
+        .orderBy(desc(count()))
+        .limit(10);
+
+      // Get daily trends for last 30 days
+      const dailyTrends = await db
+        .select({
+          date: sql<string>`DATE(${emojiReactions.createdAt})`,
+          reactions: count(),
+        })
+        .from(emojiReactions)
+        .where(gte(emojiReactions.createdAt, thirtyDaysAgo))
+        .groupBy(sql`DATE(${emojiReactions.createdAt})`)
+        .orderBy(sql`DATE(${emojiReactions.createdAt})`);
+
+      // Get top quotes by reaction count
+      const topQuotes = await db
+        .select({
+          chapterId: emojiReactions.chapterId,
+          bookId: emojiReactions.bookId,
+          totalReactions: count(),
+          topEmojis: sql<string>`string_agg(DISTINCT ${emojiReactions.emoji}, '' ORDER BY ${emojiReactions.emoji})`,
+        })
+        .from(emojiReactions)
+        .groupBy(emojiReactions.chapterId, emojiReactions.bookId)
+        .orderBy(desc(count()))
+        .limit(10);
+
+      // Get chapter details for top quotes
+      const topQuotesWithDetails = await Promise.all(
+        topQuotes.map(async (quote) => {
+          const chapterResult = await db
+            .select({
+              title: chapters.title,
+              content: chapters.content,
+            })
+            .from(chapters)
+            .where(eq(chapters.id, quote.chapterId))
+            .limit(1);
+
+          const bookResult = await db
+            .select({
+              title: books.title,
+              authorName: books.authorName,
+            })
+            .from(books)
+            .where(eq(books.id, quote.bookId))
+            .limit(1);
+
+          const chapter = chapterResult[0];
+          const book = bookResult[0];
+
+          return {
+            text: chapter?.content?.substring(0, 200) + '...' || 'Content not available',
+            author: book?.authorName || 'Unknown Author',
+            totalReactions: quote.totalReactions,
+            topEmojis: quote.topEmojis?.split('').slice(0, 5) || [],
+          };
+        })
+      );
+
+      // Get top reactors
+      const topReactors = await db
+        .select({
+          userId: emojiReactions.userId,
+          totalReactions: count(),
+          userName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
+          email: users.email,
+        })
+        .from(emojiReactions)
+        .leftJoin(users, eq(emojiReactions.userId, users.id))
+        .groupBy(emojiReactions.userId, users.firstName, users.lastName, users.email)
+        .orderBy(desc(count()))
+        .limit(10);
+
+      // Get emoji distribution with colors
+      const emojiColors = {
+        '❤️': '#ef4444', '😍': '#f59e0b', '😢': '#3b82f6', '😂': '#eab308',
+        '😮': '#8b5cf6', '🤔': '#6b7280', '🔥': '#dc2626', '👏': '#10b981',
+        '😎': '#06b6d4', '🎉': '#ec4899'
+      };
+
+      const emojiDistribution = topEmojis.map((emoji, index) => {
+        const percentage = Math.round((emoji.count / totalReactions) * 100);
+        return {
+          emoji: emoji.emoji,
+          label: emoji.emojiLabel,
+          count: emoji.count,
+          percentage,
+          color: emojiColors[emoji.emoji as keyof typeof emojiColors] || '#6b7280',
+        };
+      });
+
+      return {
+        totalReactions,
+        activeReactors,
+        engagementRate,
+        dailyAverage,
+        topEmojis,
+        dailyTrends,
+        topQuotes: topQuotesWithDetails,
+        topReactors,
+        emojiDistribution,
+      };
+    } catch (error) {
+      console.error('Error fetching emoji analytics:', error);
+      return {
+        totalReactions: 0,
+        activeReactors: 0,
+        engagementRate: 0,
+        dailyAverage: 0,
+        topEmojis: [],
+        dailyTrends: [],
+        topQuotes: [],
+        topReactors: [],
+        emojiDistribution: [],
+      };
+    }
+  }
+
   // Collaborative chapter color-coding operations
   async assignChapterToAuthor(chapterId: number, userId: string, color: string): Promise<Chapter> {
     const [updatedChapter] = await db
