@@ -1,0 +1,275 @@
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Link } from "wouter";
+import { 
+  BookOpen, 
+  Eye,
+  Edit,
+  Trash2,
+  Plus,
+  Calendar,
+  Users,
+  FileText,
+  Star
+} from "lucide-react";
+
+export default function AuthorBooks() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  const { data: authorBooks = [], isLoading: booksLoading } = useQuery({
+    queryKey: ["/api/author/books"],
+    enabled: Boolean(user?.isAuthor),
+  });
+
+  // Type-safe books array
+  const books = (authorBooks as any[]) || [];
+
+  // Delete book mutation
+  const deleteBookMutation = useMutation({
+    mutationFn: async (bookId: number) => {
+      const response = await apiRequest("DELETE", `/api/books/${bookId}`);
+      return response.json();
+    },
+    onSuccess: (data, bookId) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/author/books"] });
+      toast({
+        title: "Book deleted",
+        description: "The book has been permanently removed from your collection.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Delete failed",
+        description: error.message || "Unable to delete the book. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteBook = (bookId: number, bookTitle: string) => {
+    deleteBookMutation.mutate(bookId);
+  };
+
+  if (!user?.isAuthor) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <Card className="text-center">
+          <CardContent className="p-8">
+            <BookOpen className="w-16 h-16 text-primary mx-auto mb-4" />
+            <h1 className="text-2xl font-bold text-neutral-900 mb-4">Author Access Required</h1>
+            <p className="text-gray-600 mb-6">
+              You need to be registered as an author to access this page.
+            </p>
+            <Button asChild>
+              <Link href="/author-dashboard">Go to Dashboard</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (booksLoading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="animate-pulse">
+          <div className="h-8 bg-gray-200 rounded w-1/4 mb-4"></div>
+          <div className="grid gap-6">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-32 bg-gray-200 rounded"></div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 min-h-screen pt-16 lg:pt-0">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        {/* Header */}
+        <div className="mb-8 flex justify-between items-center">
+          <div>
+            <h1 className="text-3xl font-serif font-bold text-neutral-900 mb-2 flex items-center gap-3">
+              <BookOpen className="w-8 h-8 text-blue-600" />
+              My Books
+            </h1>
+            <p className="text-gray-600">Manage all your authored projects and track their progress</p>
+          </div>
+          <Button asChild>
+            <Link href="/create-book">
+              <Plus className="w-4 h-4 mr-2" />
+              Create New Book
+            </Link>
+          </Button>
+        </div>
+
+        {/* Books Grid */}
+        {authorBooks.length === 0 ? (
+          <Card className="text-center py-16">
+            <CardContent>
+              <BookOpen className="w-24 h-24 text-gray-400 mx-auto mb-6" />
+              <h2 className="text-2xl font-semibold text-gray-700 mb-4">No Books Yet</h2>
+              <p className="text-gray-600 mb-8 max-w-md mx-auto">
+                Start your writing journey by creating your first book. Choose from traditional books, 
+                journals, or multimedia photo stories.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                <Button asChild>
+                  <Link href="/create-book">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create Your First Book
+                  </Link>
+                </Button>
+                <Button variant="outline" asChild>
+                  <Link href="/photo-story-creation">
+                    <FileText className="w-4 h-4 mr-2" />
+                    Start Photo Story
+                  </Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {authorBooks.map((book: any) => (
+              <Card key={book.id} className="hover:shadow-lg transition-shadow">
+                <CardHeader className="pb-3">
+                  <div className="flex justify-between items-start">
+                    <div className="flex-1">
+                      <CardTitle className="text-lg line-clamp-2">{book.title}</CardTitle>
+                      <div className="flex items-center gap-2 mt-2">
+                        <Badge variant={book.status === 'published' ? 'default' : 'secondary'}>
+                          {book.status}
+                        </Badge>
+                        {book.featured && (
+                          <Badge variant="outline" className="text-yellow-600 border-yellow-600">
+                            <Star className="w-3 h-3 mr-1" />
+                            Featured
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </CardHeader>
+                
+                <CardContent className="space-y-4">
+                  {book.description && (
+                    <p className="text-gray-600 text-sm line-clamp-3">{book.description}</p>
+                  )}
+                  
+                  <div className="flex justify-between text-sm text-gray-500">
+                    <div className="flex items-center gap-1">
+                      <Calendar className="w-4 h-4" />
+                      {new Date(book.createdAt).toLocaleDateString()}
+                    </div>
+                    {book.views !== undefined && (
+                      <div className="flex items-center gap-1">
+                        <Eye className="w-4 h-4" />
+                        {book.views} views
+                      </div>
+                    )}
+                  </div>
+
+                  {book.collaborators && book.collaborators.length > 0 && (
+                    <div className="flex items-center gap-1 text-sm text-gray-500">
+                      <Users className="w-4 h-4" />
+                      {book.collaborators.length} collaborator{book.collaborators.length !== 1 ? 's' : ''}
+                    </div>
+                  )}
+                  
+                  <div className="flex gap-2 pt-2">
+                    <Button size="sm" variant="outline" asChild className="flex-1">
+                      <Link href={`/book/${book.id}/view`}>
+                        <Eye className="w-4 h-4 mr-1" />
+                        View
+                      </Link>
+                    </Button>
+                    
+                    <Button size="sm" asChild className="flex-1">
+                      <Link href={`/book-editor/${book.id}`}>
+                        <Edit className="w-4 h-4 mr-1" />
+                        Edit
+                      </Link>
+                    </Button>
+                    
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button size="sm" variant="destructive">
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Delete Book</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Are you sure you want to delete "{book.title}"? This action cannot be undone.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={() => handleDeleteBook(book.id, book.title)}
+                            className="bg-red-600 hover:bg-red-700"
+                            disabled={deleteBookMutation.isPending}
+                          >
+                            {deleteBookMutation.isPending ? "Deleting..." : "Delete"}
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        {/* Quick Actions */}
+        <div className="mt-12">
+          <h2 className="text-xl font-semibold text-neutral-900 mb-6">Quick Actions</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card className="hover:shadow-md transition-shadow cursor-pointer">
+              <Link href="/create-book">
+                <CardContent className="p-6 text-center">
+                  <Plus className="w-12 h-12 text-blue-600 mx-auto mb-4" />
+                  <h3 className="font-semibold mb-2">Create New Book</h3>
+                  <p className="text-sm text-gray-600">Start a new traditional book project</p>
+                </CardContent>
+              </Link>
+            </Card>
+
+            <Card className="hover:shadow-md transition-shadow cursor-pointer">
+              <Link href="/photo-story-creation">
+                <CardContent className="p-6 text-center">
+                  <FileText className="w-12 h-12 text-green-600 mx-auto mb-4" />
+                  <h3 className="font-semibold mb-2">Photo Story</h3>
+                  <p className="text-sm text-gray-600">Create multimedia narratives</p>
+                </CardContent>
+              </Link>
+            </Card>
+
+            <Card className="hover:shadow-md transition-shadow cursor-pointer">
+              <Link href="/submissions">
+                <CardContent className="p-6 text-center">
+                  <BookOpen className="w-12 h-12 text-purple-600 mx-auto mb-4" />
+                  <h3 className="font-semibold mb-2">Submit for Review</h3>
+                  <p className="text-sm text-gray-600">Submit your work for publication</p>
+                </CardContent>
+              </Link>
+            </Card>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+}

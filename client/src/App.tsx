@@ -91,6 +91,7 @@ import SharedQuoteBook from "@/pages/shared-quote-book";
 import DemoQuoteBook from "@/pages/demo-quote-book";
 import WhatsNew from "@/pages/whats-new";
 import Books from "@/pages/books";
+import AuthorBooks from "@/pages/author-books";
 import Forum from "@/pages/forum";
 import NotFound from "@/pages/not-found";
 
@@ -205,6 +206,7 @@ function Router() {
         <Route path="/chapter-collaboration" component={ChapterCollaboration} />
         <Route path="/book-collaboration/:bookId?" component={BookCollaboration} />
         <Route path="/books" component={Books} />
+        <Route path="/author-books" component={AuthorBooks} />
         <Route path="/books/:bookId/read" component={BookReader} />
         <Route path="/chat/:userId/:bookId?" component={Chat} />
         <Route path="/community/:bookId" component={Community} />
