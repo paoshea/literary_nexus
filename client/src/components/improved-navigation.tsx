@@ -100,13 +100,13 @@ const navigationSections = [
         href: '/books', 
         label: 'Library', 
         icon: Library, 
-        description: 'Browse available books'
+        description: 'Browse and read books'
       },
       { 
-        href: '/book-reader', 
-        label: 'Reader', 
-        icon: BookOpen, 
-        description: 'Enhanced reading experience'
+        href: '/book-clubs', 
+        label: 'Book Clubs', 
+        icon: Users, 
+        description: 'Join reading communities'
       },
       { 
         href: '/reading-analytics', 
