@@ -255,7 +255,7 @@ export default function Home() {
           
           {user ? (
             <div className="flex flex-col sm:flex-row gap-3 md:gap-4 justify-center">
-              <Link href="/my-books">
+              <Link href="/books">
                 <Button size="lg" className="w-full sm:w-auto">
                   My Books
                 </Button>
