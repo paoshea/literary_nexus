@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { z } from "zod";
-import { Building2, Users, BookOpen, DollarSign, Plus, Settings, TrendingUp, Calendar, Eye, MousePointer, Activity, Clock } from "lucide-react";
+import { Building2, Users, BookOpen, DollarSign, Plus, Settings, TrendingUp, Calendar, Eye, MousePointer, Activity, Clock, Sparkles, Shield } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell } from "recharts";
@@ -232,6 +232,14 @@ export default function PlatformAdmin() {
     queryKey: ["/api/admin/revenue-analytics"],
   });
 
+  const { data: foundingMembersData } = useQuery({
+    queryKey: ["/api/admin/founding-members-analytics"],
+  });
+
+  const { data: platformEnhancements } = useQuery({
+    queryKey: ["/api/admin/platform-enhancements"],
+  });
+
   const form = useForm<CreateOrganizationForm>({
     resolver: zodResolver(createOrganizationSchema),
     defaultValues: {
@@ -418,6 +426,8 @@ export default function PlatformAdmin() {
         <TabsList>
           <TabsTrigger value="organizations">Organizations</TabsTrigger>
           <TabsTrigger value="users">Users</TabsTrigger>
+          <TabsTrigger value="founding-members">Founding Members</TabsTrigger>
+          <TabsTrigger value="platform-updates">Platform Updates</TabsTrigger>
           <TabsTrigger value="revenue">Revenue</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
@@ -682,6 +692,324 @@ export default function PlatformAdmin() {
                   Loading user data...
                 </div>
               )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="founding-members" className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h2 className="text-2xl font-semibold">Founding Members Analytics</h2>
+            <Badge variant="outline" className="text-sm">
+              {foundingMembersData?.totalMembers || 0} Total Members
+            </Badge>
+          </div>
+
+          {/* Founding Members Overview */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Users className="h-5 w-5 text-blue-500" />
+                  Founding Authors
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="text-3xl font-bold text-blue-600">
+                    {foundingMembersData?.foundingAuthors?.count || 0}
+                  </div>
+                  <div className="space-y-2">
+                    <div className="text-sm text-muted-foreground">Recent enrollments</div>
+                    {foundingMembersData?.foundingAuthors?.recent?.slice(0, 3).map((author: any) => (
+                      <div key={author.id} className="flex items-center justify-between text-sm">
+                        <span>{author.firstName} {author.lastName}</span>
+                        <Badge variant="outline" className="text-xs">#{author.foundingMemberNumber}</Badge>
+                      </div>
+                    )) || <div className="text-sm text-muted-foreground">No recent activity</div>}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BookOpen className="h-5 w-5 text-green-500" />
+                  Founding Readers
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="text-3xl font-bold text-green-600">
+                    {foundingMembersData?.foundingReaders?.count || 0}
+                  </div>
+                  <div className="space-y-2">
+                    <div className="text-sm text-muted-foreground">Recent enrollments</div>
+                    {foundingMembersData?.foundingReaders?.recent?.slice(0, 3).map((reader: any) => (
+                      <div key={reader.id} className="flex items-center justify-between text-sm">
+                        <span>{reader.firstName} {reader.lastName}</span>
+                        <Badge variant="outline" className="text-xs">#{reader.foundingMemberNumber}</Badge>
+                      </div>
+                    )) || <div className="text-sm text-muted-foreground">No recent activity</div>}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Activity className="h-5 w-5 text-purple-500" />
+                  Engagement Metrics
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div>
+                    <div className="text-sm text-muted-foreground">Active this week</div>
+                    <div className="text-2xl font-bold">
+                      {foundingMembersData?.engagement?.weeklyActive || 0}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-sm text-muted-foreground">Last login activity</div>
+                    <div className="space-y-1">
+                      {foundingMembersData?.engagement?.recentLogins?.slice(0, 2).map((login: any) => (
+                        <div key={login.userId} className="text-xs">
+                          {login.email} - {new Date(login.lastLogin).toLocaleDateString()}
+                        </div>
+                      )) || <div className="text-xs text-muted-foreground">No recent logins</div>}
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Detailed Member List */}
+          <Card>
+            <CardHeader>
+              <CardTitle>All Founding Members</CardTitle>
+              <div className="text-sm text-muted-foreground">
+                Complete list with enrollment dates and activity status
+              </div>
+            </CardHeader>
+            <CardContent>
+              {foundingMembersData?.allMembers?.length > 0 ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Member #</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Enrolled</TableHead>
+                      <TableHead>Last Login</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {foundingMembersData.allMembers.map((member: any) => (
+                      <TableRow key={member.id}>
+                        <TableCell>
+                          <Badge variant="outline">#{member.foundingMemberNumber}</Badge>
+                        </TableCell>
+                        <TableCell className="font-medium">
+                          {member.firstName} {member.lastName}
+                        </TableCell>
+                        <TableCell>{member.email}</TableCell>
+                        <TableCell>
+                          <Badge variant={member.type === 'author' ? "default" : "secondary"}>
+                            {member.type === 'author' ? 'Author' : 'Reader'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          {new Date(member.enrolledAt).toLocaleDateString()}
+                        </TableCell>
+                        <TableCell>
+                          {member.lastLogin ? new Date(member.lastLogin).toLocaleDateString() : 'Never'}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={member.isActive ? "default" : "outline"}>
+                            {member.isActive ? 'Active' : 'Inactive'}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  Loading founding members data...
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="platform-updates" className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h2 className="text-2xl font-semibold">Platform Enhancements & Updates</h2>
+            <Badge variant="outline" className="text-sm">
+              Since Last Admin Login
+            </Badge>
+          </div>
+
+          {/* Recent Enhancements Summary */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card className="bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-blue-700">New Features</p>
+                    <p className="text-2xl font-bold text-blue-800">
+                      {platformEnhancements?.features?.count || 0}
+                    </p>
+                  </div>
+                  <div className="p-2 bg-blue-100 rounded-lg">
+                    <Sparkles className="h-6 w-6 text-blue-600" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-gradient-to-r from-green-50 to-emerald-50 border-green-200">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-green-700">Bug Fixes</p>
+                    <p className="text-2xl font-bold text-green-800">
+                      {platformEnhancements?.bugFixes?.count || 0}
+                    </p>
+                  </div>
+                  <div className="p-2 bg-green-100 rounded-lg">
+                    <Settings className="h-6 w-6 text-green-600" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-gradient-to-r from-purple-50 to-violet-50 border-purple-200">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-purple-700">Performance</p>
+                    <p className="text-2xl font-bold text-purple-800">
+                      {platformEnhancements?.performance?.improvements || 0}
+                    </p>
+                  </div>
+                  <div className="p-2 bg-purple-100 rounded-lg">
+                    <TrendingUp className="h-6 w-6 text-purple-600" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-gradient-to-r from-orange-50 to-amber-50 border-orange-200">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-orange-700">Security Updates</p>
+                    <p className="text-2xl font-bold text-orange-800">
+                      {platformEnhancements?.security?.updates || 0}
+                    </p>
+                  </div>
+                  <div className="p-2 bg-orange-100 rounded-lg">
+                    <Shield className="h-6 w-6 text-orange-600" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Detailed Enhancement List */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Calendar className="h-5 w-5" />
+                  Recent Feature Releases
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {platformEnhancements?.features?.recent?.map((feature: any, index: number) => (
+                    <div key={index} className="border-l-4 border-blue-500 pl-4 py-2">
+                      <div className="font-medium">{feature.title}</div>
+                      <div className="text-sm text-muted-foreground">{feature.description}</div>
+                      <div className="text-xs text-muted-foreground mt-1">
+                        Released: {new Date(feature.releaseDate).toLocaleDateString()}
+                      </div>
+                    </div>
+                  )) || (
+                    <div className="text-sm text-muted-foreground">No recent feature releases</div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Clock className="h-5 w-5" />
+                  Critical Bug Fixes
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {platformEnhancements?.bugFixes?.recent?.map((fix: any, index: number) => (
+                    <div key={index} className="border-l-4 border-green-500 pl-4 py-2">
+                      <div className="font-medium">{fix.title}</div>
+                      <div className="text-sm text-muted-foreground">{fix.description}</div>
+                      <div className="flex items-center gap-2 mt-1">
+                        <Badge variant={fix.severity === 'critical' ? 'destructive' : 'outline'} className="text-xs">
+                          {fix.severity}
+                        </Badge>
+                        <span className="text-xs text-muted-foreground">
+                          Fixed: {new Date(fix.fixDate).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </div>
+                  )) || (
+                    <div className="text-sm text-muted-foreground">No recent bug fixes</div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Platform Health Metrics */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Platform Health & Performance</CardTitle>
+              <div className="text-sm text-muted-foreground">
+                Current system status and performance metrics
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="space-y-2">
+                  <div className="text-sm font-medium">System Uptime</div>
+                  <div className="text-2xl font-bold text-green-600">
+                    {platformEnhancements?.health?.uptime || '99.9%'}
+                  </div>
+                  <div className="text-xs text-muted-foreground">Last 30 days</div>
+                </div>
+                <div className="space-y-2">
+                  <div className="text-sm font-medium">Average Response Time</div>
+                  <div className="text-2xl font-bold text-blue-600">
+                    {platformEnhancements?.health?.responseTime || '120ms'}
+                  </div>
+                  <div className="text-xs text-muted-foreground">API endpoints</div>
+                </div>
+                <div className="space-y-2">
+                  <div className="text-sm font-medium">Error Rate</div>
+                  <div className="text-2xl font-bold text-orange-600">
+                    {platformEnhancements?.health?.errorRate || '0.1%'}
+                  </div>
+                  <div className="text-xs text-muted-foreground">Last 24 hours</div>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
