@@ -2308,6 +2308,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Delete specific quote from a photo story
+  app.delete('/api/photo-stories/:id/quotes/:quoteId', isAuthenticated, async (req: any, res) => {
+    try {
+      const storyId = parseInt(req.params.id);
+      const quoteId = parseInt(req.params.quoteId);
+      const userId = req.user.claims?.sub || req.user.id;
+      
+      console.log('🗑️ Backend quote deletion:', { storyId, quoteId, userId });
+      
+      if (isNaN(storyId) || isNaN(quoteId)) {
+        return res.status(400).json({ message: 'Invalid story ID or quote ID' });
+      }
+      
+      // Check ownership and get story
+      const existingStory = await storage.getPhotoStory(storyId);
+      if (!existingStory || existingStory.userId !== userId) {
+        return res.status(404).json({ message: 'Story not found' });
+      }
+      
+      // Get existing quotes
+      const storyData = existingStory.storyData || {};
+      const existingQuotes = storyData.quotes || [];
+      
+      console.log('📊 Current quotes:', {
+        total: existingQuotes.length,
+        targetQuoteId: quoteId,
+        quoteExists: existingQuotes.some((q: any) => String(q.id) === String(quoteId))
+      });
+      
+      // Filter out the target quote
+      const updatedQuotes = existingQuotes.filter((quote: any) => {
+        return String(quote.id) !== String(quoteId);
+      });
+      
+      console.log('📊 After filtering:', {
+        originalCount: existingQuotes.length,
+        newCount: updatedQuotes.length,
+        deletedCount: existingQuotes.length - updatedQuotes.length
+      });
+      
+      if (updatedQuotes.length === existingQuotes.length) {
+        return res.status(404).json({ message: 'Quote not found' });
+      }
+      
+      // Update story with filtered quotes
+      const updatedStoryData = {
+        ...storyData,
+        quotes: updatedQuotes
+      };
+      
+      await storage.updatePhotoStory(storyId, {
+        storyData: updatedStoryData,
+        updatedAt: new Date()
+      });
+      
+      console.log('✅ Quote deleted successfully');
+      res.json({ 
+        message: 'Quote deleted successfully',
+        remainingQuotes: updatedQuotes.length
+      });
+    } catch (error) {
+      console.error('❌ Error deleting quote:', error);
+      res.status(500).json({ message: 'Failed to delete quote' });
+    }
+  });
+
   // Get all available tags for a photo book
   app.get('/api/photo-books/:photoBookId/tags', isAuthenticated, async (req: any, res) => {
     try {

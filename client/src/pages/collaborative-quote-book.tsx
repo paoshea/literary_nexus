@@ -744,52 +744,18 @@ export default function CollaborativeQuoteBookWorking() {
     mutationFn: async (quoteId: number) => {
       if (!selectedBook) throw new Error('No book selected');
       
-      console.log('🗑️ Delete operation starting:', { quoteId, selectedBookId: selectedBook.id });
+      console.log('🗑️ Direct quote deletion starting:', { quoteId, bookId: selectedBook.id });
       
-      // Fetch fresh data to prevent race conditions
-      const freshResponse = await fetch(`/api/photo-stories/${selectedBook.id}`, {
-        credentials: 'include'
-      });
-      const freshBook = await freshResponse.json();
-      const existingQuotes = freshBook?.storyData?.quotes || [];
-      
-      console.log('📊 Before delete:', {
-        totalQuotes: existingQuotes.length,
-        quoteIds: existingQuotes.map((q: any) => q.id),
-        targetQuoteId: quoteId,
-        quoteToDeleteExists: existingQuotes.some((q: any) => String(q.id) === String(quoteId))
-      });
-      
-      // Filter out the specific quote by ID - ensure type consistency
-      const updatedQuotes = existingQuotes.filter((quote: any) => {
-        // Convert both IDs to strings for comparison to avoid type mismatch
-        const quoteIdStr = String(quote.id);
-        const targetIdStr = String(quoteId);
-        const shouldKeep = quoteIdStr !== targetIdStr;
-        console.log(`🔍 Quote ID ${quote.id} (${typeof quote.id}) vs target ${quoteId} (${typeof quoteId}) - ${shouldKeep ? 'KEPT' : 'DELETED'}`);
-        return shouldKeep;
-      });
-      
-      console.log('📊 After delete:', {
-        originalCount: existingQuotes.length,
-        newCount: updatedQuotes.length,
-        deletedCount: existingQuotes.length - updatedQuotes.length
-      });
-      
-      // Preserve existing storyData structure
-      const existingStoryData = freshBook?.storyData || {};
-      const requestData = { 
-        storyData: { 
-          ...existingStoryData,
-          quotes: updatedQuotes 
-        } 
-      };
-      const response = await apiRequest('PUT', `/api/photo-stories/${selectedBook.id}`, requestData);
+      // Use direct deletion endpoint similar to book deletion
+      const response = await apiRequest('DELETE', `/api/photo-stories/${selectedBook.id}/quotes/${quoteId}`);
       
       if (!response.ok) {
-        throw new Error(`Failed to delete quote: ${response.status}`);
+        const errorText = await response.text();
+        console.error('❌ Delete failed:', response.status, errorText);
+        throw new Error(`Failed to delete quote: ${response.status} - ${errorText}`);
       }
       
+      console.log('✅ Quote deleted successfully');
       return await response.json();
     },
     onMutate: async (quoteId: number) => {
