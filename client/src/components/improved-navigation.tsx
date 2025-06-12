@@ -71,7 +71,7 @@ const navigationSections = [
         description: 'Start writing a new book'
       },
       { 
-        href: '/collaborative-quote-book-working', 
+        href: '/quote-book', 
         label: 'Quote Books', 
         icon: BookOpen, 
         description: 'Collaborative quote collections'
@@ -123,22 +123,22 @@ const navigationSections = [
     description: 'Connect with other writers and readers',
     subItems: [
       { 
-        href: '/community', 
-        label: 'Discussions', 
-        icon: MessageSquare, 
-        description: 'Join conversations'
-      },
-      { 
-        href: '/forum', 
+        href: '/community-forum', 
         label: 'Forum', 
-        icon: Users, 
+        icon: MessageSquare, 
         description: 'Community discussions'
       },
       { 
         href: '/collaboration', 
-        label: 'Collaboration', 
+        label: 'Collaboration Hub', 
         icon: Users, 
         description: 'Work together on projects'
+      },
+      { 
+        href: '/collaboration-sessions', 
+        label: 'Live Sessions', 
+        icon: Calendar, 
+        description: 'Real-time collaboration'
       }
     ]
   },
@@ -149,7 +149,7 @@ const navigationSections = [
     description: 'Track your progress and engagement',
     subItems: [
       { 
-        href: '/analytics-dashboard', 
+        href: '/analytics', 
         label: 'Dashboard', 
         icon: TrendingUp, 
         description: 'Performance overview'
@@ -181,7 +181,7 @@ const navigationSections = [
         description: 'Publish your work'
       },
       { 
-        href: '/self-publishing-marketplace', 
+        href: '/marketplace', 
         label: 'Marketplace', 
         icon: Store, 
         description: 'Browse published content'
