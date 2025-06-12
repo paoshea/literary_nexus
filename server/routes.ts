@@ -128,42 +128,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Email and password are required" });
       }
 
-      // Check for platform admin credentials
-      if (email === 'philip.a.oshea@gmail.com' && password === 'Dalk3y') {
-        const adminUser = {
-          id: 'admin',
-          email: email,
-          isPlatformAdmin: true,
-          platformRole: 'admin'
-        };
-        
-        // Create session manually for admin
-        (req as any).login(adminUser, (err: any) => {
-          if (err) {
-            console.error("Admin session creation error:", err);
-            return res.status(500).json({ message: "Login failed" });
-          }
-          res.json({ message: "Login successful", user: adminUser });
-        });
-        return;
-      }
-
       const user = await storage.validateUser(email, password);
       if (!user) {
-        return res.status(401).json({ message: "Invalid credentials" });
+        return res.status(401).json({ message: "Invalid email or password" });
       }
 
-      // Create session manually for email/password auth
+      // Create session for authenticated user
       (req as any).login(user, (err: any) => {
         if (err) {
           console.error("Session creation error:", err);
-          return res.status(500).json({ message: "Login failed" });
+          return res.status(500).json({ message: "Login failed. Please try again." });
         }
-        res.json({ message: "Login successful", user });
+        
+        // Don't return password in response
+        const { password: _, ...userResponse } = user;
+        res.json({ message: "Login successful", user: userResponse });
       });
     } catch (error) {
       console.error("Login error:", error);
-      res.status(500).json({ message: "Login failed" });
+      res.status(500).json({ message: "Login failed. Please try again." });
     }
   });
 
@@ -179,28 +162,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth routes
   app.get('/api/auth/user', async (req: any, res) => {
     try {
-      // Check if user session exists (either OAuth or database user)
+      // Check if user session exists
       if (!req.user) {
         return res.status(401).json({ message: "Unauthorized" });
       }
 
-      // Handle both OAuth and email/password sessions
-      let userId;
-      if (req.user?.claims?.sub) {
-        // OAuth user
-        userId = req.user.claims.sub;
-      } else if (req.user?.id) {
-        // Email/password user
-        userId = req.user.id;
-      } else {
-        return res.status(401).json({ message: "Unauthorized" });
+      // For email/password authentication, user object is directly from database
+      if (req.user.id && req.user.email) {
+        // Return user data without password
+        const { password: _, ...userResponse } = req.user;
+        return res.json(userResponse);
       }
 
-      const user = await storage.getUser(userId);
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
+      // For OAuth authentication, extract user ID from claims
+      if (req.user?.claims?.sub) {
+        const userId = req.user.claims.sub;
+        const user = await storage.getUser(userId);
+        if (!user) {
+          return res.status(404).json({ message: "User not found" });
+        }
+        const { password: _, ...userResponse } = user;
+        return res.json(userResponse);
       }
-      res.json(user);
+
+      return res.status(401).json({ message: "Invalid session" });
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });

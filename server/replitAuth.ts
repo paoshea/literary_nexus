@@ -195,21 +195,8 @@ export async function setupAuth(app: Express) {
   });
 }
 
-// Temporary bypass for quote submission endpoints
+// Remove the dangerous authentication bypass
 export const isAuthenticatedWithBypass: RequestHandler = async (req, res, next) => {
-  // Bypass authentication for photo-stories and AI reflection endpoints temporarily
-  if (req.path === '/api/photo-stories' || 
-      req.path.startsWith('/api/photo-stories/') ||
-      req.path === '/api/ai/generate-quote-reflection' ||
-      req.path.startsWith('/api/notifications/') ||
-      req.path === '/api/auth/user') {
-    // Set a default user for these endpoints
-    req.user = {
-      claims: { sub: '9023199' },
-      id: '9023199'
-    };
-    return next();
-  }
   return isAuthenticated(req, res, next);
 };
 
