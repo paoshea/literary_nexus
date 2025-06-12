@@ -484,10 +484,24 @@ export class DatabaseStorage implements IStorage {
     // Delete related data first to maintain referential integrity
     // Use raw SQL for tables that may have different column names or don't exist in schema
     
-    // Core tables with known schema mappings
-    await db.delete(chapters).where(eq(chapters.bookId, bookId));
-    await db.delete(forumPosts).where(eq(forumPosts.bookId, bookId));
-    await db.delete(bookOwnerships).where(eq(bookOwnerships.bookId, bookId));
+    // Use raw SQL for all deletions to avoid schema mismatches
+    try {
+      await db.execute(sql`DELETE FROM chapters WHERE book_id = ${bookId}`);
+    } catch (e) {
+      console.log("Could not delete chapters for book:", bookId);
+    }
+    
+    try {
+      await db.execute(sql`DELETE FROM forum_posts WHERE book_id = ${bookId}`);
+    } catch (e) {
+      console.log("Could not delete forum posts for book:", bookId);
+    }
+    
+    try {
+      await db.execute(sql`DELETE FROM book_ownerships WHERE book_id = ${bookId}`);
+    } catch (e) {
+      console.log("Could not delete book ownerships for book:", bookId);
+    }
     
     // Use raw SQL for other tables to avoid schema mismatches
     try {
