@@ -6127,7 +6127,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Unauthorized" });
       }
 
-      const stats = await storage.getPlatformStats();
+      const stats = await storage.getComprehensivePlatformAnalytics();
       res.json(stats);
     } catch (error) {
       console.error("Error fetching admin stats:", error);
