@@ -62,9 +62,9 @@ function CurrentlyWritingSection() {
         title: book.title,
         description: book.description || "No description available",
         template: 'novel' as const,
-        status: book.status === 'draft' ? 'draft' : 
+        status: (book.status === 'draft' ? 'draft' : 
                 book.status === 'in_progress' ? 'in_progress' : 
-                book.status === 'review' ? 'review' : 'draft',
+                book.status === 'review' ? 'review' : 'draft') as 'draft' | 'in_progress' | 'review' | 'ready_to_finalize',
         progress: Math.min(100, Math.floor((book.wordCount || 0) / (book.targetWordCount || 50000) * 100)),
         wordCount: book.wordCount || 0,
         targetWordCount: book.targetWordCount || 50000,
@@ -105,8 +105,8 @@ function CurrentlyWritingSection() {
           id: `story-${story.id}`,
           title: story.title,
           description: story.description || "Photo story project",
-          template: story.template === 'journal' ? 'journal' : 'photo_story',
-          status: story.status === 'draft' ? 'draft' : 'in_progress',
+          template: (story.template === 'journal' ? 'journal' : 'photo_story') as 'journal' | 'photo_story' | 'novel' | 'memoir',
+          status: (story.status === 'draft' ? 'draft' : 'in_progress') as 'draft' | 'in_progress' | 'review' | 'ready_to_finalize',
           progress: Math.min(100, Math.floor((entryCount / 10) * 100)),
           wordCount: Math.floor(JSON.stringify(storyData).length / 5), // Rough word estimate
           lastModified: story.updatedAt || story.createdAt,
