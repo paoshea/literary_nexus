@@ -380,7 +380,7 @@ export default function PlatformAdmin() {
               <div className="text-blue-600">👑</div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-blue-700">{stats?.foundingReaders || 0}/100</div>
+              <div className="text-lg sm:text-2xl font-bold text-blue-700">{stats?.foundingReaders || 0}/100</div>
               <p className="text-xs text-blue-600">
                 {stats?.foundingReadersRemaining || 100} spots remaining
               </p>
@@ -389,35 +389,35 @@ export default function PlatformAdmin() {
 
           <Card className="bg-gradient-to-r from-purple-50 to-violet-50 border-purple-200">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Lifetime Members</CardTitle>
+              <CardTitle className="text-xs sm:text-sm font-medium">Lifetime Members</CardTitle>
               <div className="text-purple-600">💎</div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-purple-700">{stats?.lifetimeMembers || 0}</div>
+              <div className="text-lg sm:text-2xl font-bold text-purple-700">{stats?.lifetimeMembers || 0}</div>
               <p className="text-xs text-purple-600">Total lifetime members</p>
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-to-r from-green-50 to-emerald-50 border-green-200">
+          <Card className="bg-gradient-to-r from-green-50 to-emerald-50 border-green-200 sm:col-span-2 lg:col-span-1">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Program Progress</CardTitle>
+              <CardTitle className="text-xs sm:text-sm font-medium">Program Progress</CardTitle>
               <div className="text-green-600">📊</div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-700">
+              <div className="text-lg sm:text-2xl font-bold text-green-700">
                 {Math.round(((stats?.foundingMembers?.foundingAuthors || 0) + (stats?.foundingMembers?.foundingReaders || 0)) / 2)}%
               </div>
               <p className="text-xs text-green-600">Overall completion</p>
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-to-r from-rose-50 to-pink-50 border-rose-200">
+          <Card className="bg-gradient-to-r from-rose-50 to-pink-50 border-rose-200 sm:col-span-2 lg:col-span-1">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Revenue Impact</CardTitle>
+              <CardTitle className="text-xs sm:text-sm font-medium">Revenue Impact</CardTitle>
               <div className="text-rose-600">💰</div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-rose-700">
+              <div className="text-lg sm:text-2xl font-bold text-rose-700">
                 ${((stats?.foundingMembers?.lifetimeMembers || 0) * 99).toLocaleString()}
               </div>
               <p className="text-xs text-rose-600">Lifetime value secured</p>
@@ -426,28 +426,28 @@ export default function PlatformAdmin() {
         </div>
       </div>
 
-      <Tabs defaultValue="organizations" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="organizations">Organizations</TabsTrigger>
-          <TabsTrigger value="users">Users</TabsTrigger>
-          <TabsTrigger value="founding-members">Founding Members</TabsTrigger>
-          <TabsTrigger value="emoji-analytics">Emoji Analytics</TabsTrigger>
-          <TabsTrigger value="platform-updates">Platform Updates</TabsTrigger>
-          <TabsTrigger value="revenue">Revenue</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
+      <Tabs defaultValue="organizations" className="space-y-4 sm:space-y-6">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 h-auto">
+          <TabsTrigger value="organizations" className="text-xs sm:text-sm">Organizations</TabsTrigger>
+          <TabsTrigger value="users" className="text-xs sm:text-sm">Users</TabsTrigger>
+          <TabsTrigger value="founding-members" className="text-xs sm:text-sm hidden sm:block">Founding</TabsTrigger>
+          <TabsTrigger value="emoji-analytics" className="text-xs sm:text-sm hidden sm:block">Emoji</TabsTrigger>
+          <TabsTrigger value="platform-updates" className="text-xs sm:text-sm hidden lg:block">Updates</TabsTrigger>
+          <TabsTrigger value="revenue" className="text-xs sm:text-sm">Revenue</TabsTrigger>
+          <TabsTrigger value="settings" className="text-xs sm:text-sm hidden lg:block">Settings</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="organizations" className="space-y-6">
-          <div className="flex justify-between items-center">
-            <h2 className="text-2xl font-semibold">Organizations</h2>
+        <TabsContent value="organizations" className="space-y-4 sm:space-y-6">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <h2 className="text-xl sm:text-2xl font-semibold">Organizations</h2>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
             {/* Create Organization Form */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Plus className="h-5 w-5" />
+                <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+                  <Plus className="h-4 w-4 sm:h-5 sm:w-5" />
                   Create New Organization
                 </CardTitle>
               </CardHeader>
@@ -547,25 +547,28 @@ export default function PlatformAdmin() {
                 <CardTitle>Existing Organizations</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
+                <div className="space-y-3 sm:space-y-4">
                   {organizations?.map((org: any) => (
-                    <div key={org.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-semibold">{org.name}</h3>
-                          <Badge variant={org.type === "publisher" ? "default" : "secondary"}>
+                    <div key={org.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 sm:p-4 border rounded-lg gap-3 sm:gap-0">
+                      <div className="flex-1 w-full sm:w-auto">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+                          <h3 className="font-semibold text-sm sm:text-base">{org.name}</h3>
+                          <Badge variant={org.type === "publisher" ? "default" : "secondary"} className="w-fit">
                             {org.type}
                           </Badge>
                         </div>
-                        <p className="text-sm text-muted-foreground">
-                          {org.memberCount} members • {org.bookCount} books
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          Plan: {org.subscriptionPlan} • ${org.monthlyRevenue}/mo
-                        </p>
+                        <div className="mt-1 space-y-1">
+                          <p className="text-xs sm:text-sm text-muted-foreground">
+                            {org.memberCount} members • {org.bookCount} books
+                          </p>
+                          <p className="text-xs sm:text-sm text-muted-foreground">
+                            Plan: {org.subscriptionPlan} • ${org.monthlyRevenue}/mo
+                          </p>
+                        </div>
                       </div>
-                      <Button variant="outline" size="sm">
+                      <Button variant="outline" size="sm" className="w-full sm:w-auto">
                         <Settings className="h-4 w-4" />
+                        <span className="sm:hidden ml-2">Manage</span>
                       </Button>
                     </div>
                   ))}
@@ -575,12 +578,12 @@ export default function PlatformAdmin() {
           </div>
         </TabsContent>
 
-        <TabsContent value="users" className="space-y-6">
-          <div className="flex justify-between items-center">
-            <h2 className="text-2xl font-semibold">User Management</h2>
+        <TabsContent value="users" className="space-y-4 sm:space-y-6">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <h2 className="text-xl sm:text-2xl font-semibold">User Management</h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-4 sm:mb-6">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Total Users</CardTitle>
@@ -852,16 +855,16 @@ export default function PlatformAdmin() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="emoji-analytics" className="space-y-6">
-          <div className="flex justify-between items-center">
-            <h2 className="text-2xl font-semibold">Emoji Reaction Analytics</h2>
-            <Badge variant="outline" className="text-sm">
+        <TabsContent value="emoji-analytics" className="space-y-4 sm:space-y-6">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <h2 className="text-xl sm:text-2xl font-semibold">Emoji Reaction Analytics</h2>
+            <Badge variant="outline" className="text-xs sm:text-sm">
               Real-time Engagement Data
             </Badge>
           </div>
 
           {/* Emoji Analytics Summary Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <Card className="bg-gradient-to-r from-pink-50 to-rose-50 border-pink-200">
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
@@ -924,7 +927,7 @@ export default function PlatformAdmin() {
           </div>
 
           {/* Charts and Detailed Analytics */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
             {/* Most Popular Emojis */}
             <Card>
               <CardHeader>
