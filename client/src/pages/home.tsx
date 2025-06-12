@@ -244,6 +244,148 @@ export default function Home() {
       {/* Main content */}
       <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 pt-14">
         <div className="max-w-7xl mx-auto px-4 py-4">
+        {/* Quick Quote for Founding Members */}
+        {user && isFoundingMember && (
+          <div className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 mb-6">
+            <div className="flex items-center justify-center gap-3 mb-3">
+              <div className="w-8 h-8 bg-gradient-to-r from-amber-400 to-orange-500 rounded-full flex items-center justify-center">
+                <Quote className="w-4 h-4 text-white" />
+              </div>
+              <div className="text-center">
+                <h3 className="font-semibold text-amber-900 dark:text-amber-100">Quick Quote</h3>
+                <p className="text-xs text-amber-700 dark:text-amber-300">Founding Member Feature</p>
+              </div>
+            </div>
+            
+            <Dialog open={quickQuoteDialog} onOpenChange={setQuickQuoteDialog}>
+              <DialogTrigger asChild>
+                <Button 
+                  size="lg" 
+                  className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold shadow-lg hover:shadow-xl transition-all duration-300"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Quick Quote
+                  <Sparkles className="w-4 h-4 ml-2" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto mx-4">
+                <DialogHeader>
+                  <DialogTitle>Add Quick Quote</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 pb-4">
+                  <div>
+                    <label className="text-sm font-medium">Quote Text *</label>
+                    <Textarea
+                      placeholder="Enter the quote..."
+                      value={quickQuote.quoteText}
+                      onChange={(e) => setQuickQuote(prev => ({ ...prev, quoteText: e.target.value }))}
+                      className="min-h-20"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="text-sm font-medium">Author *</label>
+                    <Select
+                      value={quickQuote.author}
+                      onValueChange={(value) => setQuickQuote(prev => ({ ...prev, author: value }))}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select or type author name" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Anonymous">Anonymous</SelectItem>
+                        <SelectItem value="Unknown">Unknown</SelectItem>
+                        <SelectItem value="Ancient Proverb">Ancient Proverb</SelectItem>
+                        <SelectItem value="Traditional Saying">Traditional Saying</SelectItem>
+                        <SelectItem value="Folk Wisdom">Folk Wisdom</SelectItem>
+                        <SelectItem value="Chinese Proverb">Chinese Proverb</SelectItem>
+                        <SelectItem value="African Proverb">African Proverb</SelectItem>
+                        <SelectItem value="Latin Saying">Latin Saying</SelectItem>
+                        <SelectItem value="Custom">Custom (type below)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {quickQuote.author === "Custom" && (
+                      <Input
+                        placeholder="Enter custom author name"
+                        value={quickQuote.customAuthor || ""}
+                        onChange={(e) => setQuickQuote(prev => ({ ...prev, customAuthor: e.target.value }))}
+                        className="mt-2"
+                      />
+                    )}
+                  </div>
+                  
+                  <div>
+                    <label className="text-sm font-medium">Source</label>
+                    <Input
+                      placeholder="Book, speech, interview, etc. (optional)"
+                      value={quickQuote.source || ''}
+                      onChange={(e) => setQuickQuote(prev => ({ ...prev, source: e.target.value }))}
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Where is this quote from?
+                    </p>
+                  </div>
+                  
+                  <div>
+                    <label className="text-sm font-medium">Theme</label>
+                    <Select value={quickQuote.theme} onValueChange={(value) => setQuickQuote(prev => ({ ...prev, theme: value }))}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Choose a theme" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {themes.map((theme) => (
+                          <SelectItem key={theme} value={theme}>
+                            {theme.charAt(0).toUpperCase() + theme.slice(1)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center gap-2 mb-2">
+                      <label className="text-sm font-medium">Personal Reflection (Optional)</label>
+                      <div className="flex items-center gap-1 px-2 py-1 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md">
+                        <Bot className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+                        <span className="text-xs text-blue-600 dark:text-blue-400">AI-generated if left blank</span>
+                      </div>
+                    </div>
+                    <Textarea
+                      placeholder="What does this quote mean to you? (optional)"
+                      value={quickQuote.reflection}
+                      onChange={(e) => setQuickQuote(prev => ({ ...prev, reflection: e.target.value }))}
+                      className="min-h-16 text-sm"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Share your thoughts about why this quote resonates with you. As a founding member, we'll generate a thoughtful reflection if you leave this blank.
+                    </p>
+                  </div>
+
+                  <div className="flex gap-2 pt-2">
+                    <Button 
+                      onClick={() => quickQuoteMutation.mutate(quickQuote)}
+                      disabled={!quickQuote.quoteText || !quickQuote.author || (quickQuote.author === "Custom" && !quickQuote.customAuthor) || quickQuoteMutation.isPending}
+                      className="flex-1"
+                    >
+                      {quickQuoteMutation.isPending ? "Adding..." : "Add Quote"}
+                    </Button>
+                    <Button variant="outline" onClick={() => setQuickQuoteDialog(false)}>
+                      Cancel
+                    </Button>
+                  </div>
+                  
+                  <p className="text-xs text-muted-foreground text-center">
+                    {quoteBooks && quoteBooks.length > 0 
+                      ? `Will be added to "${quoteBooks[0].title}"`
+                      : "Will create a new quote collection for you"
+                    }
+                  </p>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+        )}
+
         {/* Transform Your Reading Experience */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 md:p-8 text-center mb-8 md:mb-12">
           <h2 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4 md:mb-6">
@@ -280,148 +422,6 @@ export default function Home() {
           
           {user ? (
             <div className="space-y-4">
-              {/* Quick Quote for Founding Members */}
-              {isFoundingMember && (
-                <div className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 mb-4">
-                  <div className="flex items-center justify-center gap-3 mb-3">
-                    <div className="w-8 h-8 bg-gradient-to-r from-amber-400 to-orange-500 rounded-full flex items-center justify-center">
-                      <Quote className="w-4 h-4 text-white" />
-                    </div>
-                    <div className="text-center">
-                      <h3 className="font-semibold text-amber-900 dark:text-amber-100">Quick Quote</h3>
-                      <p className="text-xs text-amber-700 dark:text-amber-300">Founding Member Feature</p>
-                    </div>
-                  </div>
-                  
-                  <Dialog open={quickQuoteDialog} onOpenChange={setQuickQuoteDialog}>
-                    <DialogTrigger asChild>
-                      <Button 
-                        size="lg" 
-                        className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold shadow-lg hover:shadow-xl transition-all duration-300"
-                      >
-                        <Plus className="w-4 h-4 mr-2" />
-                        Add Quick Quote
-                        <Sparkles className="w-4 h-4 ml-2" />
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto mx-4">
-                      <DialogHeader>
-                        <DialogTitle>Add Quick Quote</DialogTitle>
-                      </DialogHeader>
-                      <div className="space-y-4 pb-4">
-                        <div>
-                          <label className="text-sm font-medium">Quote Text *</label>
-                          <Textarea
-                            placeholder="Enter the quote..."
-                            value={quickQuote.quoteText}
-                            onChange={(e) => setQuickQuote(prev => ({ ...prev, quoteText: e.target.value }))}
-                            className="min-h-20"
-                          />
-                        </div>
-                        
-                        <div>
-                          <label className="text-sm font-medium">Author *</label>
-                          <Select
-                            value={quickQuote.author}
-                            onValueChange={(value) => setQuickQuote(prev => ({ ...prev, author: value }))}
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select or type author name" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="Anonymous">Anonymous</SelectItem>
-                              <SelectItem value="Unknown">Unknown</SelectItem>
-                              <SelectItem value="Ancient Proverb">Ancient Proverb</SelectItem>
-                              <SelectItem value="Traditional Saying">Traditional Saying</SelectItem>
-                              <SelectItem value="Folk Wisdom">Folk Wisdom</SelectItem>
-                              <SelectItem value="Chinese Proverb">Chinese Proverb</SelectItem>
-                              <SelectItem value="African Proverb">African Proverb</SelectItem>
-                              <SelectItem value="Latin Saying">Latin Saying</SelectItem>
-                              <SelectItem value="Custom">Custom (type below)</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          {quickQuote.author === "Custom" && (
-                            <Input
-                              placeholder="Enter custom author name"
-                              value={quickQuote.customAuthor || ""}
-                              onChange={(e) => setQuickQuote(prev => ({ ...prev, customAuthor: e.target.value }))}
-                              className="mt-2"
-                            />
-                          )}
-                        </div>
-                        
-                        <div>
-                          <label className="text-sm font-medium">Source</label>
-                          <Input
-                            placeholder="Book, speech, interview, etc. (optional)"
-                            value={quickQuote.source || ''}
-                            onChange={(e) => setQuickQuote(prev => ({ ...prev, source: e.target.value }))}
-                          />
-                          <p className="text-xs text-muted-foreground mt-1">
-                            Where is this quote from?
-                          </p>
-                        </div>
-                        
-                        <div>
-                          <label className="text-sm font-medium">Theme</label>
-                          <Select value={quickQuote.theme} onValueChange={(value) => setQuickQuote(prev => ({ ...prev, theme: value }))}>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Choose a theme" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {themes.map((theme) => (
-                                <SelectItem key={theme} value={theme}>
-                                  {theme.charAt(0).toUpperCase() + theme.slice(1)}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        <div>
-                          <div className="flex items-center gap-2 mb-2">
-                            <label className="text-sm font-medium">Personal Reflection (Optional)</label>
-                            <div className="flex items-center gap-1 px-2 py-1 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md">
-                              <Bot className="w-3 h-3 text-blue-600 dark:text-blue-400" />
-                              <span className="text-xs text-blue-600 dark:text-blue-400">AI-generated if left blank</span>
-                            </div>
-                          </div>
-                          <Textarea
-                            placeholder="What does this quote mean to you? (optional)"
-                            value={quickQuote.reflection}
-                            onChange={(e) => setQuickQuote(prev => ({ ...prev, reflection: e.target.value }))}
-                            className="min-h-16 text-sm"
-                          />
-                          <p className="text-xs text-muted-foreground mt-1">
-                            Share your thoughts about why this quote resonates with you. As a founding member, we'll generate a thoughtful reflection if you leave this blank.
-                          </p>
-                        </div>
-
-                        <div className="flex gap-2 pt-2">
-                          <Button 
-                            onClick={() => quickQuoteMutation.mutate(quickQuote)}
-                            disabled={!quickQuote.quoteText || !quickQuote.author || (quickQuote.author === "Custom" && !quickQuote.customAuthor) || quickQuoteMutation.isPending}
-                            className="flex-1"
-                          >
-                            {quickQuoteMutation.isPending ? "Adding..." : "Add Quote"}
-                          </Button>
-                          <Button variant="outline" onClick={() => setQuickQuoteDialog(false)}>
-                            Cancel
-                          </Button>
-                        </div>
-                        
-                        <p className="text-xs text-muted-foreground text-center">
-                          {quoteBooks && quoteBooks.length > 0 
-                            ? `Will be added to "${quoteBooks[0].title}"`
-                            : "Will create a new quote collection for you"
-                          }
-                        </p>
-                      </div>
-                    </DialogContent>
-                  </Dialog>
-                </div>
-              )}
-              
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Link href="/dashboard">
                   <Button size="lg" className="w-full sm:w-auto">
