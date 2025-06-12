@@ -261,33 +261,136 @@ export default function Home() {
                   </Button>
                 </div>
                 
-                {/* Quick Access Navigation */}
+                {/* Complete Navigation Structure */}
                 <div className="flex-1 overflow-y-auto p-4">
-                  <div className="space-y-2">
-                    <Link href="/collaborative-quote-book-working" onClick={() => setIsMobileMenuOpen(false)}>
-                      <Button variant="outline" className="w-full justify-start">
-                        <BookOpen className="w-4 h-4 mr-2" />
-                        Quote Books
-                      </Button>
-                    </Link>
-                    <Link href="/writing" onClick={() => setIsMobileMenuOpen(false)}>
-                      <Button variant="outline" className="w-full justify-start">
-                        <PenTool className="w-4 h-4 mr-2" />
-                        Writing
-                      </Button>
-                    </Link>
-                    <Link href="/dashboard" onClick={() => setIsMobileMenuOpen(false)}>
-                      <Button variant="outline" className="w-full justify-start">
-                        <User className="w-4 h-4 mr-2" />
-                        Dashboard
-                      </Button>
-                    </Link>
-                    <Link href="/profile" onClick={() => setIsMobileMenuOpen(false)}>
-                      <Button variant="outline" className="w-full justify-start">
-                        <User className="w-4 h-4 mr-2" />
-                        Profile
-                      </Button>
-                    </Link>
+                  {/* Writing Section */}
+                  <div className="mb-6">
+                    <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center">
+                      <PenTool className="w-4 h-4 mr-2" />
+                      Writing
+                    </h3>
+                    <div className="space-y-1 ml-6">
+                      <Link href="/writing" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Button variant="ghost" className="w-full justify-start text-sm">
+                          My Stories
+                        </Button>
+                      </Link>
+                      <Link href="/writing/new-story" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Button variant="ghost" className="w-full justify-start text-sm">
+                          New Story
+                        </Button>
+                      </Link>
+                      <Link href="/collaborative-quote-book-working" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Button variant="ghost" className="w-full justify-start text-sm">
+                          Quote Books
+                        </Button>
+                      </Link>
+                      <Link href="/writing/ai-assistant" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Button variant="ghost" className="w-full justify-start text-sm">
+                          AI Assistant
+                        </Button>
+                      </Link>
+                    </div>
+                  </div>
+
+                  {/* Reading Section */}
+                  <div className="mb-6">
+                    <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center">
+                      <BookOpen className="w-4 h-4 mr-2" />
+                      Reading
+                    </h3>
+                    <div className="space-y-1 ml-6">
+                      <Link href="/reading" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Button variant="ghost" className="w-full justify-start text-sm">
+                          Library
+                        </Button>
+                      </Link>
+                      <Link href="/reading/recommendations" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Button variant="ghost" className="w-full justify-start text-sm">
+                          Recommendations
+                        </Button>
+                      </Link>
+                      <Link href="/reading/bookmarks" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Button variant="ghost" className="w-full justify-start text-sm">
+                          Bookmarks
+                        </Button>
+                      </Link>
+                    </div>
+                  </div>
+
+                  {/* Community Section */}
+                  <div className="mb-6">
+                    <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center">
+                      <Users className="w-4 h-4 mr-2" />
+                      Community
+                    </h3>
+                    <div className="space-y-1 ml-6">
+                      <Link href="/community" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Button variant="ghost" className="w-full justify-start text-sm">
+                          Discussions
+                        </Button>
+                      </Link>
+                      <Link href="/community/challenges" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Button variant="ghost" className="w-full justify-start text-sm">
+                          Challenges
+                        </Button>
+                      </Link>
+                      <Link href="/community/events" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Button variant="ghost" className="w-full justify-start text-sm">
+                          Events
+                        </Button>
+                      </Link>
+                    </div>
+                  </div>
+
+                  {/* Analytics Section */}
+                  <div className="mb-6">
+                    <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center">
+                      <TrendingUp className="w-4 h-4 mr-2" />
+                      Analytics
+                    </h3>
+                    <div className="space-y-1 ml-6">
+                      <Link href="/analytics" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Button variant="ghost" className="w-full justify-start text-sm">
+                          Overview
+                        </Button>
+                      </Link>
+                      <Link href="/analytics/writing" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Button variant="ghost" className="w-full justify-start text-sm">
+                          Writing Stats
+                        </Button>
+                      </Link>
+                      <Link href="/analytics/reading" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Button variant="ghost" className="w-full justify-start text-sm">
+                          Reading Stats
+                        </Button>
+                      </Link>
+                    </div>
+                  </div>
+
+                  {/* Marketplace Section */}
+                  <div className="mb-6">
+                    <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center">
+                      <Store className="w-4 h-4 mr-2" />
+                      Marketplace
+                    </h3>
+                    <div className="space-y-1 ml-6">
+                      <Link href="/marketplace" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Button variant="ghost" className="w-full justify-start text-sm">
+                          Browse
+                        </Button>
+                      </Link>
+                      <Link href="/marketplace/publish" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Button variant="ghost" className="w-full justify-start text-sm">
+                          Publish
+                        </Button>
+                      </Link>
+                      <Link href="/marketplace/earnings" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Button variant="ghost" className="w-full justify-start text-sm">
+                          Earnings
+                        </Button>
+                      </Link>
+                    </div>
                   </div>
                 </div>
               </div>

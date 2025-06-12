@@ -167,6 +167,32 @@ const navigationSections = [
         description: 'Reading progress'
       }
     ]
+  },
+  {
+    id: 'marketplace',
+    title: 'Marketplace',
+    icon: Store,
+    description: 'Publish and discover content',
+    subItems: [
+      { 
+        href: '/marketplace', 
+        label: 'Browse', 
+        icon: Globe, 
+        description: 'Discover content'
+      },
+      { 
+        href: '/marketplace/publish', 
+        label: 'Publish', 
+        icon: Gift, 
+        description: 'Share your work'
+      },
+      { 
+        href: '/marketplace/earnings', 
+        label: 'Earnings', 
+        icon: Crown, 
+        description: 'Track revenue'
+      }
+    ]
   }
 ];
 
@@ -198,13 +224,7 @@ export function ImprovedNavigation() {
   // Check if we're on the Home page which needs full-width layout
   const isHomePage = location === "/";
   
-  console.log('📱 ImprovedNavigation mobile header check:', { 
-    location, 
-    isHomePage, 
-    isAuthenticated: !!user, 
-    userId: user?.id,
-    isMobileMenuOpen 
-  });
+
   
   return (
     <>
