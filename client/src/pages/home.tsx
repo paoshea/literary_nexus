@@ -197,7 +197,7 @@ export default function Home() {
         message: error.message,
         stack: error.stack,
         name: error.name,
-        cause: error.cause
+        toString: error.toString()
       });
       toast({
         title: "Failed to add quote",
