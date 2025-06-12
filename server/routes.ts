@@ -16,6 +16,7 @@ import { UsageLimitService, UsageLimitError } from "./usageLimits";
 import { SelfPublishingService } from "./selfPublishing";
 import { aiService } from "./aiService";
 import { emailService } from "./email-service";
+import { UserMappingService } from "./userMapping";
 import Stripe from "stripe";
 import { sql, eq, gte, desc } from "drizzle-orm";
 import QRCode from "qrcode";
@@ -2278,7 +2279,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const story = await storage.getPhotoStory(storyId);
-      if (!story || story.userId !== userId) {
+      if (!story) {
+        return res.status(404).json({ message: 'Story not found' });
+      }
+      
+      // Use user mapping service to check access
+      const canAccess = UserMappingService.canAccessContent(userId, story.userId);
+      if (!canAccess) {
         return res.status(404).json({ message: 'Story not found' });
       }
       
@@ -2334,8 +2341,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userIdMatch: existingStory.userId === userId
       });
       
-      // For quote deletion, allow if user is authenticated and can access the story
-      // Since this is a collaborative platform, authenticated users should be able to edit accessible books
+      // Use user mapping service to check if user can access this content
+      const canAccess = UserMappingService.canAccessContent(userId, existingStory.userId);
+      
+      console.log('🔐 Access check:', {
+        authenticatedUserId: userId,
+        contentOwnerId: existingStory.userId,
+        canAccess: canAccess,
+        mappedId: UserMappingService.getUserContentId(userId)
+      });
+      
+      if (!canAccess) {
+        return res.status(403).json({ message: 'Access denied - cannot modify this content' });
+      }
       
       // Get existing quotes
       const storyData = existingStory.storyData || {};

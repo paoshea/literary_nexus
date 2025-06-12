@@ -30,6 +30,6 @@ export class UserMappingService {
     ];
     
     // Remove duplicates
-    return [...new Set(mappings)];
+    return Array.from(new Set(mappings));
   }
 }
