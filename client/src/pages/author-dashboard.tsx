@@ -442,20 +442,104 @@ export default function AuthorDashboard() {
               </Link>
             </Card>
 
-            <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200 hover:shadow-md transition-shadow cursor-pointer">
-              <Link href="/author-books">
-                <CardContent className="p-6">
-                  <div className="flex items-center space-x-4">
-                    <div className="w-12 h-12 bg-purple-500 rounded-lg flex items-center justify-center">
-                      <BookOpen className="w-6 h-6 text-white" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-purple-900">My Books</h3>
-                      <p className="text-sm text-purple-700">Access all authored projects</p>
-                    </div>
+            {/* My Books - Enhanced with preview and delete options */}
+            <Card className="md:col-span-2">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="flex items-center space-x-2">
+                    <BookOpen className="w-5 h-5 text-purple-600" />
+                    <span>My Books</span>
+                    <Badge variant="secondary">{authorBooks.length}</Badge>
+                  </CardTitle>
+                  <Button variant="outline" size="sm" asChild>
+                    <Link href="/author-books">View All</Link>
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {booksLoading ? (
+                  <div className="animate-pulse space-y-4">
+                    {[1, 2].map((i) => (
+                      <div key={i} className="h-16 bg-gray-200 rounded"></div>
+                    ))}
                   </div>
-                </CardContent>
-              </Link>
+                ) : authorBooks.length > 0 ? (
+                  <div className="space-y-4">
+                    {authorBooks.slice(0, 3).map((book: any) => (
+                      <div key={book.id} className="flex items-center space-x-4 p-4 border rounded-lg hover:bg-gray-50">
+                        <div className="w-12 h-16 bg-gradient-to-br from-purple-500 to-purple-600 rounded flex items-center justify-center">
+                          <BookOpen className="w-6 h-6 text-white" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-gray-900">{book.title}</h3>
+                          {book.description && (
+                            <p className="text-sm text-gray-600 truncate">{book.description}</p>
+                          )}
+                          <div className="flex items-center space-x-4 mt-1 text-xs text-gray-500">
+                            <span>Created {new Date(book.createdAt).toLocaleDateString()}</span>
+                            {book.status && <Badge variant="outline" className="text-xs">{book.status}</Badge>}
+                          </div>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <Button variant="ghost" size="sm" asChild>
+                            <Link href={`/book-editor/${book.id}`}>
+                              <Eye className="w-4 h-4" />
+                            </Link>
+                          </Button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button 
+                                variant="ghost" 
+                                size="sm"
+                                className="text-red-600 hover:text-red-800 hover:bg-red-50"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Delete Book</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Are you sure you want to delete "{book.title}"? This action cannot be undone.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() => deleteBookMutation.mutate(book.id)}
+                                  className="bg-red-600 hover:bg-red-700"
+                                >
+                                  Delete Book
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      </div>
+                    ))}
+                    {authorBooks.length > 3 && (
+                      <div className="text-center pt-4 border-t">
+                        <Button variant="ghost" size="sm" asChild>
+                          <Link href="/author-books">
+                            View {authorBooks.length - 3} more books
+                          </Link>
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <BookOpen className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                    <p className="text-gray-600 mb-4">No books yet</p>
+                    <Button asChild>
+                      <Link href="/create-book">
+                        <Plus className="w-4 h-4 mr-2" />
+                        Create Your First Book
+                      </Link>
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
             </Card>
 
             <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200 hover:shadow-md transition-shadow cursor-pointer">
