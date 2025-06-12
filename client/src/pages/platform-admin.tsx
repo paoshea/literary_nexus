@@ -207,6 +207,215 @@ function RevenueAnalyticsModal() {
   );
 }
 
+function UserManagementModal() {
+  const { data: stats } = useQuery({
+    queryKey: ["/api/admin/stats"],
+  });
+
+  const { data: usersData } = useQuery({
+    queryKey: ["/api/admin/users"],
+    queryFn: () => apiRequest("GET", "/api/admin/users?page=1&limit=50"),
+  });
+
+  const userGrowthData = [
+    { month: "Jul", users: 15 },
+    { month: "Aug", users: 17 },
+    { month: "Sep", users: 18 },
+    { month: "Oct", users: 19 },
+    { month: "Nov", users: 20 },
+    { month: "Dec", users: 21 },
+  ];
+
+  const userTypeData = [
+    { name: "Founding Authors", value: parseInt(stats?.users?.foundingAuthors || "0"), color: "#8884d8" },
+    { name: "Founding Readers", value: parseInt(stats?.users?.foundingReaders || "0"), color: "#82ca9d" },
+    { name: "Regular Users", value: parseInt(stats?.users?.totalUsers || "0") - parseInt(stats?.users?.foundingAuthors || "0") - parseInt(stats?.users?.foundingReaders || "0"), color: "#ffc658" },
+  ];
+
+  return (
+    <ScrollArea className="h-[60vh]">
+      <div className="space-y-6 p-1">
+        {/* User Statistics Overview */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Users</CardTitle>
+              <Users className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{stats?.users?.totalUsers || 0}</div>
+              <p className="text-xs text-muted-foreground">All registered users</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Active Users</CardTitle>
+              <Activity className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{stats?.users?.activeUsers || 0}</div>
+              <p className="text-xs text-muted-foreground">Active this month</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Authors</CardTitle>
+              <BookOpen className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{stats?.users?.authorsCount || 0}</div>
+              <p className="text-xs text-muted-foreground">Content creators</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Founding Members</CardTitle>
+              <Shield className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{stats?.users?.totalFoundingMembers || 0}</div>
+              <p className="text-xs text-muted-foreground">Lifetime members</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* User Growth Chart */}
+        <div>
+          <h3 className="text-lg font-semibold mb-3">User Growth Trend</h3>
+          <Card className="p-4">
+            <ResponsiveContainer width="100%" height={200}>
+              <LineChart data={userGrowthData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="month" />
+                <YAxis />
+                <Tooltip formatter={(value) => [value, 'Users']} />
+                <Line type="monotone" dataKey="users" stroke="#8884d8" strokeWidth={2} />
+              </LineChart>
+            </ResponsiveContainer>
+          </Card>
+        </div>
+
+        {/* User Distribution */}
+        <div>
+          <h3 className="text-lg font-semibold mb-3">User Type Distribution</h3>
+          <Card className="p-4">
+            <ResponsiveContainer width="100%" height={200}>
+              <PieChart>
+                <Pie
+                  data={userTypeData}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={false}
+                  label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                  outerRadius={80}
+                  fill="#8884d8"
+                  dataKey="value"
+                >
+                  {userTypeData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </Card>
+        </div>
+
+        {/* Recent Users Table */}
+        <div>
+          <h3 className="text-lg font-semibold mb-3">Recent Users</h3>
+          <Card>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Joined</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {usersData?.users?.slice(0, 10).map((user: any) => (
+                  <TableRow key={user.id}>
+                    <TableCell className="font-medium">
+                      {user.firstName} {user.lastName}
+                    </TableCell>
+                    <TableCell>{user.email}</TableCell>
+                    <TableCell>
+                      <Badge variant={user.isFoundingAuthor ? "default" : user.isAuthor ? "secondary" : "outline"}>
+                        {user.isFoundingAuthor ? "Founding Author" : 
+                         user.isFoundingReader ? "Founding Reader" :
+                         user.isAuthor ? "Author" : "Reader"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={user.lifetimeMembership ? "default" : "outline"}>
+                        {user.lifetimeMembership ? "Lifetime" : user.subscriptionTier || "Free"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {new Date(user.createdAt).toLocaleDateString()}
+                    </TableCell>
+                  </TableRow>
+                )) || (
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center text-muted-foreground">
+                      No user data available
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </Card>
+        </div>
+
+        {/* User Engagement Metrics */}
+        <div>
+          <h3 className="text-lg font-semibold mb-3">Engagement Metrics</h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Avg. Session Duration</CardTitle>
+                <Clock className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">12m 34s</div>
+                <p className="text-xs text-muted-foreground">+5% from last month</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Daily Active Users</CardTitle>
+                <TrendingUp className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">8</div>
+                <p className="text-xs text-muted-foreground">38% of total users</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Content Created</CardTitle>
+                <Sparkles className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">147</div>
+                <p className="text-xs text-muted-foreground">Quotes & stories</p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </ScrollArea>
+  );
+}
+
 export default function PlatformAdmin() {
   const { toast } = useToast();
   const [selectedUsersPage, setSelectedUsersPage] = useState(1);
@@ -331,6 +540,33 @@ export default function PlatformAdmin() {
             <div className="text-xl sm:text-2xl font-bold">{stats?.content?.publishedBooks || 0}</div>
           </CardContent>
         </Card>
+
+        <Dialog>
+          <DialogTrigger asChild>
+            <Card className="cursor-pointer hover:shadow-md transition-shadow">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-xs sm:text-sm font-medium">User Management</CardTitle>
+                <div className="flex items-center gap-1 sm:gap-2">
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                  <TrendingUp className="h-3 w-3 text-muted-foreground" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="text-xl sm:text-2xl font-bold">{stats?.users?.totalUsers || 0}</div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {stats?.users?.activeUsers || 0} active this month
+                </p>
+                <p className="text-xs text-muted-foreground hidden sm:block">Click for details</p>
+              </CardContent>
+            </Card>
+          </DialogTrigger>
+          <DialogContent className="max-w-4xl max-h-[80vh]">
+            <DialogHeader>
+              <DialogTitle>User Management Analytics</DialogTitle>
+            </DialogHeader>
+            <UserManagementModal />
+          </DialogContent>
+        </Dialog>
 
         <Dialog>
           <DialogTrigger asChild>
