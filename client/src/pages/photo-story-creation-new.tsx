@@ -1285,9 +1285,14 @@ export default function PhotoStoryCreation() {
                   </Button>
                   
                   <Button 
-                    onClick={() => {
+                    onClick={(e) => {
                       console.log('🚀 Frontend: Publish button clicked!');
                       console.log('🚀 Frontend: Button state - isPublishing:', isPublishing, 'storyTitle:', storyTitle);
+                      console.log('🚀 Frontend: Event details:', e);
+                      console.log('🚀 Frontend: Button disabled?', isPublishing || !storyTitle.trim());
+                      console.log('🚀 Frontend: uploadedPhotos length:', uploadedPhotos.length);
+                      console.log('🚀 Frontend: chapters length:', chapters.length);
+                      e.preventDefault();
                       publishStory();
                     }} 
                     disabled={isPublishing || !storyTitle.trim()}
