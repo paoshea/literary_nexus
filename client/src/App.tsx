@@ -89,6 +89,7 @@ import CollaborativeQuoteBook from "@/pages/collaborative-quote-book";
 import CollaborativeQuoteBookWorking from "@/pages/collaborative-quote-book-working";
 import SharedQuoteBook from "@/pages/shared-quote-book";
 import DemoQuoteBook from "@/pages/demo-quote-book";
+import WhatsNew from "@/pages/whats-new";
 import Books from "@/pages/books";
 import Forum from "@/pages/forum";
 import NotFound from "@/pages/not-found";
@@ -123,6 +124,7 @@ function Router() {
         <Route path="/status" component={ServiceStatus} />
         <Route path="/community-forum" component={CommunityForum} />
         <Route path="/photo-books-demo" component={PhotoBooksDemo} />
+        <Route path="/whats-new" component={WhatsNew} />
         <Route path="/shared/quote-book/:id" component={SharedQuoteBook} />
         <Route component={Landing} />
       </Switch>
@@ -217,6 +219,7 @@ function Router() {
         <Route path="/api-docs" component={ApiDocs} />
         <Route path="/status" component={ServiceStatus} />
         <Route path="/community-forum" component={CommunityForum} />
+        <Route path="/whats-new" component={WhatsNew} />
         <Route path="/collaboration-sessions" component={CollaborationSessions} />
         <Route path="/collaboration/:sessionId" component={RealTimeCollaboration} />
         <Route path="/advanced-payment" component={AdvancedPayment} />

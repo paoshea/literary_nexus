@@ -35,6 +35,7 @@ export default function Landing() {
               <a href="#how-it-works" className="text-gray-600 dark:text-gray-300 hover:text-primary transition-colors">How It Works</a>
               <a href="#for-authors" className="text-gray-600 dark:text-gray-300 hover:text-primary transition-colors">For Authors</a>
               <a href="#for-readers" className="text-gray-600 dark:text-gray-300 hover:text-primary transition-colors">For Readers</a>
+              <a href="/whats-new" className="text-gray-600 dark:text-gray-300 hover:text-primary transition-colors">What's New</a>
               <a href="#pricing" className="text-gray-600 dark:text-gray-300 hover:text-primary transition-colors">Pricing</a>
               <ThemeToggle />
             </div>
