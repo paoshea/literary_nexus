@@ -41,13 +41,13 @@ function CurrentlyWritingSection() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   // Fetch real books data
-  const { data: authorBooks = [] } = useQuery({
+  const { data: authorBooks = [] } = useQuery<any[]>({
     queryKey: ["/api/books", "author", user?.id],
     enabled: Boolean(user?.isAuthor && user?.id),
   });
 
   // Fetch real photo stories data  
-  const { data: photoStories = [] } = useQuery({
+  const { data: photoStories = [] } = useQuery<any[]>({
     queryKey: ["/api/photo-stories"],
     enabled: Boolean(user?.id),
   });
@@ -62,31 +62,51 @@ function CurrentlyWritingSection() {
         title: book.title,
         description: book.description || "No description available",
         template: 'novel' as const,
-        status: (book.status === 'draft' ? 'draft' : 
+        status: book.status === 'draft' ? 'draft' : 
                 book.status === 'in_progress' ? 'in_progress' : 
-                book.status === 'review' ? 'review' : 'draft') as const,
+                book.status === 'review' ? 'review' : 'draft',
         progress: Math.min(100, Math.floor((book.wordCount || 0) / (book.targetWordCount || 50000) * 100)),
         wordCount: book.wordCount || 0,
         targetWordCount: book.targetWordCount || 50000,
         lastModified: book.updatedAt || book.createdAt,
         createdAt: book.createdAt,
         isStarred: false,
-        chapterCount: book.chapters ? JSON.parse(book.chapters).length : 0
+        chapterCount: (() => {
+          try {
+            return book.chapters ? JSON.parse(book.chapters).length : 0;
+          } catch {
+            return 0;
+          }
+        })()
       })),
     // Transform photo stories to BookProject format
     ...photoStories
       .filter((story: any) => story.status !== 'published')
       .map((story: any) => {
-        const storyData = story.storyData ? JSON.parse(story.storyData) : {};
-        const photos = story.photos ? JSON.parse(story.photos) : [];
-        const entryCount = Object.keys(storyData).length;
+        let storyData = {};
+        let photos = [];
+        let entryCount = 0;
+        
+        try {
+          storyData = story.storyData ? JSON.parse(story.storyData) : {};
+          entryCount = Object.keys(storyData).length;
+        } catch {
+          storyData = {};
+          entryCount = 0;
+        }
+        
+        try {
+          photos = story.photos ? JSON.parse(story.photos) : [];
+        } catch {
+          photos = [];
+        }
         
         return {
           id: `story-${story.id}`,
           title: story.title,
           description: story.description || "Photo story project",
-          template: (story.template === 'journal' ? 'journal' : 'photo_story') as const,
-          status: (story.status === 'draft' ? 'draft' : 'in_progress') as const,
+          template: story.template === 'journal' ? 'journal' : 'photo_story',
+          status: story.status === 'draft' ? 'draft' : 'in_progress',
           progress: Math.min(100, Math.floor((entryCount / 10) * 100)),
           wordCount: Math.floor(JSON.stringify(storyData).length / 5), // Rough word estimate
           lastModified: story.updatedAt || story.createdAt,
