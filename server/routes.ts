@@ -89,6 +89,48 @@ const upload = multer({
   fileFilter
 });
 
+// Helper function to check and create founding member notification on sign-in
+async function checkAndCreateFoundingMemberNotification(user: any) {
+  try {
+    // Only check for users who are founding members but haven't been notified yet
+    if ((user.isFoundingAuthor || user.isFoundingReader) && user.foundingMemberNumber) {
+      // Check if they already have a founding member welcome notification
+      const existingNotification = await storage.getUserNotifications(user.id, 1, 0);
+      const hasFoundingMemberNotification = existingNotification.some(
+        (notif: any) => notif.type === 'founding_member_welcome'
+      );
+
+      if (!hasFoundingMemberNotification) {
+        const foundingMemberType = user.isFoundingAuthor ? 'Founding Author' : 'Founding Reader';
+        const notificationTitle = `🎉 Welcome to the Founding Members Program!`;
+        const notificationMessage = `Congratulations! You've been granted ${foundingMemberType} status with lifetime membership benefits. As founding member #${user.foundingMemberNumber}, you now have access to exclusive features including AI-powered quote reflections, collaborative tools, and priority support. Thank you for being part of our community from the beginning!`;
+
+        await storage.createNotification({
+          userId: user.id,
+          title: notificationTitle,
+          content: notificationMessage,
+          type: 'founding_member_welcome',
+          metadata: {
+            foundingMemberNumber: user.foundingMemberNumber,
+            foundingMemberType: foundingMemberType,
+            benefits: [
+              'Lifetime membership access',
+              'AI-powered quote reflections',
+              'Collaborative writing tools',
+              'Priority customer support',
+              'Exclusive founding member features'
+            ]
+          },
+          isRead: false
+        });
+      }
+    }
+  } catch (error) {
+    console.error("Error checking founding member notification:", error);
+    // Don't throw - this shouldn't block authentication
+  }
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
@@ -169,6 +211,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // For email/password authentication, user object is directly from database
       if (req.user.id && req.user.email) {
+        // Check for founding member notification on sign-in
+        await checkAndCreateFoundingMemberNotification(req.user);
+        
         // Return user data without password
         const { password: _, ...userResponse } = req.user;
         return res.json(userResponse);
