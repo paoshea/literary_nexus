@@ -378,9 +378,16 @@ export default function PhotoStoryCreation() {
   const publishStoryMutation = useMutation({
     mutationFn: async (publishData: any) => {
       console.log('🚀 Frontend: Starting publish mutation with data:', publishData);
-      const response = await apiRequest('POST', '/api/photo-stories/publish', publishData);
-      console.log('🚀 Frontend: Publish response received:', response);
-      return response.json();
+      try {
+        const response = await apiRequest('POST', '/api/photo-stories/publish', publishData);
+        console.log('🚀 Frontend: Publish response received:', response);
+        const result = await response.json();
+        console.log('🚀 Frontend: Parsed response:', result);
+        return result;
+      } catch (error) {
+        console.error('🚀 Frontend: Publish mutation error:', error);
+        throw error;
+      }
     },
     onSuccess: (publishedStory: any) => {
       setPublishedUrl(publishedStory.shareUrl);
