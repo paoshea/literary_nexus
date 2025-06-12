@@ -377,9 +377,9 @@ export function ImprovedNavigation() {
               className="fixed inset-0 bg-black bg-opacity-50"
               onClick={() => setIsMobileMenuOpen(false)} 
             />
-            <div className="fixed top-0 left-0 h-full w-80 bg-white dark:bg-gray-900 shadow-xl transform transition-transform duration-300 ease-in-out translate-x-0">
+            <div className="fixed top-0 left-0 h-full w-80 bg-white dark:bg-gray-900 shadow-xl transform transition-transform duration-300 ease-in-out translate-x-0 flex flex-col">
               {/* Mobile Menu Header */}
-              <div className="flex items-center justify-between p-4 border-b border-gray-200">
+              <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
                 <div className="flex items-center">
                   <BookOpen className="w-6 h-6 text-blue-600 mr-2" />
                   <span className="text-lg font-bold text-gray-900 dark:text-gray-100">BookBridge</span>
@@ -393,8 +393,8 @@ export function ImprovedNavigation() {
                 </Button>
               </div>
               
-              {/* Mobile Menu Content */}
-              <div className="flex-1 overflow-y-auto p-4">
+              {/* Mobile Menu Content - Scrollable */}
+              <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent">
                 {/* Navigation Sections */}
                 {navigationSections.map((section) => (
                   <Collapsible
