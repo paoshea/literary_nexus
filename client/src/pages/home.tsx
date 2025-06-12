@@ -244,6 +244,39 @@ export default function Home() {
       {/* Main content */}
       <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 pt-14">
         <div className="max-w-7xl mx-auto px-4 py-4">
+        {/* Transform Your Reading Experience */}
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 md:p-8 text-center mb-8 md:mb-12">
+          <h2 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4 md:mb-6">
+            Transform Your Reading Experience
+          </h2>
+          <p className="text-sm md:text-base text-gray-600 dark:text-gray-300 mb-6 md:mb-8 max-w-3xl mx-auto px-2">
+            BookBridge creates direct connections between authors and readers, enabling real-time learning, 
+            application of concepts, and building communities around literary works. Experience books as 
+            living, breathing knowledge ecosystems.
+          </p>
+          
+          {user ? (
+            <div className="flex flex-col sm:flex-row gap-3 md:gap-4 justify-center">
+              <Link href="/search">
+                <Button variant="outline" size="lg" className="w-full sm:w-auto">
+                  Browse Books
+                </Button>
+              </Link>
+            </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row gap-3 md:gap-4 justify-center">
+              <Button size="lg" onClick={() => window.location.href = "/auth/login"} className="w-full sm:w-auto">
+                Join BookBridge Today
+              </Button>
+              <Link href="/search">
+                <Button variant="outline" size="lg" className="w-full sm:w-auto">
+                  Explore Without Account
+                </Button>
+              </Link>
+            </div>
+          )}
+        </div>
+
         {/* Hero Section */}
         <div className="text-center mb-8 md:mb-12">
           
@@ -546,43 +579,7 @@ export default function Home() {
           </Card>
         </div>
 
-        {/* Platform Stats */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 md:p-8 text-center">
-          <h2 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4 md:mb-6">
-            Transform Your Reading Experience
-          </h2>
-          <p className="text-sm md:text-base text-gray-600 dark:text-gray-300 mb-6 md:mb-8 max-w-3xl mx-auto px-2">
-            BookBridge creates direct connections between authors and readers, enabling real-time learning, 
-            application of concepts, and building communities around literary works. Experience books as 
-            living, breathing knowledge ecosystems.
-          </p>
-          
-          {user ? (
-            <div className="flex flex-col sm:flex-row gap-3 md:gap-4 justify-center">
-              <Link href="/dashboard">
-                <Button size="lg" className="w-full sm:w-auto">
-                  Continue to Dashboard
-                </Button>
-              </Link>
-              <Link href="/search">
-                <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                  Browse Books
-                </Button>
-              </Link>
-            </div>
-          ) : (
-            <div className="flex flex-col sm:flex-row gap-3 md:gap-4 justify-center">
-              <Button size="lg" onClick={() => window.location.href = "/auth/login"} className="w-full sm:w-auto">
-                Join BookBridge Today
-              </Button>
-              <Link href="/search">
-                <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                  Explore Without Account
-                </Button>
-              </Link>
-            </div>
-          )}
-        </div>
+
         </div>
       </div>
     </>
