@@ -2286,9 +2286,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: 'Story not found' });
       }
       
-      // Use user mapping service to check access
-      const canAccess = UserMappingService.canAccessContent(userId, story.userId);
-      if (!canAccess) {
+      // STRICT permission check - only exact owner or explicit collaborators
+      const storyData = story.storyData || {};
+      const collaborators = storyData.collaborators || [];
+      const isOwner = story.userId === userId;  // Exact match only
+      const isCollaborator = collaborators.some((c: any) => c.id === userId);
+      
+      if (!isOwner && !isCollaborator) {
         return res.status(404).json({ message: 'Story not found' });
       }
       
@@ -2344,29 +2348,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userIdMatch: existingStory.userId === userId
       });
       
-      // Use user mapping service to check if user can access this content
-      const canAccess = UserMappingService.canAccessContent(userId, existingStory.userId);
-      
-      console.log('🔐 Access check:', {
-        authenticatedUserId: userId,
-        contentOwnerId: existingStory.userId,
-        canAccess: canAccess,
-        mappedId: UserMappingService.getUserContentId(userId)
-      });
-      
-      if (!canAccess) {
-        return res.status(403).json({ message: 'Access denied - cannot modify this content' });
-      }
-      
-      // Get existing quotes
+      // Get existing quotes and find the target quote first
       const storyData = existingStory.storyData || {};
       const existingQuotes = storyData.quotes || [];
+      const targetQuote = existingQuotes.find((q: any) => String(q.id) === String(quoteId));
       
-      console.log('📊 Current quotes:', {
-        total: existingQuotes.length,
-        targetQuoteId: quoteId,
-        quoteExists: existingQuotes.some((q: any) => String(q.id) === String(quoteId))
+      if (!targetQuote) {
+        return res.status(404).json({ message: 'Quote not found' });
+      }
+      
+      // STRICT permission check without bypass - only exact matches allowed
+      const collaborators = storyData.collaborators || [];
+      const isBookOwner = existingStory.userId === userId;  // Exact match only
+      const isQuoteCreator = targetQuote.contributor?.id === userId;  // Exact match only
+      const userCollaborator = collaborators.find((c: any) => c.id === userId);
+      const userRole = userCollaborator?.role;
+      
+      console.log('🔐 STRICT permissions check (no bypass):', {
+        authenticatedUserId: userId,
+        bookOwnerId: existingStory.userId,
+        quoteCreatorId: targetQuote.contributor?.id,
+        userRole: userRole || 'none',
+        isBookOwner: isBookOwner,
+        isQuoteCreator: isQuoteCreator,
+        isCollaborator: !!userCollaborator,
+        collaboratorsCount: collaborators.length
       });
+      
+      // Strict permission logic for collaborative quote deletion:
+      // 1. Book owner (exact userId match) can delete any quote
+      // 2. Quote creator (exact userId match) can delete their own quotes
+      // 3. Editors with explicit role can delete any quote
+      // 4. No other access is allowed
+      const canDeleteQuote = isBookOwner || isQuoteCreator || (userRole === 'editor');
+      
+      if (!canDeleteQuote) {
+        return res.status(403).json({ 
+          message: 'Permission denied - you can only delete quotes you created, unless you are the book owner or editor',
+          details: {
+            authenticatedUser: userId,
+            bookOwner: existingStory.userId,
+            quoteCreator: targetQuote.contributor?.id,
+            userRole: userRole || 'none',
+            hasExactOwnership: isBookOwner,
+            hasExactQuoteOwnership: isQuoteCreator,
+            allowedActions: isBookOwner ? ['delete any quote'] : isQuoteCreator ? ['delete own quotes'] : ['read only']
+          }
+        });
+      }
+      
+      console.log('✅ Quote deletion authorized with strict permissions');
       
       // Filter out the target quote
       const updatedQuotes = existingQuotes.filter((quote: any) => {
