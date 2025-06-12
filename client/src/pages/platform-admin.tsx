@@ -359,7 +359,8 @@ export default function PlatformAdmin() {
 
       {/* Founding Members Section */}
       <div className="mb-6 sm:mb-8">
-        <h2 className="text-lg sm:text-xl font-semibold mb-3 sm:mb-4">Founding Members Program (200 Total Spots)</h2>
+        <h2 className="text-lg sm:text-xl font-semibold mb-2">Founding Members Program (200 Total Spots)</h2>
+        <p className="text-sm text-muted-foreground mb-4">All existing users ({stats?.foundingAuthors + stats?.foundingReaders || 0} total) have been granted retrospective founding member status with lifetime membership. Future spots will be awarded on a first-come basis.</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
           <Card className="bg-gradient-to-r from-yellow-50 to-amber-50 border-yellow-200">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
