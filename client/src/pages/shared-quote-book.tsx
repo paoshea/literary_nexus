@@ -227,16 +227,12 @@ export default function SharedQuoteBook() {
                       </span>
                     </div>
                     
-                    <div className="flex items-center gap-1">
-                      {quote.reactions.length > 0 && (
-                        <>
-                          <Heart className="w-3 h-3 sm:w-4 sm:h-4 text-red-500 fill-current" />
-                          <span className="text-xs text-gray-500">
-                            {quote.reactions.length}
-                          </span>
-                        </>
-                      )}
-                    </div>
+                    <QuoteReactions
+                      storyId={parseInt(bookId || '0')}
+                      storyType="shared-quote-book"
+                      quoteIndex={sharedBook.quotes.indexOf(quote)}
+                      className="flex-shrink-0"
+                    />
                   </div>
                 </CardContent>
               </Card>
