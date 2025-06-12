@@ -879,6 +879,7 @@ export default function CollaborativeQuoteBookWorking() {
 
   // Handle delete quote
   const handleDeleteQuote = (quote: any) => {
+    console.log('🗑️ handleDeleteQuote called with:', { quoteId: quote.id, quoteText: quote.quoteText?.substring(0, 50) + '...' });
     setQuoteToDelete(quote);
     setShowDeleteDialog(true);
   };
@@ -1833,7 +1834,12 @@ export default function CollaborativeQuoteBookWorking() {
               <Button 
                 type="button" 
                 variant="destructive"
-                onClick={() => quoteToDelete && deleteQuoteMutation.mutate(quoteToDelete.id)}
+                onClick={() => {
+                  if (quoteToDelete) {
+                    console.log('🔥 DELETE BUTTON CLICKED:', { quoteId: quoteToDelete.id, mutation: 'starting' });
+                    deleteQuoteMutation.mutate(quoteToDelete.id);
+                  }
+                }}
                 disabled={deleteQuoteMutation.isPending}
               >
                 {deleteQuoteMutation.isPending ? "Deleting..." : "Delete Quote"}
