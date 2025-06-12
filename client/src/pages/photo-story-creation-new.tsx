@@ -1278,7 +1278,11 @@ export default function PhotoStoryCreation() {
                   </Button>
                   
                   <Button 
-                    onClick={publishStory} 
+                    onClick={() => {
+                      console.log('🚀 Frontend: Publish button clicked!');
+                      console.log('🚀 Frontend: Button state - isPublishing:', isPublishing, 'storyTitle:', storyTitle);
+                      publishStory();
+                    }} 
                     disabled={isPublishing || !storyTitle.trim()}
                     variant={publishedUrl ? "secondary" : "default"}
                   >
