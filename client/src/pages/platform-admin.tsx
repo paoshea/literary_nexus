@@ -343,7 +343,7 @@ export default function PlatformAdmin() {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">${stats?.monthlyRevenue || 0}</div>
+                <div className="text-2xl font-bold">${stats?.revenue?.monthlyRevenue || 0}</div>
                 <p className="text-xs text-muted-foreground mt-1">Click for revenue breakdown</p>
               </CardContent>
             </Card>
@@ -405,7 +405,7 @@ export default function PlatformAdmin() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-green-700">
-                {Math.round(((stats?.foundingAuthors || 0) + (stats?.foundingReaders || 0)) / 2)}%
+                {Math.round(((stats?.foundingMembers?.foundingAuthors || 0) + (stats?.foundingMembers?.foundingReaders || 0)) / 2)}%
               </div>
               <p className="text-xs text-green-600">Overall completion</p>
             </CardContent>
@@ -418,7 +418,7 @@ export default function PlatformAdmin() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-rose-700">
-                ${((stats?.lifetimeMembers || 0) * 99).toLocaleString()}
+                ${((stats?.foundingMembers?.lifetimeMembers || 0) * 99).toLocaleString()}
               </div>
               <p className="text-xs text-rose-600">Lifetime value secured</p>
             </CardContent>
@@ -587,7 +587,7 @@ export default function PlatformAdmin() {
                 <Users className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{stats?.totalUsers || 0}</div>
+                <div className="text-2xl font-bold">{stats?.users?.totalUsers || 0}</div>
                 <p className="text-xs text-muted-foreground">Registered platform users</p>
               </CardContent>
             </Card>
@@ -609,7 +609,7 @@ export default function PlatformAdmin() {
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{stats?.activeSubscriptions || 0}</div>
+                <div className="text-2xl font-bold">{stats?.revenue?.activeSubscriptions || 0}</div>
                 <p className="text-xs text-muted-foreground">Paid subscription tiers</p>
               </CardContent>
             </Card>
