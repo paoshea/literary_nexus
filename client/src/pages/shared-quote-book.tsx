@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { BookOpen, Heart, Users, Calendar, ArrowLeft, ExternalLink } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import { QuoteReactions } from "@/components/QuoteReactions";
 
 interface SharedQuoteEntry {
   id: number;

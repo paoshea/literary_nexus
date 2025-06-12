@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { QuoteReactions } from "@/components/QuoteReactions";
 import { 
   BookOpen, 
   Plus, 
@@ -1196,26 +1197,12 @@ export default function CollaborativeQuoteBookWorking() {
                         </div>
                         
                         <div className="flex items-center gap-1">
-                          <Button 
-                            variant="ghost" 
-                            size="sm" 
-                            className={`h-7 w-7 sm:h-8 sm:w-8 p-0 ${
-                              quote.reactions?.some((r: any) => r.userId === user?.id && r.type === 'like') 
-                                ? 'text-red-500' : 'text-gray-400'
-                            }`}
-                            onClick={() => addReactionMutation.mutate({ quoteId: quote.id, reactionType: 'like' })}
-                            disabled={addReactionMutation.isPending}
-                          >
-                            <Heart className={`w-3 h-3 sm:w-4 sm:h-4 ${
-                              quote.reactions?.some((r: any) => r.userId === user?.id && r.type === 'like') 
-                                ? 'fill-current' : ''
-                            }`} />
-                          </Button>
-                          {quote.reactions?.length > 0 && (
-                            <span className="text-xs text-gray-500">
-                              {quote.reactions.length}
-                            </span>
-                          )}
+                          <QuoteReactions
+                            storyId={selectedBook.id}
+                            storyType="published-story"
+                            quoteIndex={paginatedQuotes.indexOf(quote)}
+                            className="mr-2"
+                          />
                           <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 p-0 text-gray-400 hover:text-blue-500">
                             <MessageCircle className="w-3 h-3 sm:w-4 sm:h-4" />
                           </Button>
