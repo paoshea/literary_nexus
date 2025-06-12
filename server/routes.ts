@@ -3805,7 +3805,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Delete the book
+      console.log(`Starting deletion of book ${bookId} for user ${userId}`);
       await storage.deleteBook(bookId);
+      console.log(`Successfully deleted book ${bookId}`);
       
       res.json({ 
         message: "Book deleted successfully",
