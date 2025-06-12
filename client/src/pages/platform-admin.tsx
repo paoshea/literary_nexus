@@ -217,15 +217,6 @@ function UserManagementModal() {
     queryFn: () => apiRequest("GET", "/api/admin/users?page=1&limit=50"),
   });
 
-  const userGrowthData = [
-    { month: "Jul", users: 15 },
-    { month: "Aug", users: 17 },
-    { month: "Sep", users: 18 },
-    { month: "Oct", users: 19 },
-    { month: "Nov", users: 20 },
-    { month: "Dec", users: 21 },
-  ];
-
   const userTypeData = [
     { name: "Founding Authors", value: parseInt(stats?.users?.foundingAuthors || "0"), color: "#8884d8" },
     { name: "Founding Readers", value: parseInt(stats?.users?.foundingReaders || "0"), color: "#82ca9d" },
@@ -282,19 +273,17 @@ function UserManagementModal() {
           </Card>
         </div>
 
-        {/* User Growth Chart */}
+        {/* User Growth Chart - Real data not yet implemented */}
         <div>
           <h3 className="text-lg font-semibold mb-3">User Growth Trend</h3>
           <Card className="p-4">
-            <ResponsiveContainer width="100%" height={200}>
-              <LineChart data={userGrowthData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="month" />
-                <YAxis />
-                <Tooltip formatter={(value) => [value, 'Users']} />
-                <Line type="monotone" dataKey="users" stroke="#8884d8" strokeWidth={2} />
-              </LineChart>
-            </ResponsiveContainer>
+            <div className="flex items-center justify-center h-[200px] text-muted-foreground">
+              <div className="text-center">
+                <TrendingUp className="h-8 w-8 mx-auto mb-2" />
+                <p>Historical growth data</p>
+                <p className="text-sm">Available in future release</p>
+              </div>
+            </div>
           </Card>
         </div>
 
@@ -373,40 +362,49 @@ function UserManagementModal() {
           </Card>
         </div>
 
-        {/* User Engagement Metrics */}
+        {/* User Engagement Metrics - Requires analytics implementation */}
         <div>
           <h3 className="text-lg font-semibold mb-3">Engagement Metrics</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Avg. Session Duration</CardTitle>
+                <CardTitle className="text-sm font-medium">Session Analytics</CardTitle>
                 <Clock className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">12m 34s</div>
-                <p className="text-xs text-muted-foreground">+5% from last month</p>
+                <div className="text-center text-muted-foreground py-4">
+                  <Clock className="h-6 w-6 mx-auto mb-2" />
+                  <p className="text-sm">Session tracking</p>
+                  <p className="text-xs">Available in future release</p>
+                </div>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Daily Active Users</CardTitle>
+                <CardTitle className="text-sm font-medium">Activity Analytics</CardTitle>
                 <TrendingUp className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">8</div>
-                <p className="text-xs text-muted-foreground">38% of total users</p>
+                <div className="text-center text-muted-foreground py-4">
+                  <Activity className="h-6 w-6 mx-auto mb-2" />
+                  <p className="text-sm">Activity tracking</p>
+                  <p className="text-xs">Available in future release</p>
+                </div>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Content Created</CardTitle>
+                <CardTitle className="text-sm font-medium">Content Analytics</CardTitle>
                 <Sparkles className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">147</div>
-                <p className="text-xs text-muted-foreground">Quotes & stories</p>
+                <div className="text-center text-muted-foreground py-4">
+                  <BookOpen className="h-6 w-6 mx-auto mb-2" />
+                  <p className="text-sm">Content metrics</p>
+                  <p className="text-xs">Available in future release</p>
+                </div>
               </CardContent>
             </Card>
           </div>
