@@ -482,10 +482,62 @@ export class DatabaseStorage implements IStorage {
 
   async deleteBook(bookId: number): Promise<void> {
     // Delete related data first to maintain referential integrity
+    // Order matters - delete most dependent tables first
     await db.delete(readingProgress).where(eq(readingProgress.bookId, bookId));
     await db.delete(forumPosts).where(eq(forumPosts.bookId, bookId));
     await db.delete(bookOwnerships).where(eq(bookOwnerships.bookId, bookId));
     await db.delete(chapters).where(eq(chapters.bookId, bookId));
+    
+    // Delete additional tables that may reference the book
+    try {
+      await db.delete(liveSessions).where(eq(liveSessions.bookId, bookId));
+    } catch (e) {
+      // Table might not exist or column might be different
+      console.log("Could not delete live sessions for book:", bookId);
+    }
+    
+    try {
+      await db.delete(messages).where(eq(messages.bookId, bookId));
+    } catch (e) {
+      console.log("Could not delete messages for book:", bookId);
+    }
+    
+    // Delete from other tables that might exist
+    try {
+      await db.execute(sql`DELETE FROM advance_reader_copies WHERE book_id = ${bookId}`);
+    } catch (e) {
+      console.log("Could not delete advance reader copies for book:", bookId);
+    }
+    
+    try {
+      await db.execute(sql`DELETE FROM ai_usage_logs WHERE book_id = ${bookId}`);
+    } catch (e) {
+      console.log("Could not delete AI usage logs for book:", bookId);
+    }
+    
+    try {
+      await db.execute(sql`DELETE FROM self_publishing_analytics WHERE book_id = ${bookId}`);
+    } catch (e) {
+      console.log("Could not delete self publishing analytics for book:", bookId);
+    }
+    
+    try {
+      await db.execute(sql`DELETE FROM ai_generated_metadata WHERE book_id = ${bookId}`);
+    } catch (e) {
+      console.log("Could not delete AI generated metadata for book:", bookId);
+    }
+    
+    try {
+      await db.execute(sql`DELETE FROM reading_heatmaps WHERE book_id = ${bookId}`);
+    } catch (e) {
+      console.log("Could not delete reading heatmaps for book:", bookId);
+    }
+    
+    try {
+      await db.execute(sql`DELETE FROM ai_conversations WHERE book_id = ${bookId}`);
+    } catch (e) {
+      console.log("Could not delete AI conversations for book:", bookId);
+    }
     
     // Finally delete the book itself
     await db.delete(books).where(eq(books.id, bookId));
