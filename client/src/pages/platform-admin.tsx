@@ -294,7 +294,7 @@ export default function PlatformAdmin() {
             <Building2 className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats?.totalOrganizations || 0}</div>
+            <div className="text-2xl font-bold">{stats?.organizations?.totalOrganizations || 0}</div>
           </CardContent>
         </Card>
         
@@ -309,7 +309,7 @@ export default function PlatformAdmin() {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{stats?.activeUsers || 0}</div>
+                <div className="text-2xl font-bold">{stats?.users?.activeUsers || 0}</div>
                 <p className="text-xs text-muted-foreground mt-1">Click to view details</p>
               </CardContent>
             </Card>
@@ -328,7 +328,7 @@ export default function PlatformAdmin() {
             <BookOpen className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats?.publishedBooks || 0}</div>
+            <div className="text-2xl font-bold">{stats?.content?.publishedBooks || 0}</div>
           </CardContent>
         </Card>
 
