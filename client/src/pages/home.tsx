@@ -6,11 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+
 import { FeaturedTemplateBadge } from "@/components/FeaturedTemplateBadge";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -33,17 +29,9 @@ import {
   Bell,
   User,
   Menu,
-  X,
   PenTool,
-  ChevronDown,
-  ChevronRight,
-  Edit3,
-  Library,
-  BarChart3,
-  Trophy,
   Heart,
   Star,
-  MessageSquare,
   Zap
 } from "lucide-react";
 
@@ -54,145 +42,7 @@ export default function Home() {
   
 
 
-  // Navigation sections configuration
-  const navigationSections = [
-    {
-      id: 'writing',
-      title: 'Writing',
-      icon: Edit3,
-      description: 'Create and manage your stories',
-      subItems: [
-        { 
-          href: '/writing', 
-          label: 'My Stories', 
-          icon: Library, 
-          description: 'View all your stories'
-        },
-        { 
-          href: '/writing/new-story', 
-          label: 'New Story', 
-          icon: PenTool, 
-          description: 'Start writing a new story'
-        },
-        { 
-          href: '/collaborative-quote-book-working', 
-          label: 'Quote Books', 
-          icon: BookOpen, 
-          description: 'Collaborative quote collections'
-        },
-        { 
-          href: '/writing/ai-assistant', 
-          label: 'AI Assistant', 
-          icon: Zap, 
-          description: 'Get writing help from AI'
-        }
-      ]
-    },
-    {
-      id: 'reading',
-      title: 'Reading',
-      icon: BookOpen,
-      description: 'Discover and engage with content',
-      subItems: [
-        { 
-          href: '/reading', 
-          label: 'Library', 
-          icon: Library, 
-          description: 'Browse available books'
-        },
-        { 
-          href: '/reading/recommendations', 
-          label: 'Recommendations', 
-          icon: Star, 
-          description: 'Personalized suggestions'
-        },
-        { 
-          href: '/reading/bookmarks', 
-          label: 'Bookmarks', 
-          icon: Heart, 
-          description: 'Your saved content'
-        }
-      ]
-    },
-    {
-      id: 'community',
-      title: 'Community',
-      icon: Users,
-      description: 'Connect with other writers and readers',
-      subItems: [
-        { 
-          href: '/community', 
-          label: 'Discussions', 
-          icon: MessageSquare, 
-          description: 'Join conversations'
-        },
-        { 
-          href: '/community/challenges', 
-          label: 'Challenges', 
-          icon: Trophy, 
-          description: 'Writing challenges'
-        },
-        { 
-          href: '/community/events', 
-          label: 'Events', 
-          icon: Calendar, 
-          description: 'Upcoming events'
-        }
-      ]
-    },
-    {
-      id: 'analytics',
-      title: 'Analytics',
-      icon: BarChart3,
-      description: 'Track your progress and engagement',
-      subItems: [
-        { 
-          href: '/analytics', 
-          label: 'Overview', 
-          icon: TrendingUp, 
-          description: 'Performance dashboard'
-        },
-        { 
-          href: '/analytics/writing', 
-          label: 'Writing Stats', 
-          icon: Edit3, 
-          description: 'Writing analytics'
-        },
-        { 
-          href: '/analytics/reading', 
-          label: 'Reading Stats', 
-          icon: BookOpen, 
-          description: 'Reading progress'
-        }
-      ]
-    },
-    {
-      id: 'marketplace',
-      title: 'Marketplace',
-      icon: Store,
-      description: 'Publish and discover content',
-      subItems: [
-        { 
-          href: '/marketplace', 
-          label: 'Browse', 
-          icon: Search, 
-          description: 'Discover content'
-        },
-        { 
-          href: '/marketplace/publish', 
-          label: 'Publish', 
-          icon: Plus, 
-          description: 'Share your work'
-        },
-        { 
-          href: '/marketplace/earnings', 
-          label: 'Earnings', 
-          icon: TrendingUp, 
-          description: 'Track revenue'
-        }
-      ]
-    }
-  ];
+
   
   // Quick Quote state
   const [quickQuoteDialog, setQuickQuoteDialog] = useState(false);
@@ -347,7 +197,7 @@ export default function Home() {
         message: error.message,
         stack: error.stack,
         name: error.name,
-        response: error.response
+        cause: error.cause
       });
       toast({
         title: "Failed to add quote",
