@@ -113,7 +113,7 @@ export default function AuthorBooks() {
         </div>
 
         {/* Books Grid */}
-        {authorBooks.length === 0 ? (
+        {books.length === 0 ? (
           <Card className="text-center py-16">
             <CardContent>
               <BookOpen className="w-24 h-24 text-gray-400 mx-auto mb-6" />
@@ -140,7 +140,7 @@ export default function AuthorBooks() {
           </Card>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {authorBooks.map((book: any) => (
+            {books.map((book: any) => (
               <Card key={book.id} className="hover:shadow-lg transition-shadow">
                 <CardHeader className="pb-3">
                   <div className="flex justify-between items-start">
