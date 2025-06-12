@@ -490,7 +490,18 @@ export class DatabaseStorage implements IStorage {
     // Delete related data first to maintain referential integrity
     // Use raw SQL for all deletions to avoid schema mismatches
     
-    // Delete chapters first (most critical for foreign key constraint)
+    // First delete AI editing suggestions that reference chapters
+    try {
+      const deleteAISuggestionsResult = await db.execute(sql`
+        DELETE FROM ai_editing_suggestions 
+        WHERE chapter_id IN (SELECT id FROM chapters WHERE book_id = ${bookId})
+      `);
+      console.log(`Deleted AI editing suggestions for book ${bookId}:`, deleteAISuggestionsResult);
+    } catch (e) {
+      console.log("Could not delete AI editing suggestions for book:", bookId, e);
+    }
+    
+    // Delete chapters second (critical for foreign key constraint)
     try {
       const deleteChaptersResult = await db.execute(sql`DELETE FROM chapters WHERE book_id = ${bookId}`);
       console.log(`Deleted chapters for book ${bookId}:`, deleteChaptersResult);
