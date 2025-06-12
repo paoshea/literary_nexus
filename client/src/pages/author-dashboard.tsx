@@ -38,6 +38,31 @@ export default function AuthorDashboard() {
     enabled: Boolean(user?.isAuthor),
   });
 
+  // Delete book mutation
+  const deleteBookMutation = useMutation({
+    mutationFn: async (bookId: number) => {
+      return apiRequest("DELETE", `/api/books/${bookId}`);
+    },
+    onSuccess: (data, bookId) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/author/books"] });
+      toast({
+        title: "Book deleted",
+        description: "The book has been permanently removed from your collection.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Delete failed",
+        description: error.message || "Unable to delete the book. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteBook = (bookId: number, bookTitle: string) => {
+    deleteBookMutation.mutate(bookId);
+  };
+
   const { data: messages = [], isLoading: messagesLoading } = useQuery({
     queryKey: ["/api/messages"],
     enabled: Boolean(user?.isAuthor),
@@ -66,23 +91,7 @@ export default function AuthorDashboard() {
     },
   });
 
-  const deleteBookMutation = useMutation({
-    mutationFn: (bookId: number) => apiRequest(`/api/books/${bookId}`, "DELETE"),
-    onSuccess: () => {
-      toast({
-        title: "Success",
-        description: "Book deleted successfully",
-      });
-      queryClient.invalidateQueries({ queryKey: ["/api/author/books"] });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to delete book",
-        variant: "destructive",
-      });
-    },
-  });
+
 
   if (!user) {
     return <div>Loading...</div>;
@@ -470,52 +479,56 @@ export default function AuthorDashboard() {
               ) : (authorBooks as any[]).length > 0 ? (
                 <div className="space-y-4">
                   {(authorBooks as any[]).map((book: any) => (
-                    <div key={book.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50">
+                    <div key={book.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800">
                       <div className="flex-1">
-                        <h4 className="font-medium text-gray-900">{book.title}</h4>
-                        <div className="flex items-center gap-2 text-sm text-gray-600">
-                          <span>Status:</span>
-                          <Badge variant={book.status === 'published' ? 'default' : 'secondary'}>
-                            {book.status}
-                          </Badge>
+                        <h4 className="font-medium text-gray-900 dark:text-gray-100">{book.title}</h4>
+                        <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+                          <Calendar className="w-4 h-4" />
+                          {new Date(book.createdAt).toLocaleDateString()}
+                          <span>•</span>
+                          <span>{book.chapterCount || 0} chapters</span>
+                          {book.status && (
+                            <>
+                              <span>•</span>
+                              <Badge variant={book.status === 'published' ? 'default' : 'secondary'}>
+                                {book.status}
+                              </Badge>
+                            </>
+                          )}
                         </div>
-                        <p className="text-xs text-gray-500 mt-1">
-                          Created: {new Date(book.createdAt).toLocaleDateString()}
-                        </p>
                       </div>
-                      <div className="flex items-center space-x-2">
-                        <Link href={`/book-editor/${book.id}`}>
-                          <Button variant="outline" size="sm">
-                            <FileText className="w-4 h-4 mr-1" />
+                      <div className="flex items-center gap-2">
+                        <Link href={`/book-editor?bookId=${book.id}`}>
+                          <Button size="sm" variant="outline">
+                            <PenTool className="w-4 h-4 mr-1" />
                             Edit
-                          </Button>
-                        </Link>
-                        <Link href={`/book/${book.id}/view`}>
-                          <Button variant="outline" size="sm">
-                            <Eye className="w-4 h-4 mr-1" />
-                            View
                           </Button>
                         </Link>
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
-                            <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700 hover:bg-red-50">
+                            <Button 
+                              size="sm" 
+                              variant="outline" 
+                              className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-950"
+                              disabled={deleteBookMutation.isPending}
+                            >
                               <Trash2 className="w-4 h-4 mr-1" />
                               Delete
                             </Button>
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                             <AlertDialogHeader>
-                              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                              <AlertDialogTitle>Delete Book</AlertDialogTitle>
                               <AlertDialogDescription>
-                                This action cannot be undone. This will permanently delete "{book.title}" and all associated content.
+                                Are you sure you want to delete "{book.title}"? This action cannot be undone and will permanently remove the book, all its chapters, and any associated data.
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                               <AlertDialogCancel>Cancel</AlertDialogCancel>
                               <AlertDialogAction
-                                onClick={() => deleteBookMutation.mutate(book.id)}
+                                onClick={() => handleDeleteBook(book.id, book.title)}
+                                className="bg-red-600 hover:bg-red-700 text-white"
                                 disabled={deleteBookMutation.isPending}
-                                className="bg-red-600 hover:bg-red-700"
                               >
                                 {deleteBookMutation.isPending ? "Deleting..." : "Delete Book"}
                               </AlertDialogAction>
@@ -529,8 +542,8 @@ export default function AuthorDashboard() {
               ) : (
                 <div className="text-center py-8">
                   <BookOpen className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">No books yet</h3>
-                  <p className="text-gray-600 mb-4">Create your first book to get started</p>
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No books yet</h3>
+                  <p className="text-gray-500 dark:text-gray-400 mb-4">Start your writing journey by creating your first book.</p>
                   <Link href="/book-editor">
                     <Button>
                       <BookOpen className="w-4 h-4 mr-2" />

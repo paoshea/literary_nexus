@@ -150,6 +150,7 @@ export interface IStorage {
   searchBooks(query: string, organizationId?: number): Promise<Book[]>;
   getBooksByAuthor(authorId: string, organizationId?: number): Promise<Book[]>;
   getOrganizationBooks(organizationId: number): Promise<Book[]>;
+  deleteBook(bookId: number): Promise<void>;
   
   // Book ownership operations
   verifyBookOwnership(ownership: InsertBookOwnership): Promise<BookOwnership>;
@@ -477,6 +478,17 @@ export class DatabaseStorage implements IStorage {
       .from(books)
       .where(eq(books.authorUserId, authorId))
       .orderBy(desc(books.createdAt));
+  }
+
+  async deleteBook(bookId: number): Promise<void> {
+    // Delete related data first to maintain referential integrity
+    await db.delete(readingProgress).where(eq(readingProgress.bookId, bookId));
+    await db.delete(forumPosts).where(eq(forumPosts.bookId, bookId));
+    await db.delete(bookOwnerships).where(eq(bookOwnerships.bookId, bookId));
+    await db.delete(chapters).where(eq(chapters.bookId, bookId));
+    
+    // Finally delete the book itself
+    await db.delete(books).where(eq(books.id, bookId));
   }
 
   // Book ownership operations
