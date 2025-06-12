@@ -3800,7 +3800,9 @@ export class DatabaseStorage implements IStorage {
         activeUsers: sql<number>`COUNT(CASE WHEN created_at >= NOW() - INTERVAL '30 days' THEN 1 END)`,
         foundingAuthors: sql<number>`COUNT(CASE WHEN is_founding_author = true THEN 1 END)`,
         foundingReaders: sql<number>`COUNT(CASE WHEN is_founding_reader = true THEN 1 END)`,
+        totalFoundingMembers: sql<number>`COUNT(CASE WHEN (is_founding_author = true OR is_founding_reader = true) THEN 1 END)`,
         lifetimeMembers: sql<number>`COUNT(CASE WHEN lifetime_membership = true THEN 1 END)`,
+        premiumMembers: sql<number>`COUNT(CASE WHEN subscription_tier = 'premium' AND lifetime_membership != true THEN 1 END)`,
         paidSubscriptions: sql<number>`COUNT(CASE WHEN subscription_tier != 'free' THEN 1 END)`,
         authorsCount: sql<number>`COUNT(CASE WHEN is_author = true THEN 1 END)`
       }).from(users);
@@ -3893,7 +3895,7 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       console.error('Error fetching comprehensive platform analytics:', error);
       return {
-        users: { totalUsers: 0, activeUsers: 0, foundingAuthors: 0, foundingReaders: 0, lifetimeMembers: 0, paidSubscriptions: 0, authorsCount: 0 },
+        users: { totalUsers: 0, activeUsers: 0, foundingAuthors: 0, foundingReaders: 0, totalFoundingMembers: 0, lifetimeMembers: 0, premiumMembers: 0, paidSubscriptions: 0, authorsCount: 0 },
         organizations: { totalOrganizations: 0, activeOrganizations: 0 },
         content: { totalBooks: 0, publishedBooks: 0, draftBooks: 0, totalChapters: 0 },
         revenue: { totalRevenue: 0, monthlyRevenue: 0 },
