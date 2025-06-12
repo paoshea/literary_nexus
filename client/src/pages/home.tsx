@@ -246,17 +246,6 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 py-4">
         {/* Hero Section */}
         <div className="text-center mb-8 md:mb-12">
-          <div className="flex items-center justify-center space-x-3 mb-4 md:mb-6">
-            <div className="w-10 h-10 md:w-12 md:h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
-              <BookOpen className="text-white text-xl md:text-2xl" />
-            </div>
-            <h1 className="text-3xl md:text-4xl font-serif font-bold text-gray-900 dark:text-gray-100">
-              BookBridge
-            </h1>
-          </div>
-          <p className="text-lg md:text-xl text-gray-600 dark:text-gray-300 mb-6 md:mb-8 max-w-2xl mx-auto px-4">
-            Transform static books into interactive, dynamic experiences
-          </p>
           
           {user ? (
             <div className="space-y-4">
