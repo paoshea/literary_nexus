@@ -241,7 +241,7 @@ function Router() {
         <Route path="/multimedia-templates" component={PhotoStoryCreation} />
         <Route path="/photo-story-gallery" component={PhotoBooks} />
         <Route path="/multimedia-tools" component={PhotoStoryCreation} />
-            <Route component={NotFound} />
+        <Route component={NotFound} />
           </Switch>
         </AppLayout>
       </Route>

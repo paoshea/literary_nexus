@@ -52,19 +52,7 @@ export default function Home() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
-  // Mobile menu state
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
 
-  const toggleSection = (sectionId: string) => {
-    const newExpanded = new Set(expandedSections);
-    if (newExpanded.has(sectionId)) {
-      newExpanded.delete(sectionId);
-    } else {
-      newExpanded.add(sectionId);
-    }
-    setExpandedSections(newExpanded);
-  };
 
   // Navigation sections configuration
   const navigationSections = [
@@ -392,107 +380,15 @@ export default function Home() {
             <Button variant="ghost" size="sm" className="p-1">
               <User className="h-4 w-4" />
             </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="p-1"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            >
-              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </Button>
+            <Link href="/dashboard">
+              <Button variant="ghost" size="sm" className="p-1">
+                <Menu className="w-5 h-5" />
+              </Button>
+            </Link>
           </div>
         </div>
 
-        {/* Mobile Menu Overlay - Slide from left */}
-        {isMobileMenuOpen && (
-          <div className="fixed inset-0 z-[9999] lg:hidden">
-            <div 
-              className="fixed inset-0 bg-black bg-opacity-50"
-              onClick={() => setIsMobileMenuOpen(false)} 
-            />
-            <div className="fixed top-0 left-0 h-full w-80 bg-white dark:bg-gray-900 shadow-xl transform transition-transform duration-300 ease-in-out translate-x-0">
-              <div className="flex flex-col h-full">
-                {/* Mobile Menu Header */}
-                <div className="flex items-center justify-between p-4 border-b border-gray-200">
-                  <div className="flex items-center">
-                    <BookOpen className="w-6 h-6 text-blue-600 mr-2" />
-                    <span className="text-lg font-bold text-gray-900 dark:text-gray-100">BookBridge</span>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  >
-                    <X className="w-5 h-5" />
-                  </Button>
-                </div>
-                
-                {/* Mobile Menu Content - Original Navigation Structure */}
-                <div className="flex-1 overflow-y-auto p-4">
-                  {/* Dashboard Quick Access */}
-                  <div className="mb-6">
-                    <Link href="/dashboard" onClick={() => setIsMobileMenuOpen(false)}>
-                      <Button variant="outline" className="w-full justify-start mb-2">
-                        <User className="w-4 h-4 mr-2" />
-                        Dashboard
-                      </Button>
-                    </Link>
-                  </div>
 
-                  {/* Navigation Sections */}
-                  {navigationSections.map((section) => (
-                    <Collapsible
-                      key={section.id}
-                      open={expandedSections.has(section.id)}
-                      onOpenChange={() => toggleSection(section.id)}
-                    >
-                      <CollapsibleTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          className="w-full justify-between p-3 h-auto hover:bg-gray-50 mb-2"
-                        >
-                          <div className="flex items-center">
-                            <section.icon className="w-5 h-5 mr-3 text-gray-500" />
-                            <div className="text-left">
-                              <div className="font-medium text-gray-900 dark:text-gray-100">{section.title}</div>
-                              <div className="text-xs text-gray-500 dark:text-gray-400">{section.description}</div>
-                            </div>
-                          </div>
-                          {expandedSections.has(section.id) ? (
-                            <ChevronDown className="w-4 h-4 text-gray-400" />
-                          ) : (
-                            <ChevronRight className="w-4 h-4 text-gray-400" />
-                          )}
-                        </Button>
-                      </CollapsibleTrigger>
-                      <CollapsibleContent className="space-y-1 ml-8 mb-4">
-                        {section.subItems.map((item) => (
-                          <Link 
-                            key={item.href} 
-                            href={item.href}
-                            onClick={() => setIsMobileMenuOpen(false)}
-                          >
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="w-full justify-start h-auto p-3"
-                            >
-                              <item.icon className="w-4 h-4 mr-2 flex-shrink-0" />
-                              <div className="text-left">
-                                <div className="text-sm font-medium">{item.label}</div>
-                                <div className="text-xs text-gray-500 mt-0.5">{item.description}</div>
-                              </div>
-                            </Button>
-                          </Link>
-                        ))}
-                      </CollapsibleContent>
-                    </Collapsible>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
       </nav>
 
       {/* Main content */}
