@@ -76,6 +76,15 @@ export default function PhotoStoryCreation() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
+  // Debug state logging
+  useEffect(() => {
+    console.log('🔍 State Debug - storyTitle:', storyTitle, 'length:', storyTitle.length);
+    console.log('🔍 State Debug - isPublishing:', isPublishing);
+    console.log('🔍 State Debug - uploadedPhotos count:', uploadedPhotos.length);
+    console.log('🔍 State Debug - chapters count:', chapters.length);
+    console.log('🔍 State Debug - button should be disabled:', isPublishing || !storyTitle.trim());
+  }, [storyTitle, isPublishing, uploadedPhotos.length, chapters.length]);
+
   // Template-specific step configurations
   const getStepsForTemplate = (template: string) => {
     const baseSteps = [
