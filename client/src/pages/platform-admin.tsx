@@ -232,6 +232,10 @@ export default function PlatformAdmin() {
     queryKey: ["/api/admin/revenue-analytics"],
   });
 
+  const { data: emojiAnalytics } = useQuery({
+    queryKey: ["/api/admin/emoji-analytics"],
+  });
+
   const { data: foundingMembersData } = useQuery({
     queryKey: ["/api/admin/founding-members-analytics"],
   });
@@ -427,6 +431,7 @@ export default function PlatformAdmin() {
           <TabsTrigger value="organizations">Organizations</TabsTrigger>
           <TabsTrigger value="users">Users</TabsTrigger>
           <TabsTrigger value="founding-members">Founding Members</TabsTrigger>
+          <TabsTrigger value="emoji-analytics">Emoji Analytics</TabsTrigger>
           <TabsTrigger value="platform-updates">Platform Updates</TabsTrigger>
           <TabsTrigger value="revenue">Revenue</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
@@ -841,6 +846,250 @@ export default function PlatformAdmin() {
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
                   Loading founding members data...
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="emoji-analytics" className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h2 className="text-2xl font-semibold">Emoji Reaction Analytics</h2>
+            <Badge variant="outline" className="text-sm">
+              Real-time Engagement Data
+            </Badge>
+          </div>
+
+          {/* Emoji Analytics Summary Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card className="bg-gradient-to-r from-pink-50 to-rose-50 border-pink-200">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-pink-700">Total Reactions</p>
+                    <p className="text-2xl font-bold text-pink-800">
+                      {emojiAnalytics?.totalReactions?.toLocaleString() || '0'}
+                    </p>
+                  </div>
+                  <div className="text-2xl">❤️</div>
+                </div>
+                <p className="text-xs text-pink-600 mt-1">All-time platform reactions</p>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-blue-700">Active Users</p>
+                    <p className="text-2xl font-bold text-blue-800">
+                      {emojiAnalytics?.activeReactors || '0'}
+                    </p>
+                  </div>
+                  <div className="text-2xl">👥</div>
+                </div>
+                <p className="text-xs text-blue-600 mt-1">Users reacting this week</p>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-gradient-to-r from-green-50 to-emerald-50 border-green-200">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-green-700">Engagement Rate</p>
+                    <p className="text-2xl font-bold text-green-800">
+                      {emojiAnalytics?.engagementRate || '0'}%
+                    </p>
+                  </div>
+                  <div className="text-2xl">📊</div>
+                </div>
+                <p className="text-xs text-green-600 mt-1">Quotes with reactions</p>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-gradient-to-r from-purple-50 to-violet-50 border-purple-200">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-purple-700">Daily Average</p>
+                    <p className="text-2xl font-bold text-purple-800">
+                      {emojiAnalytics?.dailyAverage || '0'}
+                    </p>
+                  </div>
+                  <div className="text-2xl">🔥</div>
+                </div>
+                <p className="text-xs text-purple-600 mt-1">Reactions per day</p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Charts and Detailed Analytics */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Most Popular Emojis */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Most Popular Emoji Reactions</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {emojiAnalytics?.topEmojis?.length ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <BarChart data={emojiAnalytics.topEmojis}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="emoji" />
+                      <YAxis />
+                      <Tooltip formatter={(value) => [value, 'Reactions']} />
+                      <Bar dataKey="count" fill="#8884d8" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground">
+                    Loading emoji popularity data...
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Reaction Trends Over Time */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Reaction Trends (Last 30 Days)</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {emojiAnalytics?.dailyTrends?.length ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={emojiAnalytics.dailyTrends}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="date" />
+                      <YAxis />
+                      <Tooltip formatter={(value) => [value, 'Reactions']} />
+                      <Legend />
+                      <Line type="monotone" dataKey="reactions" stroke="#8884d8" strokeWidth={2} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground">
+                    Loading reaction trends...
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Detailed Analytics Tables */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Top Quotes by Reactions */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Most Reacted Quotes</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {emojiAnalytics?.topQuotes?.length ? (
+                  <div className="space-y-3">
+                    {emojiAnalytics.topQuotes.map((quote: any, index: number) => (
+                      <div key={index} className="p-3 border rounded-lg">
+                        <p className="text-sm font-medium line-clamp-2">"{quote.text}"</p>
+                        <div className="flex items-center justify-between mt-2">
+                          <p className="text-xs text-muted-foreground">— {quote.author}</p>
+                          <div className="flex items-center gap-2">
+                            <Badge variant="secondary">{quote.totalReactions} reactions</Badge>
+                            <div className="flex text-sm">
+                              {quote.topEmojis?.map((emoji: string, i: number) => (
+                                <span key={i}>{emoji}</span>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground">
+                    Loading top quotes data...
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Most Active Reactors */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Most Active Reactors</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {emojiAnalytics?.topReactors?.length ? (
+                  <div className="space-y-3">
+                    {emojiAnalytics.topReactors.map((reactor: any, index: number) => (
+                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
+                        <div className="flex items-center gap-3">
+                          <Badge variant="outline">#{index + 1}</Badge>
+                          <div>
+                            <p className="font-medium">{reactor.userName}</p>
+                            <p className="text-xs text-muted-foreground">{reactor.email}</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-semibold">{reactor.totalReactions}</p>
+                          <p className="text-xs text-muted-foreground">reactions</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground">
+                    Loading top reactors data...
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Emoji Distribution Pie Chart */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Emoji Reaction Distribution</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {emojiAnalytics?.emojiDistribution?.length ? (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <ResponsiveContainer width="100%" height={300}>
+                    <PieChart>
+                      <Pie
+                        data={emojiAnalytics.emojiDistribution}
+                        cx="50%"
+                        cy="50%"
+                        labelLine={false}
+                        label={({emoji, percentage}) => `${emoji} ${percentage}%`}
+                        outerRadius={80}
+                        fill="#8884d8"
+                        dataKey="count"
+                      >
+                        {emojiAnalytics.emojiDistribution.map((entry: any, index: number) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  
+                  <div className="space-y-2">
+                    <h4 className="font-semibold">Emoji Meanings & Usage</h4>
+                    {emojiAnalytics.emojiDistribution.map((emoji: any, index: number) => (
+                      <div key={index} className="flex items-center justify-between p-2 border rounded">
+                        <div className="flex items-center gap-2">
+                          <span className="text-lg">{emoji.emoji}</span>
+                          <span className="text-sm font-medium">{emoji.label}</span>
+                        </div>
+                        <div className="text-right">
+                          <span className="font-semibold">{emoji.count}</span>
+                          <span className="text-xs text-muted-foreground ml-1">({emoji.percentage}%)</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  Loading emoji distribution data...
                 </div>
               )}
             </CardContent>
