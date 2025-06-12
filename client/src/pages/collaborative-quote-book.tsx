@@ -758,32 +758,28 @@ export default function CollaborativeQuoteBookWorking() {
       console.log('✅ Quote deleted successfully');
       return await response.json();
     },
-    onMutate: async (quoteId: number) => {
+    onMutate: (quoteId: number) => {
       const startTime = performance.now();
-      console.log('🔄 Starting optimistic delete for quote:', quoteId);
+      console.log('🔄 IMMEDIATE optimistic delete for quote:', quoteId);
       
-      // Immediately close the delete dialog and remove from UI
+      // IMMEDIATE UI updates - no await
       setShowDeleteDialog(false);
       setQuoteToDelete(null);
       
-      // Cancel any outgoing refetches to prevent overwriting our optimistic update
-      await queryClient.cancelQueries({ queryKey: ['/api/photo-stories'] });
-      
-      // Snapshot the previous value for potential rollback
+      // Snapshot for rollback BEFORE updating
       const previousData = queryClient.getQueryData(['/api/photo-stories']);
       
-      // Immediately update the cache to remove the quote
+      // IMMEDIATELY update cache - no async operations
       queryClient.setQueryData(['/api/photo-stories'], (old: any) => {
         if (!old || !Array.isArray(old)) return old;
         
         return old.map((book: any) => {
           if (book.id === selectedBook?.id && book.storyData?.quotes) {
-            const originalQuotes = book.storyData.quotes;
-            const filteredQuotes = originalQuotes.filter((quote: any) => {
+            const filteredQuotes = book.storyData.quotes.filter((quote: any) => {
               return String(quote.id) !== String(quoteId);
             });
             
-            console.log(`📊 Optimistic deletion: ${originalQuotes.length} → ${filteredQuotes.length} quotes (${performance.now() - startTime}ms)`);
+            console.log(`⚡ INSTANT deletion: ${book.storyData.quotes.length} → ${filteredQuotes.length} quotes (${performance.now() - startTime}ms)`);
             
             return {
               ...book,
@@ -796,6 +792,9 @@ export default function CollaborativeQuoteBookWorking() {
           return book;
         });
       });
+      
+      // Cancel queries AFTER UI update to avoid blocking
+      queryClient.cancelQueries({ queryKey: ['/api/photo-stories'] });
       
       return { previousData };
     },
