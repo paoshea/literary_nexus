@@ -3778,6 +3778,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Delete a book
+  app.delete('/api/books/:bookId', isAuthenticated, async (req: any, res) => {
+    try {
+      // Handle both OAuth and email/password sessions
+      let userId;
+      if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const bookId = parseInt(req.params.bookId);
+      
+      if (!bookId || isNaN(bookId)) {
+        return res.status(400).json({ message: "Invalid book ID" });
+      }
+
+      // Check if the book exists and belongs to the user
+      const book = await storage.getBook(bookId);
+      if (!book) {
+        return res.status(404).json({ message: "Book not found" });
+      }
+
+      if (book.authorUserId !== userId && !req.user.isPlatformAdmin) {
+        return res.status(403).json({ message: "Not authorized to delete this book" });
+      }
+
+      // Delete the book
+      await storage.deleteBook(bookId);
+      
+      res.json({ 
+        message: "Book deleted successfully",
+        bookId,
+        deletedAt: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error("Error deleting book:", error);
+      res.status(500).json({ message: "Failed to delete book" });
+    }
+  });
+
   // Chapter management routes
   app.post("/api/books/:bookId/chapters", isAuthenticated, async (req: any, res) => {
     try {

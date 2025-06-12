@@ -2,6 +2,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -24,7 +25,8 @@ import {
   Bot,
   Sparkles,
   PenTool,
-  Wand2
+  Wand2,
+  Trash2
 } from "lucide-react";
 
 export default function AuthorDashboard() {
@@ -59,6 +61,24 @@ export default function AuthorDashboard() {
       toast({
         title: "Error",
         description: error.message || "Failed to register as author",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteBookMutation = useMutation({
+    mutationFn: (bookId: number) => apiRequest(`/api/books/${bookId}`, "DELETE"),
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Book deleted successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/author/books"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete book",
         variant: "destructive",
       });
     },
@@ -476,6 +496,32 @@ export default function AuthorDashboard() {
                             View
                           </Button>
                         </Link>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700 hover:bg-red-50">
+                              <Trash2 className="w-4 h-4 mr-1" />
+                              Delete
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This action cannot be undone. This will permanently delete "{book.title}" and all associated content.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => deleteBookMutation.mutate(book.id)}
+                                disabled={deleteBookMutation.isPending}
+                                className="bg-red-600 hover:bg-red-700"
+                              >
+                                {deleteBookMutation.isPending ? "Deleting..." : "Delete Book"}
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </div>
                     </div>
                   ))}
