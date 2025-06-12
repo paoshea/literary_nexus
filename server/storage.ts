@@ -3089,7 +3089,9 @@ export class DatabaseStorage implements IStorage {
       db.select({ 
         foundingAuthors: sql<number>`count(CASE WHEN is_founding_author = true THEN 1 END)`,
         foundingReaders: sql<number>`count(CASE WHEN is_founding_reader = true THEN 1 END)`,
-        lifetimeMembers: sql<number>`count(CASE WHEN lifetime_membership = true THEN 1 END)`
+        lifetimeMembers: sql<number>`count(CASE WHEN lifetime_membership = true THEN 1 END)`,
+        premiumMembers: sql<number>`count(CASE WHEN subscription_tier = 'premium' AND lifetime_membership != true THEN 1 END)`,
+        totalFoundingMembers: sql<number>`count(CASE WHEN (is_founding_author = true OR is_founding_reader = true) THEN 1 END)`
       }).from(users)
     ]);
 
@@ -3102,7 +3104,10 @@ export class DatabaseStorage implements IStorage {
       activeSubscriptions: revenueStats[0]?.activeSubscriptions || 0,
       foundingAuthors: foundingMemberStats[0]?.foundingAuthors || 0,
       foundingReaders: foundingMemberStats[0]?.foundingReaders || 0,
+      totalFoundingMembers: foundingMemberStats[0]?.totalFoundingMembers || 0,
       lifetimeMembers: foundingMemberStats[0]?.lifetimeMembers || 0,
+      premiumMembers: foundingMemberStats[0]?.premiumMembers || 0,
+      foundingMembersRemaining: Math.max(0, 200 - (foundingMemberStats[0]?.totalFoundingMembers || 0)),
       foundingAuthorsRemaining: Math.max(0, 200 - (foundingMemberStats[0]?.foundingAuthors || 0)),
       foundingReadersRemaining: Math.max(0, 200 - (foundingMemberStats[0]?.foundingReaders || 0))
     };

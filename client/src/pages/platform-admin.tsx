@@ -361,16 +361,16 @@ export default function PlatformAdmin() {
       <div className="mb-6 sm:mb-8">
         <h2 className="text-lg sm:text-xl font-semibold mb-2">Founding Members Program (200 Total Spots)</h2>
         <p className="text-sm text-muted-foreground mb-4">All existing users ({stats?.foundingAuthors + stats?.foundingReaders || 0} total) have been granted retrospective founding member status with lifetime membership. Future spots will be awarded on a first-come basis.</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 sm:gap-4">
           <Card className="bg-gradient-to-r from-yellow-50 to-amber-50 border-yellow-200">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-xs sm:text-sm font-medium">Founding Authors</CardTitle>
               <div className="text-yellow-600">👑</div>
             </CardHeader>
             <CardContent>
-              <div className="text-lg sm:text-2xl font-bold text-yellow-700">{stats?.foundingAuthors || 0}/200</div>
+              <div className="text-lg sm:text-2xl font-bold text-yellow-700">{stats?.foundingAuthors || 0}</div>
               <p className="text-xs text-yellow-600">
-                {stats?.foundingAuthorsRemaining || 200} spots remaining
+                Authors with lifetime access
               </p>
             </CardContent>
           </Card>
@@ -381,9 +381,35 @@ export default function PlatformAdmin() {
               <div className="text-blue-600">👑</div>
             </CardHeader>
             <CardContent>
-              <div className="text-lg sm:text-2xl font-bold text-blue-700">{stats?.foundingReaders || 0}/200</div>
+              <div className="text-lg sm:text-2xl font-bold text-blue-700">{stats?.foundingReaders || 0}</div>
               <p className="text-xs text-blue-600">
-                {stats?.foundingReadersRemaining || 200} spots remaining
+                Readers with lifetime access
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-r from-green-50 to-emerald-50 border-green-200">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-xs sm:text-sm font-medium">Total Founding</CardTitle>
+              <div className="text-green-600">🌟</div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-lg sm:text-2xl font-bold text-green-700">{stats?.totalFoundingMembers || 0}</div>
+              <p className="text-xs text-green-600">
+                {200 - (stats?.totalFoundingMembers || 0)} spots remaining
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-r from-cyan-50 to-sky-50 border-cyan-200">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-xs sm:text-sm font-medium">Premium Members</CardTitle>
+              <div className="text-cyan-600">⭐</div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-lg sm:text-2xl font-bold text-cyan-700">{stats?.premiumMembers || 0}</div>
+              <p className="text-xs text-cyan-600">
+                Paid subscription users
               </p>
             </CardContent>
           </Card>
@@ -395,33 +421,20 @@ export default function PlatformAdmin() {
             </CardHeader>
             <CardContent>
               <div className="text-lg sm:text-2xl font-bold text-purple-700">{stats?.lifetimeMembers || 0}</div>
-              <p className="text-xs text-purple-600">Total lifetime members</p>
+              <p className="text-xs text-purple-600">All founding members</p>
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-to-r from-green-50 to-emerald-50 border-green-200 sm:col-span-2 lg:col-span-1">
+          <Card className="bg-gradient-to-r from-rose-50 to-pink-50 border-rose-200">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-xs sm:text-sm font-medium">Program Progress</CardTitle>
-              <div className="text-green-600">📊</div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-lg sm:text-2xl font-bold text-green-700">
-                {Math.round(((stats?.foundingMembers?.foundingAuthors || 0) + (stats?.foundingMembers?.foundingReaders || 0)) / 2)}%
-              </div>
-              <p className="text-xs text-green-600">Overall completion</p>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-gradient-to-r from-rose-50 to-pink-50 border-rose-200 sm:col-span-2 lg:col-span-1">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs sm:text-sm font-medium">Revenue Impact</CardTitle>
-              <div className="text-rose-600">💰</div>
+              <div className="text-rose-600">📊</div>
             </CardHeader>
             <CardContent>
               <div className="text-lg sm:text-2xl font-bold text-rose-700">
-                ${((stats?.foundingMembers?.lifetimeMembers || 0) * 99).toLocaleString()}
+                {Math.round((stats?.totalFoundingMembers || 0) / 200 * 100)}%
               </div>
-              <p className="text-xs text-rose-600">Lifetime value secured</p>
+              <p className="text-xs text-rose-600">of 200 founding spots filled</p>
             </CardContent>
           </Card>
         </div>
