@@ -7631,7 +7631,7 @@ export class DatabaseStorage implements IStorage {
         });
 
         const dayWords = daySessions.reduce((sum, session) => sum + (session.wordsWritten || 0), 0);
-        const dayTime = Math.round(daySessions.reduce((sum, session) => sum + (session.duration || 0), 0) / 60);
+        const dayTime = Math.round(daySessions.reduce((sum, session) => sum + (session.actualDuration || 0), 0) / 60);
 
         writingTrends.push({
           date: date.toISOString().split('T')[0],
