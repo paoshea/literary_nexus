@@ -5472,60 +5472,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
 
-  // Add book to wishlist
-  app.post('/api/marketplace/wishlist/:bookId', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user?.claims?.sub;
-      const bookId = parseInt(req.params.bookId);
-      
-      if (!userId) {
-        return res.status(401).json({ message: "User not authenticated" });
-      }
 
-      if (!bookId || isNaN(bookId)) {
-        return res.status(400).json({ message: "Invalid book ID" });
-      }
 
-      // Simulate successful addition to wishlist
-      res.json({ 
-        message: 'Added to wishlist successfully',
-        bookId,
-        addedAt: new Date().toISOString()
-      });
-    } catch (error) {
-      console.error('Error adding to wishlist:', error);
-      res.status(500).json({ message: 'Failed to add to wishlist' });
-    }
-  });
 
-  // Publish a book to marketplace
-  app.post('/api/marketplace/publish', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user?.claims?.sub;
-      const bookData = req.body;
-      
-      if (!userId) {
-        return res.status(401).json({ message: "User not authenticated" });
-      }
-
-      // Simulate successful publication
-      const publishedBook = {
-        id: Date.now(),
-        ...bookData,
-        authorId: userId,
-        publishedAt: new Date().toISOString(),
-        status: 'published',
-        totalSales: 0,
-        rating: 0,
-        reviewCount: 0
-      };
-
-      res.json(publishedBook);
-    } catch (error) {
-      console.error('Error publishing book:', error);
-      res.status(500).json({ message: 'Failed to publish book' });
-    }
-  });
 
   // ===============================
   // Analytics Dashboard Routes
