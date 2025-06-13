@@ -252,7 +252,7 @@ function Router() {
         <Route path="/reader-author-interaction" component={ReaderAuthorInteraction} />
         <Route path="/book-generation" component={BookGeneration} />
         <Route path="/content-management" component={ContentManagement} />
-        <Route path="/marketplace" component={SelfPublishingMarketplace} />
+        <Route path="/self-publishing-marketplace" component={SelfPublishingMarketplace} />
         <Route path="/analytics" component={AnalyticsDashboard} />
         <Route path="/photo-books" component={PhotoBooks} />
         <Route path="/photo-story-creation" component={PhotoStoryCreation} />
