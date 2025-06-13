@@ -1675,13 +1675,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Special access for Family Book of Favorite Quotes - allow founding members
       const isFamilyBook = existingStory.id === 12 || existingStory.title === "Family Book of Favorite Quotes";
+      console.log('🔍 PERMISSION CHECK:', {
+        storyId: existingStory.id,
+        storyTitle: existingStory.title,
+        storyUserId: existingStory.userId,
+        requestUserId: userId,
+        isFamilyBook
+      });
+      
       const user = await storage.getUser(userId);
+      console.log('👤 USER LOOKUP:', {
+        userId,
+        userFound: !!user,
+        userEmail: user?.email,
+        isFoundingAuthor: user?.isFoundingAuthor,
+        isFoundingReader: user?.isFoundingReader,
+        foundingMemberNumber: user?.foundingMemberNumber
+      });
+      
       const isFoundingMember = user && (user.isFoundingAuthor || user.isFoundingReader || user.foundingMemberNumber);
+      console.log('🎖️ FOUNDING MEMBER STATUS:', {
+        isFoundingMember,
+        authCheck: user?.isFoundingAuthor || user?.isFoundingReader,
+        numberCheck: !!user?.foundingMemberNumber
+      });
       
       if (isFamilyBook && isFoundingMember) {
-        console.log('🌟 Founding member accessing Family Book of Favorite Quotes - access granted');
+        console.log('🌟 FAMILY BOOK ACCESS GRANTED: Founding member can edit collaborative book');
       } else if (existingStory.userId !== userId) {
-        console.log('❌ Access denied - not owner and not founding member accessing family book');
+        console.log('❌ ACCESS DENIED:', {
+          reason: isFamilyBook ? 'Not a founding member' : 'Not story owner',
+          isFamilyBook,
+          isFoundingMember,
+          storyOwner: existingStory.userId,
+          requestUser: userId
+        });
         return res.status(403).json({ message: 'Not authorized to edit this story' });
       }
       
