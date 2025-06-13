@@ -228,6 +228,12 @@ const navigationSections = [
         label: 'Publishing Dashboard', 
         icon: Crown, 
         description: 'Manage your publications'
+      },
+      { 
+        href: '/publisher-dashboard', 
+        label: 'Publisher Dashboard', 
+        icon: BarChart3, 
+        description: 'Organization management and analytics'
       }
     ]
   }
