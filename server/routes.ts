@@ -23,7 +23,7 @@ import { readingDashboardService } from "./reading-dashboard-service-simple";
 import Stripe from "stripe";
 import { sql, eq, gte, lte, desc, and, or, isNull } from "drizzle-orm";
 import { db } from "./db";
-import { users, notifications, writingMoodEntries } from "@shared/schema";
+import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema } from "@shared/schema";
 import QRCode from "qrcode";
 
 if (!process.env.STRIPE_SECRET_KEY) {
