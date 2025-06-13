@@ -1,20 +1,26 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { AchievementCelebration, AnimatedProgressBar, MicroCelebration, type CelebrationEvent } from "@/components/achievement-celebrations";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { BookOpen, Target, Award, TrendingUp, Calendar, Clock, User, Star, Flame, Trophy, Medal, Crown, Diamond, BookMarked, Eye, Heart, Users, Zap } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { BookOpen, Target, Award, TrendingUp, Calendar, Clock, User, Star, Flame, Trophy, Medal, Crown, Diamond, BookMarked, Eye, Heart, Users, Zap, PenTool, CheckCircle, Plus, BarChart3, TrendingDown } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell } from "recharts";
 import { format, subDays, startOfWeek, endOfWeek } from "date-fns";
-import { AchievementCelebration } from "@/components/achievement-celebrations";
 
 interface ReadingStats {
   totalBooksRead: number;
@@ -56,20 +62,166 @@ interface ReadingTrend {
   sessions: number;
 }
 
+// Form schemas
+const goalFormSchema = z.object({
+  title: z.string().min(1, "Title is required"),
+  description: z.string().optional(),
+  type: z.enum(["daily_pages", "weekly_books", "monthly_reading_time", "annual_books", "streak_days"]),
+  targetValue: z.number().min(1, "Target must be at least 1"),
+  deadline: z.string().optional(),
+  priority: z.enum(["low", "medium", "high"])
+});
+
+const sessionFormSchema = z.object({
+  bookTitle: z.string().min(1, "Book title is required"),
+  pagesRead: z.number().min(0, "Pages must be positive"),
+  timeSpent: z.number().min(1, "Time must be at least 1 minute"),
+  moodBefore: z.number().min(1).max(5),
+  moodAfter: z.number().min(1).max(5),
+  notes: z.string().optional()
+});
+
+const moodFormSchema = z.object({
+  moodLevel: z.number().min(1).max(5),
+  energyLevel: z.number().min(1).max(5),
+  focusLevel: z.number().min(1).max(5),
+  readingContext: z.string().optional()
+});
+
+type GoalFormData = z.infer<typeof goalFormSchema>;
+type SessionFormData = z.infer<typeof sessionFormSchema>;
+type MoodFormData = z.infer<typeof moodFormSchema>;
+
 export default function ReadingMotivationDashboard() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
   const [selectedTab, setSelectedTab] = useState("overview");
   const [newGoalDialog, setNewGoalDialog] = useState(false);
   const [moodDialog, setMoodDialog] = useState(false);
   const [sessionDialog, setSessionDialog] = useState(false);
-  const [celebratingAchievement, setCelebratingAchievement] = useState<ReadingAchievement | null>(null);
-  
-  const queryClient = useQueryClient();
+  const [celebrationEvent, setCelebrationEvent] = useState<CelebrationEvent | null>(null);
+  const [previousAchievements, setPreviousAchievements] = useState<any[]>([]);
+  const [lastLevel, setLastLevel] = useState<number | null>(null);
 
-  // Fetch reading analytics
-  const { data: analytics, isLoading } = useQuery({
-    queryKey: ["/api/reading/analytics"],
-    refetchInterval: 30000,
+  const goalForm = useForm<GoalFormData>({
+    resolver: zodResolver(goalFormSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      type: "daily_pages",
+      targetValue: 20,
+      deadline: "",
+      priority: "medium"
+    }
   });
+
+  const sessionForm = useForm<SessionFormData>({
+    resolver: zodResolver(sessionFormSchema),
+    defaultValues: {
+      bookTitle: "",
+      pagesRead: 0,
+      timeSpent: 30,
+      moodBefore: 3,
+      moodAfter: 3,
+      notes: ""
+    }
+  });
+
+  const moodForm = useForm<MoodFormData>({
+    resolver: zodResolver(moodFormSchema),
+    defaultValues: {
+      moodLevel: 3,
+      energyLevel: 3,
+      focusLevel: 3,
+      readingContext: ""
+    }
+  });
+
+  // Fetch dashboard data
+  const { data: analytics, isLoading } = useQuery({
+    queryKey: ['/api/reading/analytics'],
+    enabled: !!user
+  });
+
+  const { data: goals = [], isLoading: isGoalsLoading } = useQuery({
+    queryKey: ['/api/reading/goals'],
+    enabled: !!user
+  });
+
+  const { data: achievements = [], isLoading: achievementsLoading } = useQuery({
+    queryKey: ['/api/reading/achievements'],
+    enabled: !!user
+  });
+
+  const { data: achievementStats, isLoading: statsLoading } = useQuery({
+    queryKey: ['/api/reading/achievement-stats'],
+    enabled: !!user
+  });
+
+  const { data: readingTrends = [] } = useQuery({
+    queryKey: ['/api/reading/trends'],
+    enabled: !!user
+  });
+
+  // Achievement celebration detection
+  useEffect(() => {
+    if (!achievements || !achievementStats) return;
+    
+    const completedAchievements = achievements.filter((a: any) => a.isCompleted);
+    const newAchievements = completedAchievements.filter((achievement: any) => 
+      !previousAchievements.some((prev: any) => prev.achievement.id === achievement.achievement.id)
+    );
+    
+    if (newAchievements.length > 0 && previousAchievements.length > 0) {
+      const newAchievement = newAchievements[0];
+      setCelebrationEvent({
+        type: 'achievement_unlock',
+        achievement: newAchievement.achievement
+      });
+    }
+    
+    setPreviousAchievements(completedAchievements);
+  }, [achievements, previousAchievements]);
+
+  // Level up detection
+  useEffect(() => {
+    if (!achievementStats || !analytics) return;
+    
+    const currentLevel = (analytics as any)?.level || 0;
+    
+    if (lastLevel !== null && currentLevel > lastLevel) {
+      setCelebrationEvent({
+        type: 'level_up',
+        level: currentLevel,
+        points: (currentLevel - lastLevel) * 100
+      });
+    }
+    
+    setLastLevel(currentLevel);
+  }, [achievementStats, analytics, lastLevel]);
+
+  // Celebration completion handler
+  const handleCelebrationComplete = useCallback(() => {
+    setCelebrationEvent(null);
+  }, []);
+
+  // Progress milestone handler
+  const handleProgressMilestone = useCallback((milestone: number) => {
+    if (milestone === 100) {
+      setCelebrationEvent({
+        type: 'goal_complete',
+        goalTitle: 'Reading Goal Complete!'
+      });
+    } else if (milestone % 25 === 0) {
+      setCelebrationEvent({
+        type: 'streak_milestone',
+        milestone,
+        description: `${milestone}% progress reached!`
+      });
+    }
+  }, []);
 
   const stats: ReadingStats = analytics?.stats || {
     totalBooksRead: 0,
@@ -81,53 +233,109 @@ export default function ReadingMotivationDashboard() {
     favoriteGenres: [],
   };
 
-  const goals: ReadingGoal[] = analytics?.goals || [];
-  const achievements: ReadingAchievement[] = analytics?.achievements || [];
-  const readingTrends: ReadingTrend[] = analytics?.readingTrends || [];
   const totalPoints = analytics?.totalPoints || 0;
 
-  // Create reading goal mutation
+  // Mutations using apiRequest from queryClient
   const createGoalMutation = useMutation({
-    mutationFn: (goalData: any) => fetch("/api/reading/goals", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(goalData),
-    }).then(res => res.json()),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/reading/analytics"] });
-      setNewGoalDialog(false);
+    mutationFn: async (goalData: GoalFormData) => {
+      const response = await fetch('/api/reading/goals', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(goalData)
+      });
+      if (!response.ok) throw new Error('Failed to create goal');
+      return response.json();
     },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/reading/goals'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/reading/analytics'] });
+      setNewGoalDialog(false);
+      goalForm.reset();
+      toast({
+        title: "Goal Created",
+        description: "Your reading goal has been created successfully."
+      });
+      
+      // Check for achievement
+      if (data.newAchievements && data.newAchievements.length > 0) {
+        setCelebrationEvent({
+          type: 'achievement_unlock',
+          achievement: data.newAchievements[0]
+        });
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create goal",
+        variant: "destructive"
+      });
+    }
   });
 
-  // Record reading session mutation
   const recordSessionMutation = useMutation({
-    mutationFn: (sessionData: any) => fetch("/api/reading/session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(sessionData),
-    }).then(res => res.json()),
+    mutationFn: async (sessionData: SessionFormData) => {
+      const response = await fetch('/api/reading/sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sessionData)
+      });
+      if (!response.ok) throw new Error('Failed to record session');
+      return response.json();
+    },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/reading/analytics"] });
+      queryClient.invalidateQueries({ queryKey: ['/api/reading/analytics'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/reading/achievements'] });
       setSessionDialog(false);
+      sessionForm.reset();
+      toast({
+        title: "Session Recorded",
+        description: "Your reading session has been logged successfully."
+      });
       
       // Check for new achievements
       if (data.newAchievements && data.newAchievements.length > 0) {
-        setCelebratingAchievement(data.newAchievements[0]);
+        setCelebrationEvent({
+          type: 'achievement_unlock',
+          achievement: data.newAchievements[0]
+        });
       }
     },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to record session",
+        variant: "destructive"
+      });
+    }
   });
 
-  // Record mood mutation
   const recordMoodMutation = useMutation({
-    mutationFn: (moodData: any) => fetch("/api/reading/mood", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(moodData),
-    }).then(res => res.json()),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/reading/analytics"] });
-      setMoodDialog(false);
+    mutationFn: async (moodData: MoodFormData) => {
+      const response = await fetch('/api/reading/mood', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(moodData)
+      });
+      if (!response.ok) throw new Error('Failed to record mood');
+      return response.json();
     },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/reading/analytics'] });
+      setMoodDialog(false);
+      moodForm.reset();
+      toast({
+        title: "Mood Recorded",
+        description: "Your reading mood has been logged successfully."
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to record mood",
+        variant: "destructive"
+      });
+    }
   });
 
   // Handle goal creation
