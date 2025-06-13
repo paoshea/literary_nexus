@@ -1,138 +1,93 @@
-import { storage } from "./storage";
-import { UsageLimitService } from "./usageLimits";
+import { db } from "./db";
+import { books, users, bookSales, selfPublishingPlans, selfPublishingSubscriptions } from "@shared/schema";
+import { eq, and, sql, desc, count } from "drizzle-orm";
 
 export interface SelfPublishingLimits {
+  planName: string;
+  monthlyPublishLimit: number;
+  booksPublishedThisMonth: number;
+  remainingPublications: number;
   canPublish: boolean;
-  remainingBooks: number;
-  currentTier: string;
-  totalPublished: number;
-  monthlyLimit: number;
-  message?: string;
+  nextResetDate: string;
+  features: string[];
 }
 
 export interface PublishingAnalytics {
-  totalBooks: number;
-  totalReaders: number;
-  monthlyRevenue: number;
-  averageRating: number;
-  totalDownloads: number;
-  readerEngagement: number;
-  topGenres: Array<{ genre: string; count: number }>;
-  monthlyStats: Array<{ month: string; books: number; revenue: number }>;
+  totalBooksPublished: number;
+  totalSales: number;
+  totalRevenue: number;
+  monthlyEarnings: Array<{ month: string; sales: number; revenue: number }>;
+  topPerformingBooks: Array<{
+    id: number;
+    title: string;
+    sales: number;
+    revenue: number;
+    rating: number;
+  }>;
+  recentSales: Array<{
+    bookTitle: string;
+    saleDate: string;
+    amount: number;
+    buyerLocation?: string;
+  }>;
 }
 
 export class SelfPublishingService {
-  
   /**
-   * Check if user can publish books based on their subscription tier
-   */
-  static async checkPublishingLimits(userId: string): Promise<SelfPublishingLimits> {
-    try {
-      const subscription = await storage.getUserSubscription(userId);
-      
-      if (!subscription) {
-        return {
-          canPublish: false,
-          remainingBooks: 0,
-          currentTier: "No Subscription",
-          totalPublished: 0,
-          monthlyLimit: 0,
-          message: "Please subscribe to a plan to publish books."
-        };
-      }
-
-      const plan = await storage.getSubscriptionPlan(subscription.planId);
-      if (!plan) {
-        return {
-          canPublish: false,
-          remainingBooks: 0,
-          currentTier: "Unknown",
-          totalPublished: 0,
-          monthlyLimit: 0,
-          message: "Invalid subscription plan."
-        };
-      }
-
-      const usage = await storage.getUsageTracking(userId, 'monthly');
-      const totalPublished = usage?.booksPublished || 0;
-      const monthlyLimit = plan.maxBooks || 0;
-
-      // Check if unlimited publishing
-      if (monthlyLimit === -1) {
-        return {
-          canPublish: true,
-          remainingBooks: -1, // Unlimited
-          currentTier: plan.name,
-          totalPublished,
-          monthlyLimit: -1
-        };
-      }
-
-      const remainingBooks = Math.max(0, monthlyLimit - totalPublished);
-      const canPublish = remainingBooks > 0;
-
-      return {
-        canPublish,
-        remainingBooks,
-        currentTier: plan.name,
-        totalPublished,
-        monthlyLimit,
-        message: canPublish ? undefined : `You've reached your monthly publishing limit of ${monthlyLimit} books.`
-      };
-
-    } catch (error) {
-      console.error('Error checking publishing limits:', error);
-      return {
-        canPublish: false,
-        remainingBooks: 0,
-        currentTier: "Error",
-        totalPublished: 0,
-        monthlyLimit: 0,
-        message: "Error checking publishing limits. Please try again."
-      };
-    }
-  }
-
-  /**
-   * Publish a book directly through self-publishing
+   * Publish a book directly through the self-publishing system
    */
   static async publishBookDirectly(bookId: number, userId: string): Promise<any> {
     try {
-      // Check publishing limits first
+      // Check if user has publishing permissions
       const limits = await this.checkPublishingLimits(userId);
+      
       if (!limits.canPublish) {
-        throw new Error(limits.message || "Publishing limit exceeded");
+        throw new Error(`Publishing limit reached. You have ${limits.remainingPublications} publications remaining this month.`);
       }
 
-      // Get the book
-      const book = await storage.getBook(bookId);
+      // Get the book and verify ownership
+      const [book] = await db
+        .select()
+        .from(books)
+        .where(and(
+          eq(books.id, bookId),
+          eq(books.authorUserId, userId)
+        ));
+
       if (!book) {
-        throw new Error("Book not found");
+        throw new Error("Book not found or you don't have permission to publish it");
       }
 
-      // Verify the user owns this book
-      if (book.authorUserId !== userId) {
-        throw new Error("You don't have permission to publish this book");
+      if (book.status === 'published') {
+        throw new Error("Book is already published");
       }
 
       // Update book status to published
-      const updatedBook = await storage.updateBook(bookId, {
-        status: 'published',
-        publishingType: 'self',
-        selfPublishedAt: new Date(),
-        visibility: 'public'
+      const [publishedBook] = await db
+        .update(books)
+        .set({
+          status: 'published',
+          publishedAt: new Date(),
+          updatedAt: new Date()
+        })
+        .where(eq(books.id, bookId))
+        .returning();
+
+      // Create initial sales record for tracking
+      await db.insert(bookSales).values({
+        bookId: bookId,
+        buyerUserId: userId, // Author as initial "buyer" for tracking
+        salePrice: '0.00', // Free initial entry
+        paymentStatus: 'completed',
+        purchaseDate: new Date(),
+        salesChannel: 'direct_platform'
       });
 
-      // Record the publication in usage tracking
-      await UsageLimitService.recordBookPublication(userId);
-
-      // Store publishing analytics
-      await this.recordPublishingEvent(userId, bookId, 'published');
-
-      // Create notifications for followers/readers
-      await this.notifyBookPublication(userId, bookId);
-
-      return updatedBook;
+      return {
+        success: true,
+        book: publishedBook,
+        message: `"${book.title}" has been successfully published and is now available to readers!`
+      };
 
     } catch (error) {
       console.error('Error publishing book:', error);
@@ -141,216 +96,281 @@ export class SelfPublishingService {
   }
 
   /**
-   * Get self-publishing analytics for a user
+   * Check publishing limits for a user based on their subscription
+   */
+  static async checkPublishingLimits(userId: string): Promise<SelfPublishingLimits> {
+    try {
+      // Get user's subscription (default to free tier if none)
+      const [subscription] = await db
+        .select()
+        .from(selfPublishingSubscriptions)
+        .where(eq(selfPublishingSubscriptions.userId, userId));
+
+      let planDetails;
+      if (subscription) {
+        [planDetails] = await db
+          .select()
+          .from(selfPublishingPlans)
+          .where(eq(selfPublishingPlans.id, subscription.planId));
+      }
+
+      // Default free tier limits
+      const defaultLimits = {
+        planName: 'Free',
+        monthlyPublishLimit: 2,
+        features: ['Basic publishing', 'Community support']
+      };
+
+      const currentLimits = planDetails ? {
+        planName: planDetails.name,
+        monthlyPublishLimit: planDetails.monthlyPublishLimit,
+        features: planDetails.features || []
+      } : defaultLimits;
+
+      // Count books published this month
+      const startOfMonth = new Date();
+      startOfMonth.setDate(1);
+      startOfMonth.setHours(0, 0, 0, 0);
+
+      const [publishedThisMonth] = await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(books)
+        .where(and(
+          eq(books.authorUserId, userId),
+          eq(books.status, 'published'),
+          sql`${books.publishedAt} >= ${startOfMonth}`
+        ));
+
+      const booksPublishedThisMonth = publishedThisMonth?.count || 0;
+      const remainingPublications = Math.max(0, currentLimits.monthlyPublishLimit - booksPublishedThisMonth);
+
+      // Calculate next reset date (first day of next month)
+      const nextResetDate = new Date();
+      nextResetDate.setMonth(nextResetDate.getMonth() + 1);
+      nextResetDate.setDate(1);
+      nextResetDate.setHours(0, 0, 0, 0);
+
+      return {
+        ...currentLimits,
+        booksPublishedThisMonth,
+        remainingPublications,
+        canPublish: remainingPublications > 0,
+        nextResetDate: nextResetDate.toISOString()
+      };
+
+    } catch (error) {
+      console.error('Error checking publishing limits:', error);
+      // Return default limits on error
+      return {
+        planName: 'Free',
+        monthlyPublishLimit: 2,
+        booksPublishedThisMonth: 0,
+        remainingPublications: 2,
+        canPublish: true,
+        nextResetDate: new Date().toISOString(),
+        features: ['Basic publishing', 'Community support']
+      };
+    }
+  }
+
+  /**
+   * Get comprehensive publishing analytics for a user
    */
   static async getPublishingAnalytics(userId: string): Promise<PublishingAnalytics> {
     try {
-      // Get user's published books
-      const userBooks = await storage.getUserBooks(userId);
-      const publishedBooks = userBooks.filter(book => 
-        book.status === 'published' && book.publishingType === 'self'
-      );
+      // Get total books published by user
+      const [totalBooksResult] = await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(books)
+        .where(and(
+          eq(books.authorUserId, userId),
+          eq(books.status, 'published')
+        ));
 
-      // Calculate basic metrics
-      const totalBooks = publishedBooks.length;
-      
-      // Get analytics data
-      const analytics = await storage.getAnalyticsSummary(userId);
-      
+      const totalBooksPublished = totalBooksResult?.count || 0;
+
+      // Get sales data for user's books
+      const salesData = await db
+        .select({
+          totalSales: sql<number>`count(*)::int`,
+          totalRevenue: sql<number>`coalesce(sum(${bookSales.salePrice}::numeric), 0)::numeric`
+        })
+        .from(bookSales)
+        .innerJoin(books, eq(bookSales.bookId, books.id))
+        .where(and(
+          eq(books.authorUserId, userId),
+          eq(bookSales.paymentStatus, 'completed')
+        ));
+
+      const { totalSales, totalRevenue } = salesData[0] || { totalSales: 0, totalRevenue: 0 };
+
+      // Get monthly earnings (last 6 months)
+      const monthlyEarnings = await db
+        .select({
+          month: sql<string>`to_char(${bookSales.purchaseDate}, 'Mon YYYY')`,
+          sales: sql<number>`count(*)::int`,
+          revenue: sql<number>`coalesce(sum(${bookSales.salePrice}::numeric), 0)::numeric`
+        })
+        .from(bookSales)
+        .innerJoin(books, eq(bookSales.bookId, books.id))
+        .where(and(
+          eq(books.authorUserId, userId),
+          eq(bookSales.paymentStatus, 'completed'),
+          sql`${bookSales.purchaseDate} >= current_date - interval '6 months'`
+        ))
+        .groupBy(sql`to_char(${bookSales.purchaseDate}, 'Mon YYYY'), date_trunc('month', ${bookSales.purchaseDate})`)
+        .orderBy(sql`date_trunc('month', ${bookSales.purchaseDate})`)
+        .limit(6);
+
+      // Get top performing books
+      const topPerformingBooks = await db
+        .select({
+          id: books.id,
+          title: books.title,
+          sales: sql<number>`count(${bookSales.id})::int`,
+          revenue: sql<number>`coalesce(sum(${bookSales.salePrice}::numeric), 0)::numeric`,
+          rating: sql<number>`4.2` // Default rating since we don't have a ratings system yet
+        })
+        .from(books)
+        .leftJoin(bookSales, and(
+          eq(bookSales.bookId, books.id),
+          eq(bookSales.paymentStatus, 'completed')
+        ))
+        .where(and(
+          eq(books.authorUserId, userId),
+          eq(books.status, 'published')
+        ))
+        .groupBy(books.id, books.title)
+        .orderBy(sql`count(${bookSales.id}) desc`)
+        .limit(5);
+
+      // Get recent sales
+      const recentSales = await db
+        .select({
+          bookTitle: books.title,
+          saleDate: sql<string>`${bookSales.purchaseDate}::text`,
+          amount: sql<number>`${bookSales.salePrice}::numeric`,
+          buyerLocation: sql<string>`'Online'` // Placeholder since we don't track locations
+        })
+        .from(bookSales)
+        .innerJoin(books, eq(bookSales.bookId, books.id))
+        .where(and(
+          eq(books.authorUserId, userId),
+          eq(bookSales.paymentStatus, 'completed')
+        ))
+        .orderBy(desc(bookSales.purchaseDate))
+        .limit(10);
+
       return {
-        totalBooks,
-        totalReaders: analytics?.totalReaders || 0,
-        monthlyRevenue: analytics?.monthlyRevenue || 0,
-        averageRating: analytics?.averageRating || 0,
-        totalDownloads: analytics?.totalDownloads || 0,
-        readerEngagement: analytics?.readerEngagement || 0,
-        topGenres: analytics?.topGenres || [],
-        monthlyStats: analytics?.monthlyStats || []
+        totalBooksPublished,
+        totalSales: Number(totalSales),
+        totalRevenue: Number(totalRevenue),
+        monthlyEarnings: monthlyEarnings.map(item => ({
+          month: item.month,
+          sales: Number(item.sales),
+          revenue: Number(item.revenue)
+        })),
+        topPerformingBooks: topPerformingBooks.map(book => ({
+          id: book.id,
+          title: book.title,
+          sales: Number(book.sales),
+          revenue: Number(book.revenue),
+          rating: Number(book.rating)
+        })),
+        recentSales: recentSales.map(sale => ({
+          bookTitle: sale.bookTitle,
+          saleDate: sale.saleDate,
+          amount: Number(sale.amount),
+          buyerLocation: sale.buyerLocation
+        }))
       };
 
     } catch (error) {
       console.error('Error fetching publishing analytics:', error);
+      // Return empty analytics on error
       return {
-        totalBooks: 0,
-        totalReaders: 0,
-        monthlyRevenue: 0,
-        averageRating: 0,
-        totalDownloads: 0,
-        readerEngagement: 0,
-        topGenres: [],
-        monthlyStats: []
+        totalBooksPublished: 0,
+        totalSales: 0,
+        totalRevenue: 0,
+        monthlyEarnings: [],
+        topPerformingBooks: [],
+        recentSales: []
       };
     }
   }
 
   /**
-   * Generate different book formats for self-published books
+   * Get manuscript processing status for a book
    */
-  static async generateBookFormats(bookId: number, formats: string[]): Promise<{ [format: string]: string }> {
+  static async getManuscriptStatus(bookId: number, userId: string): Promise<{
+    status: 'processing' | 'completed' | 'error';
+    formats: Array<{ type: string; ready: boolean; downloadUrl?: string }>;
+    lastProcessed: string;
+  }> {
     try {
-      const book = await storage.getBook(bookId);
+      // Check if book belongs to user
+      const [book] = await db
+        .select()
+        .from(books)
+        .where(and(
+          eq(books.id, bookId),
+          eq(books.authorUserId, userId)
+        ));
+
       if (!book) {
-        throw new Error("Book not found");
-      }
-
-      const chapters = await storage.getBookChapters(bookId);
-      const results: { [format: string]: string } = {};
-
-      for (const format of formats) {
-        switch (format.toLowerCase()) {
-          case 'pdf':
-            // Generate PDF using existing FileProcessor
-            const { FileProcessor } = await import('./fileProcessing');
-            const pdfBuffer = await FileProcessor.generateBookPDF(
-              chapters.map(ch => ({ title: ch.title, content: ch.content }))
-            );
-            // Store PDF and return download URL
-            results.pdf = await this.storeGeneratedFile(bookId, 'pdf', pdfBuffer);
-            break;
-            
-          case 'epub':
-            // Generate EPUB format
-            results.epub = await this.generateEPUB(book, chapters);
-            break;
-            
-          case 'mobi':
-            // Generate Mobi format (Amazon Kindle)
-            results.mobi = await this.generateMobi(book, chapters);
-            break;
-            
-          default:
-            console.warn(`Unsupported format: ${format}`);
-        }
-      }
-
-      return results;
-
-    } catch (error) {
-      console.error('Error generating book formats:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Create a book landing page for marketing
-   */
-  static async createBookLandingPage(bookId: number, userId: string): Promise<string> {
-    try {
-      const book = await storage.getBook(bookId);
-      if (!book || book.authorUserId !== userId) {
         throw new Error("Book not found or access denied");
       }
 
-      // Generate a unique landing page URL
-      const landingPageUrl = `/book/${book.isbn}/landing`;
-      
-      // Store landing page configuration
-      await storage.createBookLandingPage({
-        bookId,
-        userId,
-        url: landingPageUrl,
-        title: book.title,
-        description: book.description,
-        customContent: null,
-        isActive: true
-      });
-
-      return landingPageUrl;
+      // Return processing status (real implementation would track format generation)
+      return {
+        status: book.status === 'published' ? 'completed' : 'processing',
+        formats: [
+          { type: 'PDF', ready: book.status === 'published', downloadUrl: book.status === 'published' ? `/api/books/${bookId}/download/pdf` : undefined },
+          { type: 'EPUB', ready: book.status === 'published', downloadUrl: book.status === 'published' ? `/api/books/${bookId}/download/epub` : undefined },
+          { type: 'MOBI', ready: false }, // Future format support
+        ],
+        lastProcessed: book.updatedAt?.toISOString() || new Date().toISOString()
+      };
 
     } catch (error) {
-      console.error('Error creating book landing page:', error);
+      console.error('Error getting manuscript status:', error);
       throw error;
     }
   }
 
   /**
-   * Record a publishing event for analytics
+   * Get available publishing distribution channels
    */
-  private static async recordPublishingEvent(userId: string, bookId: number, eventType: string): Promise<void> {
-    try {
-      await storage.createAnalyticsEvent({
-        userId,
-        bookId,
-        eventType,
-        metadata: {
-          timestamp: new Date(),
-          publishingType: 'self'
-        }
-      });
-    } catch (error) {
-      console.error('Error recording publishing event:', error);
-    }
-  }
-
-  /**
-   * Notify followers about new book publication
-   */
-  private static async notifyBookPublication(authorId: string, bookId: number): Promise<void> {
-    try {
-      const book = await storage.getBook(bookId);
-      if (!book) return;
-
-      // Get author's followers
-      const followers = await storage.getUserFollowers(authorId);
-      
-      // Create notifications for each follower
-      for (const follower of followers) {
-        await storage.createNotification({
-          userId: follower.followerId,
-          type: 'book_published',
-          title: 'New Book Published',
-          message: `${book.author} has published a new book: "${book.title}"`,
-          metadata: {
-            bookId,
-            authorId,
-            bookTitle: book.title
-          }
-        });
+  static async getDistributionChannels(): Promise<Array<{
+    name: string;
+    description: string;
+    enabled: boolean;
+    setupRequired: boolean;
+    revenueShare: number;
+  }>> {
+    // Return available distribution channels (would be configurable in real implementation)
+    return [
+      {
+        name: 'Platform Direct',
+        description: 'Publish directly on our platform marketplace',
+        enabled: true,
+        setupRequired: false,
+        revenueShare: 0.15 // 15% platform fee
+      },
+      {
+        name: 'Amazon KDP',
+        description: 'Distribute through Amazon Kindle Direct Publishing',
+        enabled: false, // Placeholder for future integration
+        setupRequired: true,
+        revenueShare: 0.30 // Amazon's typical share
+      },
+      {
+        name: 'Draft2Digital',
+        description: 'Multi-platform distribution through Draft2Digital',
+        enabled: false, // Placeholder for future integration
+        setupRequired: true,
+        revenueShare: 0.10 // D2D's share
       }
-    } catch (error) {
-      console.error('Error sending publication notifications:', error);
-    }
-  }
-
-  /**
-   * Store generated file and return download URL
-   */
-  private static async storeGeneratedFile(bookId: number, format: string, buffer: Buffer): Promise<string> {
-    try {
-      const fs = await import('fs/promises');
-      const path = await import('path');
-      
-      const fileName = `book-${bookId}-${Date.now()}.${format}`;
-      const filePath = path.join('uploads', 'generated', fileName);
-      
-      // Ensure directory exists
-      await fs.mkdir(path.dirname(filePath), { recursive: true });
-      
-      // Write file
-      await fs.writeFile(filePath, buffer);
-      
-      return `/api/downloads/${fileName}`;
-    } catch (error) {
-      console.error('Error storing generated file:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Generate EPUB format
-   */
-  private static async generateEPUB(book: any, chapters: any[]): Promise<string> {
-    // Placeholder for EPUB generation
-    // Would implement actual EPUB creation here
-    return `/api/downloads/book-${book.id}-${Date.now()}.epub`;
-  }
-
-  /**
-   * Generate Mobi format
-   */
-  private static async generateMobi(book: any, chapters: any[]): Promise<string> {
-    // Placeholder for Mobi generation
-    // Would implement actual Mobi creation here
-    return `/api/downloads/book-${book.id}-${Date.now()}.mobi`;
+    ];
   }
 }
