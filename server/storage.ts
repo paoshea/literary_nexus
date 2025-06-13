@@ -4187,41 +4187,59 @@ export class DatabaseStorage implements IStorage {
   // Marketplace Storage Methods
   async getMarketplaceBooks(userId?: string): Promise<any[]> {
     try {
-      const marketplaceBooks = await db
-        .select({
-          id: books.id,
-          title: books.title,
-          authorName: books.authorName,
-          coverImageUrl: books.coverImageUrl,
-          description: books.description,
-          price: books.price,
-          genre: books.genre,
-          publishedAt: books.publishedAt,
-          averageRating: books.averageRating,
-          totalRatings: books.totalRatings,
-          status: books.status,
-          isInWishlist: userId ? sql<boolean>`EXISTS(
-            SELECT 1 FROM ${bookWishlist} 
-            WHERE ${bookWishlist.userId} = ${userId} 
-            AND ${bookWishlist.bookId} = ${books.id}
-          )` : sql<boolean>`false`,
-          isPurchased: userId ? sql<boolean>`EXISTS(
-            SELECT 1 FROM ${bookSales} 
-            WHERE ${bookSales.userId} = ${userId} 
-            AND ${bookSales.bookId} = ${books.id}
-          )` : sql<boolean>`false`
-        })
-        .from(books)
-        .where(
-          and(
-            eq(books.status, 'published'),
-            isNotNull(books.price),
-            gt(books.price, 0)
-          )
-        )
-        .orderBy(desc(books.publishedAt));
+      // First try a simple query to test the books table
+      const allBooks = await db.select().from(books).limit(5);
+      console.log('Sample books from DB:', allBooks.length);
 
-      return marketplaceBooks;
+      // Filter for published books with prices
+      const publishedBooks = allBooks.filter(book => 
+        book.status === 'published' && 
+        book.price !== null && 
+        book.price !== undefined && 
+        Number(book.price) > 0
+      );
+
+      console.log('Published books with prices:', publishedBooks.length);
+
+      // Format books for marketplace
+      const formattedBooks = await Promise.all(
+        publishedBooks.map(async (book) => {
+          let isInWishlist = false;
+          let isPurchased = false;
+
+          if (userId) {
+            try {
+              const [wishlistCheck, purchaseCheck] = await Promise.all([
+                db.select().from(bookWishlist).where(and(eq(bookWishlist.userId, userId), eq(bookWishlist.bookId, book.id))).limit(1),
+                db.select().from(bookSales).where(and(eq(bookSales.buyerId, userId), eq(bookSales.bookId, book.id))).limit(1)
+              ]);
+
+              isInWishlist = wishlistCheck.length > 0;
+              isPurchased = purchaseCheck.length > 0;
+            } catch (err) {
+              console.log('Error checking wishlist/purchase status:', err);
+            }
+          }
+
+          return {
+            id: book.id,
+            title: book.title,
+            authorName: book.author,
+            coverImageUrl: book.coverImageUrl,
+            description: book.description,
+            price: book.price,
+            genre: book.genre,
+            publishedAt: book.publishedAt,
+            averageRating: book.averageRating,
+            totalRatings: book.reviewCount || 0,
+            status: book.status,
+            isInWishlist,
+            isPurchased
+          };
+        })
+      );
+
+      return formattedBooks;
     } catch (error) {
       console.error('Error fetching marketplace books:', error);
       return [];
