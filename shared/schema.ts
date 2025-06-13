@@ -76,8 +76,57 @@ export const books = pgTable("books", {
   publishedAt: timestamp("published_at"),
   reviewerUserId: varchar("reviewer_user_id").references(() => users.id),
   reviewComments: text("review_comments"),
+  // Marketplace fields
+  price: decimal("price", { precision: 10, scale: 2 }),
+  genre: varchar("genre"),
+  tags: text("tags").array().default([]),
+  wordCount: integer("word_count"),
+  totalSales: integer("total_sales").default(0),
+  totalRevenue: decimal("total_revenue", { precision: 10, scale: 2 }).default("0"),
+  averageRating: decimal("average_rating", { precision: 3, scale: 2 }),
+  reviewCount: integer("review_count").default(0),
+  isFeatured: boolean("is_featured").default(false),
+  marketplaceStatus: varchar("marketplace_status").default("draft"), // 'draft', 'published', 'unpublished'
   createdAt: timestamp("created_at").defaultNow(),
 });
+
+// Book sales tracking
+export const bookSales = pgTable("book_sales", {
+  id: serial("id").primaryKey(),
+  bookId: integer("book_id").references(() => books.id).notNull(),
+  buyerId: varchar("buyer_id").references(() => users.id).notNull(),
+  sellerId: varchar("seller_id").references(() => users.id).notNull(),
+  organizationId: integer("organization_id").references(() => organizations.id),
+  salePrice: decimal("sale_price", { precision: 10, scale: 2 }).notNull(),
+  platformFee: decimal("platform_fee", { precision: 10, scale: 2 }).default("0"),
+  authorRevenue: decimal("author_revenue", { precision: 10, scale: 2 }).notNull(),
+  paymentMethod: varchar("payment_method").default("stripe"),
+  paymentStatus: varchar("payment_status").default("completed"), // 'pending', 'completed', 'failed', 'refunded'
+  transactionId: varchar("transaction_id"),
+  purchaseDate: timestamp("purchase_date").defaultNow(),
+  refundedAt: timestamp("refunded_at"),
+  refundAmount: decimal("refund_amount", { precision: 10, scale: 2 }),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Book reviews and ratings
+export const bookReviews = pgTable("book_reviews", {
+  id: serial("id").primaryKey(),
+  bookId: integer("book_id").references(() => books.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  organizationId: integer("organization_id").references(() => organizations.id),
+  rating: integer("rating").notNull(), // 1-5 stars
+  title: varchar("title", { length: 200 }),
+  content: text("content"),
+  isVerifiedPurchase: boolean("is_verified_purchase").default(false),
+  helpfulVotes: integer("helpful_votes").default(0),
+  totalVotes: integer("total_votes").default(0),
+  status: varchar("status").default("published"), // 'published', 'hidden', 'flagged'
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique().on(table.bookId, table.userId)
+]);
 
 // Book ownership verification
 export const bookOwnerships = pgTable("book_ownerships", {

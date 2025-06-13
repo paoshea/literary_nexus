@@ -6668,6 +6668,291 @@ export class DatabaseStorage implements IStorage {
     // Simulate reply like functionality
     return { success: true, newLikeCount: Math.floor(Math.random() * 20) + 1 };
   }
+
+  // ===================================
+  // Marketplace Statistics Methods
+  // ===================================
+
+  async getMarketplaceStatistics(): Promise<{
+    totalBooks: number;
+    totalSales: number;
+    totalRevenue: number;
+    averageRating: number;
+    topGenres: Array<{ genre: string; count: number; revenue: number }>;
+    monthlyTrends: Array<{ month: string; sales: number; revenue: number }>;
+    featuredBooks: Array<any>;
+    bestsellingBooks: Array<any>;
+    newReleases: Array<any>;
+  }> {
+    try {
+      // Get total books published in marketplace
+      const totalBooksResult = await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(books)
+        .where(eq(books.marketplaceStatus, 'published'));
+
+      // Get total sales and revenue
+      const salesStatsResult = await db
+        .select({
+          totalSales: sql<number>`count(*)::int`,
+          totalRevenue: sql<number>`coalesce(sum(${bookSales.salePrice}), 0)::numeric`
+        })
+        .from(bookSales)
+        .where(eq(bookSales.paymentStatus, 'completed'));
+
+      // Get average rating across all books
+      const ratingResult = await db
+        .select({
+          averageRating: sql<number>`coalesce(avg(${books.averageRating}), 0)::numeric`
+        })
+        .from(books)
+        .where(and(
+          eq(books.marketplaceStatus, 'published'),
+          isNotNull(books.averageRating)
+        ));
+
+      // Get top genres by count and revenue
+      const topGenresResult = await db
+        .select({
+          genre: books.genre,
+          count: sql<number>`count(*)::int`,
+          revenue: sql<number>`coalesce(sum(${books.totalRevenue}), 0)::numeric`
+        })
+        .from(books)
+        .where(and(
+          eq(books.marketplaceStatus, 'published'),
+          isNotNull(books.genre)
+        ))
+        .groupBy(books.genre)
+        .orderBy(sql`count(*) desc`)
+        .limit(5);
+
+      // Get monthly sales trends (last 6 months)
+      const monthlyTrendsResult = await db
+        .select({
+          month: sql<string>`to_char(${bookSales.purchaseDate}, 'Mon YYYY')`,
+          sales: sql<number>`count(*)::int`,
+          revenue: sql<number>`coalesce(sum(${bookSales.salePrice}), 0)::numeric`
+        })
+        .from(bookSales)
+        .where(and(
+          eq(bookSales.paymentStatus, 'completed'),
+          sql`${bookSales.purchaseDate} >= current_date - interval '6 months'`
+        ))
+        .groupBy(sql`to_char(${bookSales.purchaseDate}, 'Mon YYYY'), date_trunc('month', ${bookSales.purchaseDate})`)
+        .orderBy(sql`date_trunc('month', ${bookSales.purchaseDate})`)
+        .limit(6);
+
+      // Get featured books
+      const featuredBooksResult = await db
+        .select({
+          id: books.id,
+          title: books.title,
+          author: books.author,
+          authorId: books.authorUserId,
+          genre: books.genre,
+          price: books.price,
+          rating: books.averageRating,
+          reviewCount: books.reviewCount,
+          totalSales: books.totalSales,
+          publishedAt: books.publishedAt,
+          tags: books.tags,
+          wordCount: books.wordCount,
+          status: sql<string>`'featured'`,
+          description: books.description
+        })
+        .from(books)
+        .where(and(
+          eq(books.marketplaceStatus, 'published'),
+          eq(books.isFeatured, true)
+        ))
+        .orderBy(desc(books.totalSales))
+        .limit(10);
+
+      // Get bestselling books
+      const bestsellingBooksResult = await db
+        .select({
+          id: books.id,
+          title: books.title,
+          author: books.author,
+          authorId: books.authorUserId,
+          genre: books.genre,
+          price: books.price,
+          rating: books.averageRating,
+          reviewCount: books.reviewCount,
+          totalSales: books.totalSales,
+          publishedAt: books.publishedAt,
+          tags: books.tags,
+          wordCount: books.wordCount,
+          description: books.description
+        })
+        .from(books)
+        .where(eq(books.marketplaceStatus, 'published'))
+        .orderBy(desc(books.totalSales))
+        .limit(10);
+
+      // Get new releases (last 30 days)
+      const newReleasesResult = await db
+        .select({
+          id: books.id,
+          title: books.title,
+          author: books.author,
+          authorId: books.authorUserId,
+          genre: books.genre,
+          price: books.price,
+          rating: books.averageRating,
+          reviewCount: books.reviewCount,
+          totalSales: books.totalSales,
+          publishedAt: books.publishedAt,
+          tags: books.tags,
+          wordCount: books.wordCount,
+          description: books.description
+        })
+        .from(books)
+        .where(and(
+          eq(books.marketplaceStatus, 'published'),
+          sql`${books.publishedAt} >= current_date - interval '30 days'`
+        ))
+        .orderBy(desc(books.publishedAt))
+        .limit(10);
+
+      return {
+        totalBooks: totalBooksResult[0]?.count || 0,
+        totalSales: salesStatsResult[0]?.totalSales || 0,
+        totalRevenue: parseFloat(salesStatsResult[0]?.totalRevenue?.toString() || '0'),
+        averageRating: parseFloat(ratingResult[0]?.averageRating?.toString() || '0'),
+        topGenres: topGenresResult.map(genre => ({
+          genre: genre.genre || 'Unknown',
+          count: genre.count,
+          revenue: parseFloat(genre.revenue?.toString() || '0')
+        })),
+        monthlyTrends: monthlyTrendsResult.map(trend => ({
+          month: trend.month,
+          sales: trend.sales,
+          revenue: parseFloat(trend.revenue?.toString() || '0')
+        })),
+        featuredBooks: featuredBooksResult.map(book => ({
+          ...book,
+          price: parseFloat(book.price?.toString() || '0'),
+          rating: parseFloat(book.rating?.toString() || '0')
+        })),
+        bestsellingBooks: bestsellingBooksResult.map(book => ({
+          ...book,
+          price: parseFloat(book.price?.toString() || '0'),
+          rating: parseFloat(book.rating?.toString() || '0')
+        })),
+        newReleases: newReleasesResult.map(book => ({
+          ...book,
+          price: parseFloat(book.price?.toString() || '0'),
+          rating: parseFloat(book.rating?.toString() || '0')
+        }))
+      };
+    } catch (error) {
+      console.error('Error fetching marketplace statistics:', error);
+      // Return empty structure instead of mock data
+      return {
+        totalBooks: 0,
+        totalSales: 0,
+        totalRevenue: 0,
+        averageRating: 0,
+        topGenres: [],
+        monthlyTrends: [],
+        featuredBooks: [],
+        bestsellingBooks: [],
+        newReleases: []
+      };
+    }
+  }
+
+  async getMarketplaceBooks(filters: {
+    search?: string;
+    genre?: string;
+    priceRange?: string;
+    sortBy?: string;
+  }): Promise<Array<any>> {
+    try {
+      let query = db
+        .select({
+          id: books.id,
+          title: books.title,
+          author: books.author,
+          authorId: books.authorUserId,
+          genre: books.genre,
+          price: books.price,
+          rating: books.averageRating,
+          reviewCount: books.reviewCount,
+          totalSales: books.totalSales,
+          publishedAt: books.publishedAt,
+          tags: books.tags,
+          wordCount: books.wordCount,
+          description: books.description
+        })
+        .from(books)
+        .where(eq(books.marketplaceStatus, 'published'));
+
+      // Apply search filter
+      if (filters.search) {
+        const searchTerm = `%${filters.search}%`;
+        query = query.where(
+          or(
+            ilike(books.title, searchTerm),
+            ilike(books.author, searchTerm),
+            ilike(books.description, searchTerm)
+          )
+        );
+      }
+
+      // Apply genre filter
+      if (filters.genre && filters.genre !== 'all') {
+        query = query.where(eq(books.genre, filters.genre));
+      }
+
+      // Apply price range filter
+      if (filters.priceRange) {
+        const [min, max] = filters.priceRange.split('-').map(p => parseFloat(p));
+        if (!isNaN(min) && !isNaN(max)) {
+          query = query.where(
+            and(
+              gte(books.price, min.toString()),
+              lte(books.price, max.toString())
+            )
+          );
+        }
+      }
+
+      // Apply sorting
+      switch (filters.sortBy) {
+        case 'price_asc':
+          query = query.orderBy(asc(books.price));
+          break;
+        case 'price_desc':
+          query = query.orderBy(desc(books.price));
+          break;
+        case 'rating':
+          query = query.orderBy(desc(books.averageRating));
+          break;
+        case 'sales':
+          query = query.orderBy(desc(books.totalSales));
+          break;
+        case 'newest':
+          query = query.orderBy(desc(books.publishedAt));
+          break;
+        default:
+          query = query.orderBy(desc(books.createdAt));
+      }
+
+      const result = await query.limit(50);
+
+      return result.map(book => ({
+        ...book,
+        price: parseFloat(book.price?.toString() || '0'),
+        rating: parseFloat(book.rating?.toString() || '0')
+      }));
+    } catch (error) {
+      console.error('Error fetching marketplace books:', error);
+      return [];
+    }
+  }
 }
 
 export const storage = new DatabaseStorage();

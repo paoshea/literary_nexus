@@ -4712,64 +4712,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get marketplace statistics
   app.get('/api/marketplace/stats', async (req, res) => {
     try {
-      const stats = {
-        totalBooks: 847,
-        totalSales: 12543,
-        totalRevenue: 89250.75,
-        averageRating: 4.2,
-        topGenres: [
-          { genre: 'Fiction', count: 285, revenue: 32150.50 },
-          { genre: 'Mystery', count: 198, revenue: 28940.25 },
-          { genre: 'Romance', count: 156, revenue: 19875.00 },
-          { genre: 'Sci-Fi', count: 134, revenue: 15280.75 },
-          { genre: 'Fantasy', count: 74, revenue: 8004.25 }
-        ],
-        monthlyTrends: [
-          { month: 'Jan 2025', sales: 1250, revenue: 8945.50 },
-          { month: 'Feb 2025', sales: 1380, revenue: 9875.25 },
-          { month: 'Mar 2025', sales: 1456, revenue: 10234.75 },
-          { month: 'Apr 2025', sales: 1623, revenue: 11456.25 },
-          { month: 'May 2025', sales: 1789, revenue: 12875.50 },
-          { month: 'Jun 2025', sales: 1945, revenue: 13863.50 }
-        ],
-        featuredBooks: [
-          {
-            id: 1,
-            title: "The Digital Frontier",
-            author: "Sarah Chen",
-            authorId: "author1",
-            genre: "Science Fiction",
-            price: 12.99,
-            rating: 4.8,
-            reviewCount: 234,
-            totalSales: 1456,
-            publishedAt: "2024-11-15T00:00:00Z",
-            tags: ["ai", "future", "technology"],
-            wordCount: 95000,
-            status: "featured",
-            description: "A thrilling journey into the future of artificial intelligence and human consciousness."
-          },
-          {
-            id: 2,
-            title: "Mysteries of the Past",
-            author: "James Morrison",
-            authorId: "author2",
-            genre: "Mystery",
-            price: 9.99,
-            rating: 4.6,
-            reviewCount: 189,
-            totalSales: 987,
-            publishedAt: "2024-12-01T00:00:00Z",
-            tags: ["detective", "crime", "suspense"],
-            wordCount: 78000,
-            status: "featured",
-            description: "An intricate mystery that will keep you guessing until the very last page."
-          }
-        ],
-        bestsellingBooks: [],
-        newReleases: []
-      };
-
+      const stats = await storage.getMarketplaceStatistics();
       res.json(stats);
     } catch (error) {
       console.error('Error fetching marketplace stats:', error);
@@ -4782,119 +4725,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { search, genre, priceRange, sortBy } = req.query;
       
-      const sampleBooks = [
-        {
-          id: 1,
-          title: "The Digital Frontier",
-          author: "Sarah Chen",
-          authorId: "author1",
-          genre: "Science Fiction",
-          price: 12.99,
-          rating: 4.8,
-          reviewCount: 234,
-          totalSales: 1456,
-          publishedAt: "2024-11-15T00:00:00Z",
-          tags: ["ai", "future", "technology"],
-          wordCount: 95000,
-          status: "featured",
-          description: "A thrilling journey into the future of artificial intelligence and human consciousness."
-        },
-        {
-          id: 2,
-          title: "Mysteries of the Past",
-          author: "James Morrison",
-          authorId: "author2",
-          genre: "Mystery",
-          price: 9.99,
-          rating: 4.6,
-          reviewCount: 189,
-          totalSales: 987,
-          publishedAt: "2024-12-01T00:00:00Z",
-          tags: ["detective", "crime", "suspense"],
-          wordCount: 78000,
-          status: "published",
-          description: "An intricate mystery that will keep you guessing until the very last page."
-        },
-        {
-          id: 3,
-          title: "Love in the City",
-          author: "Emma Rodriguez",
-          authorId: "author3",
-          genre: "Romance",
-          price: 8.99,
-          rating: 4.4,
-          reviewCount: 156,
-          totalSales: 743,
-          publishedAt: "2025-01-10T00:00:00Z",
-          tags: ["romance", "city", "contemporary"],
-          wordCount: 82000,
-          status: "new_release",
-          description: "A heartwarming tale of love found in the bustling streets of New York City."
-        }
-      ];
-
-      let filteredBooks = sampleBooks;
-
-      // Apply search filter
-      if (search) {
-        const searchTerm = (search as string).toLowerCase();
-        filteredBooks = filteredBooks.filter(book => 
-          book.title.toLowerCase().includes(searchTerm) ||
-          book.author.toLowerCase().includes(searchTerm) ||
-          book.description.toLowerCase().includes(searchTerm)
-        );
-      }
-
-      // Apply genre filter
-      if (genre && genre !== 'all') {
-        filteredBooks = filteredBooks.filter(book => 
-          book.genre.toLowerCase() === (genre as string).toLowerCase()
-        );
-      }
-
-      // Apply price range filter
+      // Convert price range to numeric values for database filtering
+      let priceFilter: string | undefined;
       if (priceRange && priceRange !== 'all') {
         switch (priceRange) {
           case 'free':
-            filteredBooks = filteredBooks.filter(book => book.price === 0);
+            priceFilter = '0-0';
             break;
           case 'under-5':
-            filteredBooks = filteredBooks.filter(book => book.price < 5);
+            priceFilter = '0-5';
             break;
           case '5-15':
-            filteredBooks = filteredBooks.filter(book => book.price >= 5 && book.price <= 15);
+            priceFilter = '5-15';
             break;
           case '15-30':
-            filteredBooks = filteredBooks.filter(book => book.price >= 15 && book.price <= 30);
+            priceFilter = '15-30';
             break;
           case 'over-30':
-            filteredBooks = filteredBooks.filter(book => book.price > 30);
+            priceFilter = '30-999999';
             break;
+          default:
+            priceFilter = undefined;
         }
       }
 
-      // Apply sorting
+      // Map frontend sort values to storage method values
+      let dbSortBy: string;
       switch (sortBy) {
         case 'newest':
-          filteredBooks.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+          dbSortBy = 'newest';
           break;
         case 'rating':
-          filteredBooks.sort((a, b) => b.rating - a.rating);
+          dbSortBy = 'rating';
           break;
         case 'price-low':
-          filteredBooks.sort((a, b) => a.price - b.price);
+          dbSortBy = 'price_asc';
           break;
         case 'price-high':
-          filteredBooks.sort((a, b) => b.price - a.price);
+          dbSortBy = 'price_desc';
           break;
         case 'bestselling':
-          filteredBooks.sort((a, b) => b.totalSales - a.totalSales);
+          dbSortBy = 'sales';
           break;
-        default: // popularity
-          filteredBooks.sort((a, b) => b.totalSales - a.totalSales);
+        default:
+          dbSortBy = 'sales'; // popularity defaults to sales
       }
 
-      res.json(filteredBooks);
+      const books = await storage.getMarketplaceBooks({
+        search: search as string,
+        genre: genre as string,
+        priceRange: priceFilter,
+        sortBy: dbSortBy
+      });
+
+      res.json(books);
     } catch (error) {
       console.error('Error fetching marketplace books:', error);
       res.status(500).json({ message: 'Failed to fetch books' });
