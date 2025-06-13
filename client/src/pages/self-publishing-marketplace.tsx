@@ -374,109 +374,108 @@ export default function SelfPublishingMarketplace() {
 
   const renderBookCard = (book: Book, showAuthorActions = false) => (
     <Card key={book.id} className="group hover:shadow-lg transition-all duration-300 border-gray-200 dark:border-gray-700">
-      <CardHeader className="pb-3">
-        <div className="flex justify-between items-start">
-          <div className="flex-1">
-            <CardTitle className="text-lg font-semibold text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-2">
+      <CardHeader className="pb-2 sm:pb-3">
+        <div className="flex flex-col space-y-2 sm:flex-row sm:justify-between sm:items-start sm:space-y-0">
+          <div className="flex-1 min-w-0">
+            <CardTitle className="text-base sm:text-lg font-semibold text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-2">
               {book.title}
             </CardTitle>
-            <CardDescription className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+            <CardDescription className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 mt-1">
               by {book.author}
             </CardDescription>
           </div>
-          <div className="flex items-center space-x-2 ml-4">
-            <Badge variant={book.status === 'bestseller' ? 'default' : book.status === 'featured' ? 'secondary' : 'outline'}>
+          <div className="flex items-center justify-between sm:flex-col sm:items-end sm:space-y-1">
+            <Badge variant={book.status === 'bestseller' ? 'default' : book.status === 'featured' ? 'secondary' : 'outline'} className="text-xs">
               {book.status === 'bestseller' ? 'Bestseller' : 
                book.status === 'featured' ? 'Featured' : 
                book.status === 'new_release' ? 'New' : 'Published'}
             </Badge>
-            <span className="text-lg font-bold text-green-600 dark:text-green-400">
+            <span className="text-base sm:text-lg font-bold text-green-600 dark:text-green-400">
               ${typeof book.price === 'number' ? book.price.toFixed(2) : parseFloat(book.price || '0').toFixed(2)}
             </span>
           </div>
         </div>
       </CardHeader>
-      <CardContent>
-        <div className="space-y-3">
-          <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-3">
-            {book.description}
-          </p>
-          
-          <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-500">
-            <span className="flex items-center space-x-1">
-              <BookOpen className="h-3 w-3" />
-              <span>{book.wordCount ? book.wordCount.toLocaleString() : '0'} words</span>
-            </span>
-            <span className="flex items-center space-x-1">
-              <Calendar className="h-3 w-3" />
-              <span>{new Date(book.publishedAt).toLocaleDateString()}</span>
-            </span>
-          </div>
+      <CardContent className="space-y-2 sm:space-y-3">
+        <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 line-clamp-2 sm:line-clamp-3">
+          {book.description}
+        </p>
+        
+        <div className="flex flex-col space-y-1 sm:flex-row sm:items-center sm:justify-between sm:space-y-0 text-xs text-gray-500 dark:text-gray-500">
+          <span className="flex items-center space-x-1">
+            <BookOpen className="h-3 w-3" />
+            <span>{book.wordCount ? book.wordCount.toLocaleString() : '0'} words</span>
+          </span>
+          <span className="flex items-center space-x-1">
+            <Calendar className="h-3 w-3" />
+            <span>{new Date(book.publishedAt).toLocaleDateString()}</span>
+          </span>
+        </div>
 
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4 text-sm text-gray-600 dark:text-gray-400">
-              <div className="flex items-center space-x-1">
-                <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                <span>{book.rating ? book.rating.toFixed(1) : '0.0'}</span>
-                <span>({book.reviewCount || 0})</span>
-              </div>
-              <div className="flex items-center space-x-1">
-                <ShoppingCart className="h-4 w-4" />
-                <span>{book.totalSales || 0} sales</span>
-              </div>
+        <div className="flex flex-col space-y-1 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
+          <div className="flex items-center space-x-3 sm:space-x-4 text-xs sm:text-sm text-gray-600 dark:text-gray-400">
+            <div className="flex items-center space-x-1">
+              <Star className="h-3 w-3 sm:h-4 sm:w-4 fill-yellow-400 text-yellow-400" />
+              <span>{book.rating ? book.rating.toFixed(1) : '0.0'}</span>
+              <span>({book.reviewCount || 0})</span>
+            </div>
+            <div className="flex items-center space-x-1">
+              <ShoppingCart className="h-3 w-3 sm:h-4 sm:w-4" />
+              <span>{book.totalSales || 0} sales</span>
             </div>
           </div>
+        </div>
 
-          <div className="flex flex-wrap gap-1">
-            {(book.tags || []).slice(0, 3).map((tag) => (
-              <Badge key={tag} variant="outline" className="text-xs">
-                {tag}
-              </Badge>
-            ))}
-            {(book.tags || []).length > 3 && (
-              <Badge variant="outline" className="text-xs">
-                +{(book.tags || []).length - 3} more
-              </Badge>
-            )}
-          </div>
+        <div className="flex flex-wrap gap-1">
+          {(book.tags || []).slice(0, 3).map((tag) => (
+            <Badge key={tag} variant="outline" className="text-xs">
+              {tag}
+            </Badge>
+          ))}
+          {(book.tags || []).length > 3 && (
+            <Badge variant="outline" className="text-xs">
+              +{(book.tags || []).length - 3} more
+            </Badge>
+          )}
+        </div>
 
-          <div className="flex items-center space-x-2 pt-2">
-            {showAuthorActions ? (
-              <div className="flex items-center space-x-2 w-full">
-                <Button size="sm" variant="outline" className="flex-1">
-                  <BarChart3 className="h-4 w-4 mr-1" />
-                  Analytics
-                </Button>
-                <Button size="sm" variant="outline" className="flex-1">
-                  <Target className="h-4 w-4 mr-1" />
-                  Promote
-                </Button>
-              </div>
-            ) : (
-              <div className="flex items-center space-x-2 w-full">
-                <Button
-                  size="sm"
-                  onClick={() => purchaseBookMutation.mutate(book.id)}
-                  disabled={purchaseBookMutation.isPending}
-                  className="flex-1"
-                >
-                  <ShoppingCart className="h-4 w-4 mr-1" />
-                  Buy Now
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => addToWishlistMutation.mutate(book.id)}
-                  disabled={addToWishlistMutation.isPending}
-                >
-                  <Heart className="h-4 w-4" />
-                </Button>
-                <Button size="sm" variant="outline">
-                  <Eye className="h-4 w-4" />
-                </Button>
-              </div>
-            )}
-          </div>
+        <div className="flex items-center space-x-2 pt-2">
+          {showAuthorActions ? (
+            <div className="flex items-center space-x-2 w-full">
+              <Button size="sm" variant="outline" className="flex-1 h-8 sm:h-9">
+                <BarChart3 className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
+                <span className="text-xs sm:text-sm">Analytics</span>
+              </Button>
+              <Button size="sm" variant="outline" className="flex-1 h-8 sm:h-9">
+                <Target className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
+                <span className="text-xs sm:text-sm">Promote</span>
+              </Button>
+            </div>
+          ) : (
+            <div className="flex items-center space-x-2 w-full">
+              <Button
+                size="sm"
+                onClick={() => purchaseBookMutation.mutate(book.id)}
+                disabled={purchaseBookMutation.isPending}
+                className="flex-1 h-8 sm:h-9"
+              >
+                <ShoppingCart className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
+                <span className="text-xs sm:text-sm">Buy Now</span>
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => addToWishlistMutation.mutate(book.id)}
+                disabled={addToWishlistMutation.isPending}
+                className="h-8 sm:h-9 px-2 sm:px-3"
+              >
+                <Heart className="h-3 w-3 sm:h-4 sm:w-4" />
+              </Button>
+              <Button size="sm" variant="outline" className="h-8 sm:h-9 px-2 sm:px-3">
+                <Eye className="h-3 w-3 sm:h-4 sm:w-4" />
+              </Button>
+            </div>
+          )}
         </div>
       </CardContent>
     </Card>
@@ -565,14 +564,14 @@ export default function SelfPublishingMarketplace() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 space-y-8">
+    <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8 space-y-4 sm:space-y-8">
       {/* Header */}
-      <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between lg:space-y-0">
+      <div className="flex flex-col space-y-3 sm:space-y-4 lg:flex-row lg:items-center lg:justify-between lg:space-y-0">
         <div>
-          <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-gray-100">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-gray-100">
             Marketplace
           </h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
+          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 mt-1 sm:mt-2">
             Publish and monetize your books in our collaborative ecosystem
           </p>
         </div>
@@ -604,15 +603,15 @@ export default function SelfPublishingMarketplace() {
       {renderStatsCards()}
 
       {/* Main Content Tabs */}
-      <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-6">
-        <TabsList className={`grid w-full ${user?.email === 'philip.a.oshea@gmail.com' ? 'grid-cols-2 md:grid-cols-3 lg:grid-cols-6' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5'} gap-1`}>
-          <TabsTrigger value="browse" className="text-xs lg:text-sm">Browse</TabsTrigger>
-          <TabsTrigger value="my-books" className="text-xs lg:text-sm">My Books</TabsTrigger>
-          <TabsTrigger value="library" className="text-xs lg:text-sm">Library</TabsTrigger>
-          <TabsTrigger value="wishlist" className="text-xs lg:text-sm">Wishlist</TabsTrigger>
-          <TabsTrigger value="analytics" className="text-xs lg:text-sm">Analytics</TabsTrigger>
+      <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4 sm:space-y-6">
+        <TabsList className={`grid w-full ${user?.email === 'philip.a.oshea@gmail.com' ? 'grid-cols-3 sm:grid-cols-3 lg:grid-cols-6' : 'grid-cols-3 sm:grid-cols-3 lg:grid-cols-5'} gap-0.5 sm:gap-1 p-1`}>
+          <TabsTrigger value="browse" className="text-xs sm:text-sm px-2 py-1.5">Browse</TabsTrigger>
+          <TabsTrigger value="my-books" className="text-xs sm:text-sm px-2 py-1.5">My Books</TabsTrigger>
+          <TabsTrigger value="library" className="text-xs sm:text-sm px-2 py-1.5">Library</TabsTrigger>
+          <TabsTrigger value="wishlist" className="text-xs sm:text-sm px-2 py-1.5">Wishlist</TabsTrigger>
+          <TabsTrigger value="analytics" className="text-xs sm:text-sm px-2 py-1.5">Analytics</TabsTrigger>
           {user?.email === 'philip.a.oshea@gmail.com' && (
-            <TabsTrigger value="tests" className="text-xs lg:text-sm">Tests</TabsTrigger>
+            <TabsTrigger value="tests" className="text-xs sm:text-sm px-2 py-1.5">Tests</TabsTrigger>
           )}
         </TabsList>
 
@@ -626,9 +625,9 @@ export default function SelfPublishingMarketplace() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="search">Search</Label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div className="space-y-2 sm:col-span-2 lg:col-span-1">
+                  <Label htmlFor="search" className="text-sm">Search</Label>
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                     <Input
@@ -636,15 +635,15 @@ export default function SelfPublishingMarketplace() {
                       placeholder="Search books, authors..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="pl-10"
+                      className="pl-10 h-9 sm:h-10"
                     />
                   </div>
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="genre">Genre</Label>
+                  <Label htmlFor="genre" className="text-sm">Genre</Label>
                   <Select value={selectedGenre} onValueChange={setSelectedGenre}>
-                    <SelectTrigger>
+                    <SelectTrigger className="h-9 sm:h-10">
                       <SelectValue placeholder="All Genres" />
                     </SelectTrigger>
                     <SelectContent>
@@ -659,9 +658,9 @@ export default function SelfPublishingMarketplace() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="price">Price Range</Label>
+                  <Label htmlFor="price" className="text-sm">Price Range</Label>
                   <Select value={priceRange} onValueChange={setPriceRange}>
-                    <SelectTrigger>
+                    <SelectTrigger className="h-9 sm:h-10">
                       <SelectValue placeholder="Any Price" />
                     </SelectTrigger>
                     <SelectContent>
@@ -676,9 +675,9 @@ export default function SelfPublishingMarketplace() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="sort">Sort By</Label>
+                  <Label htmlFor="sort" className="text-sm">Sort By</Label>
                   <Select value={sortBy} onValueChange={setSortBy}>
-                    <SelectTrigger>
+                    <SelectTrigger className="h-9 sm:h-10">
                       <SelectValue placeholder="Popularity" />
                     </SelectTrigger>
                     <SelectContent>
@@ -697,29 +696,29 @@ export default function SelfPublishingMarketplace() {
 
           {/* Featured Books */}
           {stats?.featuredBooks && stats.featuredBooks.length > 0 && (
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               <div className="flex items-center space-x-2">
-                <Zap className="h-5 w-5 text-yellow-500" />
-                <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+                <Zap className="h-4 w-4 sm:h-5 sm:w-5 text-yellow-500" />
+                <h2 className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-gray-100">
                   Featured Books
                 </h2>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                 {(stats?.featuredBooks || []).slice(0, 3).map((book) => renderBookCard(book))}
               </div>
             </div>
           )}
 
           {/* All Books */}
-          <div className="space-y-4">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+          <div className="space-y-3 sm:space-y-4">
+            <h2 className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-gray-100">
               All Books
             </h2>
             {booksLoading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                 {[...Array(6)].map((_, i) => (
                   <Card key={i} className="animate-pulse">
-                    <CardHeader>
+                    <CardHeader className="pb-2 sm:pb-3">
                       <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4"></div>
                       <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-1/2"></div>
                     </CardHeader>
@@ -733,7 +732,7 @@ export default function SelfPublishingMarketplace() {
                 ))}
               </div>
             ) : booksList && booksList.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                 {booksList.map((book) => renderBookCard(book))}
               </div>
             ) : (
