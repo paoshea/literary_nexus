@@ -247,6 +247,29 @@ export default function CollaborativeQuoteBookWorking() {
   const { user: authUser, isLoading: authLoading, isAuthenticated } = useAuth();
   const user = authUser as any;
 
+  // Delete book mutation
+  const deleteBookMutation = useMutation({
+    mutationFn: async (bookId: number) => {
+      const response = await apiRequest("DELETE", `/api/photo-stories/${bookId}`);
+      return response.json();
+    },
+    onSuccess: (data, bookId) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+      setSelectedBook(null);
+      toast({
+        title: "Book deleted",
+        description: "The book has been permanently removed.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Delete failed",
+        description: error.message || "Unable to delete the book. Only the creator can delete this book.",
+        variant: "destructive",
+      });
+    }
+  });
+
   console.log('🔐 Auth State:', {
     isAuthenticated,
     hasUser: !!user,
