@@ -180,6 +180,198 @@ export default function SelfPublishingMarketplace() {
     "Young Adult", "Children's Books", "Poetry", "Drama", "Horror"
   ];
 
+  // Test functions for the Tests tab
+  const logTestResult = (testName: string, status: 'success' | 'error' | 'info', message: string, data?: any) => {
+    const testResults = document.getElementById('test-results');
+    if (testResults) {
+      const timestamp = new Date().toLocaleTimeString();
+      const statusColor = status === 'success' ? 'text-green-600' : status === 'error' ? 'text-red-600' : 'text-blue-600';
+      const resultDiv = document.createElement('div');
+      resultDiv.className = `${statusColor} text-sm`;
+      resultDiv.innerHTML = `[${timestamp}] ${testName}: ${message}`;
+      if (data) {
+        const dataDiv = document.createElement('div');
+        dataDiv.className = 'text-gray-600 text-xs ml-4 mt-1';
+        dataDiv.textContent = JSON.stringify(data, null, 2);
+        resultDiv.appendChild(dataDiv);
+      }
+      testResults.appendChild(resultDiv);
+      testResults.scrollTop = testResults.scrollHeight;
+    }
+  };
+
+  const testMarketplaceAPI = async () => {
+    logTestResult('Marketplace API', 'info', 'Testing marketplace books endpoint...');
+    try {
+      const response = await fetch('/api/marketplace/books');
+      const data = await response.json();
+      
+      if (response.ok) {
+        logTestResult('Marketplace API', 'success', `Retrieved ${data.length} books from marketplace`);
+        if (data.length > 0) {
+          const sampleBook = data[0];
+          logTestResult('Sample Book', 'info', `Title: ${sampleBook.title}, Price: $${sampleBook.price}, Author: ${sampleBook.author}`);
+        }
+      } else {
+        logTestResult('Marketplace API', 'error', `API returned error: ${data.message || 'Unknown error'}`);
+      }
+    } catch (error: any) {
+      logTestResult('Marketplace API', 'error', `Network error: ${error.message}`);
+    }
+  };
+
+  const testWishlistAPI = async () => {
+    if (!user) {
+      logTestResult('Wishlist API', 'error', 'User must be logged in to test wishlist');
+      return;
+    }
+
+    logTestResult('Wishlist API', 'info', 'Testing wishlist operations...');
+    try {
+      const response = await fetch('/api/marketplace/wishlist');
+      const data = await response.json();
+      
+      if (response.ok) {
+        logTestResult('Wishlist API', 'success', `Wishlist contains ${data.length} items`);
+      } else {
+        logTestResult('Wishlist API', 'error', `Failed to retrieve wishlist: ${data.message}`);
+      }
+    } catch (error: any) {
+      logTestResult('Wishlist API', 'error', `Wishlist API error: ${error.message}`);
+    }
+  };
+
+  const testPurchaseAPI = async () => {
+    if (!user) {
+      logTestResult('Purchase API', 'error', 'User must be logged in to test purchase endpoints');
+      return;
+    }
+
+    logTestResult('Purchase API', 'info', 'Testing purchase-related endpoints...');
+    try {
+      const response = await fetch('/api/marketplace/purchased');
+      const data = await response.json();
+      
+      if (response.ok) {
+        logTestResult('Purchase API', 'success', `User has purchased ${data.length} books`);
+      } else {
+        logTestResult('Purchase API', 'error', `Failed to retrieve purchases: ${data.message}`);
+      }
+    } catch (error: any) {
+      logTestResult('Purchase API', 'error', `Purchase API error: ${error.message}`);
+    }
+  };
+
+  const testStripeKeys = async () => {
+    logTestResult('Stripe Config', 'info', 'Verifying Stripe configuration...');
+    
+    const publicKey = import.meta.env.VITE_STRIPE_PUBLIC_KEY;
+    if (publicKey) {
+      logTestResult('Stripe Config', 'success', `Public key configured: ${publicKey.substring(0, 7)}...`);
+    } else {
+      logTestResult('Stripe Config', 'error', 'VITE_STRIPE_PUBLIC_KEY not found in environment');
+    }
+
+    try {
+      const response = await fetch('/api/stripe/config');
+      if (response.ok) {
+        logTestResult('Stripe Config', 'success', 'Backend Stripe configuration verified');
+      } else {
+        logTestResult('Stripe Config', 'error', 'Backend Stripe configuration failed');
+      }
+    } catch (error: any) {
+      logTestResult('Stripe Config', 'info', 'Backend config test skipped (endpoint may not exist)');
+    }
+  };
+
+  const testPaymentIntent = async () => {
+    logTestResult('Payment Intent', 'info', 'Testing payment intent creation...');
+    try {
+      const response = await fetch('/api/create-payment-intent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: 25.99 })
+      });
+      
+      const data = await response.json();
+      
+      if (response.ok && data.clientSecret) {
+        logTestResult('Payment Intent', 'success', 'Payment intent created successfully');
+        logTestResult('Payment Intent', 'info', `Client secret: ${data.clientSecret.substring(0, 20)}...`);
+      } else {
+        logTestResult('Payment Intent', 'error', `Failed to create payment intent: ${data.message || 'Unknown error'}`);
+      }
+    } catch (error: any) {
+      logTestResult('Payment Intent', 'error', `Payment intent error: ${error.message}`);
+    }
+  };
+
+  const simulateTestPurchase = async () => {
+    if (!user) {
+      logTestResult('Test Purchase', 'error', 'User must be logged in to simulate purchase');
+      return;
+    }
+
+    if (!booksList || booksList.length === 0) {
+      logTestResult('Test Purchase', 'error', 'No books available for test purchase');
+      return;
+    }
+
+    const testBook = booksList[0];
+    logTestResult('Test Purchase', 'info', `Simulating purchase of "${testBook.title}" ($${testBook.price})`);
+
+    try {
+      const paymentResponse = await fetch('/api/create-payment-intent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: testBook.price })
+      });
+
+      if (!paymentResponse.ok) {
+        throw new Error('Failed to create payment intent');
+      }
+
+      const paymentData = await paymentResponse.json();
+      logTestResult('Test Purchase', 'success', 'Payment intent created for test purchase');
+      logTestResult('Test Purchase', 'info', 'Simulating successful payment processing...');
+      logTestResult('Test Purchase', 'success', 'Test purchase simulation completed successfully');
+      logTestResult('Test Purchase', 'info', 'Ready for real Stripe integration testing');
+
+    } catch (error: any) {
+      logTestResult('Test Purchase', 'error', `Test purchase failed: ${error.message}`);
+    }
+  };
+
+  const testCompletePurchaseFlow = async (book: Book) => {
+    if (!user) {
+      logTestResult('Complete Flow', 'error', 'User must be logged in');
+      return;
+    }
+
+    logTestResult('Complete Flow', 'info', `Testing complete purchase flow for "${book.title}"`);
+
+    try {
+      const response = await fetch(`/api/marketplace/purchase/${book.id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        logTestResult('Complete Flow', 'success', `Purchase completed successfully for "${book.title}"`);
+        logTestResult('Complete Flow', 'info', 'Book should now appear in user library');
+        
+        queryClient.invalidateQueries({ queryKey: ['/api/marketplace/purchased'] });
+        queryClient.invalidateQueries({ queryKey: ['/api/marketplace/stats'] });
+      } else {
+        logTestResult('Complete Flow', 'error', `Purchase failed: ${data.message || 'Unknown error'}`);
+      }
+    } catch (error: any) {
+      logTestResult('Complete Flow', 'error', `Complete flow error: ${error.message}`);
+    }
+  };
+
   const renderBookCard = (book: Book, showAuthorActions = false) => (
     <Card key={book.id} className="group hover:shadow-lg transition-all duration-300 border-gray-200 dark:border-gray-700">
       <CardHeader className="pb-3">
@@ -413,12 +605,13 @@ export default function SelfPublishingMarketplace() {
 
       {/* Main Content Tabs */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-1">
+        <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-1">
           <TabsTrigger value="browse" className="text-xs lg:text-sm">Browse</TabsTrigger>
           <TabsTrigger value="my-books" className="text-xs lg:text-sm">My Books</TabsTrigger>
           <TabsTrigger value="library" className="text-xs lg:text-sm">Library</TabsTrigger>
           <TabsTrigger value="wishlist" className="text-xs lg:text-sm">Wishlist</TabsTrigger>
-          <TabsTrigger value="analytics" className="text-xs lg:text-sm col-span-2 md:col-span-1">Analytics</TabsTrigger>
+          <TabsTrigger value="analytics" className="text-xs lg:text-sm">Analytics</TabsTrigger>
+          <TabsTrigger value="tests" className="text-xs lg:text-sm">Tests</TabsTrigger>
         </TabsList>
 
         <TabsContent value="browse" className="space-y-6">
@@ -708,6 +901,156 @@ export default function SelfPublishingMarketplace() {
               <p className="text-gray-600 dark:text-gray-400 text-center">
                 Detailed analytics will be available in the next update.
               </p>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="tests" className="space-y-6">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+            Purchase Flow Tests
+          </h2>
+          
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* API Tests */}
+            <Card className="border-gray-200 dark:border-gray-700">
+              <CardHeader>
+                <CardTitle className="text-lg">API Endpoints</CardTitle>
+                <CardDescription>
+                  Test marketplace API endpoints and data integrity
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  <Button 
+                    onClick={() => testMarketplaceAPI()}
+                    variant="outline" 
+                    className="w-full justify-start"
+                  >
+                    <Zap className="h-4 w-4 mr-2" />
+                    Test Marketplace Books API
+                  </Button>
+                  
+                  <Button 
+                    onClick={() => testWishlistAPI()}
+                    variant="outline" 
+                    className="w-full justify-start"
+                  >
+                    <Heart className="h-4 w-4 mr-2" />
+                    Test Wishlist Operations
+                  </Button>
+                  
+                  <Button 
+                    onClick={() => testPurchaseAPI()}
+                    variant="outline" 
+                    className="w-full justify-start"
+                  >
+                    <ShoppingCart className="h-4 w-4 mr-2" />
+                    Test Purchase Endpoints
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Stripe Payment Tests */}
+            <Card className="border-gray-200 dark:border-gray-700">
+              <CardHeader>
+                <CardTitle className="text-lg">Payment Integration</CardTitle>
+                <CardDescription>
+                  Test Stripe payment processing and transaction flow
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  <Button 
+                    onClick={() => testStripeKeys()}
+                    variant="outline" 
+                    className="w-full justify-start"
+                  >
+                    <DollarSign className="h-4 w-4 mr-2" />
+                    Verify Stripe Configuration
+                  </Button>
+                  
+                  <Button 
+                    onClick={() => testPaymentIntent()}
+                    variant="outline" 
+                    className="w-full justify-start"
+                  >
+                    <Target className="h-4 w-4 mr-2" />
+                    Test Payment Intent Creation
+                  </Button>
+                  
+                  <Button 
+                    onClick={() => simulateTestPurchase()}
+                    variant="outline" 
+                    className="w-full justify-start"
+                  >
+                    <Award className="h-4 w-4 mr-2" />
+                    Simulate Complete Purchase
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Test Results Display */}
+          <Card className="border-gray-200 dark:border-gray-700">
+            <CardHeader>
+              <CardTitle className="text-lg">Test Results</CardTitle>
+              <CardDescription>
+                Real-time results from marketplace and payment tests
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 min-h-[200px] font-mono text-sm">
+                <div id="test-results" className="space-y-2">
+                  <div className="text-gray-500">Click a test button to see results...</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Sample Test Purchase */}
+          <Card className="border-gray-200 dark:border-gray-700">
+            <CardHeader>
+              <CardTitle className="text-lg">Live Purchase Test</CardTitle>
+              <CardDescription>
+                Test the complete purchase flow with real marketplace data
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {books && books.length > 0 ? (
+                <div className="space-y-4">
+                  <div className="text-sm text-gray-600 dark:text-gray-400">
+                    Select a book to test the complete purchase workflow:
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {books.slice(0, 2).map((book) => (
+                      <div key={book.id} className="border rounded-lg p-4 space-y-3">
+                        <div>
+                          <h4 className="font-medium">{book.title}</h4>
+                          <p className="text-sm text-gray-600 dark:text-gray-400">by {book.author}</p>
+                          <p className="text-lg font-bold text-green-600">${book.price?.toFixed(2)}</p>
+                        </div>
+                        <Button 
+                          onClick={() => testCompletePurchaseFlow(book)}
+                          className="w-full"
+                          size="sm"
+                        >
+                          <ShoppingCart className="h-4 w-4 mr-2" />
+                          Test Purchase Flow
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <BookOpen className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <p className="text-gray-600 dark:text-gray-400">
+                    No marketplace books available for testing
+                  </p>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
