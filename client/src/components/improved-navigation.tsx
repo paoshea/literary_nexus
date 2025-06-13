@@ -127,10 +127,16 @@ const navigationSections = [
         description: 'Track your reading progress'
       },
       { 
-        href: '/reading-motivation-dashboard', 
+        href: '/reading-motivation-dashboard-mobile-new', 
         label: 'Motivation Dashboard', 
         icon: TrendingUp, 
         description: 'Track reading goals and achievements'
+      },
+      { 
+        href: '/reading-motivation-dashboard-mobile-new', 
+        label: 'Mood Tracker', 
+        icon: Heart, 
+        description: 'Track your reading mood and energy'
       }
     ]
   },
