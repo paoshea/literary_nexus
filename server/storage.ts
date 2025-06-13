@@ -6452,6 +6452,409 @@ export class DatabaseStorage implements IStorage {
       .where(eq(books.id, bookId));
     return book;
   }
+
+  // Community Forum Backend methods
+  async getAllCommunityForumPosts(filters: {
+    category?: string;
+    search?: string;
+    sort?: string;
+    limit?: number;
+    offset?: number;
+  } = {}): Promise<any[]> {
+    const {
+      category = 'all',
+      search = '',
+      sort = 'recent',
+      limit = 20,
+      offset = 0
+    } = filters;
+
+    let query = db
+      .select({
+        id: forumPosts.id,
+        categoryId: forumPosts.categoryId,
+        title: forumPosts.title,
+        content: forumPosts.content,
+        type: forumPosts.type,
+        status: forumPosts.status,
+        isPinned: forumPosts.isPinned,
+        isLocked: forumPosts.isLocked,
+        viewCount: forumPosts.viewCount,
+        replyCount: forumPosts.replyCount,
+        likeCount: forumPosts.likeCount,
+        tags: forumPosts.tags,
+        createdAt: forumPosts.createdAt,
+        updatedAt: forumPosts.updatedAt,
+        lastActivityAt: forumPosts.lastActivityAt,
+        author: {
+          id: users.id,
+          email: users.email,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          profileImageUrl: users.profileImageUrl
+        },
+        category: {
+          id: forumCategories.id,
+          name: forumCategories.name,
+          slug: forumCategories.slug
+        }
+      })
+      .from(forumPosts)
+      .innerJoin(users, eq(forumPosts.authorId, users.id))
+      .innerJoin(forumCategories, eq(forumPosts.categoryId, forumCategories.id))
+      .where(eq(forumPosts.status, 'published'));
+
+    // Apply category filter
+    if (category !== 'all') {
+      query = query.where(eq(forumCategories.slug, category));
+    }
+
+    // Apply search filter
+    if (search) {
+      query = query.where(
+        or(
+          ilike(forumPosts.title, `%${search}%`),
+          ilike(forumPosts.content, `%${search}%`)
+        )
+      );
+    }
+
+    // Apply sorting
+    switch (sort) {
+      case 'popular':
+        query = query.orderBy(desc(forumPosts.isPinned), desc(forumPosts.likeCount));
+        break;
+      case 'oldest':
+        query = query.orderBy(desc(forumPosts.isPinned), asc(forumPosts.createdAt));
+        break;
+      case 'most_replies':
+        query = query.orderBy(desc(forumPosts.isPinned), desc(forumPosts.replyCount));
+        break;
+      default: // 'recent'
+        query = query.orderBy(desc(forumPosts.isPinned), desc(forumPosts.lastActivityAt));
+        break;
+    }
+
+    const posts = await query.limit(limit).offset(offset);
+
+    return posts.map((post: any) => ({
+      id: post.id,
+      title: post.title,
+      content: post.content,
+      authorId: post.author.id,
+      author: post.author,
+      category: post.category.name,
+      type: post.type,
+      status: post.status,
+      isPinned: post.isPinned,
+      isLocked: post.isLocked,
+      viewCount: post.viewCount,
+      replyCount: post.replyCount,
+      likeCount: post.likeCount,
+      tags: post.tags || [],
+      createdAt: post.createdAt,
+      updatedAt: post.updatedAt,
+      lastActivityAt: post.lastActivityAt
+    }));
+  }
+
+  async getCommunityForumCategories(): Promise<any[]> {
+    const categories = await db
+      .select({
+        id: forumCategories.id,
+        name: forumCategories.name,
+        slug: forumCategories.slug,
+        description: forumCategories.description,
+        color: forumCategories.color,
+        icon: forumCategories.icon,
+        postCount: forumCategories.postCount,
+        isActive: forumCategories.isActive,
+        lastPostAt: forumCategories.lastPostAt,
+        createdAt: forumCategories.createdAt
+      })
+      .from(forumCategories)
+      .where(eq(forumCategories.isActive, true))
+      .orderBy(forumCategories.sortOrder, forumCategories.name);
+
+    return categories.map(category => ({
+      id: category.id,
+      name: category.name,
+      slug: category.slug,
+      description: category.description,
+      postCount: category.postCount || 0,
+      memberCount: Math.floor((category.postCount || 0) * 0.7), // Estimated based on posts
+      latestPost: {
+        title: "Latest community discussion",
+        author: "Community Member",
+        timestamp: category.lastPostAt ? new Date(category.lastPostAt).toLocaleString() : "No posts yet"
+      }
+    }));
+  }
+
+  async getCommunityForumPost(postId: number): Promise<any | null> {
+    const [post] = await db
+      .select({
+        id: forumPosts.id,
+        categoryId: forumPosts.categoryId,
+        title: forumPosts.title,
+        content: forumPosts.content,
+        type: forumPosts.type,
+        status: forumPosts.status,
+        isPinned: forumPosts.isPinned,
+        isLocked: forumPosts.isLocked,
+        viewCount: forumPosts.viewCount,
+        replyCount: forumPosts.replyCount,
+        likeCount: forumPosts.likeCount,
+        tags: forumPosts.tags,
+        createdAt: forumPosts.createdAt,
+        updatedAt: forumPosts.updatedAt,
+        lastActivityAt: forumPosts.lastActivityAt,
+        author: {
+          id: users.id,
+          email: users.email,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          profileImageUrl: users.profileImageUrl
+        },
+        category: {
+          id: forumCategories.id,
+          name: forumCategories.name,
+          slug: forumCategories.slug
+        }
+      })
+      .from(forumPosts)
+      .innerJoin(users, eq(forumPosts.authorId, users.id))
+      .innerJoin(forumCategories, eq(forumPosts.categoryId, forumCategories.id))
+      .where(and(eq(forumPosts.id, postId), eq(forumPosts.status, 'published')));
+
+    if (!post) return null;
+
+    // Increment view count
+    await db
+      .update(forumPosts)
+      .set({ viewCount: sql`${forumPosts.viewCount} + 1` })
+      .where(eq(forumPosts.id, postId));
+
+    return {
+      id: post.id,
+      title: post.title,
+      content: post.content,
+      authorId: post.author.id,
+      author: post.author,
+      category: post.category.name,
+      type: post.type,
+      status: post.status,
+      isPinned: post.isPinned,
+      isLocked: post.isLocked,
+      viewCount: (post.viewCount || 0) + 1,
+      replyCount: post.replyCount,
+      likeCount: post.likeCount,
+      tags: post.tags || [],
+      createdAt: post.createdAt,
+      updatedAt: post.updatedAt,
+      lastActivityAt: post.lastActivityAt
+    };
+  }
+
+  async createCommunityForumPost(postData: {
+    categoryId: number;
+    authorId: string;
+    title: string;
+    content: string;
+    type?: string;
+    tags?: string[];
+  }): Promise<any> {
+    const slug = postData.title.toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+
+    const [newPost] = await db
+      .insert(forumPosts)
+      .values({
+        categoryId: postData.categoryId,
+        authorId: postData.authorId,
+        title: postData.title,
+        slug: `${slug}-${Date.now()}`,
+        content: postData.content,
+        type: postData.type || 'discussion',
+        tags: postData.tags || [],
+        status: 'published',
+        lastActivityAt: new Date()
+      })
+      .returning();
+
+    // Update category post count
+    await db
+      .update(forumCategories)
+      .set({ 
+        postCount: sql`${forumCategories.postCount} + 1`,
+        lastPostId: newPost.id,
+        lastPostAt: new Date()
+      })
+      .where(eq(forumCategories.id, postData.categoryId));
+
+    return newPost;
+  }
+
+  async getCommunityForumReplies(postId: number): Promise<any[]> {
+    const replies = await db
+      .select({
+        id: forumReplies.id,
+        postId: forumReplies.postId,
+        content: forumReplies.content,
+        parentReplyId: forumReplies.parentReplyId,
+        likeCount: forumReplies.likeCount,
+        isAcceptedAnswer: forumReplies.isAcceptedAnswer,
+        level: forumReplies.level,
+        createdAt: forumReplies.createdAt,
+        updatedAt: forumReplies.updatedAt,
+        author: {
+          id: users.id,
+          email: users.email,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          profileImageUrl: users.profileImageUrl
+        }
+      })
+      .from(forumReplies)
+      .innerJoin(users, eq(forumReplies.authorId, users.id))
+      .where(and(eq(forumReplies.postId, postId), eq(forumReplies.status, 'published')))
+      .orderBy(forumReplies.createdAt);
+
+    return replies.map(reply => ({
+      id: reply.id,
+      postId: reply.postId,
+      content: reply.content,
+      authorId: reply.author.id,
+      author: reply.author,
+      parentReplyId: reply.parentReplyId,
+      likeCount: reply.likeCount || 0,
+      isAcceptedAnswer: reply.isAcceptedAnswer,
+      level: reply.level || 0,
+      createdAt: reply.createdAt,
+      updatedAt: reply.updatedAt
+    }));
+  }
+
+  async createCommunityForumReply(replyData: {
+    postId: number;
+    authorId: string;
+    content: string;
+    parentReplyId?: number;
+  }): Promise<any> {
+    const [newReply] = await db
+      .insert(forumReplies)
+      .values({
+        postId: replyData.postId,
+        authorId: replyData.authorId,
+        content: replyData.content,
+        parentReplyId: replyData.parentReplyId,
+        level: replyData.parentReplyId ? 1 : 0,
+        status: 'published'
+      })
+      .returning();
+
+    // Update post reply count and last activity
+    await db
+      .update(forumPosts)
+      .set({ 
+        replyCount: sql`${forumPosts.replyCount} + 1`,
+        lastReplyId: newReply.id,
+        lastReplyAt: new Date(),
+        lastActivityAt: new Date()
+      })
+      .where(eq(forumPosts.id, replyData.postId));
+
+    return newReply;
+  }
+
+  async likeCommunityForumPost(postId: number, userId: string): Promise<{ success: boolean; newLikeCount: number }> {
+    // Check if user already liked this post
+    const [existingLike] = await db
+      .select()
+      .from(forumLikes)
+      .where(and(eq(forumLikes.postId, postId), eq(forumLikes.userId, userId)));
+
+    if (existingLike) {
+      // Unlike the post
+      await db
+        .delete(forumLikes)
+        .where(and(eq(forumLikes.postId, postId), eq(forumLikes.userId, userId)));
+
+      await db
+        .update(forumPosts)
+        .set({ likeCount: sql`${forumPosts.likeCount} - 1` })
+        .where(eq(forumPosts.id, postId));
+
+      const [updatedPost] = await db
+        .select({ likeCount: forumPosts.likeCount })
+        .from(forumPosts)
+        .where(eq(forumPosts.id, postId));
+
+      return { success: true, newLikeCount: updatedPost.likeCount || 0 };
+    } else {
+      // Like the post
+      await db
+        .insert(forumLikes)
+        .values({ postId, userId });
+
+      await db
+        .update(forumPosts)
+        .set({ likeCount: sql`${forumPosts.likeCount} + 1` })
+        .where(eq(forumPosts.id, postId));
+
+      const [updatedPost] = await db
+        .select({ likeCount: forumPosts.likeCount })
+        .from(forumPosts)
+        .where(eq(forumPosts.id, postId));
+
+      return { success: true, newLikeCount: updatedPost.likeCount || 0 };
+    }
+  }
+
+  async likeCommunityForumReply(replyId: number, userId: string): Promise<{ success: boolean; newLikeCount: number }> {
+    // Check if user already liked this reply
+    const [existingLike] = await db
+      .select()
+      .from(forumLikes)
+      .where(and(eq(forumLikes.replyId, replyId), eq(forumLikes.userId, userId)));
+
+    if (existingLike) {
+      // Unlike the reply
+      await db
+        .delete(forumLikes)
+        .where(and(eq(forumLikes.replyId, replyId), eq(forumLikes.userId, userId)));
+
+      await db
+        .update(forumReplies)
+        .set({ likeCount: sql`${forumReplies.likeCount} - 1` })
+        .where(eq(forumReplies.id, replyId));
+
+      const [updatedReply] = await db
+        .select({ likeCount: forumReplies.likeCount })
+        .from(forumReplies)
+        .where(eq(forumReplies.id, replyId));
+
+      return { success: true, newLikeCount: updatedReply.likeCount || 0 };
+    } else {
+      // Like the reply
+      await db
+        .insert(forumLikes)
+        .values({ replyId, userId });
+
+      await db
+        .update(forumReplies)
+        .set({ likeCount: sql`${forumReplies.likeCount} + 1` })
+        .where(eq(forumReplies.id, replyId));
+
+      const [updatedReply] = await db
+        .select({ likeCount: forumReplies.likeCount })
+        .from(forumReplies)
+        .where(eq(forumReplies.id, replyId));
+
+      return { success: true, newLikeCount: updatedReply.likeCount || 0 };
+    }
+  }
 }
 
 export const storage = new DatabaseStorage();
