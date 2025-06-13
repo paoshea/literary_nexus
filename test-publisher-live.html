@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Publisher API Test</title>
+</head>
+<body>
+    <h1>Publisher Backend API Testing</h1>
+    <div id="results"></div>
+    
+    <script>
+        async function testPublisherAPIs() {
+            const results = document.getElementById('results');
+            results.innerHTML = '<p>Testing Publisher APIs...</p>';
+            
+            const endpoints = [
+                '/api/organization/stats',
+                '/api/organization/authors', 
+                '/api/organization/book-metrics',
+                '/api/organization/revenue-data'
+            ];
+            
+            for (const endpoint of endpoints) {
+                try {
+                    const response = await fetch(endpoint, {
+                        credentials: 'include'
+                    });
+                    
+                    const data = await response.json();
+                    
+                    results.innerHTML += `
+                        <h3>${endpoint}</h3>
+                        <p>Status: ${response.status}</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                        <hr>
+                    `;
+                } catch (error) {
+                    results.innerHTML += `
+                        <h3>${endpoint}</h3>
+                        <p>Error: ${error.message}</p>
+                        <hr>
+                    `;
+                }
+            }
+        }
+        
+        // Test APIs when page loads
+        testPublisherAPIs();
+    </script>
+</body>
+</html>
