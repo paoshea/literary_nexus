@@ -17,6 +17,7 @@ import { SelfPublishingService } from "./selfPublishing";
 import { aiService } from "./aiService";
 import { emailService } from "./email-service";
 import { UserMappingService } from "./userMapping";
+import { achievementService } from "./achievement-service";
 import Stripe from "stripe";
 import { sql, eq, gte, desc, and, or, isNull } from "drizzle-orm";
 import { db } from "./db";
@@ -13803,6 +13804,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching user reactions:", error);
       res.status(500).json({ message: "Failed to fetch user reactions" });
+    }
+  });
+
+  // Achievement System API Endpoints
+  app.get("/api/achievements", isAuthenticated, async (req, res) => {
+    try {
+      const userId = parseInt(req.user.id);
+      const userAchievements = await achievementService.getUserAchievements(userId);
+      res.json(userAchievements);
+    } catch (error) {
+      console.error("Error fetching user achievements:", error);
+      res.status(500).json({ message: "Failed to fetch achievements" });
+    }
+  });
+
+  app.get("/api/achievements/stats", isAuthenticated, async (req, res) => {
+    try {
+      const userId = parseInt(req.user.id);
+      const stats = await achievementService.getAchievementStats(userId);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching achievement stats:", error);
+      res.status(500).json({ message: "Failed to fetch achievement stats" });
+    }
+  });
+
+  app.post("/api/achievements/check", isAuthenticated, async (req, res) => {
+    try {
+      const userId = parseInt(req.user.id);
+      const newAchievements = await achievementService.checkAndAwardAchievements(userId);
+      res.json({ newAchievements });
+    } catch (error) {
+      console.error("Error checking achievements:", error);
+      res.status(500).json({ message: "Failed to check achievements" });
     }
   });
 
