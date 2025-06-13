@@ -200,6 +200,7 @@ function Router() {
         <Route path="/writing-motivation" component={WritingMotivationDashboard} />
         <Route path="/writing-motivation-dashboard" component={WritingMotivationDashboard} />
         <Route path="/writer/motivation" component={WritingMotivationDashboard} />
+        <Route path="/writer/motivation-dashboard" component={WriterMotivationDashboard} />
         <Route path="/writing-mood-tracking" component={WritingMoodTracking} />
         <Route path="/writer/mood-tracking" component={WritingMoodTracking} />
         <Route path="/writer/session-timer" component={WritingSessionTimer} />
