@@ -8571,23 +8571,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get organization statistics
   app.get('/api/organization/stats', isAuthenticated, async (req: any, res) => {
     try {
+      console.log('📊 Organization stats API called for user:', req.user.id);
       const userId = req.user.id;
       const user = await storage.getUser(userId);
       
+      console.log('📊 User data:', { id: user?.id, primaryOrganizationId: user?.primaryOrganizationId });
+      
       if (!user?.primaryOrganizationId) {
+        console.log('❌ No organization found for user');
         return res.status(404).json({ message: 'No organization found' });
       }
 
       // Get organization data
       const organization = await storage.getOrganization(user.primaryOrganizationId);
+      console.log('📊 Organization found:', organization?.name);
       if (!organization) {
         return res.status(404).json({ message: 'Organization not found' });
       }
 
-      // Calculate organization statistics
+      // Calculate organization statistics  
       const authors = await storage.getOrganizationAuthors(user.primaryOrganizationId);
       const books = await storage.getOrganizationBooks(user.primaryOrganizationId);
-      const revenue = await storage.getOrganizationRevenue(user.primaryOrganizationId);
+      const revenue = await storage.getOrganizationRevenue(user.primaryOrganizationId.toString());
+      
+      console.log('📊 Stats calculated:', { authors: authors.length, books: books.length });
 
       const stats = {
         totalAuthors: authors.length,
