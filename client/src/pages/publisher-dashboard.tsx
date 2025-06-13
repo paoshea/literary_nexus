@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -101,6 +101,17 @@ export default function PublisherDashboard() {
     role: 'author' as 'author' | 'editor',
     message: ''
   });
+
+  // Test functionality state
+  const [autoTestEnabled, setAutoTestEnabled] = useState(false);
+  const [testResults, setTestResults] = useState<Array<{
+    endpoint: string;
+    name: string;
+    status: number;
+    data: any;
+    timestamp: string;
+    success: boolean;
+  }>>([]);
 
   // Fetch organization stats
   const { data: orgStats, isLoading: statsLoading } = useQuery<OrganizationStats>({
@@ -304,7 +315,7 @@ export default function PublisherDashboard() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className={`grid w-full ${user?.isPlatformAdmin ? 'grid-cols-5' : 'grid-cols-4'}`}>
           <TabsTrigger value="overview" className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4" />
             Overview
@@ -321,6 +332,12 @@ export default function PublisherDashboard() {
             <PieChart className="h-4 w-4" />
             Analytics
           </TabsTrigger>
+          {user?.isPlatformAdmin && (
+            <TabsTrigger value="test" className="flex items-center gap-2">
+              <Activity className="h-4 w-4" />
+              Test
+            </TabsTrigger>
+          )}
         </TabsList>
 
         {/* Overview Tab */}
@@ -646,6 +663,111 @@ export default function PublisherDashboard() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {/* Test Tab - Mobile-friendly API testing (Platform Admin Only) */}
+        {user?.isPlatformAdmin && (
+          <TabsContent value="test" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Activity className="h-5 w-5" />
+                Publisher API Testing
+              </CardTitle>
+              <CardDescription>
+                Test all Publisher API endpoints with live data from Test Publishing House
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* API Test Buttons */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Button
+                  onClick={() => testAPI('/api/organization/stats', 'Organization Stats')}
+                  className="flex items-center justify-between h-auto p-4"
+                  variant="outline"
+                >
+                  <div className="text-left">
+                    <div className="font-medium">Organization Stats</div>
+                    <div className="text-sm text-muted-foreground">Test basic org metrics</div>
+                  </div>
+                  <BarChart3 className="h-4 w-4" />
+                </Button>
+
+                <Button
+                  onClick={() => testAPI('/api/organization/authors', 'Authors List')}
+                  className="flex items-center justify-between h-auto p-4"
+                  variant="outline"
+                >
+                  <div className="text-left">
+                    <div className="font-medium">Authors List</div>
+                    <div className="text-sm text-muted-foreground">Test author management</div>
+                  </div>
+                  <Users className="h-4 w-4" />
+                </Button>
+
+                <Button
+                  onClick={() => testAPI('/api/organization/book-metrics', 'Book Metrics')}
+                  className="flex items-center justify-between h-auto p-4"
+                  variant="outline"
+                >
+                  <div className="text-left">
+                    <div className="font-medium">Book Metrics</div>
+                    <div className="text-sm text-muted-foreground">Test book analytics</div>
+                  </div>
+                  <BookOpen className="h-4 w-4" />
+                </Button>
+
+                <Button
+                  onClick={() => testAPI('/api/organization/revenue-data', 'Revenue Data')}
+                  className="flex items-center justify-between h-auto p-4"
+                  variant="outline"
+                >
+                  <div className="text-left">
+                    <div className="font-medium">Revenue Data</div>
+                    <div className="text-sm text-muted-foreground">Test financial tracking</div>
+                  </div>
+                  <DollarSign className="h-4 w-4" />
+                </Button>
+              </div>
+
+              {/* Auto-test toggle */}
+              <div className="flex items-center justify-between p-4 border rounded-lg">
+                <div>
+                  <div className="font-medium">Auto-test Mode</div>
+                  <div className="text-sm text-muted-foreground">Run all tests every 30 seconds</div>
+                </div>
+                <Button
+                  onClick={() => toggleAutoTest()}
+                  variant={autoTestEnabled ? "default" : "outline"}
+                  size="sm"
+                >
+                  {autoTestEnabled ? "Stop" : "Start"}
+                </Button>
+              </div>
+
+              {/* Test Results */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-medium">Test Results</h4>
+                  <Button
+                    onClick={() => runAllTests()}
+                    size="sm"
+                    className="flex items-center gap-2"
+                  >
+                    <Activity className="h-3 w-3" />
+                    Run All Tests
+                  </Button>
+                </div>
+                
+                <div id="test-results" className="space-y-2 max-h-96 overflow-y-auto">
+                  <div className="text-sm text-muted-foreground p-3 border rounded-lg">
+                    Click any test button above to see API responses here...
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        )}
       </Tabs>
     </div>
   );
