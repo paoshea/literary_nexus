@@ -78,6 +78,7 @@ import ContentManagement from "@/pages/content-management";
 import SelfPublishingMarketplace from "@/pages/self-publishing-marketplace";
 import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import WritingMotivationDashboard from "@/pages/writing-motivation-dashboard-clean";
+import WriterMotivationDashboard from "@/pages/writer-motivation-dashboard";
 import WritingMoodTracking from "@/pages/writing-mood-tracking";
 import WritingSessionTimer from "@/pages/writing-session-timer";
 import ReadingMotivationDashboard from "@/pages/reading-motivation-dashboard";

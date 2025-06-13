@@ -1837,10 +1837,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims?.sub || req.user.id;
       const { theme, context, photoStoryId } = req.body;
       
-      // Get user for AI provider settings
+      // Enhanced security logging
+      console.log('AI Quote Suggestion Request:', {
+        userId,
+        userEmail: req.user.email || req.user.claims?.email,
+        timestamp: new Date().toISOString(),
+        ip: req.ip,
+        userAgent: req.headers['user-agent']
+      });
+      
+      // Strict user validation - must exist in database
       const user = await storage.getUserById(userId);
       if (!user) {
-        return res.status(401).json({ message: 'User not found' });
+        console.error('SECURITY ALERT: Authenticated user not found in database', {
+          userId,
+          userEmail: req.user.email || req.user.claims?.email,
+          timestamp: new Date().toISOString(),
+          ip: req.ip
+        });
+        return res.status(401).json({ message: 'User not found in database' });
+      }
+      
+      // Additional validation for user integrity
+      if (!user.email || !user.id) {
+        console.error('SECURITY ALERT: Invalid user data structure', {
+          userId,
+          userHasEmail: !!user.email,
+          userHasId: !!user.id,
+          timestamp: new Date().toISOString()
+        });
+        return res.status(401).json({ message: 'Invalid user data' });
       }
 
       // Generate AI quote suggestion

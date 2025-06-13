@@ -190,29 +190,26 @@ export default function AuthLogin() {
           </CardContent>
         </Card>
 
-        {/* Test Credentials Info */}
-        <Card className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
+        {/* Security Notice */}
+        <Card className="bg-amber-50 dark:bg-amber-950 border-amber-200 dark:border-amber-800">
           <CardContent className="pt-4">
-            <div className="text-sm text-blue-700 dark:text-blue-300 space-y-3">
-              <p className="font-medium text-center mb-3">Test Credentials</p>
+            <div className="text-sm text-amber-700 dark:text-amber-300 space-y-3">
+              <p className="font-medium text-center mb-3">Security Notice</p>
               
               <div className="space-y-3">
-                <div className="bg-white dark:bg-blue-900 p-3 rounded border">
-                  <p className="font-medium text-xs text-blue-900 dark:text-blue-200 mb-1">Testing as Author</p>
-                  <p className="text-xs">Email: test-user@example.com</p>
-                  <p className="text-xs">Password: test-password</p>
+                <div className="bg-white dark:bg-amber-900 p-3 rounded border">
+                  <p className="font-medium text-xs text-amber-900 dark:text-amber-200 mb-1">Enhanced Authentication</p>
+                  <p className="text-xs">All user accounts must be properly registered and verified through official channels.</p>
                 </div>
                 
-                <div className="bg-white dark:bg-blue-900 p-3 rounded border">
-                  <p className="font-medium text-xs text-blue-900 dark:text-blue-200 mb-1">Testing as Publisher</p>
-                  <p className="text-xs">Email: publisher@example.com</p>
-                  <p className="text-xs">Password: publisher-password</p>
+                <div className="bg-white dark:bg-amber-900 p-3 rounded border">
+                  <p className="font-medium text-xs text-amber-900 dark:text-amber-200 mb-1">Account Security</p>
+                  <p className="text-xs">Use strong, unique passwords and enable two-factor authentication when available.</p>
                 </div>
                 
-                <div className="bg-white dark:bg-blue-900 p-3 rounded border">
-                  <p className="font-medium text-xs text-blue-900 dark:text-blue-200 mb-1">Testing as Reader</p>
-                  <p className="text-xs">Email: reader@example.com</p>
-                  <p className="text-xs">Password: reader-password</p>
+                <div className="bg-white dark:bg-amber-900 p-3 rounded border">
+                  <p className="font-medium text-xs text-amber-900 dark:text-amber-200 mb-1">Support</p>
+                  <p className="text-xs">Contact support if you experience any authentication issues or need account assistance.</p>
                 </div>
               </div>
             </div>
