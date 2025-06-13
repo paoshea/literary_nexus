@@ -1,6 +1,14 @@
 import { db } from "./db";
-import { sql } from "drizzle-orm";
-import { readingMoodEntries } from "@shared/schema";
+import { sql, eq, desc, and, gte } from "drizzle-orm";
+import { 
+  readingMoodEntries, 
+  readingGoals, 
+  readingSessions, 
+  userReadingStats,
+  readingAchievements,
+  bookReadingProgress,
+  books
+} from "@shared/schema";
 
 export interface ReadingStats {
   totalBooksRead: number;
@@ -9,6 +17,12 @@ export interface ReadingStats {
   currentStreak: number;
   longestStreak: number;
   averageReadingSpeed: number;
+  level: number;
+  experiencePoints: number;
+  pointsToNextLevel: number;
+  weeklyGoalProgress: number;
+  monthlyGoalProgress: number;
+  completedGoals: number;
   favoriteGenres: string[];
 }
 
@@ -47,34 +61,70 @@ export interface ReadingAchievement {
 }
 
 export class ReadingDashboardService {
-  async getReadingAnalytics(userId: string): Promise<{ stats: ReadingStats }> {
+  async getReadingAnalytics(userId: string): Promise<ReadingStats> {
     try {
-      const userIdInt = parseInt(userId);
+      // Get user reading stats or create default
+      let userStats = await db.select()
+        .from(userReadingStats)
+        .where(eq(userReadingStats.userId, userId))
+        .limit(1);
+
+      if (userStats.length === 0) {
+        // Create initial stats record
+        await db.insert(userReadingStats).values({
+          userId: userId,
+          totalBooksCompleted: 0,
+          totalPagesRead: 0,
+          totalReadingTime: 0,
+          currentReadingStreak: 0,
+          longestReadingStreak: 0,
+          averageReadingSpeed: 0,
+          favoriteGenres: [],
+          level: 1,
+          experiencePoints: 0,
+          pointsToNextLevel: 100
+        });
+        
+        userStats = await db.select()
+          .from(userReadingStats)
+          .where(eq(userReadingStats.userId, userId))
+          .limit(1);
+      }
+
+      const stats = userStats[0];
       
-      // Return default stats since tables may not exist
-      const stats: ReadingStats = {
+      return {
+        totalBooksRead: stats.totalBooksCompleted || 0,
+        totalPagesRead: stats.totalPagesRead || 0,
+        totalReadingTime: stats.totalReadingTime || 0,
+        currentStreak: stats.currentReadingStreak || 0,
+        longestStreak: stats.longestReadingStreak || 0,
+        averageReadingSpeed: stats.averageReadingSpeed || 0,
+        level: stats.level || 1,
+        experiencePoints: stats.experiencePoints || 0,
+        pointsToNextLevel: stats.pointsToNextLevel || 100,
+        weeklyGoalProgress: 0, // Calculate from goals
+        monthlyGoalProgress: 0, // Calculate from goals
+        completedGoals: 0, // Calculate from goals
+        favoriteGenres: Array.isArray(stats.favoriteGenres) ? stats.favoriteGenres : [],
+      };
+    } catch (error) {
+      console.error('Error fetching reading analytics:', error);
+      // Return default stats for new users
+      return {
         totalBooksRead: 0,
         totalPagesRead: 0,
         totalReadingTime: 0,
         currentStreak: 0,
         longestStreak: 0,
         averageReadingSpeed: 0,
+        level: 1,
+        experiencePoints: 0,
+        pointsToNextLevel: 100,
+        weeklyGoalProgress: 0,
+        monthlyGoalProgress: 0,
+        completedGoals: 0,
         favoriteGenres: [],
-      };
-
-      return { stats };
-    } catch (error) {
-      console.error('Error fetching reading analytics:', error);
-      return {
-        stats: {
-          totalBooksRead: 0,
-          totalPagesRead: 0,
-          totalReadingTime: 0,
-          currentStreak: 0,
-          longestStreak: 0,
-          averageReadingSpeed: 0,
-          favoriteGenres: [],
-        }
       };
     }
   }
