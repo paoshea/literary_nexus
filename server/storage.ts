@@ -4187,23 +4187,24 @@ export class DatabaseStorage implements IStorage {
   // Marketplace Storage Methods
   async getMarketplaceBooks(userId?: string): Promise<any[]> {
     try {
-      // First try a simple query to test the books table
-      const allBooks = await db.select().from(books).limit(5);
-      console.log('Sample books from DB:', allBooks.length);
+      // Query published books with prices directly
+      const marketplaceBooks = await db
+        .select()
+        .from(books)
+        .where(
+          and(
+            eq(books.status, 'published'),
+            isNotNull(books.price),
+            sql`${books.price} > 0`
+          )
+        )
+        .orderBy(desc(books.publishedAt));
 
-      // Filter for published books with prices
-      const publishedBooks = allBooks.filter(book => {
-        const hasPrice = book.price !== null && book.price !== undefined && Number(book.price) > 0;
-        const isPublished = book.status === 'published';
-        console.log(`Book "${book.title}": status=${book.status}, price=${book.price}, hasPrice=${hasPrice}, isPublished=${isPublished}`);
-        return isPublished && hasPrice;
-      });
-
-      console.log('Published books with prices:', publishedBooks.length);
+      console.log('Found marketplace books:', marketplaceBooks.length);
 
       // Format books for marketplace
       const formattedBooks = await Promise.all(
-        publishedBooks.map(async (book) => {
+        marketplaceBooks.map(async (book) => {
           let isInWishlist = false;
           let isPurchased = false;
 
