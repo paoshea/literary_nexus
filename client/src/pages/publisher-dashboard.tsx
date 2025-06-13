@@ -35,6 +35,22 @@ import {
   AlertTriangle,
   CheckCircle2
 } from 'lucide-react';
+import {
+  LineChart,
+  Line,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  PieChart as RechartsPieChart,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer
+} from 'recharts';
 
 interface Author {
   id: string;
@@ -86,6 +102,36 @@ interface RevenueData {
   books: number;
 }
 
+// Chart color palette
+const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d'];
+
+// Generate sample data for charts
+const generateRevenueData = () => {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+  return months.map((month, index) => ({
+    month,
+    revenue: Math.floor(Math.random() * 5000) + 1000,
+    books: Math.floor(Math.random() * 10) + 5,
+    authors: Math.floor(Math.random() * 8) + 3
+  }));
+};
+
+const generateBookPerformanceData = () => [
+  { name: 'Fiction', value: 45, color: COLORS[0] },
+  { name: 'Non-fiction', value: 30, color: COLORS[1] },
+  { name: 'Biography', value: 15, color: COLORS[2] },
+  { name: 'Poetry', value: 10, color: COLORS[3] }
+];
+
+const generateAuthorActivityData = () => {
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  return days.map(day => ({
+    day,
+    posts: Math.floor(Math.random() * 20) + 5,
+    engagement: Math.floor(Math.random() * 100) + 20
+  }));
+};
+
 export default function PublisherDashboard() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -112,6 +158,11 @@ export default function PublisherDashboard() {
     timestamp: string;
     success: boolean;
   }>>([]);
+
+  // Chart data
+  const [revenueChartData] = useState(generateRevenueData());
+  const [bookPerformanceData] = useState(generateBookPerformanceData());
+  const [authorActivityData] = useState(generateAuthorActivityData());
 
   // Fetch organization stats
   const { data: orgStats, isLoading: statsLoading } = useQuery<OrganizationStats>({
@@ -712,23 +763,118 @@ export default function PublisherDashboard() {
             <Card>
               <CardHeader>
                 <CardTitle>Revenue Trends</CardTitle>
-                <CardDescription>Monthly revenue over time</CardDescription>
+                <CardDescription>Monthly revenue and book sales performance</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="h-64 flex items-center justify-center text-muted-foreground">
-                  Revenue chart visualization would be implemented here
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={revenueChartData}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="month" />
+                      <YAxis />
+                      <Tooltip formatter={(value, name) => [
+                        name === 'revenue' ? `$${value}` : value,
+                        name === 'revenue' ? 'Revenue' : name === 'books' ? 'Books Published' : 'Active Authors'
+                      ]} />
+                      <Legend />
+                      <Area 
+                        type="monotone" 
+                        dataKey="revenue" 
+                        stackId="1"
+                        stroke="#8884d8" 
+                        fill="#8884d8" 
+                        name="Revenue"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
                 </div>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle>Author Growth</CardTitle>
-                <CardDescription>Organization membership over time</CardDescription>
+                <CardTitle>Book Performance by Genre</CardTitle>
+                <CardDescription>Distribution of published books across genres</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="h-64 flex items-center justify-center text-muted-foreground">
-                  Author growth chart would be implemented here
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RechartsPieChart>
+                      <Pie
+                        data={bookPerformanceData}
+                        cx="50%"
+                        cy="50%"
+                        labelLine={false}
+                        label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                        outerRadius={80}
+                        fill="#8884d8"
+                        dataKey="value"
+                      >
+                        {bookPerformanceData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip />
+                    </RechartsPieChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Author Activity</CardTitle>
+                <CardDescription>Weekly publishing activity and engagement</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={authorActivityData}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="day" />
+                      <YAxis />
+                      <Tooltip />
+                      <Legend />
+                      <Bar dataKey="posts" fill="#8884d8" name="Posts" />
+                      <Bar dataKey="engagement" fill="#82ca9d" name="Engagement" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Monthly Growth</CardTitle>
+                <CardDescription>Books and authors added each month</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={revenueChartData}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="month" />
+                      <YAxis />
+                      <Tooltip />
+                      <Legend />
+                      <Line 
+                        type="monotone" 
+                        dataKey="books" 
+                        stroke="#8884d8" 
+                        strokeWidth={2}
+                        name="Books Published"
+                      />
+                      <Line 
+                        type="monotone" 
+                        dataKey="authors" 
+                        stroke="#82ca9d" 
+                        strokeWidth={2}
+                        name="New Authors"
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
                 </div>
               </CardContent>
             </Card>
