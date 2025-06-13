@@ -41,9 +41,14 @@ interface ReadingStats {
 export default function ReadingMotivationDashboardMobileNew() {
   const { user, isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
+  
+  // Check URL parameters to determine initial tab
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialTab = urlParams.get('tab') || 'overview';
+  
   const [goalDialog, setGoalDialog] = useState(false);
   const [sessionDialog, setSessionDialog] = useState(false);
-  const [moodDialog, setMoodDialog] = useState(false);
+  const [moodDialog, setMoodDialog] = useState(initialTab === 'mood');
 
   // Form states
   const [goalForm, setGoalForm] = useState({
