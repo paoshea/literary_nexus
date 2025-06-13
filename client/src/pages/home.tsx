@@ -70,31 +70,49 @@ export default function Home() {
   // Quick quote submission mutation using unified system
   const quickQuoteMutation = useMutation({
     mutationFn: async (quoteData: typeof quickQuote) => {
-      console.log('🚀 Starting quick quote submission:', quoteData);
+      console.log('🚀 Starting quick quote submission for founding member:', quoteData);
       let targetBookId = null;
       
-      // Find first available quote book or create one
-      if (quoteBooks && quoteBooks.length > 0) {
-        targetBookId = quoteBooks[0].id;
-        console.log('📚 Using existing quote book:', targetBookId);
+      // For founding members, always target the collaborative Family Book of Favorite Quotes
+      if (isFoundingMember) {
+        // Look for the Family Book of Favorite Quotes first
+        const familyBook = quoteBooks?.find(book => 
+          book.title === "Family Book of Favorite Quotes" || 
+          book.id === 12
+        );
+        
+        if (familyBook) {
+          targetBookId = familyBook.id;
+          console.log('📚 Using Family Book of Favorite Quotes for founding member:', targetBookId);
+        } else {
+          // If founding member doesn't see the Family Book, use the known ID
+          targetBookId = 12;
+          console.log('📚 Using known Family Book ID for founding member:', targetBookId);
+        }
       } else {
-        console.log('📝 Creating new quote book...');
-        // Create a default quote book if none exists
-        const newBook = await apiRequest('POST', '/api/photo-stories', {
-          title: "My Quote Collection",
-          description: "A collection of meaningful quotes",
-          template: 'quote_book',
-          storyData: { 
-            quotes: [],
-            settings: {
-              theme: 'inspiration',
-              aiEnabled: true,
-              publicViewEnabled: false
+        // For non-founding members, use their own quote books
+        if (quoteBooks && quoteBooks.length > 0) {
+          targetBookId = quoteBooks[0].id;
+          console.log('📚 Using existing quote book:', targetBookId);
+        } else {
+          console.log('📝 Creating new quote book...');
+          // Create a default quote book if none exists
+          const newBook = await apiRequest('POST', '/api/photo-stories', {
+            title: "My Quote Collection",
+            description: "A collection of meaningful quotes",
+            template: 'quote_book',
+            storyData: { 
+              quotes: [],
+              settings: {
+                theme: 'inspiration',
+                aiEnabled: true,
+                publicViewEnabled: false
+              }
             }
-          }
-        });
-        targetBookId = (newBook as any).id;
-        console.log('✅ New quote book created:', targetBookId);
+          });
+          targetBookId = (newBook as any).id;
+          console.log('✅ New quote book created:', targetBookId);
+        }
       }
       
       // Use unified quote submission system

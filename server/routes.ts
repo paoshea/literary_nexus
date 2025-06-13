@@ -1659,7 +1659,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('👤 User ID:', userId);
       console.log('📝 Request body:', JSON.stringify(req.body, null, 2));
       
-      // Check ownership (temporarily relaxed for quote submission fix)
+      // Check ownership with special case for Family Book of Favorite Quotes
       const existingStory = await storage.getPhotoStory(storyId);
       if (!existingStory) {
         console.log('❌ Story not found for ID:', storyId);
@@ -1672,6 +1672,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         template: existingStory.template,
         userId: existingStory.userId
       });
+      
+      // Special access for Family Book of Favorite Quotes - allow founding members
+      const isFamilyBook = existingStory.id === 12 || existingStory.title === "Family Book of Favorite Quotes";
+      const user = await storage.getUser(userId);
+      const isFoundingMember = user && (user.isFoundingAuthor || user.isFoundingReader || user.foundingMemberNumber);
+      
+      if (isFamilyBook && isFoundingMember) {
+        console.log('🌟 Founding member accessing Family Book of Favorite Quotes - access granted');
+      } else if (existingStory.userId !== userId) {
+        console.log('❌ Access denied - not owner and not founding member accessing family book');
+        return res.status(403).json({ message: 'Not authorized to edit this story' });
+      }
       
       // Handle quote updates with proper deletion support
       if (req.body.storyData && req.body.storyData.quotes !== undefined) {
