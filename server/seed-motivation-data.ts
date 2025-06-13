@@ -59,7 +59,7 @@ export async function seedMotivationData(userId: string) {
         type: "daily_words",
         targetValue: 1000,
         currentProgress: 780,
-        targetDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        deadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
         status: "active"
       },
       {
@@ -69,7 +69,7 @@ export async function seedMotivationData(userId: string) {
         type: "total_words",
         targetValue: 80000,
         currentProgress: 27200,
-        targetDate: new Date(Date.now() + 120 * 24 * 60 * 60 * 1000),
+        deadline: new Date(Date.now() + 120 * 24 * 60 * 60 * 1000),
         status: "active"
       },
       {
@@ -79,7 +79,7 @@ export async function seedMotivationData(userId: string) {
         type: "frequency",
         targetValue: 5,
         currentProgress: 5,
-        targetDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
         status: "active"
       },
       {
@@ -89,7 +89,7 @@ export async function seedMotivationData(userId: string) {
         type: "chapters",
         targetValue: 6,
         currentProgress: 4,
-        targetDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
+        deadline: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
         status: "active"
       }
     ];
