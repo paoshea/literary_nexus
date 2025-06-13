@@ -202,8 +202,36 @@ export default function WritingMotivationDashboard() {
         type: 'goal_complete',
         message: 'Goal achieved! Well done!'
       });
+    } else if (milestone % 25 === 0 && milestone > 0) {
+      // Micro-celebration for quarter milestones
+      setCelebrationEvent({
+        type: 'streak_milestone',
+        streak: milestone,
+        message: `${milestone}% progress milestone reached!`
+      });
     }
   }, []);
+
+  // Streak celebration handler
+  const handleStreakCelebration = useCallback((currentStreak: number) => {
+    if (currentStreak > 0 && currentStreak % 7 === 0) {
+      setCelebrationEvent({
+        type: 'streak_milestone',
+        streak: currentStreak,
+        message: `${currentStreak} day writing streak! Keep it up!`
+      });
+    }
+  }, []);
+
+  // Monitor streak changes for celebrations
+  useEffect(() => {
+    if (dashboardData && (dashboardData as any).currentStreak) {
+      const currentStreak = (dashboardData as any).currentStreak;
+      if (currentStreak > 0 && currentStreak % 7 === 0) {
+        handleStreakCelebration(currentStreak);
+      }
+    }
+  }, [dashboardData, handleStreakCelebration]);
 
   // Create goal mutation
   const createGoalMutation = useMutation({
@@ -809,7 +837,6 @@ export default function WritingMotivationDashboard() {
                                         <AnimatedProgressBar 
                                           value={progressPercentage} 
                                           max={100}
-                                          className="h-1"
                                           onMilestone={handleProgressMilestone}
                                         />
                                         <p className="text-xs text-muted-foreground">{progress}/{progressRequired}</p>
