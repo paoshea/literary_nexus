@@ -162,7 +162,14 @@ export default function ReadingMotivationDashboardMobileNew() {
   // Record mood mutation
   const recordMoodMutation = useMutation({
     mutationFn: async (moodData: any) => {
-      return apiRequest('/api/reading/mood', 'POST', moodData);
+      // Clean the data to avoid circular references
+      const cleanData = {
+        moodLevel: moodData.moodLevel,
+        energyLevel: moodData.energyLevel,
+        focusLevel: moodData.focusLevel,
+        readingContext: moodData.readingContext || ''
+      };
+      return apiRequest('/api/reading/mood', 'POST', cleanData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/reading/analytics'] });

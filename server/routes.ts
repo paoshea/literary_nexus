@@ -5053,6 +5053,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Record reading mood
+  app.post('/api/reading/mood', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.id;
+      const { moodLevel, energyLevel, focusLevel, readingContext } = req.body;
+      
+      const moodData = {
+        userId,
+        moodLevel,
+        energyLevel, 
+        focusLevel,
+        readingContext: readingContext || '',
+        recordedAt: new Date()
+      };
+      
+      const result = await readingDashboardService.recordReadingMood(userId, moodData);
+      res.json({ success: true, message: 'Mood recorded successfully', data: result });
+    } catch (error) {
+      console.error('Error recording reading mood:', error);
+      res.status(500).json({ message: 'Failed to record reading mood' });
+    }
+  });
+
   // Get reading trends
   app.get('/api/reading/trends', isAuthenticated, async (req, res) => {
     try {
