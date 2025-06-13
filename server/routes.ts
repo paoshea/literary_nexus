@@ -3824,9 +3824,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get motivation dashboard data
   app.get('/api/motivation/dashboard', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.id || req.user?.claims?.sub;
+      const user = req.user as any;
+      const userId = user?.id || user?.claims?.sub || user?.sub;
+      
+      console.log('Motivation dashboard - User object:', user);
+      console.log('Motivation dashboard - Extracted userId:', userId);
       
       if (!userId) {
+        console.log('No userId found in request');
         return res.status(401).json({ message: "Unauthorized" });
       }
 

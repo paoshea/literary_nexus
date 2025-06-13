@@ -95,13 +95,13 @@ const navigationSections = [
         description: 'Edit your books'
       },
       { 
-        href: '/writing-motivation-dashboard', 
+        href: '/writer/motivation', 
         label: 'Motivation Dashboard', 
         icon: TrendingUp, 
         description: 'Track writing goals and analytics'
       },
       { 
-        href: '/writing-motivation-dashboard?tab=mood', 
+        href: '/writer/mood-tracking', 
         label: 'Writing Mood Tracker', 
         icon: Heart, 
         description: 'Track your writing mood and creativity'
