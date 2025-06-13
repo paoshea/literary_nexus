@@ -340,7 +340,7 @@ export default function WritingMotivationDashboard() {
                             {Math.round(goal.progress)}%
                           </span>
                         </div>
-                        <Progress value={goal.progress} className="h-2" />
+                        <Progress value={Math.min(100, Math.max(0, goal.progress || 0))} className="h-2" />
                       </div>
                     ))}
                   </div>
@@ -589,13 +589,14 @@ export default function WritingMotivationDashboard() {
                 <CardContent>
                   <div className="h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={(stats?.productivityData || []).filter(item => item && typeof item.words === 'number' && !isNaN(item.words))}>
+                      <BarChart data={(stats?.writingTrends || []).filter(item => item && typeof item.words === 'number' && !isNaN(item.words) && item.words !== null)}>
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis 
-                          dataKey="day" 
+                          dataKey="date" 
                           fontSize={12}
                           tickLine={false}
                           axisLine={false}
+                          tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { weekday: 'short' })}
                         />
                         <YAxis 
                           fontSize={12}
@@ -609,6 +610,7 @@ export default function WritingMotivationDashboard() {
                             borderRadius: '6px',
                             fontSize: '12px'
                           }}
+                          labelFormatter={(value) => new Date(value).toLocaleDateString()}
                         />
                         <Bar 
                           dataKey="words" 
@@ -633,13 +635,14 @@ export default function WritingMotivationDashboard() {
                 <CardContent>
                   <div className="h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={(stats?.writingTrends || []).filter(item => item && typeof item.time === 'number' && !isNaN(item.time))}>
+                      <AreaChart data={(stats?.writingTrends || []).filter(item => item && typeof item.minutes === 'number' && !isNaN(item.minutes) && item.minutes !== null)}>
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis 
-                          dataKey="day" 
+                          dataKey="date" 
                           fontSize={12}
                           tickLine={false}
                           axisLine={false}
+                          tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { weekday: 'short' })}
                         />
                         <YAxis 
                           fontSize={12}
@@ -653,10 +656,11 @@ export default function WritingMotivationDashboard() {
                             borderRadius: '6px',
                             fontSize: '12px'
                           }}
+                          labelFormatter={(value) => new Date(value).toLocaleDateString()}
                         />
                         <Area 
                           type="monotone" 
-                          dataKey="time" 
+                          dataKey="minutes" 
                           stroke="hsl(var(--primary))" 
                           fill="hsl(var(--primary))" 
                           fillOpacity={0.3}
@@ -727,7 +731,17 @@ export default function WritingMotivationDashboard() {
                 <CardContent>
                   <div className="h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={(moodHistory || []).filter(item => item && typeof item.energy === 'number' && !isNaN(item.energy) && typeof item.motivation === 'number' && !isNaN(item.motivation)).slice(0, 7).reverse()}>
+                      <LineChart data={(moodHistory || []).filter(item => 
+                        item && 
+                        item.energy !== null && 
+                        item.energy !== undefined && 
+                        typeof item.energy === 'number' && 
+                        !isNaN(item.energy) && 
+                        item.mood !== null && 
+                        item.mood !== undefined && 
+                        typeof item.mood === 'number' && 
+                        !isNaN(item.mood)
+                      ).slice(0, 7).reverse()}>
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis 
                           dataKey="date" 
@@ -761,10 +775,10 @@ export default function WritingMotivationDashboard() {
                         />
                         <Line 
                           type="monotone" 
-                          dataKey="motivation" 
+                          dataKey="mood" 
                           stroke="hsl(var(--secondary))" 
                           strokeWidth={2}
-                          name="Motivation Level"
+                          name="Mood Level"
                           dot={{ fill: 'hsl(var(--secondary))', strokeWidth: 2, r: 4 }}
                         />
                       </LineChart>
