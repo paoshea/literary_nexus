@@ -2326,10 +2326,74 @@ export const insertAuthorInvitationSchema = createInsertSchema(authorInvitations
 export type AuthorInvitation = typeof authorInvitations.$inferSelect;
 export type InsertAuthorInvitation = z.infer<typeof insertAuthorInvitationSchema>;
 
+// Platform Features for tracking real feature updates and enhancements
+export const platformFeatures = pgTable("platform_features", {
+  id: serial("id").primaryKey(),
+  title: varchar("title").notNull(),
+  description: text("description").notNull(),
+  type: varchar("type").notNull(), // 'feature', 'bugfix', 'performance', 'security'
+  status: varchar("status").notNull(), // 'planned', 'in_progress', 'completed', 'deprecated'
+  priority: varchar("priority").default("medium"), // 'low', 'medium', 'high', 'critical'
+  impact: varchar("impact").default("medium"), // 'low', 'medium', 'high'
+  version: varchar("version"), // Version where feature was introduced
+  category: varchar("category"), // 'ui', 'api', 'database', 'security', 'performance'
+  affectedAreas: text("affected_areas").array().default([]), // Areas of the platform affected
+  metadata: jsonb("metadata").default({}), // Additional feature-specific data
+  isPublic: boolean("is_public").default(true), // Whether to show to users
+  releaseNotes: text("release_notes"), // Detailed release notes
+  createdById: varchar("created_by_id").references(() => users.id),
+  assignedToId: varchar("assigned_to_id").references(() => users.id),
+  startDate: timestamp("start_date"),
+  completedAt: timestamp("completed_at"),
+  plannedReleaseDate: timestamp("planned_release_date"),
+  actualReleaseDate: timestamp("actual_release_date"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_platform_features_status").on(table.status),
+  index("idx_platform_features_type").on(table.type),
+  index("idx_platform_features_priority").on(table.priority),
+  index("idx_platform_features_created_by").on(table.createdById),
+]);
+
+// Platform Health Metrics for system monitoring
+export const platformMetrics = pgTable("platform_metrics", {
+  id: serial("id").primaryKey(),
+  metricName: varchar("metric_name").notNull(),
+  metricType: varchar("metric_type").notNull(), // 'performance', 'usage', 'error', 'business'
+  value: decimal("value").notNull(),
+  unit: varchar("unit"), // 'ms', '%', 'count', 'gb', etc.
+  target: decimal("target"), // Target value for the metric
+  status: varchar("status").default("normal"), // 'normal', 'warning', 'critical'
+  metadata: jsonb("metadata").default({}),
+  recordedAt: timestamp("recorded_at").defaultNow(),
+}, (table) => [
+  index("idx_platform_metrics_name").on(table.metricName),
+  index("idx_platform_metrics_type").on(table.metricType),
+  index("idx_platform_metrics_recorded").on(table.recordedAt),
+]);
+
 // Quote Reactions schema and types
 export const insertQuoteReactionSchema = createInsertSchema(quoteReactions);
 export type QuoteReaction = typeof quoteReactions.$inferSelect;
 export type InsertQuoteReaction = z.infer<typeof insertQuoteReactionSchema>;
+
+// Platform Features schema and types
+export const insertPlatformFeatureSchema = createInsertSchema(platformFeatures).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type PlatformFeature = typeof platformFeatures.$inferSelect;
+export type InsertPlatformFeature = z.infer<typeof insertPlatformFeatureSchema>;
+
+// Platform Metrics schema and types
+export const insertPlatformMetricSchema = createInsertSchema(platformMetrics).omit({
+  id: true,
+  recordedAt: true,
+});
+export type PlatformMetric = typeof platformMetrics.$inferSelect;
+export type InsertPlatformMetric = z.infer<typeof insertPlatformMetricSchema>;
 
 // Revenue tracking tables for publishing analytics
 export const revenueTransactions = pgTable("revenue_transactions", {
