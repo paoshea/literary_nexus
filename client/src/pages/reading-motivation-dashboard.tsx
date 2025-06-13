@@ -338,48 +338,19 @@ export default function ReadingMotivationDashboard() {
     }
   });
 
-  // Handle goal creation
-  const handleCreateGoal = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    
-    createGoalMutation.mutate({
-      goalType: formData.get("goalType"),
-      targetValue: parseInt(formData.get("targetValue") as string),
-      title: formData.get("title"),
-      description: formData.get("description"),
-      deadline: formData.get("deadline") ? new Date(formData.get("deadline") as string) : null,
-    });
+  // Handle goal creation using form validation
+  const handleCreateGoal = (data: GoalFormData) => {
+    createGoalMutation.mutate(data);
   };
 
-  // Handle session recording
-  const handleRecordSession = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    
-    recordSessionMutation.mutate({
-      bookId: 1, // Default book ID for demo
-      pagesRead: parseInt(formData.get("pagesRead") as string),
-      timeSpent: parseInt(formData.get("timeSpent") as string),
-    });
+  // Handle session recording using form validation
+  const handleRecordSession = (data: SessionFormData) => {
+    recordSessionMutation.mutate(data);
   };
 
-  // Handle mood recording
-  const handleRecordMood = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    
-    recordMoodMutation.mutate({
-      moodBefore: parseInt(formData.get("moodBefore") as string),
-      moodAfter: parseInt(formData.get("moodAfter") as string),
-      energyLevel: parseInt(formData.get("energyLevel") as string),
-      focusLevel: parseInt(formData.get("focusLevel") as string),
-      comprehensionLevel: parseInt(formData.get("comprehensionLevel") as string),
-      readingContext: formData.get("readingContext"),
-      notes: formData.get("notes"),
-      pagesRead: parseInt(formData.get("pagesRead") as string) || 0,
-      timeSpent: parseInt(formData.get("timeSpent") as string) || 0,
-    });
+  // Handle mood recording using form validation
+  const handleRecordMood = (data: MoodFormData) => {
+    recordMoodMutation.mutate(data);
   };
 
   // Achievement tier colors
@@ -417,10 +388,10 @@ export default function ReadingMotivationDashboard() {
   return (
     <div className="container mx-auto p-4 md:p-6 space-y-6">
       {/* Achievement Celebration */}
-      {celebratingAchievement && (
+      {celebrationEvent && (
         <AchievementCelebration
-          achievement={celebratingAchievement}
-          onComplete={() => setCelebratingAchievement(null)}
+          event={celebrationEvent}
+          onComplete={handleCelebrationComplete}
         />
       )}
 
