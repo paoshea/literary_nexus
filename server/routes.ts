@@ -21,7 +21,7 @@ import { achievementService } from "./achievement-service";
 import { readingAchievementService } from "./reading-achievement-service";
 import { readingDashboardService } from "./reading-dashboard-service-simple";
 import Stripe from "stripe";
-import { sql, eq, gte, desc, and, or, isNull } from "drizzle-orm";
+import { sql, eq, gte, lte, desc, and, or, isNull } from "drizzle-orm";
 import { db } from "./db";
 import { users, notifications, writingMoodEntries } from "@shared/schema";
 import QRCode from "qrcode";
@@ -3966,6 +3966,103 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error seeding writing data:", error);
       res.status(500).json({ message: "Failed to seed writing data", error: (error as Error).message });
+    }
+  });
+
+  // Writing Mood Entries API
+  // ========================
+
+  // Save writing mood entry
+  app.post('/api/writing/mood-entries', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = req.user as any;
+      const userId = user?.id || user?.claims?.sub || user?.sub;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const { mood, energy, motivation, notes, date } = req.body;
+      
+      // Check if entry already exists for this date
+      const existingEntry = await db.select()
+        .from(writingMoodEntries)
+        .where(and(
+          eq(writingMoodEntries.userId, userId),
+          eq(writingMoodEntries.date, date)
+        ))
+        .limit(1);
+
+      let result;
+      
+      if (existingEntry.length > 0) {
+        // Update existing entry
+        result = await db.update(writingMoodEntries)
+          .set({
+            mood,
+            energy,
+            motivation,
+            notes,
+            updatedAt: new Date()
+          })
+          .where(and(
+            eq(writingMoodEntries.userId, userId),
+            eq(writingMoodEntries.date, date)
+          ))
+          .returning();
+      } else {
+        // Create new entry
+        result = await db.insert(writingMoodEntries)
+          .values({
+            userId,
+            date,
+            mood,
+            energy,
+            motivation,
+            notes,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          })
+          .returning();
+      }
+
+      res.json(result[0]);
+    } catch (error) {
+      console.error("Error saving mood entry:", error);
+      res.status(500).json({ message: "Failed to save mood entry" });
+    }
+  });
+
+  // Get mood entries for a date range
+  app.get('/api/writing/mood-entries', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = req.user as any;
+      const userId = user?.id || user?.claims?.sub || user?.sub;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const { date, startDate, endDate } = req.query;
+      
+      let query = db.select()
+        .from(writingMoodEntries)
+        .where(eq(writingMoodEntries.userId, userId));
+
+      if (date) {
+        query = query.where(eq(writingMoodEntries.date, date));
+      } else if (startDate && endDate) {
+        query = query.where(and(
+          gte(writingMoodEntries.date, startDate),
+          sql`${writingMoodEntries.date} <= ${endDate}`
+        ));
+      }
+
+      const entries = await query.orderBy(desc(writingMoodEntries.date));
+      res.json(entries);
+    } catch (error) {
+      console.error("Error fetching mood entries:", error);
+      res.status(500).json({ message: "Failed to fetch mood entries" });
     }
   });
 
