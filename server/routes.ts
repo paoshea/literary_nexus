@@ -4983,26 +4983,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { timeRange = '30d', viewType = 'overview' } = req.query;
       
+      const platformAnalytics = await storage.getPlatformAnalytics(timeRange);
       const analytics = {
-        overview: {
-          totalUsers: 15847,
-          activeUsers: 8923,
-          totalBooks: 3456,
-          totalPhotoBooks: 892,
-          totalRevenue: 284756.89,
-          foundingMembers: {
-            authors: 47,
-            readers: 73,
-            totalBenefitsValue: 12450.00
-          },
-          growthRates: {
-            users: 12.5,
-            books: 8.3,
-            photoBooks: 34.7,
-            revenue: 15.7,
-            engagement: 9.2
-          }
-        },
+        ...platformAnalytics,
         timeRange,
         viewType,
         lastUpdated: new Date().toISOString()
@@ -5057,32 +5040,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { timeRange = '30d' } = req.query;
       
-      const engagement = {
-        dailyActiveUsers: 8923,
-        weeklyActiveUsers: 12456,
-        monthlyActiveUsers: 15847,
-        sessionMetrics: {
-          averageDuration: '24m 37s',
-          pagesPerSession: 5.8,
-          bounceRate: 23.4,
-          returnVisitorRate: 67.2
-        },
-        featureUsage: {
-          writing: 78.5,
-          reading: 92.3,
-          collaboration: 45.6,
-          aiAssistant: 34.7,
-          marketplace: 28.9,
-          photoBooks: 67.3
-        },
-        userRetention: [
-          { day: 1, retention: 85.4 },
-          { day: 7, retention: 67.8 },
-          { day: 30, retention: 45.2 },
-          { day: 90, retention: 32.1 }
-        ]
-      };
-
+      const engagement = await storage.getUserEngagementAnalytics(timeRange);
       res.json(engagement);
     } catch (error) {
       console.error('Error fetching user engagement:', error);
@@ -5146,34 +5104,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { timeRange = '30d' } = req.query;
       
-      const content = {
-        totalBooks: 3456,
-        booksPublished: {
-          thisMonth: 245,
-          lastMonth: 198,
-          growth: 23.7
-        },
-        genrePerformance: [
-          { genre: 'Fiction', books: 567, reads: 45230, avgRating: 4.3, revenue: 32150.50 },
-          { genre: 'Mystery', books: 423, reads: 38945, avgRating: 4.5, revenue: 28940.25 },
-          { genre: 'Romance', books: 389, reads: 32156, avgRating: 4.2, revenue: 19875.00 },
-          { genre: 'Sci-Fi', books: 245, reads: 28934, avgRating: 4.6, revenue: 15280.75 },
-          { genre: 'Fantasy', books: 234, reads: 25678, avgRating: 4.4, revenue: 8004.25 }
-        ],
-        readingMetrics: {
-          totalReads: 189234,
-          averageReadTime: '2h 45m',
-          completionRate: 67.8,
-          averageRating: 4.3,
-          totalReviews: 12456
-        },
-        topAuthors: [
-          { name: 'Sarah Chen', books: 5, totalReads: 23456, avgRating: 4.8, followers: 1247 },
-          { name: 'James Morrison', books: 3, totalReads: 18934, avgRating: 4.6, followers: 987 },
-          { name: 'Emma Rodriguez', books: 4, totalReads: 16789, avgRating: 4.7, followers: 1134 }
-        ]
-      };
-
+      const content = await storage.getContentAnalytics(timeRange);
       res.json(content);
     } catch (error) {
       console.error('Error fetching content metrics:', error);
