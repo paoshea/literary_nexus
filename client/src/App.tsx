@@ -78,6 +78,7 @@ import ContentManagement from "@/pages/content-management";
 import SelfPublishingMarketplace from "@/pages/self-publishing-marketplace";
 import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import WritingMotivationDashboard from "@/pages/writing-motivation-dashboard-mobile";
+import WritingMoodTracking from "@/pages/writing-mood-tracking";
 import ReadingMotivationDashboard from "@/pages/reading-motivation-dashboard";
 import ReadingMotivationDashboardMobile from "@/pages/reading-motivation-dashboard-mobile";
 import ReadingMotivationDashboardMobileNew from "@/pages/reading-motivation-dashboard-mobile-new";
@@ -197,6 +198,8 @@ function Router() {
         <Route path="/writing-motivation" component={WritingMotivationDashboard} />
         <Route path="/writing-motivation-dashboard" component={WritingMotivationDashboard} />
         <Route path="/writer/motivation" component={WritingMotivationDashboard} />
+        <Route path="/writing-mood-tracking" component={WritingMoodTracking} />
+        <Route path="/writer/mood-tracking" component={WritingMoodTracking} />
         <Route path="/reading-motivation" component={ReadingMotivationDashboard} />
         <Route path="/reading-motivation-dashboard" component={ReadingMotivationDashboard} />
         <Route path="/reading-motivation-mobile" component={ReadingMotivationDashboardMobile} />

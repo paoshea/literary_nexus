@@ -67,11 +67,7 @@ export default function WritingMoodTracking() {
   // Create/update mood entry mutation
   const saveMoodMutation = useMutation({
     mutationFn: (data: MoodFormData) => 
-      apiRequest('/api/writing/mood-entries', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...data, date: selectedDate })
-      }),
+      apiRequest('/api/writing/mood-entries', 'POST', { ...data, date: selectedDate }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/motivation/mood-history'] });
       queryClient.invalidateQueries({ queryKey: ['/api/writing/mood-entries'] });
@@ -94,7 +90,7 @@ export default function WritingMoodTracking() {
   };
 
   const getWeekData = () => {
-    if (!moodHistory || !Array.isArray(moodHistory)) return [];
+    const historyArray = Array.isArray(moodHistory) ? moodHistory : [];
     
     const today = new Date();
     const weekStart = startOfWeek(today, { weekStartsOn: 1 });
@@ -103,7 +99,7 @@ export default function WritingMoodTracking() {
     
     return weekDays.map(day => {
       const dayStr = format(day, 'yyyy-MM-dd');
-      const entry = moodHistory.find((entry: MoodEntry) => 
+      const entry = historyArray.find((entry: MoodEntry) => 
         entry.date.split('T')[0] === dayStr
       );
       return {
@@ -118,10 +114,11 @@ export default function WritingMoodTracking() {
   };
 
   const weekData = getWeekData();
-  const averages = moodHistory && Array.isArray(moodHistory) ? {
-    mood: moodHistory.reduce((sum: number, entry: MoodEntry) => sum + entry.mood, 0) / moodHistory.length,
-    energy: moodHistory.reduce((sum: number, entry: MoodEntry) => sum + entry.energy, 0) / moodHistory.length,
-    motivation: moodHistory.reduce((sum: number, entry: MoodEntry) => sum + entry.motivation, 0) / moodHistory.length
+  const historyArray = Array.isArray(moodHistory) ? moodHistory : [];
+  const averages = historyArray.length > 0 ? {
+    mood: historyArray.reduce((sum: number, entry: MoodEntry) => sum + entry.mood, 0) / historyArray.length,
+    energy: historyArray.reduce((sum: number, entry: MoodEntry) => sum + entry.energy, 0) / historyArray.length,
+    motivation: historyArray.reduce((sum: number, entry: MoodEntry) => sum + entry.motivation, 0) / historyArray.length
   } : { mood: 0, energy: 0, motivation: 0 };
 
   if (isLoading) {
@@ -332,7 +329,7 @@ export default function WritingMoodTracking() {
         </div>
 
         {/* Recent Entries */}
-        {moodHistory && moodHistory.length > 0 && (
+        {historyArray.length > 0 && (
           <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border-purple-200 dark:border-purple-700">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -342,7 +339,7 @@ export default function WritingMoodTracking() {
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                {moodHistory.slice(0, 5).map((entry: MoodEntry, index: number) => (
+                {historyArray.slice(0, 5).map((entry: MoodEntry, index: number) => (
                   <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
                     <div className="flex items-center gap-3">
                       <div className="text-sm font-medium text-gray-600 dark:text-gray-300">
@@ -367,28 +364,30 @@ export default function WritingMoodTracking() {
         )}
       </div>
 
-      <style jsx>{`
-        .slider::-webkit-slider-thumb {
-          appearance: none;
-          height: 20px;
-          width: 20px;
-          border-radius: 50%;
-          background: #7c3aed;
-          cursor: pointer;
-          border: 2px solid #ffffff;
-          box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-        }
-        
-        .slider::-moz-range-thumb {
-          height: 20px;
-          width: 20px;
-          border-radius: 50%;
-          background: #7c3aed;
-          cursor: pointer;
-          border: 2px solid #ffffff;
-          box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-        }
-      `}</style>
+      <style dangerouslySetInnerHTML={{
+        __html: `
+          .slider::-webkit-slider-thumb {
+            appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #7c3aed;
+            cursor: pointer;
+            border: 2px solid #ffffff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+          }
+          
+          .slider::-moz-range-thumb {
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #7c3aed;
+            cursor: pointer;
+            border: 2px solid #ffffff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+          }
+        `
+      }} />
     </div>
   );
 }
