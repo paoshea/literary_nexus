@@ -375,9 +375,9 @@ export default function SelfPublishingMarketplace() {
   return (
     <div className="container mx-auto px-4 py-8 space-y-8">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between lg:space-y-0">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
+          <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-gray-100">
             Marketplace
           </h1>
           <p className="text-gray-600 dark:text-gray-400 mt-2">
@@ -386,7 +386,7 @@ export default function SelfPublishingMarketplace() {
         </div>
         <Dialog open={showPublishDialog} onOpenChange={setShowPublishDialog}>
           <DialogTrigger asChild>
-            <Button>
+            <Button className="w-full lg:w-auto">
               <Plus className="h-4 w-4 mr-2" />
               Publish Now
             </Button>
@@ -413,12 +413,12 @@ export default function SelfPublishingMarketplace() {
 
       {/* Main Content Tabs */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-5">
-          <TabsTrigger value="browse">Browse Books</TabsTrigger>
-          <TabsTrigger value="my-books">My Books</TabsTrigger>
-          <TabsTrigger value="library">Library</TabsTrigger>
-          <TabsTrigger value="wishlist">Wishlist</TabsTrigger>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-1">
+          <TabsTrigger value="browse" className="text-xs lg:text-sm">Browse</TabsTrigger>
+          <TabsTrigger value="my-books" className="text-xs lg:text-sm">My Books</TabsTrigger>
+          <TabsTrigger value="library" className="text-xs lg:text-sm">Library</TabsTrigger>
+          <TabsTrigger value="wishlist" className="text-xs lg:text-sm">Wishlist</TabsTrigger>
+          <TabsTrigger value="analytics" className="text-xs lg:text-sm col-span-2 md:col-span-1">Analytics</TabsTrigger>
         </TabsList>
 
         <TabsContent value="browse" className="space-y-6">

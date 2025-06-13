@@ -291,8 +291,8 @@ export default function PublishingDashboardPage() {
                       <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-medium">
                         {index + 1}
                       </div>
-                      <div>
-                        <p className="font-medium truncate max-w-[200px]">{book.title}</p>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-medium truncate">{book.title}</p>
                         <p className="text-sm text-muted-foreground">
                           {book.copiesSold} copies • {book.averageRating}★
                         </p>
