@@ -116,6 +116,14 @@ export async function submitQuote(
     
     console.log('✅ Quote submitted successfully');
     
+    // For founding members, invalidate photo stories cache to refresh accessible books
+    if (options.user?.isFoundingAuthor || options.user?.isFoundingReader || options.user?.foundingMemberNumber) {
+      console.log('🔄 Invalidating photo stories cache for founding member');
+      // Import queryClient dynamically to avoid circular dependencies
+      const { queryClient } = await import('@/lib/queryClient');
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+    }
+    
     return {
       success: true,
       quote: newQuote
