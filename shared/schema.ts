@@ -677,6 +677,92 @@ export const collaborativeAchievements = pgTable("collaborative_achievements", {
   metadata: jsonb("metadata"),
 });
 
+// Live Q&A Sessions for author-reader interactions
+export const qaSessions = pgTable("qa_sessions", {
+  id: serial("id").primaryKey(),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  authorId: varchar("author_id").notNull().references(() => users.id),
+  bookId: integer("book_id").references(() => books.id),
+  chapterId: integer("chapter_id").references(() => chapters.id),
+  scheduledTime: timestamp("scheduled_time").notNull(),
+  duration: integer("duration").default(60), // minutes
+  status: varchar("status").default("scheduled"), // 'scheduled', 'live', 'ended', 'cancelled'
+  maxParticipants: integer("max_participants").default(100),
+  isPublic: boolean("is_public").default(true),
+  recordingEnabled: boolean("recording_enabled").default(true),
+  moderationEnabled: boolean("moderation_enabled").default(true),
+  tags: text("tags").array().default([]),
+  roomId: varchar("room_id").unique(), // WebSocket room identifier
+  recordingUrl: varchar("recording_url"),
+  actualStartTime: timestamp("actual_start_time"),
+  actualEndTime: timestamp("actual_end_time"),
+  participantCount: integer("participant_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Q&A Session participants tracking
+export const qaParticipants = pgTable("qa_participants", {
+  id: serial("id").primaryKey(),
+  sessionId: integer("session_id").notNull().references(() => qaSessions.id),
+  userId: varchar("user_id").references(() => users.id),
+  displayName: varchar("display_name").notNull(),
+  role: varchar("role").default("participant"), // 'host', 'moderator', 'participant'
+  joinedAt: timestamp("joined_at").defaultNow(),
+  leftAt: timestamp("left_at"),
+  isOnline: boolean("is_online").default(true),
+  connectionId: varchar("connection_id"), // WebSocket connection ID
+}, (table) => [
+  unique().on(table.sessionId, table.userId)
+]);
+
+// Q&A Session messages and interactions
+export const qaMessages = pgTable("qa_messages", {
+  id: serial("id").primaryKey(),
+  sessionId: integer("session_id").notNull().references(() => qaSessions.id),
+  userId: varchar("user_id").references(() => users.id),
+  displayName: varchar("display_name").notNull(),
+  content: text("content").notNull(),
+  messageType: varchar("message_type").default("chat"), // 'chat', 'question', 'answer', 'system'
+  isHighlighted: boolean("is_highlighted").default(false),
+  parentMessageId: integer("parent_message_id"),
+  reactions: jsonb("reactions").default({}), // { emoji: count }
+  isModerated: boolean("is_moderated").default(false),
+  moderatedBy: varchar("moderated_by").references(() => users.id),
+  moderationReason: text("moderation_reason"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Q&A Session questions queue
+export const qaQuestions = pgTable("qa_questions", {
+  id: serial("id").primaryKey(),
+  sessionId: integer("session_id").notNull().references(() => qaSessions.id),
+  userId: varchar("user_id").references(() => users.id),
+  displayName: varchar("display_name").notNull(),
+  question: text("question").notNull(),
+  status: varchar("status").default("pending"), // 'pending', 'answered', 'skipped', 'inappropriate'
+  priority: integer("priority").default(0),
+  upvotes: integer("upvotes").default(0),
+  answeredAt: timestamp("answered_at"),
+  answerContent: text("answer_content"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Q&A Session recordings and highlights
+export const qaRecordings = pgTable("qa_recordings", {
+  id: serial("id").primaryKey(),
+  sessionId: integer("session_id").notNull().references(() => qaSessions.id),
+  recordingUrl: varchar("recording_url").notNull(),
+  duration: integer("duration"), // seconds
+  fileSize: integer("file_size"), // bytes
+  highlights: jsonb("highlights").default([]), // Timestamped highlights
+  transcription: text("transcription"),
+  isPublic: boolean("is_public").default(true),
+  downloadCount: integer("download_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Forum Categories for organizing community discussions
 export const forumCategories = pgTable("forum_categories", {
   id: serial("id").primaryKey(),
@@ -1012,6 +1098,10 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   selfPublishingAnalytics: many(selfPublishingAnalytics),
   authoredARCs: many(advanceReaderCopies, { relationName: "authoredARCs" }),
   reviewerARCs: many(advanceReaderCopies, { relationName: "reviewerARCs" }),
+  hostedQASessions: many(qaSessions),
+  qaParticipations: many(qaParticipants),
+  qaMessages: many(qaMessages),
+  qaQuestions: many(qaQuestions),
   aiUsageLogs: many(aiUsageLogs),
   readerQuestions: many(readerQuestions),
   collaborationSessions: many(collaborationSessions),
@@ -1202,6 +1292,70 @@ export const selfPublishingAnalyticsRelations = relations(selfPublishingAnalytic
   book: one(books, {
     fields: [selfPublishingAnalytics.bookId],
     references: [books.id],
+  }),
+}));
+
+// Q&A System Relations
+export const qaSessionsRelations = relations(qaSessions, ({ one, many }) => ({
+  author: one(users, {
+    fields: [qaSessions.authorId],
+    references: [users.id],
+  }),
+  book: one(books, {
+    fields: [qaSessions.bookId],
+    references: [books.id],
+  }),
+  chapter: one(chapters, {
+    fields: [qaSessions.chapterId],
+    references: [chapters.id],
+  }),
+  participants: many(qaParticipants),
+  messages: many(qaMessages),
+  questions: many(qaQuestions),
+  recordings: many(qaRecordings),
+}));
+
+export const qaParticipantsRelations = relations(qaParticipants, ({ one }) => ({
+  session: one(qaSessions, {
+    fields: [qaParticipants.sessionId],
+    references: [qaSessions.id],
+  }),
+  user: one(users, {
+    fields: [qaParticipants.userId],
+    references: [users.id],
+  }),
+}));
+
+export const qaMessagesRelations = relations(qaMessages, ({ one }) => ({
+  session: one(qaSessions, {
+    fields: [qaMessages.sessionId],
+    references: [qaSessions.id],
+  }),
+  user: one(users, {
+    fields: [qaMessages.userId],
+    references: [users.id],
+  }),
+  moderatedByUser: one(users, {
+    fields: [qaMessages.moderatedBy],
+    references: [users.id],
+  }),
+}));
+
+export const qaQuestionsRelations = relations(qaQuestions, ({ one }) => ({
+  session: one(qaSessions, {
+    fields: [qaQuestions.sessionId],
+    references: [qaSessions.id],
+  }),
+  user: one(users, {
+    fields: [qaQuestions.userId],
+    references: [users.id],
+  }),
+}));
+
+export const qaRecordingsRelations = relations(qaRecordings, ({ one }) => ({
+  session: one(qaSessions, {
+    fields: [qaRecordings.sessionId],
+    references: [qaSessions.id],
   }),
 }));
 
@@ -1493,6 +1647,48 @@ export const insertForumReplySchema = createInsertSchema(forumReplies).omit({
 
 export const insertForumLikeSchema = createInsertSchema(forumLikes).omit({
   id: true,
+  createdAt: true,
+});
+
+// Q&A System Type Definitions
+export type QASession = typeof qaSessions.$inferSelect;
+export type InsertQASession = typeof qaSessions.$inferInsert;
+export type QAParticipant = typeof qaParticipants.$inferSelect;
+export type InsertQAParticipant = typeof qaParticipants.$inferInsert;
+export type QAMessage = typeof qaMessages.$inferSelect;
+export type InsertQAMessage = typeof qaMessages.$inferInsert;
+export type QAQuestion = typeof qaQuestions.$inferSelect;
+export type InsertQAQuestion = typeof qaQuestions.$inferInsert;
+export type QARecording = typeof qaRecordings.$inferSelect;
+export type InsertQARecording = typeof qaRecordings.$inferInsert;
+
+// Q&A System Insert Schemas
+export const insertQASessionSchema = createInsertSchema(qaSessions).omit({
+  id: true,
+  participantCount: true,
+  createdAt: true,
+  updatedAt: true,
+  roomId: true,
+});
+
+export const insertQAParticipantSchema = createInsertSchema(qaParticipants).omit({
+  id: true,
+  joinedAt: true,
+});
+
+export const insertQAMessageSchema = createInsertSchema(qaMessages).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertQAQuestionSchema = createInsertSchema(qaQuestions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertQARecordingSchema = createInsertSchema(qaRecordings).omit({
+  id: true,
+  downloadCount: true,
   createdAt: true,
 });
 
