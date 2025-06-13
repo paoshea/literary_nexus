@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { AchievementCelebration, AnimatedProgressBar, MicroCelebration, type CelebrationEvent } from "@/components/achievement-celebrations";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
@@ -96,6 +97,9 @@ export default function WritingMotivationDashboard() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isGoalDialogOpen, setIsGoalDialogOpen] = useState(false);
+  const [celebrationEvent, setCelebrationEvent] = useState<CelebrationEvent | null>(null);
+  const [previousAchievements, setPreviousAchievements] = useState<any[]>([]);
+  const [lastLevel, setLastLevel] = useState<number | null>(null);
 
   const goalForm = useForm<GoalFormData>({
     resolver: zodResolver(goalFormSchema),
@@ -145,6 +149,61 @@ export default function WritingMotivationDashboard() {
     queryKey: ['/api/achievements/stats'],
     enabled: !!user
   });
+
+  // Achievement celebration detection
+  useEffect(() => {
+    if (!achievements || !achievementStats) return;
+    
+    // Check for new achievements
+    const completedAchievements = achievements.filter((a: any) => a.isCompleted);
+    const newAchievements = completedAchievements.filter((achievement: any) => 
+      !previousAchievements.some((prev: any) => prev.achievement.id === achievement.achievement.id)
+    );
+    
+    if (newAchievements.length > 0 && previousAchievements.length > 0) {
+      // Trigger celebration for the first new achievement
+      const newAchievement = newAchievements[0];
+      setCelebrationEvent({
+        type: 'achievement_unlock',
+        achievement: newAchievement.achievement
+      });
+    }
+    
+    setPreviousAchievements(completedAchievements);
+  }, [achievements, previousAchievements]);
+
+  // Level up detection
+  useEffect(() => {
+    if (!achievementStats || !dashboardData) return;
+    
+    const currentLevel = (dashboardData as any)?.level || 0;
+    
+    if (lastLevel !== null && currentLevel > lastLevel) {
+      setCelebrationEvent({
+        type: 'level_up',
+        level: currentLevel,
+        points: (currentLevel - lastLevel) * 100 // Bonus points for level up
+      });
+    }
+    
+    setLastLevel(currentLevel);
+  }, [achievementStats, dashboardData, lastLevel]);
+
+  // Celebration completion handler
+  const handleCelebrationComplete = useCallback(() => {
+    setCelebrationEvent(null);
+  }, []);
+
+  // Progress milestone handler
+  const handleProgressMilestone = useCallback((milestone: number) => {
+    if (milestone === 100) {
+      // Goal completion celebration
+      setCelebrationEvent({
+        type: 'goal_complete',
+        message: 'Goal achieved! Well done!'
+      });
+    }
+  }, []);
 
   // Create goal mutation
   const createGoalMutation = useMutation({
@@ -1009,5 +1068,11 @@ export default function WritingMotivationDashboard() {
         </Tabs>
       </div>
     </div>
+
+    {/* Achievement Celebration Animations */}
+    <AchievementCelebration 
+      event={celebrationEvent}
+      onComplete={handleCelebrationComplete}
+    />
   );
 }
