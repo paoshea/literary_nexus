@@ -7647,7 +7647,7 @@ export class DatabaseStorage implements IStorage {
         const dayEnd = new Date(date.setHours(23, 59, 59, 999));
 
         const daySessions = recentSessions.filter(session => {
-          const sessionDate = new Date(session.createdAt);
+          const sessionDate = new Date(session.startedAt);
           return sessionDate >= dayStart && sessionDate <= dayEnd;
         });
 
@@ -7677,7 +7677,7 @@ export class DatabaseStorage implements IStorage {
         totalSessions: recentSessions.length,
         avgWordsPerSession,
         level: Math.floor((totalWordsWritten / 10000) + 1), // Level every 10k words
-        achievementsCount: userStats?.totalAchievements || 0,
+        achievementsCount: 0,
         goalProgress,
         writingTrends,
         productivityData
@@ -7711,7 +7711,7 @@ export class DatabaseStorage implements IStorage {
           targetValue: writingGoals.targetValue,
           currentProgress: writingGoals.currentProgress,
           status: writingGoals.status,
-          deadline: writingGoals.deadline,
+          targetDate: writingGoals.targetDate,
           createdAt: writingGoals.createdAt
         })
         .from(writingGoals)
