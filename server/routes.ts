@@ -7741,6 +7741,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Writing Sessions API endpoints
+  app.get('/api/writing/sessions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id || "9023199";
+      
+      const sessions = await db.select()
+        .from(writingSessions)
+        .where(eq(writingSessions.userId, userId))
+        .orderBy(desc(writingSessions.createdAt));
+      
+      res.json(sessions);
+    } catch (error) {
+      console.error("Error fetching writing sessions:", error);
+      res.status(500).json({ message: "Failed to fetch writing sessions" });
+    }
+  });
+
+  app.post('/api/writing/sessions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id || "9023199";
+      const sessionData = insertWritingSessionSchema.parse({
+        ...req.body,
+        userId
+      });
+
+      const [session] = await db.insert(writingSessions)
+        .values(sessionData)
+        .returning();
+
+      res.json(session);
+    } catch (error) {
+      console.error("Error creating writing session:", error);
+      res.status(500).json({ message: "Failed to create writing session" });
+    }
+  });
+
+  app.patch('/api/writing/sessions/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id || "9023199";
+      const sessionId = parseInt(req.params.id);
+      
+      const [session] = await db.update(writingSessions)
+        .set({
+          ...req.body,
+          updatedAt: new Date()
+        })
+        .where(and(
+          eq(writingSessions.id, sessionId),
+          eq(writingSessions.userId, userId)
+        ))
+        .returning();
+
+      if (!session) {
+        return res.status(404).json({ message: "Session not found" });
+      }
+
+      res.json(session);
+    } catch (error) {
+      console.error("Error updating writing session:", error);
+      res.status(500).json({ message: "Failed to update writing session" });
+    }
+  });
+
+  app.delete('/api/writing/sessions/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id || "9023199";
+      const sessionId = parseInt(req.params.id);
+      
+      const [session] = await db.delete(writingSessions)
+        .where(and(
+          eq(writingSessions.id, sessionId),
+          eq(writingSessions.userId, userId)
+        ))
+        .returning();
+
+      if (!session) {
+        return res.status(404).json({ message: "Session not found" });
+      }
+
+      res.json({ message: "Session deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting writing session:", error);
+      res.status(500).json({ message: "Failed to delete writing session" });
+    }
+  });
+
   // Reading analytics endpoints
   app.post('/api/books/:bookId/reading-heatmap', async (req, res) => {
     try {

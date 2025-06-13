@@ -1226,6 +1226,27 @@ export const collaborationRewards = pgTable("collaboration_rewards", {
   isViewed: boolean("is_viewed").default(false),
 });
 
+// Writing Sessions table for tracking writing sessions and time
+export const writingSessions = pgTable("writing_sessions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  projectName: varchar("project_name").notNull(),
+  sessionType: varchar("session_type").notNull(), // 'draft', 'edit', 'research', 'outline', 'review'
+  startTime: timestamp("start_time").notNull(),
+  endTime: timestamp("end_time"),
+  duration: integer("duration").default(0), // in seconds
+  targetWords: integer("target_words").default(0),
+  actualWords: integer("actual_words").default(0),
+  notes: text("notes"),
+  status: varchar("status").default("active"), // 'active', 'completed', 'cancelled'
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_writing_sessions_user").on(table.userId),
+  index("idx_writing_sessions_status").on(table.status),
+  index("idx_writing_sessions_date").on(table.startTime),
+]);
+
 // Type definitions for chapter invitations
 export type ChapterInvitation = typeof chapterInvitations.$inferSelect;
 export type InsertChapterInvitation = typeof chapterInvitations.$inferInsert;
@@ -1245,6 +1266,10 @@ export type InsertCollaborationMilestone = typeof collaborationMilestones.$infer
 export type CollaborationReward = typeof collaborationRewards.$inferSelect;
 export type InsertCollaborationReward = typeof collaborationRewards.$inferInsert;
 
+// Writing Sessions types
+export type WritingSession = typeof writingSessions.$inferSelect;
+export type InsertWritingSession = typeof writingSessions.$inferInsert;
+
 // Create insert schemas
 export const insertChapterInvitationSchema = createInsertSchema(chapterInvitations).omit({
   id: true,
@@ -1254,6 +1279,13 @@ export const insertChapterInvitationSchema = createInsertSchema(chapterInvitatio
 });
 
 export const insertBookCollaborationSettingsSchema = createInsertSchema(bookCollaborationSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Writing Sessions insert schema
+export const insertWritingSessionSchema = createInsertSchema(writingSessions).omit({
   id: true,
   createdAt: true,
   updatedAt: true,

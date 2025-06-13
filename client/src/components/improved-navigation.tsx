@@ -110,7 +110,7 @@ const navigationSections = [
       { 
         href: '/writer/session-timer', 
         label: 'Session Timer', 
-        icon: Timer, 
+        icon: Clock, 
         description: 'Time your writing sessions'
       }
     ]
