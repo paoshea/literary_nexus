@@ -7580,13 +7580,26 @@ export class DatabaseStorage implements IStorage {
     try {
       // Get writing stats
       const [userStats] = await db
-        .select()
+        .select({
+          id: userWritingStats.id,
+          userId: userWritingStats.userId,
+          totalWordsWritten: userWritingStats.totalWordsWritten,
+          totalWritingTime: userWritingStats.totalWritingTime,
+          currentStreak: userWritingStats.currentStreak,
+          longestStreak: userWritingStats.longestStreak
+        })
         .from(userWritingStats)
         .where(eq(userWritingStats.userId, userId));
 
       // Get current streak from writing sessions
       const recentSessions = await db
-        .select()
+        .select({
+          id: writingSessionTimers.id,
+          userId: writingSessionTimers.userId,
+          wordsWritten: writingSessionTimers.wordsWritten,
+          actualDuration: writingSessionTimers.actualDuration,
+          createdAt: writingSessionTimers.createdAt
+        })
         .from(writingSessionTimers)
         .where(eq(writingSessionTimers.userId, userId))
         .orderBy(desc(writingSessionTimers.createdAt))
@@ -7621,7 +7634,12 @@ export class DatabaseStorage implements IStorage {
 
       // Get goal progress
       const goals = await db
-        .select()
+        .select({
+          id: writingGoals.id,
+          title: writingGoals.title,
+          currentProgress: writingGoals.currentProgress,
+          targetValue: writingGoals.targetValue
+        })
         .from(writingGoals)
         .where(eq(writingGoals.userId, userId))
         .orderBy(desc(writingGoals.createdAt))
@@ -7762,9 +7780,19 @@ export class DatabaseStorage implements IStorage {
   async getActiveWritingChallenges(userId: string): Promise<any[]> {
     try {
       const challenges = await db
-        .select()
+        .select({
+          id: writingChallenges.id,
+          title: writingChallenges.title,
+          description: writingChallenges.description,
+          type: writingChallenges.type,
+          targetValue: writingChallenges.targetValue,
+          currentParticipants: writingChallenges.currentParticipants,
+          maxParticipants: writingChallenges.maxParticipants,
+          startDate: writingChallenges.startDate,
+          endDate: writingChallenges.endDate,
+          createdAt: writingChallenges.createdAt
+        })
         .from(writingChallenges)
-        .where(eq(writingChallenges.status, 'active'))
         .orderBy(desc(writingChallenges.createdAt));
 
       return challenges;
