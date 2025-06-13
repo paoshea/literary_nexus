@@ -172,6 +172,7 @@ export interface IStorage {
   searchBooks(query: string, organizationId?: number): Promise<Book[]>;
   getBooksByAuthor(authorId: string, organizationId?: number): Promise<Book[]>;
   getOrganizationBooks(organizationId: number): Promise<Book[]>;
+  getOrganizationBooksWithAuthors(organizationId: number): Promise<any[]>;
   deleteBook(bookId: number): Promise<void>;
   
   // Book ownership operations
