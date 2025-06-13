@@ -2798,3 +2798,172 @@ export type InsertPhotoComment = z.infer<typeof insertPhotoCommentSchema>;
 export type InsertPhotoBookInvitation = z.infer<typeof insertPhotoBookInvitationSchema>;
 export type InsertQuoteComment = z.infer<typeof insertQuoteCommentSchema>;
 export type InsertAiQuoteSuggestion = z.infer<typeof insertAiQuoteSuggestionSchema>;
+
+// Reading Dashboard Tables
+
+// Reading goals tracking
+export const readingGoals = pgTable("reading_goals", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  goalType: varchar("goal_type").notNull(), // 'books_per_month', 'pages_per_day', 'reading_time', 'specific_book'
+  targetValue: integer("target_value").notNull(),
+  currentProgress: integer("current_progress").default(0),
+  deadline: timestamp("deadline"),
+  status: varchar("status").default("active"), // 'active', 'completed', 'paused', 'failed'
+  title: varchar("title").notNull(),
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Reading mood entries
+export const readingMoodEntries = pgTable("reading_mood_entries", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  sessionId: integer("session_id").references(() => readingSessions.id),
+  date: timestamp("date").defaultNow(),
+  moodBefore: integer("mood_before"), // 1-5 scale
+  moodAfter: integer("mood_after"), // 1-5 scale
+  energyLevel: integer("energy_level"), // 1-5 scale
+  focusLevel: integer("focus_level"), // 1-5 scale
+  comprehensionLevel: integer("comprehension_level"), // 1-5 scale
+  readingContext: varchar("reading_context"), // 'home', 'commute', 'break', 'leisure'
+  notes: text("notes"),
+  pagesRead: integer("pages_read").default(0),
+  timeSpent: integer("time_spent").default(0), // in minutes
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// User reading statistics
+export const userReadingStats = pgTable("user_reading_stats", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id).unique(),
+  totalBooksRead: integer("total_books_read").default(0),
+  totalPagesRead: integer("total_pages_read").default(0),
+  totalReadingTime: integer("total_reading_time").default(0), // in minutes
+  currentStreak: integer("current_streak").default(0), // days
+  longestStreak: integer("longest_streak").default(0), // days
+  averageReadingSpeed: integer("average_reading_speed").default(0), // words per minute
+  favoriteGenres: text("favorite_genres").array().default([]),
+  lastReadingSession: timestamp("last_reading_session"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Reading challenges
+export const readingChallenges = pgTable("reading_challenges", {
+  id: serial("id").primaryKey(),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  type: varchar("type").notNull(), // 'books_count', 'pages_count', 'time_based', 'genre_variety', 'author_diversity'
+  targetValue: integer("target_value").notNull(),
+  startDate: timestamp("start_date").notNull(),
+  endDate: timestamp("end_date").notNull(),
+  difficulty: varchar("difficulty").default("medium"), // 'easy', 'medium', 'hard'
+  rewardPoints: integer("reward_points").default(0),
+  isActive: boolean("is_active").default(true),
+  participantCount: integer("participant_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// User reading challenge participation
+export const userReadingChallenges = pgTable("user_reading_challenges", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  challengeId: integer("challenge_id").notNull().references(() => readingChallenges.id),
+  progress: integer("progress").default(0),
+  isCompleted: boolean("is_completed").default(false),
+  completedAt: timestamp("completed_at"),
+  joinedAt: timestamp("joined_at").defaultNow(),
+}, (table) => [
+  unique().on(table.userId, table.challengeId)
+]);
+
+// Reading achievements
+export const readingAchievements = pgTable("reading_achievements", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  achievementType: varchar("achievement_type").notNull(), // 'first_book', 'bookworm', 'speed_reader', 'consistent_reader', etc.
+  title: varchar("title").notNull(),
+  description: text("description"),
+  badgeImageUrl: varchar("badge_image_url"),
+  tier: varchar("tier").default("bronze"), // 'bronze', 'silver', 'gold', 'platinum', 'diamond'
+  pointsValue: integer("points_value").default(0),
+  earnedAt: timestamp("earned_at").defaultNow(),
+  isVisible: boolean("is_visible").default(true),
+  celebrationShown: boolean("celebration_shown").default(false),
+});
+
+// Book reading progress tracking
+export const bookReadingProgress = pgTable("book_reading_progress", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  bookId: integer("book_id").notNull().references(() => books.id),
+  currentPage: integer("current_page").default(0),
+  totalPages: integer("total_pages").notNull(),
+  percentageComplete: decimal("percentage_complete", { precision: 5, scale: 2 }).default("0"),
+  startedAt: timestamp("started_at").defaultNow(),
+  lastReadAt: timestamp("last_read_at"),
+  completedAt: timestamp("completed_at"),
+  rating: integer("rating"), // 1-5 stars
+  review: text("review"),
+  isCompleted: boolean("is_completed").default(false),
+}, (table) => [
+  unique().on(table.userId, table.bookId)
+]);
+
+// Reading bookmarks
+export const readingBookmarks = pgTable("reading_bookmarks", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  bookId: integer("book_id").notNull().references(() => books.id),
+  pageNumber: integer("page_number").notNull(),
+  quoteText: text("quote_text"),
+  notes: text("notes"),
+  isPrivate: boolean("is_private").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Reading recommendations
+export const readingRecommendations = pgTable("reading_recommendations", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  bookId: integer("book_id").notNull().references(() => books.id),
+  sourceType: varchar("source_type").notNull(), // 'ai_based', 'user_preference', 'trending', 'genre_similarity'
+  confidenceScore: decimal("confidence_score", { precision: 3, scale: 2 }).default("0.5"),
+  reason: text("reason"),
+  isViewed: boolean("is_viewed").default(false),
+  isAccepted: boolean("is_accepted").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Reading Dashboard Schema Exports
+export const insertReadingGoalSchema = createInsertSchema(readingGoals);
+export const insertReadingMoodEntrySchema = createInsertSchema(readingMoodEntries);
+export const insertUserReadingStatsSchema = createInsertSchema(userReadingStats);
+export const insertReadingChallengeSchema = createInsertSchema(readingChallenges);
+export const insertUserReadingChallengeSchema = createInsertSchema(userReadingChallenges);
+export const insertReadingAchievementSchema = createInsertSchema(readingAchievements);
+export const insertBookReadingProgressSchema = createInsertSchema(bookReadingProgress);
+export const insertReadingBookmarkSchema = createInsertSchema(readingBookmarks);
+export const insertReadingRecommendationSchema = createInsertSchema(readingRecommendations);
+
+export type ReadingGoal = typeof readingGoals.$inferSelect;
+export type ReadingMoodEntry = typeof readingMoodEntries.$inferSelect;
+export type UserReadingStats = typeof userReadingStats.$inferSelect;
+export type ReadingChallenge = typeof readingChallenges.$inferSelect;
+export type UserReadingChallenge = typeof userReadingChallenges.$inferSelect;
+export type ReadingAchievement = typeof readingAchievements.$inferSelect;
+export type BookReadingProgress = typeof bookReadingProgress.$inferSelect;
+export type ReadingBookmark = typeof readingBookmarks.$inferSelect;
+export type ReadingRecommendation = typeof readingRecommendations.$inferSelect;
+
+export type InsertReadingGoal = z.infer<typeof insertReadingGoalSchema>;
+export type InsertReadingMoodEntry = z.infer<typeof insertReadingMoodEntrySchema>;
+export type InsertUserReadingStats = z.infer<typeof insertUserReadingStatsSchema>;
+export type InsertReadingChallenge = z.infer<typeof insertReadingChallengeSchema>;
+export type InsertUserReadingChallenge = z.infer<typeof insertUserReadingChallengeSchema>;
+export type InsertReadingAchievement = z.infer<typeof insertReadingAchievementSchema>;
+export type InsertBookReadingProgress = z.infer<typeof insertBookReadingProgressSchema>;
+export type InsertReadingBookmark = z.infer<typeof insertReadingBookmarkSchema>;
+export type InsertReadingRecommendation = z.infer<typeof insertReadingRecommendationSchema>;

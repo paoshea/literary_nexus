@@ -18,6 +18,7 @@ import { aiService } from "./aiService";
 import { emailService } from "./email-service";
 import { UserMappingService } from "./userMapping";
 import { achievementService } from "./achievement-service";
+import { readingAchievementService } from "./reading-achievement-service";
 import Stripe from "stripe";
 import { sql, eq, gte, desc, and, or, isNull } from "drizzle-orm";
 import { db } from "./db";
@@ -13838,6 +13839,152 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error checking achievements:", error);
       res.status(500).json({ message: "Failed to check achievements" });
+    }
+  });
+
+  // Reading Dashboard API Endpoints
+  app.get("/api/reading/analytics", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      const analytics = await readingAchievementService.getReadingAnalytics(userId);
+      res.json(analytics);
+    } catch (error) {
+      console.error("Error fetching reading analytics:", error);
+      res.status(500).json({ message: "Failed to fetch reading analytics" });
+    }
+  });
+
+  app.get("/api/reading/stats", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      const stats = await readingAchievementService.getUserReadingStats(userId);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching reading stats:", error);
+      res.status(500).json({ message: "Failed to fetch reading stats" });
+    }
+  });
+
+  app.post("/api/reading/goals", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      
+      const goalData = {
+        ...req.body,
+        userId
+      };
+      
+      const goal = await readingAchievementService.createReadingGoal(goalData);
+      res.json(goal);
+    } catch (error) {
+      console.error("Error creating reading goal:", error);
+      res.status(500).json({ message: "Failed to create reading goal" });
+    }
+  });
+
+  app.get("/api/reading/goals", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      const goals = await readingAchievementService.getUserReadingGoals(userId);
+      res.json(goals);
+    } catch (error) {
+      console.error("Error fetching reading goals:", error);
+      res.status(500).json({ message: "Failed to fetch reading goals" });
+    }
+  });
+
+  app.post("/api/reading/session", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      
+      const { bookId, pagesRead, timeSpent } = req.body;
+      await readingAchievementService.recordReadingSession(userId, bookId, pagesRead, timeSpent);
+      
+      // Check for new achievements
+      const newAchievements = await readingAchievementService.checkForAchievements(userId);
+      
+      res.json({ 
+        success: true, 
+        newAchievements: newAchievements.length > 0 ? newAchievements : undefined 
+      });
+    } catch (error) {
+      console.error("Error recording reading session:", error);
+      res.status(500).json({ message: "Failed to record reading session" });
+    }
+  });
+
+  app.post("/api/reading/mood", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      
+      const moodData = {
+        ...req.body,
+        userId
+      };
+      
+      const mood = await readingAchievementService.recordReadingMood(moodData);
+      res.json(mood);
+    } catch (error) {
+      console.error("Error recording reading mood:", error);
+      res.status(500).json({ message: "Failed to record reading mood" });
+    }
+  });
+
+  app.get("/api/reading/achievements", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      const achievements = await readingAchievementService.getUserAchievements(userId);
+      res.json(achievements);
+    } catch (error) {
+      console.error("Error fetching reading achievements:", error);
+      res.status(500).json({ message: "Failed to fetch reading achievements" });
+    }
+  });
+
+  app.get("/api/reading/challenges", isAuthenticated, async (req, res) => {
+    try {
+      const challenges = await readingAchievementService.getActiveReadingChallenges();
+      res.json(challenges);
+    } catch (error) {
+      console.error("Error fetching reading challenges:", error);
+      res.status(500).json({ message: "Failed to fetch reading challenges" });
+    }
+  });
+
+  app.post("/api/reading/challenges/:id/join", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      
+      const challengeId = parseInt(req.params.id);
+      await readingAchievementService.joinReadingChallenge(userId, challengeId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error joining reading challenge:", error);
+      res.status(500).json({ message: "Failed to join reading challenge" });
     }
   });
 
