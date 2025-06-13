@@ -77,7 +77,7 @@ import BookGeneration from "@/pages/book-generation";
 import ContentManagement from "@/pages/content-management";
 import SelfPublishingMarketplace from "@/pages/self-publishing-marketplace";
 import AnalyticsDashboard from "@/pages/analytics-dashboard";
-import WritingMotivationDashboard from "@/pages/writing-motivation-dashboard";
+import WritingMotivationDashboard from "@/pages/writing-motivation-dashboard-mobile";
 import PhotoBooks from "@/pages/photo-books";
 import PhotoBooksDemo from "@/pages/photo-books-demo";
 import PhotoStoryCreation from "@/pages/photo-story-creation-new";
