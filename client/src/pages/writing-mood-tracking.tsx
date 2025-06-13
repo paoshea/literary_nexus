@@ -66,8 +66,21 @@ export default function WritingMoodTracking() {
 
   // Create/update mood entry mutation
   const saveMoodMutation = useMutation({
-    mutationFn: (data: MoodFormData) => 
-      apiRequest('POST', '/api/writing/mood-entries', { ...data, date: selectedDate }),
+    mutationFn: (data: MoodFormData) => {
+      // Convert numeric mood to string for database
+      const moodMapping = {
+        1: 'blocked',
+        2: 'frustrated', 
+        3: 'neutral',
+        4: 'motivated',
+        5: 'excited'
+      };
+      return apiRequest('POST', '/api/writing/mood-entries', { 
+        ...data, 
+        mood: moodMapping[data.mood as keyof typeof moodMapping],
+        date: selectedDate 
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/motivation/mood-history'] });
       queryClient.invalidateQueries({ queryKey: ['/api/writing/mood-entries'] });
