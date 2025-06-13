@@ -3539,6 +3539,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         plotContext
       };
 
+      const { aiService } = await import('./ai-service');
       const contentGeneration = await aiService.generateContent(user, contentRequest);
       res.json(contentGeneration);
 
@@ -3605,6 +3606,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         characterNotes
       };
 
+      const { aiService } = await import('./ai-service');
       const bookGeneration = await aiService.generateBook(user, bookRequest);
       res.json(bookGeneration);
 
