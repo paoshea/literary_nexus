@@ -9142,79 +9142,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
 
-      // Mock questions data for the session
-      const questions = [
-        {
-          id: "q1",
-          sessionId,
-          userId: "user1",
-          userName: "BookLover2024",
-          userAvatar: "/avatars/user1.jpg",
-          question: "How do you balance character development with plot advancement? I find my characters sometimes become too static when I focus on moving the story forward.",
-          chapter: "Chapter 5: Character Motivations",
-          pageReference: "Page 87",
-          timestamp: "2024-12-07T19:15:00Z",
-          status: "answered",
-          upvotes: 23,
-          hasUpvoted: false,
-          authorResponse: {
-            text: "Great question! I find that character development and plot should work hand in hand. Try to make sure that every plot point changes your character in some way, and every character growth moment drives the story forward. Think of plot events as catalysts for character change.",
-            timestamp: "2024-12-07T19:18:00Z",
-            isAudio: false
-          },
-          isAnonymous: false,
-          category: "character"
-        },
-        {
-          id: "q2",
-          sessionId,
-          userId: "user2",
-          userName: "FantasyFan",
-          userAvatar: "/avatars/user2.jpg",
-          question: "What's your approach to creating believable magic systems? Do you establish all the rules upfront or discover them as you write?",
-          timestamp: "2024-12-07T19:20:00Z",
-          status: "featured",
-          upvotes: 18,
-          hasUpvoted: true,
-          isAnonymous: false,
-          category: "writing_process"
-        },
-        {
-          id: "q3",
-          sessionId,
-          userId: "user3",
-          userName: "Anonymous",
-          question: "I struggle with writing realistic dialogue. My characters all sound the same. Any tips for developing distinct voices?",
-          timestamp: "2024-12-07T19:22:00Z",
-          status: "pending",
-          upvotes: 15,
-          hasUpvoted: false,
-          isAnonymous: true,
-          category: "character"
-        },
-        {
-          id: "q4",
-          sessionId,
-          userId: "user4",
-          userName: "WriterInProgress",
-          userAvatar: "/avatars/user4.jpg",
-          question: "How do you handle writer's block, especially when you're on a deadline?",
-          timestamp: "2024-12-07T19:25:00Z",
-          status: "pending",
-          upvotes: 31,
-          hasUpvoted: false,
-          authorResponse: {
-            text: "Writer's block is tough! I find that changing my environment helps - sometimes I write in a coffee shop, sometimes in a park. Also, don't be afraid to write badly first. You can always edit a bad page, but you can't edit a blank page.",
-            timestamp: "2024-12-07T19:27:00Z",
-            isAudio: true,
-            audioUrl: "/audio/response4.mp3"
-          },
-          isAnonymous: false,
-          category: "writing_process"
-        }
-      ];
+      // Get questions from database
+      const questions = await storage.getQAQuestions(parseInt(sessionId));
 
-      res.json(questions);
+      // Enrich questions with user information
+      const enrichedQuestions = await Promise.all(
+        questions.map(async (question) => {
+          const questionUser = await storage.getUser(question.userId);
+          
+          return {
+            id: question.id,
+            sessionId: question.sessionId,
+            userId: question.userId,
+            userName: questionUser ? `${questionUser.firstName} ${questionUser.lastName}` : 'Anonymous User',
+            userAvatar: questionUser?.profileImageUrl || '/default-avatar.jpg',
+            question: question.questionText,
+            timestamp: question.createdAt,
+            status: question.status,
+            upvotes: question.upvotes,
+            hasUpvoted: false, // TODO: Implement user upvote tracking
+            authorResponse: question.answerContent ? {
+              text: question.answerContent,
+              timestamp: question.answeredAt,
+              isAudio: false
+            } : null,
+            isAnonymous: question.isAnonymous,
+            category: question.category || 'general'
+          };
+        })
+      );
+
+      res.json(enrichedQuestions);
     } catch (error) {
       console.error("Error fetching questions:", error);
       res.status(500).json({ message: "Failed to fetch questions" });
@@ -9231,23 +9189,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
 
-      // Mock question submission
-      const newQuestion = {
-        id: `q${Date.now()}`,
-        sessionId,
+      // Create question in database
+      const newQuestion = await storage.createQAQuestion({
+        sessionId: parseInt(sessionId),
         userId,
-        userName: isAnonymous ? "Anonymous" : (user.firstName || "User"),
+        questionText: question,
+        category: category || 'general',
+        isAnonymous: isAnonymous || false,
+        status: 'pending',
+        upvotes: 0
+      });
+
+      // Return enriched question data
+      const enrichedQuestion = {
+        id: newQuestion.id,
+        sessionId: newQuestion.sessionId,
+        userId: newQuestion.userId,
+        userName: isAnonymous ? "Anonymous" : `${user.firstName} ${user.lastName}`,
         userAvatar: isAnonymous ? null : user.profileImageUrl,
-        question,
-        timestamp: new Date().toISOString(),
-        status: "pending",
-        upvotes: 0,
+        question: newQuestion.questionText,
+        timestamp: newQuestion.createdAt,
+        status: newQuestion.status,
+        upvotes: newQuestion.upvotes,
         hasUpvoted: false,
-        isAnonymous,
-        category
+        authorResponse: null,
+        isAnonymous: newQuestion.isAnonymous,
+        category: newQuestion.category
       };
 
-      res.json({ message: "Question submitted successfully", question: newQuestion });
+      res.json({ message: "Question submitted successfully", question: enrichedQuestion });
     } catch (error) {
       console.error("Error submitting question:", error);
       res.status(500).json({ message: "Failed to submit question" });
@@ -9264,7 +9234,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
 
-      // Mock session join process
+      // Add participant to database
+      await storage.addQAParticipant({
+        sessionId: parseInt(sessionId),
+        userId,
+        joinedAt: new Date(),
+        isOnline: true
+      });
+
       res.json({ 
         message: "Successfully joined session", 
         sessionId, 
@@ -9290,11 +9267,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
 
-      // Mock upvote process
+      // Upvote question in database
+      await storage.upvoteQAQuestion(parseInt(questionId));
+      
+      // Get updated question to return current upvote count
+      const questions = await storage.getQAQuestions(0, 'all'); // Need sessionId context
+      const question = questions.find(q => q.id === parseInt(questionId));
+      
       res.json({ 
         message: "Question upvoted successfully", 
         questionId, 
-        newUpvoteCount: Math.floor(Math.random() * 50) + 1,
+        newUpvoteCount: question?.upvotes || 1,
         hasUpvoted: true
       });
     } catch (error) {
