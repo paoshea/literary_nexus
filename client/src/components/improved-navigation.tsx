@@ -52,7 +52,8 @@ import {
   Zap,
   Gift,
   Crown,
-  Globe
+  Globe,
+  Timer
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -105,6 +106,12 @@ const navigationSections = [
         label: 'Writing Mood Tracker', 
         icon: Heart, 
         description: 'Track your writing mood and creativity'
+      },
+      { 
+        href: '/writer/session-timer', 
+        label: 'Session Timer', 
+        icon: Timer, 
+        description: 'Time your writing sessions'
       }
     ]
   },
