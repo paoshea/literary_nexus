@@ -19,6 +19,7 @@ import { emailService } from "./email-service";
 import { UserMappingService } from "./userMapping";
 import { achievementService } from "./achievement-service";
 import { readingAchievementService } from "./reading-achievement-service";
+import { readingDashboardService } from "./reading-dashboard-service";
 import Stripe from "stripe";
 import { sql, eq, gte, desc, and, or, isNull } from "drizzle-orm";
 import { db } from "./db";
@@ -4966,8 +4967,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get reading analytics dashboard data
   app.get('/api/reading/analytics', isAuthenticated, async (req, res) => {
     try {
-      const userId = parseInt(req.user.id);
-      const analytics = await readingAchievementService.getReadingAnalytics(userId);
+      const userId = req.user.id;
+      const analytics = await readingDashboardService.getReadingAnalytics(userId);
       res.json(analytics);
     } catch (error) {
       console.error('Error fetching reading analytics:', error);
