@@ -185,18 +185,15 @@ export default function ReadingMotivationDashboardMobile() {
   // Create goal mutation
   const createGoalMutation = useMutation({
     mutationFn: async (goalData: GoalFormData) => {
-      return apiRequest('/api/reading/goals', {
-        method: 'POST',
-        body: JSON.stringify(goalData),
-      });
+      return apiRequest('/api/reading/goals', 'POST', goalData);
     },
-    onSuccess: (data) => {
+    onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ['/api/reading/goals'] });
       queryClient.invalidateQueries({ queryKey: ['/api/reading/analytics'] });
       goalForm.reset();
       setGoalDialog(false);
       
-      if (data?.newAchievements?.length > 0) {
+      if (data?.newAchievements && Array.isArray(data.newAchievements) && data.newAchievements.length > 0) {
         const achievement = data.newAchievements[0];
         setCelebrationEvent({
           type: 'achievement',
@@ -217,18 +214,15 @@ export default function ReadingMotivationDashboardMobile() {
   // Record session mutation
   const recordSessionMutation = useMutation({
     mutationFn: async (sessionData: SessionFormData) => {
-      return apiRequest('/api/reading/sessions', {
-        method: 'POST',
-        body: JSON.stringify(sessionData),
-      });
+      return apiRequest('/api/reading/sessions', 'POST', sessionData);
     },
-    onSuccess: (data) => {
+    onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ['/api/reading/analytics'] });
       queryClient.invalidateQueries({ queryKey: ['/api/reading/trends'] });
       sessionForm.reset();
       setSessionDialog(false);
       
-      if (data?.newAchievements?.length > 0) {
+      if (data?.newAchievements && Array.isArray(data.newAchievements) && data.newAchievements.length > 0) {
         const achievement = data.newAchievements[0];
         setCelebrationEvent({
           type: 'achievement',
@@ -249,10 +243,7 @@ export default function ReadingMotivationDashboardMobile() {
   // Record mood mutation
   const recordMoodMutation = useMutation({
     mutationFn: async (moodData: MoodFormData) => {
-      return apiRequest('/api/reading/mood', {
-        method: 'POST',
-        body: JSON.stringify(moodData),
-      });
+      return apiRequest('/api/reading/mood', 'POST', moodData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/reading/analytics'] });
@@ -306,7 +297,7 @@ export default function ReadingMotivationDashboardMobile() {
     return icons[achievementType as keyof typeof icons] || Award;
   };
 
-  const stats: ReadingStats = analytics?.stats || {
+  const stats: ReadingStats = (analytics as any)?.stats || {
     totalBooksRead: 0,
     totalPagesRead: 0,
     totalReadingTime: 0,
@@ -316,7 +307,7 @@ export default function ReadingMotivationDashboardMobile() {
     favoriteGenres: [],
   };
 
-  const readingTrends: ReadingTrend[] = trends || [];
+  const readingTrends: ReadingTrend[] = (trends as any) || [];
 
   if (analyticsLoading || goalsLoading || achievementsLoading) {
     return (
@@ -377,10 +368,10 @@ export default function ReadingMotivationDashboardMobile() {
 
           <Card className="bg-white/70 backdrop-blur-sm border-0 shadow-lg">
             <CardContent className="p-4 text-center">
-              <div className="text-2xl font-bold text-orange-600">{achievementStats?.totalEarned || 0}</div>
+              <div className="text-2xl font-bold text-orange-600">{(achievementStats as any)?.totalEarned || 0}</div>
               <div className="text-sm text-gray-600">Achievements</div>
               <div className="mt-1">
-                <Badge variant="secondary" className="text-xs">⭐ {achievementStats?.totalPoints || 0} pts</Badge>
+                <Badge variant="secondary" className="text-xs">⭐ {(achievementStats as any)?.totalPoints || 0} pts</Badge>
               </div>
             </CardContent>
           </Card>
