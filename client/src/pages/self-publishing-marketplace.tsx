@@ -558,11 +558,11 @@ export default function SelfPublishingMarketplace() {
         </TabsContent>
 
         <TabsContent value="my-books" className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between lg:space-y-0">
             <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
               My Published Books
             </h2>
-            <Button onClick={() => setShowPublishDialog(true)}>
+            <Button onClick={() => setShowPublishDialog(true)} className="w-full lg:w-auto">
               <Plus className="h-4 w-4 mr-2" />
               Publish New Book
             </Button>
