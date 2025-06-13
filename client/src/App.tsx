@@ -84,6 +84,7 @@ import WritingSessionTimer from "@/pages/writing-session-timer";
 import ReadingMotivationDashboard from "@/pages/reading-motivation-dashboard";
 import ReadingMotivationDashboardMobile from "@/pages/reading-motivation-dashboard-mobile";
 import ReadingMotivationDashboardMobileNew from "@/pages/reading-motivation-dashboard-mobile-new";
+import ReaderMotivationSimple from "@/pages/reader-motivation-simple";
 import PhotoBooks from "@/pages/photo-books";
 import PhotoBooksDemo from "@/pages/photo-books-demo";
 import PhotoStoryCreation from "@/pages/photo-story-creation-new";
@@ -208,7 +209,8 @@ function Router() {
         <Route path="/reading-motivation-dashboard" component={ReadingMotivationDashboard} />
         <Route path="/reading-motivation-mobile" component={ReadingMotivationDashboardMobile} />
         <Route path="/reading-motivation-dashboard-mobile-new" component={ReadingMotivationDashboardMobileNew} />
-        <Route path="/reader/motivation" component={ReadingMotivationDashboardMobileNew} />
+        <Route path="/reader/motivation" component={ReaderMotivationSimple} />
+        <Route path="/reader/motivation-dashboard" component={ReaderMotivationSimple} />
         <Route path="/ai-editing" component={AiAssistant} />
         <Route path="/collaboration-demo" component={CollaborationDemo} />
         <Route path="/enhanced-features" component={EnhancedFeaturesDemo} />

@@ -5142,7 +5142,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get reading analytics dashboard data
   app.get('/api/reading/analytics', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = (req.user as any).id;
       const analytics = await readingDashboardService.getReadingAnalytics(userId);
       res.json(analytics);
     } catch (error) {
@@ -5154,8 +5154,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get reading goals
   app.get('/api/reading/goals', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user.id;
-      const goals = await readingDashboardService.getUserReadingGoals(userId);
+      const userId = (req.user as any).id;
+      const goals = await readingDashboardService.getReadingGoals(userId);
       res.json(goals);
     } catch (error) {
       console.error('Error fetching reading goals:', error);
@@ -5166,7 +5166,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create reading goal
   app.post('/api/reading/goals', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = (req.user as any).id;
       const goalData = req.body;
       const newGoal = await readingDashboardService.createReadingGoal(userId, goalData);
       
@@ -5180,7 +5180,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Record reading session
   app.post('/api/reading/sessions', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = (req.user as any).id;
       const sessionData = req.body;
       const session = await readingDashboardService.recordReadingSession(userId, sessionData);
       
@@ -5196,7 +5196,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get reading achievements
   app.get('/api/reading/achievements', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = (req.user as any).id;
       const achievements = await readingDashboardService.getReadingAchievements(userId);
       res.json(achievements);
     } catch (error) {
@@ -5208,7 +5208,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get reading achievement stats
   app.get('/api/reading/achievement-stats', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = (req.user as any).id;
       const stats = await readingDashboardService.getAchievementStats(userId);
       res.json(stats);
     } catch (error) {
@@ -5220,7 +5220,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Record reading mood
   app.post('/api/reading/mood', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = (req.user as any).id;
       const { moodLevel, energyLevel, focusLevel, readingContext } = req.body;
       
       const moodData = {
@@ -5243,7 +5243,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Record writing mood
   app.post('/api/writing/mood', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = (req.user as any).id;
       const { mood, energy, motivation, notes } = req.body;
       
       const moodData = {
@@ -5259,14 +5259,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true, message: 'Writing mood recorded successfully', data: result });
     } catch (error) {
       console.error('Error recording writing mood:', error);
-      res.status(500).json({ message: 'Failed to record writing mood', error: error.message });
+      res.status(500).json({ message: 'Failed to record writing mood', error: (error as Error).message });
     }
   });
 
   // Get writing mood history
   app.get('/api/writing/mood-history', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = (req.user as any).id;
       const limit = parseInt(req.query.limit as string) || 30;
       
       const moodHistory = await db
@@ -5286,7 +5286,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get writing mood entries (for specific date)
   app.get('/api/writing/mood-entries', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = (req.user as any).id;
       const { date } = req.query;
       
       if (date) {
