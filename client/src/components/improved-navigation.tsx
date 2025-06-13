@@ -224,12 +224,6 @@ const navigationSections = [
         description: 'Browse published content'
       },
       { 
-        href: '/publishing-dashboard', 
-        label: 'Publishing Dashboard', 
-        icon: Crown, 
-        description: 'Manage your publications'
-      },
-      { 
         href: '/publisher-dashboard', 
         label: 'Publisher Dashboard', 
         icon: BarChart3, 
