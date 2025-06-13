@@ -2857,6 +2857,8 @@ export const readingMoodEntries = pgTable("reading_mood_entries", {
   date: timestamp("date").defaultNow(),
 });
 
+
+
 // Book reading progress
 export const bookReadingProgress = pgTable("book_reading_progress", {
   id: serial("id").primaryKey(),
@@ -2914,6 +2916,8 @@ export const readingBookmarks = pgTable("reading_bookmarks", {
 export const insertReadingGoalSchema = createInsertSchema(readingGoals);
 export const insertReadingMoodEntrySchema = createInsertSchema(readingMoodEntries);
 export const insertUserReadingStatsSchema = createInsertSchema(userReadingStats);
+
+
 export const insertReadingChallengeSchema = createInsertSchema(readingChallenges);
 export const insertUserReadingChallengeSchema = createInsertSchema(userReadingChallenges);
 export const insertReadingAchievementSchema = createInsertSchema(readingAchievements);
@@ -2922,6 +2926,7 @@ export const insertReadingBookmarkSchema = createInsertSchema(readingBookmarks);
 
 export type ReadingGoal = typeof readingGoals.$inferSelect;
 export type ReadingMoodEntry = typeof readingMoodEntries.$inferSelect;
+export type WritingMoodEntry = typeof writingMoodEntries.$inferSelect;
 export type UserReadingStats = typeof userReadingStats.$inferSelect;
 export type ReadingChallenge = typeof readingChallenges.$inferSelect;
 export type UserReadingChallenge = typeof userReadingChallenges.$inferSelect;
@@ -2931,6 +2936,7 @@ export type ReadingBookmark = typeof readingBookmarks.$inferSelect;
 
 export type InsertReadingGoal = z.infer<typeof insertReadingGoalSchema>;
 export type InsertReadingMoodEntry = z.infer<typeof insertReadingMoodEntrySchema>;
+export type InsertWritingMoodEntry = z.infer<typeof insertWritingMoodEntrySchema>;
 export type InsertUserReadingStats = z.infer<typeof insertUserReadingStatsSchema>;
 export type InsertReadingChallenge = z.infer<typeof insertReadingChallengeSchema>;
 export type InsertUserReadingChallenge = z.infer<typeof insertUserReadingChallengeSchema>;

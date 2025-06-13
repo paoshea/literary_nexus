@@ -5065,6 +5065,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Record writing mood
+  app.post('/api/writing/mood', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.id;
+      const { moodBefore, moodAfter, energyLevel, creativityLevel, motivationLevel, writingContext, notes } = req.body;
+      
+      const moodData = {
+        userId,
+        moodBefore,
+        moodAfter,
+        energyLevel,
+        creativityLevel,
+        motivationLevel,
+        writingContext: writingContext || '',
+        notes: notes || ''
+      };
+      
+      const [result] = await db.insert(writingMoodEntries).values(moodData).returning();
+      res.json({ success: true, message: 'Writing mood recorded successfully', data: result });
+    } catch (error) {
+      console.error('Error recording writing mood:', error);
+      res.status(500).json({ message: 'Failed to record writing mood' });
+    }
+  });
+
+  // Get writing mood history
+  app.get('/api/writing/mood-history', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.id;
+      const limit = parseInt(req.query.limit as string) || 30;
+      
+      const moodHistory = await db
+        .select()
+        .from(writingMoodEntries)
+        .where(eq(writingMoodEntries.userId, userId))
+        .orderBy(desc(writingMoodEntries.date))
+        .limit(limit);
+      
+      res.json(moodHistory);
+    } catch (error) {
+      console.error('Error fetching writing mood history:', error);
+      res.status(500).json({ message: 'Failed to fetch writing mood history' });
+    }
+  });
+
   // Get reading trends
   app.get('/api/reading/trends', isAuthenticated, async (req, res) => {
     try {

@@ -99,6 +99,12 @@ const navigationSections = [
         label: 'Motivation Dashboard', 
         icon: TrendingUp, 
         description: 'Track writing goals and analytics'
+      },
+      { 
+        href: '/writing-motivation-dashboard?tab=mood', 
+        label: 'Writing Mood Tracker', 
+        icon: Heart, 
+        description: 'Track your writing mood and creativity'
       }
     ]
   },

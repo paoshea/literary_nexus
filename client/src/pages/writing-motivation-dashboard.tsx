@@ -99,9 +99,14 @@ type MoodFormData = z.infer<typeof moodFormSchema>;
 export default function WritingMotivationDashboard() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState("overview");
+  
+  // Check URL parameters to determine initial tab
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialTab = urlParams.get('tab') || 'overview';
+  
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [goalDialogOpen, setGoalDialogOpen] = useState(false);
-  const [moodDialogOpen, setMoodDialogOpen] = useState(false);
+  const [moodDialogOpen, setMoodDialogOpen] = useState(initialTab === 'mood');
 
   // Fetch writing motivation dashboard data
   const { data: motivationData, isLoading } = useQuery({
