@@ -258,7 +258,7 @@ export class AchievementService {
       const timerStats = await db
         .select({
           totalSessions: count(writingSessionTimers.id),
-          totalTimeMinutes: sum(writingSessionTimers.durationMinutes)
+          totalTimeMinutes: count(writingSessionTimers.actualDuration)
         })
         .from(writingSessionTimers)
         .where(eq(writingSessionTimers.userId, sql`${userId}::text`));
@@ -370,13 +370,13 @@ export class AchievementService {
       if (recentSessions.length === 0) return 0;
 
       // Calculate consecutive days
-      const uniqueDates = Array.from(new Set(recentSessions.map(s => s.date))).sort().reverse();
+      const uniqueDates = Array.from(new Set(recentSessions.map((s: any) => s.date))).sort().reverse();
       let streak = 0;
       let currentDate = new Date();
       currentDate.setHours(0, 0, 0, 0);
 
       for (const dateStr of uniqueDates) {
-        const sessionDate = new Date(dateStr);
+        const sessionDate = new Date(dateStr as string);
         sessionDate.setHours(0, 0, 0, 0);
         
         const daysDiff = Math.floor((currentDate.getTime() - sessionDate.getTime()) / (1000 * 60 * 60 * 24));

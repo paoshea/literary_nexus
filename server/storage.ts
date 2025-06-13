@@ -7527,7 +7527,7 @@ export class DatabaseStorage implements IStorage {
 
       return moodHistory.map(entry => ({
         ...entry,
-        date: entry.date.toISOString().split('T')[0]
+        date: entry.date // date is already stored as string in YYYY-MM-DD format
       }));
     } catch (error) {
       console.error('Error fetching mood history:', error);

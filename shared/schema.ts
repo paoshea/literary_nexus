@@ -2920,7 +2920,6 @@ export const insertReadingBookmarkSchema = createInsertSchema(readingBookmarks);
 
 export type ReadingGoal = typeof readingGoals.$inferSelect;
 export type ReadingMoodEntry = typeof readingMoodEntries.$inferSelect;
-export type WritingMoodEntry = typeof writingMoodEntries.$inferSelect;
 export type UserReadingStats = typeof userReadingStats.$inferSelect;
 export type ReadingChallenge = typeof readingChallenges.$inferSelect;
 export type UserReadingChallenge = typeof userReadingChallenges.$inferSelect;
@@ -2930,7 +2929,6 @@ export type ReadingBookmark = typeof readingBookmarks.$inferSelect;
 
 export type InsertReadingGoal = z.infer<typeof insertReadingGoalSchema>;
 export type InsertReadingMoodEntry = z.infer<typeof insertReadingMoodEntrySchema>;
-export type InsertWritingMoodEntry = z.infer<typeof insertWritingMoodEntrySchema>;
 export type InsertUserReadingStats = z.infer<typeof insertUserReadingStatsSchema>;
 export type InsertReadingChallenge = z.infer<typeof insertReadingChallengeSchema>;
 export type InsertUserReadingChallenge = z.infer<typeof insertUserReadingChallengeSchema>;
