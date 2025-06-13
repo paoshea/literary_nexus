@@ -643,227 +643,149 @@ export default function WritingMotivationDashboard() {
 
             {/* Badge Categories */}
             <div className="space-y-6">
-              {/* Milestone Badges */}
-              <div>
-                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                  <Target className="h-5 w-5 text-blue-500" />
-                  Milestone Badges
-                </h3>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3 sm:gap-4">
-                  {/* First Draft Badge - Earned */}
-                  <Card className="relative overflow-hidden border-2 border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-950">
-                    <CardContent className="p-3 text-center">
-                      <div className="absolute top-1 right-1">
-                        <Badge variant="secondary" className="text-xs bg-green-600 text-white">Earned</Badge>
+              {achievementsLoading ? (
+                <div className="text-center py-8">Loading achievements...</div>
+              ) : (
+                <>
+                  {/* Dynamic Badge Categories */}
+                  {['milestone', 'consistency', 'community'].map((category) => {
+                    const categoryAchievements = achievements.filter(achievement => 
+                      achievement.achievement.category === category
+                    );
+                    
+                    if (categoryAchievements.length === 0) return null;
+                    
+                    const categoryConfig = {
+                      milestone: { icon: Target, color: 'blue', title: 'Milestone Badges' },
+                      consistency: { icon: Calendar, color: 'purple', title: 'Consistency Badges' },
+                      community: { icon: Heart, color: 'pink', title: 'Community Badges' }
+                    };
+                    
+                    const config = categoryConfig[category];
+                    const IconComponent = config.icon;
+                    
+                    return (
+                      <div key={category}>
+                        <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                          <IconComponent className={`h-5 w-5 text-${config.color}-500`} />
+                          {config.title}
+                        </h3>
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3 sm:gap-4">
+                          {categoryAchievements.map((userAchievement) => {
+                            const { achievement, isCompleted, progressPercentage, progress, progressRequired } = userAchievement;
+                            
+                            const getIconComponent = (iconName) => {
+                              const iconMap = {
+                                PenTool, BookOpen, Trophy, Calendar, Clock, Star, Heart, Zap, Target
+                              };
+                              return iconMap[iconName] || Star;
+                            };
+                            
+                            const Icon = getIconComponent(achievement.iconName);
+                            
+                            const getBadgeStyle = () => {
+                              if (isCompleted) {
+                                return {
+                                  border: 'border-2 border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-950',
+                                  icon: 'bg-green-500',
+                                  text: 'text-green-700 dark:text-green-300',
+                                  description: 'text-green-600 dark:text-green-400',
+                                  badge: 'Earned',
+                                  badgeClass: 'bg-green-600 text-white'
+                                };
+                              } else if (progress > 0) {
+                                return {
+                                  border: 'border-2 border-orange-200 bg-orange-50 dark:border-orange-800 dark:bg-orange-950',
+                                  icon: 'bg-orange-500',
+                                  text: 'text-orange-700 dark:text-orange-300',
+                                  description: 'text-orange-600 dark:text-orange-400',
+                                  badge: `${Math.round(progressPercentage)}%`,
+                                  badgeClass: 'border border-orange-300'
+                                };
+                              } else {
+                                return {
+                                  border: 'border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900 opacity-60',
+                                  icon: 'bg-gray-400',
+                                  text: 'text-gray-600 dark:text-gray-400',
+                                  description: 'text-gray-500',
+                                  badge: 'Locked',
+                                  badgeClass: 'border border-gray-300'
+                                };
+                              }
+                            };
+                            
+                            const style = getBadgeStyle();
+                            
+                            const getTierColor = (tier) => {
+                              const colors = {
+                                bronze: 'bg-amber-600',
+                                silver: 'bg-gray-500',
+                                gold: 'bg-yellow-500',
+                                platinum: 'bg-purple-600',
+                                diamond: 'bg-blue-600'
+                              };
+                              return colors[tier] || 'bg-gray-500';
+                            };
+                            
+                            return (
+                              <Card key={achievement.id} className={`relative overflow-hidden ${style.border}`}>
+                                <CardContent className="p-3 text-center">
+                                  <div className="absolute top-1 right-1">
+                                    <Badge variant={isCompleted ? "secondary" : "outline"} className={`text-xs ${style.badgeClass}`}>
+                                      {style.badge}
+                                    </Badge>
+                                  </div>
+                                  <div className={`w-12 h-12 mx-auto mb-2 ${style.icon} rounded-full flex items-center justify-center`}>
+                                    <Icon className="h-6 w-6 text-white" />
+                                  </div>
+                                  <h4 className={`text-sm font-semibold ${style.text}`}>{achievement.name}</h4>
+                                  <p className={`text-xs ${style.description}`}>{achievement.description}</p>
+                                  <div className="mt-2 space-y-1">
+                                    <Badge className={`text-xs ${getTierColor(achievement.tier)}`}>
+                                      {achievement.tier.charAt(0).toUpperCase() + achievement.tier.slice(1)}
+                                    </Badge>
+                                    {!isCompleted && progress > 0 && (
+                                      <>
+                                        <Progress value={progressPercentage} className="h-1" />
+                                        <p className="text-xs text-muted-foreground">{progress}/{progressRequired}</p>
+                                      </>
+                                    )}
+                                  </div>
+                                </CardContent>
+                              </Card>
+                            );
+                          })}
+                        </div>
                       </div>
-                      <div className="w-12 h-12 mx-auto mb-2 bg-green-500 rounded-full flex items-center justify-center">
-                        <PenTool className="h-6 w-6 text-white" />
-                      </div>
-                      <h4 className="text-sm font-semibold text-green-700 dark:text-green-300">First Draft</h4>
-                      <p className="text-xs text-green-600 dark:text-green-400">Complete your first chapter</p>
-                      <div className="mt-2">
-                        <Badge className="text-xs bg-green-600">Bronze</Badge>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Word Warrior - In Progress */}
-                  <Card className="relative overflow-hidden border-2 border-orange-200 bg-orange-50 dark:border-orange-800 dark:bg-orange-950">
-                    <CardContent className="p-3 text-center">
-                      <div className="absolute top-1 right-1">
-                        <Badge variant="outline" className="text-xs">75%</Badge>
-                      </div>
-                      <div className="w-12 h-12 mx-auto mb-2 bg-orange-500 rounded-full flex items-center justify-center">
-                        <Zap className="h-6 w-6 text-white" />
-                      </div>
-                      <h4 className="text-sm font-semibold text-orange-700 dark:text-orange-300">Word Warrior</h4>
-                      <p className="text-xs text-orange-600 dark:text-orange-400">Write 1,000 words in a day</p>
-                      <div className="mt-2 space-y-1">
-                        <Badge className="text-xs bg-orange-600">Silver</Badge>
-                        <Progress value={75} className="h-1" />
-                        <p className="text-xs text-muted-foreground">750/1,000 words</p>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Chapter Master - Locked */}
-                  <Card className="relative overflow-hidden border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900 opacity-60">
-                    <CardContent className="p-3 text-center">
-                      <div className="absolute top-1 right-1">
-                        <Badge variant="outline" className="text-xs">Locked</Badge>
-                      </div>
-                      <div className="w-12 h-12 mx-auto mb-2 bg-gray-400 rounded-full flex items-center justify-center">
-                        <BookOpen className="h-6 w-6 text-white" />
-                      </div>
-                      <h4 className="text-sm font-semibold text-gray-600 dark:text-gray-400">Chapter Master</h4>
-                      <p className="text-xs text-gray-500">Complete 5 chapters</p>
-                      <div className="mt-2 space-y-1">
-                        <Badge className="text-xs bg-gray-500">Gold</Badge>
-                        <Progress value={20} className="h-1" />
-                        <p className="text-xs text-muted-foreground">1/5 chapters</p>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Book Finisher - Locked */}
-                  <Card className="relative overflow-hidden border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900 opacity-60">
-                    <CardContent className="p-3 text-center">
-                      <div className="absolute top-1 right-1">
-                        <Badge variant="outline" className="text-xs">Locked</Badge>
-                      </div>
-                      <div className="w-12 h-12 mx-auto mb-2 bg-gray-400 rounded-full flex items-center justify-center">
-                        <Trophy className="h-6 w-6 text-white" />
-                      </div>
-                      <h4 className="text-sm font-semibold text-gray-600 dark:text-gray-400">Book Finisher</h4>
-                      <p className="text-xs text-gray-500">Complete your first book</p>
-                      <div className="mt-2">
-                        <Badge className="text-xs bg-gray-500">Platinum</Badge>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
-              </div>
-
-              {/* Consistency Badges */}
-              <div>
-                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                  <Calendar className="h-5 w-5 text-purple-500" />
-                  Consistency Badges
-                </h3>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3 sm:gap-4">
-                  {/* Daily Writer - Earned */}
-                  <Card className="relative overflow-hidden border-2 border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-950">
-                    <CardContent className="p-3 text-center">
-                      <div className="absolute top-1 right-1">
-                        <Badge variant="secondary" className="text-xs bg-green-600 text-white">Earned</Badge>
-                      </div>
-                      <div className="w-12 h-12 mx-auto mb-2 bg-green-500 rounded-full flex items-center justify-center">
-                        <Calendar className="h-6 w-6 text-white" />
-                      </div>
-                      <h4 className="text-sm font-semibold text-green-700 dark:text-green-300">Daily Writer</h4>
-                      <p className="text-xs text-green-600 dark:text-green-400">Write for 3 consecutive days</p>
-                      <div className="mt-2">
-                        <Badge className="text-xs bg-green-600">Bronze</Badge>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Week Warrior - In Progress */}
-                  <Card className="relative overflow-hidden border-2 border-orange-200 bg-orange-50 dark:border-orange-800 dark:bg-orange-950">
-                    <CardContent className="p-3 text-center">
-                      <div className="absolute top-1 right-1">
-                        <Badge variant="outline" className="text-xs">57%</Badge>
-                      </div>
-                      <div className="w-12 h-12 mx-auto mb-2 bg-orange-500 rounded-full flex items-center justify-center">
-                        <Clock className="h-6 w-6 text-white" />
-                      </div>
-                      <h4 className="text-sm font-semibold text-orange-700 dark:text-orange-300">Week Warrior</h4>
-                      <p className="text-xs text-orange-600 dark:text-orange-400">Write for 7 consecutive days</p>
-                      <div className="mt-2 space-y-1">
-                        <Badge className="text-xs bg-orange-600">Silver</Badge>
-                        <Progress value={57} className="h-1" />
-                        <p className="text-xs text-muted-foreground">4/7 days</p>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Monthly Master - Locked */}
-                  <Card className="relative overflow-hidden border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900 opacity-60">
-                    <CardContent className="p-3 text-center">
-                      <div className="absolute top-1 right-1">
-                        <Badge variant="outline" className="text-xs">Locked</Badge>
-                      </div>
-                      <div className="w-12 h-12 mx-auto mb-2 bg-gray-400 rounded-full flex items-center justify-center">
-                        <Star className="h-6 w-6 text-white" />
-                      </div>
-                      <h4 className="text-sm font-semibold text-gray-600 dark:text-gray-400">Monthly Master</h4>
-                      <p className="text-xs text-gray-500">Write for 30 consecutive days</p>
-                      <div className="mt-2">
-                        <Badge className="text-xs bg-gray-500">Gold</Badge>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
-              </div>
-
-              {/* Community Badges */}
-              <div>
-                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                  <Heart className="h-5 w-5 text-pink-500" />
-                  Community Badges
-                </h3>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3 sm:gap-4">
-                  {/* Community Contributor - Locked */}
-                  <Card className="relative overflow-hidden border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900 opacity-60">
-                    <CardContent className="p-3 text-center">
-                      <div className="absolute top-1 right-1">
-                        <Badge variant="outline" className="text-xs">Locked</Badge>
-                      </div>
-                      <div className="w-12 h-12 mx-auto mb-2 bg-gray-400 rounded-full flex items-center justify-center">
-                        <Heart className="h-6 w-6 text-white" />
-                      </div>
-                      <h4 className="text-sm font-semibold text-gray-600 dark:text-gray-400">Helper</h4>
-                      <p className="text-xs text-gray-500">Help 5 community members</p>
-                      <div className="mt-2">
-                        <Badge className="text-xs bg-gray-500">Bronze</Badge>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Challenge Champion - Locked */}
-                  <Card className="relative overflow-hidden border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900 opacity-60">
-                    <CardContent className="p-3 text-center">
-                      <div className="absolute top-1 right-1">
-                        <Badge variant="outline" className="text-xs">Locked</Badge>
-                      </div>
-                      <div className="w-12 h-12 mx-auto mb-2 bg-gray-400 rounded-full flex items-center justify-center">
-                        <Trophy className="h-6 w-6 text-white" />
-                      </div>
-                      <h4 className="text-sm font-semibold text-gray-600 dark:text-gray-400">Champion</h4>
-                      <p className="text-xs text-gray-500">Complete 3 challenges</p>
-                      <div className="mt-2">
-                        <Badge className="text-xs bg-gray-500">Silver</Badge>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
-              </div>
+                    );
+                  })}
+                </>
+              )}
             </div>
 
-            {/* Recent Achievements */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Award className="h-5 w-5" />
-                  Recent Achievements
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
+            {/* Recent Achievements Timeline */}
+            {achievementStats?.recentAchievements?.length > 0 && (
+              <div className="mt-8">
+                <h3 className="text-lg font-semibold mb-4">Recent Achievements</h3>
                 <div className="space-y-3">
-                  <div className="flex items-center gap-3 p-3 bg-green-50 dark:bg-green-950 rounded-lg">
-                    <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center">
-                      <PenTool className="h-5 w-5 text-white" />
-                    </div>
-                    <div className="flex-1">
-                      <h4 className="font-semibold text-green-700 dark:text-green-300">First Draft</h4>
-                      <p className="text-sm text-green-600 dark:text-green-400">Completed your first chapter!</p>
-                    </div>
-                    <Badge className="bg-green-600">+25 pts</Badge>
-                  </div>
-
-                  <div className="flex items-center gap-3 p-3 bg-blue-50 dark:bg-blue-950 rounded-lg">
-                    <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
-                      <Calendar className="h-5 w-5 text-white" />
-                    </div>
-                    <div className="flex-1">
-                      <h4 className="font-semibold text-blue-700 dark:text-blue-300">Daily Writer</h4>
-                      <p className="text-sm text-blue-600 dark:text-blue-400">Maintained a 3-day writing streak!</p>
-                    </div>
-                    <Badge className="bg-blue-600">+15 pts</Badge>
-                  </div>
+                  {achievementStats.recentAchievements.map((recentAchievement, index) => (
+                    <Card key={index} className="p-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center">
+                          <Trophy className="h-5 w-5 text-white" />
+                        </div>
+                        <div className="flex-1">
+                          <h4 className="font-medium">{recentAchievement.achievement.name}</h4>
+                          <p className="text-sm text-muted-foreground">
+                            +{recentAchievement.pointsEarned} points • {new Date(recentAchievement.completedAt).toLocaleDateString()}
+                          </p>
+                        </div>
+                      </div>
+                    </Card>
+                  ))}
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            )}
           </TabsContent>
 
           {/* Analytics Tab */}
