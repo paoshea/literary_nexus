@@ -5464,137 +5464,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get user's published books
-  app.get('/api/marketplace/my-books', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user?.claims?.sub;
-      
-      if (!userId) {
-        return res.status(401).json({ message: "User not authenticated" });
-      }
 
-      // Return user's published books
-      const userBooks = [
-        {
-          id: 4,
-          title: "My Writing Journey",
-          author: "You",
-          authorId: userId,
-          genre: "Non-Fiction",
-          price: 14.99,
-          rating: 4.2,
-          reviewCount: 23,
-          totalSales: 45,
-          publishedAt: "2024-12-15T00:00:00Z",
-          tags: ["writing", "memoir", "inspiration"],
-          wordCount: 65000,
-          status: "published",
-          description: "A personal account of the challenges and triumphs of becoming a published author."
-        }
-      ];
 
-      res.json(userBooks);
-    } catch (error) {
-      console.error('Error fetching user books:', error);
-      res.status(500).json({ message: 'Failed to fetch your published books' });
-    }
-  });
 
-  // Get user's purchased books
-  app.get('/api/marketplace/purchased', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user?.claims?.sub;
-      
-      if (!userId) {
-        return res.status(401).json({ message: "User not authenticated" });
-      }
 
-      // Return user's purchased books
-      const purchasedBooks = [
-        {
-          id: 1,
-          title: "The Digital Frontier",
-          author: "Sarah Chen",
-          authorId: "author1",
-          downloadUrl: "/downloads/digital-frontier.pdf",
-          purchasedAt: "2024-12-20T00:00:00Z"
-        }
-      ];
 
-      res.json(purchasedBooks);
-    } catch (error) {
-      console.error('Error fetching purchased books:', error);
-      res.status(500).json({ message: 'Failed to fetch your library' });
-    }
-  });
 
-  // Get user's wishlist
-  app.get('/api/marketplace/wishlist', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user?.claims?.sub;
-      
-      if (!userId) {
-        return res.status(401).json({ message: "User not authenticated" });
-      }
 
-      // Return user's wishlist
-      const wishlist = [
-        {
-          id: 2,
-          title: "Mysteries of the Past",
-          author: "James Morrison",
-          authorId: "author2",
-          genre: "Mystery",
-          price: 9.99,
-          rating: 4.6,
-          reviewCount: 189,
-          totalSales: 987,
-          publishedAt: "2024-12-01T00:00:00Z",
-          tags: ["detective", "crime", "suspense"],
-          wordCount: 78000,
-          status: "published",
-          description: "An intricate mystery that will keep you guessing until the very last page.",
-          addedToWishlistAt: "2024-12-22T00:00:00Z"
-        }
-      ];
-
-      res.json(wishlist);
-    } catch (error) {
-      console.error('Error fetching wishlist:', error);
-      res.status(500).json({ message: 'Failed to fetch your wishlist' });
-    }
-  });
-
-  // Purchase a book
-  app.post('/api/marketplace/purchase/:bookId', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user?.claims?.sub;
-      const bookId = parseInt(req.params.bookId);
-      
-      if (!userId) {
-        return res.status(401).json({ message: "User not authenticated" });
-      }
-
-      if (!bookId || isNaN(bookId)) {
-        return res.status(400).json({ message: "Invalid book ID" });
-      }
-
-      // Simulate successful purchase
-      const purchase = {
-        id: Date.now(),
-        userId,
-        bookId,
-        purchasePrice: 12.99,
-        purchasedAt: new Date().toISOString(),
-        downloadUrl: `/downloads/book-${bookId}.pdf`
-      };
-
-      res.json(purchase);
-    } catch (error) {
-      console.error('Error purchasing book:', error);
-      res.status(500).json({ message: 'Failed to purchase book' });
-    }
-  });
 
   // Add book to wishlist
   app.post('/api/marketplace/wishlist/:bookId', isAuthenticated, async (req: any, res) => {
