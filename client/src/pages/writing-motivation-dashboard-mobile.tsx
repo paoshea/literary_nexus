@@ -135,6 +135,17 @@ export default function WritingMotivationDashboard() {
     enabled: !!user
   });
 
+  // Fetch real achievement data
+  const { data: achievements = [], isLoading: achievementsLoading } = useQuery({
+    queryKey: ['/api/achievements'],
+    enabled: !!user
+  });
+
+  const { data: achievementStats, isLoading: statsLoading } = useQuery({
+    queryKey: ['/api/achievements/stats'],
+    enabled: !!user
+  });
+
   // Create goal mutation
   const createGoalMutation = useMutation({
     mutationFn: (goalData: GoalFormData) => 
@@ -586,8 +597,7 @@ export default function WritingMotivationDashboard() {
                   <div className="flex flex-col items-center text-center">
                     <Award className="h-6 w-6 sm:h-8 sm:w-8 text-yellow-500 mb-2" />
                     <div className="text-xl sm:text-2xl font-bold text-yellow-500">
-                      {/* Mock data - would come from achievement API */}
-                      12
+                      {achievementStats?.totalEarned || 0}
                     </div>
                     <p className="text-xs sm:text-sm text-muted-foreground">Badges Earned</p>
                   </div>
@@ -599,7 +609,7 @@ export default function WritingMotivationDashboard() {
                   <div className="flex flex-col items-center text-center">
                     <Trophy className="h-6 w-6 sm:h-8 sm:w-8 text-orange-500 mb-2" />
                     <div className="text-xl sm:text-2xl font-bold text-orange-500">
-                      350
+                      {achievementStats?.totalPoints || 0}
                     </div>
                     <p className="text-xs sm:text-sm text-muted-foreground">Achievement Points</p>
                   </div>
@@ -611,7 +621,7 @@ export default function WritingMotivationDashboard() {
                   <div className="flex flex-col items-center text-center">
                     <Star className="h-6 w-6 sm:h-8 sm:w-8 text-purple-500 mb-2" />
                     <div className="text-xl sm:text-2xl font-bold text-purple-500">
-                      5
+                      {achievementStats?.inProgress || 0}
                     </div>
                     <p className="text-xs sm:text-sm text-muted-foreground">In Progress</p>
                   </div>
@@ -623,7 +633,7 @@ export default function WritingMotivationDashboard() {
                   <div className="flex flex-col items-center text-center">
                     <Zap className="h-6 w-6 sm:h-8 sm:w-8 text-blue-500 mb-2" />
                     <div className="text-xl sm:text-2xl font-bold text-blue-500">
-                      8
+                      {achievementStats?.thisWeek || 0}
                     </div>
                     <p className="text-xs sm:text-sm text-muted-foreground">This Week</p>
                   </div>
