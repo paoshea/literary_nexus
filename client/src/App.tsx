@@ -79,6 +79,7 @@ import SelfPublishingMarketplace from "@/pages/self-publishing-marketplace";
 import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import WritingMotivationDashboard from "@/pages/writing-motivation-dashboard-mobile";
 import ReadingMotivationDashboard from "@/pages/reading-motivation-dashboard";
+import ReadingMotivationDashboardMobile from "@/pages/reading-motivation-dashboard-mobile";
 import ReadingMotivationDashboardMobileNew from "@/pages/reading-motivation-dashboard-mobile-new";
 import PhotoBooks from "@/pages/photo-books";
 import PhotoBooksDemo from "@/pages/photo-books-demo";
