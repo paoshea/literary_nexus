@@ -1799,25 +1799,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const isFoundingMember = user && (user.isFoundingAuthor || user.isFoundingReader || user.foundingMemberNumber);
       
       if (isFoundingMember) {
-        console.log('🌟 Founding member detected, checking for collaborative book contributions');
+        console.log('🌟 Founding member detected, granting access to collaborative Family Book');
         
         // Get the Family Book of Favorite Quotes
         const familyBook = await storage.getPhotoStory(12);
-        if (familyBook && familyBook.storyData?.quotes) {
-          // Check if this founding member has contributed any quotes
-          const userContributions = familyBook.storyData.quotes.filter((quote: any) => 
-            quote.contributor?.id === userId || quote.contributor?.id === user?.id
-          );
+        if (familyBook) {
+          console.log(`📚 Family Book found with ${familyBook.storyData?.quotes?.length || 0} total quotes`);
           
-          if (userContributions.length > 0) {
-            console.log(`🎯 Found ${userContributions.length} contributions in Family Book`);
-            // Add Family Book to stories if not already included
-            const hasBook = stories?.some((story: any) => story.id === 12);
-            if (!hasBook) {
-              console.log('📚 Adding Family Book to founding member\'s accessible books');
-              stories = stories || [];
-              stories.push(familyBook);
-            }
+          // Grant access to all founding members regardless of contributions
+          // This ensures retrospective access to all existing quotes
+          const hasBook = stories?.some((story: any) => story.id === 12);
+          if (!hasBook) {
+            console.log('📚 Adding Family Book to founding member\'s accessible books');
+            stories = stories || [];
+            stories.push(familyBook);
+          }
+          
+          // Log user contributions for debugging
+          if (familyBook.storyData?.quotes) {
+            const userContributions = familyBook.storyData.quotes.filter((quote: any) => 
+              quote.contributor?.id === userId || quote.contributor?.id === user?.id
+            );
+            console.log(`📝 User ${userId} has contributed ${userContributions.length} quotes to Family Book`);
           }
         }
       }
