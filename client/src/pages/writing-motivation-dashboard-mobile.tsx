@@ -253,6 +253,7 @@ export default function WritingMotivationDashboard() {
   const stats = dashboardData || {};
 
   return (
+    <>
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
       <div className="container mx-auto px-3 sm:px-4 lg:px-6 py-4 sm:py-6 lg:py-8 max-w-7xl">
         {/* Header - Mobile Optimized */}
@@ -805,7 +806,12 @@ export default function WritingMotivationDashboard() {
                                     </Badge>
                                     {!isCompleted && progress > 0 && (
                                       <>
-                                        <Progress value={progressPercentage} className="h-1" />
+                                        <AnimatedProgressBar 
+                                          value={progressPercentage} 
+                                          max={100}
+                                          className="h-1"
+                                          onMilestone={handleProgressMilestone}
+                                        />
                                         <p className="text-xs text-muted-foreground">{progress}/{progressRequired}</p>
                                       </>
                                     )}
@@ -1074,5 +1080,6 @@ export default function WritingMotivationDashboard() {
       event={celebrationEvent}
       onComplete={handleCelebrationComplete}
     />
+    </>
   );
 }
