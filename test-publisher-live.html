@@ -58,10 +58,19 @@
         }
         
         // Test APIs when page loads
+        window.addEventListener('load', () => {
+            console.log('🧪 Page loaded, starting Publisher API tests...');
+            testPublisherAPIs();
+        });
+        
+        // Also test immediately
         testPublisherAPIs();
         
-        // Re-test every 10 seconds for live monitoring
-        setInterval(testPublisherAPIs, 10000);
+        // Re-test every 15 seconds for live monitoring
+        setInterval(() => {
+            console.log('🔄 Running scheduled Publisher API test...');
+            testPublisherAPIs();
+        }, 15000);
     </script>
 </body>
 </html>
