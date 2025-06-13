@@ -7367,20 +7367,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getUserWritingGoals(userId: string): Promise<any[]> {
-    try {
-      const goals = await db
-        .select()
-        .from(writingGoals)
-        .where(eq(writingGoals.userId, userId))
-        .orderBy(desc(writingGoals.createdAt));
 
-      return goals;
-    } catch (error) {
-      console.error('Error fetching user writing goals:', error);
-      return [];
-    }
-  }
 
   async createWritingGoal(goalData: any): Promise<any> {
     try {
@@ -7897,11 +7884,11 @@ export class DatabaseStorage implements IStorage {
         )
       );
 
-      // Get mood trends
-      const moodTrends = await db.select({
-        date: sql<string>`DATE(${writingMoodEntries.date})`,
-        mood: sql<number>`AVG(${writingMoodEntries.energy})`,
-        energy: sql<number>`AVG(${writingMoodEntries.motivation})`
+      // Get mood trends - simplified approach without AVG
+      const moodData = await db.select({
+        date: writingMoodEntries.date,
+        energy: writingMoodEntries.energy,
+        motivation: writingMoodEntries.motivation
       })
       .from(writingMoodEntries)
       .where(
@@ -7910,8 +7897,25 @@ export class DatabaseStorage implements IStorage {
           gte(writingMoodEntries.date, sql`NOW() - INTERVAL '14 days'`)
         )
       )
-      .groupBy(sql`DATE(${writingMoodEntries.date})`)
-      .orderBy(sql`DATE(${writingMoodEntries.date})`);
+      .orderBy(writingMoodEntries.date);
+
+      // Process mood trends manually
+      const moodTrends = moodData.reduce((acc: any[], entry) => {
+        const dateStr = entry.date.toISOString().split('T')[0];
+        const existing = acc.find(item => item.date === dateStr);
+        
+        if (existing) {
+          existing.mood = (existing.mood + entry.energy) / 2;
+          existing.energy = (existing.energy + entry.motivation) / 2;
+        } else {
+          acc.push({
+            date: dateStr,
+            mood: entry.energy || 5,
+            energy: entry.motivation || 5
+          });
+        }
+        return acc;
+      }, []);
 
       // Get recent writing sessions
       const recentSessions = await db.select({
