@@ -212,7 +212,7 @@ const navigationSections = [
     description: 'Publish and discover content',
     subItems: [
       { 
-        href: '/marketplace', 
+        href: '/self-publishing-marketplace', 
         label: 'Marketplace', 
         icon: Store, 
         description: 'Publish and monetize your books'

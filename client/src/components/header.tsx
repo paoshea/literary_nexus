@@ -67,7 +67,7 @@ export function Header() {
                 Library
               </a>
             </Link>
-            <Link href="/marketplace">
+            <Link href="/self-publishing-marketplace">
               <a className={`text-sm font-medium transition-colors ${
                 location.includes("/marketplace") || location.includes("/self-publishing")
                   ? "text-green-600 dark:text-green-400" 

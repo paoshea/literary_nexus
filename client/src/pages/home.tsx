@@ -500,7 +500,7 @@ export default function Home() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Link href="/marketplace">
+              <Link href="/self-publishing-marketplace">
                 <Button variant="ghost" className="w-full">Browse Marketplace</Button>
               </Link>
             </CardContent>
