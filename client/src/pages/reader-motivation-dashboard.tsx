@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
@@ -175,15 +175,13 @@ export default function ReaderMotivationDashboard() {
 
   // Create reading goal mutation
   const createGoalMutation = useMutation({
-    mutationFn: (goalData: any) => apiRequest('/api/reading/goals', {
-      method: 'POST',
-      body: JSON.stringify(goalData)
-    }),
-    onSuccess: (data) => {
+    mutationFn: (goalData: any) => apiRequest('POST', '/api/reading/goals', goalData),
+    onSuccess: async (response) => {
+      const data = await response.json();
       queryClient.invalidateQueries({ queryKey: ['/api/reading/goals'] });
       queryClient.invalidateQueries({ queryKey: ['/api/reading/analytics'] });
       
-      if (data.newAchievements?.length > 0) {
+      if (data?.newAchievements?.length > 0) {
         setCelebrationData({
           type: 'achievement',
           achievements: data.newAchievements
@@ -209,16 +207,14 @@ export default function ReaderMotivationDashboard() {
 
   // Record reading session mutation
   const recordSessionMutation = useMutation({
-    mutationFn: (sessionData: any) => apiRequest('/api/reading/sessions', {
-      method: 'POST',
-      body: JSON.stringify(sessionData)
-    }),
-    onSuccess: (data) => {
+    mutationFn: (sessionData: any) => apiRequest('POST', '/api/reading/sessions', sessionData),
+    onSuccess: async (response) => {
+      const data = await response.json();
       queryClient.invalidateQueries({ queryKey: ['/api/reading/sessions'] });
       queryClient.invalidateQueries({ queryKey: ['/api/reading/analytics'] });
       queryClient.invalidateQueries({ queryKey: ['/api/reading/achievements'] });
       
-      if (data.newAchievements?.length > 0) {
+      if (data?.newAchievements?.length > 0) {
         setCelebrationData({
           type: 'achievement',
           achievements: data.newAchievements
@@ -244,10 +240,7 @@ export default function ReaderMotivationDashboard() {
 
   // Mood entry mutation
   const recordMoodMutation = useMutation({
-    mutationFn: (moodData: any) => apiRequest('/api/reading/mood-entries', {
-      method: 'POST',
-      body: JSON.stringify(moodData)
-    }),
+    mutationFn: (moodData: any) => apiRequest('POST', '/api/reading/mood-entries', moodData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/reading/mood-history'] });
       
@@ -278,10 +271,7 @@ export default function ReaderMotivationDashboard() {
   // React to community post mutation
   const reactToPostMutation = useMutation({
     mutationFn: ({ postId, emoji }: { postId: string; emoji: string }) => 
-      apiRequest(`/api/reading/community-posts/${postId}/react`, {
-        method: 'POST',
-        body: JSON.stringify({ emoji })
-      }),
+      apiRequest('POST', `/api/reading/community-posts/${postId}/react`, { emoji }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/reading/community-posts'] });
     }
