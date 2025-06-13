@@ -150,44 +150,44 @@ export default function WritingMotivationDashboard() {
     enabled: !!user
   });
 
-  // Achievement celebration detection
-  useEffect(() => {
-    if (!achievements || !achievementStats) return;
-    
-    // Check for new achievements
-    const completedAchievements = achievements.filter((a: any) => a.isCompleted);
-    const newAchievements = completedAchievements.filter((achievement: any) => 
-      !previousAchievements.some((prev: any) => prev.achievement.id === achievement.achievement.id)
-    );
-    
-    if (newAchievements.length > 0 && previousAchievements.length > 0) {
-      // Trigger celebration for the first new achievement
-      const newAchievement = newAchievements[0];
-      setCelebrationEvent({
-        type: 'achievement_unlock',
-        achievement: newAchievement.achievement
-      });
-    }
-    
-    setPreviousAchievements(completedAchievements);
-  }, [achievements, previousAchievements]);
+  // Achievement celebration detection (disabled to prevent infinite re-render)
+  // useEffect(() => {
+  //   if (!achievements || !achievementStats) return;
+  //   
+  //   // Check for new achievements
+  //   const completedAchievements = achievements.filter((a: any) => a.isCompleted);
+  //   const newAchievements = completedAchievements.filter((achievement: any) => 
+  //     !previousAchievements.some((prev: any) => prev.achievement.id === achievement.achievement.id)
+  //   );
+  //   
+  //   if (newAchievements.length > 0 && previousAchievements.length > 0) {
+  //     // Trigger celebration for the first new achievement
+  //     const newAchievement = newAchievements[0];
+  //     setCelebrationEvent({
+  //       type: 'achievement_unlock',
+  //       achievement: newAchievement.achievement
+  //     });
+  //   }
+  //   
+  //   setPreviousAchievements(completedAchievements);
+  // }, [achievements, previousAchievements]);
 
-  // Level up detection
-  useEffect(() => {
-    if (!achievementStats || !dashboardData) return;
-    
-    const currentLevel = (dashboardData as any)?.level || 0;
-    
-    if (lastLevel !== null && currentLevel > lastLevel) {
-      setCelebrationEvent({
-        type: 'level_up',
-        level: currentLevel,
-        points: (currentLevel - lastLevel) * 100 // Bonus points for level up
-      });
-    }
-    
-    setLastLevel(currentLevel);
-  }, [achievementStats, dashboardData, lastLevel]);
+  // Level up detection (disabled to prevent infinite re-render)
+  // useEffect(() => {
+  //   if (!achievementStats || !dashboardData) return;
+  //   
+  //   const currentLevel = (dashboardData as any)?.level || 0;
+  //   
+  //   if (lastLevel !== null && currentLevel > lastLevel) {
+  //     setCelebrationEvent({
+  //       type: 'level_up',
+  //       level: currentLevel,
+  //       points: (currentLevel - lastLevel) * 100 // Bonus points for level up
+  //     });
+  //   }
+  //   
+  //   setLastLevel(currentLevel);
+  // }, [achievementStats, dashboardData, lastLevel]);
 
   // Celebration completion handler
   const handleCelebrationComplete = useCallback(() => {
