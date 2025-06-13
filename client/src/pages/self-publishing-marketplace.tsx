@@ -312,12 +312,12 @@ export default function SelfPublishingMarketplace() {
       return;
     }
 
-    if (!booksList || booksList.length === 0) {
+    if (!books || books.length === 0) {
       logTestResult('Test Purchase', 'error', 'No books available for test purchase');
       return;
     }
 
-    const testBook = booksList[0];
+    const testBook = books[0];
     logTestResult('Test Purchase', 'info', `Simulating purchase of "${testBook.title}" ($${testBook.price})`);
 
     try {
@@ -605,13 +605,15 @@ export default function SelfPublishingMarketplace() {
 
       {/* Main Content Tabs */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-1">
+        <TabsList className={`grid w-full ${user?.email === 'owner@platform.com' ? 'grid-cols-2 md:grid-cols-3 lg:grid-cols-6' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5'} gap-1`}>
           <TabsTrigger value="browse" className="text-xs lg:text-sm">Browse</TabsTrigger>
           <TabsTrigger value="my-books" className="text-xs lg:text-sm">My Books</TabsTrigger>
           <TabsTrigger value="library" className="text-xs lg:text-sm">Library</TabsTrigger>
           <TabsTrigger value="wishlist" className="text-xs lg:text-sm">Wishlist</TabsTrigger>
           <TabsTrigger value="analytics" className="text-xs lg:text-sm">Analytics</TabsTrigger>
-          <TabsTrigger value="tests" className="text-xs lg:text-sm">Tests</TabsTrigger>
+          {user?.email === 'owner@platform.com' && (
+            <TabsTrigger value="tests" className="text-xs lg:text-sm">Tests</TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="browse" className="space-y-6">
@@ -905,10 +907,11 @@ export default function SelfPublishingMarketplace() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="tests" className="space-y-6">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
-            Purchase Flow Tests
-          </h2>
+        {user?.email === 'owner@platform.com' && (
+          <TabsContent value="tests" className="space-y-6">
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+              Purchase Flow Tests
+            </h2>
           
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* API Tests */}
@@ -1053,7 +1056,8 @@ export default function SelfPublishingMarketplace() {
               )}
             </CardContent>
           </Card>
-        </TabsContent>
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );
