@@ -23,7 +23,7 @@ import { readingDashboardService } from "./reading-dashboard-service-simple";
 import Stripe from "stripe";
 import { sql, eq, gte, desc, and, or, isNull } from "drizzle-orm";
 import { db } from "./db";
-import { users, notifications } from "@shared/schema";
+import { users, notifications, writingMoodEntries } from "@shared/schema";
 import QRCode from "qrcode";
 
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -5069,17 +5069,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/writing/mood', isAuthenticated, async (req, res) => {
     try {
       const userId = req.user.id;
-      const { moodBefore, moodAfter, energyLevel, creativityLevel, motivationLevel, writingContext, notes } = req.body;
+      const { moodBefore, moodAfter, energyLevel, focusLevel, satisfactionLevel, challengesFaced, successFactors, notes, wordsWritten, timeSpent } = req.body;
       
       const moodData = {
         userId,
-        moodBefore,
-        moodAfter,
-        energyLevel,
-        creativityLevel,
-        motivationLevel,
-        writingContext: writingContext || '',
-        notes: notes || ''
+        moodBefore: moodBefore || null,
+        moodAfter: moodAfter || null,
+        energyLevel: energyLevel || null,
+        focusLevel: focusLevel || null,
+        satisfactionLevel: satisfactionLevel || null,
+        challengesFaced: challengesFaced || [],
+        successFactors: successFactors || [],
+        notes: notes || null,
+        wordsWritten: wordsWritten || 0,
+        timeSpent: timeSpent || 0
       };
       
       const [result] = await db.insert(writingMoodEntries).values(moodData).returning();

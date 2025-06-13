@@ -132,9 +132,9 @@ export default function WritingMotivationDashboard() {
     enabled: !!user
   });
 
-  // Fetch mood entries
+  // Fetch writing mood entries
   const { data: moodHistory } = useQuery({
-    queryKey: ['/api/motivation/mood-history'],
+    queryKey: ['/api/writing/mood-history'],
     enabled: !!user
   });
 
@@ -148,11 +148,11 @@ export default function WritingMotivationDashboard() {
     }
   });
 
-  // Create mood entry mutation
+  // Create writing mood entry mutation
   const createMoodEntryMutation = useMutation({
-    mutationFn: (moodData: MoodFormData) => apiRequest('/api/motivation/mood-entries', 'POST', moodData),
+    mutationFn: (moodData: MoodFormData) => apiRequest('/api/writing/mood', 'POST', moodData),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/motivation/mood-history'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/writing/mood-history'] });
       queryClient.invalidateQueries({ queryKey: ['/api/motivation/dashboard'] });
       setMoodDialogOpen(false);
     }
