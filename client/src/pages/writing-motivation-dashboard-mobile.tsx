@@ -283,13 +283,13 @@ export default function WritingMotivationDashboard() {
   return (
     <>
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
-      <div className="container mx-auto px-3 sm:px-4 lg:px-6 py-4 sm:py-6 lg:py-8 max-w-7xl">
+      <div className="container mx-auto px-2 sm:px-4 lg:px-6 py-3 sm:py-4 lg:py-6 max-w-7xl">
         {/* Header - Mobile Optimized */}
-        <div className="mb-6 sm:mb-8 text-center sm:text-left">
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white mb-2">
+        <div className="mb-4 sm:mb-6 text-center sm:text-left">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white mb-1 sm:mb-2">
             Writing Motivation
           </h1>
-          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300">
+          <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">
             Track progress, set goals, and stay motivated
           </p>
         </div>
@@ -315,13 +315,22 @@ export default function WritingMotivationDashboard() {
         )}
 
         <Tabs defaultValue="overview" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5 mb-6">
-            <TabsTrigger value="overview" className="text-xs sm:text-sm">Overview</TabsTrigger>
-            <TabsTrigger value="goals" className="text-xs sm:text-sm">Goals</TabsTrigger>
-            <TabsTrigger value="challenges" className="text-xs sm:text-sm">Challenges</TabsTrigger>
-            <TabsTrigger value="badges" className="text-xs sm:text-sm">Badges</TabsTrigger>
-            <TabsTrigger value="analytics" className="text-xs sm:text-sm">Analytics</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5 mb-4 sm:mb-6 h-auto p-1">
+            <TabsTrigger value="overview" className="text-xs sm:text-sm px-2 py-2 sm:px-3 sm:py-2">Overview</TabsTrigger>
+            <TabsTrigger value="goals" className="text-xs sm:text-sm px-2 py-2 sm:px-3 sm:py-2">Goals</TabsTrigger>
+            <TabsTrigger value="challenges" className="text-xs sm:text-sm px-2 py-2 sm:px-3 sm:py-2 hidden sm:block">Challenges</TabsTrigger>
+            <TabsTrigger value="badges" className="text-xs sm:text-sm px-2 py-2 sm:px-3 sm:py-2 hidden sm:block">Badges</TabsTrigger>
+            <TabsTrigger value="analytics" className="text-xs sm:text-sm px-2 py-2 sm:px-3 sm:py-2 hidden sm:block">Analytics</TabsTrigger>
           </TabsList>
+          
+          {/* Mobile-only secondary tabs for hidden options */}
+          <div className="sm:hidden mb-4">
+            <TabsList className="grid w-full grid-cols-3 h-auto p-1">
+              <TabsTrigger value="challenges" className="text-xs px-2 py-2">Challenges</TabsTrigger>
+              <TabsTrigger value="badges" className="text-xs px-2 py-2">Badges</TabsTrigger>
+              <TabsTrigger value="analytics" className="text-xs px-2 py-2">Analytics</TabsTrigger>
+            </TabsList>
+          </div>
 
           {/* Overview Tab - Mobile Responsive Grid */}
           <TabsContent value="overview" className="space-y-4 sm:space-y-6">
@@ -465,12 +474,12 @@ export default function WritingMotivationDashboard() {
                     New Goal
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="mx-4 sm:mx-0 max-w-md">
-                  <DialogHeader>
-                    <DialogTitle>Create Writing Goal</DialogTitle>
+                <DialogContent className="mx-2 sm:mx-0 max-w-[95vw] sm:max-w-md max-h-[90vh] overflow-y-auto">
+                  <DialogHeader className="pb-2">
+                    <DialogTitle className="text-lg sm:text-xl">Create Writing Goal</DialogTitle>
                   </DialogHeader>
                   <Form {...goalForm}>
-                    <form onSubmit={goalForm.handleSubmit(onSubmitGoal)} className="space-y-4">
+                    <form onSubmit={goalForm.handleSubmit(onSubmitGoal)} className="space-y-3 sm:space-y-4">
                       <FormField
                         control={goalForm.control}
                         name="title"
@@ -485,7 +494,7 @@ export default function WritingMotivationDashboard() {
                         )}
                       />
                       
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                         <FormField
                           control={goalForm.control}
                           name="type"
