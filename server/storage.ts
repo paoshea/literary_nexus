@@ -117,6 +117,16 @@ import {
   type InsertAiUsageLog,
   type EmojiReaction,
   type InsertEmojiReaction,
+  type QASession,
+  type InsertQASession,
+  type QAParticipant,
+  type InsertQAParticipant,
+  type QAMessage,
+  type InsertQAMessage,
+  type QAQuestion,
+  type InsertQAQuestion,
+  type QARecording,
+  type InsertQARecording,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, asc, and, or, like, sql, count, inArray, gte, lte, sum, avg, isNotNull, ne } from "drizzle-orm";
@@ -336,6 +346,35 @@ export interface IStorage {
   endReadingSession(sessionId: number, data: any): Promise<any>;
   getReadingSessions(userId: string, bookId?: number): Promise<any[]>;
   getBookWithContent(bookId: number): Promise<any>;
+  
+  // Q&A Sessions System
+  createQASession(session: InsertQASession): Promise<QASession>;
+  getQASession(id: number): Promise<QASession | undefined>;
+  getQASessions(filters?: { authorId?: string; status?: string; limit?: number; offset?: number }): Promise<QASession[]>;
+  updateQASession(id: number, updates: Partial<InsertQASession>): Promise<QASession>;
+  deleteQASession(id: number): Promise<void>;
+  
+  // Q&A Participants
+  addQAParticipant(participant: InsertQAParticipant): Promise<QAParticipant>;
+  removeQAParticipant(sessionId: number, userId: string): Promise<void>;
+  getQAParticipants(sessionId: number): Promise<QAParticipant[]>;
+  updateParticipantStatus(sessionId: number, userId: string, isOnline: boolean): Promise<void>;
+  
+  // Q&A Messages
+  createQAMessage(message: InsertQAMessage): Promise<QAMessage>;
+  getQAMessages(sessionId: number, limit?: number, offset?: number): Promise<QAMessage[]>;
+  moderateQAMessage(messageId: number, moderatorId: string, reason?: string): Promise<void>;
+  
+  // Q&A Questions Queue
+  createQAQuestion(question: InsertQAQuestion): Promise<QAQuestion>;
+  getQAQuestions(sessionId: number, status?: string): Promise<QAQuestion[]>;
+  updateQAQuestionStatus(questionId: number, status: string, answer?: string): Promise<QAQuestion>;
+  upvoteQAQuestion(questionId: number): Promise<void>;
+  
+  // Q&A Recordings
+  createQARecording(recording: InsertQARecording): Promise<QARecording>;
+  getQARecording(sessionId: number): Promise<QARecording | undefined>;
+  updateQARecording(sessionId: number, updates: Partial<InsertQARecording>): Promise<QARecording>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -6162,6 +6201,256 @@ export class DatabaseStorage implements IStorage {
       .from(users)
       .where(eq(users.id, userId));
     return user;
+  }
+
+  // Q&A Sessions System Implementation
+  async createQASession(session: InsertQASession): Promise<QASession> {
+    const roomId = `qa_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const [newSession] = await db
+      .insert(qaSessions)
+      .values({ ...session, roomId })
+      .returning();
+    return newSession;
+  }
+
+  async getQASession(id: number): Promise<QASession | undefined> {
+    const [session] = await db
+      .select()
+      .from(qaSessions)
+      .where(eq(qaSessions.id, id));
+    return session;
+  }
+
+  async getQASessions(filters?: { authorId?: string; status?: string; limit?: number; offset?: number }): Promise<QASession[]> {
+    let query = db.select().from(qaSessions);
+    
+    if (filters?.authorId) {
+      query = query.where(eq(qaSessions.authorId, filters.authorId));
+    }
+    
+    if (filters?.status) {
+      query = query.where(eq(qaSessions.status, filters.status));
+    }
+    
+    query = query.orderBy(desc(qaSessions.scheduledTime));
+    
+    if (filters?.limit) {
+      query = query.limit(filters.limit);
+    }
+    
+    if (filters?.offset) {
+      query = query.offset(filters.offset);
+    }
+    
+    return await query;
+  }
+
+  async updateQASession(id: number, updates: Partial<InsertQASession>): Promise<QASession> {
+    const [updatedSession] = await db
+      .update(qaSessions)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(qaSessions.id, id))
+      .returning();
+    return updatedSession;
+  }
+
+  async deleteQASession(id: number): Promise<void> {
+    await db
+      .delete(qaSessions)
+      .where(eq(qaSessions.id, id));
+  }
+
+  async addQAParticipant(participant: InsertQAParticipant): Promise<QAParticipant> {
+    const [newParticipant] = await db
+      .insert(qaParticipants)
+      .values(participant)
+      .returning();
+    
+    // Update session participant count
+    await db
+      .update(qaSessions)
+      .set({ 
+        participantCount: sql`${qaSessions.participantCount} + 1`,
+        updatedAt: new Date()
+      })
+      .where(eq(qaSessions.id, participant.sessionId));
+    
+    return newParticipant;
+  }
+
+  async removeQAParticipant(sessionId: number, userId: string): Promise<void> {
+    await db
+      .update(qaParticipants)
+      .set({ leftAt: new Date(), isOnline: false })
+      .where(and(
+        eq(qaParticipants.sessionId, sessionId),
+        eq(qaParticipants.userId, userId)
+      ));
+    
+    // Update session participant count
+    await db
+      .update(qaSessions)
+      .set({ 
+        participantCount: sql`${qaSessions.participantCount} - 1`,
+        updatedAt: new Date()
+      })
+      .where(eq(qaSessions.id, sessionId));
+  }
+
+  async getQAParticipants(sessionId: number): Promise<QAParticipant[]> {
+    return await db
+      .select()
+      .from(qaParticipants)
+      .where(eq(qaParticipants.sessionId, sessionId))
+      .orderBy(qaParticipants.joinedAt);
+  }
+
+  async updateParticipantStatus(sessionId: number, userId: string, isOnline: boolean): Promise<void> {
+    await db
+      .update(qaParticipants)
+      .set({ isOnline })
+      .where(and(
+        eq(qaParticipants.sessionId, sessionId),
+        eq(qaParticipants.userId, userId)
+      ));
+  }
+
+  async createQAMessage(message: InsertQAMessage): Promise<QAMessage> {
+    const [newMessage] = await db
+      .insert(qaMessages)
+      .values(message)
+      .returning();
+    return newMessage;
+  }
+
+  async getQAMessages(sessionId: number, limit = 100, offset = 0): Promise<QAMessage[]> {
+    return await db
+      .select()
+      .from(qaMessages)
+      .where(eq(qaMessages.sessionId, sessionId))
+      .orderBy(desc(qaMessages.createdAt))
+      .limit(limit)
+      .offset(offset);
+  }
+
+  async moderateQAMessage(messageId: number, moderatorId: string, reason?: string): Promise<void> {
+    await db
+      .update(qaMessages)
+      .set({
+        isModerated: true,
+        moderatedBy: moderatorId,
+        moderationReason: reason
+      })
+      .where(eq(qaMessages.id, messageId));
+  }
+
+  async createQAQuestion(question: InsertQAQuestion): Promise<QAQuestion> {
+    const [newQuestion] = await db
+      .insert(qaQuestions)
+      .values(question)
+      .returning();
+    return newQuestion;
+  }
+
+  async getQAQuestions(sessionId: number, status?: string): Promise<QAQuestion[]> {
+    let query = db
+      .select()
+      .from(qaQuestions)
+      .where(eq(qaQuestions.sessionId, sessionId));
+    
+    if (status) {
+      query = query.where(eq(qaQuestions.status, status));
+    }
+    
+    return await query.orderBy(desc(qaQuestions.upvotes), qaQuestions.createdAt);
+  }
+
+  async updateQAQuestionStatus(questionId: number, status: string, answer?: string): Promise<QAQuestion> {
+    const updateData: any = { status };
+    if (answer) {
+      updateData.answerContent = answer;
+      updateData.answeredAt = new Date();
+    }
+    
+    const [updatedQuestion] = await db
+      .update(qaQuestions)
+      .set(updateData)
+      .where(eq(qaQuestions.id, questionId))
+      .returning();
+    return updatedQuestion;
+  }
+
+  async upvoteQAQuestion(questionId: number): Promise<void> {
+    await db
+      .update(qaQuestions)
+      .set({ upvotes: sql`${qaQuestions.upvotes} + 1` })
+      .where(eq(qaQuestions.id, questionId));
+  }
+
+  async createQARecording(recording: InsertQARecording): Promise<QARecording> {
+    const [newRecording] = await db
+      .insert(qaRecordings)
+      .values(recording)
+      .returning();
+    return newRecording;
+  }
+
+  async getQARecording(sessionId: number): Promise<QARecording | undefined> {
+    const [recording] = await db
+      .select()
+      .from(qaRecordings)
+      .where(eq(qaRecordings.sessionId, sessionId));
+    return recording;
+  }
+
+  async updateQARecording(sessionId: number, updates: Partial<InsertQARecording>): Promise<QARecording> {
+    const [updatedRecording] = await db
+      .update(qaRecordings)
+      .set(updates)
+      .where(eq(qaRecordings.sessionId, sessionId))
+      .returning();
+    return updatedRecording;
+  }
+
+  // Enhanced Reading Experience methods (placeholder implementations)
+  async getBookAnnotations(userId: string, bookId: number): Promise<any[]> {
+    return [];
+  }
+
+  async createBookAnnotation(userId: string, data: any): Promise<any> {
+    return { id: 1, userId, ...data };
+  }
+
+  async updateBookAnnotation(userId: string, annotationId: number, data: any): Promise<any> {
+    return { id: annotationId, userId, ...data };
+  }
+
+  async deleteBookAnnotation(userId: string, annotationId: number): Promise<void> {
+    // Implementation placeholder
+  }
+
+  async getReadingPreferences(userId: string): Promise<any> {
+    return {};
+  }
+
+  async updateReadingPreferences(userId: string, data: any): Promise<any> {
+    return data;
+  }
+
+  async createReadingSession(userId: string, data: any): Promise<any> {
+    return { id: 1, userId, ...data };
+  }
+
+  async endReadingSession(sessionId: number, data: any): Promise<any> {
+    return { id: sessionId, ...data };
+  }
+
+  async getBookWithContent(bookId: number): Promise<any> {
+    const [book] = await db
+      .select()
+      .from(books)
+      .where(eq(books.id, bookId));
+    return book;
   }
 }
 

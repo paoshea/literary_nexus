@@ -9083,73 +9083,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
 
-      // Mock Q&A sessions data
-      const qaSessions = [
-        {
-          id: "session1",
-          title: "Writing Fantasy Characters: A Deep Dive",
-          description: "Join bestselling fantasy author Sarah Mitchell as she discusses creating memorable characters, world-building techniques, and plotting epic adventures. Bring your questions about character development, magic systems, and storytelling.",
-          authorId: "author1",
-          authorName: "Sarah Mitchell",
-          authorAvatar: "/avatars/sarah-mitchell.jpg",
-          bookId: 1,
-          bookTitle: "The Dragon's Legacy",
-          chapterId: 5,
-          chapterTitle: "Character Motivations",
-          scheduledTime: "2024-12-07T19:00:00Z",
-          duration: 90,
-          status: "live",
-          participantCount: 127,
-          maxParticipants: 200,
-          tags: ["fantasy", "characters", "world-building"],
-          isPublic: true,
-          recordingEnabled: true,
-          moderationEnabled: true,
-          createdAt: "2024-12-06T10:00:00Z"
-        },
-        {
-          id: "session2",
-          title: "Mystery Writing Workshop",
-          description: "Learn the art of crafting compelling mysteries with award-winning author Detective novelist James Crawford. We'll cover plotting techniques, red herrings, and creating satisfying resolutions.",
-          authorId: "author2",
-          authorName: "James Crawford",
-          authorAvatar: "/avatars/james-crawford.jpg",
-          bookId: 2,
-          bookTitle: "The Silent Witness",
-          scheduledTime: "2024-12-08T15:00:00Z",
-          duration: 60,
-          status: "scheduled",
-          participantCount: 45,
-          maxParticipants: 100,
-          tags: ["mystery", "plotting", "suspense"],
-          isPublic: true,
-          recordingEnabled: false,
-          moderationEnabled: true,
-          createdAt: "2024-12-05T14:30:00Z"
-        },
-        {
-          id: "session3",
-          title: "Romance Novel Discussion",
-          description: "A cozy discussion about contemporary romance trends, character chemistry, and emotional storytelling with romance author Emma Heart.",
-          authorId: "author3",
-          authorName: "Emma Heart",
-          authorAvatar: "/avatars/emma-heart.jpg",
-          bookId: 3,
-          bookTitle: "Love in the City",
-          scheduledTime: "2024-12-06T18:00:00Z",
-          duration: 45,
-          status: "ended",
-          participantCount: 78,
-          maxParticipants: 150,
-          tags: ["romance", "relationships", "contemporary"],
-          isPublic: true,
-          recordingEnabled: true,
-          moderationEnabled: false,
-          createdAt: "2024-12-04T09:00:00Z"
-        }
-      ];
+      const { status, limit = 20, offset = 0 } = req.query;
+      
+      // Get Q&A sessions from database
+      const sessions = await storage.getQASessions({
+        status: status as string,
+        limit: parseInt(limit as string),
+        offset: parseInt(offset as string)
+      });
 
-      res.json(qaSessions);
+      // Enrich sessions with author and book information
+      const enrichedSessions = await Promise.all(
+        sessions.map(async (session) => {
+          const author = await storage.getUser(session.authorId);
+          const book = session.bookId ? await storage.getBook(session.bookId) : null;
+          const chapter = session.chapterId ? await storage.getChapter(session.chapterId) : null;
+
+          return {
+            id: session.id,
+            title: session.title,
+            description: session.description,
+            authorId: session.authorId,
+            authorName: author ? `${author.firstName} ${author.lastName}` : 'Unknown Author',
+            authorAvatar: author?.profileImageUrl || '/default-avatar.jpg',
+            bookId: session.bookId,
+            bookTitle: book?.title,
+            chapterId: session.chapterId,
+            chapterTitle: chapter?.title,
+            scheduledTime: session.scheduledTime,
+            duration: session.duration,
+            status: session.status,
+            participantCount: session.participantCount,
+            maxParticipants: session.maxParticipants,
+            tags: session.tags || [],
+            isPublic: session.isPublic,
+            recordingEnabled: session.recordingEnabled,
+            moderationEnabled: session.moderationEnabled,
+            createdAt: session.createdAt,
+            roomId: session.roomId
+          };
+        })
+      );
+
+      res.json(enrichedSessions);
     } catch (error) {
       console.error("Error fetching Q&A sessions:", error);
       res.status(500).json({ message: "Failed to fetch Q&A sessions" });
