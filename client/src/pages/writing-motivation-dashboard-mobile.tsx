@@ -62,6 +62,22 @@ import {
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
+import {
+  LineChart,
+  Line,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  Area,
+  AreaChart
+} from "recharts";
 
 const goalFormSchema = z.object({
   title: z.string().min(1, "Goal title is required"),
@@ -562,6 +578,7 @@ export default function WritingMotivationDashboard() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+              {/* Writing Productivity Chart */}
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base sm:text-lg flex items-center gap-2">
@@ -570,60 +587,188 @@ export default function WritingMotivationDashboard() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-3">
-                    {(stats.productivityData || []).map((day: any, index: number) => (
-                      <div key={index} className="flex items-center justify-between">
-                        <span className="text-sm w-12">{day.day}</span>
-                        <div className="flex-1 mx-3">
-                          <div className="bg-secondary h-2 rounded-full overflow-hidden">
-                            <div 
-                              className="bg-primary h-full rounded-full"
-                              style={{ width: `${Math.min((day.words / 1000) * 100, 100)}%` }}
-                            />
-                          </div>
-                        </div>
-                        <div className="text-xs text-muted-foreground w-20 text-right">
-                          {day.words}w / {day.time}m
-                        </div>
-                      </div>
-                    ))}
+                  <div className="h-64 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={stats.productivityData || []}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis 
+                          dataKey="day" 
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                        />
+                        <YAxis 
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                        />
+                        <Tooltip 
+                          contentStyle={{
+                            backgroundColor: 'hsl(var(--background))',
+                            border: '1px solid hsl(var(--border))',
+                            borderRadius: '6px',
+                            fontSize: '12px'
+                          }}
+                        />
+                        <Bar 
+                          dataKey="words" 
+                          fill="hsl(var(--primary))" 
+                          radius={[4, 4, 0, 0]}
+                          name="Words Written"
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
                   </div>
                 </CardContent>
               </Card>
 
+              {/* Writing Time Trend */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base sm:text-lg flex items-center gap-2">
+                    <Clock className="h-4 w-4 sm:h-5 sm:w-5" />
+                    Writing Time Trend
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-64 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={stats.writingTrends || []}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis 
+                          dataKey="day" 
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                        />
+                        <YAxis 
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                        />
+                        <Tooltip 
+                          contentStyle={{
+                            backgroundColor: 'hsl(var(--background))',
+                            border: '1px solid hsl(var(--border))',
+                            borderRadius: '6px',
+                            fontSize: '12px'
+                          }}
+                        />
+                        <Area 
+                          type="monotone" 
+                          dataKey="time" 
+                          stroke="hsl(var(--primary))" 
+                          fill="hsl(var(--primary))" 
+                          fillOpacity={0.3}
+                          name="Writing Time (min)"
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Goal Progress Chart */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base sm:text-lg flex items-center gap-2">
+                    <Target className="h-4 w-4 sm:h-5 sm:w-5" />
+                    Goal Progress
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-64 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={stats.goalProgress || []} layout="horizontal">
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis 
+                          type="number" 
+                          domain={[0, 100]}
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                        />
+                        <YAxis 
+                          type="category" 
+                          dataKey="name" 
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                          width={80}
+                        />
+                        <Tooltip 
+                          contentStyle={{
+                            backgroundColor: 'hsl(var(--background))',
+                            border: '1px solid hsl(var(--border))',
+                            borderRadius: '6px',
+                            fontSize: '12px'
+                          }}
+                          formatter={(value) => [`${value}%`, 'Progress']}
+                        />
+                        <Bar 
+                          dataKey="progress" 
+                          fill="hsl(var(--secondary))" 
+                          radius={[0, 4, 4, 0]}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Mood Tracking Chart */}
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base sm:text-lg flex items-center gap-2">
                     <Heart className="h-4 w-4 sm:h-5 sm:w-5" />
-                    Mood Tracking
+                    Mood & Energy Tracking
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-2">
-                    {moodHistory.slice(0, 7).map((entry: any, index: number) => (
-                      <div key={index} className="flex items-center justify-between py-1">
-                        <span className="text-sm">
-                          {new Date(entry.date).toLocaleDateString(undefined, { 
-                            weekday: 'short', 
-                            month: 'short', 
-                            day: 'numeric' 
-                          })}
-                        </span>
-                        <div className="flex items-center gap-1">
-                          <Badge variant="outline" className="text-xs capitalize">
-                            {entry.mood}
-                          </Badge>
-                          <div className="flex">
-                            {[...Array(5)].map((_, i) => (
-                              <Star 
-                                key={i} 
-                                className={`h-3 w-3 ${i < entry.energy ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} 
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
+                  <div className="h-64 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={(moodHistory || []).slice(0, 7).reverse()}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis 
+                          dataKey="date" 
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                          tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { weekday: 'short' })}
+                        />
+                        <YAxis 
+                          domain={[1, 5]}
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                        />
+                        <Tooltip 
+                          contentStyle={{
+                            backgroundColor: 'hsl(var(--background))',
+                            border: '1px solid hsl(var(--border))',
+                            borderRadius: '6px',
+                            fontSize: '12px'
+                          }}
+                          labelFormatter={(value) => new Date(value).toLocaleDateString()}
+                        />
+                        <Line 
+                          type="monotone" 
+                          dataKey="energy" 
+                          stroke="hsl(var(--primary))" 
+                          strokeWidth={2}
+                          name="Energy Level"
+                          dot={{ fill: 'hsl(var(--primary))', strokeWidth: 2, r: 4 }}
+                        />
+                        <Line 
+                          type="monotone" 
+                          dataKey="motivation" 
+                          stroke="hsl(var(--secondary))" 
+                          strokeWidth={2}
+                          name="Motivation Level"
+                          dot={{ fill: 'hsl(var(--secondary))', strokeWidth: 2, r: 4 }}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
                   </div>
                 </CardContent>
               </Card>
