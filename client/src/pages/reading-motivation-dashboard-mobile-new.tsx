@@ -187,15 +187,15 @@ export default function ReadingMotivationDashboardMobileNew() {
     }
   });
 
-  // Safe data extraction
-  const stats: ReadingStats = analytics?.stats || {
-    totalBooksRead: 0,
-    totalPagesRead: 0,
-    totalReadingTime: 0,
-    currentStreak: 0,
-    longestStreak: 0,
-    averageReadingSpeed: 0,
-    favoriteGenres: [],
+  // Safe data extraction - handle direct API response structure
+  const stats: ReadingStats = {
+    totalBooksRead: analytics?.totalBooksRead || 0,
+    totalPagesRead: analytics?.totalPagesRead || 0,
+    totalReadingTime: analytics?.totalReadingTime || 0,
+    currentStreak: analytics?.currentStreak || 0,
+    longestStreak: analytics?.longestStreak || 0,
+    averageReadingSpeed: analytics?.averageReadingSpeed || 0,
+    favoriteGenres: analytics?.favoriteGenres || [],
   };
 
   const readingTrends = Array.isArray(trends) ? trends : [];
@@ -267,7 +267,7 @@ export default function ReadingMotivationDashboardMobileNew() {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 gap-3 mb-6">
+        <div className="grid grid-cols-2 gap-2 mb-6">
           <Card className="bg-white/70 backdrop-blur-sm border-0 shadow-lg">
             <CardContent className="p-4 text-center">
               <div className="text-2xl font-bold text-blue-600">{stats.totalBooksRead}</div>
@@ -301,12 +301,12 @@ export default function ReadingMotivationDashboardMobileNew() {
         </div>
 
         {/* Action Buttons */}
-        <div className="space-y-3 mb-6">
+        <div className="grid grid-cols-2 gap-2 mb-6">
           <Dialog open={goalDialog} onOpenChange={setGoalDialog}>
             <DialogTrigger asChild>
-              <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3">
-                <Target className="mr-2 h-4 w-4" />
-                Set Reading Goal
+              <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white h-12 text-sm">
+                <Target className="mr-1 h-4 w-4" />
+                Set Goal
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-md">
@@ -432,9 +432,9 @@ export default function ReadingMotivationDashboardMobileNew() {
 
           <Dialog open={moodDialog} onOpenChange={setMoodDialog}>
             <DialogTrigger asChild>
-              <Button className="w-full bg-purple-600 hover:bg-purple-700 text-white py-3">
-                <Heart className="mr-2 h-4 w-4" />
-                Track Reading Mood
+              <Button className="w-full bg-purple-600 hover:bg-purple-700 text-white h-12 text-sm">
+                <Heart className="mr-1 h-4 w-4" />
+                Log Mood
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-md">
@@ -495,10 +495,10 @@ export default function ReadingMotivationDashboardMobileNew() {
 
         {/* Tabs */}
         <Tabs defaultValue="goals" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="goals">Goals</TabsTrigger>
-            <TabsTrigger value="achievements">Badges</TabsTrigger>
-            <TabsTrigger value="trends">Trends</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-3 h-10 bg-white/80 backdrop-blur-sm">
+            <TabsTrigger value="goals" className="text-xs sm:text-sm py-2">Goals</TabsTrigger>
+            <TabsTrigger value="achievements" className="text-xs sm:text-sm py-2">Badges</TabsTrigger>
+            <TabsTrigger value="trends" className="text-xs sm:text-sm py-2">Trends</TabsTrigger>
           </TabsList>
 
           <TabsContent value="goals" className="space-y-3">
