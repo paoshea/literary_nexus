@@ -8133,76 +8133,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Collaboration sessions endpoint removed to fix duplicate implementation error
 
-  app.post('/api/collaboration/sessions', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      const { bookId, chapterId, sessionName, description, maxParticipants, isPublic } = req.body;
-
-      if (!user?.isAuthor && !user?.isPlatformAdmin) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
-      // Mock session creation
-      const newSession = {
-        id: `session${Date.now()}`,
-        bookId,
-        chapterId,
-        sessionName,
-        description,
-        status: "active",
-        createdBy: userId,
-        startTime: new Date().toISOString(),
-        maxParticipants: maxParticipants || 5,
-        currentParticipants: 1,
-        isPublic: isPublic || false,
-        chapterContent: "",
-        wordCount: 0
-      };
-
-      res.json({ message: "Collaboration session created successfully", session: newSession });
-    } catch (error) {
-      console.error("Error creating collaboration session:", error);
-      res.status(500).json({ message: "Failed to create session" });
-    }
-  });
-
-  // Advanced Payment Processing API endpoints
-  app.get('/api/payment/plans', async (req, res) => {
-    try {
-      // Payment plans with comprehensive feature sets
-      const paymentPlans = [
-        {
-          id: "basic-monthly",
-          name: "Basic",
-          price: 19,
-          billingPeriod: "monthly",
-          stripePriceId: "price_basic_monthly",
-          features: [
-            "Up to 3 books per month",
-            "Basic AI writing assistance",
-            "Standard collaboration tools",
-            "PDF & EPUB export",
-            "Community access",
-            "Email support"
-          ]
-        },
-        {
-          id: "professional-monthly",
-          name: "Professional",
-          price: 49,
-          billingPeriod: "monthly",
-          stripePriceId: "price_professional_monthly",
-          popular: true,
-          features: [
-            "Unlimited books",
-            "Advanced AI writing tools",
-            "Real-time collaboration",
-            "All export formats",
-            "Priority support",
-            "Analytics dashboard",
-            "Custom branding",
-            "Advanced editing tools"
+  return httpServer;
+}
           ]
         },
         {
