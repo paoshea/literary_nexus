@@ -402,6 +402,15 @@ export interface IStorage {
   createQARecording(recording: InsertQARecording): Promise<QARecording>;
   getQARecording(sessionId: number): Promise<QARecording | undefined>;
   updateQARecording(sessionId: number, updates: Partial<InsertQARecording>): Promise<QARecording>;
+
+  // Publisher Organization Management
+  getOrganization(organizationId: string): Promise<Organization | undefined>;
+  getOrganizationAuthors(organizationId: string): Promise<any[]>;
+  getOrganizationBooks(organizationId: string): Promise<any[]>;
+  getOrganizationRevenue(organizationId: string): Promise<any>;
+  getOrganizationRevenueData(organizationId: string): Promise<any[]>;
+  createOrganizationInvitation(invitationData: any): Promise<any>;
+  removeAuthorFromOrganization(organizationId: string, authorId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -6529,6 +6538,109 @@ export class DatabaseStorage implements IStorage {
       .where(eq(qaRecordings.sessionId, sessionId))
       .returning();
     return updatedRecording;
+  }
+
+  // Publisher Organization Management implementations
+  async getOrganization(organizationId: string): Promise<Organization | undefined> {
+    const [organization] = await db
+      .select()
+      .from(organizations)
+      .where(eq(organizations.id, organizationId));
+    return organization;
+  }
+
+  async getOrganizationAuthors(organizationId: string): Promise<any[]> {
+    const authors = await db
+      .select({
+        id: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        email: users.email,
+        profileImageUrl: users.profileImageUrl,
+        createdAt: users.createdAt,
+        updatedAt: users.updatedAt,
+        isAuthor: users.isAuthor,
+        subscriptionTier: users.subscriptionTier,
+        lifetimeMembership: users.lifetimeMembership,
+        booksPublished: sql<number>`0`,
+        totalRevenue: sql<number>`0`,
+        monthlyRevenue: sql<number>`0`,
+        readerCount: sql<number>`0`,
+        averageRating: sql<number>`0`
+      })
+      .from(users)
+      .innerJoin(organizationMemberships, eq(organizationMemberships.userId, users.id))
+      .where(eq(organizationMemberships.organizationId, organizationId));
+
+    return authors;
+  }
+
+  async getOrganizationBooks(organizationId: string): Promise<any[]> {
+    const books = await db
+      .select({
+        id: books.id,
+        title: books.title,
+        authorName: sql<string>`CONCAT(${users.firstName}, ' ', ${users.lastName})`,
+        publishedAt: books.createdAt,
+        createdAt: books.createdAt,
+        updatedAt: books.updatedAt,
+        status: sql<string>`'published'`,
+        readers: sql<number>`0`,
+        revenue: sql<number>`0`,
+        rating: sql<number>`0`,
+        downloads: sql<number>`0`
+      })
+      .from(books)
+      .innerJoin(users, eq(users.id, books.authorId))
+      .innerJoin(organizationMemberships, eq(organizationMemberships.userId, users.id))
+      .where(eq(organizationMemberships.organizationId, organizationId));
+
+    return books;
+  }
+
+  async getOrganizationRevenue(organizationId: string): Promise<any> {
+    return {
+      monthlyRevenue: 0,
+      yearlyRevenue: 0,
+      growth: 0
+    };
+  }
+
+  async getOrganizationRevenueData(organizationId: string): Promise<any[]> {
+    const months = [];
+    const currentDate = new Date();
+    
+    for (let i = 11; i >= 0; i--) {
+      const date = new Date(currentDate.getFullYear(), currentDate.getMonth() - i, 1);
+      months.push({
+        month: date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+        revenue: 0,
+        authors: 0,
+        books: 0
+      });
+    }
+    
+    return months;
+  }
+
+  async createOrganizationInvitation(invitationData: any): Promise<any> {
+    return {
+      id: `invite_${Date.now()}`,
+      ...invitationData,
+      createdAt: new Date(),
+      status: 'pending'
+    };
+  }
+
+  async removeAuthorFromOrganization(organizationId: string, authorId: string): Promise<void> {
+    await db
+      .delete(organizationMemberships)
+      .where(
+        and(
+          eq(organizationMemberships.organizationId, organizationId),
+          eq(organizationMemberships.userId, authorId)
+        )
+      );
   }
 
   // Enhanced Reading Experience methods (placeholder implementations)

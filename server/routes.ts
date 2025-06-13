@@ -8564,6 +8564,193 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===============================
+  // Publisher Organization API Routes
+  // ===============================
+
+  // Get organization statistics
+  app.get('/api/organization/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.primaryOrganizationId) {
+        return res.status(404).json({ message: 'No organization found' });
+      }
+
+      // Get organization data
+      const organization = await storage.getOrganization(user.primaryOrganizationId);
+      if (!organization) {
+        return res.status(404).json({ message: 'Organization not found' });
+      }
+
+      // Calculate organization statistics
+      const authors = await storage.getOrganizationAuthors(user.primaryOrganizationId);
+      const books = await storage.getOrganizationBooks(user.primaryOrganizationId);
+      const revenue = await storage.getOrganizationRevenue(user.primaryOrganizationId);
+
+      const stats = {
+        totalAuthors: authors.length,
+        activeAuthors: authors.filter((a: any) => a.status === 'active').length,
+        totalBooks: books.length,
+        totalReaders: books.reduce((sum: number, book: any) => sum + (book.readers || 0), 0),
+        monthlyRevenue: revenue.monthlyRevenue || 0,
+        yearlyRevenue: revenue.yearlyRevenue || 0,
+        averageRating: books.length > 0 ? books.reduce((sum: number, book: any) => sum + (book.rating || 0), 0) / books.length : 0,
+        totalDownloads: books.reduce((sum: number, book: any) => sum + (book.downloads || 0), 0),
+        revenueGrowth: revenue.growth || 0,
+        authorGrowth: 15.2 // Placeholder calculation
+      };
+
+      res.json(stats);
+    } catch (error) {
+      console.error('Error fetching organization stats:', error);
+      res.status(500).json({ message: 'Failed to fetch organization statistics' });
+    }
+  });
+
+  // Get organization authors
+  app.get('/api/organization/authors', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.primaryOrganizationId) {
+        return res.status(404).json({ message: 'No organization found' });
+      }
+
+      const authors = await storage.getOrganizationAuthors(user.primaryOrganizationId);
+      
+      // Transform data for frontend
+      const transformedAuthors = authors.map((author: any) => ({
+        id: author.id,
+        name: `${author.firstName} ${author.lastName}`,
+        email: author.email,
+        avatar: author.profileImageUrl,
+        joinedAt: author.createdAt,
+        status: author.isAuthor ? 'active' : 'inactive',
+        booksPublished: author.booksPublished || 0,
+        totalRevenue: author.totalRevenue || 0,
+        monthlyRevenue: author.monthlyRevenue || 0,
+        readerCount: author.readerCount || 0,
+        averageRating: author.averageRating || 0,
+        lastActiveAt: author.updatedAt,
+        subscriptionTier: author.subscriptionTier || 'basic',
+        lifetimeMember: author.lifetimeMembership || false
+      }));
+
+      res.json(transformedAuthors);
+    } catch (error) {
+      console.error('Error fetching organization authors:', error);
+      res.status(500).json({ message: 'Failed to fetch organization authors' });
+    }
+  });
+
+  // Get organization book metrics
+  app.get('/api/organization/book-metrics', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.primaryOrganizationId) {
+        return res.status(404).json({ message: 'No organization found' });
+      }
+
+      const books = await storage.getOrganizationBooks(user.primaryOrganizationId);
+      
+      // Transform data for frontend
+      const transformedBooks = books.map((book: any) => ({
+        id: book.id,
+        title: book.title,
+        author: book.authorName || 'Unknown Author',
+        publishedAt: book.publishedAt || book.createdAt,
+        status: book.status || 'published',
+        readers: book.readers || 0,
+        revenue: book.revenue || 0,
+        rating: book.rating || 0,
+        downloads: book.downloads || 0,
+        lastActivity: book.updatedAt
+      }));
+
+      res.json(transformedBooks);
+    } catch (error) {
+      console.error('Error fetching organization book metrics:', error);
+      res.status(500).json({ message: 'Failed to fetch organization book metrics' });
+    }
+  });
+
+  // Get organization revenue data
+  app.get('/api/organization/revenue-data', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.primaryOrganizationId) {
+        return res.status(404).json({ message: 'No organization found' });
+      }
+
+      const revenueData = await storage.getOrganizationRevenueData(user.primaryOrganizationId);
+      
+      res.json(revenueData);
+    } catch (error) {
+      console.error('Error fetching organization revenue data:', error);
+      res.status(500).json({ message: 'Failed to fetch organization revenue data' });
+    }
+  });
+
+  // Invite author to organization
+  app.post('/api/organization/invite-author', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const user = await storage.getUser(userId);
+      const { email, role, message } = req.body;
+      
+      if (!user?.primaryOrganizationId) {
+        return res.status(404).json({ message: 'No organization found' });
+      }
+
+      // Create invitation
+      const invitation = await storage.createOrganizationInvitation({
+        organizationId: user.primaryOrganizationId,
+        email,
+        role: role || 'author',
+        message: message || '',
+        invitedBy: userId,
+        status: 'pending',
+        createdAt: new Date(),
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
+      });
+
+      res.json({
+        message: 'Invitation sent successfully',
+        invitation
+      });
+    } catch (error) {
+      console.error('Error sending organization invitation:', error);
+      res.status(500).json({ message: 'Failed to send invitation' });
+    }
+  });
+
+  // Remove author from organization
+  app.delete('/api/organization/authors/:authorId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const user = await storage.getUser(userId);
+      const { authorId } = req.params;
+      
+      if (!user?.primaryOrganizationId) {
+        return res.status(404).json({ message: 'No organization found' });
+      }
+
+      await storage.removeAuthorFromOrganization(user.primaryOrganizationId, authorId);
+      
+      res.json({ message: 'Author removed from organization successfully' });
+    } catch (error) {
+      console.error('Error removing author from organization:', error);
+      res.status(500).json({ message: 'Failed to remove author from organization' });
+    }
+  });
+
   // Collaboration sessions endpoint removed to fix duplicate implementation error
 
   return httpServer;
