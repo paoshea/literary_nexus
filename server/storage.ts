@@ -7904,13 +7904,13 @@ export class DatabaseStorage implements IStorage {
       .limit(8);
 
       return {
-        currentStreak: userStreaks?.currentWritingStreak || 0,
+        currentStreak: userStreaks?.writingStreak || 0,
         longestStreak: userStreaks?.longestWritingStreak || 0,
         totalWordsWritten: userStats?.totalWordsWritten || 0,
         totalWritingTime: userStats?.totalWritingTime || 0,
-        avgWordsPerSession: userStats?.avgWordsPerSession || 0,
-        level: userPoints?.level || 1,
-        achievementsCount: userStats?.achievementsUnlocked?.length || 0,
+        avgWordsPerSession: Math.round((userStats?.totalWordsWritten || 0) / (userStats?.totalSessions || 1)),
+        level: userPoints?.currentLevel || 1,
+        achievementsCount: 0,
         totalSessions: userStats?.totalSessions || 0,
         writingTrends: writingTrends.map(trend => ({
           date: trend.date,
@@ -7950,7 +7950,7 @@ export class DatabaseStorage implements IStorage {
       return await db.select({
         id: writingGoals.id,
         title: writingGoals.title,
-        type: writingGoals.goalType,
+        type: writingGoals.type,
         target: writingGoals.targetValue,
         current: writingGoals.currentProgress,
         progress: sql<number>`ROUND((${writingGoals.currentProgress} / ${writingGoals.targetValue}) * 100)`,
