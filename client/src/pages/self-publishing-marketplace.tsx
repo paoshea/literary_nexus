@@ -342,7 +342,7 @@ export default function SelfPublishingMarketplace() {
     }
   };
 
-  const testCompletePurchaseFlow = async (book: Book) => {
+  const testCompletePurchaseFlow = async (book: any) => {
     if (!user) {
       logTestResult('Complete Flow', 'error', 'User must be logged in');
       return;
@@ -605,13 +605,13 @@ export default function SelfPublishingMarketplace() {
 
       {/* Main Content Tabs */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-6">
-        <TabsList className={`grid w-full ${user?.email === 'owner@platform.com' ? 'grid-cols-2 md:grid-cols-3 lg:grid-cols-6' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5'} gap-1`}>
+        <TabsList className={`grid w-full ${user?.email === 'philip.a.oshea@gmail.com' ? 'grid-cols-2 md:grid-cols-3 lg:grid-cols-6' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5'} gap-1`}>
           <TabsTrigger value="browse" className="text-xs lg:text-sm">Browse</TabsTrigger>
           <TabsTrigger value="my-books" className="text-xs lg:text-sm">My Books</TabsTrigger>
           <TabsTrigger value="library" className="text-xs lg:text-sm">Library</TabsTrigger>
           <TabsTrigger value="wishlist" className="text-xs lg:text-sm">Wishlist</TabsTrigger>
           <TabsTrigger value="analytics" className="text-xs lg:text-sm">Analytics</TabsTrigger>
-          {user?.email === 'owner@platform.com' && (
+          {user?.email === 'philip.a.oshea@gmail.com' && (
             <TabsTrigger value="tests" className="text-xs lg:text-sm">Tests</TabsTrigger>
           )}
         </TabsList>
@@ -907,7 +907,7 @@ export default function SelfPublishingMarketplace() {
           </Card>
         </TabsContent>
 
-        {user?.email === 'owner@platform.com' && (
+        {user?.email === 'philip.a.oshea@gmail.com' && (
           <TabsContent value="tests" className="space-y-6">
             <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
               Purchase Flow Tests
@@ -1021,13 +1021,13 @@ export default function SelfPublishingMarketplace() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {booksList && booksList.length > 0 ? (
+              {books && books.length > 0 ? (
                 <div className="space-y-4">
                   <div className="text-sm text-gray-600 dark:text-gray-400">
                     Select a book to test the complete purchase workflow:
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {booksList.slice(0, 2).map((book) => (
+                    {books.slice(0, 2).map((book: any) => (
                       <div key={book.id} className="border rounded-lg p-4 space-y-3">
                         <div>
                           <h4 className="font-medium">{book.title}</h4>
