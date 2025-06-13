@@ -108,11 +108,15 @@ interface ReadingTrend {
 }
 
 interface CelebrationEvent {
-  type: 'goal' | 'achievement' | 'milestone';
+  type: 'achievement_unlock' | 'level_up' | 'streak_milestone' | 'goal_complete';
   title: string;
   description: string;
   points?: number;
   tier?: string;
+  achievement?: any;
+  level?: number;
+  streak?: number;
+  message?: string;
 }
 
 export default function ReadingMotivationDashboardMobile() {
@@ -224,7 +228,7 @@ export default function ReadingMotivationDashboardMobile() {
   // Record session mutation
   const recordSessionMutation = useMutation({
     mutationFn: async (sessionData: SessionFormData) => {
-      return apiRequest('/api/reading/sessions', 'POST', sessionData);
+      return apiRequest('/api/reading/session', 'POST', sessionData);
     },
     onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ['/api/reading/analytics'] });
