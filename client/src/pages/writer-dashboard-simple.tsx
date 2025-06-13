@@ -316,10 +316,10 @@ export default function WriterDashboardSimple() {
                     </CardContent>
                   </Card>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent aria-describedby="session-dialog-description">
                   <DialogHeader>
                     <DialogTitle>Record Writing Session</DialogTitle>
-                    <DialogDescription>Log your writing session details</DialogDescription>
+                    <DialogDescription id="session-dialog-description">Log your writing session details</DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4">
                     <div>
@@ -377,10 +377,10 @@ export default function WriterDashboardSimple() {
                     </CardContent>
                   </Card>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent aria-describedby="goal-dialog-description">
                   <DialogHeader>
                     <DialogTitle>Create Writing Goal</DialogTitle>
-                    <DialogDescription>Set a new writing goal to stay motivated</DialogDescription>
+                    <DialogDescription id="goal-dialog-description">Set a new writing goal to stay motivated</DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4">
                     <div>
@@ -442,10 +442,10 @@ export default function WriterDashboardSimple() {
                     </CardContent>
                   </Card>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent aria-describedby="mood-dialog-description">
                   <DialogHeader>
                     <DialogTitle>Track Writing Mood</DialogTitle>
-                    <DialogDescription>How are you feeling about writing today?</DialogDescription>
+                    <DialogDescription id="mood-dialog-description">How are you feeling about writing today?</DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4">
                     <div>
