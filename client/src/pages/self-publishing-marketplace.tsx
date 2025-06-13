@@ -1021,13 +1021,13 @@ export default function SelfPublishingMarketplace() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {books && books.length > 0 ? (
+              {booksList && booksList.length > 0 ? (
                 <div className="space-y-4">
                   <div className="text-sm text-gray-600 dark:text-gray-400">
                     Select a book to test the complete purchase workflow:
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {books.slice(0, 2).map((book) => (
+                    {booksList.slice(0, 2).map((book) => (
                       <div key={book.id} className="border rounded-lg p-4 space-y-3">
                         <div>
                           <h4 className="font-medium">{book.title}</h4>
