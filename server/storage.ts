@@ -1597,7 +1597,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getOrganizationBooksWithAuthors(organizationId: number): Promise<any[]> {
-    const books = await db
+    const booksResult = await db
       .select({
         id: books.id,
         title: books.title,
@@ -1616,7 +1616,7 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(organizationMemberships, eq(organizationMemberships.userId, users.id))
       .where(eq(organizationMemberships.organizationId, organizationId));
 
-    return books;
+    return booksResult;
   }
 
   // Subscription management operations

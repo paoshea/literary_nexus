@@ -8656,20 +8656,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get organization book metrics
   app.get('/api/organization/book-metrics', isAuthenticated, async (req: any, res) => {
     try {
-      console.log('📖 Book metrics API called for user:', req.user.id);
       const userId = req.user.id;
       const user = await storage.getUser(userId);
       
-      console.log('📖 User data:', { id: user?.id, primaryOrganizationId: user?.primaryOrganizationId });
-      
       if (!user?.primaryOrganizationId) {
-        console.log('❌ No organization found for user');
         return res.status(404).json({ message: 'No organization found' });
       }
 
-      console.log('📖 Fetching books for organization:', user.primaryOrganizationId);
-      const books = await storage.getOrganizationBooksWithAuthors(user.primaryOrganizationId);
-      console.log('📖 Books found:', books.length);
+      // Get books with a fallback to empty array
+      let books = [];
+      try {
+        books = await storage.getOrganizationBooksWithAuthors(user.primaryOrganizationId);
+      } catch (error) {
+        console.error('Error fetching organization books:', error);
+        books = [];
+      }
       
       // Transform data for frontend
       const transformedBooks = books.map((book: any) => ({
