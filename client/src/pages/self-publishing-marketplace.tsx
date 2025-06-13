@@ -312,7 +312,7 @@ export default function SelfPublishingMarketplace() {
       return;
     }
 
-    if (!books || books.length === 0) {
+    if (!Array.isArray(books) || books.length === 0) {
       logTestResult('Test Purchase', 'error', 'No books available for test purchase');
       return;
     }
@@ -428,14 +428,14 @@ export default function SelfPublishingMarketplace() {
           </div>
 
           <div className="flex flex-wrap gap-1">
-            {book.tags.slice(0, 3).map((tag) => (
+            {(book.tags || []).slice(0, 3).map((tag) => (
               <Badge key={tag} variant="outline" className="text-xs">
                 {tag}
               </Badge>
             ))}
-            {book.tags.length > 3 && (
+            {(book.tags || []).length > 3 && (
               <Badge variant="outline" className="text-xs">
-                +{book.tags.length - 3} more
+                +{(book.tags || []).length - 3} more
               </Badge>
             )}
           </div>
@@ -705,7 +705,7 @@ export default function SelfPublishingMarketplace() {
                 </h2>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {stats.featuredBooks.slice(0, 3).map((book) => renderBookCard(book))}
+                {(stats?.featuredBooks || []).slice(0, 3).map((book) => renderBookCard(book))}
               </div>
             </div>
           )}
@@ -1021,7 +1021,7 @@ export default function SelfPublishingMarketplace() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {books && books.length > 0 ? (
+              {Array.isArray(books) && books.length > 0 ? (
                 <div className="space-y-4">
                   <div className="text-sm text-gray-600 dark:text-gray-400">
                     Select a book to test the complete purchase workflow:
