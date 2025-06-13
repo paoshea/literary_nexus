@@ -92,12 +92,154 @@ type GoalFormData = z.infer<typeof goalFormSchema>;
 
 export default function WritingMotivationDashboard() {
   const { user } = useAuth();
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const [isGoalDialogOpen, setIsGoalDialogOpen] = useState(false);
+  
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-blue-50 to-indigo-100 dark:from-gray-900 dark:via-purple-900/20 dark:to-indigo-900/20">
+      <div className="container mx-auto px-4 py-6 max-w-7xl">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent mb-2">
+            Writing Motivation Dashboard
+          </h1>
+          <p className="text-gray-600 dark:text-gray-400 text-lg">
+            Track your writing journey and achieve your goals
+          </p>
+        </div>
 
-  const goalForm = useForm<GoalFormData>({
-    resolver: zodResolver(goalFormSchema),
+        {/* Under Construction Notice */}
+        <Card className="mb-8 border-orange-200 bg-orange-50/50 dark:border-orange-900 dark:bg-orange-900/10">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-orange-700 dark:text-orange-400">
+              <Settings className="h-5 w-5" />
+              Under Construction
+            </CardTitle>
+            <CardDescription className="text-orange-600 dark:text-orange-300">
+              We're building an amazing motivation dashboard with real-time analytics, goal tracking, and writing insights. Coming soon!
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+              <div className="p-3 bg-white dark:bg-gray-800 rounded-lg border">
+                <Trophy className="h-6 w-6 mx-auto mb-2 text-yellow-500" />
+                <p className="text-sm font-medium">Achievements</p>
+              </div>
+              <div className="p-3 bg-white dark:bg-gray-800 rounded-lg border">
+                <Target className="h-6 w-6 mx-auto mb-2 text-blue-500" />
+                <p className="text-sm font-medium">Goal Tracking</p>
+              </div>
+              <div className="p-3 bg-white dark:bg-gray-800 rounded-lg border">
+                <BarChart3 className="h-6 w-6 mx-auto mb-2 text-green-500" />
+                <p className="text-sm font-medium">Analytics</p>
+              </div>
+              <div className="p-3 bg-white dark:bg-gray-800 rounded-lg border">
+                <Activity className="h-6 w-6 mx-auto mb-2 text-purple-500" />
+                <p className="text-sm font-medium">Progress</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Preview Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <Card className="opacity-75">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Calendar className="h-5 w-5 text-blue-500" />
+                Writing Streak
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-center">
+                <div className="text-3xl font-bold text-gray-400">--</div>
+                <p className="text-sm text-gray-500">Days in a row</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="opacity-75">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BookOpen className="h-5 w-5 text-green-500" />
+                Words Written
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-center">
+                <div className="text-3xl font-bold text-gray-400">--</div>
+                <p className="text-sm text-gray-500">Total words</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="opacity-75">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Clock className="h-5 w-5 text-purple-500" />
+                Writing Time
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-center">
+                <div className="text-3xl font-bold text-gray-400">--</div>
+                <p className="text-sm text-gray-500">Hours spent</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Coming Soon Features */}
+        <Card className="mt-8">
+          <CardHeader>
+            <CardTitle>Coming Soon Features</CardTitle>
+            <CardDescription>
+              Exciting features we're working on for your writing motivation
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="flex items-start gap-3 p-3 border rounded-lg">
+                <Star className="h-5 w-5 text-yellow-500 mt-1" />
+                <div>
+                  <h4 className="font-medium">Smart Goal Setting</h4>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    AI-powered goal recommendations based on your writing patterns
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 p-3 border rounded-lg">
+                <Zap className="h-5 w-5 text-blue-500 mt-1" />
+                <div>
+                  <h4 className="font-medium">Writing Streaks</h4>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    Track daily writing habits and maintain momentum
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 p-3 border rounded-lg">
+                <TrendingUp className="h-5 w-5 text-green-500 mt-1" />
+                <div>
+                  <h4 className="font-medium">Progress Analytics</h4>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    Detailed insights into your writing productivity
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 p-3 border rounded-lg">
+                <Award className="h-5 w-5 text-purple-500 mt-1" />
+                <div>
+                  <h4 className="font-medium">Achievement System</h4>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    Unlock badges and rewards for writing milestones
+                  </p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
     defaultValues: {
       title: "",
       description: "",
