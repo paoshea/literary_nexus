@@ -259,7 +259,7 @@ export default function ReadingMotivationDashboardMobileNew() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-      <div className="container mx-auto p-4 max-w-md">
+      <div className="w-full mx-auto p-4 max-w-sm sm:max-w-md">
         {/* Header */}
         <div className="text-center mb-6">
           <h1 className="text-2xl font-bold text-gray-800 mb-2">Reading Dashboard</h1>

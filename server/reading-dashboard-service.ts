@@ -226,7 +226,7 @@ export class ReadingDashboardService {
             SUM(time_spent) as time_spent
           FROM reading_sessions 
           WHERE user_id = ${userIdInt} 
-            AND session_date >= NOW() - INTERVAL '${days} days'
+            AND session_date >= NOW() - INTERVAL ${days} DAY
           GROUP BY DATE(session_date)
           ORDER BY date ASC`
     );

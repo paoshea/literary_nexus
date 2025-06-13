@@ -19,7 +19,7 @@ import { emailService } from "./email-service";
 import { UserMappingService } from "./userMapping";
 import { achievementService } from "./achievement-service";
 import { readingAchievementService } from "./reading-achievement-service";
-import { readingDashboardService } from "./reading-dashboard-service";
+import { readingDashboardService } from "./reading-dashboard-service-simple";
 import Stripe from "stripe";
 import { sql, eq, gte, desc, and, or, isNull } from "drizzle-orm";
 import { db } from "./db";
@@ -5033,7 +5033,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/reading/achievements', isAuthenticated, async (req, res) => {
     try {
       const userId = req.user.id;
-      const achievements = await readingDashboardService.getUserAchievements(userId);
+      const achievements = await readingDashboardService.getReadingAchievements(userId);
       res.json(achievements);
     } catch (error) {
       console.error('Error fetching reading achievements:', error);
