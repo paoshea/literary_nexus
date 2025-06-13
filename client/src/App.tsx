@@ -85,6 +85,7 @@ import ReadingMotivationDashboard from "@/pages/reading-motivation-dashboard";
 import ReadingMotivationDashboardMobile from "@/pages/reading-motivation-dashboard-mobile";
 import ReadingMotivationDashboardMobileNew from "@/pages/reading-motivation-dashboard-mobile-new";
 import ReaderMotivationSimple from "@/pages/reader-motivation-simple";
+import WriterDashboardSimple from "@/pages/writer-dashboard-simple";
 import PhotoBooks from "@/pages/photo-books";
 import PhotoBooksDemo from "@/pages/photo-books-demo";
 import PhotoStoryCreation from "@/pages/photo-story-creation-new";
@@ -200,8 +201,9 @@ function Router() {
         <Route path="/writing-productivity" component={WritingProductivityDashboard} />
         <Route path="/writing-motivation" component={WritingMotivationDashboard} />
         <Route path="/writing-motivation-dashboard" component={WritingMotivationDashboard} />
-        <Route path="/writer/motivation" component={WritingMotivationDashboard} />
-        <Route path="/writer/motivation-dashboard" component={WriterMotivationDashboard} />
+        <Route path="/writer/motivation" component={WriterDashboardSimple} />
+        <Route path="/writer/motivation-dashboard" component={WriterDashboardSimple} />
+        <Route path="/writer/dashboard" component={WriterDashboardSimple} />
         <Route path="/writing-mood-tracking" component={WritingMoodTracking} />
         <Route path="/writer/mood-tracking" component={WritingMoodTracking} />
         <Route path="/writer/session-timer" component={WritingSessionTimer} />
