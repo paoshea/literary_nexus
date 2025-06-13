@@ -4979,8 +4979,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get reading goals
   app.get('/api/reading/goals', isAuthenticated, async (req, res) => {
     try {
-      const userId = parseInt(req.user.id);
-      const goals = await readingAchievementService.getReadingGoals(userId);
+      const userId = req.user.id;
+      const goals = await readingDashboardService.getUserReadingGoals(userId);
       res.json(goals);
     } catch (error) {
       console.error('Error fetching reading goals:', error);
@@ -4991,14 +4991,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create reading goal
   app.post('/api/reading/goals', isAuthenticated, async (req, res) => {
     try {
-      const userId = parseInt(req.user.id);
+      const userId = req.user.id;
       const goalData = req.body;
-      const newGoal = await readingAchievementService.createReadingGoal(userId, goalData);
+      const newGoal = await readingDashboardService.createReadingGoal(userId, goalData);
       
-      // Check for new achievements
-      const newAchievements = await readingAchievementService.checkAndAwardAchievements(userId);
-      
-      res.json({ goal: newGoal, newAchievements });
+      res.json({ goal: newGoal, newAchievements: [] });
     } catch (error) {
       console.error('Error creating reading goal:', error);
       res.status(500).json({ message: 'Failed to create reading goal' });
@@ -5008,14 +5005,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Record reading session
   app.post('/api/reading/sessions', isAuthenticated, async (req, res) => {
     try {
-      const userId = parseInt(req.user.id);
+      const userId = req.user.id;
       const sessionData = req.body;
-      const session = await readingAchievementService.recordReadingSession(userId, sessionData);
+      const session = await readingDashboardService.recordReadingSession(userId, sessionData);
       
-      // Check for new achievements
-      const newAchievements = await readingAchievementService.checkAndAwardAchievements(userId);
-      
-      res.json({ session, newAchievements });
+      res.json({ session, newAchievements: [] });
     } catch (error) {
       console.error('Error recording reading session:', error);
       res.status(500).json({ message: 'Failed to record reading session' });
@@ -5025,9 +5019,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Record reading mood
   app.post('/api/reading/mood', isAuthenticated, async (req, res) => {
     try {
-      const userId = parseInt(req.user.id);
+      const userId = req.user.id;
       const moodData = req.body;
-      const mood = await readingAchievementService.recordReadingMood(userId, moodData);
+      const mood = await readingDashboardService.recordReadingMood(userId, moodData);
       res.json(mood);
     } catch (error) {
       console.error('Error recording reading mood:', error);
@@ -5038,8 +5032,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get reading achievements
   app.get('/api/reading/achievements', isAuthenticated, async (req, res) => {
     try {
-      const userId = parseInt(req.user.id);
-      const achievements = await readingAchievementService.getUserAchievements(userId);
+      const userId = req.user.id;
+      const achievements = await readingDashboardService.getUserAchievements(userId);
       res.json(achievements);
     } catch (error) {
       console.error('Error fetching reading achievements:', error);
@@ -5050,8 +5044,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get reading achievement stats
   app.get('/api/reading/achievement-stats', isAuthenticated, async (req, res) => {
     try {
-      const userId = parseInt(req.user.id);
-      const stats = await readingAchievementService.getAchievementStats(userId);
+      const userId = req.user.id;
+      const stats = await readingDashboardService.getAchievementStats(userId);
       res.json(stats);
     } catch (error) {
       console.error('Error fetching reading achievement stats:', error);
@@ -5062,8 +5056,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get reading trends
   app.get('/api/reading/trends', isAuthenticated, async (req, res) => {
     try {
-      const userId = parseInt(req.user.id);
-      const trends = await readingAchievementService.getReadingTrends(userId);
+      const userId = req.user.id;
+      const trends = await readingDashboardService.getReadingTrends(userId);
       res.json(trends);
     } catch (error) {
       console.error('Error fetching reading trends:', error);
