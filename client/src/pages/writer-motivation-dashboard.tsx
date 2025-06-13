@@ -98,59 +98,88 @@ export default function WriterMotivationDashboard() {
   const [selectedAchievement, setSelectedAchievement] = useState<Achievement | null>(null);
   const [celebratingAchievement, setCelebratingAchievement] = useState<string | null>(null);
 
-  // Fetch motivation statistics
+  // Fetch writing analytics
   const { data: motivationStats, isLoading: statsLoading } = useQuery({
-    queryKey: ['/api/writer/motivation/stats'],
+    queryKey: ['/api/writing/analytics'],
     enabled: !!user,
   });
 
   // Fetch writing goals
   const { data: writingGoals, isLoading: goalsLoading } = useQuery({
-    queryKey: ['/api/writer/goals'],
+    queryKey: ['/api/writing/goals'],
     enabled: !!user,
   });
 
   // Fetch achievements
   const { data: achievements, isLoading: achievementsLoading } = useQuery({
-    queryKey: ['/api/writer/achievements'],
+    queryKey: ['/api/achievements/user-achievements'],
     enabled: !!user,
   });
 
   // Fetch motivation feed
   const { data: motivationFeed, isLoading: feedLoading } = useQuery({
-    queryKey: ['/api/writer/motivation/feed'],
+    queryKey: ['/api/community/posts'],
     enabled: !!user,
   });
 
   // Reaction mutations
   const addReactionMutation = useMutation({
     mutationFn: async ({ postId, emoji }: { postId: string; emoji: string }) => {
-      return await apiRequest('POST', `/api/writer/motivation/posts/${postId}/reactions`, { emoji });
+      return await apiRequest('POST', `/api/community/posts/${postId}/reactions`, { emoji });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/writer/motivation/feed'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/community/posts'] });
     },
   });
 
   const removeReactionMutation = useMutation({
     mutationFn: async ({ postId, emoji }: { postId: string; emoji: string }) => {
-      return await apiRequest('DELETE', `/api/writer/motivation/posts/${postId}/reactions`, { emoji });
+      return await apiRequest('DELETE', `/api/community/posts/${postId}/reactions`, { emoji });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/writer/motivation/feed'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/community/posts'] });
     },
   });
 
   // Goal creation mutation
   const createGoalMutation = useMutation({
     mutationFn: async (goalData: Partial<WritingGoal>) => {
-      return await apiRequest('POST', '/api/writer/goals', goalData);
+      return await apiRequest('POST', '/api/writing/goals', goalData);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/writer/goals'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/writing/goals'] });
       toast({
         title: "Goal Created",
         description: "Your writing goal has been set successfully!",
+      });
+    },
+  });
+
+  // Writing session mutation
+  const recordSessionMutation = useMutation({
+    mutationFn: async (sessionData: any) => {
+      return await apiRequest('POST', '/api/writing/sessions', sessionData);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/writing/analytics'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/achievements/user-achievements'] });
+      toast({
+        title: "Session Recorded",
+        description: "Your writing session has been logged successfully!",
+      });
+    },
+  });
+
+  // Mood entry mutation
+  const recordMoodMutation = useMutation({
+    mutationFn: async (moodData: any) => {
+      return await apiRequest('POST', '/api/writing/mood', moodData);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/writing/mood-history'] });
+      toast({
+        title: "Mood Recorded",
+        description: "Your writing mood has been logged successfully!",
       });
     },
   });
@@ -173,159 +202,61 @@ export default function WriterMotivationDashboard() {
     removeReactionMutation.mutate({ postId, emoji });
   };
 
-  // Mock data for demonstration (replace with real data from API)
-  const mockStats: MotivationStats = motivationStats || {
-    totalWritingSessions: 42,
-    totalWordsWritten: 15750,
-    currentStreak: 7,
-    longestStreak: 12,
-    averageSessionLength: 35,
-    weeklyGoalProgress: 78,
-    monthlyGoalProgress: 65,
-    completedGoals: 8,
-    level: 5,
-    experiencePoints: 2340,
-    pointsToNextLevel: 660
+  // Transform backend data to frontend format with proper type safety
+  const transformedStats: MotivationStats = motivationStats ? {
+    totalWritingSessions: (motivationStats as any).totalSessions || 0,
+    totalWordsWritten: (motivationStats as any).totalWords || 0,
+    currentStreak: (motivationStats as any).currentStreak || 0,
+    longestStreak: (motivationStats as any).longestStreak || 0,
+    averageSessionLength: (motivationStats as any).averageSessionLength || 0,
+    weeklyGoalProgress: (motivationStats as any).weeklyGoalProgress || 0,
+    monthlyGoalProgress: (motivationStats as any).monthlyGoalProgress || 0,
+    completedGoals: (motivationStats as any).completedGoals || 0,
+    level: (motivationStats as any).level || 1,
+    experiencePoints: (motivationStats as any).totalPoints || 0,
+    pointsToNextLevel: (motivationStats as any).pointsToNextLevel || 100
+  } : {
+    totalWritingSessions: 0,
+    totalWordsWritten: 0,
+    currentStreak: 0,
+    longestStreak: 0,
+    averageSessionLength: 0,
+    weeklyGoalProgress: 0,
+    monthlyGoalProgress: 0,
+    completedGoals: 0,
+    level: 1,
+    experiencePoints: 0,
+    pointsToNextLevel: 100
   };
 
-  const mockGoals: WritingGoal[] = writingGoals || [
-    {
-      id: '1',
-      type: 'daily',
-      target: 500,
-      current: 350,
-      unit: 'words',
-      startDate: new Date().toISOString().split('T')[0],
-      endDate: new Date().toISOString().split('T')[0],
-      isCompleted: false
-    },
-    {
-      id: '2',
-      type: 'weekly',
-      target: 3500,
-      current: 2750,
-      unit: 'words',
-      startDate: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-      endDate: new Date().toISOString().split('T')[0],
-      isCompleted: false
-    },
-    {
-      id: '3',
-      type: 'monthly',
-      target: 15000,
-      current: 9850,
-      unit: 'words',
-      startDate: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0],
-      endDate: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).toISOString().split('T')[0],
-      isCompleted: false
-    }
-  ];
+  const transformedGoals: WritingGoal[] = writingGoals ? (writingGoals as any[]).map((goal: any) => ({
+    id: goal.id.toString(),
+    type: goal.type.includes('daily') ? 'daily' as const : goal.type.includes('weekly') ? 'weekly' as const : 'monthly' as const,
+    target: goal.targetValue,
+    current: goal.currentProgress,
+    unit: goal.type.includes('words') ? 'words' as const : goal.type.includes('sessions') ? 'sessions' as const : 'minutes' as const,
+    startDate: goal.startDate || new Date().toISOString().split('T')[0],
+    endDate: goal.endDate || new Date().toISOString().split('T')[0],
+    isCompleted: goal.status === 'completed'
+  })) : [];
 
-  const mockAchievements: Achievement[] = achievements || [
-    {
-      id: 'first_session',
-      name: 'Getting Started',
-      description: 'Complete your first writing session',
-      category: 'milestone',
-      type: 'writing',
-      tier: 'bronze',
-      iconName: 'BookOpen',
-      colorScheme: 'blue',
-      pointsValue: 50,
-      isCompleted: true,
-      progress: 1,
-      progressRequired: 1,
-      completedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
-    },
-    {
-      id: 'week_streak',
-      name: 'Week Warrior',
-      description: 'Write for 7 consecutive days',
-      category: 'consistency',
-      type: 'writing',
-      tier: 'silver',
-      iconName: 'Target',
-      colorScheme: 'green',
-      pointsValue: 150,
-      isCompleted: true,
-      progress: 7,
-      progressRequired: 7,
-      completedAt: new Date()
-    },
-    {
-      id: 'thousand_words',
-      name: 'Wordsmith',
-      description: 'Write 1,000 words in a single session',
-      category: 'productivity',
-      type: 'writing',
-      tier: 'gold',
-      iconName: 'Zap',
-      colorScheme: 'yellow',
-      pointsValue: 200,
-      isCompleted: false,
-      progress: 850,
-      progressRequired: 1000
-    },
-    {
-      id: 'community_supporter',
-      name: 'Community Champion',
-      description: 'React to 50 community posts',
-      category: 'community',
-      type: 'social',
-      tier: 'platinum',
-      iconName: 'Users',
-      colorScheme: 'purple',
-      pointsValue: 300,
-      isCompleted: false,
-      progress: 32,
-      progressRequired: 50
-    }
-  ];
+  const transformedAchievements: Achievement[] = achievements ? (achievements as any[]).map((achievement: any) => ({
+    id: achievement.achievement?.id || achievement.id,
+    name: achievement.achievement?.name || achievement.name,
+    description: achievement.achievement?.description || achievement.description,
+    category: achievement.achievement?.category || achievement.category,
+    type: achievement.achievement?.type || achievement.type,
+    tier: achievement.achievement?.tier || achievement.tier,
+    iconName: achievement.achievement?.iconName || achievement.iconName,
+    colorScheme: achievement.achievement?.colorScheme || achievement.colorScheme,
+    pointsValue: achievement.achievement?.pointsValue || achievement.pointsValue,
+    isCompleted: achievement.isCompleted || false,
+    progress: achievement.progress || 0,
+    progressRequired: achievement.progressRequired || 100,
+    completedAt: achievement.completedAt
+  })) : [];
 
-  const mockMotivationFeed: MotivationPost[] = motivationFeed || [
-    {
-      id: '1',
-      content: 'Just completed my 7-day writing streak! 🔥',
-      type: 'streak',
-      createdAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
-      author: { id: user?.id || '1', name: user?.firstName + ' ' + user?.lastName || 'You' },
-      reactions: [
-        {
-          emoji: '🔥',
-          count: 5,
-          users: [{ id: '2', name: 'Sarah' }, { id: '3', name: 'Mike' }],
-          userReacted: true
-        },
-        {
-          emoji: '👏',
-          count: 3,
-          users: [{ id: '4', name: 'Emma' }],
-          userReacted: false
-        }
-      ]
-    },
-    {
-      id: '2',
-      content: 'Reached my weekly goal of 3,500 words! Time to celebrate! 🎉',
-      type: 'goal_achieved',
-      createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-      author: { id: user?.id || '1', name: user?.firstName + ' ' + user?.lastName || 'You' },
-      reactions: [
-        {
-          emoji: '🎉',
-          count: 8,
-          users: [{ id: '2', name: 'Sarah' }, { id: '3', name: 'Mike' }, { id: '4', name: 'Emma' }],
-          userReacted: false
-        },
-        {
-          emoji: '💪',
-          count: 4,
-          users: [{ id: '5', name: 'Alex' }],
-          userReacted: true
-        }
-      ]
-    }
-  ];
+  const transformedFeed: MotivationPost[] = motivationFeed ? (motivationFeed as any[]) : [];
 
   if (!user) {
     return <div>Please log in to access your motivation dashboard.</div>;
