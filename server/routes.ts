@@ -3849,6 +3849,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Seed motivation data endpoint for comprehensive testing
+  app.post("/api/seed-motivation-data", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      // Import the seeding function
+      const { seedMotivationData } = await import("./seed-motivation-data");
+      
+      // Seed comprehensive test data
+      await seedMotivationData(userId);
+      
+      res.json({ 
+        success: true, 
+        message: "Comprehensive motivation test data seeded successfully" 
+      });
+    } catch (error) {
+      console.error("Error seeding motivation data:", error);
+      res.status(500).json({ message: "Failed to seed motivation data" });
+    }
+  });
+
   // Create a new writing goal
   app.post('/api/motivation/goals', isAuthenticated, async (req: any, res) => {
     try {
