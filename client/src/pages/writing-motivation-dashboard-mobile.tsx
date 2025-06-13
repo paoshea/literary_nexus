@@ -589,7 +589,7 @@ export default function WritingMotivationDashboard() {
                 <CardContent>
                   <div className="h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={stats.productivityData || []}>
+                      <BarChart data={(stats?.productivityData || []).filter(item => item && typeof item.words === 'number' && !isNaN(item.words))}>
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis 
                           dataKey="day" 
@@ -633,7 +633,7 @@ export default function WritingMotivationDashboard() {
                 <CardContent>
                   <div className="h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={stats.writingTrends || []}>
+                      <AreaChart data={(stats?.writingTrends || []).filter(item => item && typeof item.time === 'number' && !isNaN(item.time))}>
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis 
                           dataKey="day" 
@@ -679,7 +679,7 @@ export default function WritingMotivationDashboard() {
                 <CardContent>
                   <div className="h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={stats.goalProgress || []} layout="horizontal">
+                      <BarChart data={(stats?.goalProgress || []).filter(item => item && typeof item.progress === 'number' && !isNaN(item.progress))} layout="horizontal">
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis 
                           type="number" 
@@ -727,7 +727,7 @@ export default function WritingMotivationDashboard() {
                 <CardContent>
                   <div className="h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={(moodHistory || []).slice(0, 7).reverse()}>
+                      <LineChart data={(moodHistory || []).filter(item => item && typeof item.energy === 'number' && !isNaN(item.energy) && typeof item.motivation === 'number' && !isNaN(item.motivation)).slice(0, 7).reverse()}>
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis 
                           dataKey="date" 

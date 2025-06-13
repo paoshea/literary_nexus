@@ -7614,7 +7614,7 @@ export class DatabaseStorage implements IStorage {
 
       const goalProgress = goals.map(goal => ({
         name: goal.title,
-        progress: Math.min((goal.currentProgress / goal.targetValue) * 100, 100)
+        progress: Math.min(((goal.currentProgress || 0) / (goal.targetValue || 1)) * 100, 100)
       }));
 
       // Get writing trends (last 7 days)
