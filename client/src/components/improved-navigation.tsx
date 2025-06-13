@@ -93,6 +93,12 @@ const navigationSections = [
         label: 'Book Editor', 
         icon: Edit3, 
         description: 'Edit your books'
+      },
+      { 
+        href: '/writing-motivation-dashboard', 
+        label: 'Motivation Dashboard', 
+        icon: TrendingUp, 
+        description: 'Track writing goals and analytics'
       }
     ]
   },
