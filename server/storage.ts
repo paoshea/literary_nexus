@@ -7863,7 +7863,7 @@ export class DatabaseStorage implements IStorage {
         progress: sql<number>`ROUND((${writingGoals.currentProgress} / ${writingGoals.targetValue}) * 100)`,
         target: writingGoals.targetValue,
         current: writingGoals.currentProgress,
-        type: writingGoals.goalType
+        type: writingGoals.type
       })
       .from(writingGoals)
       .where(
@@ -7875,32 +7875,32 @@ export class DatabaseStorage implements IStorage {
 
       // Get mood trends
       const moodTrends = await db.select({
-        date: sql<string>`DATE(${writingMoodEntries.sessionDate})`,
-        mood: sql<number>`AVG(${writingMoodEntries.moodRating})`,
-        energy: sql<number>`AVG(${writingMoodEntries.energyLevel})`
+        date: sql<string>`DATE(${writingMoodEntries.date})`,
+        mood: sql<number>`AVG(${writingMoodEntries.energy})`,
+        energy: sql<number>`AVG(${writingMoodEntries.motivation})`
       })
       .from(writingMoodEntries)
       .where(
         and(
           eq(writingMoodEntries.userId, userId),
-          gte(writingMoodEntries.sessionDate, sql`NOW() - INTERVAL '14 days'`)
+          gte(writingMoodEntries.date, sql`NOW() - INTERVAL '14 days'`)
         )
       )
-      .groupBy(sql`DATE(${writingMoodEntries.sessionDate})`)
-      .orderBy(sql`DATE(${writingMoodEntries.sessionDate})`);
+      .groupBy(sql`DATE(${writingMoodEntries.date})`)
+      .orderBy(sql`DATE(${writingMoodEntries.date})`);
 
       // Get recent writing sessions
       const recentSessions = await db.select({
         id: writingMoodEntries.id,
-        date: writingMoodEntries.sessionDate,
-        duration: writingMoodEntries.timeSpent,
-        wordsWritten: writingMoodEntries.wordsWritten,
-        project: writingMoodEntries.projectName,
-        mood: writingMoodEntries.moodRating
+        date: writingMoodEntries.date,
+        mood: writingMoodEntries.mood,
+        energy: writingMoodEntries.energy,
+        motivation: writingMoodEntries.motivation,
+        notes: writingMoodEntries.notes
       })
       .from(writingMoodEntries)
       .where(eq(writingMoodEntries.userId, userId))
-      .orderBy(desc(writingMoodEntries.sessionDate))
+      .orderBy(desc(writingMoodEntries.date))
       .limit(8);
 
       return {
