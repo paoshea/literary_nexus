@@ -3975,12 +3975,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Save writing mood entry
   app.post('/api/writing/mood-entries', isAuthenticated, async (req: any, res) => {
     try {
-      const user = req.user as any;
-      const userId = user?.id || user?.claims?.sub || user?.sub;
-      
-      if (!userId) {
+      if (!req.user) {
+        console.log('No user object in mood entries request');
         return res.status(401).json({ message: "Unauthorized" });
       }
+
+      const userId = req.user.id;
+      console.log('Mood entries - Successfully extracted userId:', userId);
 
       const { mood, energy, motivation, notes, date } = req.body;
       
