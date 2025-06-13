@@ -197,6 +197,7 @@ function Router() {
         <Route path="/writing-motivation-dashboard" component={WritingMotivationDashboard} />
         <Route path="/reading-motivation" component={ReadingMotivationDashboard} />
         <Route path="/reading-motivation-dashboard" component={ReadingMotivationDashboard} />
+        <Route path="/reading-motivation-mobile" component={ReadingMotivationDashboardMobile} />
         <Route path="/ai-editing" component={AiAssistant} />
         <Route path="/collaboration-demo" component={CollaborationDemo} />
         <Route path="/enhanced-features" component={EnhancedFeaturesDemo} />

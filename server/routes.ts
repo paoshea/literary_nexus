@@ -5005,7 +5005,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Record reading session
-  app.post('/api/reading/sessions', authenticateRequest, async (req, res) => {
+  app.post('/api/reading/sessions', isAuthenticated, async (req, res) => {
     try {
       const userId = parseInt(req.user.id);
       const sessionData = req.body;
@@ -5022,7 +5022,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Record reading mood
-  app.post('/api/reading/mood', authenticateRequest, async (req, res) => {
+  app.post('/api/reading/mood', isAuthenticated, async (req, res) => {
     try {
       const userId = parseInt(req.user.id);
       const moodData = req.body;
@@ -5035,7 +5035,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get reading achievements
-  app.get('/api/reading/achievements', authenticateRequest, async (req, res) => {
+  app.get('/api/reading/achievements', isAuthenticated, async (req, res) => {
     try {
       const userId = parseInt(req.user.id);
       const achievements = await readingAchievementService.getUserAchievements(userId);
@@ -5047,7 +5047,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get reading achievement stats
-  app.get('/api/reading/achievement-stats', authenticateRequest, async (req, res) => {
+  app.get('/api/reading/achievement-stats', isAuthenticated, async (req, res) => {
     try {
       const userId = parseInt(req.user.id);
       const stats = await readingAchievementService.getAchievementStats(userId);
@@ -5059,7 +5059,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get reading trends
-  app.get('/api/reading/trends', authenticateRequest, async (req, res) => {
+  app.get('/api/reading/trends', isAuthenticated, async (req, res) => {
     try {
       const userId = parseInt(req.user.id);
       const trends = await readingAchievementService.getReadingTrends(userId);
