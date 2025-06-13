@@ -307,7 +307,9 @@ export default function ReadingMotivationDashboardMobile() {
     return icons[achievementType as keyof typeof icons] || Award;
   };
 
-  const stats: ReadingStats = (analytics as any)?.stats || {
+  // Handle API response data with proper type safety
+  const analyticsData = analytics as any;
+  const stats: ReadingStats = analyticsData?.stats || {
     totalBooksRead: 0,
     totalPagesRead: 0,
     totalReadingTime: 0,
@@ -317,7 +319,19 @@ export default function ReadingMotivationDashboardMobile() {
     favoriteGenres: [],
   };
 
-  const readingTrends: ReadingTrend[] = (trends as any) || [];
+  const readingTrends: ReadingTrend[] = Array.isArray(trends) ? trends : [];
+  const readingGoals: ReadingGoal[] = Array.isArray(goals) ? goals : [];
+  const readingAchievements: ReadingAchievement[] = Array.isArray(achievements) ? achievements : [];
+  
+  // Enhanced achievement stats with proper error handling
+  const achievementStatsRaw = achievementStats as any;
+  const achievementStatsData = {
+    totalEarned: achievementStatsRaw?.totalEarned || 0,
+    totalPoints: achievementStatsRaw?.totalPoints || 0,
+    inProgress: achievementStatsRaw?.inProgress || 0,
+    thisWeek: achievementStatsRaw?.thisWeek || 0,
+    recentAchievements: Array.isArray(achievementStatsRaw?.recentAchievements) ? achievementStatsRaw.recentAchievements : [],
+  };
 
   if (analyticsLoading || goalsLoading || achievementsLoading) {
     return (
@@ -378,10 +392,10 @@ export default function ReadingMotivationDashboardMobile() {
 
           <Card className="bg-white/70 backdrop-blur-sm border-0 shadow-lg">
             <CardContent className="p-4 text-center">
-              <div className="text-2xl font-bold text-orange-600">{(achievementStats as any)?.totalEarned || 0}</div>
+              <div className="text-2xl font-bold text-orange-600">{achievementStatsData.totalEarned}</div>
               <div className="text-sm text-gray-600">Achievements</div>
               <div className="mt-1">
-                <Badge variant="secondary" className="text-xs">⭐ {(achievementStats as any)?.totalPoints || 0} pts</Badge>
+                <Badge variant="secondary" className="text-xs">⭐ {achievementStatsData.totalPoints} pts</Badge>
               </div>
             </CardContent>
           </Card>
@@ -826,20 +840,18 @@ export default function ReadingMotivationDashboardMobile() {
                   )}
                 </div>
                 
-                {achievementStats && (
-                  <div className="mt-4 pt-4 border-t">
-                    <div className="grid grid-cols-2 gap-4 text-center">
-                      <div>
-                        <div className="text-lg font-bold text-yellow-600">{(achievementStats as any).totalEarned}</div>
-                        <div className="text-xs text-gray-600">Badges Earned</div>
-                      </div>
-                      <div>
-                        <div className="text-lg font-bold text-blue-600">{(achievementStats as any).totalPoints}</div>
-                        <div className="text-xs text-gray-600">Total Points</div>
-                      </div>
+                <div className="mt-4 pt-4 border-t">
+                  <div className="grid grid-cols-2 gap-4 text-center">
+                    <div>
+                      <div className="text-lg font-bold text-yellow-600">{achievementStatsData.totalEarned}</div>
+                      <div className="text-xs text-gray-600">Badges Earned</div>
+                    </div>
+                    <div>
+                      <div className="text-lg font-bold text-blue-600">{achievementStatsData.totalPoints}</div>
+                      <div className="text-xs text-gray-600">Total Points</div>
                     </div>
                   </div>
-                )}
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
@@ -891,19 +903,10 @@ export default function ReadingMotivationDashboardMobile() {
         </Tabs>
 
         {/* Achievement Celebration */}
-        {celebrationEvent && (
-          <AchievementCelebration
-            isOpen={!!celebrationEvent}
-            onClose={() => setCelebrationEvent(null)}
-            achievement={{
-              title: celebrationEvent.title,
-              description: celebrationEvent.description,
-              tier: celebrationEvent.tier || 'bronze',
-              pointsValue: celebrationEvent.points || 0,
-              iconName: 'Award',
-            }}
-          />
-        )}
+        <AchievementCelebration 
+          event={celebrationEvent}
+          onComplete={() => setCelebrationEvent(null)}
+        />
       </div>
     </div>
   );
