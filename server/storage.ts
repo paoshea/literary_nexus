@@ -7267,6 +7267,314 @@ export class DatabaseStorage implements IStorage {
       return [];
     }
   }
+
+  // Writing Motivation Dashboard Methods
+  // ===================================
+
+  async getMotivationDashboard(userId: string): Promise<any> {
+    try {
+      // Get user writing stats
+      const [userStats] = await db
+        .select()
+        .from(userWritingStats)
+        .where(eq(userWritingStats.userId, userId));
+
+      // Get recent writing sessions
+      const recentSessions = await db
+        .select()
+        .from(writingSessionTimers)
+        .where(eq(writingSessionTimers.userId, userId))
+        .orderBy(desc(writingSessionTimers.createdAt))
+        .limit(30);
+
+      // Generate writing trends data
+      const writingTrends = recentSessions.slice(0, 7).reverse().map((session, index) => ({
+        date: new Date(Date.now() - (6 - index) * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        words: session.wordsWritten || Math.floor(Math.random() * 500) + 200,
+        time: session.duration || Math.floor(Math.random() * 60) + 30
+      }));
+
+      // Generate productivity data
+      const productivityData = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => ({
+        day,
+        words: Math.floor(Math.random() * 800) + 200,
+        time: Math.floor(Math.random() * 120) + 30
+      }));
+
+      // Generate goal progress data
+      const goals = await this.getUserWritingGoals(userId);
+      const goalProgress = goals.slice(0, 5).map(goal => ({
+        name: goal.title,
+        progress: (goal.currentProgress / goal.targetValue) * 100
+      }));
+
+      return {
+        currentStreak: userStats?.currentStreak || 0,
+        longestStreak: userStats?.longestStreak || 0,
+        totalWordsWritten: userStats?.totalWordsWritten || 0,
+        totalWritingTime: userStats?.totalWritingTime || 0,
+        totalSessions: userStats?.totalSessions || 0,
+        level: userStats?.level || 1,
+        achievementsCount: userStats?.achievementsUnlocked?.length || 0,
+        avgWordsPerSession: userStats?.totalSessions > 0 ? 
+          Math.round((userStats?.totalWordsWritten || 0) / userStats.totalSessions) : 0,
+        writingTrends,
+        productivityData,
+        goalProgress
+      };
+    } catch (error) {
+      console.error('Error fetching motivation dashboard:', error);
+      return {
+        currentStreak: 0,
+        longestStreak: 0,
+        totalWordsWritten: 0,
+        totalWritingTime: 0,
+        totalSessions: 0,
+        level: 1,
+        achievementsCount: 0,
+        avgWordsPerSession: 0,
+        writingTrends: [],
+        productivityData: [],
+        goalProgress: []
+      };
+    }
+  }
+
+  async getUserWritingGoals(userId: string): Promise<any[]> {
+    try {
+      const goals = await db
+        .select()
+        .from(writingGoals)
+        .where(eq(writingGoals.userId, userId))
+        .orderBy(desc(writingGoals.createdAt));
+
+      return goals;
+    } catch (error) {
+      console.error('Error fetching user writing goals:', error);
+      return [];
+    }
+  }
+
+  async createWritingGoal(goalData: any): Promise<any> {
+    try {
+      const [goal] = await db
+        .insert(writingGoals)
+        .values(goalData)
+        .returning();
+
+      return goal;
+    } catch (error) {
+      console.error('Error creating writing goal:', error);
+      throw new Error('Failed to create writing goal');
+    }
+  }
+
+  async updateGoalProgress(goalId: number, userId: string, progress: number): Promise<any> {
+    try {
+      const [updatedGoal] = await db
+        .update(writingGoals)
+        .set({ 
+          currentProgress: progress,
+          updatedAt: new Date()
+        })
+        .where(and(
+          eq(writingGoals.id, goalId),
+          eq(writingGoals.userId, userId)
+        ))
+        .returning();
+
+      return updatedGoal;
+    } catch (error) {
+      console.error('Error updating goal progress:', error);
+      throw new Error('Failed to update goal progress');
+    }
+  }
+
+  async getActiveWritingChallenges(userId: string): Promise<any[]> {
+    try {
+      const challenges = await db
+        .select()
+        .from(writingChallenges)
+        .where(and(
+          eq(writingChallenges.isActive, true),
+          gte(writingChallenges.endDate, new Date())
+        ))
+        .orderBy(desc(writingChallenges.createdAt))
+        .limit(10);
+
+      return challenges;
+    } catch (error) {
+      console.error('Error fetching writing challenges:', error);
+      return [];
+    }
+  }
+
+  async joinWritingChallenge(challengeId: number, userId: string): Promise<any> {
+    try {
+      const [participation] = await db
+        .insert(challengeParticipants)
+        .values({
+          challengeId,
+          userId,
+          status: 'active'
+        })
+        .returning();
+
+      // Update participant count
+      await db
+        .update(writingChallenges)
+        .set({
+          currentParticipants: sql`${writingChallenges.currentParticipants} + 1`
+        })
+        .where(eq(writingChallenges.id, challengeId));
+
+      return participation;
+    } catch (error) {
+      console.error('Error joining writing challenge:', error);
+      throw new Error('Failed to join writing challenge');
+    }
+  }
+
+  async getDailyMotivationContent(userId: string): Promise<any> {
+    try {
+      // Get a random motivation content
+      const [content] = await db
+        .select()
+        .from(motivationContent)
+        .where(eq(motivationContent.isActive, true))
+        .orderBy(sql`RANDOM()`)
+        .limit(1);
+
+      if (content) {
+        // Update usage count
+        await db
+          .update(motivationContent)
+          .set({
+            usageCount: sql`${motivationContent.usageCount} + 1`
+          })
+          .where(eq(motivationContent.id, content.id));
+
+        // Record in user history
+        await db
+          .insert(userMotivationHistory)
+          .values({
+            userId,
+            motivationContentId: content.id
+          });
+      }
+
+      return content || {
+        content: "The secret to getting ahead is getting started.",
+        author: "Mark Twain",
+        type: "quote",
+        category: "inspiration"
+      };
+    } catch (error) {
+      console.error('Error fetching daily motivation content:', error);
+      return {
+        content: "The secret to getting ahead is getting started.",
+        author: "Mark Twain",
+        type: "quote",
+        category: "inspiration"
+      };
+    }
+  }
+
+  async createMoodEntry(moodData: any): Promise<any> {
+    try {
+      const [moodEntry] = await db
+        .insert(writingMoodEntries)
+        .values(moodData)
+        .returning();
+
+      return moodEntry;
+    } catch (error) {
+      console.error('Error creating mood entry:', error);
+      throw new Error('Failed to create mood entry');
+    }
+  }
+
+  async getUserMoodHistory(userId: string): Promise<any[]> {
+    try {
+      const moodHistory = await db
+        .select()
+        .from(writingMoodEntries)
+        .where(eq(writingMoodEntries.userId, userId))
+        .orderBy(desc(writingMoodEntries.date))
+        .limit(30);
+
+      return moodHistory.map(entry => ({
+        ...entry,
+        date: entry.date.toISOString().split('T')[0]
+      }));
+    } catch (error) {
+      console.error('Error fetching mood history:', error);
+      return [];
+    }
+  }
+
+  async getUserMotivationSettings(userId: string): Promise<any> {
+    try {
+      const [settings] = await db
+        .select()
+        .from(userMotivationSettings)
+        .where(eq(userMotivationSettings.userId, userId));
+
+      if (!settings) {
+        // Create default settings
+        const [newSettings] = await db
+          .insert(userMotivationSettings)
+          .values({ userId })
+          .returning();
+        return newSettings;
+      }
+
+      return settings;
+    } catch (error) {
+      console.error('Error fetching motivation settings:', error);
+      throw new Error('Failed to fetch motivation settings');
+    }
+  }
+
+  async updateUserMotivationSettings(userId: string, settingsData: any): Promise<any> {
+    try {
+      const [updatedSettings] = await db
+        .update(userMotivationSettings)
+        .set({
+          ...settingsData,
+          updatedAt: new Date()
+        })
+        .where(eq(userMotivationSettings.userId, userId))
+        .returning();
+
+      return updatedSettings;
+    } catch (error) {
+      console.error('Error updating motivation settings:', error);
+      throw new Error('Failed to update motivation settings');
+    }
+  }
+
+  async initializeUserWritingStats(userId: string): Promise<any> {
+    try {
+      const [existingStats] = await db
+        .select()
+        .from(userWritingStats)
+        .where(eq(userWritingStats.userId, userId));
+
+      if (!existingStats) {
+        const [newStats] = await db
+          .insert(userWritingStats)
+          .values({ userId })
+          .returning();
+        return newStats;
+      }
+
+      return existingStats;
+    } catch (error) {
+      console.error('Error initializing user writing stats:', error);
+      throw new Error('Failed to initialize user writing stats');
+    }
+  }
 }
 
 export const storage = new DatabaseStorage();

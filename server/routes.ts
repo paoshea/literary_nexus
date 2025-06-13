@@ -3812,6 +3812,192 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Writing Motivation Dashboard Routes
+  // ===============================
+
+  // Get motivation dashboard data
+  app.get('/api/motivation/dashboard', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const dashboardData = await storage.getMotivationDashboard(userId);
+      res.json(dashboardData);
+    } catch (error) {
+      console.error("Error fetching motivation dashboard:", error);
+      res.status(500).json({ message: "Failed to fetch motivation dashboard" });
+    }
+  });
+
+  // Get user's writing goals
+  app.get('/api/motivation/goals', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const goals = await storage.getUserWritingGoals(userId);
+      res.json(goals);
+    } catch (error) {
+      console.error("Error fetching writing goals:", error);
+      res.status(500).json({ message: "Failed to fetch writing goals" });
+    }
+  });
+
+  // Create a new writing goal
+  app.post('/api/motivation/goals', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const goalData = { ...req.body, userId };
+      const goal = await storage.createWritingGoal(goalData);
+      res.json(goal);
+    } catch (error) {
+      console.error("Error creating writing goal:", error);
+      res.status(500).json({ message: "Failed to create writing goal" });
+    }
+  });
+
+  // Update goal progress
+  app.patch('/api/motivation/goals/:goalId/progress', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const goalId = parseInt(req.params.goalId);
+      const { progress } = req.body;
+
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const updatedGoal = await storage.updateGoalProgress(goalId, userId, progress);
+      res.json(updatedGoal);
+    } catch (error) {
+      console.error("Error updating goal progress:", error);
+      res.status(500).json({ message: "Failed to update goal progress" });
+    }
+  });
+
+  // Get active writing challenges
+  app.get('/api/motivation/challenges', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const challenges = await storage.getActiveWritingChallenges(userId);
+      res.json(challenges);
+    } catch (error) {
+      console.error("Error fetching writing challenges:", error);
+      res.status(500).json({ message: "Failed to fetch writing challenges" });
+    }
+  });
+
+  // Join a writing challenge
+  app.post('/api/motivation/challenges/:challengeId/join', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const challengeId = parseInt(req.params.challengeId);
+
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const participation = await storage.joinWritingChallenge(challengeId, userId);
+      res.json(participation);
+    } catch (error) {
+      console.error("Error joining writing challenge:", error);
+      res.status(500).json({ message: "Failed to join writing challenge" });
+    }
+  });
+
+  // Get daily motivation content
+  app.get('/api/motivation/daily-content', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const dailyContent = await storage.getDailyMotivationContent(userId);
+      res.json(dailyContent);
+    } catch (error) {
+      console.error("Error fetching daily motivation content:", error);
+      res.status(500).json({ message: "Failed to fetch daily motivation content" });
+    }
+  });
+
+  // Create mood entry
+  app.post('/api/motivation/mood-entries', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const moodData = { ...req.body, userId };
+      const moodEntry = await storage.createMoodEntry(moodData);
+      res.json(moodEntry);
+    } catch (error) {
+      console.error("Error creating mood entry:", error);
+      res.status(500).json({ message: "Failed to create mood entry" });
+    }
+  });
+
+  // Get mood history
+  app.get('/api/motivation/mood-history', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const moodHistory = await storage.getUserMoodHistory(userId);
+      res.json(moodHistory);
+    } catch (error) {
+      console.error("Error fetching mood history:", error);
+      res.status(500).json({ message: "Failed to fetch mood history" });
+    }
+  });
+
+  // Get user motivation settings
+  app.get('/api/motivation/settings', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const settings = await storage.getUserMotivationSettings(userId);
+      res.json(settings);
+    } catch (error) {
+      console.error("Error fetching motivation settings:", error);
+      res.status(500).json({ message: "Failed to fetch motivation settings" });
+    }
+  });
+
+  // Update motivation settings
+  app.patch('/api/motivation/settings', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const settings = await storage.updateUserMotivationSettings(userId, req.body);
+      res.json(settings);
+    } catch (error) {
+      console.error("Error updating motivation settings:", error);
+      res.status(500).json({ message: "Failed to update motivation settings" });
+    }
+  });
+
   // Author routes
   app.patch('/api/user/make-author', isAuthenticated, async (req: any, res) => {
     try {

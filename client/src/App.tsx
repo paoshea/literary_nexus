@@ -77,6 +77,7 @@ import BookGeneration from "@/pages/book-generation";
 import ContentManagement from "@/pages/content-management";
 import SelfPublishingMarketplace from "@/pages/self-publishing-marketplace";
 import AnalyticsDashboard from "@/pages/analytics-dashboard";
+import WritingMotivationDashboard from "@/pages/writing-motivation-dashboard";
 import PhotoBooks from "@/pages/photo-books";
 import PhotoBooksDemo from "@/pages/photo-books-demo";
 import PhotoStoryCreation from "@/pages/photo-story-creation-new";
@@ -190,6 +191,7 @@ function Router() {
         <Route path="/ai-assistant" component={AiAssistant} />
         <Route path="/writing-timer" component={WritingTimerPage} />
         <Route path="/writing-productivity" component={WritingProductivityDashboard} />
+        <Route path="/writing-motivation" component={WritingMotivationDashboard} />
         <Route path="/ai-editing" component={AiAssistant} />
         <Route path="/collaboration-demo" component={CollaborationDemo} />
         <Route path="/enhanced-features" component={EnhancedFeaturesDemo} />
