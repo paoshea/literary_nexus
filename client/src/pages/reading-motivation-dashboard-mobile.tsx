@@ -158,28 +158,38 @@ export default function ReadingMotivationDashboardMobile() {
   });
 
   // Fetch reading analytics
-  const { data: analytics, isLoading: analyticsLoading } = useQuery({
+  const { data: analytics, isLoading: analyticsLoading, error: analyticsError } = useQuery({
     queryKey: ['/api/reading/analytics'],
+    retry: 3,
+    staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
   // Fetch reading goals
-  const { data: goals, isLoading: goalsLoading } = useQuery({
+  const { data: goals, isLoading: goalsLoading, error: goalsError } = useQuery({
     queryKey: ['/api/reading/goals'],
+    retry: 3,
+    staleTime: 5 * 60 * 1000,
   });
 
   // Fetch reading achievements
-  const { data: achievements, isLoading: achievementsLoading } = useQuery({
+  const { data: achievements, isLoading: achievementsLoading, error: achievementsError } = useQuery({
     queryKey: ['/api/reading/achievements'],
+    retry: 3,
+    staleTime: 5 * 60 * 1000,
   });
 
   // Fetch achievement stats
-  const { data: achievementStats, isLoading: achievementStatsLoading } = useQuery({
+  const { data: achievementStats, isLoading: achievementStatsLoading, error: achievementStatsError } = useQuery({
     queryKey: ['/api/reading/achievement-stats'],
+    retry: 3,
+    staleTime: 5 * 60 * 1000,
   });
 
   // Fetch reading trends
-  const { data: trends, isLoading: trendsLoading } = useQuery({
+  const { data: trends, isLoading: trendsLoading, error: trendsError } = useQuery({
     queryKey: ['/api/reading/trends'],
+    retry: 3,
+    staleTime: 5 * 60 * 1000,
   });
 
   // Create goal mutation
