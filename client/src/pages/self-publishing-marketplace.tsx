@@ -908,47 +908,52 @@ export default function SelfPublishingMarketplace() {
         </TabsContent>
 
         {user?.email === 'philip.a.oshea@gmail.com' && (
-          <TabsContent value="tests" className="space-y-6">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
-              Purchase Flow Tests
-            </h2>
+          <TabsContent value="tests" className="space-y-4 sm:space-y-6">
+            <div className="px-2 sm:px-0">
+              <h2 className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-gray-100">
+                Purchase Flow Tests
+              </h2>
+              <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                Comprehensive testing suite for marketplace functionality
+              </p>
+            </div>
           
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 px-2 sm:px-0">
             {/* API Tests */}
             <Card className="border-gray-200 dark:border-gray-700">
-              <CardHeader>
-                <CardTitle className="text-lg">API Endpoints</CardTitle>
-                <CardDescription>
+              <CardHeader className="pb-3 sm:pb-6">
+                <CardTitle className="text-base sm:text-lg">API Endpoints</CardTitle>
+                <CardDescription className="text-xs sm:text-sm">
                   Test marketplace API endpoints and data integrity
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-3">
+              <CardContent className="space-y-3 sm:space-y-4">
+                <div className="space-y-2 sm:space-y-3">
                   <Button 
                     onClick={() => testMarketplaceAPI()}
                     variant="outline" 
-                    className="w-full justify-start"
+                    className="w-full justify-start text-xs sm:text-sm h-8 sm:h-10"
                   >
-                    <Zap className="h-4 w-4 mr-2" />
-                    Test Marketplace Books API
+                    <Zap className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
+                    <span className="truncate">Test Marketplace Books API</span>
                   </Button>
                   
                   <Button 
                     onClick={() => testWishlistAPI()}
                     variant="outline" 
-                    className="w-full justify-start"
+                    className="w-full justify-start text-xs sm:text-sm h-8 sm:h-10"
                   >
-                    <Heart className="h-4 w-4 mr-2" />
-                    Test Wishlist Operations
+                    <Heart className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
+                    <span className="truncate">Test Wishlist Operations</span>
                   </Button>
                   
                   <Button 
                     onClick={() => testPurchaseAPI()}
                     variant="outline" 
-                    className="w-full justify-start"
+                    className="w-full justify-start text-xs sm:text-sm h-8 sm:h-10"
                   >
-                    <ShoppingCart className="h-4 w-4 mr-2" />
-                    Test Purchase Endpoints
+                    <ShoppingCart className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
+                    <span className="truncate">Test Purchase Endpoints</span>
                   </Button>
                 </div>
               </CardContent>
@@ -956,39 +961,39 @@ export default function SelfPublishingMarketplace() {
 
             {/* Stripe Payment Tests */}
             <Card className="border-gray-200 dark:border-gray-700">
-              <CardHeader>
-                <CardTitle className="text-lg">Payment Integration</CardTitle>
-                <CardDescription>
+              <CardHeader className="pb-3 sm:pb-6">
+                <CardTitle className="text-base sm:text-lg">Payment Integration</CardTitle>
+                <CardDescription className="text-xs sm:text-sm">
                   Test Stripe payment processing and transaction flow
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-3">
+              <CardContent className="space-y-3 sm:space-y-4">
+                <div className="space-y-2 sm:space-y-3">
                   <Button 
                     onClick={() => testStripeKeys()}
                     variant="outline" 
-                    className="w-full justify-start"
+                    className="w-full justify-start text-xs sm:text-sm h-8 sm:h-10"
                   >
-                    <DollarSign className="h-4 w-4 mr-2" />
-                    Verify Stripe Configuration
+                    <DollarSign className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
+                    <span className="truncate">Verify Stripe Configuration</span>
                   </Button>
                   
                   <Button 
                     onClick={() => testPaymentIntent()}
                     variant="outline" 
-                    className="w-full justify-start"
+                    className="w-full justify-start text-xs sm:text-sm h-8 sm:h-10"
                   >
-                    <Target className="h-4 w-4 mr-2" />
-                    Test Payment Intent Creation
+                    <Target className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
+                    <span className="truncate">Test Payment Intent Creation</span>
                   </Button>
                   
                   <Button 
                     onClick={() => simulateTestPurchase()}
                     variant="outline" 
-                    className="w-full justify-start"
+                    className="w-full justify-start text-xs sm:text-sm h-8 sm:h-10"
                   >
-                    <Award className="h-4 w-4 mr-2" />
-                    Simulate Complete Purchase
+                    <Award className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
+                    <span className="truncate">Simulate Complete Purchase</span>
                   </Button>
                 </div>
               </CardContent>
@@ -996,16 +1001,16 @@ export default function SelfPublishingMarketplace() {
           </div>
 
           {/* Test Results Display */}
-          <Card className="border-gray-200 dark:border-gray-700">
-            <CardHeader>
-              <CardTitle className="text-lg">Test Results</CardTitle>
-              <CardDescription>
+          <Card className="border-gray-200 dark:border-gray-700 px-2 sm:px-0">
+            <CardHeader className="pb-3 sm:pb-6">
+              <CardTitle className="text-base sm:text-lg">Test Results</CardTitle>
+              <CardDescription className="text-xs sm:text-sm">
                 Real-time results from marketplace and payment tests
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 min-h-[200px] font-mono text-sm">
-                <div id="test-results" className="space-y-2">
+              <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-2 sm:p-4 min-h-[150px] sm:min-h-[200px] font-mono text-xs sm:text-sm">
+                <div id="test-results" className="space-y-1 sm:space-y-2">
                   <div className="text-gray-500">Click a test button to see results...</div>
                 </div>
               </div>
@@ -1013,33 +1018,33 @@ export default function SelfPublishingMarketplace() {
           </Card>
 
           {/* Sample Test Purchase */}
-          <Card className="border-gray-200 dark:border-gray-700">
-            <CardHeader>
-              <CardTitle className="text-lg">Live Purchase Test</CardTitle>
-              <CardDescription>
+          <Card className="border-gray-200 dark:border-gray-700 px-2 sm:px-0">
+            <CardHeader className="pb-3 sm:pb-6">
+              <CardTitle className="text-base sm:text-lg">Live Purchase Test</CardTitle>
+              <CardDescription className="text-xs sm:text-sm">
                 Test the complete purchase flow with real marketplace data
               </CardDescription>
             </CardHeader>
             <CardContent>
               {Array.isArray(books) && books.length > 0 ? (
-                <div className="space-y-4">
-                  <div className="text-sm text-gray-600 dark:text-gray-400">
+                <div className="space-y-3 sm:space-y-4">
+                  <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
                     Select a book to test the complete purchase workflow:
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     {books.slice(0, 2).map((book: any) => (
-                      <div key={book.id} className="border rounded-lg p-4 space-y-3">
+                      <div key={book.id} className="border rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3">
                         <div>
-                          <h4 className="font-medium">{book.title}</h4>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">by {book.author}</p>
-                          <p className="text-lg font-bold text-green-600">${typeof book.price === 'number' ? book.price.toFixed(2) : parseFloat(book.price || '0').toFixed(2)}</p>
+                          <h4 className="font-medium text-sm sm:text-base truncate">{book.title}</h4>
+                          <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 truncate">by {book.author}</p>
+                          <p className="text-base sm:text-lg font-bold text-green-600">${typeof book.price === 'number' ? book.price.toFixed(2) : parseFloat(book.price || '0').toFixed(2)}</p>
                         </div>
                         <Button 
                           onClick={() => testCompletePurchaseFlow(book)}
-                          className="w-full"
+                          className="w-full text-xs sm:text-sm h-8 sm:h-10"
                           size="sm"
                         >
-                          <ShoppingCart className="h-4 w-4 mr-2" />
+                          <ShoppingCart className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
                           Test Purchase Flow
                         </Button>
                       </div>
