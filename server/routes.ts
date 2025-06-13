@@ -3823,97 +3823,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Unauthorized" });
       }
 
-      // Generate comprehensive sample data for Platform Owner testing
-      const today = new Date();
-      const dashboardData = {
-        currentStreak: 12,
-        longestStreak: 28,
-        totalWordsWritten: 45620,
-        totalWritingTime: 2847, // minutes
-        avgWordsPerSession: 847,
-        level: 7,
-        achievementsCount: 15,
-        totalSessions: 54,
-        writingTrends: Array.from({length: 30}, (_, i) => {
-          const date = new Date();
-          date.setDate(date.getDate() - (29 - i));
-          const dayOfWeek = date.getDay();
-          const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-          
-          // Simulate realistic writing patterns
-          const baseWords = isWeekend ? 600 + Math.random() * 400 : 800 + Math.random() * 600;
-          const variance = Math.random() * 0.4 + 0.8; // 80-120% variance
-          
-          return {
-            date: date.toISOString().split('T')[0],
-            words: Math.round(baseWords * variance),
-            minutes: Math.round((baseWords * variance) / 12 + Math.random() * 20) // ~12 words per minute
-          };
-        }),
-        goalProgress: [
-          {
-            id: 1,
-            name: "Daily 1000 Words",
-            progress: 78,
-            target: 1000,
-            current: 780,
-            type: "daily_words"
-          },
-          {
-            id: 2,
-            name: "Complete Novel Draft",
-            progress: 34,
-            target: 80000,
-            current: 27200,
-            type: "total_words"
-          },
-          {
-            id: 3,
-            name: "Write 5 Days/Week",
-            progress: 92,
-            target: 5,
-            current: 4.6,
-            type: "frequency"
-          },
-          {
-            id: 4,
-            name: "Monthly Chapter Goal",
-            progress: 66,
-            target: 6,
-            current: 4,
-            type: "chapters"
-          }
-        ],
-        moodTrends: Array.from({length: 14}, (_, i) => {
-          const date = new Date();
-          date.setDate(date.getDate() - (13 - i));
-          
-          // Simulate realistic mood/energy patterns
-          const baseEnergy = 3 + Math.random() * 1.5; // 3-4.5 range
-          const baseMood = 3 + Math.random() * 1.8; // 3-4.8 range
-          
-          return {
-            date: date.toISOString().split('T')[0],
-            mood: Math.round(baseMood * 10) / 10,
-            energy: Math.round(baseEnergy * 10) / 10
-          };
-        }),
-        recentSessions: Array.from({length: 8}, (_, i) => {
-          const date = new Date();
-          date.setDate(date.getDate() - i);
-          const duration = 45 + Math.random() * 60; // 45-105 minutes
-          const words = Math.round(duration * 12 + Math.random() * 200); // ~12 words/min + variance
-          
-          return {
-            id: i + 1,
-            date: date.toISOString(),
-            duration: Math.round(duration),
-            wordsWritten: words,
-            project: i % 3 === 0 ? "Novel Chapter 12" : i % 3 === 1 ? "Short Story Collection" : "Blog Post Series",
-            mood: Math.round((3 + Math.random() * 2) * 10) / 10
-          };
-        })
-      };
+      // Fetch real dashboard data from database
+      const dashboardData = await storage.getMotivationDashboard(userId);
       res.json(dashboardData);
     } catch (error) {
       console.error("Error fetching motivation dashboard:", error);
@@ -3929,65 +3840,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Unauthorized" });
       }
 
-      // Generate comprehensive sample writing goals for Platform Owner testing
-      const sampleGoals = [
-        {
-          id: 1,
-          title: "Daily 1000 Words",
-          type: "daily_words",
-          target: 1000,
-          current: 780,
-          progress: 78,
-          deadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-          status: "active",
-          createdAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString()
-        },
-        {
-          id: 2,
-          title: "Complete Novel Draft",
-          type: "total_words",
-          target: 80000,
-          current: 27200,
-          progress: 34,
-          deadline: new Date(Date.now() + 120 * 24 * 60 * 60 * 1000).toISOString(),
-          status: "active",
-          createdAt: new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString()
-        },
-        {
-          id: 3,
-          title: "Write 5 Days per Week",
-          type: "frequency",
-          target: 5,
-          current: 4.6,
-          progress: 92,
-          deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-          status: "active",
-          createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
-        },
-        {
-          id: 4,
-          title: "Monthly Chapter Goal",
-          type: "chapters",
-          target: 6,
-          current: 4,
-          progress: 66,
-          deadline: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
-          status: "active",
-          createdAt: new Date(Date.now() - 16 * 24 * 60 * 60 * 1000).toISOString()
-        },
-        {
-          id: 5,
-          title: "Short Story Collection",
-          type: "total_words",
-          target: 25000,
-          current: 18500,
-          progress: 74,
-          deadline: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString(),
-          status: "active",
-          createdAt: new Date(Date.now() - 28 * 24 * 60 * 60 * 1000).toISOString()
-        }
-      ];
-      res.json(sampleGoals);
+      // Fetch real writing goals from database
+      const goals = await storage.getWritingGoals(userId);
+      res.json(goals);
     } catch (error) {
       console.error("Error fetching writing goals:", error);
       res.status(500).json({ message: "Failed to fetch writing goals" });

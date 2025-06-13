@@ -298,6 +298,26 @@ export interface IStorage {
   getAiConversationMessages(conversationId: number, userId: string): Promise<any[]>;
   getAiUsageStats(userId: string): Promise<any>;
   
+  // Writing motivation dashboard operations
+  getMotivationDashboard(userId: string): Promise<any>;
+  getWritingGoals(userId: string): Promise<any[]>;
+  createWritingGoal(goalData: any): Promise<any>;
+  updateGoalProgress(goalId: number, userId: string, progress: number): Promise<any>;
+  getActiveWritingChallenges(userId: string): Promise<any[]>;
+  getUserAchievements(userId: string): Promise<any[]>;
+  getUserPoints(userId: string): Promise<any>;
+  getUserStreaks(userId: string): Promise<any>;
+  getRecentAchievements(userId: string, limit: number): Promise<any[]>;
+  getLeaderboard(category: string, limit: number): Promise<any[]>;
+  getWeeklyChallenges(userId: string): Promise<any[]>;
+  initializeUserGameProfile(userId: string): Promise<void>;
+  logActivity(userId: string, activityType: string, entityType: string, entityId: string, value: number, metadata?: any): Promise<void>;
+  updateWritingStreak(userId: string): Promise<void>;
+  updateReadingStreak(userId: string): Promise<void>;
+  getUserAchievement(userId: string, achievementId: number): Promise<any>;
+  getAchievement(achievementId: number): Promise<any>;
+  completeUserAchievement(userId: string, achievementId: number): Promise<void>;
+  
   // Drill-down analytics operations
   getOnlineUsers(): Promise<any[]>;
   getActiveUsersDetail(): Promise<any>;
@@ -7810,6 +7830,354 @@ export class DatabaseStorage implements IStorage {
       console.error('Error initializing user writing stats:', error);
       throw new Error('Failed to initialize user writing stats');
     }
+  }
+
+  // Writing Motivation Dashboard database methods
+  async getMotivationDashboard(userId: string): Promise<any> {
+    try {
+      // Get user's writing statistics
+      const userStats = await this.getUserWritingStats(userId);
+      const userPoints = await this.getUserPoints(userId);
+      const userStreaks = await this.getUserStreaks(userId);
+
+      // Get writing trends from recent activity
+      const writingTrends = await db.select({
+        date: sql<string>`DATE(${activityLogs.createdAt})`,
+        words: sql<number>`SUM(CASE WHEN ${activityLogs.activityType} = 'writing' THEN ${activityLogs.value} ELSE 0 END)`,
+        minutes: sql<number>`SUM(CASE WHEN ${activityLogs.activityType} = 'writing_time' THEN ${activityLogs.value} ELSE 0 END)`
+      })
+      .from(activityLogs)
+      .where(
+        and(
+          eq(activityLogs.userId, userId),
+          gte(activityLogs.createdAt, sql`NOW() - INTERVAL '30 days'`)
+        )
+      )
+      .groupBy(sql`DATE(${activityLogs.createdAt})`)
+      .orderBy(sql`DATE(${activityLogs.createdAt})`);
+
+      // Get goal progress
+      const goalProgress = await db.select({
+        id: writingGoals.id,
+        name: writingGoals.title,
+        progress: sql<number>`ROUND((${writingGoals.currentProgress} / ${writingGoals.targetValue}) * 100)`,
+        target: writingGoals.targetValue,
+        current: writingGoals.currentProgress,
+        type: writingGoals.goalType
+      })
+      .from(writingGoals)
+      .where(
+        and(
+          eq(writingGoals.userId, userId),
+          eq(writingGoals.status, 'active')
+        )
+      );
+
+      // Get mood trends
+      const moodTrends = await db.select({
+        date: sql<string>`DATE(${writingMoodEntries.sessionDate})`,
+        mood: sql<number>`AVG(${writingMoodEntries.moodRating})`,
+        energy: sql<number>`AVG(${writingMoodEntries.energyLevel})`
+      })
+      .from(writingMoodEntries)
+      .where(
+        and(
+          eq(writingMoodEntries.userId, userId),
+          gte(writingMoodEntries.sessionDate, sql`NOW() - INTERVAL '14 days'`)
+        )
+      )
+      .groupBy(sql`DATE(${writingMoodEntries.sessionDate})`)
+      .orderBy(sql`DATE(${writingMoodEntries.sessionDate})`);
+
+      // Get recent writing sessions
+      const recentSessions = await db.select({
+        id: writingMoodEntries.id,
+        date: writingMoodEntries.sessionDate,
+        duration: writingMoodEntries.timeSpent,
+        wordsWritten: writingMoodEntries.wordsWritten,
+        project: writingMoodEntries.projectName,
+        mood: writingMoodEntries.moodRating
+      })
+      .from(writingMoodEntries)
+      .where(eq(writingMoodEntries.userId, userId))
+      .orderBy(desc(writingMoodEntries.sessionDate))
+      .limit(8);
+
+      return {
+        currentStreak: userStreaks?.currentWritingStreak || 0,
+        longestStreak: userStreaks?.longestWritingStreak || 0,
+        totalWordsWritten: userStats?.totalWordsWritten || 0,
+        totalWritingTime: userStats?.totalWritingTime || 0,
+        avgWordsPerSession: userStats?.avgWordsPerSession || 0,
+        level: userPoints?.level || 1,
+        achievementsCount: userStats?.achievementsUnlocked?.length || 0,
+        totalSessions: userStats?.totalSessions || 0,
+        writingTrends: writingTrends.map(trend => ({
+          date: trend.date,
+          words: trend.words || 0,
+          minutes: trend.minutes || 0
+        })),
+        goalProgress: goalProgress.map(goal => ({
+          id: goal.id,
+          name: goal.name,
+          progress: goal.progress || 0,
+          target: goal.target,
+          current: goal.current || 0,
+          type: goal.type
+        })),
+        moodTrends: moodTrends.map(mood => ({
+          date: mood.date,
+          mood: Math.round((mood.mood || 3) * 10) / 10,
+          energy: Math.round((mood.energy || 3) * 10) / 10
+        })),
+        recentSessions: recentSessions.map(session => ({
+          id: session.id,
+          date: session.date?.toISOString() || new Date().toISOString(),
+          duration: session.duration || 0,
+          wordsWritten: session.wordsWritten || 0,
+          project: session.project || "Writing Session",
+          mood: session.mood || 3
+        }))
+      };
+    } catch (error) {
+      console.error('Error fetching motivation dashboard:', error);
+      throw error;
+    }
+  }
+
+  async getWritingGoals(userId: string): Promise<any[]> {
+    try {
+      return await db.select({
+        id: writingGoals.id,
+        title: writingGoals.title,
+        type: writingGoals.goalType,
+        target: writingGoals.targetValue,
+        current: writingGoals.currentProgress,
+        progress: sql<number>`ROUND((${writingGoals.currentProgress} / ${writingGoals.targetValue}) * 100)`,
+        deadline: writingGoals.deadline,
+        status: writingGoals.status,
+        createdAt: writingGoals.createdAt
+      })
+      .from(writingGoals)
+      .where(eq(writingGoals.userId, userId))
+      .orderBy(desc(writingGoals.createdAt));
+    } catch (error) {
+      console.error('Error fetching writing goals:', error);
+      return [];
+    }
+  }
+
+  async createWritingGoal(goalData: any): Promise<any> {
+    const [goal] = await db.insert(writingGoals).values(goalData).returning();
+    return goal;
+  }
+
+  async updateGoalProgress(goalId: number, userId: string, progress: number): Promise<any> {
+    const [updatedGoal] = await db
+      .update(writingGoals)
+      .set({ currentProgress: progress, updatedAt: new Date() })
+      .where(and(eq(writingGoals.id, goalId), eq(writingGoals.userId, userId)))
+      .returning();
+    return updatedGoal;
+  }
+
+  async getActiveWritingChallenges(userId: string): Promise<any[]> {
+    try {
+      return await db.select({
+        id: writingChallenges.id,
+        title: writingChallenges.title,
+        description: writingChallenges.description,
+        challengeType: writingChallenges.challengeType,
+        targetValue: writingChallenges.targetValue,
+        startDate: writingChallenges.startDate,
+        endDate: writingChallenges.endDate,
+        rewardPoints: writingChallenges.rewardPoints
+      })
+      .from(writingChallenges)
+      .where(
+        and(
+          eq(writingChallenges.isActive, true),
+          gte(writingChallenges.endDate, new Date())
+        )
+      )
+      .orderBy(writingChallenges.startDate);
+    } catch (error) {
+      console.error('Error fetching writing challenges:', error);
+      return [];
+    }
+  }
+
+  async getRecentAchievements(userId: string, limit: number = 5): Promise<any[]> {
+    try {
+      return await db.select({
+        id: achievements.id,
+        title: achievements.title,
+        description: achievements.description,
+        badgeIcon: achievements.badgeIcon,
+        badgeColor: achievements.badgeColor,
+        rarity: achievements.rarity,
+        completedAt: userAchievements.completedAt
+      })
+      .from(userAchievements)
+      .innerJoin(achievements, eq(userAchievements.achievementId, achievements.id))
+      .where(
+        and(
+          eq(userAchievements.userId, userId),
+          eq(userAchievements.isCompleted, true)
+        )
+      )
+      .orderBy(desc(userAchievements.completedAt))
+      .limit(limit);
+    } catch (error) {
+      console.error('Error fetching recent achievements:', error);
+      return [];
+    }
+  }
+
+  async getLeaderboard(category: string, limit: number = 10): Promise<any[]> {
+    try {
+      let orderColumn;
+      switch (category) {
+        case 'points':
+          orderColumn = userPoints.totalPoints;
+          break;
+        case 'streak':
+          orderColumn = userStreaks.currentWritingStreak;
+          break;
+        case 'words':
+          orderColumn = userWritingStats.totalWordsWritten;
+          break;
+        default:
+          orderColumn = userPoints.totalPoints;
+      }
+
+      return await db.select({
+        userId: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        email: users.email,
+        profileImageUrl: users.profileImageUrl,
+        totalPoints: userPoints.totalPoints,
+        level: userPoints.level,
+        currentStreak: userStreaks.currentWritingStreak,
+        totalWords: userWritingStats.totalWordsWritten
+      })
+      .from(users)
+      .leftJoin(userPoints, eq(users.id, userPoints.userId))
+      .leftJoin(userStreaks, eq(users.id, userStreaks.userId))
+      .leftJoin(userWritingStats, eq(users.id, userWritingStats.userId))
+      .orderBy(desc(orderColumn))
+      .limit(limit);
+    } catch (error) {
+      console.error('Error fetching leaderboard:', error);
+      return [];
+    }
+  }
+
+  async getWeeklyChallenges(userId: string): Promise<any[]> {
+    try {
+      return await db.select({
+        id: weeklyChallenges.id,
+        title: weeklyChallenges.title,
+        description: weeklyChallenges.description,
+        targetValue: weeklyChallenges.targetValue,
+        rewardPoints: weeklyChallenges.rewardPoints,
+        startDate: weeklyChallenges.startDate,
+        endDate: weeklyChallenges.endDate,
+        isActive: weeklyChallenges.isActive
+      })
+      .from(weeklyChallenges)
+      .where(eq(weeklyChallenges.isActive, true))
+      .orderBy(weeklyChallenges.startDate);
+    } catch (error) {
+      console.error('Error fetching weekly challenges:', error);
+      return [];
+    }
+  }
+
+  async logActivity(userId: string, activityType: string, entityType: string, entityId: string, value: number, metadata?: any): Promise<void> {
+    await db.insert(activityLogs).values({
+      userId,
+      activityType,
+      entityType,
+      entityId,
+      value,
+      metadata
+    });
+  }
+
+  async updateReadingStreak(userId: string): Promise<void> {
+    const [userStreak] = await db.select().from(userStreaks).where(eq(userStreaks.userId, userId));
+    
+    if (!userStreak) {
+      await db.insert(userStreaks).values({ userId });
+      return;
+    }
+
+    const today = new Date();
+    const lastReadingDate = userStreak.lastReadingDate;
+    let newStreak = 1;
+
+    if (lastReadingDate) {
+      const lastDateStr = new Date(lastReadingDate).toDateString();
+      const todayStr = today.toDateString();
+      const yesterday = new Date(today);
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yesterdayStr = yesterday.toDateString();
+
+      if (lastDateStr === todayStr) {
+        newStreak = userStreak.currentReadingStreak || 1;
+      } else if (lastDateStr === yesterdayStr) {
+        newStreak = (userStreak.currentReadingStreak || 0) + 1;
+      }
+    }
+
+    await db
+      .update(userStreaks)
+      .set({
+        currentReadingStreak: newStreak,
+        longestReadingStreak: Math.max(newStreak, userStreak.longestReadingStreak || 0),
+        lastReadingDate: today,
+        updatedAt: new Date()
+      })
+      .where(eq(userStreaks.userId, userId));
+  }
+
+  async getUserAchievement(userId: string, achievementId: number): Promise<any> {
+    const [userAchievement] = await db
+      .select()
+      .from(userAchievements)
+      .where(
+        and(
+          eq(userAchievements.userId, userId),
+          eq(userAchievements.achievementId, achievementId)
+        )
+      );
+    return userAchievement;
+  }
+
+  async getAchievement(achievementId: number): Promise<any> {
+    const [achievement] = await db
+      .select()
+      .from(achievements)
+      .where(eq(achievements.id, achievementId));
+    return achievement;
+  }
+
+  async completeUserAchievement(userId: string, achievementId: number): Promise<void> {
+    await db
+      .update(userAchievements)
+      .set({
+        isCompleted: true,
+        completedAt: new Date(),
+        updatedAt: new Date()
+      })
+      .where(
+        and(
+          eq(userAchievements.userId, userId),
+          eq(userAchievements.achievementId, achievementId)
+        )
+      );
   }
 }
 
