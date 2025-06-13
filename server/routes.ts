@@ -5069,27 +5069,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/writing/mood', isAuthenticated, async (req, res) => {
     try {
       const userId = req.user.id;
-      const { moodBefore, moodAfter, energyLevel, focusLevel, satisfactionLevel, challengesFaced, successFactors, notes, wordsWritten, timeSpent } = req.body;
+      const { mood, energy, motivation, notes } = req.body;
       
       const moodData = {
         userId,
-        moodBefore: moodBefore || null,
-        moodAfter: moodAfter || null,
-        energyLevel: energyLevel || null,
-        focusLevel: focusLevel || null,
-        satisfactionLevel: satisfactionLevel || null,
-        challengesFaced: challengesFaced || [],
-        successFactors: successFactors || [],
-        notes: notes || null,
-        wordsWritten: wordsWritten || 0,
-        timeSpent: timeSpent || 0
+        date: new Date().toISOString().split('T')[0], // Current date in YYYY-MM-DD format
+        mood: mood || 'neutral',
+        energy: energy || 3,
+        motivation: motivation || 3,
+        notes: notes || null
       };
       
       const [result] = await db.insert(writingMoodEntries).values(moodData).returning();
       res.json({ success: true, message: 'Writing mood recorded successfully', data: result });
     } catch (error) {
       console.error('Error recording writing mood:', error);
-      res.status(500).json({ message: 'Failed to record writing mood' });
+      res.status(500).json({ message: 'Failed to record writing mood', error: error.message });
     }
   });
 
