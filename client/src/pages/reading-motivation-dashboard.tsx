@@ -490,35 +490,66 @@ export default function ReadingMotivationDashboard() {
                         Record your recent reading activity
                       </DialogDescription>
                     </DialogHeader>
-                    <form onSubmit={handleRecordSession}>
-                      <div className="space-y-4">
-                        <div>
-                          <Label htmlFor="pagesRead">Pages Read</Label>
-                          <Input
-                            id="pagesRead"
-                            name="pagesRead"
-                            type="number"
-                            placeholder="e.g., 20"
-                            required
+                    <Form {...sessionForm}>
+                      <form onSubmit={sessionForm.handleSubmit(handleRecordSession)}>
+                        <div className="space-y-4">
+                          <FormField
+                            control={sessionForm.control}
+                            name="bookTitle"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Book Title</FormLabel>
+                                <FormControl>
+                                  <Input placeholder="What are you reading?" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
                           />
+                          <div className="grid grid-cols-2 gap-3">
+                            <FormField
+                              control={sessionForm.control}
+                              name="pagesRead"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Pages Read</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      type="number" 
+                                      {...field} 
+                                      onChange={(e) => field.onChange(parseInt(e.target.value))}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={sessionForm.control}
+                              name="timeSpent"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Time (minutes)</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      type="number" 
+                                      {...field} 
+                                      onChange={(e) => field.onChange(parseInt(e.target.value))}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
                         </div>
-                        <div>
-                          <Label htmlFor="timeSpent">Time Spent (minutes)</Label>
-                          <Input
-                            id="timeSpent"
-                            name="timeSpent"
-                            type="number"
-                            placeholder="e.g., 45"
-                            required
-                          />
-                        </div>
-                      </div>
-                      <DialogFooter className="mt-6">
-                        <Button type="submit" disabled={recordSessionMutation.isPending}>
-                          {recordSessionMutation.isPending ? "Recording..." : "Record Session"}
-                        </Button>
-                      </DialogFooter>
-                    </form>
+                        <DialogFooter className="mt-6">
+                          <Button type="submit" disabled={recordSessionMutation.isPending}>
+                            {recordSessionMutation.isPending ? "Recording..." : "Record Session"}
+                          </Button>
+                        </DialogFooter>
+                      </form>
+                    </Form>
                   </DialogContent>
                 </Dialog>
 

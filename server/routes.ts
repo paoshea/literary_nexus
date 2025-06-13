@@ -4960,6 +4960,117 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // ===============================
+  // Reading Motivation Dashboard Routes
+  // ===============================
+
+  // Get reading analytics dashboard data
+  app.get('/api/reading/analytics', isAuthenticated, async (req, res) => {
+    try {
+      const userId = parseInt(req.user.id);
+      const analytics = await readingAchievementService.getReadingAnalytics(userId);
+      res.json(analytics);
+    } catch (error) {
+      console.error('Error fetching reading analytics:', error);
+      res.status(500).json({ message: 'Failed to fetch reading analytics' });
+    }
+  });
+
+  // Get reading goals
+  app.get('/api/reading/goals', isAuthenticated, async (req, res) => {
+    try {
+      const userId = parseInt(req.user.id);
+      const goals = await readingAchievementService.getReadingGoals(userId);
+      res.json(goals);
+    } catch (error) {
+      console.error('Error fetching reading goals:', error);
+      res.status(500).json({ message: 'Failed to fetch reading goals' });
+    }
+  });
+
+  // Create reading goal
+  app.post('/api/reading/goals', isAuthenticated, async (req, res) => {
+    try {
+      const userId = parseInt(req.user.id);
+      const goalData = req.body;
+      const newGoal = await readingAchievementService.createReadingGoal(userId, goalData);
+      
+      // Check for new achievements
+      const newAchievements = await readingAchievementService.checkAndAwardAchievements(userId);
+      
+      res.json({ goal: newGoal, newAchievements });
+    } catch (error) {
+      console.error('Error creating reading goal:', error);
+      res.status(500).json({ message: 'Failed to create reading goal' });
+    }
+  });
+
+  // Record reading session
+  app.post('/api/reading/sessions', authenticateRequest, async (req, res) => {
+    try {
+      const userId = parseInt(req.user.id);
+      const sessionData = req.body;
+      const session = await readingAchievementService.recordReadingSession(userId, sessionData);
+      
+      // Check for new achievements
+      const newAchievements = await readingAchievementService.checkAndAwardAchievements(userId);
+      
+      res.json({ session, newAchievements });
+    } catch (error) {
+      console.error('Error recording reading session:', error);
+      res.status(500).json({ message: 'Failed to record reading session' });
+    }
+  });
+
+  // Record reading mood
+  app.post('/api/reading/mood', authenticateRequest, async (req, res) => {
+    try {
+      const userId = parseInt(req.user.id);
+      const moodData = req.body;
+      const mood = await readingAchievementService.recordReadingMood(userId, moodData);
+      res.json(mood);
+    } catch (error) {
+      console.error('Error recording reading mood:', error);
+      res.status(500).json({ message: 'Failed to record reading mood' });
+    }
+  });
+
+  // Get reading achievements
+  app.get('/api/reading/achievements', authenticateRequest, async (req, res) => {
+    try {
+      const userId = parseInt(req.user.id);
+      const achievements = await readingAchievementService.getUserAchievements(userId);
+      res.json(achievements);
+    } catch (error) {
+      console.error('Error fetching reading achievements:', error);
+      res.status(500).json({ message: 'Failed to fetch reading achievements' });
+    }
+  });
+
+  // Get reading achievement stats
+  app.get('/api/reading/achievement-stats', authenticateRequest, async (req, res) => {
+    try {
+      const userId = parseInt(req.user.id);
+      const stats = await readingAchievementService.getAchievementStats(userId);
+      res.json(stats);
+    } catch (error) {
+      console.error('Error fetching reading achievement stats:', error);
+      res.status(500).json({ message: 'Failed to fetch reading achievement stats' });
+    }
+  });
+
+  // Get reading trends
+  app.get('/api/reading/trends', authenticateRequest, async (req, res) => {
+    try {
+      const userId = parseInt(req.user.id);
+      const trends = await readingAchievementService.getReadingTrends(userId);
+      res.json(trends);
+    } catch (error) {
+      console.error('Error fetching reading trends:', error);
+      res.status(500).json({ message: 'Failed to fetch reading trends' });
+    }
+  });
+
+  // ===============================
   // Self-Publishing Marketplace Routes
   // ===============================
 
