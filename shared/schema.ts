@@ -798,6 +798,145 @@ export const qaQuestions = pgTable("qa_questions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Writing Goals and Motivation System
+export const writingGoals = pgTable("writing_goals", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  type: varchar("type").notNull(), // 'daily_words', 'weekly_sessions', 'monthly_streak', 'project_completion', 'habit_building'
+  targetValue: integer("target_value").notNull(), // words, sessions, days, etc.
+  currentProgress: integer("current_progress").default(0),
+  targetDate: timestamp("target_date"),
+  startDate: timestamp("start_date").defaultNow(),
+  completedAt: timestamp("completed_at"),
+  status: varchar("status").default("active"), // 'active', 'completed', 'paused', 'failed'
+  priority: varchar("priority").default("medium"), // 'low', 'medium', 'high'
+  category: varchar("category").default("general"), // 'general', 'project_specific', 'skill_building', 'habit'
+  reminderEnabled: boolean("reminder_enabled").default(true),
+  reminderTime: varchar("reminder_time"), // HH:MM format
+  rewardPoints: integer("reward_points").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Daily Writing Motivation Quotes and Tips
+export const motivationContent = pgTable("motivation_content", {
+  id: serial("id").primaryKey(),
+  content: text("content").notNull(),
+  author: varchar("author"),
+  type: varchar("type").notNull(), // 'quote', 'tip', 'challenge', 'affirmation'
+  category: varchar("category").notNull(), // 'inspiration', 'technique', 'productivity', 'creativity', 'persistence'
+  tags: text("tags").array().default([]),
+  difficulty: varchar("difficulty").default("beginner"), // 'beginner', 'intermediate', 'advanced'
+  isActive: boolean("is_active").default(true),
+  usageCount: integer("usage_count").default(0),
+  rating: decimal("rating", { precision: 3, scale: 2 }),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// User's daily motivation preferences and history
+export const userMotivationHistory = pgTable("user_motivation_history", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  motivationContentId: integer("motivation_content_id").notNull().references(() => motivationContent.id),
+  dateShown: timestamp("date_shown").defaultNow(),
+  userRating: integer("user_rating"), // 1-5 stars
+  wasHelpful: boolean("was_helpful"),
+  userFeedback: text("user_feedback"),
+  actionTaken: varchar("action_taken"), // 'started_writing', 'set_goal', 'shared', 'ignored'
+});
+
+// Writing Challenges for community motivation
+export const writingChallenges = pgTable("writing_challenges", {
+  id: serial("id").primaryKey(),
+  title: varchar("title").notNull(),
+  description: text("description").notNull(),
+  shortDescription: varchar("short_description"),
+  type: varchar("type").notNull(), // 'speed_writing', 'word_count', 'consistency', 'genre_exploration', 'collaborative'
+  difficulty: varchar("difficulty").default("medium"), // 'easy', 'medium', 'hard', 'expert'
+  duration: integer("duration").notNull(), // in days
+  targetMetric: varchar("target_metric").notNull(), // 'words', 'time', 'sessions', 'consistency'
+  targetValue: integer("target_value").notNull(),
+  startDate: timestamp("start_date").notNull(),
+  endDate: timestamp("end_date").notNull(),
+  maxParticipants: integer("max_participants"),
+  currentParticipants: integer("current_participants").default(0),
+  prizeDescription: text("prize_description"),
+  rules: text("rules"),
+  isPublic: boolean("is_public").default(true),
+  isActive: boolean("is_active").default(true),
+  createdBy: varchar("created_by").notNull().references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// User participation in writing challenges
+export const challengeParticipants = pgTable("challenge_participants", {
+  id: serial("id").primaryKey(),
+  challengeId: integer("challenge_id").notNull().references(() => writingChallenges.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  joinedAt: timestamp("joined_at").defaultNow(),
+  currentProgress: integer("current_progress").default(0),
+  status: varchar("status").default("active"), // 'active', 'completed', 'dropped_out'
+  completedAt: timestamp("completed_at"),
+  finalScore: integer("final_score"),
+  ranking: integer("ranking"),
+  dailyProgress: jsonb("daily_progress").default({}), // { "2025-06-13": 500, "2025-06-14": 750 }
+}, (table) => [
+  unique().on(table.challengeId, table.userId)
+]);
+
+// User motivation preferences and settings
+export const userMotivationSettings = pgTable("user_motivation_settings", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id).unique(),
+  enableDailyMotivation: boolean("enable_daily_motivation").default(true),
+  enableGoalReminders: boolean("enable_goal_reminders").default(true),
+  enableChallengeNotifications: boolean("enable_challenge_notifications").default(true),
+  enableStreakReminders: boolean("enable_streak_reminders").default(true),
+  preferredMotivationType: varchar("preferred_motivation_type").default("mixed"), // 'quotes', 'tips', 'challenges', 'mixed'
+  motivationTime: varchar("motivation_time").default("09:00"), // HH:MM
+  weekendMotivation: boolean("weekend_motivation").default(true),
+  preferredCategories: text("preferred_categories").array().default(['inspiration', 'productivity']),
+  motivationFrequency: varchar("motivation_frequency").default("daily"), // 'daily', 'weekly', 'on_login'
+  lastMotivationShown: timestamp("last_motivation_shown"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Writing mood and productivity tracking
+export const writingMoodEntries = pgTable("writing_mood_entries", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  sessionId: integer("session_id").references(() => writingSessionTimers.id),
+  date: timestamp("date").defaultNow(),
+  moodBefore: integer("mood_before"), // 1-5 scale
+  moodAfter: integer("mood_after"), // 1-5 scale
+  energyLevel: integer("energy_level"), // 1-5 scale
+  focusLevel: integer("focus_level"), // 1-5 scale
+  satisfactionLevel: integer("satisfaction_level"), // 1-5 scale
+  challengesFaced: text("challenges_faced").array().default([]), // ['distraction', 'writer_block', 'fatigue']
+  successFactors: text("success_factors").array().default([]), // ['good_music', 'clear_goals', 'positive_mood']
+  notes: text("notes"),
+  wordsWritten: integer("words_written").default(0),
+  timeSpent: integer("time_spent").default(0), // in minutes
+});
+
+// Motivational milestone tracking
+export const motivationMilestones = pgTable("motivation_milestones", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  type: varchar("type").notNull(), // 'streak', 'word_count', 'time_spent', 'goals_completed', 'challenges_won'
+  value: integer("value").notNull(), // milestone threshold
+  title: varchar("title").notNull(),
+  description: text("description"),
+  rewardPoints: integer("reward_points").default(0),
+  badgeImageUrl: varchar("badge_image_url"),
+  achievedAt: timestamp("achieved_at").defaultNow(),
+  isVisible: boolean("is_visible").default(true),
+  celebrationShown: boolean("celebration_shown").default(false),
+});
+
 // Q&A Session recordings and highlights
 export const qaRecordings = pgTable("qa_recordings", {
   id: serial("id").primaryKey(),
@@ -1756,6 +1895,69 @@ export const insertLiveSessionSchema = createInsertSchema(liveSessions).omit({
   id: true,
   currentAttendees: true,
   createdAt: true,
+});
+
+// Writing Motivation System Type Definitions
+export type WritingGoal = typeof writingGoals.$inferSelect;
+export type InsertWritingGoal = typeof writingGoals.$inferInsert;
+export type MotivationContent = typeof motivationContent.$inferSelect;
+export type InsertMotivationContent = typeof motivationContent.$inferInsert;
+export type UserMotivationHistory = typeof userMotivationHistory.$inferSelect;
+export type InsertUserMotivationHistory = typeof userMotivationHistory.$inferInsert;
+export type WritingChallenge = typeof writingChallenges.$inferSelect;
+export type InsertWritingChallenge = typeof writingChallenges.$inferInsert;
+export type ChallengeParticipant = typeof challengeParticipants.$inferSelect;
+export type InsertChallengeParticipant = typeof challengeParticipants.$inferInsert;
+export type UserMotivationSettings = typeof userMotivationSettings.$inferSelect;
+export type InsertUserMotivationSettings = typeof userMotivationSettings.$inferInsert;
+export type WritingMoodEntry = typeof writingMoodEntries.$inferSelect;
+export type InsertWritingMoodEntry = typeof writingMoodEntries.$inferInsert;
+export type MotivationMilestone = typeof motivationMilestones.$inferSelect;
+export type InsertMotivationMilestone = typeof motivationMilestones.$inferInsert;
+
+// Writing Motivation System Insert Schemas
+export const insertWritingGoalSchema = createInsertSchema(writingGoals).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertMotivationContentSchema = createInsertSchema(motivationContent).omit({
+  id: true,
+  usageCount: true,
+  createdAt: true,
+});
+
+export const insertUserMotivationHistorySchema = createInsertSchema(userMotivationHistory).omit({
+  id: true,
+  dateShown: true,
+});
+
+export const insertWritingChallengeSchema = createInsertSchema(writingChallenges).omit({
+  id: true,
+  currentParticipants: true,
+  createdAt: true,
+});
+
+export const insertChallengeParticipantSchema = createInsertSchema(challengeParticipants).omit({
+  id: true,
+  joinedAt: true,
+});
+
+export const insertUserMotivationSettingsSchema = createInsertSchema(userMotivationSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertWritingMoodEntrySchema = createInsertSchema(writingMoodEntries).omit({
+  id: true,
+  date: true,
+});
+
+export const insertMotivationMilestoneSchema = createInsertSchema(motivationMilestones).omit({
+  id: true,
+  achievedAt: true,
 });
 
 export const insertChapterSchema = createInsertSchema(chapters).omit({
