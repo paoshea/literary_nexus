@@ -405,7 +405,7 @@ export default function SelfPublishingMarketplace() {
           <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-500">
             <span className="flex items-center space-x-1">
               <BookOpen className="h-3 w-3" />
-              <span>{book.wordCount.toLocaleString()} words</span>
+              <span>{book.wordCount ? book.wordCount.toLocaleString() : '0'} words</span>
             </span>
             <span className="flex items-center space-x-1">
               <Calendar className="h-3 w-3" />
@@ -417,12 +417,12 @@ export default function SelfPublishingMarketplace() {
             <div className="flex items-center space-x-4 text-sm text-gray-600 dark:text-gray-400">
               <div className="flex items-center space-x-1">
                 <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                <span>{book.rating.toFixed(1)}</span>
-                <span>({book.reviewCount})</span>
+                <span>{book.rating ? book.rating.toFixed(1) : '0.0'}</span>
+                <span>({book.reviewCount || 0})</span>
               </div>
               <div className="flex items-center space-x-1">
                 <ShoppingCart className="h-4 w-4" />
-                <span>{book.totalSales} sales</span>
+                <span>{book.totalSales || 0} sales</span>
               </div>
             </div>
           </div>
