@@ -7710,7 +7710,17 @@ export class DatabaseStorage implements IStorage {
   async getUserWritingGoals(userId: string): Promise<any[]> {
     try {
       const goals = await db
-        .select()
+        .select({
+          id: writingGoals.id,
+          userId: writingGoals.userId,
+          title: writingGoals.title,
+          type: writingGoals.type,
+          targetValue: writingGoals.targetValue,
+          currentProgress: writingGoals.currentProgress,
+          status: writingGoals.status,
+          deadline: writingGoals.deadline,
+          createdAt: writingGoals.createdAt
+        })
         .from(writingGoals)
         .where(eq(writingGoals.userId, userId))
         .orderBy(desc(writingGoals.createdAt));
@@ -7890,8 +7900,8 @@ export class DatabaseStorage implements IStorage {
       // Get mood trends
       const moodTrends = await db.select({
         date: sql<string>`DATE(${writingMoodEntries.date})`,
-        mood: sql<number>`AVG(CAST(${writingMoodEntries.energy} AS DECIMAL))`,
-        energy: sql<number>`AVG(CAST(${writingMoodEntries.motivation} AS DECIMAL))`
+        mood: sql<number>`AVG(${writingMoodEntries.energy})`,
+        energy: sql<number>`AVG(${writingMoodEntries.motivation})`
       })
       .from(writingMoodEntries)
       .where(
