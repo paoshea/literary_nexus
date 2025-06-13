@@ -125,6 +125,12 @@ const navigationSections = [
         label: 'Reading Analytics', 
         icon: BarChart3, 
         description: 'Track your reading progress'
+      },
+      { 
+        href: '/reading-motivation-dashboard', 
+        label: 'Motivation Dashboard', 
+        icon: TrendingUp, 
+        description: 'Track reading goals and achievements'
       }
     ]
   },
