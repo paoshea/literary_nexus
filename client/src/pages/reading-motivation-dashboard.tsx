@@ -460,10 +460,11 @@ export default function ReadingMotivationDashboard() {
 
       {/* Main Content */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="goals">Goals</TabsTrigger>
           <TabsTrigger value="achievements">Achievements</TabsTrigger>
+          <TabsTrigger value="badges">Badges</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
         </TabsList>
 
@@ -943,6 +944,189 @@ export default function ReadingMotivationDashboard() {
                   <Bar dataKey="sessions" fill="#82ca9d" name="Reading Sessions" />
                 </BarChart>
               </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="badges" className="space-y-6">
+          <div>
+            <h2 className="text-2xl font-bold mb-2">Achievement Badges</h2>
+            <p className="text-muted-foreground">Track your reading milestones and unlock new achievements</p>
+          </div>
+
+          {/* Badge Summary Stats */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 mb-6">
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex flex-col items-center text-center">
+                  <Award className="h-8 w-8 text-yellow-500 mb-2" />
+                  <div className="text-2xl font-bold text-yellow-500">
+                    {achievementStats?.totalEarned || 0}
+                  </div>
+                  <p className="text-sm text-muted-foreground">Badges Earned</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex flex-col items-center text-center">
+                  <Trophy className="h-8 w-8 text-blue-500 mb-2" />
+                  <div className="text-2xl font-bold text-blue-500">
+                    {achievementStats?.totalPoints || 0}
+                  </div>
+                  <p className="text-sm text-muted-foreground">Total Points</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex flex-col items-center text-center">
+                  <Clock className="h-8 w-8 text-green-500 mb-2" />
+                  <div className="text-2xl font-bold text-green-500">
+                    {achievementStats?.inProgress || 0}
+                  </div>
+                  <p className="text-sm text-muted-foreground">In Progress</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex flex-col items-center text-center">
+                  <Star className="h-8 w-8 text-purple-500 mb-2" />
+                  <div className="text-2xl font-bold text-purple-500">
+                    {achievementStats?.thisWeek || 0}
+                  </div>
+                  <p className="text-sm text-muted-foreground">This Week</p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Reading Achievement Categories */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Reading Milestones */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BookOpen className="h-5 w-5 text-blue-500" />
+                  Reading Milestones
+                </CardTitle>
+                <CardDescription>Track your reading volume achievements</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {achievements.filter((a: any) => a.achievement?.category === 'milestone').map((userAchievement: any, index: number) => {
+                    const achievement = userAchievement.achievement;
+                    const isCompleted = userAchievement.isCompleted;
+                    
+                    return (
+                      <div key={index} className={`flex items-center gap-3 p-3 rounded-lg border ${isCompleted ? 'bg-green-50 border-green-200' : 'bg-gray-50 border-gray-200'}`}>
+                        <div className={`p-2 rounded-full ${isCompleted ? 'bg-green-100' : 'bg-gray-100'}`}>
+                          <BookOpen className={`h-4 w-4 ${isCompleted ? 'text-green-600' : 'text-gray-600'}`} />
+                        </div>
+                        <div className="flex-1">
+                          <h4 className="font-semibold text-sm">{achievement?.name || 'Achievement'}</h4>
+                          <p className="text-xs text-muted-foreground">{achievement?.description || 'Keep reading to unlock this achievement'}</p>
+                          <div className="mt-2">
+                            <div className="flex justify-between text-xs mb-1">
+                              <span>Progress</span>
+                              <span>{userAchievement.progress || 0} / {userAchievement.progressRequired || 1}</span>
+                            </div>
+                            <Progress value={userAchievement.progressPercentage || 0} className="h-1" />
+                          </div>
+                        </div>
+                        {isCompleted && (
+                          <div className="text-green-600">
+                            <CheckCircle className="h-5 w-5" />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Reading Consistency */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Flame className="h-5 w-5 text-orange-500" />
+                  Reading Consistency
+                </CardTitle>
+                <CardDescription>Build and maintain reading habits</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {achievements.filter((a: any) => a.achievement?.category === 'consistency').map((userAchievement: any, index: number) => {
+                    const achievement = userAchievement.achievement;
+                    const isCompleted = userAchievement.isCompleted;
+                    
+                    return (
+                      <div key={index} className={`flex items-center gap-3 p-3 rounded-lg border ${isCompleted ? 'bg-orange-50 border-orange-200' : 'bg-gray-50 border-gray-200'}`}>
+                        <div className={`p-2 rounded-full ${isCompleted ? 'bg-orange-100' : 'bg-gray-100'}`}>
+                          <Flame className={`h-4 w-4 ${isCompleted ? 'text-orange-600' : 'text-gray-600'}`} />
+                        </div>
+                        <div className="flex-1">
+                          <h4 className="font-semibold text-sm">{achievement?.name || 'Consistency Achievement'}</h4>
+                          <p className="text-xs text-muted-foreground">{achievement?.description || 'Maintain a reading streak to unlock this'}</p>
+                          <div className="mt-2">
+                            <div className="flex justify-between text-xs mb-1">
+                              <span>Progress</span>
+                              <span>{userAchievement.progress || 0} / {userAchievement.progressRequired || 1}</span>
+                            </div>
+                            <Progress value={userAchievement.progressPercentage || 0} className="h-1" />
+                          </div>
+                        </div>
+                        {isCompleted && (
+                          <div className="text-orange-600">
+                            <CheckCircle className="h-5 w-5" />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Recent Achievements */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Trophy className="h-5 w-5 text-purple-500" />
+                Recent Achievements
+              </CardTitle>
+              <CardDescription>Your latest reading accomplishments</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {achievementStats?.recentAchievements?.slice(0, 5).map((recentAchievement: any, index: number) => (
+                  <div key={index} className="flex items-center gap-3 p-3 bg-purple-50 border border-purple-200 rounded-lg">
+                    <div className="p-2 bg-purple-100 rounded-full">
+                      <Trophy className="h-4 w-4 text-purple-600" />
+                    </div>
+                    <div className="flex-1">
+                      <h4 className="font-semibold text-sm">{recentAchievement.achievement?.name}</h4>
+                      <p className="text-xs text-muted-foreground">
+                        Earned {new Date(recentAchievement.completedAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <div className="text-purple-600 font-semibold text-sm">
+                      +{recentAchievement.pointsEarned} pts
+                    </div>
+                  </div>
+                )) || (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <Trophy className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                    <p>Start reading to earn your first achievement!</p>
+                  </div>
+                )}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
