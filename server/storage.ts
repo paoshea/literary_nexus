@@ -7578,31 +7578,19 @@ export class DatabaseStorage implements IStorage {
 
   async getMotivationDashboard(userId: string): Promise<any> {
     try {
-      // Get writing stats
-      const [userStats] = await db
-        .select({
-          id: userWritingStats.id,
-          userId: userWritingStats.userId,
-          totalWordsWritten: userWritingStats.totalWordsWritten,
-          totalWritingTime: userWritingStats.totalWritingTime,
-          currentStreak: userWritingStats.currentStreak,
-          longestStreak: userWritingStats.longestStreak
-        })
-        .from(userWritingStats)
-        .where(eq(userWritingStats.userId, userId));
-
-      // Get current streak from writing sessions
+      // Get current streak from writing sessions (last 30 days)
       const recentSessions = await db
         .select({
           id: writingSessionTimers.id,
           userId: writingSessionTimers.userId,
           wordsWritten: writingSessionTimers.wordsWritten,
           actualDuration: writingSessionTimers.actualDuration,
-          createdAt: writingSessionTimers.createdAt
+          startedAt: writingSessionTimers.startedAt,
+          completedAt: writingSessionTimers.completedAt
         })
         .from(writingSessionTimers)
         .where(eq(writingSessionTimers.userId, userId))
-        .orderBy(desc(writingSessionTimers.createdAt))
+        .orderBy(desc(writingSessionTimers.startedAt))
         .limit(30);
 
       // Calculate streak
@@ -7612,7 +7600,7 @@ export class DatabaseStorage implements IStorage {
       const sessionDates = new Set();
 
       recentSessions.forEach(session => {
-        const sessionDate = new Date(session.createdAt).toDateString();
+        const sessionDate = new Date(session.startedAt).toDateString();
         sessionDates.add(sessionDate);
       });
 
