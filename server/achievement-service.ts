@@ -255,13 +255,15 @@ export class AchievementService {
   private async calculateUserStats(userId: number): Promise<Record<string, number>> {
     try {
       // Get writing timer stats (using existing writingSessionTimers table)
-      const timerStats = await db
+      const timerStatsResult = await db
         .select({
           totalSessions: count(writingSessionTimers.id),
           totalTimeMinutes: count(writingSessionTimers.actualDuration)
         })
         .from(writingSessionTimers)
         .where(eq(writingSessionTimers.userId, sql`${userId}::text`));
+      
+      const timerStats = timerStatsResult[0] || { totalSessions: 0, totalTimeMinutes: 0 };
 
       // Get writing goals completion stats
       const goalStats = await db

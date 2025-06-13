@@ -8131,55 +8131,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/collaboration/sessions', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-
-      if (!user?.isAuthor && !user?.isPlatformAdmin) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
-      // Mock collaboration sessions list
-      const sessions = [
-        {
-          id: "session1",
-          bookId: 1,
-          bookTitle: "The Digital Age Chronicles",
-          chapterId: 1,
-          chapterTitle: "Chapter 3: The Digital Revolution",
-          sessionName: "Chapter 3 Collaboration",
-          status: "active",
-          participants: 3,
-          maxParticipants: 5,
-          startTime: "2024-12-07T20:00:00Z",
-          lastActivity: "2024-12-07T20:30:00Z",
-          wordCount: 1247,
-          isOwner: true
-        },
-        {
-          id: "session2",
-          bookId: 2,
-          bookTitle: "Future Technology Handbook",
-          chapterId: 5,
-          chapterTitle: "Chapter 5: AI and Society",
-          sessionName: "AI Chapter Discussion",
-          status: "paused",
-          participants: 2,
-          maxParticipants: 4,
-          startTime: "2024-12-06T18:00:00Z",
-          lastActivity: "2024-12-06T20:15:00Z",
-          wordCount: 892,
-          isOwner: false
-        }
-      ];
-
-      res.json(sessions);
-    } catch (error) {
-      console.error("Error fetching collaboration sessions:", error);
-      res.status(500).json({ message: "Failed to fetch sessions" });
-    }
-  });
+  // Collaboration sessions endpoint removed to fix duplicate implementation error
 
   app.post('/api/collaboration/sessions', isAuthenticated, async (req: any, res) => {
     try {
