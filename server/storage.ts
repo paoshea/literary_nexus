@@ -7615,9 +7615,17 @@ export class DatabaseStorage implements IStorage {
         }
       }
 
-      // Get total words and time from sessions
-      const totalWordsWritten = recentSessions.reduce((sum, session) => sum + (session.wordsWritten || 0), 0);
-      const totalWritingTime = recentSessions.reduce((sum, session) => sum + (session.actualDuration || 0), 0);
+      // Get total words and time from sessions with safe number handling
+      const totalWordsWritten = recentSessions.reduce((sum, session) => {
+        const words = Number(session.wordsWritten) || 0;
+        return sum + words;
+      }, 0);
+      
+      const totalWritingTime = recentSessions.reduce((sum, session) => {
+        const duration = Number(session.actualDuration) || 0;
+        return sum + duration;
+      }, 0);
+      
       const avgWordsPerSession = recentSessions.length > 0 ? Math.round(totalWordsWritten / recentSessions.length) : 0;
 
       // Get goal progress
@@ -7633,9 +7641,9 @@ export class DatabaseStorage implements IStorage {
         .orderBy(desc(writingGoals.createdAt))
         .limit(5);
 
-      const goalProgress = goals.map(goal => ({
+      const goalProgress = goals.map((goal: any) => ({
         name: goal.title,
-        progress: Math.min(((goal.currentProgress || 0) / (goal.targetValue || 1)) * 100, 100)
+        progress: Math.min(((Number(goal.currentProgress) || 0) / (Number(goal.targetValue) || 1)) * 100, 100)
       }));
 
       // Get writing trends (last 7 days)
@@ -7651,8 +7659,14 @@ export class DatabaseStorage implements IStorage {
           return sessionDate >= dayStart && sessionDate <= dayEnd;
         });
 
-        const dayWords = daySessions.reduce((sum, session) => sum + (session.wordsWritten || 0), 0);
-        const dayTime = Math.round(daySessions.reduce((sum, session) => sum + (session.actualDuration || 0), 0) / 60);
+        const dayWords = daySessions.reduce((sum, session) => {
+          const words = Number(session.wordsWritten) || 0;
+          return sum + words;
+        }, 0);
+        const dayTime = Math.round(daySessions.reduce((sum, session) => {
+          const duration = Number(session.actualDuration) || 0;
+          return sum + duration;
+        }, 0) / 60) || 0;
 
         writingTrends.push({
           date: date.toISOString().split('T')[0],
