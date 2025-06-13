@@ -3818,17 +3818,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get motivation dashboard data
   app.get('/api/motivation/dashboard', isAuthenticated, async (req: any, res) => {
     try {
+      console.log("Motivation dashboard API called");
       const userId = req.user?.claims?.sub || req.user?.id;
+      console.log("User ID:", userId);
+      
       if (!userId) {
+        console.log("No user ID found, returning 401");
         return res.status(401).json({ message: "Unauthorized" });
       }
 
+      console.log("Calling storage.getMotivationDashboard for user:", userId);
       // Fetch real dashboard data from database
       const dashboardData = await storage.getMotivationDashboard(userId);
+      console.log("Dashboard data retrieved successfully:", Object.keys(dashboardData));
       res.json(dashboardData);
     } catch (error) {
       console.error("Error fetching motivation dashboard:", error);
-      res.status(500).json({ message: "Failed to fetch motivation dashboard" });
+      console.error("Error stack:", error.stack);
+      res.status(500).json({ message: "Failed to fetch motivation dashboard", error: error.message });
     }
   });
 
