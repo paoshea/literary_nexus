@@ -8765,7 +8765,175 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Collaboration sessions endpoint removed to fix duplicate implementation error
+  // Marketplace API endpoints with real data and Stripe integration
+  app.get('/api/marketplace/books', async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const books = await storage.getMarketplaceBooks(userId);
+      res.json(books);
+    } catch (error) {
+      console.error('Error fetching marketplace books:', error);
+      res.status(500).json({ message: 'Failed to fetch marketplace books' });
+    }
+  });
+
+  app.get('/api/marketplace/my-books', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const books = await storage.getUserPurchasedBooks(userId);
+      res.json(books);
+    } catch (error) {
+      console.error('Error fetching user purchased books:', error);
+      res.status(500).json({ message: 'Failed to fetch purchased books' });
+    }
+  });
+
+  app.get('/api/marketplace/wishlist', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const wishlist = await storage.getUserWishlist(userId);
+      res.json(wishlist);
+    } catch (error) {
+      console.error('Error fetching user wishlist:', error);
+      res.status(500).json({ message: 'Failed to fetch wishlist' });
+    }
+  });
+
+  app.get('/api/marketplace/published', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const books = await storage.getUserPublishedBooks(userId);
+      res.json(books);
+    } catch (error) {
+      console.error('Error fetching user published books:', error);
+      res.status(500).json({ message: 'Failed to fetch published books' });
+    }
+  });
+
+  app.post('/api/marketplace/wishlist/:bookId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const bookId = parseInt(req.params.bookId);
+      
+      if (isNaN(bookId)) {
+        return res.status(400).json({ message: 'Invalid book ID' });
+      }
+
+      const wishlistItem = await storage.addToWishlist(userId, bookId);
+      res.json(wishlistItem);
+    } catch (error) {
+      console.error('Error adding to wishlist:', error);
+      res.status(500).json({ message: 'Failed to add to wishlist' });
+    }
+  });
+
+  app.delete('/api/marketplace/wishlist/:bookId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const bookId = parseInt(req.params.bookId);
+      
+      if (isNaN(bookId)) {
+        return res.status(400).json({ message: 'Invalid book ID' });
+      }
+
+      await storage.removeFromWishlist(userId, bookId);
+      res.json({ message: 'Removed from wishlist' });
+    } catch (error) {
+      console.error('Error removing from wishlist:', error);
+      res.status(500).json({ message: 'Failed to remove from wishlist' });
+    }
+  });
+
+  app.post('/api/marketplace/purchase/:bookId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const bookId = parseInt(req.params.bookId);
+      
+      if (isNaN(bookId)) {
+        return res.status(400).json({ message: 'Invalid book ID' });
+      }
+
+      // Get book details to create payment intent
+      const book = await storage.getBook(bookId);
+      if (!book || !book.price) {
+        return res.status(404).json({ message: 'Book not found or not for sale' });
+      }
+
+      // Create Stripe payment intent
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(book.price * 100), // Convert to cents
+        currency: 'usd',
+        metadata: {
+          userId,
+          bookId: bookId.toString(),
+          bookTitle: book.title
+        }
+      });
+
+      res.json({ 
+        clientSecret: paymentIntent.client_secret,
+        amount: book.price,
+        bookTitle: book.title
+      });
+    } catch (error) {
+      console.error('Error creating payment intent:', error);
+      res.status(500).json({ message: 'Failed to create payment intent' });
+    }
+  });
+
+  app.post('/api/marketplace/confirm-purchase', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const { paymentIntentId } = req.body;
+
+      if (!paymentIntentId) {
+        return res.status(400).json({ message: 'Payment intent ID required' });
+      }
+
+      // Retrieve payment intent from Stripe
+      const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+      
+      if (paymentIntent.status !== 'succeeded') {
+        return res.status(400).json({ message: 'Payment not successful' });
+      }
+
+      const bookId = parseInt(paymentIntent.metadata.bookId);
+      const amount = paymentIntent.amount / 100; // Convert from cents
+
+      // Record the purchase
+      const purchase = await storage.purchaseBook(userId, bookId, paymentIntentId, amount);
+      
+      res.json({ 
+        message: 'Purchase successful',
+        purchase
+      });
+    } catch (error) {
+      console.error('Error confirming purchase:', error);
+      res.status(500).json({ message: 'Failed to confirm purchase' });
+    }
+  });
+
+  app.get('/api/marketplace/download/:bookId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const bookId = parseInt(req.params.bookId);
+      
+      if (isNaN(bookId)) {
+        return res.status(400).json({ message: 'Invalid book ID' });
+      }
+
+      const downloadUrl = await storage.getBookDownloadUrl(userId, bookId);
+      
+      if (!downloadUrl) {
+        return res.status(403).json({ message: 'Book not purchased or download not available' });
+      }
+
+      res.json({ downloadUrl });
+    } catch (error) {
+      console.error('Error getting download URL:', error);
+      res.status(500).json({ message: 'Failed to get download URL' });
+    }
+  });
 
   return httpServer;
 }
