@@ -193,6 +193,103 @@ export default function PublisherDashboard() {
     }).format(amount);
   };
 
+  // Test functions
+  const testAPI = async (endpoint: string, name: string) => {
+    try {
+      const response = await fetch(endpoint, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      const data = await response.json();
+      const result = {
+        endpoint,
+        name,
+        status: response.status,
+        data,
+        timestamp: new Date().toLocaleTimeString(),
+        success: response.ok
+      };
+      
+      setTestResults(prev => [result, ...prev.slice(0, 19)]); // Keep last 20 results
+      
+      if (!response.ok) {
+        toast({
+          title: `Test Failed: ${name}`,
+          description: `${endpoint} returned ${response.status}`,
+          variant: "destructive"
+        });
+      } else {
+        toast({
+          title: `Test Passed: ${name}`,
+          description: `${endpoint} returned valid data`,
+        });
+      }
+    } catch (error) {
+      const result = {
+        endpoint,
+        name,
+        status: 0,
+        data: { error: error instanceof Error ? error.message : 'Unknown error' },
+        timestamp: new Date().toLocaleTimeString(),
+        success: false
+      };
+      
+      setTestResults(prev => [result, ...prev.slice(0, 19)]);
+      
+      toast({
+        title: `Test Error: ${name}`,
+        description: `Failed to call ${endpoint}`,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const runAllTests = async () => {
+    const endpoints = [
+      { endpoint: '/api/organization/stats', name: 'Organization Stats' },
+      { endpoint: '/api/organization/authors', name: 'Authors List' },
+      { endpoint: '/api/organization/book-metrics', name: 'Book Metrics' },
+      { endpoint: '/api/organization/revenue-data', name: 'Revenue Data' }
+    ];
+
+    toast({
+      title: "Running All Tests",
+      description: "Testing all Publisher API endpoints...",
+    });
+
+    for (const test of endpoints) {
+      await testAPI(test.endpoint, test.name);
+      await new Promise(resolve => setTimeout(resolve, 500)); // Small delay between tests
+    }
+  };
+
+  const toggleAutoTest = () => {
+    setAutoTestEnabled(!autoTestEnabled);
+    if (!autoTestEnabled) {
+      toast({
+        title: "Auto-test Started",
+        description: "Running tests every 30 seconds",
+      });
+    } else {
+      toast({
+        title: "Auto-test Stopped",
+        description: "Manual testing only",
+      });
+    }
+  };
+
+  // Auto-test effect
+  React.useEffect(() => {
+    if (!autoTestEnabled) return;
+    
+    const interval = setInterval(runAllTests, 30000);
+    return () => clearInterval(interval);
+  }, [autoTestEnabled]);
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'active':
