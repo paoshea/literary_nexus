@@ -1562,13 +1562,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const { aiService } = await import('./aiService');
           await aiService.initializeClients(user);
           
-          const reflectionResponse = await aiService.generateQuoteReflection(user, {
+          aiReflection = await aiService.generateQuoteReflection(user, {
             quoteText,
             author,
-            context: `This quote was added to "${book.title}"`
+            theme: theme || 'inspiration',
+            source: source || `Added to "${book.title}"`
           });
-          
-          aiReflection = reflectionResponse.reflection;
           console.log('✨ AI reflection generated for founding member');
         } catch (error) {
           console.error('AI reflection failed:', error);
@@ -7658,6 +7657,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error accepting AI metadata:", error);
       res.status(500).json({ message: "Failed to accept metadata" });
+    }
+  });
+
+  // AI Quote Reflection Generation Endpoint for Founding Members
+  app.post('/api/ai/generate-quote-reflection', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = req.user;
+      
+      // Check if user is a founding member
+      if (!user.isFoundingAuthor && !user.isFoundingReader && !user.lifetimeMembership) {
+        return res.status(403).json({ 
+          error: 'This feature is only available to founding members',
+          message: 'Quick Quote AI reflection generation is a founding member exclusive feature.'
+        });
+      }
+
+      const { quoteText, author, theme, source } = req.body;
+      
+      // Validate required fields
+      if (!quoteText || !author) {
+        return res.status(400).json({ 
+          error: 'Missing required fields',
+          message: 'Both quoteText and author are required.'
+        });
+      }
+
+      console.log(`Generating AI reflection for founding member: ${user.firstName} ${user.lastName} (${user.email})`);
+      
+      // Generate AI reflection using the platform's API key
+      const reflection = await aiService.generateQuoteReflection(user, {
+        quoteText,
+        author,
+        theme: theme || 'inspiration',
+        source: source || ''
+      });
+
+      res.json({ 
+        reflection,
+        success: true,
+        message: 'AI reflection generated successfully'
+      });
+      
+    } catch (error: any) {
+      console.error('Quote reflection generation failed:', error);
+      
+      // Provide a meaningful fallback for founding members
+      const fallbackReflection = `This ${req.body.theme || 'inspirational'} quote from ${req.body.author} offers valuable insights for reflection and personal growth. As wisdom often does, it invites us to pause and consider deeper truths about our experiences and aspirations.`;
+      
+      res.json({ 
+        reflection: fallbackReflection,
+        success: true,
+        fallback: true,
+        message: 'AI reflection generated using fallback method'
+      });
     }
   });
 
