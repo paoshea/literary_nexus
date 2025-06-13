@@ -1595,6 +1595,29 @@ export class DatabaseStorage implements IStorage {
       .where(eq(books.organizationId, organizationId));
   }
 
+  async getOrganizationBooksWithAuthors(organizationId: number): Promise<any[]> {
+    const books = await db
+      .select({
+        id: books.id,
+        title: books.title,
+        authorName: sql<string>`CONCAT(${users.firstName}, ' ', ${users.lastName})`,
+        publishedAt: books.createdAt,
+        createdAt: books.createdAt,
+        updatedAt: books.updatedAt,
+        status: sql<string>`'published'`,
+        readers: sql<number>`0`,
+        revenue: sql<number>`0`,
+        rating: sql<number>`0`,
+        downloads: sql<number>`0`
+      })
+      .from(books)
+      .innerJoin(users, eq(users.id, books.authorId))
+      .innerJoin(organizationMemberships, eq(organizationMemberships.userId, users.id))
+      .where(eq(organizationMemberships.organizationId, organizationId));
+
+    return books;
+  }
+
   // Subscription management operations
   async createSubscriptionPlan(plan: InsertSubscriptionPlan): Promise<SubscriptionPlan> {
     const [newPlan] = await db
@@ -6575,28 +6598,7 @@ export class DatabaseStorage implements IStorage {
     return authors;
   }
 
-  async getOrganizationBooks(organizationId: string): Promise<any[]> {
-    const books = await db
-      .select({
-        id: books.id,
-        title: books.title,
-        authorName: sql<string>`CONCAT(${users.firstName}, ' ', ${users.lastName})`,
-        publishedAt: books.createdAt,
-        createdAt: books.createdAt,
-        updatedAt: books.updatedAt,
-        status: sql<string>`'published'`,
-        readers: sql<number>`0`,
-        revenue: sql<number>`0`,
-        rating: sql<number>`0`,
-        downloads: sql<number>`0`
-      })
-      .from(books)
-      .innerJoin(users, eq(users.id, books.authorId))
-      .innerJoin(organizationMemberships, eq(organizationMemberships.userId, users.id))
-      .where(eq(organizationMemberships.organizationId, organizationId));
 
-    return books;
-  }
 
   async getOrganizationRevenue(organizationId: string): Promise<any> {
     return {

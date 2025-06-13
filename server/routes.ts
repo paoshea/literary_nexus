@@ -8663,7 +8663,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: 'No organization found' });
       }
 
-      const books = await storage.getOrganizationBooks(user.primaryOrganizationId);
+      const books = await storage.getOrganizationBooksWithAuthors(user.primaryOrganizationId);
       
       // Transform data for frontend
       const transformedBooks = books.map((book: any) => ({
