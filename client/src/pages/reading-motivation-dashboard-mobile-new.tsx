@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { Slider } from '@/components/ui/slider';
 import { toast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { useAuth } from '@/hooks/useAuth';
@@ -449,36 +450,36 @@ export default function ReadingMotivationDashboardMobileNew() {
                 <DialogTitle>Track Reading Mood</DialogTitle>
               </DialogHeader>
               <form onSubmit={handleRecordMood} className="space-y-4">
-                <div>
+                <div className="space-y-2">
                   <Label>Mood Level: {moodForm.moodLevel}/10</Label>
-                  <input
-                    type="range"
-                    min="1"
-                    max="10"
-                    value={moodForm.moodLevel}
-                    onChange={(e) => setMoodForm({...moodForm, moodLevel: parseInt(e.target.value)})}
+                  <Slider
+                    value={[moodForm.moodLevel]}
+                    onValueChange={(value) => setMoodForm({...moodForm, moodLevel: value[0]})}
+                    max={10}
+                    min={1}
+                    step={1}
                     className="w-full"
                   />
                 </div>
-                <div>
+                <div className="space-y-2">
                   <Label>Energy Level: {moodForm.energyLevel}/10</Label>
-                  <input
-                    type="range"
-                    min="1"
-                    max="10"
-                    value={moodForm.energyLevel}
-                    onChange={(e) => setMoodForm({...moodForm, energyLevel: parseInt(e.target.value)})}
+                  <Slider
+                    value={[moodForm.energyLevel]}
+                    onValueChange={(value) => setMoodForm({...moodForm, energyLevel: value[0]})}
+                    max={10}
+                    min={1}
+                    step={1}
                     className="w-full"
                   />
                 </div>
-                <div>
+                <div className="space-y-2">
                   <Label>Focus Level: {moodForm.focusLevel}/10</Label>
-                  <input
-                    type="range"
-                    min="1"
-                    max="10"
-                    value={moodForm.focusLevel}
-                    onChange={(e) => setMoodForm({...moodForm, focusLevel: parseInt(e.target.value)})}
+                  <Slider
+                    value={[moodForm.focusLevel]}
+                    onValueChange={(value) => setMoodForm({...moodForm, focusLevel: value[0]})}
+                    max={10}
+                    min={1}
+                    step={1}
                     className="w-full"
                   />
                 </div>

@@ -1,5 +1,6 @@
 import { db } from "./db";
 import { sql } from "drizzle-orm";
+import { readingMoodEntries } from "@shared/schema";
 
 export interface ReadingStats {
   totalBooksRead: number;
@@ -141,20 +142,21 @@ export class ReadingDashboardService {
 
   async recordReadingMood(userId: string, moodData: any): Promise<any> {
     try {
-      const userIdInt = parseInt(userId);
-      
-      console.log('Reading mood recorded:', {
-        userId: userIdInt,
+      const moodEntry = await db.insert(readingMoodEntries).values({
+        userId: userId,
         moodLevel: moodData.moodLevel,
         energyLevel: moodData.energyLevel,
         focusLevel: moodData.focusLevel,
-        readingContext: moodData.readingContext,
-        date: new Date(),
-      });
+        readingContext: moodData.readingContext || '',
+        date: new Date()
+      }).returning();
+
+      console.log('Reading mood recorded to database:', moodEntry[0]);
 
       return {
         success: true,
         message: 'Reading mood recorded successfully',
+        data: moodEntry[0]
       };
     } catch (error) {
       console.error('Error recording reading mood:', error);
