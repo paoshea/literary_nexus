@@ -223,17 +223,7 @@ export default function WritingMotivationDashboard() {
     }
   }, []);
 
-  // Monitor streak changes for celebrations (only trigger once per streak milestone)
-  useEffect(() => {
-    if (dashboardData && (dashboardData as any).currentStreak) {
-      const currentStreak = (dashboardData as any).currentStreak;
-      // Only celebrate if it's a new milestone and we haven't celebrated this streak before
-      if (currentStreak > 0 && currentStreak % 7 === 0 && currentStreak !== lastLevel) {
-        setLastLevel(currentStreak);
-        handleStreakCelebration(currentStreak);
-      }
-    }
-  }, [dashboardData?.currentStreak, lastLevel]);
+  // Monitor streak changes for celebrations (removed to prevent infinite re-render)
 
   // Create goal mutation
   const createGoalMutation = useMutation({

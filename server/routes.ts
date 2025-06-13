@@ -5111,6 +5111,95 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get writing mood entries (for specific date)
+  app.get('/api/writing/mood-entries', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.id;
+      const { date } = req.query;
+      
+      if (date) {
+        // Get mood entry for specific date
+        const moodEntry = await db
+          .select()
+          .from(writingMoodEntries)
+          .where(and(
+            eq(writingMoodEntries.userId, userId),
+            eq(writingMoodEntries.date, date as string)
+          ))
+          .limit(1);
+        
+        res.json(moodEntry[0] || null);
+      } else {
+        // Get recent mood entries
+        const moodEntries = await db
+          .select()
+          .from(writingMoodEntries)
+          .where(eq(writingMoodEntries.userId, userId))
+          .orderBy(desc(writingMoodEntries.date))
+          .limit(30);
+        
+        res.json(moodEntries);
+      }
+    } catch (error) {
+      console.error('Error fetching writing mood entries:', error);
+      res.status(500).json({ message: 'Failed to fetch writing mood entries' });
+    }
+  });
+
+  // Create or update writing mood entry
+  app.post('/api/writing/mood-entries', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.id;
+      const { mood, energy, motivation, notes, date } = req.body;
+      
+      const moodData = {
+        userId,
+        date: date || new Date().toISOString().split('T')[0],
+        mood: mood || 3,
+        energy: energy || 3,
+        motivation: motivation || 3,
+        notes: notes || null
+      };
+      
+      // Check if entry exists for this date
+      const existingEntry = await db
+        .select()
+        .from(writingMoodEntries)
+        .where(and(
+          eq(writingMoodEntries.userId, userId),
+          eq(writingMoodEntries.date, moodData.date)
+        ))
+        .limit(1);
+      
+      let result;
+      if (existingEntry.length > 0) {
+        // Update existing entry
+        [result] = await db
+          .update(writingMoodEntries)
+          .set({
+            mood: moodData.mood,
+            energy: moodData.energy,
+            motivation: moodData.motivation,
+            notes: moodData.notes,
+            updatedAt: new Date()
+          })
+          .where(eq(writingMoodEntries.id, existingEntry[0].id))
+          .returning();
+      } else {
+        // Create new entry
+        [result] = await db
+          .insert(writingMoodEntries)
+          .values(moodData)
+          .returning();
+      }
+      
+      res.json(result);
+    } catch (error) {
+      console.error('Error creating/updating writing mood entry:', error);
+      res.status(500).json({ message: 'Failed to save writing mood entry' });
+    }
+  });
+
   // Get reading trends
   app.get('/api/reading/trends', isAuthenticated, async (req, res) => {
     try {

@@ -274,7 +274,7 @@ export default function WritingMoodTracking() {
                           ? 'bg-purple-100 dark:bg-purple-900 text-purple-700 dark:text-purple-300 border-2 border-purple-300' 
                           : 'bg-gray-100 dark:bg-gray-700 text-gray-400 border-2 border-gray-200 dark:border-gray-600'
                       }`}>
-                        {day.hasEntry ? Math.round((day.mood + day.energy + day.motivation) / 3) : '-'}
+                        {day.hasEntry && day.mood > 0 ? Math.round((day.mood + day.energy + day.motivation) / 3) : '-'}
                       </div>
                     </div>
                   ))}
