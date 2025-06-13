@@ -132,7 +132,7 @@ async function setupQASessionsTestData() {
 }
 
 // Run the setup if this file is executed directly
-if (require.main === module) {
+if (import.meta.url === `file://${process.argv[1]}`) {
   setupQASessionsTestData().then(() => {
     console.log('Setup complete');
     process.exit(0);
