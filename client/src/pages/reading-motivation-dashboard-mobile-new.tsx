@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -448,6 +448,9 @@ export default function ReadingMotivationDashboardMobileNew() {
             <DialogContent className="sm:max-w-md">
               <DialogHeader>
                 <DialogTitle>Track Reading Mood</DialogTitle>
+                <DialogDescription>
+                  Record your current mood, energy, and focus levels while reading
+                </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleRecordMood} className="space-y-4">
                 <div className="space-y-2">
