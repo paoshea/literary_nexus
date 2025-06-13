@@ -79,7 +79,7 @@ import SelfPublishingMarketplace from "@/pages/self-publishing-marketplace";
 import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import WritingMotivationDashboard from "@/pages/writing-motivation-dashboard-mobile";
 import ReadingMotivationDashboard from "@/pages/reading-motivation-dashboard";
-import ReadingMotivationDashboardMobile from "@/pages/reading-motivation-dashboard-mobile-new";
+import ReadingMotivationDashboardMobileNew from "@/pages/reading-motivation-dashboard-mobile-new";
 import PhotoBooks from "@/pages/photo-books";
 import PhotoBooksDemo from "@/pages/photo-books-demo";
 import PhotoStoryCreation from "@/pages/photo-story-creation-new";
@@ -198,6 +198,7 @@ function Router() {
         <Route path="/reading-motivation" component={ReadingMotivationDashboard} />
         <Route path="/reading-motivation-dashboard" component={ReadingMotivationDashboard} />
         <Route path="/reading-motivation-mobile" component={ReadingMotivationDashboardMobile} />
+        <Route path="/reading-motivation-dashboard-mobile-new" component={ReadingMotivationDashboardMobileNew} />
         <Route path="/ai-editing" component={AiAssistant} />
         <Route path="/collaboration-demo" component={CollaborationDemo} />
         <Route path="/enhanced-features" component={EnhancedFeaturesDemo} />
