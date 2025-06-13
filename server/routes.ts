@@ -1794,6 +1794,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
         stories = await storage.getUserPhotoStories(userId);
       }
       
+      // For founding members, also include collaborative books they've contributed to
+      const user = await storage.getUser(userId) || await storage.getUserByEmail(req.user?.email);
+      const isFoundingMember = user && (user.isFoundingAuthor || user.isFoundingReader || user.foundingMemberNumber);
+      
+      if (isFoundingMember) {
+        console.log('🌟 Founding member detected, checking for collaborative book contributions');
+        
+        // Get the Family Book of Favorite Quotes
+        const familyBook = await storage.getPhotoStory(12);
+        if (familyBook && familyBook.storyData?.quotes) {
+          // Check if this founding member has contributed any quotes
+          const userContributions = familyBook.storyData.quotes.filter((quote: any) => 
+            quote.contributor?.id === userId || quote.contributor?.id === user?.id
+          );
+          
+          if (userContributions.length > 0) {
+            console.log(`🎯 Found ${userContributions.length} contributions in Family Book`);
+            // Add Family Book to stories if not already included
+            const hasBook = stories?.some((story: any) => story.id === 12);
+            if (!hasBook) {
+              console.log('📚 Adding Family Book to founding member\'s accessible books');
+              stories = stories || [];
+              stories.push(familyBook);
+            }
+          }
+        }
+      }
+      
       console.log('Found photo stories:', stories?.length || 0);
       console.log('Sample story structure:', stories?.[0] ? {
         id: stories[0].id,
@@ -1811,6 +1839,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error fetching photo stories:', error);
       res.status(500).json({ message: 'Failed to fetch photo stories' });
+    }
+  });
+
+  // Delete individual photo story/book
+  app.delete('/api/photo-stories/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      const storyId = parseInt(req.params.id);
+      
+      console.log(`Delete request for story ${storyId} by user ${userId}`);
+      
+      // Check if story exists and user owns it
+      const story = await storage.getPhotoStory(storyId);
+      if (!story) {
+        return res.status(404).json({ message: 'Story not found' });
+      }
+      
+      // Check ownership - only owner can delete
+      if (story.userId !== userId) {
+        console.log(`Access denied: User ${userId} tried to delete story ${storyId} owned by ${story.userId}`);
+        return res.status(403).json({ message: 'Only the creator can delete this book' });
+      }
+      
+      // Prevent deletion of collaborative Family Book by non-platform admin
+      if (story.title === 'Family Book of Favorite Quotes' && story.id === 12) {
+        const user = await storage.getUser(userId);
+        if (!user?.isPlatformAdmin) {
+          return res.status(403).json({ message: 'Cannot delete the collaborative Family Book' });
+        }
+      }
+      
+      await storage.deletePhotoStory(storyId);
+      console.log(`Successfully deleted story: "${story.title}" (ID: ${storyId})`);
+      
+      res.json({ 
+        message: `Successfully deleted "${story.title}"`,
+        deletedId: storyId
+      });
+    } catch (error) {
+      console.error('Error deleting photo story:', error);
+      res.status(500).json({ message: 'Failed to delete story' });
     }
   });
 

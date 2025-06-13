@@ -4499,6 +4499,17 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  async deletePhotoStory(storyId: number): Promise<void> {
+    try {
+      await db
+        .delete(photoStories)
+        .where(eq(photoStories.id, storyId));
+    } catch (error) {
+      console.error('Error deleting photo story:', error);
+      throw error;
+    }
+  }
+
   async searchPhotoStories(userId: string, search?: string, template?: string): Promise<any[]> {
     try {
       let query = db
