@@ -391,7 +391,7 @@ export default function SelfPublishingMarketplace() {
                book.status === 'new_release' ? 'New' : 'Published'}
             </Badge>
             <span className="text-lg font-bold text-green-600 dark:text-green-400">
-              ${book.price.toFixed(2)}
+              ${typeof book.price === 'number' ? book.price.toFixed(2) : parseFloat(book.price || '0').toFixed(2)}
             </span>
           </div>
         </div>
@@ -1032,7 +1032,7 @@ export default function SelfPublishingMarketplace() {
                         <div>
                           <h4 className="font-medium">{book.title}</h4>
                           <p className="text-sm text-gray-600 dark:text-gray-400">by {book.author}</p>
-                          <p className="text-lg font-bold text-green-600">${book.price?.toFixed(2)}</p>
+                          <p className="text-lg font-bold text-green-600">${typeof book.price === 'number' ? book.price.toFixed(2) : parseFloat(book.price || '0').toFixed(2)}</p>
                         </div>
                         <Button 
                           onClick={() => testCompletePurchaseFlow(book)}
