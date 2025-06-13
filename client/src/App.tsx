@@ -193,7 +193,6 @@ function Router() {
         <Route path="/achievements" component={Achievements} />
         <Route path="/usage" component={() => <UsageDashboard />} />
         <Route path="/publishing-dashboard" component={PublishingDashboard} />
-        <Route path="/self-publishing" component={SelfPublishingMarketplace} />
         <Route path="/create-book" component={CreateBook} />
         <Route path="/ai-writing" component={AiAssistant} />
         <Route path="/ai-assistant" component={AiAssistant} />

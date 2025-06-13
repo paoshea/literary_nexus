@@ -212,16 +212,10 @@ const navigationSections = [
     description: 'Publish and discover content',
     subItems: [
       { 
-        href: '/self-publishing', 
-        label: 'Self Publishing', 
-        icon: Gift, 
-        description: 'Publish your work'
-      },
-      { 
         href: '/marketplace', 
         label: 'Marketplace', 
         icon: Store, 
-        description: 'Browse published content'
+        description: 'Publish and monetize your books'
       },
       { 
         href: '/publisher-dashboard', 
