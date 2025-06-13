@@ -202,8 +202,13 @@ export const isAuthenticatedWithBypass: RequestHandler = async (req, res, next) 
 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
   const user = req.user as any;
+  
+  console.log('Auth middleware - Path:', req.path, 'Method:', req.method);
+  console.log('Auth middleware - req.isAuthenticated():', req.isAuthenticated());
+  console.log('Auth middleware - req.user:', user ? 'exists' : 'null');
 
   if (!req.isAuthenticated()) {
+    console.log('Auth middleware - User not authenticated');
     // For API requests, return JSON error instead of redirect
     if (req.path.startsWith('/api/') && req.path !== '/api/login' && req.path !== '/api/callback') {
       return res.status(401).json({ message: "Unauthorized" });
