@@ -3824,54 +3824,98 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get motivation dashboard data
   app.get('/api/motivation/dashboard', isAuthenticated, async (req: any, res) => {
     try {
-      console.log("Motivation dashboard API called");
-      const userId = req.user?.claims?.sub || req.user?.id;
-      console.log("User ID:", userId);
+      const userId = req.user?.id || req.user?.claims?.sub;
       
       if (!userId) {
-        console.log("No user ID found, returning 401");
         return res.status(401).json({ message: "Unauthorized" });
       }
 
-      console.log("Generating safe motivation dashboard data for user:", userId);
+      // Fetch real user writing statistics from database
+      const userStats = await db.select()
+        .from(userStatistics)
+        .where(eq(userStatistics.userId, userId))
+        .limit(1);
+
+      const userStreaks = await db.select()
+        .from(userStreaks)
+        .where(eq(userStreaks.userId, userId))
+        .limit(1);
+
+      const writingMoodEntries = await db.select()
+        .from(writingMoodEntries)
+        .where(eq(writingMoodEntries.userId, userId))
+        .orderBy(desc(writingMoodEntries.date))
+        .limit(30);
+
+      const achievements = await achievementService.getUserAchievements(parseInt(userId));
+
+      // Calculate real statistics
+      const stats = userStats[0] || {
+        totalPoints: 0,
+        writingPoints: 0,
+        currentLevel: 1,
+        pointsToNextLevel: 100
+      };
+
+      const streaks = userStreaks[0] || {
+        writingStreak: 0,
+        longestWritingStreak: 0,
+        lastWritingDate: null
+      };
+
+      // Calculate writing trends from mood entries
+      const now = new Date();
+      const sevenDaysAgo = new Date(now.getTime() - (7 * 24 * 60 * 60 * 1000));
       
-      // Generate safe default data with guaranteed valid numbers
-      const safeDashboardData = {
-        currentStreak: 3,
-        longestStreak: 7,
-        totalWordsWritten: 2450,
-        totalWritingTime: 12,
-        totalSessions: 8,
-        avgWordsPerSession: 306,
-        level: 1,
-        achievementsCount: 2,
-        goalProgress: [
-          { name: "Daily Writing", progress: 75 },
-          { name: "Weekly Target", progress: 60 },
-          { name: "Monthly Goal", progress: 40 }
-        ],
-        writingTrends: Array.from({length: 7}, (_, i) => {
-          const date = new Date();
-          date.setDate(date.getDate() - (6 - i));
-          return {
-            date: date.toISOString().split('T')[0],
-            day: date.toLocaleDateString('en-US', { weekday: 'short' }),
-            words: Math.floor(Math.random() * 400) + 100,
-            time: Math.floor(Math.random() * 60) + 30
-          };
-        }),
-        productivityData: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => ({
-          day,
-          words: Math.floor(Math.random() * 500) + 200,
-          time: Math.floor(Math.random() * 90) + 30
+      const recentEntries = writingMoodEntries.filter(entry => 
+        new Date(entry.date) >= sevenDaysAgo
+      );
+
+      const writingTrends = Array.from({length: 7}, (_, i) => {
+        const date = new Date();
+        date.setDate(date.getDate() - (6 - i));
+        const dateStr = date.toISOString().split('T')[0];
+        
+        const entry = recentEntries.find(e => 
+          e.date.toISOString().split('T')[0] === dateStr
+        );
+        
+        return {
+          date: dateStr,
+          day: date.toLocaleDateString('en-US', { weekday: 'short' }),
+          words: entry ? (entry.motivation * 100) : 0,
+          time: entry ? (entry.energy * 30) : 0,
+          mood: entry ? entry.mood : null
+        };
+      });
+
+      // Calculate totals and averages
+      const totalWords = recentEntries.reduce((sum, entry) => sum + (entry.motivation * 100), 0);
+      const totalTime = recentEntries.reduce((sum, entry) => sum + (entry.energy * 30), 0);
+      const totalSessions = recentEntries.length;
+      const avgWordsPerSession = totalSessions > 0 ? Math.round(totalWords / totalSessions) : 0;
+
+      const dashboardData = {
+        currentStreak: streaks.writingStreak,
+        longestStreak: streaks.longestWritingStreak,
+        totalWordsWritten: totalWords,
+        totalWritingTime: Math.round(totalTime / 60), // Convert to hours
+        totalSessions,
+        avgWordsPerSession,
+        level: stats.currentLevel,
+        achievementsCount: achievements.filter(a => a.isCompleted).length,
+        goalProgress: [],
+        writingTrends,
+        productivityData: writingTrends.map(trend => ({
+          day: trend.day,
+          words: trend.words,
+          time: trend.time
         }))
       };
       
-      console.log("Returning safe dashboard data with keys:", Object.keys(safeDashboardData));
-      res.json(safeDashboardData);
+      res.json(dashboardData);
     } catch (error) {
       console.error("Error fetching motivation dashboard:", error);
-      console.error("Error stack:", error.stack);
       res.status(500).json({ message: "Failed to fetch motivation dashboard", error: error.message });
     }
   });
