@@ -2461,6 +2461,16 @@ export const userWeeklyChallenges = pgTable("user_weekly_challenges", {
   unique().on(table.userId, table.challengeId)
 ]);
 
+// Marketplace Wishlist table
+export const bookWishlist = pgTable("book_wishlist", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  bookId: integer("book_id").notNull().references(() => books.id),
+  addedAt: timestamp("added_at").defaultNow(),
+}, (table) => [
+  unique().on(table.userId, table.bookId)
+]);
+
 // Relations for achievements system
 export const achievementsRelations = relations(achievements, ({ many }) => ({
   userAchievements: many(userAchievements)
@@ -2498,6 +2508,10 @@ export const insertUserAchievementSchema = createInsertSchema(userAchievements);
 export const insertUserPointsSchema = createInsertSchema(userPoints);
 export const insertUserStreaksSchema = createInsertSchema(userStreaks);
 export const insertActivityLogSchema = createInsertSchema(activityLogs);
+
+// Insert schemas for marketplace
+export const insertBookWishlistSchema = createInsertSchema(bookWishlist);
+export const insertBookSaleSchema = createInsertSchema(bookSales);
 export const insertWeeklyChallengeSchema = createInsertSchema(weeklyChallenge);
 export const insertUserWeeklyChallengeSchema = createInsertSchema(userWeeklyChallenges);
 

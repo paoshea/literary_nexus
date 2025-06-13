@@ -39,6 +39,8 @@ import {
   activityLogs,
   weeklyChallenge,
   userWeeklyChallenges,
+  bookWishlist,
+  bookSales,
   photoBooks,
   photoBookCollaborators,
   photos,
@@ -4181,6 +4183,230 @@ export class DatabaseStorage implements IStorage {
       };
     }
   }
+
+  // Marketplace Storage Methods
+  async getMarketplaceBooks(userId?: string): Promise<any[]> {
+    try {
+      const marketplaceBooks = await db
+        .select({
+          id: books.id,
+          title: books.title,
+          authorName: books.authorName,
+          coverImageUrl: books.coverImageUrl,
+          description: books.description,
+          price: books.price,
+          genre: books.genre,
+          publishedAt: books.publishedAt,
+          averageRating: books.averageRating,
+          totalRatings: books.totalRatings,
+          status: books.status,
+          isInWishlist: userId ? sql<boolean>`EXISTS(
+            SELECT 1 FROM ${bookWishlist} 
+            WHERE ${bookWishlist.userId} = ${userId} 
+            AND ${bookWishlist.bookId} = ${books.id}
+          )` : sql<boolean>`false`,
+          isPurchased: userId ? sql<boolean>`EXISTS(
+            SELECT 1 FROM ${bookSales} 
+            WHERE ${bookSales.userId} = ${userId} 
+            AND ${bookSales.bookId} = ${books.id}
+          )` : sql<boolean>`false`
+        })
+        .from(books)
+        .where(
+          and(
+            eq(books.status, 'published'),
+            isNotNull(books.price),
+            gt(books.price, 0)
+          )
+        )
+        .orderBy(desc(books.publishedAt));
+
+      return marketplaceBooks;
+    } catch (error) {
+      console.error('Error fetching marketplace books:', error);
+      return [];
+    }
+  }
+
+  async getUserPurchasedBooks(userId: string): Promise<any[]> {
+    try {
+      const purchasedBooks = await db
+        .select({
+          id: books.id,
+          title: books.title,
+          authorName: books.authorName,
+          coverImageUrl: books.coverImageUrl,
+          description: books.description,
+          price: books.price,
+          genre: books.genre,
+          purchasedAt: bookSales.purchasedAt,
+          downloadUrl: books.downloadUrl
+        })
+        .from(bookSales)
+        .innerJoin(books, eq(bookSales.bookId, books.id))
+        .where(eq(bookSales.userId, userId))
+        .orderBy(desc(bookSales.purchasedAt));
+
+      return purchasedBooks;
+    } catch (error) {
+      console.error('Error fetching user purchased books:', error);
+      return [];
+    }
+  }
+
+  async getUserWishlist(userId: string): Promise<any[]> {
+    try {
+      const wishlistBooks = await db
+        .select({
+          id: books.id,
+          title: books.title,
+          authorName: books.authorName,
+          coverImageUrl: books.coverImageUrl,
+          description: books.description,
+          price: books.price,
+          genre: books.genre,
+          addedAt: bookWishlist.addedAt,
+          isPurchased: sql<boolean>`EXISTS(
+            SELECT 1 FROM ${bookSales} 
+            WHERE ${bookSales.userId} = ${userId} 
+            AND ${bookSales.bookId} = ${books.id}
+          )`
+        })
+        .from(bookWishlist)
+        .innerJoin(books, eq(bookWishlist.bookId, books.id))
+        .where(eq(bookWishlist.userId, userId))
+        .orderBy(desc(bookWishlist.addedAt));
+
+      return wishlistBooks;
+    } catch (error) {
+      console.error('Error fetching user wishlist:', error);
+      return [];
+    }
+  }
+
+  async addToWishlist(userId: string, bookId: number): Promise<any> {
+    try {
+      const [wishlistItem] = await db
+        .insert(bookWishlist)
+        .values({
+          userId,
+          bookId
+        })
+        .onConflictDoNothing()
+        .returning();
+
+      return wishlistItem;
+    } catch (error) {
+      console.error('Error adding to wishlist:', error);
+      throw error;
+    }
+  }
+
+  async removeFromWishlist(userId: string, bookId: number): Promise<void> {
+    try {
+      await db
+        .delete(bookWishlist)
+        .where(
+          and(
+            eq(bookWishlist.userId, userId),
+            eq(bookWishlist.bookId, bookId)
+          )
+        );
+    } catch (error) {
+      console.error('Error removing from wishlist:', error);
+      throw error;
+    }
+  }
+
+  async purchaseBook(userId: string, bookId: number, paymentIntentId: string, amount: number): Promise<any> {
+    try {
+      const [purchase] = await db
+        .insert(bookSales)
+        .values({
+          userId,
+          bookId,
+          amount,
+          paymentMethod: 'stripe',
+          paymentIntentId,
+          status: 'completed'
+        })
+        .returning();
+
+      // Remove from wishlist if it exists
+      await this.removeFromWishlist(userId, bookId);
+
+      return purchase;
+    } catch (error) {
+      console.error('Error recording book purchase:', error);
+      throw error;
+    }
+  }
+
+  async getBookDownloadUrl(userId: string, bookId: number): Promise<string | null> {
+    try {
+      // Verify user has purchased the book
+      const purchase = await db
+        .select()
+        .from(bookSales)
+        .where(
+          and(
+            eq(bookSales.userId, userId),
+            eq(bookSales.bookId, bookId),
+            eq(bookSales.status, 'completed')
+          )
+        )
+        .limit(1);
+
+      if (purchase.length === 0) {
+        return null;
+      }
+
+      // Get book download URL
+      const book = await db
+        .select({ downloadUrl: books.downloadUrl })
+        .from(books)
+        .where(eq(books.id, bookId))
+        .limit(1);
+
+      return book[0]?.downloadUrl || null;
+    } catch (error) {
+      console.error('Error getting book download URL:', error);
+      return null;
+    }
+  }
+
+  async getUserPublishedBooks(userId: string): Promise<any[]> {
+    try {
+      const publishedBooks = await db
+        .select({
+          id: books.id,
+          title: books.title,
+          description: books.description,
+          coverImageUrl: books.coverImageUrl,
+          price: books.price,
+          genre: books.genre,
+          status: books.status,
+          publishedAt: books.publishedAt,
+          totalSales: sql<number>`COALESCE((
+            SELECT COUNT(*) FROM ${bookSales} 
+            WHERE ${bookSales.bookId} = ${books.id}
+          ), 0)`,
+          totalRevenue: sql<number>`COALESCE((
+            SELECT SUM(amount) FROM ${bookSales} 
+            WHERE ${bookSales.bookId} = ${books.id}
+          ), 0)`
+        })
+        .from(books)
+        .where(eq(books.authorUserId, userId))
+        .orderBy(desc(books.updatedAt));
+
+      return publishedBooks;
+    } catch (error) {
+      console.error('Error fetching user published books:', error);
+      return [];
+    }
+  }
+}
 
   async getActiveUsersDetail(): Promise<any> {
     try {
