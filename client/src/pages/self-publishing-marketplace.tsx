@@ -169,10 +169,10 @@ export default function SelfPublishingMarketplace() {
   });
 
   const stats = marketplaceStats as MarketplaceStats;
-  const booksList = books as Book[];
-  const myBooks = userBooks as Book[];
-  const library = purchasedBooks as Book[];
-  const wishlistBooks = wishlist as Book[];
+  const booksList = Array.isArray(books) ? books as Book[] : [];
+  const myBooks = Array.isArray(userBooks) ? userBooks as Book[] : [];
+  const library = Array.isArray(purchasedBooks) ? purchasedBooks as Book[] : [];
+  const wishlistBooks = Array.isArray(wishlist) ? wishlist as Book[] : [];
 
   const genres = [
     "Fiction", "Non-Fiction", "Mystery", "Romance", "Science Fiction", 
