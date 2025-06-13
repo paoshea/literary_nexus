@@ -4431,6 +4431,99 @@ export class DatabaseStorage implements IStorage {
       return [];
     }
   }
+
+  // Photo Stories methods
+  async getUserPhotoStories(userId: string): Promise<any[]> {
+    try {
+      const stories = await db
+        .select()
+        .from(photoStories)
+        .where(eq(photoStories.userId, userId))
+        .orderBy(desc(photoStories.updatedAt));
+
+      return stories;
+    } catch (error) {
+      console.error('Error fetching user photo stories:', error);
+      return [];
+    }
+  }
+
+  async getPhotoStory(storyId: number): Promise<any> {
+    try {
+      const [story] = await db
+        .select()
+        .from(photoStories)
+        .where(eq(photoStories.id, storyId))
+        .limit(1);
+
+      return story;
+    } catch (error) {
+      console.error('Error fetching photo story:', error);
+      return null;
+    }
+  }
+
+  async createPhotoStory(storyData: any): Promise<any> {
+    try {
+      const [story] = await db
+        .insert(photoStories)
+        .values({
+          ...storyData,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        })
+        .returning();
+
+      return story;
+    } catch (error) {
+      console.error('Error creating photo story:', error);
+      throw error;
+    }
+  }
+
+  async updatePhotoStory(storyId: number, updates: any): Promise<any> {
+    try {
+      const [story] = await db
+        .update(photoStories)
+        .set({
+          ...updates,
+          updatedAt: new Date()
+        })
+        .where(eq(photoStories.id, storyId))
+        .returning();
+
+      return story;
+    } catch (error) {
+      console.error('Error updating photo story:', error);
+      throw error;
+    }
+  }
+
+  async searchPhotoStories(userId: string, search?: string, template?: string): Promise<any[]> {
+    try {
+      let query = db
+        .select()
+        .from(photoStories)
+        .where(eq(photoStories.userId, userId));
+
+      if (search) {
+        query = query.where(
+          sql`LOWER(${photoStories.title}) LIKE LOWER(${`%${search}%`}) 
+              OR LOWER(${photoStories.description}) LIKE LOWER(${`%${search}%`})`
+        );
+      }
+
+      if (template) {
+        query = query.where(eq(photoStories.template, template));
+      }
+
+      const stories = await query.orderBy(desc(photoStories.updatedAt));
+      return stories;
+    } catch (error) {
+      console.error('Error searching photo stories:', error);
+      return [];
+    }
+  }
 }
 
 export const storage = new DatabaseStorage();
