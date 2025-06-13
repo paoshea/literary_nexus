@@ -442,6 +442,117 @@ export class ReadingAchievementService {
     return Array.from(dailyData.values());
   }
 
+  // Get achievement stats
+  async getAchievementStats(userId: number): Promise<any> {
+    const achievements = await this.getUserAchievements(userId.toString());
+    const stats = await this.getUserReadingStats(userId.toString());
+    
+    // Calculate achievement statistics
+    const totalEarned = achievements.length;
+    const totalPoints = achievements.reduce((sum, a) => sum + (a.pointsValue || 0), 0);
+    
+    // Get recent achievements (last 7 days)
+    const weekAgo = new Date();
+    weekAgo.setDate(weekAgo.getDate() - 7);
+    const recentAchievements = achievements.filter(a => 
+      new Date(a.earnedAt) >= weekAgo
+    ).map(a => ({
+      achievement: a,
+      completedAt: a.earnedAt,
+      pointsEarned: a.pointsValue
+    }));
+
+    return {
+      totalEarned,
+      totalPoints,
+      inProgress: 0, // Placeholder for in-progress achievements
+      thisWeek: recentAchievements.length,
+      recentAchievements
+    };
+  }
+
+  // Get reading trends
+  async getReadingTrends(userId: number): Promise<any[]> {
+    const userIdStr = userId.toString();
+    const last7Days = new Date();
+    last7Days.setDate(last7Days.getDate() - 7);
+
+    const sessions = await db
+      .select()
+      .from(readingSessions)
+      .where(
+        and(
+          eq(readingSessions.userId, userIdStr),
+          gte(readingSessions.sessionStart, last7Days)
+        )
+      );
+
+    return this.calculateReadingTrends(sessions);
+  }
+
+  // Record reading session with proper data handling
+  async recordReadingSession(userId: number, sessionData: any): Promise<any> {
+    const userIdStr = userId.toString();
+    
+    // Create the session record
+    const [session] = await db
+      .insert(readingSessions)
+      .values({
+        userId: userIdStr,
+        bookId: sessionData.bookId || null,
+        bookTitle: sessionData.bookTitle,
+        pagesRead: sessionData.pagesRead,
+        sessionStart: new Date(),
+        duration: sessionData.timeSpent,
+        notes: sessionData.notes
+      })
+      .returning();
+
+    // Update user stats
+    await this.updateReadingStatsFromSession(userIdStr, sessionData);
+    
+    // Check for new achievements
+    const newAchievements = await this.checkForAchievements(userIdStr);
+    
+    return {
+      session,
+      newAchievements
+    };
+  }
+
+  // Record reading mood with proper data handling
+  async recordReadingMood(userId: number, moodData: any): Promise<any> {
+    const userIdStr = userId.toString();
+    
+    const [mood] = await db
+      .insert(readingMoodEntries)
+      .values({
+        userId: userIdStr,
+        moodLevel: moodData.moodLevel,
+        energyLevel: moodData.energyLevel,
+        focusLevel: moodData.focusLevel,
+        readingContext: moodData.readingContext,
+        date: new Date()
+      })
+      .returning();
+
+    return mood;
+  }
+
+  // Update reading stats from session
+  private async updateReadingStatsFromSession(userId: string, sessionData: any): Promise<void> {
+    const stats = await this.getUserReadingStats(userId) || await this.initializeUserReadingStats(userId);
+    
+    const newTotalPages = stats.totalPagesRead + (sessionData.pagesRead || 0);
+    const newTotalTime = stats.totalReadingTime + (sessionData.timeSpent || 0);
+    
+    await this.updateReadingStats(userId, {
+      totalPagesRead: newTotalPages,
+      totalReadingTime: newTotalTime,
+      lastReadingSession: new Date()
+    });
+  }
+
   // Get active reading challenges
   async getActiveReadingChallenges(): Promise<any[]> {
     const today = new Date();
