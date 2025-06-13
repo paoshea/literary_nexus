@@ -908,18 +908,12 @@ export const userMotivationSettings = pgTable("user_motivation_settings", {
 export const writingMoodEntries = pgTable("writing_mood_entries", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull().references(() => users.id),
-  sessionId: integer("session_id").references(() => writingSessionTimers.id),
-  date: timestamp("date").defaultNow(),
-  moodBefore: integer("mood_before"), // 1-5 scale
-  moodAfter: integer("mood_after"), // 1-5 scale
-  energyLevel: integer("energy_level"), // 1-5 scale
-  focusLevel: integer("focus_level"), // 1-5 scale
-  satisfactionLevel: integer("satisfaction_level"), // 1-5 scale
-  challengesFaced: text("challenges_faced").array().default([]), // ['distraction', 'writer_block', 'fatigue']
-  successFactors: text("success_factors").array().default([]), // ['good_music', 'clear_goals', 'positive_mood']
+  date: text("date").notNull(), // Date in YYYY-MM-DD format
+  mood: text("mood").notNull(), // 'positive', 'neutral', 'negative'
+  energy: integer("energy").notNull(), // 1-5 scale
+  motivation: integer("motivation").notNull(), // 1-5 scale
   notes: text("notes"),
-  wordsWritten: integer("words_written").default(0),
-  timeSpent: integer("time_spent").default(0), // in minutes
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 // Motivational milestone tracking
