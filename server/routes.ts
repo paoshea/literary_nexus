@@ -3823,7 +3823,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Unauthorized" });
       }
 
-      const dashboardData = await storage.getMotivationDashboard(userId);
+      // Import the fixed storage methods
+      const { fixedStorage } = await import('./storage-fix');
+      const dashboardData = await fixedStorage.getMotivationDashboard(userId);
       res.json(dashboardData);
     } catch (error) {
       console.error("Error fetching motivation dashboard:", error);

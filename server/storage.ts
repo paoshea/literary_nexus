@@ -7704,7 +7704,7 @@ export class DatabaseStorage implements IStorage {
           description: goalData.description,
           type: goalData.type,
           targetValue: goalData.targetValue,
-          deadline: new Date(goalData.deadline),
+          targetDate: new Date(goalData.deadline),
           priority: goalData.priority || 'medium'
         })
         .returning();
