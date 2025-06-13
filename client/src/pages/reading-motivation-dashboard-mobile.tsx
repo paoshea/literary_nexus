@@ -820,11 +820,11 @@ export default function ReadingMotivationDashboardMobile() {
                   <div className="mt-4 pt-4 border-t">
                     <div className="grid grid-cols-2 gap-4 text-center">
                       <div>
-                        <div className="text-lg font-bold text-yellow-600">{achievementStats.totalEarned}</div>
+                        <div className="text-lg font-bold text-yellow-600">{(achievementStats as any).totalEarned}</div>
                         <div className="text-xs text-gray-600">Badges Earned</div>
                       </div>
                       <div>
-                        <div className="text-lg font-bold text-blue-600">{achievementStats.totalPoints}</div>
+                        <div className="text-lg font-bold text-blue-600">{(achievementStats as any).totalPoints}</div>
                         <div className="text-xs text-gray-600">Total Points</div>
                       </div>
                     </div>
