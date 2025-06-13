@@ -138,6 +138,7 @@ export default function Home() {
       );
       
       if (!result.success) {
+        console.error('❌ Quick Quote submission failed:', result.error);
         throw new Error(result.error || 'Failed to submit quick quote');
       }
       

@@ -1683,14 +1683,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isFamilyBook
       });
       
-      const user = await storage.getUser(userId);
-      console.log('👤 USER LOOKUP:', {
+      // Try multiple user lookup strategies for founding members
+      let user = await storage.getUser(userId);
+      
+      // If direct lookup fails, try finding by email for founding members
+      if (!user && req.user?.email) {
+        console.log('🔄 Direct user lookup failed, trying email lookup for founding member');
+        const userByEmail = await storage.getUserByEmail(req.user.email);
+        if (userByEmail) {
+          user = userByEmail;
+          console.log('✅ Found user by email lookup');
+        }
+      }
+      
+      console.log('👤 USER LOOKUP RESULT:', {
         userId,
+        userEmail: req.user?.email,
         userFound: !!user,
-        userEmail: user?.email,
+        foundUserEmail: user?.email,
         isFoundingAuthor: user?.isFoundingAuthor,
         isFoundingReader: user?.isFoundingReader,
-        foundingMemberNumber: user?.foundingMemberNumber
+        foundingMemberNumber: user?.foundingMemberNumber,
+        lookupMethod: user ? (await storage.getUser(userId) ? 'direct' : 'email') : 'none'
       });
       
       const isFoundingMember = user && (user.isFoundingAuthor || user.isFoundingReader || user.foundingMemberNumber);
