@@ -4192,12 +4192,12 @@ export class DatabaseStorage implements IStorage {
       console.log('Sample books from DB:', allBooks.length);
 
       // Filter for published books with prices
-      const publishedBooks = allBooks.filter(book => 
-        book.status === 'published' && 
-        book.price !== null && 
-        book.price !== undefined && 
-        Number(book.price) > 0
-      );
+      const publishedBooks = allBooks.filter(book => {
+        const hasPrice = book.price !== null && book.price !== undefined && Number(book.price) > 0;
+        const isPublished = book.status === 'published';
+        console.log(`Book "${book.title}": status=${book.status}, price=${book.price}, hasPrice=${hasPrice}, isPublished=${isPublished}`);
+        return isPublished && hasPrice;
+      });
 
       console.log('Published books with prices:', publishedBooks.length);
 
