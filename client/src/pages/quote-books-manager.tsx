@@ -59,8 +59,19 @@ export default function QuoteBooksManager() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [selectedBook, setSelectedBook] = useState<QuoteBook | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
 
   const form = useForm<CreateQuoteBookForm>({
+    resolver: zodResolver(createQuoteBookSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      isCollaborative: false,
+      theme: "inspiration"
+    }
+  });
+
+  const editForm = useForm<CreateQuoteBookForm>({
     resolver: zodResolver(createQuoteBookSchema),
     defaultValues: {
       title: "",
@@ -163,6 +174,40 @@ export default function QuoteBooksManager() {
     }
   };
 
+  // Update quote book mutation
+  const updateQuoteBookMutation = useMutation({
+    mutationFn: async ({ bookId, data }: { bookId: number; data: CreateQuoteBookForm }) => {
+      const response = await apiRequest("PUT", `/api/photo-stories/${bookId}`, {
+        title: data.title,
+        description: data.description || "",
+        storyData: {
+          settings: {
+            theme: data.theme,
+            isCollaborative: data.isCollaborative,
+            publicViewEnabled: false
+          }
+        }
+      });
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+      setIsEditDialogOpen(false);
+      editForm.reset();
+      toast({
+        title: "Quote Book Updated",
+        description: "Your quote book settings have been updated successfully."
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to Update Quote Book",
+        description: error.message || "Please try again later.",
+        variant: "destructive"
+      });
+    }
+  });
+
   // Move to community mutation
   const moveToCommunityMutation = useMutation({
     mutationFn: async (bookId: number) => {
@@ -183,6 +228,23 @@ export default function QuoteBooksManager() {
       });
     }
   });
+
+  const handleEditSettings = (book: QuoteBook) => {
+    setSelectedBook(book);
+    editForm.reset({
+      title: book.title,
+      description: book.description,
+      isCollaborative: book.isCollaborative,
+      theme: "inspiration" // Default since we don't store theme separately
+    });
+    setIsEditDialogOpen(true);
+  };
+
+  const handleEditSubmit = (data: CreateQuoteBookForm) => {
+    if (selectedBook) {
+      updateQuoteBookMutation.mutate({ bookId: selectedBook.id, data });
+    }
+  };
 
   const handleMoveToCommunity = (book: QuoteBook) => {
     if (confirm(`Move "${book.title}" to the Community section? This will make it accessible to all community members and remove it from your personal Quote Books.`)) {
@@ -384,13 +446,9 @@ export default function QuoteBooksManager() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem>
-                        <Edit3 className="w-4 h-4 mr-2" />
-                        Edit
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleEditSettings(book)}>
                         <Settings className="w-4 h-4 mr-2" />
-                        Settings
+                        Edit Settings
                       </DropdownMenuItem>
                       {book.isCollaborative && (
                         <>
