@@ -881,57 +881,59 @@ export default function CollaborativeQuoteBookWorking() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
 
       <div className="max-w-7xl mx-auto p-4 sm:p-6 pt-16 lg:pt-4">
-        {/* Header */}
-        <div className="mb-6 sm:mb-8">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
-            <div className="flex-1">
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
-                Collaborative Quote Books
-              </h1>
-              <p className="text-sm sm:text-base text-gray-600">
-                Create, curate, and share meaningful quotes with your community
-              </p>
+        {/* Header - Only show when no specific book is selected or when showing book selector */}
+        {(!selectedBook || quoteBooks.length > 1) && (
+          <div className="mb-6 sm:mb-8">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
+              <div className="flex-1">
+                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
+                  Collaborative Quote Books
+                </h1>
+                <p className="text-sm sm:text-base text-gray-600">
+                  Create, curate, and share meaningful quotes with your community
+                </p>
+              </div>
+              <div className="flex gap-2 sm:gap-3">
+                <Button onClick={() => setShowCreateBook(true)} className="bg-blue-600 hover:bg-blue-700 text-sm sm:text-base">
+                  <Plus className="w-4 h-4 mr-1 sm:mr-2" />
+                  <span className="hidden sm:inline">New Book</span>
+                  <span className="sm:hidden">New</span>
+                </Button>
+              </div>
             </div>
-            <div className="flex gap-2 sm:gap-3">
-              <Button onClick={() => setShowCreateBook(true)} className="bg-blue-600 hover:bg-blue-700 text-sm sm:text-base">
-                <Plus className="w-4 h-4 mr-1 sm:mr-2" />
-                <span className="hidden sm:inline">New Book</span>
-                <span className="sm:hidden">New</span>
-              </Button>
-            </div>
-          </div>
 
-          {/* Book selector */}
-          {quoteBooks.length > 0 && (
-            <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
-              {quoteBooks.map((book: QuoteBook) => (
-                <Card 
-                  key={book.id} 
-                  className={`min-w-64 sm:min-w-72 cursor-pointer transition-all ${
-                    selectedBook?.id === book.id 
-                      ? 'ring-2 ring-blue-500 bg-blue-50' 
-                      : 'hover:shadow-md'
-                  }`}
-                  onClick={() => setSelectedBook(book)}
-                >
-                  <CardHeader className="pb-3 p-4 sm:p-6">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1 pr-2">
-                        <CardTitle className="text-base sm:text-lg line-clamp-2">{book.title}</CardTitle>
-                        <CardDescription className="mt-1 text-sm">
-                          {book.stats?.totalQuotes || book.storyData?.quotes?.length || 0} quotes
-                        </CardDescription>
+            {/* Book selector - Only show when there are multiple books */}
+            {quoteBooks.length > 1 && (
+              <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
+                {quoteBooks.map((book: QuoteBook) => (
+                  <Card 
+                    key={book.id} 
+                    className={`min-w-64 sm:min-w-72 cursor-pointer transition-all ${
+                      selectedBook?.id === book.id 
+                        ? 'ring-2 ring-blue-500 bg-blue-50' 
+                        : 'hover:shadow-md'
+                    }`}
+                    onClick={() => setSelectedBook(book)}
+                  >
+                    <CardHeader className="pb-3 p-4 sm:p-6">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1 pr-2">
+                          <CardTitle className="text-base sm:text-lg line-clamp-2">{book.title}</CardTitle>
+                          <CardDescription className="mt-1 text-sm">
+                            {book.stats?.totalQuotes || book.storyData?.quotes?.length || 0} quotes
+                          </CardDescription>
+                        </div>
+                        <Badge variant="secondary" className="text-xs shrink-0">
+                          {getUserRole(book)}
+                        </Badge>
                       </div>
-                      <Badge variant="secondary" className="text-xs shrink-0">
-                        {getUserRole(book)}
-                      </Badge>
-                    </div>
-                  </CardHeader>
-                </Card>
-              ))}
-            </div>
-          )}
-        </div>
+                    </CardHeader>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {selectedBook ? (
           <>
