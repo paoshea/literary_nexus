@@ -9,8 +9,7 @@ import {
   Star, 
   Calendar,
   ArrowRight,
-  Quote,
-  Heart
+  Quote
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -111,31 +110,7 @@ export default function FeaturingNow() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Heart className="w-5 h-5 text-green-600" />
-                Community Joke Book
-                <Badge variant="secondary" className="ml-2">Coming Soon</Badge>
-              </CardTitle>
-              <CardDescription>
-                Share laughter with our community through collaborative humor
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Badge variant="secondary">Ready to launch</Badge>
-                <Badge variant="outline">Collaborative</Badge>
-              </div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Get ready to contribute your favorite clean jokes, puns, and humor to brighten everyone's day.
-              </p>
-              <Button variant="outline" className="w-full" disabled>
-                <Heart className="w-4 h-4 mr-2" />
-                Launch Soon
-              </Button>
-            </CardContent>
-          </Card>
+
         </div>
 
 
