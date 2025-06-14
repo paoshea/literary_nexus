@@ -184,32 +184,6 @@ const navigationSections = [
     ]
   },
   {
-    id: 'analytics',
-    title: 'Analytics',
-    icon: BarChart3,
-    description: 'Track your progress and engagement',
-    subItems: [
-      { 
-        href: '/reading-analytics', 
-        label: 'Reading Stats', 
-        icon: BookOpen, 
-        description: 'Reading progress and habits'
-      },
-      { 
-        href: '/author-analytics', 
-        label: 'Author Analytics', 
-        icon: TrendingUp, 
-        description: 'Track your writing progress and reader engagement'
-      },
-      { 
-        href: '/author-gamification', 
-        label: 'Author Achievements', 
-        icon: Trophy, 
-        description: 'Writing streaks, mood tracking, and achievement progress'
-      }
-    ]
-  },
-  {
     id: 'community',
     title: 'Community',
     icon: Users,
@@ -244,6 +218,32 @@ const navigationSections = [
         label: 'Collaboration Analytics', 
         icon: BarChart3, 
         description: 'Community engagement and project metrics'
+      }
+    ]
+  },
+  {
+    id: 'analytics',
+    title: 'Analytics',
+    icon: BarChart3,
+    description: 'Track your progress and engagement',
+    subItems: [
+      { 
+        href: '/reading-analytics', 
+        label: 'Reading Stats', 
+        icon: BookOpen, 
+        description: 'Reading progress and habits'
+      },
+      { 
+        href: '/author-analytics', 
+        label: 'Author Analytics', 
+        icon: TrendingUp, 
+        description: 'Track your writing progress and reader engagement'
+      },
+      { 
+        href: '/author-gamification', 
+        label: 'Author Achievements', 
+        icon: Trophy, 
+        description: 'Writing streaks, mood tracking, and achievement progress'
       }
     ]
   },
