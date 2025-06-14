@@ -103,6 +103,8 @@ import Books from "@/pages/books";
 import AuthorBooks from "@/pages/author-books";
 import Forum from "@/pages/forum";
 import NotFound from "@/pages/not-found";
+import QuoteBooksManager from "@/pages/quote-books-manager";
+import CommunitySection from "@/pages/community-section";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -261,8 +263,10 @@ function Router() {
         <Route path="/photo-story-sharing" component={PhotoStorySharing} />
         <Route path="/blog-analytics" component={BlogAnalytics} />
         <Route path="/journal-library" component={JournalLibrary} />
-        <Route path="/collaborative-quote-book" component={CollaborativeQuoteBookWorking} />
-        <Route path="/quote-book" component={CollaborativeQuoteBookWorking} />
+        <Route path="/collaborative-quotes" component={CollaborativeQuoteBookWorking} />
+        <Route path="/quote-books" component={QuoteBooksManager} />
+        <Route path="/quote-books/:id" component={CollaborativeQuoteBookWorking} />
+        <Route path="/community" component={CommunitySection} />
         <Route path="/shared/quote-book/:id" component={SharedQuoteBook} />
         <Route path="/group-collections" component={PhotoCollaboration} />
         <Route path="/multimedia-templates" component={PhotoStoryCreation} />
