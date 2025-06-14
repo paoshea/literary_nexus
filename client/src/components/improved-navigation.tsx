@@ -61,6 +61,32 @@ import { ThemeToggle } from "@/components/theme-toggle";
 // Navigation sections configuration
 const navigationSections = [
   {
+    id: 'reading',
+    title: 'Reading',
+    icon: BookOpen,
+    description: 'Discover and track your reading journey',
+    subItems: [
+      { 
+        href: '/books', 
+        label: 'Reader Dashboard', 
+        icon: Layout, 
+        description: 'Your personal reading workspace'
+      },
+      { 
+        href: '/book-clubs', 
+        label: 'Book Clubs', 
+        icon: Users, 
+        description: 'Join reading communities'
+      },
+      { 
+        href: '/reader-gamification', 
+        label: 'Reader Achievements', 
+        icon: Trophy, 
+        description: 'Streaks, mood tracking, and gamified progress'
+      }
+    ]
+  },
+  {
     id: 'writing',
     title: 'Writing',
     icon: Edit3,
@@ -68,10 +94,11 @@ const navigationSections = [
     subItems: [
       { 
         href: '/author-books', 
-        label: 'Create & Edit Books', 
-        icon: PenTool, 
-        description: 'Write and edit your books'
+        label: 'Author Dashboard', 
+        icon: Layout, 
+        description: 'Your writing workspace and book management'
       },
+
       { 
         href: '/quote-books', 
         label: 'Quote Books', 
@@ -105,61 +132,22 @@ const navigationSections = [
     ]
   },
   {
-    id: 'reading',
-    title: 'Reading',
-    icon: BookOpen,
-    description: 'Discover and engage with content',
+    id: 'marketplace',
+    title: 'Publishing',
+    icon: Store,
+    description: 'Publish and discover content',
     subItems: [
       { 
-        href: '/books', 
-        label: 'Library', 
-        icon: Library, 
-        description: 'Browse and read books'
+        href: '/self-publishing-marketplace', 
+        label: 'Publisher Dashboard', 
+        icon: Layout, 
+        description: 'Your publishing workspace and marketplace'
       },
       { 
-        href: '/book-clubs', 
-        label: 'Book Clubs', 
-        icon: Users, 
-        description: 'Join reading communities'
-      },
-
-      { 
-        href: '/reader-gamification', 
-        label: 'Reader Achievements', 
-        icon: Trophy, 
-        description: 'Streaks, mood tracking, and gamified progress'
-      }
-    ]
-  },
-  {
-    id: 'community',
-    title: 'Community',
-    icon: Users,
-    description: 'Connect with other writers and readers',
-    subItems: [
-      { 
-        href: '/collaboration', 
-        label: 'Collaboration Hub', 
-        icon: Users, 
-        description: 'Work together on projects'
-      },
-      { 
-        href: '/community', 
-        label: 'Collaborative Collections', 
-        icon: BookOpen, 
-        description: 'Shared quote books'
-      },
-      { 
-        href: '/community-forum', 
-        label: 'Forum', 
-        icon: MessageSquare, 
-        description: 'Community discussions'
-      },
-      { 
-        href: '/collaboration-sessions', 
-        label: 'Live Sessions', 
-        icon: Calendar, 
-        description: 'Real-time Engagements'
+        href: '/publisher-dashboard', 
+        label: 'Organization Management', 
+        icon: BarChart3, 
+        description: 'Organization settings and team management'
       }
     ]
   },
@@ -196,22 +184,34 @@ const navigationSections = [
     ]
   },
   {
-    id: 'marketplace',
-    title: 'Publishing',
-    icon: Store,
-    description: 'Publish and discover content',
+    id: 'community',
+    title: 'Community',
+    icon: Users,
+    description: 'Connect with other writers and readers',
     subItems: [
       { 
-        href: '/self-publishing-marketplace', 
-        label: 'Marketplace', 
-        icon: Store, 
-        description: 'Publish and monetize your books'
+        href: '/collaboration', 
+        label: 'Collaboration Hub', 
+        icon: Users, 
+        description: 'Work together on projects'
       },
       { 
-        href: '/publisher-dashboard', 
-        label: 'Publisher Dashboard', 
-        icon: BarChart3, 
-        description: 'Organization management'
+        href: '/community', 
+        label: 'Collaborative Collections', 
+        icon: BookOpen, 
+        description: 'Shared quote books'
+      },
+      { 
+        href: '/community-forum', 
+        label: 'Forum', 
+        icon: MessageSquare, 
+        description: 'Community discussions'
+      },
+      { 
+        href: '/collaboration-sessions', 
+        label: 'Live Sessions', 
+        icon: Calendar, 
+        description: 'Real-time Engagements'
       }
     ]
   },
