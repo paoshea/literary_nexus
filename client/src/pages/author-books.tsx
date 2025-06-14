@@ -23,25 +23,57 @@ export default function AuthorBooks() {
   const { user } = useAuth();
   const { toast } = useToast();
 
+  // Fetch regular books
   const { data: authorBooks = [], isLoading: booksLoading } = useQuery({
     queryKey: ["/api/author/books"],
     enabled: Boolean(user?.isAuthor),
   });
 
-  // Type-safe books array
-  const books = (authorBooks as any[]) || [];
+  // Fetch quote books (photo stories)
+  const { data: quoteBooks = [], isLoading: quoteBooksLoading } = useQuery({
+    queryKey: ["/api/photo-stories"],
+    enabled: Boolean(user?.isAuthor),
+  });
 
-  // Delete book mutation
+  // Filter and transform quote books
+  const filteredQuoteBooks = (quoteBooks as any[])
+    .filter((story: any) => story.template === 'quote_book')
+    .map((story: any) => ({
+      ...story,
+      type: 'quote_book',
+      description: story.description || 'A collection of meaningful quotes',
+      status: 'draft',
+      createdAt: story.createdAt,
+      chapterCount: 0,
+      canDelete: true // All quote books can be deleted by their creator
+    }));
+
+  // Combine regular books and quote books
+  const allBooks = [
+    ...(authorBooks as any[]).map((book: any) => ({ ...book, type: 'regular_book' })),
+    ...filteredQuoteBooks
+  ];
+
+  const books = allBooks;
+
+  // Delete book mutation (handles both regular books and quote books)
   const deleteBookMutation = useMutation({
-    mutationFn: async (bookId: number) => {
-      const response = await apiRequest("DELETE", `/api/books/${bookId}`);
-      return response.json();
+    mutationFn: async ({ bookId, bookType }: { bookId: number; bookType: string }) => {
+      if (bookType === 'quote_book') {
+        const response = await apiRequest("DELETE", `/api/photo-stories/${bookId}`);
+        return response.json();
+      } else {
+        const response = await apiRequest("DELETE", `/api/books/${bookId}`);
+        return response.json();
+      }
     },
-    onSuccess: (data, bookId) => {
+    onSuccess: (data, { bookType }) => {
+      // Invalidate both queries to refresh the data
       queryClient.invalidateQueries({ queryKey: ["/api/author/books"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/photo-stories"] });
       toast({
         title: "Book deleted",
-        description: "The book has been permanently removed from your collection.",
+        description: `The ${bookType === 'quote_book' ? 'quote book' : 'book'} has been permanently removed from your collection.`,
       });
     },
     onError: (error: any) => {
@@ -53,8 +85,8 @@ export default function AuthorBooks() {
     },
   });
 
-  const handleDeleteBook = (bookId: number, bookTitle: string) => {
-    deleteBookMutation.mutate(bookId);
+  const handleDeleteBook = (bookId: number, bookTitle: string, bookType: string = 'regular_book') => {
+    deleteBookMutation.mutate({ bookId, bookType });
   };
 
   if (!user?.isAuthor) {
