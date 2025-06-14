@@ -252,20 +252,21 @@ export function ImprovedNavigation() {
   // Load expanded sections from localStorage on mount
   useEffect(() => {
     try {
-      // Clear any potentially problematic data and force fresh start
-      localStorage.removeItem('navigation-expanded-sections');
-      
-      // Always start with discover expanded
-      const defaultSections = new Set(['discover']);
-      setExpandedSections(defaultSections);
-      localStorage.setItem('navigation-expanded-sections', JSON.stringify(['discover']));
-      
-      console.log('Navigation initialized with discover expanded:', Array.from(defaultSections));
+      const saved = localStorage.getItem('navigation-expanded-sections');
+      if (saved) {
+        const parsedArray = JSON.parse(saved) as string[];
+        const parsedSections = new Set(parsedArray);
+        setExpandedSections(parsedSections);
+      } else {
+        // Default to having discover expanded on first load
+        const defaultSections = new Set(['discover']);
+        setExpandedSections(defaultSections);
+        localStorage.setItem('navigation-expanded-sections', JSON.stringify(['discover']));
+      }
     } catch (error) {
       // Fallback to discover expanded
       const fallbackSections = new Set(['discover']);
       setExpandedSections(fallbackSections);
-      console.log('Navigation fallback with discover expanded:', Array.from(fallbackSections));
     }
   }, []);
 
@@ -293,15 +294,10 @@ export function ImprovedNavigation() {
   const toggleSection = (sectionId: string) => {
     const newExpanded = new Set(expandedSections);
     if (newExpanded.has(sectionId)) {
-      // Don't allow closing the discover section
-      if (sectionId !== 'discover') {
-        newExpanded.delete(sectionId);
-      }
+      newExpanded.delete(sectionId);
     } else {
       newExpanded.add(sectionId);
     }
-    // Always ensure discover is expanded
-    newExpanded.add('discover');
     setExpandedSections(newExpanded);
   };
 
@@ -335,9 +331,6 @@ export function ImprovedNavigation() {
           <nav className="flex-1 px-4 py-6 space-y-2">
             {navigationSections.map((section) => {
               const isExpanded = expandedSections.has(section.id);
-              if (section.id === 'discover') {
-                console.log('Discover section render:', { isExpanded, expandedSections: Array.from(expandedSections) });
-              }
               return (
                 <Collapsible
                   key={section.id}
