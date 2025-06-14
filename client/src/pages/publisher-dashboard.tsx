@@ -688,7 +688,7 @@ export default function PublisherDashboard() {
                     <TableCell>
                       <div className="flex items-center gap-1">
                         <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                        <span className="text-sm">{author.averageRating.toFixed(1)}</span>
+                        <span className="text-sm">{(author.averageRating || 0).toFixed(1)}</span>
                       </div>
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
@@ -738,15 +738,15 @@ export default function PublisherDashboard() {
                       <TableCell className="font-medium">{book.title}</TableCell>
                       <TableCell>{book.author}</TableCell>
                       <TableCell>{getStatusBadge(book.status)}</TableCell>
-                      <TableCell>{book.readers.toLocaleString()}</TableCell>
+                      <TableCell>{(book.readers || 0).toLocaleString()}</TableCell>
                       <TableCell>{formatCurrency(book.revenue)}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
                           <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                          <span className="text-sm">{book.rating.toFixed(1)}</span>
+                          <span className="text-sm">{(book.rating || 0).toFixed(1)}</span>
                         </div>
                       </TableCell>
-                      <TableCell>{book.downloads.toLocaleString()}</TableCell>
+                      <TableCell>{(book.downloads || 0).toLocaleString()}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {new Date(book.publishedAt).toLocaleDateString()}
                       </TableCell>
