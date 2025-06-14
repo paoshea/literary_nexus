@@ -1876,90 +1876,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (isFoundingMember) {
         console.log('🌟 Founding member detected, granting access to collaborative Family Book');
         
-        // Get the Family Book of Favorite Quotes and ensure it includes all historical quotes
-        let familyBook = await storage.getPhotoStory(12);
+        // Get the Family Book of Favorite Quotes
+        const familyBook = await storage.getPhotoStory(12);
         if (familyBook) {
           console.log(`📚 Family Book found with ${familyBook.storyData?.quotes?.length || 0} total quotes`);
           
-          // For founding members, ensure the Family Book includes historical quotes
-          // Add any missing important quotes that should be available to all founding members
-          const historicalQuotes = [
-            {
-              id: Date.now() + 1,
-              quoteText: "Love is all you need",
-              author: "The Beatles",
-              source: "All You Need Is Love",
-              theme: "love",
-              createdAt: new Date().toISOString(),
-              contributor: { id: "system", name: "System", profileImageUrl: null },
-              reflection: "This timeless message reminds us that love is the foundation of meaningful connection and understanding in our world.",
-              tags: [],
-              comments: [],
-              reactions: []
-            },
-            {
-              id: Date.now() + 2,
-              quoteText: "All we have is now!",
-              author: "E. Tolle",
-              source: "",
-              theme: "gratitude",
-              createdAt: new Date().toISOString(),
-              contributor: { id: "system", name: "System", profileImageUrl: null },
-              reflection: "A powerful reminder to embrace the present moment and find peace in the here and now.",
-              tags: [],
-              comments: [],
-              reactions: []
-            },
-            {
-              id: Date.now() + 3,
-              quoteText: "You have power over your mind - not outside events. Realize this, and you will find strength.",
-              author: "Marcus Aurelius",
-              source: "Meditations",
-              theme: "wisdom",
-              createdAt: new Date().toISOString(),
-              contributor: { id: "system", name: "System", profileImageUrl: null },
-              reflection: "This quote reminds us that true power comes from within, from our ability to control our responses to external circumstances.",
-              tags: [],
-              comments: [],
-              reactions: []
-            }
-          ];
+          // Grant access to all founding members regardless of contributions
+          // This ensures retrospective access to all existing quotes added via Quick Quote
+          const hasBook = stories?.some((story: any) => story.id === 12);
+          if (!hasBook) {
+            console.log('📚 Adding Family Book to founding member\'s accessible books');
+            stories = stories || [];
+            stories.push(familyBook);
+          }
           
-          // Merge historical quotes with existing ones, avoiding duplicates
-          const existingQuotes = familyBook.storyData?.quotes || [];
-          const allQuotes = [...existingQuotes];
-          
-          historicalQuotes.forEach(newQuote => {
-            const exists = existingQuotes.some(existing => 
-              existing.quoteText === newQuote.quoteText && existing.author === newQuote.author
+          // Log user contributions for debugging
+          if (familyBook.storyData?.quotes) {
+            const userContributions = familyBook.storyData.quotes.filter((quote: any) => 
+              quote.contributor?.id === userId || quote.contributor?.id === user?.id
             );
-            if (!exists) {
-              allQuotes.push(newQuote);
-            }
-          });
-          
-          familyBook.storyData = {
-            ...familyBook.storyData,
-            quotes: allQuotes
-          };
-          
-          console.log(`📚 Family Book now contains ${allQuotes.length} total quotes including historical quotes`);
-        }
-        
-        // Grant access to all founding members regardless of contributions
-        const hasBook = stories?.some((story: any) => story.id === 12);
-        if (!hasBook && familyBook) {
-          console.log('📚 Adding Family Book to founding member\'s accessible books');
-          stories = stories || [];
-          stories.push(familyBook);
-        }
-        
-        // Log user contributions for debugging
-        if (familyBook?.storyData?.quotes) {
-          const userContributions = familyBook.storyData.quotes.filter((quote: any) => 
-            quote.contributor?.id === userId || quote.contributor?.id === user?.id
-          );
-          console.log(`📝 User ${userId} has contributed ${userContributions.length} quotes to Family Book`);
+            console.log(`📝 User ${userId} has contributed ${userContributions.length} quotes to Family Book`);
+          }
         }
       }
       
