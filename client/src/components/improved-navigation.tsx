@@ -228,16 +228,16 @@ const navigationSections = [
     description: 'See what\'s live and what\'s next',
     subItems: [
       { 
-        href: '/featuring-now', 
-        label: 'Current Highlights', 
-        icon: Star, 
-        description: 'Featured content and highlights'
-      },
-      { 
         href: '/coming-soon', 
         label: 'Coming Soon', 
         icon: Clock, 
         description: 'Upcoming features and roadmap'
+      },
+      { 
+        href: '/featuring-now', 
+        label: 'Current Highlights', 
+        icon: Star, 
+        description: 'Featured content and highlights'
       }
     ]
   }
@@ -368,7 +368,7 @@ export function ImprovedNavigation() {
                       >
                         <item.icon className="w-4 h-4 mr-2 flex-shrink-0" />
                         <div className="text-left">
-                          <div className="text-sm font-medium">{item.label}</div>
+                          <div className="font-medium text-gray-900">{item.label}</div>
                           <div className="text-xs text-gray-500 mt-0.5">{item.description}</div>
                         </div>
                       </Button>
