@@ -470,6 +470,31 @@ export class DatabaseStorage implements IStorage {
     // Hash password only if provided (for Google OAuth users, password is optional)
     const hashedPassword = userData.password ? await bcrypt.hash(userData.password, 10) : null;
     
+    // Check founding member eligibility before creating user
+    const eligibility = await this.checkFoundingMemberEligibility();
+    
+    // Automatically assign founding member status if available
+    let foundingMemberData = {};
+    if (eligibility.authorsAvailable > 0) {
+      // Assign as founding author
+      foundingMemberData = {
+        isFoundingAuthor: true,
+        isFoundingReader: false,
+        foundingMemberNumber: eligibility.authorsCount + 1,
+        lifetimeMembership: true,
+        subscriptionTier: 'lifetime'
+      };
+    } else if (eligibility.readersAvailable > 0) {
+      // Assign as founding reader
+      foundingMemberData = {
+        isFoundingAuthor: false,
+        isFoundingReader: true,
+        foundingMemberNumber: eligibility.readersCount + 1,
+        lifetimeMembership: true,
+        subscriptionTier: 'lifetime'
+      };
+    }
+    
     const [user] = await db
       .insert(users)
       .values({
@@ -480,6 +505,7 @@ export class DatabaseStorage implements IStorage {
         lastName: userData.lastName,
         profileImageUrl: userData.profileImageUrl,
         platformRole: "user",
+        ...foundingMemberData,
       })
       .returning();
     return user;
