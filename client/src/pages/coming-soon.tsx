@@ -267,25 +267,25 @@ export default function ComingSoon() {
         </div>
 
         {/* Call to Action */}
-        <div className="mt-12 text-center">
+        <div className="mt-8 sm:mt-12 text-center">
           <Card className="border-2 border-blue-300 bg-blue-50 dark:border-blue-700 dark:bg-blue-900/20">
-            <CardContent className="py-8">
-              <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">
+            <CardContent className="py-6 sm:py-8 px-4 sm:px-6">
+              <h3 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100 mb-3 sm:mb-4">
                 Help Shape the Future
               </h3>
-              <p className="text-gray-600 dark:text-gray-400 mb-6 max-w-2xl mx-auto">
+              <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 mb-4 sm:mb-6 max-w-2xl mx-auto">
                 As a founding member, your feedback drives our development priorities. 
                 Join the conversation and help us build the features you want most.
               </p>
-              <div className="flex justify-center space-x-4">
+              <div className="flex flex-col sm:flex-row sm:justify-center space-y-3 sm:space-y-0 sm:space-x-4">
                 <Link href="/community-forum">
-                  <Button>
+                  <Button className="w-full sm:w-auto">
                     Share Feedback
-                    <ArrowRight className="h-4 w-4 ml-2" />
+                    <ArrowRight className="h-3 w-3 sm:h-4 sm:w-4 ml-2" />
                   </Button>
                 </Link>
                 <Link href="/collaboration-hub">
-                  <Button variant="outline">
+                  <Button variant="outline" className="w-full sm:w-auto">
                     Join Collaboration Hub
                   </Button>
                 </Link>
