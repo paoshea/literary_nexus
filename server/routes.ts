@@ -237,9 +237,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(500).json({ message: "Login failed. Please try again." });
         }
         
-        // Don't return password in response
-        const { password: _, ...userResponse } = user;
-        res.json({ message: "Login successful", user: userResponse });
+        // Force session save
+        (req as any).session.save((saveErr: any) => {
+          if (saveErr) {
+            console.error("Session save error:", saveErr);
+            return res.status(500).json({ message: "Login failed. Please try again." });
+          }
+          
+          console.log("Session saved successfully, session ID:", (req as any).session.id);
+          
+          // Don't return password in response
+          const { password: _, ...userResponse } = user;
+          res.json({ message: "Login successful", user: userResponse });
+        });
       });
     } catch (error) {
       console.error("Login error:", error);
