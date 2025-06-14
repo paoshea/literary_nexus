@@ -120,6 +120,8 @@ import QuoteBooksManager from "@/pages/quote-books-manager";
 import CommunitySection from "@/pages/community-section";
 import MobileReader from "@/pages/mobile-reader";
 import OfflineLibrary from "@/pages/offline-library";
+import AuthorGamification from "@/pages/author-gamification";
+import ReaderGamification from "@/pages/reader-gamification";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -224,6 +226,8 @@ function Router() {
         <Route path="/reading-motivation-dashboard-mobile-new" component={ReadingMotivationDashboardMobileNew} />
         <Route path="/reader/motivation" component={ReaderMotivationSimple} />
         <Route path="/reader/motivation-dashboard" component={ReaderMotivationSimple} />
+        <Route path="/author-gamification" component={AuthorGamification} />
+        <Route path="/reader-gamification" component={ReaderGamification} />
         <Route path="/ai-editing" component={AiAssistant} />
         <Route path="/collaboration-demo" component={CollaborationDemo} />
         <Route path="/enhanced-features" component={EnhancedFeaturesDemo} />

@@ -91,16 +91,10 @@ const navigationSections = [
         description: 'Get writing help from AI'
       },
       { 
-        href: '/writer/motivation', 
-        label: 'Motivation Dashboard', 
-        icon: TrendingUp, 
-        description: 'Track writing goals and analytics'
-      },
-      { 
-        href: '/writer/mood-tracking', 
-        label: 'Writing Mood Tracker', 
-        icon: Heart, 
-        description: 'Track your writing mood and creativity'
+        href: '/author-gamification', 
+        label: 'Author Achievements', 
+        icon: Trophy, 
+        description: 'Writing streaks, mood tracking, and progress rewards'
       },
       { 
         href: '/writer/session-timer', 
@@ -130,10 +124,10 @@ const navigationSections = [
       },
 
       { 
-        href: '/reading-motivation-dashboard-mobile-new', 
-        label: 'Reading Analytics', 
-        icon: TrendingUp, 
-        description: 'Track goals, achievements, and reading mood'
+        href: '/reader-gamification', 
+        label: 'Reader Achievements', 
+        icon: Trophy, 
+        description: 'Streaks, mood tracking, and gamified progress'
       }
     ]
   },
