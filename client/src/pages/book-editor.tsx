@@ -10,6 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { PlusCircle, Edit, Trash2, Eye, FileText, Save, Download, Upload, FileDown, BookOpen } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 interface Chapter {
   id: number;
@@ -164,6 +165,19 @@ export default function BookEditor() {
       setShowUploadModal(false);
       setUploadForm({ title: "", chapterNumber: chapters.length + 2, file: null });
       toast({ title: "Success", description: "Chapter uploaded successfully!" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    }
+  });
+
+  // Delete book mutation
+  const deleteBookMutation = useMutation({
+    mutationFn: () => apiRequest("DELETE", `/api/books/${bookId}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      toast({ title: "Success", description: "Book deleted successfully!" });
+      setLocation("/author-books");
     },
     onError: (error: any) => {
       toast({ title: "Error", description: error.message, variant: "destructive" });
@@ -427,6 +441,38 @@ export default function BookEditor() {
                 <span className="hidden sm:inline">Download</span>
                 <span className="sm:hidden">MD</span>
               </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button 
+                    variant="destructive"
+                    size="sm"
+                    className="w-full sm:w-auto"
+                  >
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    <span className="hidden sm:inline">Delete Book</span>
+                    <span className="sm:hidden">Delete</span>
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete Book</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Are you sure you want to delete "{book?.title}"? This action will permanently delete the book and all its chapters. This cannot be undone.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={() => deleteBookMutation.mutate()}
+                      disabled={deleteBookMutation.isPending}
+                      className="bg-red-600 hover:bg-red-700"
+                    >
+                      {deleteBookMutation.isPending ? "Deleting..." : "Delete Book"}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+              
               <Button 
                 onClick={() => setLocation("/author-books")}
                 size="sm"
