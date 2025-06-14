@@ -234,26 +234,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Invalid email or password" });
       }
 
-      // Create session for authenticated user
-      (req as any).login(user, (err: any) => {
-        if (err) {
-          console.error("Session creation error:", err);
+      // Directly set session data for proper persistence
+      (req as any).session.passport = { user: user };
+      (req as any).user = user;
+      
+      // Force session save
+      (req as any).session.save((saveErr: any) => {
+        if (saveErr) {
+          console.error("Session save error:", saveErr);
           return res.status(500).json({ message: "Login failed. Please try again." });
         }
         
-        // Force session save
-        (req as any).session.save((saveErr: any) => {
-          if (saveErr) {
-            console.error("Session save error:", saveErr);
-            return res.status(500).json({ message: "Login failed. Please try again." });
-          }
-          
-          console.log("Session saved successfully, session ID:", (req as any).session.id);
-          
-          // Don't return password in response
-          const { password: _, ...userResponse } = user;
-          res.json({ message: "Login successful", user: userResponse });
-        });
+        console.log("Session saved successfully, session ID:", (req as any).session.id);
+        console.log("Session passport data set:", (req as any).session.passport ? 'YES' : 'NO');
+        
+        // Don't return password in response
+        const { password: _, ...userResponse } = user;
+        res.json({ message: "Login successful", user: userResponse });
       });
     } catch (error) {
       console.error("Login error:", error);
@@ -282,9 +279,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Cookies:', req.headers.cookie);
       console.log('========================');
       
-      // Check if user session exists
-      if (!req.user) {
+      // Check if user session exists via passport session or direct session
+      if (!req.user && (!req.session.passport || !req.session.passport.user)) {
         return res.status(401).json({ message: "Unauthorized" });
+      }
+      
+      // If no req.user but session has passport data, restore user from session
+      if (!req.user && req.session.passport && req.session.passport.user) {
+        req.user = req.session.passport.user;
       }
 
       // For email/password authentication, user object is directly from database
