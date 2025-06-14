@@ -87,9 +87,10 @@ interface CreateReplyForm {
 interface ForumInterfaceProps {
   bookId?: number;
   showBookSelection?: boolean;
+  hideHeader?: boolean;
 }
 
-export function ForumInterface({ bookId, showBookSelection = false }: ForumInterfaceProps) {
+export function ForumInterface({ bookId, showBookSelection = false, hideHeader = false }: ForumInterfaceProps) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
@@ -267,96 +268,114 @@ export function ForumInterface({ bookId, showBookSelection = false }: ForumInter
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-            {bookId ? "Book Discussion" : "Community Forum"}
-          </h2>
-          <p className="text-gray-600 dark:text-gray-400">
-            Join the conversation with fellow readers and authors
-          </p>
+      {!hideHeader && (
+        <div className="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+              {bookId ? "Book Discussion" : "Community Forum"}
+            </h2>
+            <p className="text-gray-600 dark:text-gray-400">
+              Join the conversation with fellow readers and authors
+            </p>
+          </div>
+          
+          <Dialog open={isCreatePostOpen} onOpenChange={setIsCreatePostOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="w-4 h-4 mr-2" />
+                New Post
+              </Button>
+            </DialogTrigger>
+          </Dialog>
         </div>
-        
-        <Dialog open={isCreatePostOpen} onOpenChange={setIsCreatePostOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="w-4 h-4 mr-2" />
-              New Post
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>Create Discussion Post</DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleCreatePost} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="title">Post Title</Label>
-                <Input
-                  id="title"
-                  name="title"
-                  placeholder="What would you like to discuss?"
-                  required
-                />
-              </div>
+      )}
+      
+      {hideHeader && (
+        <div className="flex justify-end">
+          <Dialog open={isCreatePostOpen} onOpenChange={setIsCreatePostOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="w-4 h-4 mr-2" />
+                New Post
+              </Button>
+            </DialogTrigger>
+          </Dialog>
+        </div>
+      )}
+      
+      <Dialog open={isCreatePostOpen} onOpenChange={setIsCreatePostOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Create Discussion Post</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleCreatePost} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="title">Post Title</Label>
+              <Input
+                id="title"
+                name="title"
+                placeholder="What would you like to discuss?"
+                required
+              />
+            </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="category">Category</Label>
-                <Select name="category" defaultValue="general">
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories.slice(1).map((category) => (
-                      <SelectItem key={category.value} value={category.value}>
-                        {category.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="category">Category</Label>
+              <Select name="category" defaultValue="general">
+                <SelectTrigger>
+                  <SelectValue placeholder="Select category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories.slice(1).map((category) => (
+                    <SelectItem key={category.value} value={category.value}>
+                      {category.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-              {showBookSelection && (
-                <div className="space-y-2">
-                  <Label htmlFor="bookId">Related Book</Label>
-                  <select
-                    id="bookId"
-                    name="bookId"
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800"
-                    required
-                  >
-                    <option value="">Select a book</option>
-                    {(userBooks as any[]).map((book: any) => (
-                      <option key={book.id} value={book.id}>
-                        {book.title}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              
+            {showBookSelection && (
               <div className="space-y-2">
-                <Label htmlFor="content">Content</Label>
-                <Textarea
-                  id="content"
-                  name="content"
-                  placeholder="Share your thoughts, questions, or insights..."
-                  rows={4}
+                <Label htmlFor="bookId">Related Book</Label>
+                <select
+                  id="bookId"
+                  name="bookId"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800"
                   required
-                />
+                >
+                  <option value="">Select a book</option>
+                  {(userBooks as any[]).map((book: any) => (
+                    <option key={book.id} value={book.id}>
+                      {book.title}
+                    </option>
+                  ))}
+                </select>
               </div>
-              
-              <div className="flex justify-end space-x-3">
-                <Button type="button" variant="outline" onClick={() => setIsCreatePostOpen(false)}>
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={createPostMutation.isPending}>
-                  {createPostMutation.isPending ? "Posting..." : "Create Post"}
-                </Button>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>
-      </div>
+            )}
+            
+            <div className="space-y-2">
+              <Label htmlFor="content">Content</Label>
+              <Textarea
+                id="content"
+                name="content"
+                placeholder="Share your thoughts, questions, or insights..."
+                rows={4}
+                required
+              />
+            </div>
+            
+            <div className="flex justify-end space-x-3">
+              <Button type="button" variant="outline" onClick={() => setIsCreatePostOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={createPostMutation.isPending}>
+                {createPostMutation.isPending ? "Creating..." : "Create Post"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Search and Filter Controls */}
       <div className="space-y-3 lg:space-y-0 lg:flex lg:items-center lg:justify-between bg-gray-50 dark:bg-gray-800 p-3 sm:p-4 rounded-lg">
