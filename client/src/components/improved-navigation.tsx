@@ -231,7 +231,7 @@ const navigationSections = [
         href: '/featuring-now', 
         label: 'Current Highlights', 
         icon: Star, 
-        description: 'Current highlights and featured content'
+        description: 'Featured content and highlights'
       },
       { 
         href: '/coming-soon', 
