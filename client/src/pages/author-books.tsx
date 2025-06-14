@@ -24,15 +24,26 @@ export default function AuthorBooks() {
   const { toast } = useToast();
 
   // Fetch regular books
-  const { data: authorBooks = [], isLoading: booksLoading } = useQuery({
+  const { data: authorBooks = [], isLoading: booksLoading, error: booksError } = useQuery({
     queryKey: ["/api/author/books"],
     enabled: Boolean(user?.isAuthor),
   });
 
   // Fetch quote books (photo stories)
-  const { data: quoteBooks = [], isLoading: quoteBooksLoading } = useQuery({
+  const { data: quoteBooks = [], isLoading: quoteBooksLoading, error: quoteBooksError } = useQuery({
     queryKey: ["/api/photo-stories"],
     enabled: Boolean(user?.isAuthor),
+  });
+
+  // Debug logging
+  console.log('Author Dashboard Debug:', {
+    userIsAuthor: user?.isAuthor,
+    booksLoading,
+    quoteBooksLoading,
+    authorBooksCount: authorBooks.length,
+    quoteBooksCount: quoteBooks.length,
+    booksError,
+    quoteBooksError
   });
 
   // Filter and transform quote books
