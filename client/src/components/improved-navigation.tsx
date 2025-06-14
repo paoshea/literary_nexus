@@ -170,10 +170,10 @@ const navigationSections = [
     description: 'Track your progress and engagement',
     subItems: [
       { 
-        href: '/my-analytics', 
-        label: 'My Analytics', 
+        href: '/author-analytics', 
+        label: 'Author Analytics', 
         icon: TrendingUp, 
-        description: 'Personal progress and insights'
+        description: 'Track your writing progress and reader engagement'
       },
       { 
         href: '/collaboration-analytics', 

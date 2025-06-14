@@ -225,11 +225,11 @@ export default function AuthorAnalytics() {
 
       {/* Detailed Analytics Tabs */}
       <Tabs defaultValue="writing" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
-          <TabsTrigger value="writing">Writing</TabsTrigger>
-          <TabsTrigger value="engagement">Engagement</TabsTrigger>
-          <TabsTrigger value="revenue">Revenue</TabsTrigger>
-          <TabsTrigger value="goals">Goals</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
+          <TabsTrigger value="writing" className="text-xs sm:text-sm py-2 px-2 sm:px-4">Writing</TabsTrigger>
+          <TabsTrigger value="engagement" className="text-xs sm:text-sm py-2 px-2 sm:px-4">Engagement</TabsTrigger>
+          <TabsTrigger value="revenue" className="text-xs sm:text-sm py-2 px-2 sm:px-4">Revenue</TabsTrigger>
+          <TabsTrigger value="goals" className="text-xs sm:text-sm py-2 px-2 sm:px-4">Goals</TabsTrigger>
         </TabsList>
 
         {/* Writing Progress Tab */}
@@ -341,7 +341,7 @@ export default function AuthorAnalytics() {
                 <CardDescription>Monthly reader activity and engagement</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="h-[300px]">
+                <div className="h-[250px] sm:h-[300px]">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={analytics.engagement.monthlyReaders}>
                       <CartesianGrid strokeDasharray="3 3" />
