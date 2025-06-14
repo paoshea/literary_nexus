@@ -160,6 +160,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   }));
 
+  // Local authentication strategy
+  passport.use(new LocalStrategy({
+    usernameField: 'email',
+    passwordField: 'password'
+  }, async (email, password, done) => {
+    try {
+      const user = await storage.validateUser(email, password);
+      if (user) {
+        return done(null, user);
+      } else {
+        return done(null, false, { message: 'Invalid email or password' });
+      }
+    } catch (error) {
+      return done(error);
+    }
+  }));
+
   // Passport serialization for sessions
   passport.serializeUser((user: any, done) => {
     console.log('Serializing user:', user);
@@ -221,41 +238,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/auth/login', async (req, res) => {
-    try {
-      const { email, password } = req.body;
-      
-      if (!email || !password) {
-        return res.status(400).json({ message: "Email and password are required" });
+  app.post('/api/auth/login', (req, res, next) => {
+    passport.authenticate('local', (err: any, user: any, info: any) => {
+      if (err) {
+        console.error("Authentication error:", err);
+        return res.status(500).json({ message: "Login failed. Please try again." });
       }
-
-      const user = await storage.validateUser(email, password);
+      
       if (!user) {
-        return res.status(401).json({ message: "Invalid email or password" });
+        return res.status(401).json({ message: info?.message || "Invalid email or password" });
       }
-
-      // Directly set session data for proper persistence
-      (req as any).session.passport = { user: user };
-      (req as any).user = user;
       
-      // Force session save
-      (req as any).session.save((saveErr: any) => {
-        if (saveErr) {
-          console.error("Session save error:", saveErr);
+      req.logIn(user, (loginErr) => {
+        if (loginErr) {
+          console.error("Login error:", loginErr);
           return res.status(500).json({ message: "Login failed. Please try again." });
         }
         
-        console.log("Session saved successfully, session ID:", (req as any).session.id);
-        console.log("Session passport data set:", (req as any).session.passport ? 'YES' : 'NO');
+        console.log("User logged in successfully:", user.id);
         
         // Don't return password in response
         const { password: _, ...userResponse } = user;
         res.json({ message: "Login successful", user: userResponse });
       });
-    } catch (error) {
-      console.error("Login error:", error);
-      res.status(500).json({ message: "Login failed. Please try again." });
-    }
+    })(req, res, next);
   });
 
   app.post('/api/auth/logout', (req, res) => {
