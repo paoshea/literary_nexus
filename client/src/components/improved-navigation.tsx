@@ -2,6 +2,14 @@ import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
+
+interface NavigationSubItem {
+  href: string;
+  label: string;
+  icon: any;
+  description: string;
+  adminOnly?: boolean;
+}
 import { NotificationBell, NotificationToast } from "@/components/notification-center";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -282,32 +290,26 @@ if (typeof window !== 'undefined') {
     description: 'Account and platform configuration',
     subItems: [
       { 
-        href: '/profile', 
-        label: 'Profile Settings', 
-        icon: UserIcon, 
-        description: 'Manage your account and preferences'
-      },
-      { 
         href: '/platform-settings', 
         label: 'Platform Settings', 
         icon: Settings, 
         description: 'Admin platform configuration',
         adminOnly: true
-      },
+      } as NavigationSubItem,
       { 
         href: '/platform-owner-analytics', 
         label: 'Platform Analytics', 
         icon: BarChart3, 
         description: 'Advanced platform metrics and insights',
         adminOnly: true
-      },
+      } as NavigationSubItem,
       { 
         href: '/founding-members', 
         label: 'Founding Members', 
         icon: Crown, 
         description: 'Founding member management',
         adminOnly: true
-      }
+      } as NavigationSubItem
     ]
   });
 }
