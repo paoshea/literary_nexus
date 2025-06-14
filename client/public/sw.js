@@ -218,10 +218,13 @@ async function handleDynamicContent(request) {
     // Check if we're truly offline before applying fallback logic
     const isActuallyOffline = await checkIfOffline();
     
-    // If we're online, don't intercept - let browser handle naturally
+    // If we're online, return a network error response
     if (!isActuallyOffline) {
-      // Re-throw to let browser handle the request
-      throw error;
+      // Return a proper error response instead of throwing
+      return new Response('Network Error', { 
+        status: 500, 
+        headers: { 'Content-Type': 'text/plain' } 
+      });
     }
     
     // Only use offline fallback when actually offline
@@ -245,9 +248,12 @@ async function handleOfflineFallback(request) {
         headers: { 'Content-Type': 'text/html' } 
       });
     } else {
-      // If online but request failed during deployment, don't intercept
-      // Let the browser handle it naturally
-      throw new Error('Service worker should not handle this request');
+      // If online but request failed during deployment, return a basic error
+      // that allows the browser to handle it appropriately
+      return new Response('Network Error', { 
+        status: 500, 
+        headers: { 'Content-Type': 'text/plain' } 
+      });
     }
   }
   
