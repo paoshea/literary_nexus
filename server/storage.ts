@@ -3688,6 +3688,42 @@ export class DatabaseStorage implements IStorage {
       );
   }
 
+  // Platform Settings Management
+  async getPlatformSetting(setting: string): Promise<string | null> {
+    const [result] = await db
+      .select()
+      .from(platformSettings)
+      .where(eq(platformSettings.setting, setting));
+    return result?.value || null;
+  }
+
+  async updatePlatformSetting(setting: string, value: string, updatedBy: string): Promise<void> {
+    await db
+      .insert(platformSettings)
+      .values({
+        setting,
+        value,
+        updatedBy,
+        updatedAt: new Date()
+      })
+      .onConflictDoUpdate({
+        target: platformSettings.setting,
+        set: {
+          value,
+          updatedBy,
+          updatedAt: new Date()
+        }
+      });
+  }
+
+  async getPlatformSettings(category?: string): Promise<any[]> {
+    const query = db.select().from(platformSettings);
+    if (category) {
+      return await query.where(eq(platformSettings.category, category));
+    }
+    return await query;
+  }
+
   // Founding Member Management
   async checkFoundingMemberEligibility(): Promise<{ 
     authorsCount: number; 

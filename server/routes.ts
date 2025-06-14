@@ -3599,6 +3599,74 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Platform Settings Management (Platform Owner Only)
+  app.get('/api/platform-settings', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user || !user.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied. Platform admin required." });
+      }
+
+      const { category } = req.query;
+      const settings = await storage.getPlatformSettings(category);
+      res.json(settings);
+    } catch (error) {
+      console.error("Error fetching platform settings:", error);
+      res.status(500).json({ message: "Failed to fetch platform settings" });
+    }
+  });
+
+  app.put('/api/platform-settings/:setting', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user || !user.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied. Platform admin required." });
+      }
+
+      const { setting } = req.params;
+      const { value } = req.body;
+
+      if (!value && value !== '0' && value !== 'false') {
+        return res.status(400).json({ message: "Setting value is required" });
+      }
+
+      await storage.updatePlatformSetting(setting, value.toString(), userId);
+      res.json({ success: true, message: "Setting updated successfully" });
+    } catch (error) {
+      console.error("Error updating platform setting:", error);
+      res.status(500).json({ message: "Failed to update platform setting" });
+    }
+  });
+
+  app.get('/api/founding-members/limits', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user || !user.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied. Platform admin required." });
+      }
+
+      const eligibility = await storage.checkFoundingMemberEligibility();
+      res.json({
+        authorsCount: eligibility.authorsCount,
+        readersCount: eligibility.readersCount,
+        authorsLimit: eligibility.authorsLimit,
+        readersLimit: eligibility.readersLimit,
+        foundingMembersEnabled: eligibility.foundingMembersEnabled,
+        totalCount: eligibility.authorsCount + eligibility.readersCount,
+        totalLimit: eligibility.authorsLimit + eligibility.readersLimit
+      });
+    } catch (error) {
+      console.error("Error fetching founding member limits:", error);
+      res.status(500).json({ message: "Failed to fetch founding member limits" });
+    }
+  });
+
   // Featuring Now API endpoints
   app.get('/api/community-stats', isAuthenticated, async (req, res) => {
     try {

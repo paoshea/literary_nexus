@@ -56,6 +56,7 @@ import { UsageDashboard } from "@/components/usage-dashboard";
 import PublishingDashboard from "@/pages/publishing-dashboard";
 import EmojiReactionsDemo from "@/pages/emoji-reactions-demo";
 import FoundingMembersPage from "@/pages/founding-members";
+import PlatformSettings from "@/pages/platform-settings";
 import AIWritingAssistant from "@/pages/ai-writing-assistant";
 import WritingTimerPage from "@/pages/writing-timer";
 import AiAssistant from "@/pages/ai-assistant";
@@ -232,6 +233,7 @@ function Router() {
         <Route path="/emoji-reactions" component={EmojiReactionsDemo} />
         <Route path="/effects-showcase" component={EffectsShowcase} />
         <Route path="/founding-members" component={FoundingMembersPage} />
+        <Route path="/platform-settings" component={PlatformSettings} />
         <Route path="/phase-one" component={PhaseOneFeaturesPage} />
         <Route path="/book-clubs" component={BookClubs} />
         <Route path="/book-clubs-management" component={BookClubsPage} />
