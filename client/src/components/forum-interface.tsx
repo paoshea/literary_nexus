@@ -359,55 +359,56 @@ export function ForumInterface({ bookId, showBookSelection = false }: ForumInter
       </div>
 
       {/* Search and Filter Controls */}
-      <div className="space-y-4 lg:space-y-0 lg:flex lg:items-center lg:justify-between bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
-        <div className="flex flex-col sm:flex-row gap-3 flex-1">
+      <div className="space-y-3 lg:space-y-0 lg:flex lg:items-center lg:justify-between bg-gray-50 dark:bg-gray-800 p-3 sm:p-4 rounded-lg">
+        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 flex-1">
           <div className="relative flex-1 lg:max-w-md">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
             <Input
               placeholder="Search discussions..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
+              className="pl-10 h-9 sm:h-10"
             />
           </div>
           
           <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-            <SelectTrigger className="w-full sm:w-48">
+            <SelectTrigger className="w-full sm:w-48 h-9 sm:h-10">
               <Filter className="w-4 h-4 mr-2" />
               <SelectValue placeholder="Category" />
             </SelectTrigger>
             <SelectContent>
               {categories.map((category) => (
                 <SelectItem key={category.value} value={category.value}>
-                  {category.label}
+                  <span className="text-sm">{category.label}</span>
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <Select value={sortBy} onValueChange={setSortBy}>
-            <SelectTrigger className="w-full sm:w-36">
+            <SelectTrigger className="w-full sm:w-36 h-9 sm:h-10">
               <SelectValue placeholder="Sort by" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="recent">
                 <div className="flex items-center gap-2">
                   <Clock className="w-4 h-4" />
-                  Recent
+                  <span className="text-sm">Recent</span>
                 </div>
               </SelectItem>
               <SelectItem value="popular">
                 <div className="flex items-center gap-2">
                   <TrendingUp className="w-4 h-4" />
-                  Popular
+                  <span className="text-sm">Popular</span>
                 </div>
               </SelectItem>
               <SelectItem value="mostReplies">
                 <div className="flex items-center gap-2">
                   <Users className="w-4 h-4" />
-                  Most Replies
+                  <span className="text-sm sm:hidden">Replies</span>
+                  <span className="text-sm hidden sm:inline">Most Replies</span>
                 </div>
               </SelectItem>
             </SelectContent>
@@ -441,50 +442,52 @@ export function ForumInterface({ bookId, showBookSelection = false }: ForumInter
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4">
           {sortedPosts.map((post: ForumPost) => (
             <Card key={post.id} className="hover:shadow-md transition-shadow">
-              <CardHeader className="pb-3">
+              <CardHeader className="pb-2 sm:pb-3 p-3 sm:p-6">
                 <div className="flex items-start justify-between">
-                  <div className="flex items-start space-x-3 flex-1">
-                    <Avatar className="w-10 h-10">
+                  <div className="flex items-start space-x-2 sm:space-x-3 flex-1">
+                    <Avatar className="w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0">
                       <AvatarImage src={post.user.profileImageUrl} />
-                      <AvatarFallback className="bg-blue-100 text-blue-600 dark:bg-blue-900 dark:text-blue-300">
+                      <AvatarFallback className="bg-blue-100 text-blue-600 dark:bg-blue-900 dark:text-blue-300 text-xs sm:text-sm">
                         {getUserInitials(post.user)}
                       </AvatarFallback>
                     </Avatar>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-start gap-2 mb-2">
+                      <div className="flex items-start gap-1 sm:gap-2 mb-1 sm:mb-2 flex-wrap">
                         {post.isPinned && (
-                          <Badge variant="secondary" className="text-xs">
+                          <Badge variant="secondary" className="text-xs h-5">
                             <Pin className="w-3 h-3 mr-1" />
-                            Pinned
+                            <span className="hidden sm:inline">Pinned</span>
                           </Badge>
                         )}
                         {post.isLocked && (
-                          <Badge variant="outline" className="text-xs">
+                          <Badge variant="outline" className="text-xs h-5">
                             <Lock className="w-3 h-3 mr-1" />
-                            Locked
+                            <span className="hidden sm:inline">Locked</span>
                           </Badge>
                         )}
-                        <Badge variant="outline" className="text-xs">
-                          {categories.find(c => c.value === post.category)?.label || post.category}
+                        <Badge variant="outline" className="text-xs h-5">
+                          <span className="truncate">
+                            {categories.find(c => c.value === post.category)?.label || post.category}
+                          </span>
                         </Badge>
                       </div>
-                      <CardTitle className="text-lg cursor-pointer hover:text-blue-600 dark:hover:text-blue-400"
+                      <CardTitle className="text-base sm:text-lg cursor-pointer hover:text-blue-600 dark:hover:text-blue-400 line-clamp-2 leading-tight"
                         onClick={() => setSelectedPost(post.id)}>
                         {post.title}
                       </CardTitle>
-                      <div className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-400 mt-1">
-                        <span>{getUserDisplayName(post.user)}</span>
+                      <div className="flex items-center space-x-1 sm:space-x-2 text-xs sm:text-sm text-gray-600 dark:text-gray-400 mt-1">
+                        <span className="truncate">{getUserDisplayName(post.user)}</span>
                         <span>•</span>
-                        <span>{formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}</span>
+                        <span className="truncate">{formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}</span>
                         {post.book && (
                           <>
-                            <span>•</span>
-                            <div className="flex items-center">
+                            <span className="hidden sm:inline">•</span>
+                            <div className="hidden sm:flex items-center">
                               <BookOpen className="w-3 h-3 mr-1" />
-                              <span>{post.book.title}</span>
+                              <span className="truncate">{post.book.title}</span>
                             </div>
                           </>
                         )}
@@ -494,37 +497,42 @@ export function ForumInterface({ bookId, showBookSelection = false }: ForumInter
                 </div>
               </CardHeader>
               
-              <CardContent className="pt-0">
-                <p className="text-gray-700 dark:text-gray-300 mb-4 line-clamp-3">
+              <CardContent className="pt-0 p-3 sm:p-6">
+                <p className="text-sm sm:text-base text-gray-700 dark:text-gray-300 mb-3 sm:mb-4 line-clamp-2 sm:line-clamp-3">
                   {post.content}
                 </p>
                 
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-4">
+                {/* Mobile-first action layout */}
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-0">
+                  <div className="flex items-center justify-between sm:justify-start">
                     {/* Voting Controls */}
                     <div className="flex items-center space-x-1">
                       <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => votePostMutation.mutate({ postId: post.id, voteType: 'up' })}
-                        className={`text-gray-600 hover:text-green-600 dark:text-gray-400 dark:hover:text-green-400 ${
-                          post.userVote === 'up' ? 'text-green-600 dark:text-green-400' : ''
+                        className={`h-8 px-2 sm:px-3 text-xs sm:text-sm ${
+                          post.userVote === 'up' 
+                            ? 'text-green-600 dark:text-green-400' 
+                            : 'text-gray-600 hover:text-green-600 dark:text-gray-400 dark:hover:text-green-400'
                         }`}
                       >
-                        <ThumbsUp className="w-4 h-4 mr-1" />
-                        {post.upvotes}
+                        <ThumbsUp className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+                        <span className="hidden xs:inline">{post.upvotes}</span>
                       </Button>
                       
                       <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => votePostMutation.mutate({ postId: post.id, voteType: 'down' })}
-                        className={`text-gray-600 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400 ${
-                          post.userVote === 'down' ? 'text-red-600 dark:text-red-400' : ''
+                        className={`h-8 px-2 sm:px-3 text-xs sm:text-sm ${
+                          post.userVote === 'down' 
+                            ? 'text-red-600 dark:text-red-400' 
+                            : 'text-gray-600 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400'
                         }`}
                       >
-                        <ThumbsDown className="w-4 h-4 mr-1" />
-                        {post.downvotes}
+                        <ThumbsDown className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+                        <span className="hidden xs:inline">{post.downvotes}</span>
                       </Button>
                     </div>
                     
@@ -532,51 +540,57 @@ export function ForumInterface({ bookId, showBookSelection = false }: ForumInter
                       variant="ghost"
                       size="sm"
                       onClick={() => setSelectedPost(post.id)}
-                      className="text-gray-600 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400"
+                      className="h-8 px-2 sm:px-3 text-xs sm:text-sm text-gray-600 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400"
                     >
-                      <Reply className="w-4 h-4 mr-1" />
-                      Reply ({post.replyCount})
+                      <Reply className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+                      <span className="hidden xs:inline">Reply</span>
+                      <span className="ml-1">({post.replyCount})</span>
                     </Button>
 
-                    {/* Moderation Actions */}
-                    {user?.isPlatformAdmin && (
-                      <>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => moderatePostMutation.mutate({ postId: post.id, action: 'pin' })}
-                          className="text-gray-600 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400"
-                        >
-                          <Pin className="w-4 h-4" />
-                        </Button>
-                        
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => moderatePostMutation.mutate({ postId: post.id, action: 'lock' })}
-                          className="text-gray-600 hover:text-orange-600 dark:text-gray-400 dark:hover:text-orange-400"
-                        >
-                          <Lock className="w-4 h-4" />
-                        </Button>
-                      </>
-                    )}
+                    {/* Compact action buttons for mobile */}
+                    <div className="flex items-center space-x-1">
+                      {/* Moderation Actions */}
+                      {user?.isPlatformAdmin && (
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => moderatePostMutation.mutate({ postId: post.id, action: 'pin' })}
+                            className="h-8 w-8 p-0 sm:px-3 sm:w-auto text-gray-600 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400"
+                          >
+                            <Pin className="w-3 h-3 sm:w-4 sm:h-4" />
+                          </Button>
+                          
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => moderatePostMutation.mutate({ postId: post.id, action: 'lock' })}
+                            className="h-8 w-8 p-0 sm:px-3 sm:w-auto text-gray-600 hover:text-orange-600 dark:text-gray-400 dark:hover:text-orange-400"
+                          >
+                            <Lock className="w-3 h-3 sm:w-4 sm:h-4" />
+                          </Button>
+                        </>
+                      )}
 
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => moderatePostMutation.mutate({ postId: post.id, action: 'report' })}
-                      className="text-gray-600 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400"
-                    >
-                      <Flag className="w-4 h-4" />
-                    </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => moderatePostMutation.mutate({ postId: post.id, action: 'report' })}
+                        className="h-8 w-8 p-0 sm:px-3 sm:w-auto text-gray-600 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400"
+                      >
+                        <Flag className="w-3 h-3 sm:w-4 sm:h-4" />
+                      </Button>
+                    </div>
                   </div>
                   
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => setSelectedPost(post.id)}
+                    className="h-8 text-xs sm:text-sm w-full sm:w-auto"
                   >
-                    View Discussion
+                    <span className="sm:hidden">View</span>
+                    <span className="hidden sm:inline">View Discussion</span>
                   </Button>
                 </div>
               </CardContent>
