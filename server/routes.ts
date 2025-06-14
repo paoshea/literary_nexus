@@ -360,6 +360,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
   });
 
+  // Email service status endpoint
+  app.get('/api/email/status', async (req, res) => {
+    try {
+      const configured = emailService.isConfigured();
+      const provider = emailService.getConfiguredService();
+      const fromEmail = process.env.FROM_EMAIL || 'Not configured';
+      
+      res.json({
+        configured,
+        provider,
+        from_email: fromEmail,
+        environment: process.env.NODE_ENV || 'development'
+      });
+    } catch (error) {
+      console.error("Error checking email status:", error);
+      res.status(500).json({ message: "Failed to check email status" });
+    }
+  });
+
   // Auth routes
   app.get('/api/auth/user', async (req: any, res) => {
     try {
