@@ -58,12 +58,14 @@ export default function Home() {
   // Check if user is founding member
   const isFoundingMember = user?.isFoundingAuthor || user?.isFoundingReader || user?.lifetimeMembership;
 
-  // Fetch user's quote books
-  const { data: quoteBooks } = useQuery({
-    queryKey: ['/api/photo-stories', 'quote_book'],
-    enabled: Boolean(isFoundingMember && user),
-    select: (data: any[]) => data.filter(story => story.template === 'quote_book')
+  // Fetch all accessible photo stories (including Family Book for founding members)
+  const { data: allStories } = useQuery({
+    queryKey: ['/api/photo-stories'],
+    enabled: Boolean(user),
   });
+
+  // Extract quote books from all stories
+  const quoteBooks = (allStories || []).filter((story: any) => story.template === 'quote_book');
 
   const [, navigate] = useLocation();
 
@@ -75,19 +77,20 @@ export default function Home() {
       
       // For founding members, always target the collaborative Family Book of Favorite Quotes
       if (isFoundingMember) {
-        // Look for the Family Book of Favorite Quotes first
-        const familyBook = quoteBooks?.find(book => 
+        // Always use the Family Book ID directly for founding members
+        targetBookId = 12;
+        console.log('📚 Founding member detected - routing to Family Book of Favorite Quotes (ID: 12)');
+        
+        // Verify the Family Book exists in accessible stories
+        const familyBook = quoteBooks?.find((book: any) => 
           book.title === "Family Book of Favorite Quotes" || 
           book.id === 12
         );
         
         if (familyBook) {
-          targetBookId = familyBook.id;
-          console.log('📚 Using Family Book of Favorite Quotes for founding member:', targetBookId);
+          console.log('✅ Family Book confirmed accessible with', familyBook.storyData?.quotes?.length || 0, 'existing quotes');
         } else {
-          // If founding member doesn't see the Family Book, use the known ID
-          targetBookId = 12;
-          console.log('📚 Using known Family Book ID for founding member:', targetBookId);
+          console.log('⚠️ Family Book not found in accessible stories, but proceeding with known ID');
         }
       } else {
         // For non-founding members, use their own quote books
