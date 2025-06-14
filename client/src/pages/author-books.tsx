@@ -38,15 +38,21 @@ export default function AuthorBooks() {
   // Filter and transform quote books
   const filteredQuoteBooks = (quoteBooks as any[])
     .filter((story: any) => story.template === 'quote_book')
-    .map((story: any) => ({
-      ...story,
-      type: 'quote_book',
-      description: story.description || 'A collection of meaningful quotes',
-      status: 'draft',
-      createdAt: story.createdAt,
-      chapterCount: 0,
-      canDelete: true // All quote books can be deleted by their creator
-    }));
+    .map((story: any) => {
+      // Family Book of Favorite Quotes can only be deleted by platform admins
+      const isFamilyBook = story.id === 12 || story.title === "Family Book of Favorite Quotes";
+      const canDelete = !isFamilyBook || user?.isPlatformAdmin;
+      
+      return {
+        ...story,
+        type: 'quote_book',
+        description: story.description || 'A collection of meaningful quotes',
+        status: 'draft',
+        createdAt: story.createdAt,
+        chapterCount: 0,
+        canDelete
+      };
+    });
 
   // Combine regular books and quote books
   const allBooks = [
@@ -108,7 +114,7 @@ export default function AuthorBooks() {
     );
   }
 
-  if (booksLoading) {
+  if (booksLoading || quoteBooksLoading) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="animate-pulse">
@@ -237,31 +243,33 @@ export default function AuthorBooks() {
                       </Link>
                     </Button>
                     
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button size="sm" variant="destructive">
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Delete Book</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Are you sure you want to delete "{book.title}"? This action cannot be undone.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction
-                            onClick={() => handleDeleteBook(book.id, book.title)}
-                            className="bg-red-600 hover:bg-red-700"
-                            disabled={deleteBookMutation.isPending}
-                          >
-                            {deleteBookMutation.isPending ? "Deleting..." : "Delete"}
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                    {book.canDelete !== false && (
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button size="sm" variant="destructive">
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete Book</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Are you sure you want to delete "{book.title}"? This action cannot be undone.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => handleDeleteBook(book.id, book.title, book.type)}
+                              className="bg-red-600 hover:bg-red-700"
+                              disabled={deleteBookMutation.isPending}
+                            >
+                              {deleteBookMutation.isPending ? "Deleting..." : "Delete"}
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    )}
                   </div>
                 </CardContent>
               </Card>
