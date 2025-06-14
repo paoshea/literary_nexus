@@ -176,12 +176,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   passport.deserializeUser(async (serializedUser: any, done) => {
     try {
       console.log('Deserializing user:', serializedUser);
-      const user = await storage.getUser(serializedUser.id);
+      
+      // Handle both local and OAuth serialization formats
+      const userId = serializedUser.id || serializedUser;
+      const user = await storage.getUser(userId);
+      
       if (user) {
         console.log('Successfully deserialized database user:', user.id);
         done(null, user);
       } else {
-        console.log('User not found during deserialization:', serializedUser.id);
+        console.log('User not found during deserialization:', userId);
         done(null, false);
       }
     } catch (error) {
@@ -269,6 +273,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth routes
   app.get('/api/auth/user', async (req: any, res) => {
     try {
+      console.log('=== AUTH CHECK DEBUG ===');
+      console.log('Session ID:', req.session?.id);
+      console.log('Session exists:', !!req.session);
+      console.log('Is authenticated:', req.isAuthenticated());
+      console.log('User exists:', !!req.user);
+      console.log('Session passport:', req.session?.passport);
+      console.log('Cookies:', req.headers.cookie);
+      console.log('========================');
+      
       // Check if user session exists
       if (!req.user) {
         return res.status(401).json({ message: "Unauthorized" });

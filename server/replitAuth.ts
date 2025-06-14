@@ -42,6 +42,8 @@ export function getSession() {
       secure: false, // Set to false for development
       maxAge: sessionTtl,
       sameSite: 'lax',
+      path: '/',
+      domain: undefined, // Let browser decide
     },
   });
 }
