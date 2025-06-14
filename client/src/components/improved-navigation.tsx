@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
@@ -247,7 +247,38 @@ export function ImprovedNavigation() {
   const { user } = useAuth();
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['discover']));
+
+  // Load expanded sections from localStorage on mount
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('navigation-expanded-sections');
+      if (saved) {
+        const parsedArray = JSON.parse(saved) as string[];
+        const parsedSections = new Set(parsedArray);
+        // Always ensure discover is included
+        parsedSections.add('discover');
+        setExpandedSections(parsedSections);
+      } else {
+        // Default to having discover expanded
+        setExpandedSections(new Set(['discover']));
+      }
+    } catch (error) {
+      // Fallback to discover expanded
+      setExpandedSections(new Set(['discover']));
+    }
+  }, []);
+
+  // Save expanded sections to localStorage whenever they change
+  useEffect(() => {
+    try {
+      const sectionsArray: string[] = [];
+      expandedSections.forEach(section => sectionsArray.push(section));
+      localStorage.setItem('navigation-expanded-sections', JSON.stringify(sectionsArray));
+    } catch (error) {
+      // localStorage might not be available
+    }
+  }, [expandedSections]);
 
   const handleLogout = async () => {
     try {
@@ -262,10 +293,15 @@ export function ImprovedNavigation() {
   const toggleSection = (sectionId: string) => {
     const newExpanded = new Set(expandedSections);
     if (newExpanded.has(sectionId)) {
-      newExpanded.delete(sectionId);
+      // Don't allow closing the discover section
+      if (sectionId !== 'discover') {
+        newExpanded.delete(sectionId);
+      }
     } else {
       newExpanded.add(sectionId);
     }
+    // Always ensure discover is expanded
+    newExpanded.add('discover');
     setExpandedSections(newExpanded);
   };
 
