@@ -41,9 +41,8 @@ export function getSession() {
       httpOnly: true,
       secure: false, // Set to false for development
       maxAge: sessionTtl,
-      sameSite: 'lax',
+      sameSite: 'lax', // Compatible with same-origin requests
       path: '/',
-      domain: undefined, // Let browser decide
     },
   });
 }
