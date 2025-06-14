@@ -237,7 +237,7 @@ export default function AnalyticsDashboard() {
                 <CardDescription>Monthly revenue and subscription growth</CardDescription>
               </CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
+                <ResponsiveContainer width="100%" height={250} className="sm:h-[300px]">
                   <AreaChart data={revenueData?.monthlyTrends || []}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="month" />
@@ -265,7 +265,7 @@ export default function AnalyticsDashboard() {
                 <CardDescription>Revenue distribution by subscription tier</CardDescription>
               </CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
+                <ResponsiveContainer width="100%" height={250} className="sm:h-[300px]">
                   <PieChart>
                     <Pie
                       data={revenueData?.subscriptionBreakdown || []}
@@ -294,7 +294,7 @@ export default function AnalyticsDashboard() {
               <CardDescription>Highest revenue generating content</CardDescription>
             </CardHeader>
             <CardContent>
-              <ResponsiveContainer width="100%" height={300}>
+              <ResponsiveContainer width="100%" height={250} className="sm:h-[300px]">
                 <BarChart data={revenueData?.topPerformingBooks || []}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="title" />
@@ -307,15 +307,15 @@ export default function AnalyticsDashboard() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="engagement" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <TabsContent value="engagement" className="space-y-3 sm:space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-6">
             <Card>
               <CardHeader>
                 <CardTitle>Daily Active Users</CardTitle>
                 <CardDescription>User activity and session trends</CardDescription>
               </CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
+                <ResponsiveContainer width="100%" height={250} className="sm:h-[300px]">
                   <LineChart data={engagementData?.dailyActiveUsers || []}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="date" />
@@ -378,7 +378,7 @@ export default function AnalyticsDashboard() {
               <CardDescription>Most popular platform features and growth trends</CardDescription>
             </CardHeader>
             <CardContent>
-              <ResponsiveContainer width="100%" height={300}>
+              <ResponsiveContainer width="100%" height={250} className="sm:h-[300px]">
                 <BarChart data={engagementData?.featureUsage || []}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="feature" />
@@ -394,8 +394,8 @@ export default function AnalyticsDashboard() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="content" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <TabsContent value="content" className="space-y-3 sm:space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-6">
             <Card>
               <CardHeader>
                 <CardTitle>Publishing Trends</CardTitle>
