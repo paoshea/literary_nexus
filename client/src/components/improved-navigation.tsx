@@ -165,15 +165,15 @@ const navigationSections = [
     subItems: [
       { 
         href: '/self-publishing-marketplace', 
-        label: 'Publisher Dashboard', 
+        label: 'Marketplace', 
         icon: Layout, 
         description: 'Your publishing workspace and marketplace'
       },
       { 
         href: '/publisher-dashboard', 
-        label: 'Organization Management', 
+        label: 'Publisher Dashboard', 
         icon: BarChart3, 
-        description: 'Organization settings and team management'
+        description: 'Manage your authors, monitor performance, and track organization analytics'
       },
       { 
         href: '/advanced-payment', 
