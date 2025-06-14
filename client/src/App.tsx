@@ -84,6 +84,7 @@ import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import MyAnalytics from "@/pages/my-analytics";
 import AuthorAnalytics from "@/pages/author-analytics";
 import ReaderAnalytics from "@/pages/reader-analytics";
+import CollaborationAnalytics from "@/pages/collaboration-analytics";
 import WritingMotivationDashboard from "@/pages/writing-motivation-dashboard-clean";
 import WriterMotivationDashboard from "@/pages/writer-motivation-dashboard";
 import WritingMoodTracking from "@/pages/writing-mood-tracking";
@@ -273,6 +274,7 @@ function Router() {
         <Route path="/my-analytics" component={MyAnalytics} />
         <Route path="/author-analytics" component={AuthorAnalytics} />
         <Route path="/reader-analytics" component={ReaderAnalytics} />
+        <Route path="/collaboration-analytics" component={CollaborationAnalytics} />
         <Route path="/analytics" component={AnalyticsDashboard} />
         <Route path="/photo-books" component={PhotoBooks} />
         <Route path="/photo-story-creation" component={PhotoStoryCreation} />

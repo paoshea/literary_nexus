@@ -21,8 +21,7 @@ import {
   ArrowRight,
   FileText,
   PenTool,
-  Video,
-  Smile
+  Video
 } from "lucide-react";
 
 export default function CollaborationHub() {
@@ -303,16 +302,7 @@ export default function CollaborationHub() {
                       </div>
                       <Badge variant="secondary">Active</Badge>
                     </div>
-                    <div className="flex items-center justify-between p-3 border rounded-lg opacity-60">
-                      <div className="flex items-center space-x-3">
-                        <Smile className="h-5 w-5 text-green-600" />
-                        <div>
-                          <p className="font-medium text-sm">Community Joke Book</p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400">Coming soon</p>
-                        </div>
-                      </div>
-                      <Badge variant="outline">Ready</Badge>
-                    </div>
+
                   </div>
                 </CardContent>
               </Card>
