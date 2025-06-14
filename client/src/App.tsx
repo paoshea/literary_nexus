@@ -107,6 +107,8 @@ import Forum from "@/pages/forum";
 import NotFound from "@/pages/not-found";
 import QuoteBooksManager from "@/pages/quote-books-manager";
 import CommunitySection from "@/pages/community-section";
+import MobileReader from "@/pages/mobile-reader";
+import OfflineLibrary from "@/pages/offline-library";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
