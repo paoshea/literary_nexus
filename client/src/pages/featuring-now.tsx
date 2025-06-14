@@ -197,61 +197,7 @@ export default function FeaturingNow() {
           </Card>
         </div>
 
-        {/* Recent Activity */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Calendar className="w-5 h-5" />
-              Recent Community Activity
-            </CardTitle>
-            <CardDescription>
-              Latest contributions and highlights from our community
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-start gap-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                <div className="w-2 h-2 bg-blue-600 rounded-full mt-2"></div>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Badge variant="outline" className="text-xs">Quote</Badge>
-                    <span className="text-sm text-gray-600 dark:text-gray-400">2 days ago</span>
-                  </div>
-                  <blockquote className="text-sm italic mb-2">
-                    "The journey of a thousand miles begins with one step."
-                  </blockquote>
-                  <div className="text-xs text-gray-500">
-                    Contributed by founding member to Family Book
-                  </div>
-                </div>
-              </div>
 
-              <div className="flex items-start gap-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                <div className="w-2 h-2 bg-green-600 rounded-full mt-2"></div>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Badge variant="outline" className="text-xs">Community</Badge>
-                    <span className="text-sm text-gray-600 dark:text-gray-400">1 week ago</span>
-                  </div>
-                  <p className="text-sm">
-                    Family Book of Favorite Quotes reached 7 contributions from founding members
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <Separator className="my-4" />
-            
-            <div className="text-center">
-              <Button variant="outline" asChild>
-                <Link href="/community">
-                  View All Activity
-                  <ArrowRight className="w-4 h-4 ml-2" />
-                </Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
 
 
       </div>

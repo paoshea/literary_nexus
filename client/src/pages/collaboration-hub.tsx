@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Separator } from "@/components/ui/separator";
 import { 
   GitBranch, 
   UserPlus, 
@@ -27,6 +28,12 @@ export default function CollaborationHub() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
 
+  // Fetch recent community activity for founding members
+  const { data: communityStats } = useQuery({
+    queryKey: ["/api/founding-members/stats"],
+    enabled: Boolean(user?.isFoundingAuthor || user?.isFoundingReader),
+  });
+
   // Mock data for demonstration - replace with real API calls
   const collaborationStats = {
     activeProjects: 3,
@@ -35,27 +42,41 @@ export default function CollaborationHub() {
     totalCollaborators: 8
   };
 
+  // Merge collaboration activities with community activities
   const recentActivity = [
+    // Project collaboration activities
     {
       id: 1,
       type: "invitation_sent",
       message: "You invited Sarah Johnson to write Chapter 3 of 'Digital Horizons'",
       time: "2 hours ago",
-      status: "pending"
+      status: "pending",
+      category: "collaboration"
     },
     {
       id: 2,
       type: "chapter_completed",
       message: "Chapter 5 completed by Michael Chen in 'Future Chronicles'",
       time: "1 day ago",
-      status: "completed"
+      status: "completed",
+      category: "collaboration"
     },
+    // Community activities from Family Book
+    ...((communityStats as any)?.recentActivity?.map((activity: any, index: number) => ({
+      id: 10 + index,
+      type: "quote_added",
+      message: `New quote added to Family Book: "${activity.preview}" by ${activity.author}`,
+      time: activity.timeAgo,
+      status: "active",
+      category: "collaboration"
+    })) || []),
     {
       id: 3,
       type: "collaboration_started",
       message: "Real-time editing session started for 'The New Economy'",
       time: "2 days ago",
-      status: "active"
+      status: "active",
+      category: "collaboration"
     }
   ];
 
@@ -219,8 +240,8 @@ export default function CollaborationHub() {
               {/* Recent Activity */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Recent Activity</CardTitle>
-                  <CardDescription>Latest collaboration updates</CardDescription>
+                  <CardTitle>Recent Community Activity</CardTitle>
+                  <CardDescription>Latest collaboration and community updates</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
@@ -232,12 +253,34 @@ export default function CollaborationHub() {
                           {activity.status === "active" && <AlertCircle className="h-4 w-4 text-blue-500" />}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm text-gray-900 dark:text-gray-100">{activity.message}</p>
+                          <div className="flex items-center gap-2 mb-1">
+                            <p className="text-sm text-gray-900 dark:text-gray-100">{activity.message}</p>
+                            {activity.category && (
+                              <Badge variant="outline" className={
+                                activity.category === "community" 
+                                  ? "text-purple-600 border-purple-300 text-xs" 
+                                  : "text-blue-600 border-blue-300 text-xs"
+                              }>
+                                {activity.category}
+                              </Badge>
+                            )}
+                          </div>
                           <p className="text-xs text-gray-500 dark:text-gray-400">{activity.time}</p>
                         </div>
                       </div>
                     ))}
                   </div>
+                  
+                  {/* Show message if no community data available */}
+                  {(!(communityStats as any)?.recentActivity || (communityStats as any)?.recentActivity?.length === 0) && (
+                    user?.isFoundingAuthor || user?.isFoundingReader
+                  ) && (
+                    <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                      <p className="text-sm text-blue-800 dark:text-blue-200">
+                        Community activity from the Family Book will appear here. Start by adding quotes to see collaborative updates!
+                      </p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>
