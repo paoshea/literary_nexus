@@ -267,6 +267,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
+  // Health check endpoint for service worker offline detection
+  app.head('/api/health', (req, res) => {
+    res.status(200).end();
+  });
+
+  app.get('/api/health', (req, res) => {
+    res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+  });
+
   // Auth routes
   app.get('/api/auth/user', async (req: any, res) => {
     try {

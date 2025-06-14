@@ -188,6 +188,8 @@ async function handleBookContent(request) {
 
 // Dynamic content - network first
 async function handleDynamicContent(request) {
+  const url = new URL(request.url);
+  
   try {
     const networkResponse = await fetch(request);
     
@@ -202,25 +204,75 @@ async function handleDynamicContent(request) {
     
     return networkResponse;
   } catch (error) {
+    // For certain routes like logout, don't show offline screen
+    if (url.pathname.includes('/logout') || url.pathname.includes('/login')) {
+      return new Response('Service temporarily unavailable', { 
+        status: 503, 
+        headers: { 'Content-Type': 'text/html' } 
+      });
+    }
+    
     const cachedResponse = await caches.match(request);
     return cachedResponse || await handleOfflineFallback(request);
   }
 }
 
-// Offline fallback
+// Offline fallback - only show offline screen when actually offline
 async function handleOfflineFallback(request) {
   const url = new URL(request.url);
   
+  // Check if we're actually offline by testing connectivity
+  const isActuallyOffline = await checkIfOffline();
+  
   if (request.headers.get('accept')?.includes('text/html')) {
-    // Return offline page for HTML requests
-    const offlineResponse = await caches.match('/offline.html');
-    return offlineResponse || new Response('Offline', { 
-      status: 503, 
-      headers: { 'Content-Type': 'text/html' } 
-    });
+    if (isActuallyOffline) {
+      // Only return offline page if truly offline
+      const offlineResponse = await caches.match('/offline.html');
+      return offlineResponse || new Response('Offline', { 
+        status: 503, 
+        headers: { 'Content-Type': 'text/html' } 
+      });
+    } else {
+      // If online but request failed, pass through the error
+      return new Response('Page not found', { 
+        status: 404, 
+        headers: { 'Content-Type': 'text/html' } 
+      });
+    }
   }
   
-  return new Response('Offline', { status: 503 });
+  return new Response('Service unavailable', { status: 503 });
+}
+
+// Check if actually offline by testing connectivity
+async function checkIfOffline() {
+  try {
+    // Try multiple methods to determine if we're truly offline
+    
+    // First check navigator.onLine (basic browser connectivity check)
+    if (!navigator.onLine) {
+      return true;
+    }
+    
+    // Try to fetch a lightweight endpoint to test actual connectivity
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 3000); // 3 second timeout
+    
+    const response = await fetch('/api/health', {
+      method: 'HEAD',
+      cache: 'no-cache',
+      signal: controller.signal
+    });
+    
+    clearTimeout(timeoutId);
+    return !response.ok; // We're offline if the health check fails
+  } catch (error) {
+    // Network error indicates we're likely offline
+    if (error.name === 'AbortError') {
+      console.log('Service Worker: Health check timed out, assuming offline');
+    }
+    return true;
+  }
 }
 
 // Helper functions
