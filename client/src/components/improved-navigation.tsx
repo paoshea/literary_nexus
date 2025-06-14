@@ -155,9 +155,15 @@ const navigationSections = [
     subItems: [
       { 
         href: '/community', 
+        label: 'Collaborative Collections', 
+        icon: BookOpen, 
+        description: 'Shared quote books and collaborative projects'
+      },
+      { 
+        href: '/community', 
         label: 'Family Book', 
         icon: Heart, 
-        description: 'Collaborative quote collection for founding members'
+        description: 'Founding member exclusive quote collection'
       },
       { 
         href: '/community-forum', 
