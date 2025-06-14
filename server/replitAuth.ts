@@ -34,11 +34,11 @@ export function getSession() {
   return session({
     secret: process.env.SESSION_SECRET!,
     store: sessionStore,
-    resave: true, // Force session save on each request
-    saveUninitialized: true, // Create session even if empty
+    resave: false, // Only save if session is modified
+    saveUninitialized: false, // Don't create session until something is stored
     name: 'connect.sid',
     cookie: {
-      httpOnly: false, // Allow JavaScript access for debugging
+      httpOnly: true, // Security best practice
       secure: false, // Must be false for development
       maxAge: sessionTtl,
       sameSite: 'lax',
