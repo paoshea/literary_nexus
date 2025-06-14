@@ -560,12 +560,12 @@ export default function PublisherDashboard() {
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
                           <span className="text-xs font-medium">
-                            {author.name.split(' ').map(n => n[0]).join('')}
+                            {author.name ? author.name.split(' ').map(n => n[0]).join('') : (author.firstName?.[0] || '') + (author.lastName?.[0] || '') || author.email?.[0] || '?'}
                           </span>
                         </div>
                         <div>
-                          <p className="font-medium">{author.name}</p>
-                          <p className="text-sm text-muted-foreground">{author.booksPublished} books</p>
+                          <p className="font-medium">{author.name || `${author.firstName || ''} ${author.lastName || ''}`.trim() || author.email}</p>
+                          <p className="text-sm text-muted-foreground">{author.booksPublished || 0} books</p>
                         </div>
                       </div>
                       <div className="text-right">
@@ -671,11 +671,11 @@ export default function PublisherDashboard() {
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
                           <span className="text-xs font-medium">
-                            {author.name.split(' ').map(n => n[0]).join('')}
+                            {author.name ? author.name.split(' ').map(n => n[0]).join('') : (author.firstName?.[0] || '') + (author.lastName?.[0] || '') || author.email?.[0] || '?'}
                           </span>
                         </div>
                         <div>
-                          <div className="font-medium">{author.name}</div>
+                          <div className="font-medium">{author.name || `${author.firstName || ''} ${author.lastName || ''}`.trim() || author.email}</div>
                           <div className="text-sm text-muted-foreground">{author.email}</div>
                         </div>
                       </div>
@@ -683,7 +683,7 @@ export default function PublisherDashboard() {
                     <TableCell>{getStatusBadge(author.status)}</TableCell>
                     <TableCell>{getTierBadge(author.subscriptionTier, author.lifetimeMember)}</TableCell>
                     <TableCell>{author.booksPublished}</TableCell>
-                    <TableCell>{author.readerCount.toLocaleString()}</TableCell>
+                    <TableCell>{(author.readerCount || 0).toLocaleString()}</TableCell>
                     <TableCell>{formatCurrency(author.totalRevenue)}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1">
