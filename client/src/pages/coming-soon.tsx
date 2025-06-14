@@ -121,71 +121,71 @@ export default function ComingSoon() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         {/* Header */}
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold text-gray-900 dark:text-gray-100 mb-4">
+        <div className="text-center mb-8 sm:mb-12">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-3 sm:mb-4">
             Coming Soon
           </h1>
-          <p className="text-xl text-gray-600 dark:text-gray-400 max-w-3xl mx-auto">
+          <p className="text-base sm:text-lg lg:text-xl text-gray-600 dark:text-gray-400 max-w-3xl mx-auto px-2">
             Exciting new features are being developed to enhance your BookBridge experience. 
             As a founding member, you get an exclusive preview of what's coming next.
           </p>
         </div>
 
         {/* Featured - Community Joke Book */}
-        <div className="mb-12">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6 flex items-center">
-            <Star className="h-6 w-6 text-yellow-500 mr-2" />
+        <div className="mb-8 sm:mb-12">
+          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4 sm:mb-6 flex items-center px-2 sm:px-0">
+            <Star className="h-5 w-5 sm:h-6 sm:w-6 text-yellow-500 mr-2" />
             Next Up: Community Joke Book
           </h2>
           
           <Card className="border-2 border-green-300 bg-green-50 dark:border-green-700 dark:bg-green-900/20">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <div className="p-3 bg-green-100 dark:bg-green-900 rounded-lg">
-                    <Smile className="h-8 w-8 text-green-600 dark:text-green-400" />
+            <CardHeader className="pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
+                <div className="flex items-start sm:items-center space-x-3">
+                  <div className="p-2 sm:p-3 bg-green-100 dark:bg-green-900 rounded-lg flex-shrink-0">
+                    <Smile className="h-6 w-6 sm:h-8 sm:w-8 text-green-600 dark:text-green-400" />
                   </div>
                   <div>
-                    <CardTitle className="text-2xl">Community Joke Book</CardTitle>
-                    <CardDescription className="text-lg">
+                    <CardTitle className="text-lg sm:text-xl lg:text-2xl">Community Joke Book</CardTitle>
+                    <CardDescription className="text-sm sm:text-base lg:text-lg">
                       A collaborative collection of humor from our community members
                     </CardDescription>
                   </div>
                 </div>
-                <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">
+                <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300 self-start sm:self-auto text-xs sm:text-sm">
                   Ready for Launch
                 </Badge>
               </div>
             </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid md:grid-cols-2 gap-6">
+            <CardContent className="space-y-4 sm:space-y-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
                 <div>
-                  <h4 className="font-semibold text-gray-900 dark:text-gray-100 mb-3">Key Features</h4>
-                  <ul className="space-y-2 text-gray-600 dark:text-gray-400">
+                  <h4 className="font-semibold text-gray-900 dark:text-gray-100 mb-2 sm:mb-3 text-sm sm:text-base">Key Features</h4>
+                  <ul className="space-y-1.5 sm:space-y-2 text-gray-600 dark:text-gray-400 text-sm sm:text-base">
                     <li className="flex items-start">
-                      <div className="w-2 h-2 bg-green-500 rounded-full mt-2 mr-3 flex-shrink-0"></div>
+                      <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-green-500 rounded-full mt-1.5 sm:mt-2 mr-2 sm:mr-3 flex-shrink-0"></div>
                       Multiple joke categories (Dad Jokes, Wordplay, Observational)
                     </li>
                     <li className="flex items-start">
-                      <div className="w-2 h-2 bg-green-500 rounded-full mt-2 mr-3 flex-shrink-0"></div>
+                      <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-green-500 rounded-full mt-1.5 sm:mt-2 mr-2 sm:mr-3 flex-shrink-0"></div>
                       Community voting and rating system
                     </li>
                     <li className="flex items-start">
-                      <div className="w-2 h-2 bg-green-500 rounded-full mt-2 mr-3 flex-shrink-0"></div>
+                      <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-green-500 rounded-full mt-1.5 sm:mt-2 mr-2 sm:mr-3 flex-shrink-0"></div>
                       Featured joke of the day
                     </li>
                     <li className="flex items-start">
-                      <div className="w-2 h-2 bg-green-500 rounded-full mt-2 mr-3 flex-shrink-0"></div>
+                      <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-green-500 rounded-full mt-1.5 sm:mt-2 mr-2 sm:mr-3 flex-shrink-0"></div>
                       Collaborative editing and moderation
                     </li>
                   </ul>
                 </div>
                 
                 <div>
-                  <h4 className="font-semibold text-gray-900 dark:text-gray-100 mb-3">Why It's Exciting</h4>
-                  <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
+                  <h4 className="font-semibold text-gray-900 dark:text-gray-100 mb-2 sm:mb-3 text-sm sm:text-base">Why It's Exciting</h4>
+                  <p className="text-gray-600 dark:text-gray-400 leading-relaxed text-sm sm:text-base">
                     Building on the success of our Family Book of Favorite Quotes, the Community Joke Book 
                     will bring laughter and joy to our platform. It's designed to showcase the humor and 
                     creativity of our founding members while creating a space for shared entertainment.
@@ -193,15 +193,15 @@ export default function ComingSoon() {
                 </div>
               </div>
               
-              <div className="flex items-center justify-between pt-4 border-t border-green-200 dark:border-green-800">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pt-3 sm:pt-4 border-t border-green-200 dark:border-green-800 space-y-3 sm:space-y-0">
                 <div className="flex items-center text-green-700 dark:text-green-300">
-                  <Calendar className="h-4 w-4 mr-2" />
-                  <span className="font-medium">Timeline: Next Major Update</span>
+                  <Calendar className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
+                  <span className="font-medium text-xs sm:text-sm">Timeline: Next Major Update</span>
                 </div>
                 <Link href="/community">
-                  <Button variant="outline" className="border-green-300 text-green-700 hover:bg-green-100 dark:border-green-700 dark:text-green-300 dark:hover:bg-green-900">
+                  <Button variant="outline" size="sm" className="border-green-300 text-green-700 hover:bg-green-100 dark:border-green-700 dark:text-green-300 dark:hover:bg-green-900 w-full sm:w-auto">
                     Join the Collaboration
-                    <ArrowRight className="h-4 w-4 ml-2" />
+                    <ArrowRight className="h-3 w-3 sm:h-4 sm:w-4 ml-2" />
                   </Button>
                 </Link>
               </div>
@@ -211,52 +211,52 @@ export default function ComingSoon() {
 
         {/* All Upcoming Features */}
         <div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">
+          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4 sm:mb-6 px-2 sm:px-0">
             Full Roadmap
           </h2>
           
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid gap-4 sm:gap-6 grid-cols-1 lg:grid-cols-2">
             {upcomingFeatures.map((feature) => {
               const IconComponent = feature.icon;
               return (
                 <Card key={feature.id} className={`transition-all hover:shadow-lg ${getPriorityColor(feature.priority)}`}>
-                  <CardHeader>
-                    <div className="flex items-start justify-between">
+                  <CardHeader className="pb-3 sm:pb-4">
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between space-y-2 sm:space-y-0">
                       <div className="flex items-start space-x-3">
-                        <div className="p-2 bg-white dark:bg-gray-800 rounded-lg shadow-sm">
-                          <IconComponent className="h-6 w-6 text-gray-600 dark:text-gray-400" />
+                        <div className="p-1.5 sm:p-2 bg-white dark:bg-gray-800 rounded-lg shadow-sm flex-shrink-0">
+                          <IconComponent className="h-5 w-5 sm:h-6 sm:w-6 text-gray-600 dark:text-gray-400" />
                         </div>
-                        <div>
-                          <CardTitle className="text-lg">{feature.title}</CardTitle>
-                          <CardDescription>{feature.description}</CardDescription>
+                        <div className="min-w-0 flex-1">
+                          <CardTitle className="text-base sm:text-lg">{feature.title}</CardTitle>
+                          <CardDescription className="text-sm">{feature.description}</CardDescription>
                         </div>
                       </div>
                     </div>
                   </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <Badge variant="outline" className="text-xs">
+                  <CardContent className="space-y-3 sm:space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0">
+                      <Badge variant="outline" className="text-xs self-start">
                         {feature.category}
                       </Badge>
-                      <Badge className={getStatusColor(feature.status)}>
+                      <Badge className={`${getStatusColor(feature.status)} text-xs self-start sm:self-auto`}>
                         {feature.status}
                       </Badge>
                     </div>
                     
                     <div>
-                      <h4 className="font-medium text-gray-900 dark:text-gray-100 mb-2">Features Include:</h4>
-                      <ul className="space-y-1 text-sm text-gray-600 dark:text-gray-400">
+                      <h4 className="font-medium text-gray-900 dark:text-gray-100 mb-1.5 sm:mb-2 text-sm sm:text-base">Features Include:</h4>
+                      <ul className="space-y-1 text-xs sm:text-sm text-gray-600 dark:text-gray-400">
                         {feature.details.map((detail, index) => (
                           <li key={index} className="flex items-start">
-                            <div className="w-1.5 h-1.5 bg-gray-400 rounded-full mt-2 mr-2 flex-shrink-0"></div>
+                            <div className="w-1 h-1 sm:w-1.5 sm:h-1.5 bg-gray-400 rounded-full mt-1.5 sm:mt-2 mr-2 flex-shrink-0"></div>
                             {detail}
                           </li>
                         ))}
                       </ul>
                     </div>
                     
-                    <div className="flex items-center text-sm text-gray-500 dark:text-gray-400 pt-2 border-t border-gray-200 dark:border-gray-700">
-                      <Calendar className="h-4 w-4 mr-2" />
+                    <div className="flex items-center text-xs sm:text-sm text-gray-500 dark:text-gray-400 pt-2 border-t border-gray-200 dark:border-gray-700">
+                      <Calendar className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
                       <span>Expected: {feature.timeline}</span>
                     </div>
                   </CardContent>
