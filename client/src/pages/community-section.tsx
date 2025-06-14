@@ -61,12 +61,12 @@ export default function CommunitySection() {
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center space-x-3">
-        <Users className="w-8 h-8 text-primary" />
-        <div>
-          <h1 className="text-3xl font-bold">Community</h1>
-          <p className="text-muted-foreground">
+    <div className="container mx-auto p-4 sm:p-6 space-y-4 sm:space-y-6">
+      <div className="flex items-center space-x-2 sm:space-x-3">
+        <Users className="w-6 h-6 sm:w-8 sm:h-8 text-primary flex-shrink-0" />
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-bold truncate">Community</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">
             Collaborative quote collections and community books
           </p>
         </div>
@@ -74,11 +74,13 @@ export default function CommunitySection() {
 
       {/* Founding Member Exclusive Section */}
       {isFoundingMember && (
-        <div className="space-y-4">
-          <div className="flex items-center space-x-2">
-            <Crown className="w-5 h-5 text-yellow-500" />
-            <h2 className="text-xl font-semibold">Founding Member Exclusive</h2>
-            <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">
+        <div className="space-y-3 sm:space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <div className="flex items-center space-x-2">
+              <Crown className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-500 flex-shrink-0" />
+              <h2 className="text-lg sm:text-xl font-semibold">Founding Member Exclusive</h2>
+            </div>
+            <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 w-fit">
               <Crown className="w-3 h-3 mr-1" />
               Founding Member #{user?.foundingMemberNumber}
             </Badge>
@@ -86,50 +88,50 @@ export default function CommunitySection() {
           
           {collaborativeBooks.filter(book => book.isFoundingBook).map((book) => (
             <Card key={book.id} className="border-yellow-200 bg-yellow-50/30">
-              <CardHeader>
-                <div className="flex justify-between items-start">
-                  <div>
-                    <CardTitle className="flex items-center space-x-2">
-                      <BookOpen className="w-5 h-5" />
-                      <span>{book.title}</span>
-                      <Badge variant="outline" className="border-yellow-500 text-yellow-700">
-                        <Crown className="w-3 h-3 mr-1" />
-                        Family Heritage
-                      </Badge>
+              <CardHeader className="pb-3 sm:pb-6">
+                <div className="space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                    <CardTitle className="flex items-center space-x-2 text-lg sm:text-xl">
+                      <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
+                      <span className="truncate">{book.title}</span>
                     </CardTitle>
-                    {book.description && (
-                      <CardDescription className="mt-2">
-                        {book.description}
-                      </CardDescription>
-                    )}
+                    <Badge variant="outline" className="border-yellow-500 text-yellow-700 w-fit text-xs sm:text-sm">
+                      <Crown className="w-3 h-3 mr-1" />
+                      Family Heritage
+                    </Badge>
                   </div>
+                  {book.description && (
+                    <CardDescription className="text-sm sm:text-base">
+                      {book.description}
+                    </CardDescription>
+                  )}
                 </div>
               </CardHeader>
               
-              <CardContent>
-                <div className="flex items-center justify-between text-sm text-muted-foreground mb-4">
-                  <div className="flex items-center space-x-4">
+              <CardContent className="pt-0">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-sm text-muted-foreground mb-4">
+                  <div className="flex items-center space-x-3 sm:space-x-4">
                     <span className="flex items-center">
-                      <MessageCircle className="w-4 h-4 mr-1" />
+                      <MessageCircle className="w-4 h-4 mr-1 flex-shrink-0" />
                       {book.quotesCount} quotes
                     </span>
                     <span className="flex items-center">
-                      <Users className="w-4 h-4 mr-1" />
+                      <Users className="w-4 h-4 mr-1 flex-shrink-0" />
                       {book.collaboratorCount} founding members
                     </span>
                   </div>
                 </div>
                 
                 <div className="bg-white/50 p-3 rounded-lg border border-yellow-200 mb-4">
-                  <p className="text-sm text-muted-foreground">
-                    <Crown className="w-4 h-4 inline mr-1 text-yellow-500" />
+                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                    <Crown className="w-4 h-4 inline mr-1 text-yellow-500 flex-shrink-0" />
                     This is a collaborative project as Grandad O'Shea always wanted to create this type of book. 
                     All founding members can view and contribute to this collection.
                   </p>
                 </div>
                 
                 <Button 
-                  className="w-full bg-yellow-600 hover:bg-yellow-700"
+                  className="w-full bg-yellow-600 hover:bg-yellow-700 text-sm sm:text-base py-2 sm:py-3"
                   onClick={() => window.location.href = `/collaborative-quotes`}
                 >
                   <BookOpen className="w-4 h-4 mr-2" />
@@ -143,46 +145,48 @@ export default function CommunitySection() {
 
       {/* Other Collaborative Books */}
       {collaborativeBooks.filter(book => !book.isFoundingBook).length > 0 && (
-        <div className="space-y-4">
-          <h2 className="text-xl font-semibold flex items-center">
-            <Globe className="w-5 h-5 mr-2" />
+        <div className="space-y-3 sm:space-y-4">
+          <h2 className="text-lg sm:text-xl font-semibold flex items-center">
+            <Globe className="w-4 h-4 sm:w-5 sm:h-5 mr-2 flex-shrink-0" />
             Collaborative Collections
           </h2>
           
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
             {collaborativeBooks.filter(book => !book.isFoundingBook).map((book) => (
               <Card key={book.id} className="hover:shadow-md transition-shadow">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-lg flex items-center">
-                    <BookOpen className="w-5 h-5 mr-2" />
-                    {book.title}
+                <CardHeader className="pb-3 sm:pb-4">
+                  <CardTitle className="text-base sm:text-lg flex items-center space-x-2">
+                    <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
+                    <span className="truncate">{book.title}</span>
                   </CardTitle>
                   {book.description && (
-                    <CardDescription>{book.description}</CardDescription>
+                    <CardDescription className="text-sm sm:text-base line-clamp-2">
+                      {book.description}
+                    </CardDescription>
                   )}
                 </CardHeader>
                 
                 <CardContent className="pt-0">
-                  <div className="flex items-center justify-between text-sm text-muted-foreground mb-4">
-                    <div className="flex items-center space-x-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4 text-sm text-muted-foreground mb-3 sm:mb-4">
+                    <div className="flex items-center space-x-3 sm:space-x-4">
                       <span className="flex items-center">
-                        <MessageCircle className="w-4 h-4 mr-1" />
+                        <MessageCircle className="w-4 h-4 mr-1 flex-shrink-0" />
                         {book.quotesCount} quotes
                       </span>
                       <span className="flex items-center">
-                        <Users className="w-4 h-4 mr-1" />
+                        <Users className="w-4 h-4 mr-1 flex-shrink-0" />
                         {book.collaboratorCount} contributors
                       </span>
                     </div>
                   </div>
                   
-                  <Badge variant="secondary" className="mb-3">
+                  <Badge variant="secondary" className="mb-3 text-xs sm:text-sm">
                     <Globe className="w-3 h-3 mr-1" />
                     Collaborative
                   </Badge>
                   
                   <Button 
-                    className="w-full" 
+                    className="w-full text-sm sm:text-base py-2 sm:py-3" 
                     variant="outline"
                     onClick={() => window.location.href = `/quote-books/${book.id}`}
                   >
@@ -198,12 +202,12 @@ export default function CommunitySection() {
       {/* No Collaborative Books */}
       {collaborativeBooks.length === 0 && (
         <Card>
-          <CardContent className="pt-6">
-            <div className="text-center space-y-4">
-              <Users className="w-12 h-12 mx-auto text-muted-foreground" />
-              <div>
-                <h3 className="text-lg font-semibold">No Collaborative Collections</h3>
-                <p className="text-muted-foreground">
+          <CardContent className="pt-4 sm:pt-6">
+            <div className="text-center space-y-3 sm:space-y-4">
+              <Users className="w-8 h-8 sm:w-12 sm:h-12 mx-auto text-muted-foreground" />
+              <div className="space-y-2">
+                <h3 className="text-base sm:text-lg font-semibold">No Collaborative Collections</h3>
+                <p className="text-sm sm:text-base text-muted-foreground px-4">
                   {isFoundingMember 
                     ? "You don't have access to any collaborative collections yet."
                     : "Join collaborative quote collections to see them here."
@@ -211,7 +215,7 @@ export default function CommunitySection() {
                 </p>
               </div>
               {!isFoundingMember && (
-                <Button variant="outline">
+                <Button variant="outline" className="text-sm sm:text-base">
                   <Star className="w-4 h-4 mr-2" />
                   Explore Collections
                 </Button>
@@ -223,37 +227,37 @@ export default function CommunitySection() {
 
       {/* Community Stats */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center">
-            <TrendingUp className="w-5 h-5 mr-2" />
+        <CardHeader className="pb-3 sm:pb-6">
+          <CardTitle className="flex items-center text-lg sm:text-xl">
+            <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 mr-2 flex-shrink-0" />
             Community Activity
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-            <div>
-              <div className="text-2xl font-bold text-primary">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 text-center">
+            <div className="space-y-1">
+              <div className="text-xl sm:text-2xl font-bold text-primary">
                 {collaborativeBooks.reduce((sum, book) => sum + book.quotesCount, 0)}
               </div>
-              <div className="text-sm text-muted-foreground">Total Quotes</div>
+              <div className="text-xs sm:text-sm text-muted-foreground">Total Quotes</div>
             </div>
-            <div>
-              <div className="text-2xl font-bold text-primary">
+            <div className="space-y-1">
+              <div className="text-xl sm:text-2xl font-bold text-primary">
                 {collaborativeBooks.length}
               </div>
-              <div className="text-sm text-muted-foreground">Collections</div>
+              <div className="text-xs sm:text-sm text-muted-foreground">Collections</div>
             </div>
-            <div>
-              <div className="text-2xl font-bold text-primary">
+            <div className="space-y-1">
+              <div className="text-xl sm:text-2xl font-bold text-primary">
                 {collaborativeBooks.reduce((sum, book) => sum + book.collaboratorCount, 0)}
               </div>
-              <div className="text-sm text-muted-foreground">Contributors</div>
+              <div className="text-xs sm:text-sm text-muted-foreground">Contributors</div>
             </div>
-            <div>
-              <div className="text-2xl font-bold text-primary">
+            <div className="space-y-1">
+              <div className="text-xl sm:text-2xl font-bold text-primary">
                 {isFoundingMember ? user?.foundingMemberNumber : "—"}
               </div>
-              <div className="text-sm text-muted-foreground">Your Member #</div>
+              <div className="text-xs sm:text-sm text-muted-foreground">Your Member #</div>
             </div>
           </div>
         </CardContent>
