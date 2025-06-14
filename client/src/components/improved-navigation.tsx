@@ -229,7 +229,7 @@ const navigationSections = [
     subItems: [
       { 
         href: '/featuring-now', 
-        label: 'Featuring Now', 
+        label: 'Current Highlights', 
         icon: Star, 
         description: 'Current highlights and featured content'
       },
