@@ -327,6 +327,9 @@ export interface IStorage {
   getActiveUsersDetail(): Promise<any>;
   getDetailedRevenueAnalytics(): Promise<any>;
   
+  // Platform enhancements operations
+  getPlatformEnhancements(): Promise<any[]>;
+  
   // Emoji reaction operations
   createEmojiReaction(reaction: InsertEmojiReaction): Promise<EmojiReaction>;
   getChapterReactions(chapterId: number): Promise<any>;
@@ -3509,6 +3512,42 @@ export class DatabaseStorage implements IStorage {
         monthlyTrend: []
       };
     }
+  }
+
+  async getPlatformEnhancements(): Promise<any[]> {
+    // Return sample platform enhancement data for the Marketplace
+    return [
+      {
+        id: 1,
+        name: "Advanced Analytics Dashboard",
+        description: "Enhanced reporting and analytics for publishers",
+        status: "active",
+        category: "analytics",
+        releaseDate: "2024-12-01",
+        userFeedback: 4.8,
+        adoptionRate: 85
+      },
+      {
+        id: 2,
+        name: "AI-Powered Content Suggestions",
+        description: "Smart content recommendations for authors",
+        status: "beta",
+        category: "ai",
+        releaseDate: "2024-11-15",
+        userFeedback: 4.6,
+        adoptionRate: 67
+      },
+      {
+        id: 3,
+        name: "Collaborative Editing Tools",
+        description: "Real-time collaboration features for team writing",
+        status: "planned",
+        category: "collaboration",
+        releaseDate: "2025-01-15",
+        userFeedback: null,
+        adoptionRate: 0
+      }
+    ];
   }
 
   // Emoji reaction methods
