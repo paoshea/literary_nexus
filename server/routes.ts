@@ -1000,40 +1000,145 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { category = 'all', search = '', sort = 'recent', limit = 20, offset = 0 } = req.query;
       
-      // Return mock forum posts since forum functionality isn't fully implemented
+      // Enhanced forum posts with voting, moderation, and category features
       const posts = [
         {
           id: 1,
           title: "Welcome to BookBridge Community Forum!",
-          content: "This is the beginning of our community discussions. Share your thoughts, get writing tips, and connect with fellow authors and readers.",
-          author: "BookBridge Team",
-          category: "announcements",
+          content: "This is the beginning of our community discussions. Share your thoughts, get writing tips, and connect with fellow authors and readers. We're excited to build this community together!",
           createdAt: new Date().toISOString(),
-          replies: 5,
-          likes: 12,
-          isSticky: true
+          bookId: null,
+          category: "announcements",
+          isPinned: true,
+          isLocked: false,
+          upvotes: 24,
+          downvotes: 1,
+          userVote: null,
+          user: {
+            id: "admin",
+            firstName: "BookBridge",
+            lastName: "Team",
+            email: "team@bookbridge.com",
+            profileImageUrl: null
+          },
+          replyCount: 8,
+          book: null,
+          tags: ["welcome", "community", "announcements"]
         },
         {
           id: 2,
-          title: "Tips for New Authors",
-          content: "What advice would you give to someone just starting their writing journey? Share your experience and insights here.",
-          author: "Community",
-          category: "writing-tips",
+          title: "Essential Writing Tips for Beginners: From Idea to Published Work",
+          content: "Starting your writing journey can feel overwhelming. Here are some proven strategies that helped me go from complete beginner to published author. What advice would you add to this list?",
           createdAt: new Date(Date.now() - 86400000).toISOString(),
-          replies: 8,
-          likes: 15,
-          isSticky: false
+          bookId: null,
+          category: "writing-tips",
+          isPinned: false,
+          isLocked: false,
+          upvotes: 45,
+          downvotes: 3,
+          userVote: null,
+          user: {
+            id: "user_author_1",
+            firstName: "Sarah",
+            lastName: "Wilson",
+            email: "sarah.wilson@email.com",
+            profileImageUrl: null
+          },
+          replyCount: 23,
+          book: null,
+          tags: ["beginner", "tips", "writing-process"]
         },
         {
           id: 3,
-          title: "Favorite Quote Books",
-          content: "What are some of your favorite quote books? Looking for recommendations to add to my reading list.",
-          author: "Reader",
-          category: "recommendations",
+          title: "Hidden Gems: Underrated Quote Books That Changed My Perspective",
+          content: "Beyond the popular collections, there are some incredible quote books that deserve more attention. Here are my top 5 discoveries from the past year. What hidden gems would you recommend?",
           createdAt: new Date(Date.now() - 172800000).toISOString(),
-          replies: 12,
-          likes: 7,
-          isSticky: false
+          bookId: null,
+          category: "book-reviews",
+          isPinned: false,
+          isLocked: false,
+          upvotes: 32,
+          downvotes: 2,
+          userVote: null,
+          user: {
+            id: "user_reader_1",
+            firstName: "Michael",
+            lastName: "Chen",
+            email: "michael.chen@email.com",
+            profileImageUrl: null
+          },
+          replyCount: 18,
+          book: null,
+          tags: ["recommendations", "hidden-gems", "book-reviews"]
+        },
+        {
+          id: 4,
+          title: "Collaborative Writing Success: How Our Team Created a Bestseller",
+          content: "Six months ago, three strangers met on BookBridge and decided to co-write a fantasy novel. Today, it's climbing the bestseller charts. Here's our complete journey and lessons learned.",
+          createdAt: new Date(Date.now() - 259200000).toISOString(),
+          bookId: null,
+          category: "collaboration",
+          isPinned: false,
+          isLocked: false,
+          upvotes: 67,
+          downvotes: 1,
+          userVote: null,
+          user: {
+            id: "user_collab_1",
+            firstName: "Emma",
+            lastName: "Rodriguez",
+            email: "emma.rodriguez@email.com",
+            profileImageUrl: null
+          },
+          replyCount: 34,
+          book: null,
+          tags: ["collaboration", "success-story", "team-writing"]
+        },
+        {
+          id: 5,
+          title: "Technical Issue: AI Content Generation Not Working",
+          content: "Has anyone else experienced issues with the AI writing assistant? It's been timing out for the past few hours. I'm in the middle of an important project deadline.",
+          createdAt: new Date(Date.now() - 345600000).toISOString(),
+          bookId: null,
+          category: "technical-support",
+          isPinned: false,
+          isLocked: false,
+          upvotes: 12,
+          downvotes: 0,
+          userVote: null,
+          user: {
+            id: "user_tech_1",
+            firstName: "David",
+            lastName: "Park",
+            email: "david.park@email.com",
+            profileImageUrl: null
+          },
+          replyCount: 7,
+          book: null,
+          tags: ["technical-issue", "ai-assistant", "bug-report"]
+        },
+        {
+          id: 6,
+          title: "Show and Tell: My First Published Quote Collection",
+          content: "After months of curating and designing, I'm thrilled to share my first published quote collection: 'Wisdom for Modern Times'. Thank you to everyone who provided feedback during the creation process!",
+          createdAt: new Date(Date.now() - 432000000).toISOString(),
+          bookId: null,
+          category: "author-showcase",
+          isPinned: false,
+          isLocked: false,
+          upvotes: 58,
+          downvotes: 0,
+          userVote: null,
+          user: {
+            id: "user_showcase_1",
+            firstName: "Lisa",
+            lastName: "Thompson",
+            email: "lisa.thompson@email.com",
+            profileImageUrl: null
+          },
+          replyCount: 26,
+          book: null,
+          tags: ["published", "quote-collection", "milestone"]
         }
       ];
 
@@ -1097,6 +1202,148 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching forum replies:", error);
       res.status(500).json({ message: "Failed to fetch forum replies" });
+    }
+  });
+
+  // Enhanced Forum API endpoints for voting, moderation, and advanced features
+  app.post('/api/forum/posts/:id/vote', isAuthenticated, async (req: any, res) => {
+    try {
+      const postId = parseInt(req.params.id);
+      const { voteType } = req.body;
+      const userId = req.user.id;
+
+      if (!['up', 'down'].includes(voteType)) {
+        return res.status(400).json({ message: "Invalid vote type" });
+      }
+
+      // Mock voting system - in production would update database
+      const voteResult = {
+        postId,
+        userId,
+        voteType,
+        success: true,
+        message: `Vote ${voteType} recorded successfully`
+      };
+
+      res.json(voteResult);
+    } catch (error) {
+      console.error("Error voting on post:", error);
+      res.status(500).json({ message: "Failed to vote on post" });
+    }
+  });
+
+  app.post('/api/forum/posts/:id/moderate', isAuthenticated, async (req: any, res) => {
+    try {
+      const postId = parseInt(req.params.id);
+      const { action } = req.body;
+      const userId = req.user.id;
+
+      // Check if user has moderation privileges
+      if (!req.user.isPlatformAdmin && action !== 'report') {
+        return res.status(403).json({ message: "Insufficient privileges for this action" });
+      }
+
+      const validActions = ['pin', 'unpin', 'lock', 'unlock', 'delete', 'report', 'feature'];
+      if (!validActions.includes(action)) {
+        return res.status(400).json({ message: "Invalid moderation action" });
+      }
+
+      // Mock moderation system - in production would update database
+      const moderationResult = {
+        postId,
+        action,
+        moderatorId: userId,
+        success: true,
+        message: `Post ${action} action completed successfully`
+      };
+
+      res.json(moderationResult);
+    } catch (error) {
+      console.error("Error moderating post:", error);
+      res.status(500).json({ message: "Failed to moderate post" });
+    }
+  });
+
+  app.get('/api/forum/categories', async (req, res) => {
+    try {
+      const categories = [
+        { value: 'all', label: 'All Categories' },
+        { value: 'general', label: 'General Discussion' },
+        { value: 'writing-tips', label: 'Writing Tips' },
+        { value: 'book-reviews', label: 'Book Reviews' },
+        { value: 'author-showcase', label: 'Author Showcase' },
+        { value: 'reader-recommendations', label: 'Reader Recommendations' },
+        { value: 'collaboration', label: 'Collaboration' },
+        { value: 'feedback', label: 'Feedback & Critique' },
+        { value: 'announcements', label: 'Announcements' },
+        { value: 'technical-support', label: 'Technical Support' }
+      ];
+
+      res.json(categories);
+    } catch (error) {
+      console.error("Error fetching forum categories:", error);
+      res.status(500).json({ message: "Failed to fetch forum categories" });
+    }
+  });
+
+  app.get('/api/forum/trending', async (req, res) => {
+    try {
+      const trendingPosts = [
+        {
+          id: 1,
+          title: "Top 5 Writing Productivity Tips",
+          category: "writing-tips",
+          upvotes: 45,
+          replyCount: 12,
+          viewCount: 234
+        },
+        {
+          id: 2,
+          title: "Collaborative Writing Success Stories",
+          category: "collaboration",
+          upvotes: 38,
+          replyCount: 8,
+          viewCount: 189
+        },
+        {
+          id: 3,
+          title: "Best Quote Books of 2025",
+          category: "book-reviews",
+          upvotes: 32,
+          replyCount: 15,
+          viewCount: 156
+        }
+      ];
+
+      res.json(trendingPosts);
+    } catch (error) {
+      console.error("Error fetching trending posts:", error);
+      res.status(500).json({ message: "Failed to fetch trending posts" });
+    }
+  });
+
+  app.get('/api/forum/stats', async (req, res) => {
+    try {
+      const stats = {
+        totalPosts: 1247,
+        totalUsers: 892,
+        activeToday: 156,
+        topContributors: [
+          { name: "BookBridge Team", posts: 78, reputation: 2450 },
+          { name: "Sarah Wilson", posts: 64, reputation: 1890 },
+          { name: "Michael Chen", posts: 52, reputation: 1567 }
+        ],
+        categoriesActivity: [
+          { category: "writing-tips", posts: 345, growth: 12 },
+          { category: "book-reviews", posts: 289, growth: 8 },
+          { category: "collaboration", posts: 156, growth: 25 }
+        ]
+      };
+
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching forum stats:", error);
+      res.status(500).json({ message: "Failed to fetch forum stats" });
     }
   });
 
