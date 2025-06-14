@@ -62,35 +62,19 @@ export default function PlatformOwnerAnalytics() {
     try {
       setLoading(true);
       
-      // Simulate comprehensive analytics data
-      setMetrics({
-        totalUsers: 15847,
-        totalBooks: 2834,
-        totalRevenue: 89250,
-        activeUsers: 8392,
-        foundingMembers: 167,
-        adminUsers: 5
-      });
-
-      setUserGrowth([
-        { date: '2025-01-01', users: 14230, authors: 5120, readers: 9110 },
-        { date: '2025-02-01', users: 14850, authors: 5340, readers: 9510 },
-        { date: '2025-03-01', users: 15120, authors: 5480, readers: 9640 },
-        { date: '2025-04-01', users: 15390, authors: 5620, readers: 9770 },
-        { date: '2025-05-01', users: 15680, authors: 5790, readers: 9890 },
-        { date: '2025-06-01', users: 15847, authors: 5847, readers: 10000 }
-      ]);
-
-      setRevenueData([
-        { month: 'Jan', revenue: 12400, subscriptions: 8900, marketplace: 3500 },
-        { month: 'Feb', revenue: 13800, subscriptions: 9800, marketplace: 4000 },
-        { month: 'Mar', revenue: 15200, subscriptions: 10600, marketplace: 4600 },
-        { month: 'Apr', revenue: 16800, subscriptions: 11900, marketplace: 4900 },
-        { month: 'May', revenue: 18500, subscriptions: 13100, marketplace: 5400 },
-        { month: 'Jun', revenue: 19200, subscriptions: 13800, marketplace: 5400 }
-      ]);
+      const response = await apiRequest('GET', '/api/platform-owner/analytics');
+      const data = await response.json();
+      
+      setMetrics(data.metrics);
+      setUserGrowth(data.userGrowth);
+      setRevenueData(data.revenueData);
     } catch (error) {
       console.error("Error fetching analytics:", error);
+      toast({
+        title: "Error",
+        description: "Failed to load analytics data. Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }

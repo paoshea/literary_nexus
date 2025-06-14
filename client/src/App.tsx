@@ -235,6 +235,7 @@ function Router() {
         <Route path="/effects-showcase" component={EffectsShowcase} />
         <Route path="/founding-members" component={FoundingMembersPage} />
         <Route path="/platform-settings" component={PlatformSettings} />
+        <Route path="/platform-owner-analytics" component={PlatformOwnerAnalytics} />
         <Route path="/phase-one" component={PhaseOneFeaturesPage} />
         <Route path="/book-clubs" component={BookClubs} />
         <Route path="/book-clubs-management" component={BookClubsPage} />
