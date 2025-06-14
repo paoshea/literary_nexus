@@ -200,12 +200,12 @@ export default function Home() {
       setQuickQuote({ quoteText: "", author: "", customAuthor: "", source: "", theme: "", reflection: "" });
       toast({
         title: "Quote added successfully",
-        description: "Your quote has been added to your collection."
+        description: "Your quote has been added to the Family Book of Favorite Quotes."
       });
       
-      // Redirect to collaborative quote book to view the new quote
+      // Redirect to collaborative collections to view the new quote in Family Book
       setTimeout(() => {
-        navigate('/collaborative-quote-book');
+        navigate('/community');
       }, 1000);
     },
     onError: (error, newQuote, context) => {
