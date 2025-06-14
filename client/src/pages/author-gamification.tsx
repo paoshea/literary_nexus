@@ -139,16 +139,7 @@ export default function AuthorGamification() {
 
   return (
     <div className="container mx-auto p-4 space-y-6">
-      {/* Header */}
-      <div className="text-center space-y-2">
-        <h1 className="text-3xl font-bold flex items-center justify-center gap-2">
-          <Trophy className="w-8 h-8 text-yellow-500" />
-          Author Achievements
-        </h1>
-        <p className="text-gray-600 dark:text-gray-300">
-          Track your writing streaks, mood, and unlock achievements
-        </p>
-      </div>
+
 
       {/* Stats Overview */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -417,6 +408,17 @@ export default function AuthorGamification() {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Footer Header */}
+      <div className="text-center space-y-2 pt-8 border-t">
+        <h2 className="text-2xl font-bold flex items-center justify-center gap-2">
+          <Trophy className="w-6 h-6 text-yellow-500" />
+          Author Achievements
+        </h2>
+        <p className="text-gray-600 dark:text-gray-300">
+          Track your writing streaks, mood, and unlock achievements
+        </p>
+      </div>
     </div>
   );
 }

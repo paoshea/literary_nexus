@@ -186,6 +186,12 @@ const navigationSections = [
         label: 'Collaboration Analytics', 
         icon: Users, 
         description: 'Community engagement and project metrics'
+      },
+      { 
+        href: '/author-gamification', 
+        label: 'Author Achievements', 
+        icon: Trophy, 
+        description: 'Writing streaks, mood tracking, and achievement progress'
       }
     ]
   },
