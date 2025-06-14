@@ -1,6 +1,6 @@
-const CACHE_NAME = 'bookbridge-v1';
-const STATIC_CACHE = 'bookbridge-static-v1';
-const DYNAMIC_CACHE = 'bookbridge-dynamic-v1';
+const CACHE_NAME = 'bookbridge-v2';
+const STATIC_CACHE = 'bookbridge-static-v2';
+const DYNAMIC_CACHE = 'bookbridge-dynamic-v2';
 
 // Assets to cache on install
 const STATIC_ASSETS = [
@@ -35,12 +35,18 @@ self.addEventListener('install', (event) => {
       caches.open(STATIC_CACHE).then((cache) => {
         console.log('Service Worker: Caching static assets');
         return cache.addAll(STATIC_ASSETS.filter(asset => !asset.startsWith('/src')));
+      }).catch((error) => {
+        console.log('Service Worker: Failed to cache some static assets, continuing anyway:', error);
+        return Promise.resolve();
       }),
       caches.open(DYNAMIC_CACHE).then(() => {
         console.log('Service Worker: Dynamic cache initialized');
       })
     ]).then(() => {
       console.log('Service Worker: Installation complete');
+      return self.skipWaiting();
+    }).catch((error) => {
+      console.log('Service Worker: Installation failed, but continuing:', error);
       return self.skipWaiting();
     })
   );
@@ -204,16 +210,22 @@ async function handleDynamicContent(request) {
     
     return networkResponse;
   } catch (error) {
-    // For certain routes like logout, don't show offline screen
-    if (url.pathname.includes('/logout') || url.pathname.includes('/login')) {
-      return new Response('Service temporarily unavailable', { 
-        status: 503, 
-        headers: { 'Content-Type': 'text/html' } 
-      });
+    const cachedResponse = await caches.match(request);
+    if (cachedResponse) {
+      return cachedResponse;
     }
     
-    const cachedResponse = await caches.match(request);
-    return cachedResponse || await handleOfflineFallback(request);
+    // Check if we're truly offline before applying fallback logic
+    const isActuallyOffline = await checkIfOffline();
+    
+    // If we're online, don't intercept - let browser handle naturally
+    if (!isActuallyOffline) {
+      // Re-throw to let browser handle the request
+      throw error;
+    }
+    
+    // Only use offline fallback when actually offline
+    return await handleOfflineFallback(request);
   }
 }
 
@@ -233,11 +245,9 @@ async function handleOfflineFallback(request) {
         headers: { 'Content-Type': 'text/html' } 
       });
     } else {
-      // If online but request failed, pass through the error
-      return new Response('Page not found', { 
-        status: 404, 
-        headers: { 'Content-Type': 'text/html' } 
-      });
+      // If online but request failed during deployment, don't intercept
+      // Let the browser handle it naturally
+      throw new Error('Service worker should not handle this request');
     }
   }
   
