@@ -22,21 +22,30 @@ export function FoundingMemberCelebration({ onCelebrationComplete }: FoundingMem
       const isFoundingMember = user.lifetimeMembership || user.subscriptionTier === 'founding_member';
       
       if (isFoundingMember) {
-        // Small delay to ensure page is loaded
-        setTimeout(() => {
-          setShowCelebration(true);
-          setShowWelcome(true);
-          setHasTriggered(true);
-          
-          // Hide celebration after 5 seconds
+        // Check if celebration has been shown before for this user
+        const celebrationKey = `founding-member-celebration-${user.id}`;
+        const hasSeenCelebration = localStorage.getItem(celebrationKey);
+        
+        if (!hasSeenCelebration) {
+          // Small delay to ensure page is loaded
           setTimeout(() => {
-            setShowCelebration(false);
+            setShowCelebration(true);
+            setShowWelcome(true);
+            setHasTriggered(true);
+            
+            // Mark celebration as seen
+            localStorage.setItem(celebrationKey, 'true');
+            
+            // Hide celebration after 5 seconds
             setTimeout(() => {
-              setShowWelcome(false);
-              onCelebrationComplete?.();
-            }, 1000);
-          }, 5000);
-        }, 500);
+              setShowCelebration(false);
+              setTimeout(() => {
+                setShowWelcome(false);
+                onCelebrationComplete?.();
+              }, 1000);
+            }, 5000);
+          }, 500);
+        }
       }
     }
   }, [isAuthenticated, user, hasTriggered, onCelebrationComplete]);
