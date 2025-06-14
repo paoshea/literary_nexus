@@ -252,20 +252,20 @@ export function ImprovedNavigation() {
   // Load expanded sections from localStorage on mount
   useEffect(() => {
     try {
-      const saved = localStorage.getItem('navigation-expanded-sections');
-      if (saved) {
-        const parsedArray = JSON.parse(saved) as string[];
-        const parsedSections = new Set(parsedArray);
-        // Always ensure discover is included
-        parsedSections.add('discover');
-        setExpandedSections(parsedSections);
-      } else {
-        // Default to having discover expanded
-        setExpandedSections(new Set(['discover']));
-      }
+      // Clear any potentially problematic data and force fresh start
+      localStorage.removeItem('navigation-expanded-sections');
+      
+      // Always start with discover expanded
+      const defaultSections = new Set(['discover']);
+      setExpandedSections(defaultSections);
+      localStorage.setItem('navigation-expanded-sections', JSON.stringify(['discover']));
+      
+      console.log('Navigation initialized with discover expanded:', Array.from(defaultSections));
     } catch (error) {
       // Fallback to discover expanded
-      setExpandedSections(new Set(['discover']));
+      const fallbackSections = new Set(['discover']);
+      setExpandedSections(fallbackSections);
+      console.log('Navigation fallback with discover expanded:', Array.from(fallbackSections));
     }
   }, []);
 
@@ -333,12 +333,17 @@ export function ImprovedNavigation() {
 
           {/* Primary Navigation */}
           <nav className="flex-1 px-4 py-6 space-y-2">
-            {navigationSections.map((section) => (
-              <Collapsible
-                key={section.id}
-                open={expandedSections.has(section.id)}
-                onOpenChange={() => toggleSection(section.id)}
-              >
+            {navigationSections.map((section) => {
+              const isExpanded = expandedSections.has(section.id);
+              if (section.id === 'discover') {
+                console.log('Discover section render:', { isExpanded, expandedSections: Array.from(expandedSections) });
+              }
+              return (
+                <Collapsible
+                  key={section.id}
+                  open={isExpanded}
+                  onOpenChange={() => toggleSection(section.id)}
+                >
                 <CollapsibleTrigger asChild>
                   <Button
                     variant="ghost"
@@ -375,8 +380,9 @@ export function ImprovedNavigation() {
                     </Link>
                   ))}
                 </CollapsibleContent>
-              </Collapsible>
-            ))}
+                </Collapsible>
+              );
+            })}
           </nav>
 
           {/* User Profile Section */}
