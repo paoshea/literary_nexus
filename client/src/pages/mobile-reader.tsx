@@ -10,11 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Download, BookOpen, Clock, Bookmark, ArrowLeft } from "lucide-react";
 
-interface MobileReaderProps {
-  bookId: string;
-}
-
-export default function MobileReader({ bookId }: MobileReaderProps) {
+export default function MobileReader(props: any) {
+  const bookId = props.params?.bookId;
   const [location, setLocation] = useLocation();
   const { toast } = useToast();
   const [currentChapter, setCurrentChapter] = useState(0);
