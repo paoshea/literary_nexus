@@ -35,16 +35,7 @@ export default function AuthorBooks() {
     enabled: Boolean(user?.isAuthor),
   });
 
-  // Debug logging
-  console.log('Author Dashboard Debug:', {
-    userIsAuthor: user?.isAuthor,
-    booksLoading,
-    quoteBooksLoading,
-    authorBooksCount: authorBooks.length,
-    quoteBooksCount: quoteBooks.length,
-    booksError,
-    quoteBooksError
-  });
+  // Debug logging (removed for production)
 
   // Filter and transform quote books
   const filteredQuoteBooks = (quoteBooks as any[])
@@ -241,14 +232,14 @@ export default function AuthorBooks() {
                   
                   <div className="flex gap-2 pt-2" onClick={(e) => e.stopPropagation()}>
                     <Button size="sm" variant="outline" asChild className="flex-1">
-                      <Link href={`/book/${book.id}/view`}>
+                      <Link href={book.type === 'quote_book' ? `/quote-books/${book.id}` : `/book/${book.id}/view`}>
                         <Eye className="w-4 h-4 mr-1" />
                         View
                       </Link>
                     </Button>
                     
                     <Button size="sm" asChild className="flex-1">
-                      <Link href={`/book-editor/${book.id}`}>
+                      <Link href={book.type === 'quote_book' ? `/quote-books/${book.id}` : `/book-editor/${book.id}`}>
                         <Edit className="w-4 h-4 mr-1" />
                         Edit
                       </Link>

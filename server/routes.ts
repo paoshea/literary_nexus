@@ -4532,17 +4532,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Unauthorized" });
       }
 
-      console.log('📚 /api/author/books - User ID:', userId);
       const user = await storage.getUser(userId);
-      console.log('📚 /api/author/books - User found:', !!user, 'isAuthor:', user?.isAuthor);
       
       if (!user?.isAuthor) {
-        console.log('📚 /api/author/books - User is not an author');
         return res.status(403).json({ message: "User is not an author" });
       }
       
       const books = await storage.getBooksByAuthor(userId);
-      console.log('📚 /api/author/books - Books found:', books.length);
       
       // Add chapter count to each book
       const booksWithChapterCount = await Promise.all(
@@ -4554,8 +4550,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           };
         })
       );
-      
-      console.log('📚 /api/author/books - Returning books with chapter counts');
       res.json(booksWithChapterCount);
     } catch (error) {
       console.error("📚 Error fetching author books:", error);
