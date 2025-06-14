@@ -949,15 +949,15 @@ export default function CollaborativeQuoteBookWorking() {
                     <div className="flex flex-wrap gap-3 sm:gap-6 text-xs sm:text-sm text-gray-600">
                       <div className="flex items-center gap-1">
                         <BookOpen className="w-3 h-3 sm:w-4 sm:h-4" />
-                        <span>{selectedBook.stats.totalQuotes} quotes</span>
+                        <span>{selectedBook.stats?.totalQuotes || selectedBook.storyData?.quotes?.length || 0} quotes</span>
                       </div>
                       <div className="flex items-center gap-1">
                         <Users className="w-3 h-3 sm:w-4 sm:h-4" />
-                        <span>{selectedBook.collaborators.length} collaborators</span>
+                        <span>{selectedBook.collaborators?.length || 0} collaborators</span>
                       </div>
                       <div className="flex items-center gap-1">
                         <TrendingUp className="w-3 h-3 sm:w-4 sm:h-4" />
-                        <span>{selectedBook.stats.weeklyActivity} this week</span>
+                        <span>{selectedBook.stats?.weeklyActivity || 0} this week</span>
                       </div>
                     </div>
                   </div>
