@@ -138,12 +138,6 @@ const navigationSections = [
         description: 'Advanced content organization tools'
       },
       { 
-        href: '/author-gamification', 
-        label: 'Author Achievements', 
-        icon: Trophy, 
-        description: 'Writing streaks, mood tracking, and progress rewards'
-      },
-      { 
         href: '/writer/session-timer', 
         label: 'Session Timer', 
         icon: Clock, 
