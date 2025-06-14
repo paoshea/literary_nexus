@@ -70,7 +70,22 @@ export default function AuthorManagementDashboard() {
     enabled: true
   });
 
-  const authors = authorsData?.authors || [];
+  const authors = (authorsData as any)?.authors || [];
+
+  // Add safety check for author data structure
+  const safeAuthors = authors.map((author: any) => ({
+    ...author,
+    firstName: author.firstName || author.name?.split(' ')[0] || '',
+    lastName: author.lastName || author.name?.split(' ').slice(1).join(' ') || '',
+    status: author.status || 'active',
+    booksPublished: author.booksPublished || 0,
+    totalRevenue: author.totalRevenue || 0,
+    monthlyRevenue: author.monthlyRevenue || 0,
+    readerCount: author.readerCount || 0,
+    averageRating: author.averageRating || 0,
+    joinedAt: author.joinedAt || author.createdAt || new Date().toISOString(),
+    lifetimeMember: author.lifetimeMember || false
+  }));
 
   // Invite author mutation
   const inviteAuthorMutation = useMutation({
@@ -94,7 +109,7 @@ export default function AuthorManagementDashboard() {
   });
 
   // Filter and sort authors
-  const filteredAuthors = authors
+  const filteredAuthors = safeAuthors
     .filter((author: Author) => {
       const fullName = `${author.firstName || ''} ${author.lastName || ''}`.trim();
       const matchesSearch = fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
