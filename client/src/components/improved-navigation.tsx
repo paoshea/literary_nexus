@@ -160,7 +160,7 @@ const navigationSections = [
         description: 'Shared quote books and collaborative projects'
       },
       { 
-        href: '/community', 
+        href: '/collaborative-quotes', 
         label: 'Family Book', 
         icon: Heart, 
         description: 'Founding member exclusive quote collection'
