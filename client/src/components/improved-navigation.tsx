@@ -72,10 +72,10 @@ const navigationSections = [
         description: 'Start writing a new book'
       },
       { 
-        href: '/quote-book', 
+        href: '/quote-books', 
         label: 'Quote Books', 
         icon: BookOpen, 
-        description: 'Collaborative quote collections'
+        description: 'Personal quote collections'
       },
       { 
         href: '/photo-story-creation', 
@@ -159,6 +159,12 @@ const navigationSections = [
     icon: Users,
     description: 'Connect with other writers and readers',
     subItems: [
+      { 
+        href: '/community', 
+        label: 'Family Book', 
+        icon: Heart, 
+        description: 'Collaborative quote collection for founding members'
+      },
       { 
         href: '/community-forum', 
         label: 'Forum', 

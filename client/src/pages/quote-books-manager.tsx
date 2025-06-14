@@ -128,7 +128,7 @@ export default function QuoteBooksManager() {
     }
   });
 
-  // Delete quote book mutation using existing photo stories endpoint
+  // Delete quote book mutation
   const deleteQuoteBookMutation = useMutation({
     mutationFn: async (bookId: number) => {
       await apiRequest("DELETE", `/api/photo-stories/${bookId}`);
