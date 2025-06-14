@@ -83,6 +83,18 @@ const navigationSections = [
         label: 'Reader Achievements', 
         icon: Trophy, 
         description: 'Streaks, mood tracking, and gamified progress'
+      },
+      { 
+        href: '/mobile-reader', 
+        label: 'Mobile Reader', 
+        icon: Globe, 
+        description: 'Optimized mobile reading experience'
+      },
+      { 
+        href: '/offline-library', 
+        label: 'Offline Library', 
+        icon: FileText, 
+        description: 'Download books for offline reading'
       }
     ]
   },
@@ -116,6 +128,18 @@ const navigationSections = [
         label: 'AI Assistant', 
         icon: Zap, 
         description: 'Get writing help from AI'
+      },
+      { 
+        href: '/book-generation', 
+        label: 'AI Book Generator', 
+        icon: Zap, 
+        description: 'Generate complete books with AI'
+      },
+      { 
+        href: '/content-management', 
+        label: 'Content Management', 
+        icon: FileText, 
+        description: 'Advanced content organization tools'
       },
       { 
         href: '/author-gamification', 
