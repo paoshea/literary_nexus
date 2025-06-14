@@ -280,7 +280,7 @@ export default function AnalyticsDashboard() {
                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                       ))}
                     </Pie>
-                    <Tooltip formatter={(value) => [`$${value}`, 'Revenue']} />
+                    <Tooltip formatter={(value: any) => [`$${value}`, 'Revenue']} />
                   </PieChart>
                 </ResponsiveContainer>
               </CardContent>
