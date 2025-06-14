@@ -61,14 +61,16 @@ export default function CommunitySection() {
   }
 
   return (
-    <div className="container mx-auto p-4 sm:p-6 space-y-4 sm:space-y-6">
-      <div className="flex items-center space-x-2 sm:space-x-3">
-        <Users className="w-6 h-6 sm:w-8 sm:h-8 text-primary flex-shrink-0" />
-        <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-bold truncate">Community</h1>
-          <p className="text-sm sm:text-base text-muted-foreground">
-            Collaborative quote collections and community books
-          </p>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+        <div className="flex items-center space-x-2 sm:space-x-3">
+          <Users className="w-6 h-6 sm:w-8 sm:h-8 text-primary flex-shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">Community</h1>
+            <p className="text-sm sm:text-base text-muted-foreground break-words">
+              Collaborative quote collections and community books
+            </p>
+          </div>
         </div>
       </div>
 
@@ -87,42 +89,40 @@ export default function CommunitySection() {
           </div>
           
           {collaborativeBooks.filter(book => book.isFoundingBook).map((book) => (
-            <Card key={book.id} className="border-yellow-200 bg-yellow-50/30">
-              <CardHeader className="pb-3 sm:pb-6">
-                <div className="space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-                    <CardTitle className="flex items-center space-x-2 text-lg sm:text-xl">
+            <Card key={book.id} className="border-yellow-200 bg-yellow-50/30 overflow-hidden">
+              <CardHeader className="pb-3 sm:pb-4">
+                <div className="space-y-2 sm:space-y-3">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl min-w-0">
                       <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
-                      <span className="truncate">{book.title}</span>
+                      <span className="break-words">{book.title}</span>
                     </CardTitle>
-                    <Badge variant="outline" className="border-yellow-500 text-yellow-700 w-fit text-xs sm:text-sm">
-                      <Crown className="w-3 h-3 mr-1" />
-                      Family Heritage
+                    <Badge variant="outline" className="border-yellow-500 text-yellow-700 self-start text-xs">
+                      <Crown className="w-3 h-3 mr-1 flex-shrink-0" />
+                      <span className="whitespace-nowrap">Family Heritage</span>
                     </Badge>
                   </div>
                   {book.description && (
-                    <CardDescription className="text-sm sm:text-base">
+                    <CardDescription className="text-sm sm:text-base break-words">
                       {book.description}
                     </CardDescription>
                   )}
                 </div>
               </CardHeader>
               
-              <CardContent className="pt-0">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-sm text-muted-foreground mb-4">
-                  <div className="flex items-center space-x-3 sm:space-x-4">
-                    <span className="flex items-center">
-                      <MessageCircle className="w-4 h-4 mr-1 flex-shrink-0" />
-                      {book.quotesCount} quotes
-                    </span>
-                    <span className="flex items-center">
-                      <Users className="w-4 h-4 mr-1 flex-shrink-0" />
-                      {book.collaboratorCount} founding members
-                    </span>
-                  </div>
+              <CardContent className="pt-0 px-4 sm:px-6">
+                <div className="flex flex-wrap gap-3 text-sm text-muted-foreground mb-4">
+                  <span className="flex items-center gap-1">
+                    <MessageCircle className="w-4 h-4 flex-shrink-0" />
+                    <span className="whitespace-nowrap">{book.quotesCount} quotes</span>
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Users className="w-4 h-4 flex-shrink-0" />
+                    <span className="whitespace-nowrap">{book.collaboratorCount} founding members</span>
+                  </span>
                 </div>
                 
-                <div className="bg-white/50 p-3 rounded-lg border border-yellow-200 mb-4">
+                <div className="bg-white/50 p-3 sm:p-4 rounded-lg border border-yellow-200 mb-4">
                   <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                     <Crown className="w-4 h-4 inline mr-1 text-yellow-500 flex-shrink-0" />
                     This is a collaborative project as Grandad O'Shea always wanted to create this type of book. 
@@ -134,8 +134,8 @@ export default function CommunitySection() {
                   className="w-full bg-yellow-600 hover:bg-yellow-700 text-sm sm:text-base py-2 sm:py-3"
                   onClick={() => window.location.href = `/collaborative-quotes`}
                 >
-                  <BookOpen className="w-4 h-4 mr-2" />
-                  View Family Book
+                  <BookOpen className="w-4 h-4 mr-2 flex-shrink-0" />
+                  <span>View Family Book</span>
                 </Button>
               </CardContent>
             </Card>
