@@ -29,7 +29,8 @@ import {
 
 interface Author {
   id: string;
-  name: string;
+  firstName: string;
+  lastName: string;
   email: string;
   avatar?: string;
   joinedAt: string;
@@ -96,7 +97,8 @@ export default function AuthorManagementDashboard() {
   // Filter and sort authors
   const filteredAuthors = authors
     .filter(author => {
-      const matchesSearch = author.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      const fullName = `${author.firstName || ''} ${author.lastName || ''}`.trim();
+      const matchesSearch = fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
                            author.email.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesStatus = statusFilter === 'all' || author.status === statusFilter;
       return matchesSearch && matchesStatus;
@@ -125,8 +127,8 @@ export default function AuthorManagementDashboard() {
           bValue = new Date(b.joinedAt).getTime();
           break;
         default:
-          aValue = a.name;
-          bValue = b.name;
+          aValue = `${a.firstName || ''} ${a.lastName || ''}`.trim();
+          bValue = `${b.firstName || ''} ${b.lastName || ''}`.trim();
       }
       
       if (typeof aValue === 'string') {
@@ -349,13 +351,13 @@ export default function AuthorManagementDashboard() {
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <Avatar className="h-8 w-8">
-                            <AvatarImage src={author.avatar} alt={author.name} />
+                            <AvatarImage src={author.avatar} alt={`${author.firstName} ${author.lastName}`} />
                             <AvatarFallback>
-                              {author.name.split(' ').map(n => n[0]).join('').toUpperCase()}
+                              {(author.firstName?.[0] || '') + (author.lastName?.[0] || '')}
                             </AvatarFallback>
                           </Avatar>
                           <div className="min-w-0">
-                            <p className="font-medium truncate">{author.name}</p>
+                            <p className="font-medium truncate">{`${author.firstName || ''} ${author.lastName || ''}`.trim()}</p>
                             <p className="text-sm text-muted-foreground truncate">{author.email}</p>
                             {author.lifetimeMember && (
                               <Badge variant="secondary" className="text-xs mt-1">
