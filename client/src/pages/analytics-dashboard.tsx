@@ -402,7 +402,7 @@ export default function AnalyticsDashboard() {
                 <CardDescription>Book publishing and draft creation patterns</CardDescription>
               </CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
+                <ResponsiveContainer width="100%" height={250} className="sm:h-[300px]">
                   <AreaChart data={contentData?.publishingTrends || []}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="month" />
@@ -435,7 +435,7 @@ export default function AnalyticsDashboard() {
                 <CardDescription>Most popular book genres by creation and reading</CardDescription>
               </CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
+                <ResponsiveContainer width="100%" height={250} className="sm:h-[300px]">
                   <BarChart data={contentData?.genrePopularity || []}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="genre" />
@@ -473,7 +473,7 @@ export default function AnalyticsDashboard() {
                 </div>
                 <div>
                   <h4 className="font-medium mb-3">Peak Reading Hours</h4>
-                  <ResponsiveContainer width="100%" height={200}>
+                  <ResponsiveContainer width="100%" height={180} className="sm:h-[200px]">
                     <BarChart data={contentData?.readingBehavior?.mostPopularTimes || []}>
                       <CartesianGrid strokeDasharray="3 3" />
                       <XAxis dataKey="hour" />
@@ -488,8 +488,8 @@ export default function AnalyticsDashboard() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="realtime" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <TabsContent value="realtime" className="space-y-3 sm:space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
             <Card>
               <CardHeader>
                 <CardTitle>Live Activity</CardTitle>
