@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Smile, Calendar, Users, Star, Clock, ArrowRight } from "lucide-react";
+import { Smile, Calendar, Users, Star, Clock, ArrowRight, BarChart3, TrendingUp, Eye, Brain, Zap, FileText } from "lucide-react";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -26,19 +26,83 @@ export default function ComingSoon() {
       priority: 'high'
     },
     {
-      id: 'advanced-analytics',
-      title: 'Enhanced Reader Analytics',
-      description: 'Deeper insights into reading patterns and community engagement',
-      icon: Star,
+      id: 'real-time-analytics',
+      title: 'Real-Time Analytics Engine',
+      description: 'Live data streaming and instant insights for Authors and Publishers',
+      icon: Zap,
       status: 'In Development',
       category: 'Analytics Enhancement',
       details: [
-        'Reading habit visualizations',
-        'Community engagement metrics',
-        'Personalized reading recommendations',
-        'Social reading features'
+        'Live reader engagement tracking',
+        'Real-time revenue monitoring',
+        'Instant notification alerts for milestones',
+        'Auto-refreshing dashboard metrics'
       ],
       timeline: 'Q2 2025',
+      priority: 'high'
+    },
+    {
+      id: 'predictive-analytics',
+      title: 'AI-Powered Predictive Analytics',
+      description: 'Machine learning insights for growth forecasting and trend analysis',
+      icon: Brain,
+      status: 'In Development',
+      category: 'Advanced Analytics',
+      details: [
+        'Sales forecasting for self-publishers',
+        'Reader engagement predictions',
+        'Market trend analysis',
+        'Personalized growth recommendations'
+      ],
+      timeline: 'Q2 2025',
+      priority: 'high'
+    },
+    {
+      id: 'advanced-reader-insights',
+      title: 'Deep Reader Behavior Analytics',
+      description: 'Comprehensive insights into reading patterns and preferences',
+      icon: Eye,
+      status: 'In Development',
+      category: 'Reader Analytics',
+      details: [
+        'Reading heatmaps and attention tracking',
+        'Cross-device reading synchronization',
+        'Personalized reading recommendations',
+        'Social reading behavior analysis'
+      ],
+      timeline: 'Q2 2025',
+      priority: 'medium'
+    },
+    {
+      id: 'publisher-dashboard',
+      title: 'Advanced Publisher Analytics Suite',
+      description: 'Professional-grade analytics for self-publishing success',
+      icon: TrendingUp,
+      status: 'Planning Phase',
+      category: 'Publisher Tools',
+      details: [
+        'Multi-book performance comparison',
+        'Market positioning analysis',
+        'Competitive intelligence insights',
+        'Revenue optimization recommendations'
+      ],
+      timeline: 'Q3 2025',
+      priority: 'medium'
+    },
+    {
+      id: 'custom-reports',
+      title: 'Custom Report Builder',
+      description: 'Create personalized analytics reports with drag-and-drop simplicity',
+      icon: FileText,
+      status: 'Planning Phase',
+      category: 'Analytics Tools',
+      details: [
+        'Drag-and-drop report designer',
+        'Automated report scheduling',
+        'PDF and Excel export options',
+        'White-label reporting for publishers'
+      ],
+      timeline: 'Q3 2025',
       priority: 'medium'
     },
     {
@@ -207,6 +271,90 @@ export default function ComingSoon() {
               </div>
             </CardContent>
           </Card>
+        </div>
+
+        {/* Featured Analytics Section */}
+        <div className="mb-8 sm:mb-12">
+          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4 sm:mb-6 flex items-center px-2 sm:px-0">
+            <BarChart3 className="h-5 w-5 sm:h-6 sm:w-6 text-blue-500 mr-2" />
+            Next-Generation Analytics
+          </h2>
+          
+          <div className="grid gap-4 sm:gap-6 grid-cols-1 lg:grid-cols-2 mb-6">
+            <Card className="border-2 border-blue-300 bg-blue-50 dark:border-blue-700 dark:bg-blue-900/20">
+              <CardHeader className="pb-3">
+                <div className="flex items-start space-x-3">
+                  <div className="p-2 bg-blue-100 dark:bg-blue-900 rounded-lg">
+                    <Zap className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-lg">Real-Time Analytics Engine</CardTitle>
+                    <CardDescription>Live data streaming for Authors and Publishers</CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+                  Watch your engagement metrics update in real-time as readers interact with your content.
+                </p>
+                <ul className="text-sm space-y-1 text-gray-600 dark:text-gray-400">
+                  <li>• Live reader engagement tracking</li>
+                  <li>• Instant revenue notifications</li>
+                  <li>• Auto-refreshing dashboards</li>
+                </ul>
+              </CardContent>
+            </Card>
+
+            <Card className="border-2 border-purple-300 bg-purple-50 dark:border-purple-700 dark:bg-purple-900/20">
+              <CardHeader className="pb-3">
+                <div className="flex items-start space-x-3">
+                  <div className="p-2 bg-purple-100 dark:bg-purple-900 rounded-lg">
+                    <Brain className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-lg">AI-Powered Predictions</CardTitle>
+                    <CardDescription>Machine learning insights for growth</CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+                  Get personalized recommendations based on advanced analytics and market trends.
+                </p>
+                <ul className="text-sm space-y-1 text-gray-600 dark:text-gray-400">
+                  <li>• Sales forecasting</li>
+                  <li>• Reader behavior predictions</li>
+                  <li>• Growth recommendations</li>
+                </ul>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 p-4 sm:p-6 rounded-lg border border-blue-200 dark:border-blue-800">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
+              Why These Analytics Matter
+            </h3>
+            <div className="grid gap-4 md:grid-cols-3 text-sm">
+              <div>
+                <h4 className="font-medium text-blue-700 dark:text-blue-300 mb-1">For Authors</h4>
+                <p className="text-gray-600 dark:text-gray-400">
+                  Understand exactly when and how readers engage with your work to optimize your writing strategy.
+                </p>
+              </div>
+              <div>
+                <h4 className="font-medium text-green-700 dark:text-green-300 mb-1">For Publishers</h4>
+                <p className="text-gray-600 dark:text-gray-400">
+                  Make data-driven decisions about market positioning and revenue optimization.
+                </p>
+              </div>
+              <div>
+                <h4 className="font-medium text-purple-700 dark:text-purple-300 mb-1">For Readers</h4>
+                <p className="text-gray-600 dark:text-gray-400">
+                  Discover personalized reading recommendations based on your unique patterns and preferences.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* All Upcoming Features */}
