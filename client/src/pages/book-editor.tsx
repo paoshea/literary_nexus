@@ -392,70 +392,83 @@ export default function BookEditor() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-4">
+        <div className="mb-6 md:mb-8">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-4 space-y-4 md:space-y-0">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
+              <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100 line-clamp-2">
                 {book.title}
               </h1>
-              <p className="text-gray-600 dark:text-gray-400">
+              <p className="text-sm md:text-base text-gray-600 dark:text-gray-400">
                 Chapter-by-chapter book editor
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <Button
                 onClick={() => {
                   setUploadForm({ title: "", chapterNumber: chapters.length + 1, file: null });
                   setShowUploadModal(true);
                 }}
                 variant="outline"
+                size="sm"
+                className="w-full sm:w-auto"
               >
                 <Upload className="h-4 w-4 mr-2" />
-                Upload Chapter
+                <span className="hidden sm:inline">Upload Chapter</span>
+                <span className="sm:hidden">Upload</span>
               </Button>
               <Button
                 onClick={downloadMarkdown}
                 variant="outline"
+                size="sm"
                 disabled={chapters.filter((c: Chapter) => c.isPublished).length === 0}
+                className="w-full sm:w-auto"
               >
                 <Download className="h-4 w-4 mr-2" />
-                Download Markdown
+                <span className="hidden sm:inline">Download</span>
+                <span className="sm:hidden">MD</span>
               </Button>
-              <Button onClick={() => setLocation("/author-dashboard")}>
-                Back to Dashboard
+              <Button 
+                onClick={() => setLocation("/author-books")}
+                size="sm"
+                className="w-full sm:w-auto"
+              >
+                <span className="hidden sm:inline">Back to Books</span>
+                <span className="sm:hidden">Back</span>
               </Button>
             </div>
           </div>
           
-          <div className="flex gap-4 text-sm text-gray-600 dark:text-gray-400">
+          <div className="flex flex-wrap gap-3 text-xs md:text-sm text-gray-600 dark:text-gray-400">
             <span>{chapters.length} chapters total</span>
             <span>{chapters.filter((c: Chapter) => c.isPublished).length} published</span>
             <span>{chapters.reduce((sum: number, c: Chapter) => sum + c.wordCount, 0)} words</span>
           </div>
 
           {/* Book Compilation Section */}
-          <div className="mt-6 p-4 bg-white dark:bg-gray-800 rounded-lg border">
-            <h3 className="text-lg font-semibold mb-3">Compile Complete Book</h3>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+          <div className="mt-4 md:mt-6 p-3 md:p-4 bg-white dark:bg-gray-800 rounded-lg border">
+            <h3 className="text-base md:text-lg font-semibold mb-2 md:mb-3">Compile Complete Book</h3>
+            <p className="text-xs md:text-sm text-gray-600 dark:text-gray-400 mb-3 md:mb-4">
               Generate your complete book in different formats from all published chapters.
             </p>
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
-              <Link href={`/book/${bookId}/view`} className="col-span-2 sm:col-span-1">
+            <div className="grid grid-cols-2 md:flex md:flex-wrap gap-2">
+              <Link href={`/book/${bookId}/view`} className="col-span-2 md:col-span-1">
                 <Button
                   variant="default"
                   disabled={chapters.filter((c: Chapter) => c.isPublished).length === 0}
-                  className="w-full sm:w-auto"
+                  className="w-full md:w-auto"
+                  size="sm"
                 >
                   <Eye className="h-4 w-4 mr-2" />
-                  <span className="hidden xs:inline">View Book</span>
-                  <span className="xs:hidden">View</span>
+                  <span className="hidden sm:inline">View Book</span>
+                  <span className="sm:hidden">View</span>
                 </Button>
               </Link>
               <Button
                 onClick={() => handleCompileBook('pdf')}
                 variant="outline"
                 disabled={chapters.filter((c: Chapter) => c.isPublished).length === 0 || compileBookMutation.isPending}
-                className="w-full sm:w-auto"
+                className="w-full md:w-auto"
+                size="sm"
               >
                 <FileDown className="h-4 w-4 mr-2" />
                 PDF
@@ -464,17 +477,19 @@ export default function BookEditor() {
                 onClick={() => handleCompileBook('astro-pdf')}
                 variant="outline"
                 disabled={chapters.filter((c: Chapter) => c.isPublished).length === 0 || compileBookMutation.isPending}
-                className="w-full sm:w-auto"
+                className="w-full md:w-auto"
+                size="sm"
               >
                 <BookOpen className="h-4 w-4 mr-2" />
-                <span className="hidden xs:inline">Astro PDF</span>
-                <span className="xs:hidden">Astro</span>
+                <span className="hidden sm:inline">Astro PDF</span>
+                <span className="sm:hidden">Astro</span>
               </Button>
               <Button
                 onClick={() => handleCompileBook('html')}
                 variant="outline"
                 disabled={chapters.filter((c: Chapter) => c.isPublished).length === 0 || compileBookMutation.isPending}
-                className="w-full sm:w-auto"
+                className="w-full md:w-auto"
+                size="sm"
               >
                 <FileText className="h-4 w-4 mr-2" />
                 HTML
@@ -483,20 +498,21 @@ export default function BookEditor() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 md:gap-6 lg:gap-8">
           {/* Chapter List */}
-          <div className="lg:col-span-1">
+          <div className="xl:col-span-1 order-2 xl:order-1">
             <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between">
-                  Chapters
-                  <div className="flex gap-2">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex flex-col sm:flex-row sm:items-center sm:justify-between text-base md:text-lg">
+                  <span>Chapters</span>
+                  <div className="flex gap-2 mt-2 sm:mt-0">
                     {chapters.some((c: any) => !c.isPublished) && (
                       <Button
                         size="sm"
                         variant="outline"
                         onClick={handlePublishAllChapters}
                         disabled={publishChapterMutation.isPending}
+                        className="text-xs"
                       >
                         <Eye className="h-4 w-4 mr-1" />
                         Publish All
@@ -526,8 +542,8 @@ export default function BookEditor() {
                       key={chapter.id}
                       className="p-4 border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                     >
-                      <div className="flex items-center justify-between mb-2">
-                        <h4 className="font-medium text-sm">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2 space-y-2 sm:space-y-0">
+                        <h4 className="font-medium text-sm line-clamp-2">
                           Chapter {chapter.chapterNumber}: {chapter.title}
                         </h4>
                         <div className="flex gap-1">
@@ -548,8 +564,10 @@ export default function BookEditor() {
                           size="sm"
                           variant="ghost"
                           onClick={() => setEditingChapter(chapter)}
+                          className="text-xs"
                         >
-                          <Edit className="h-3 w-3" />
+                          <Edit className="h-3 w-3 mr-1" />
+                          <span className="hidden sm:inline">Edit</span>
                         </Button>
                         
                         {!chapter.isPublished && (
@@ -557,8 +575,10 @@ export default function BookEditor() {
                             size="sm"
                             variant="ghost"
                             onClick={() => handlePublishChapter(chapter.id)}
+                            className="text-xs"
                           >
-                            <Eye className="h-3 w-3" />
+                            <Eye className="h-3 w-3 mr-1" />
+                            <span className="hidden sm:inline">Publish</span>
                           </Button>
                         )}
                         
@@ -586,13 +606,13 @@ export default function BookEditor() {
           </div>
 
           {/* Editor */}
-          <div className="lg:col-span-2">
+          <div className="xl:col-span-2 order-1 xl:order-2">
             <Card>
-              <CardHeader>
-                <CardTitle>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base md:text-lg">
                   {isCreating ? "Create New Chapter" : editingChapter ? "Edit Chapter" : "Markdown Editor"}
                 </CardTitle>
-                <CardDescription>
+                <CardDescription className="text-sm">
                   {isCreating || editingChapter ? 
                     "Write your chapter content in markdown format" : 
                     "Select a chapter to edit or create a new one"
@@ -602,7 +622,7 @@ export default function BookEditor() {
               
               {(isCreating || editingChapter) && (
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className="text-sm font-medium mb-2 block">Chapter Title</label>
                       <Input
@@ -615,6 +635,7 @@ export default function BookEditor() {
                           }
                         }}
                         placeholder="Enter chapter title"
+                        className="text-sm"
                       />
                     </div>
                     
@@ -632,6 +653,7 @@ export default function BookEditor() {
                           }
                         }}
                         min="1"
+                        className="text-sm"
                       />
                     </div>
                   </div>
@@ -658,17 +680,18 @@ Write your chapter content here using markdown formatting...
 - *Italic text*
 
 > Blockquotes for important notes"
-                      className="min-h-[400px] font-mono text-sm"
+                      className="min-h-[300px] md:min-h-[400px] font-mono text-sm resize-y"
                     />
                   </div>
                   
-                  <div className="flex gap-2 justify-end">
+                  <div className="flex flex-col sm:flex-row gap-2 sm:justify-end">
                     <Button
                       variant="outline"
                       onClick={() => {
                         setIsCreating(false);
                         setEditingChapter(null);
                       }}
+                      className="w-full sm:w-auto order-2 sm:order-1"
                     >
                       Cancel
                     </Button>
@@ -676,9 +699,15 @@ Write your chapter content here using markdown formatting...
                     <Button
                       onClick={isCreating ? handleCreateChapter : handleUpdateChapter}
                       disabled={createChapterMutation.isPending || updateChapterMutation.isPending}
+                      className="w-full sm:w-auto order-1 sm:order-2"
                     >
                       <Save className="h-4 w-4 mr-2" />
-                      {isCreating ? "Create Chapter" : "Update Chapter"}
+                      <span className="hidden sm:inline">
+                        {isCreating ? "Create Chapter" : "Update Chapter"}
+                      </span>
+                      <span className="sm:hidden">
+                        {isCreating ? "Create" : "Update"}
+                      </span>
                     </Button>
                   </div>
                 </CardContent>
