@@ -154,10 +154,16 @@ const navigationSections = [
     description: 'Connect with other writers and readers',
     subItems: [
       { 
+        href: '/collaboration', 
+        label: 'Collaboration Hub', 
+        icon: Users, 
+        description: 'Work together on projects'
+      },
+      { 
         href: '/community', 
         label: 'Collaborative Collections', 
         icon: BookOpen, 
-        description: 'Shared quote books including Family Book'
+        description: 'Shared quote books'
       },
       { 
         href: '/community-forum', 
@@ -166,16 +172,10 @@ const navigationSections = [
         description: 'Community discussions'
       },
       { 
-        href: '/collaboration', 
-        label: 'Collaboration Hub', 
-        icon: Users, 
-        description: 'Work together on projects'
-      },
-      { 
         href: '/collaboration-sessions', 
         label: 'Live Sessions', 
         icon: Calendar, 
-        description: 'Real-time collaboration'
+        description: 'Real-time Engagements'
       }
     ]
   },
