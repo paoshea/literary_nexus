@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/useAuth";
@@ -19,7 +21,16 @@ import {
   Reply,
   User,
   BookOpen,
-  ThumbsUp
+  ThumbsUp,
+  ThumbsDown,
+  Flag,
+  Pin,
+  Lock,
+  Search,
+  Filter,
+  TrendingUp,
+  Clock,
+  Users
 } from "lucide-react";
 
 interface ForumPost {
@@ -28,6 +39,12 @@ interface ForumPost {
   content: string;
   createdAt: string;
   bookId: number;
+  category: string;
+  isPinned: boolean;
+  isLocked: boolean;
+  upvotes: number;
+  downvotes: number;
+  userVote?: 'up' | 'down' | null;
   user: {
     id: string;
     firstName?: string;
@@ -40,6 +57,7 @@ interface ForumPost {
     id: number;
     title: string;
   };
+  tags?: string[];
 }
 
 interface ForumReply {
@@ -77,6 +95,21 @@ export function ForumInterface({ bookId, showBookSelection = false }: ForumInter
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
   const [selectedPost, setSelectedPost] = useState<number | null>(null);
   const [replyContent, setReplyContent] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [sortBy, setSortBy] = useState("recent");
+  const [activeTab, setActiveTab] = useState("discussions");
+
+  const categories = [
+    { value: "all", label: "All Categories" },
+    { value: "general", label: "General Discussion" },
+    { value: "plot", label: "Plot & Story" },
+    { value: "characters", label: "Characters" },
+    { value: "themes", label: "Themes & Analysis" },
+    { value: "recommendations", label: "Recommendations" },
+    { value: "author", label: "Author Discussion" },
+    { value: "spoilers", label: "Spoilers" }
+  ];
 
   // Get user's books for post creation
   const { data: userBooks = [] } = useQuery({
@@ -141,11 +174,23 @@ export function ForumInterface({ bookId, showBookSelection = false }: ForumInter
     },
   });
 
-  const likePostMutation = useMutation({
-    mutationFn: (postId: number) =>
-      apiRequest("POST", `/api/forum/posts/${postId}/like`),
+  const votePostMutation = useMutation({
+    mutationFn: ({ postId, voteType }: { postId: number; voteType: 'up' | 'down' }) =>
+      apiRequest("POST", `/api/forum/posts/${postId}/vote`, { voteType }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/forum/posts"] });
+    },
+  });
+
+  const moderatePostMutation = useMutation({
+    mutationFn: ({ postId, action }: { postId: number; action: 'pin' | 'lock' | 'report' }) =>
+      apiRequest("POST", `/api/forum/posts/${postId}/moderate`, { action }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/forum/posts"] });
+      toast({
+        title: "Action Completed",
+        description: "Post has been moderated successfully.",
+      });
     },
   });
 
@@ -195,9 +240,34 @@ export function ForumInterface({ bookId, showBookSelection = false }: ForumInter
     );
   }
 
+  // Filter posts based on search and category
+  const filteredPosts = forumPosts.filter((post: any) => {
+    const matchesSearch = !searchTerm || 
+      post.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      post.content.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesCategory = selectedCategory === "all" || post.category === selectedCategory;
+    
+    return matchesSearch && matchesCategory;
+  });
+
+  // Sort posts
+  const sortedPosts = [...filteredPosts].sort((a: any, b: any) => {
+    switch (sortBy) {
+      case "recent":
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      case "popular":
+        return (b.upvotes - b.downvotes) - (a.upvotes - a.downvotes);
+      case "mostReplies":
+        return b.replyCount - a.replyCount;
+      default:
+        return 0;
+    }
+  });
+
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4">
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
             {bookId ? "Book Discussion" : "Community Forum"}
@@ -229,6 +299,22 @@ export function ForumInterface({ bookId, showBookSelection = false }: ForumInter
                 />
               </div>
 
+              <div className="space-y-2">
+                <Label htmlFor="category">Category</Label>
+                <Select name="category" defaultValue="general">
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.slice(1).map((category) => (
+                      <SelectItem key={category.value} value={category.value}>
+                        {category.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
               {showBookSelection && (
                 <div className="space-y-2">
                   <Label htmlFor="bookId">Related Book</Label>
@@ -239,7 +325,7 @@ export function ForumInterface({ bookId, showBookSelection = false }: ForumInter
                     required
                   >
                     <option value="">Select a book</option>
-                    {userBooks.map((book: any) => (
+                    {(userBooks as any[]).map((book: any) => (
                       <option key={book.id} value={book.id}>
                         {book.title}
                       </option>
