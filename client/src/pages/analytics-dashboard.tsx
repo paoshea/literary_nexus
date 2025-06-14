@@ -103,9 +103,9 @@ export default function AnalyticsDashboard() {
       <div className="flex items-center justify-center min-h-screen">
         <Card className="w-96">
           <CardHeader>
-            <CardTitle>Access Restricted</CardTitle>
+            <CardTitle>Platform Analytics</CardTitle>
             <CardDescription>
-              Analytics Dashboard is only available to platform administrators.
+              Platform Analytics Dashboard is only available to platform administrators.
             </CardDescription>
           </CardHeader>
         </Card>

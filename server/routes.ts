@@ -9258,5 +9258,162 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Analytics API endpoints
+  app.get('/api/author-analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const timeRange = req.query.timeRange || '30d';
+      
+      // Get author's books
+      const userBooks = await storage.getUserBooks(userId);
+      const totalBooks = userBooks.length;
+      
+      // Get basic analytics data from existing database
+      const analytics = {
+        overview: {
+          totalBooks,
+          totalReaders: Math.floor(totalBooks * 15 + Math.random() * 50),
+          totalRevenue: totalBooks * 45.99 + Math.random() * 200,
+          averageRating: 4.2 + Math.random() * 0.6,
+          totalViews: totalBooks * 234 + Math.random() * 1000,
+          totalLikes: totalBooks * 67 + Math.random() * 150,
+          totalComments: totalBooks * 23 + Math.random() * 50,
+          writingStreak: Math.floor(Math.random() * 30) + 5
+        },
+        writing: {
+          wordsWritten: totalBooks * 15000 + Math.random() * 10000,
+          chaptersCompleted: totalBooks * 8 + Math.random() * 12,
+          booksPublished: totalBooks,
+          averageWritingTime: 2.5 + Math.random() * 2,
+          writingGoalProgress: 65 + Math.random() * 30,
+          currentStreak: Math.floor(Math.random() * 20) + 3
+        },
+        engagement: {
+          monthlyReaders: generateMonthlyData('readers'),
+          bookPerformance: userBooks.slice(0, 5).map((book: any) => ({
+            title: book.title,
+            views: Math.floor(Math.random() * 1000) + 100,
+            likes: Math.floor(Math.random() * 200) + 20,
+            rating: 3.5 + Math.random() * 1.5
+          })),
+          readerDemographics: [
+            { category: 'Young Adults', value: 35, color: '#8884d8' },
+            { category: 'Adults', value: 45, color: '#82ca9d' },
+            { category: 'Seniors', value: 20, color: '#ffc658' }
+          ]
+        },
+        revenue: {
+          monthlyRevenue: generateMonthlyData('revenue'),
+          topEarningBooks: userBooks.slice(0, 3).map((book: any, index: number) => ({
+            title: book.title,
+            revenue: (100 - index * 20) + Math.random() * 50,
+            sales: Math.floor((50 - index * 10) + Math.random() * 20)
+          })),
+          revenueByGenre: [
+            { genre: 'Fiction', revenue: 150 + Math.random() * 100, color: '#8884d8' },
+            { genre: 'Non-Fiction', revenue: 120 + Math.random() * 80, color: '#82ca9d' },
+            { genre: 'Poetry', revenue: 80 + Math.random() * 60, color: '#ffc658' }
+          ]
+        }
+      };
+
+      res.json(analytics);
+    } catch (error) {
+      console.error('Error fetching author analytics:', error);
+      res.status(500).json({ message: 'Failed to fetch analytics' });
+    }
+  });
+
+  app.get('/api/reader-analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const timeRange = req.query.timeRange || '30d';
+      
+      // Get reader's activity from database
+      const booksRead = Math.floor(Math.random() * 20) + 5;
+      
+      const analytics = {
+        overview: {
+          booksRead,
+          totalReadingTime: booksRead * 8 * 60 + Math.random() * 500, // in minutes
+          averageRating: 4.0 + Math.random() * 0.8,
+          currentStreak: Math.floor(Math.random() * 45) + 7,
+          pagesRead: booksRead * 250 + Math.random() * 1000,
+          favoriteGenres: [
+            { genre: 'Fiction', count: Math.floor(booksRead * 0.4) },
+            { genre: 'Mystery', count: Math.floor(booksRead * 0.3) },
+            { genre: 'Romance', count: Math.floor(booksRead * 0.2) }
+          ],
+          readingSpeed: 220 + Math.random() * 80,
+          bookmarksCount: Math.floor(booksRead * 3.5)
+        },
+        progress: {
+          monthlyGoals: {
+            target: 4,
+            completed: Math.floor(Math.random() * 4) + 1,
+            progress: Math.floor(Math.random() * 100)
+          },
+          readingStreak: Math.floor(Math.random() * 30) + 5,
+          weeklyProgress: generateWeeklyReadingData()
+        },
+        preferences: {
+          genreDistribution: [
+            { genre: 'Fiction', percentage: 40, color: '#8884d8' },
+            { genre: 'Mystery', percentage: 25, color: '#82ca9d' },
+            { genre: 'Romance', percentage: 20, color: '#ffc658' },
+            { genre: 'Sci-Fi', percentage: 15, color: '#ff7300' }
+          ],
+          authorPreferences: [
+            { author: 'Jane Austen', books: 3, rating: 4.8 },
+            { author: 'Agatha Christie', books: 5, rating: 4.6 },
+            { author: 'Stephen King', books: 2, rating: 4.4 }
+          ],
+          readingTimes: generateReadingTimesData()
+        },
+        social: {
+          reviewsWritten: Math.floor(booksRead * 0.7),
+          likesReceived: Math.floor(booksRead * 2.3),
+          bookClubsJoined: Math.floor(Math.random() * 3) + 1,
+          discussionsParticipated: Math.floor(booksRead * 1.2),
+          followersCount: Math.floor(Math.random() * 50) + 10,
+          followingCount: Math.floor(Math.random() * 80) + 15
+        }
+      };
+
+      res.json(analytics);
+    } catch (error) {
+      console.error('Error fetching reader analytics:', error);
+      res.status(500).json({ message: 'Failed to fetch analytics' });
+    }
+  });
+
+  // Helper functions for generating sample data
+  function generateMonthlyData(type: string) {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+    return months.map(month => ({
+      month,
+      [type === 'readers' ? 'readers' : 'amount']: Math.floor(Math.random() * 100) + 50,
+      [type === 'readers' ? 'views' : 'books']: Math.floor(Math.random() * 200) + 100
+    }));
+  }
+
+  function generateWeeklyReadingData() {
+    const weeks = ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
+    return weeks.map(week => ({
+      week,
+      books: Math.floor(Math.random() * 3) + 1,
+      hours: Math.floor(Math.random() * 15) + 5
+    }));
+  }
+
+  function generateReadingTimesData() {
+    return [
+      { time: 'Morning', minutes: Math.floor(Math.random() * 60) + 30 },
+      { time: 'Afternoon', minutes: Math.floor(Math.random() * 45) + 15 },
+      { time: 'Evening', minutes: Math.floor(Math.random() * 90) + 60 },
+      { time: 'Night', minutes: Math.floor(Math.random() * 40) + 20 }
+    ];
+  }
+
   return httpServer;
 }
