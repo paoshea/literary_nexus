@@ -36,8 +36,15 @@ export default function AdminLogin() {
       const response = await apiRequest("POST", "/api/auth/login", data);
       
       if (response.ok) {
-        // Redirect to admin dashboard
-        window.location.href = "/platform-admin";
+        toast({
+          title: "Login Successful",
+          description: "Redirecting to admin dashboard...",
+        });
+        
+        // Force authentication check by reloading the page
+        setTimeout(() => {
+          window.location.href = "/platform-admin";
+        }, 1000);
       } else {
         toast({
           title: "Login Failed",

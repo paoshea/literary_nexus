@@ -40,8 +40,11 @@ export default function AuthLogin() {
           title: "Success",
           description: "Login successful! Redirecting...",
         });
-        // Redirect to home after successful login
-        window.location.href = "/";
+        
+        // Force authentication check by reloading the page
+        setTimeout(() => {
+          window.location.href = "/";
+        }, 1000);
       } else {
         const error = await response.json();
         toast({
