@@ -599,6 +599,28 @@ export default function Home() {
           </Card>
         </div>
 
+        {/* Call to Action - Join the Collaboration */}
+        <Card className="bg-gradient-to-r from-blue-600 to-purple-600 text-white mt-12">
+          <CardContent className="p-8 text-center">
+            <h3 className="text-2xl font-bold mb-4">Join the Collaboration</h3>
+            <p className="text-blue-100 mb-6 max-w-2xl mx-auto">
+              Be part of our growing community by contributing to collaborative collections. 
+              Share your favorite quotes, and soon your best jokes too!
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Button variant="secondary" asChild>
+                <Link href="/community">
+                  <Quote className="w-4 h-4 mr-2" />
+                  Contribute to Family Book
+                </Link>
+              </Button>
+              <Button variant="outline" className="border-white text-white hover:bg-white hover:text-purple-600">
+                <Star className="w-4 h-4 mr-2" />
+                Explore Collections
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
 
         </div>
       </div>
