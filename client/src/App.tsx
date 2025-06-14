@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { PageLoadingState } from "@/components/loading-states";
 import { ThemeProvider } from "@/components/theme-provider";
+import { DashboardRedirect } from "@/components/dashboard-redirect";
 import Landing from "@/pages/landing";
 import Home from "@/pages/home";
 import AuthorDashboard from "@/pages/author-dashboard";
@@ -171,23 +172,14 @@ function Router() {
     );
   }
 
-  // Role-based routing for authenticated users
-  const getUserDashboard = () => {
-    if (user?.isPlatformAdmin) return PlatformAdmin;
-    if (user?.platformRole === 'publisher') return PublisherDashboard;
-    if (user?.isAuthor) return AuthorBooks;
-    return ReaderDashboard;
-  };
-
-  const DashboardComponent = getUserDashboard();
-
   return (
     <Switch>
       <Route path="/" component={Home} />
       <Route>
         <AppLayout>
           <Switch>
-            <Route path="/dashboard" component={DashboardComponent} />
+            {/* Unified Dashboard Route - redirects to role-appropriate dashboard */}
+            <Route path="/dashboard" component={DashboardRedirect} />
             <Route path="/author-dashboard" component={AuthorDashboard} />
         <Route path="/reader-dashboard" component={ReaderDashboard} />
         <Route path="/publisher-dashboard" component={PublisherDashboard} />
