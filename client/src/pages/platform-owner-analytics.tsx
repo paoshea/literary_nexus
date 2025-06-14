@@ -50,7 +50,7 @@ export default function PlatformOwnerAnalytics() {
   const [loading, setLoading] = useState(false);
 
   // Check if user is platform owner (admin)
-  const isPlatformOwner = user?.role === 'admin';
+  const isPlatformOwner = user?.email === 'philip.a.oshea@gmail.com';
 
   useEffect(() => {
     if (isAuthenticated && isPlatformOwner) {

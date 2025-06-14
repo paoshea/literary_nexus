@@ -386,10 +386,13 @@ export default function AnalyticsDashboard() {
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="feature" />
                   <YAxis />
-                  <Tooltip formatter={(value, name) => [
-                    name === 'usage' ? value : `${value > 0 ? '+' : ''}${value}%`,
-                    name === 'usage' ? 'Usage Count' : 'Growth Rate'
-                  ]} />
+                  <Tooltip formatter={(value, name) => {
+                    const numValue = Number(value);
+                    return [
+                      name === 'usage' ? value : `${numValue > 0 ? '+' : ''}${value}%`,
+                      name === 'usage' ? 'Usage Count' : 'Growth Rate'
+                    ];
+                  }} />
                   <Bar dataKey="usage" fill="#8884d8" />
                 </BarChart>
               </ResponsiveContainer>
