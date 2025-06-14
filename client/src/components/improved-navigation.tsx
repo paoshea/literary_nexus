@@ -56,7 +56,8 @@ import {
   Crown,
   Globe,
   Timer,
-  Compass
+  Compass,
+  User
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -257,14 +258,20 @@ const navigationSections = [
   }
 ];
 
-// Add Settings section before the closing bracket
+// Add Account section before the closing bracket
 if (typeof window !== 'undefined') {
   navigationSections.push({
-    id: 'settings',
-    title: 'Settings',
-    icon: Settings,
-    description: 'Account and platform configuration',
+    id: 'account',
+    title: 'Account',
+    icon: User,
+    description: 'Personal settings and preferences',
     subItems: [
+      { 
+        href: '/profile', 
+        label: 'Profile', 
+        icon: User, 
+        description: 'Personal information and account settings'
+      },
       { 
         href: '/platform-settings', 
         label: 'Platform Settings', 
