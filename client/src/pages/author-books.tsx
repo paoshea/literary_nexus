@@ -141,11 +141,15 @@ export default function AuthorBooks() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {books.map((book: any) => (
-              <Card key={book.id} className="hover:shadow-lg transition-shadow">
+              <Card 
+                key={book.id} 
+                className="hover:shadow-lg transition-all duration-200 cursor-pointer group"
+                onClick={() => window.location.href = `/book-editor/${book.id}`}
+              >
                 <CardHeader className="pb-3">
                   <div className="flex justify-between items-start">
                     <div className="flex-1">
-                      <CardTitle className="text-lg line-clamp-2">{book.title}</CardTitle>
+                      <CardTitle className="text-lg line-clamp-2 group-hover:text-blue-600 transition-colors">{book.title}</CardTitle>
                       <div className="flex items-center gap-2 mt-2">
                         <Badge variant={book.status === 'published' ? 'default' : 'secondary'}>
                           {book.status}
@@ -186,7 +190,7 @@ export default function AuthorBooks() {
                     </div>
                   )}
                   
-                  <div className="flex gap-2 pt-2">
+                  <div className="flex gap-2 pt-2" onClick={(e) => e.stopPropagation()}>
                     <Button size="sm" variant="outline" asChild className="flex-1">
                       <Link href={`/book/${book.id}/view`}>
                         <Eye className="w-4 h-4 mr-1" />

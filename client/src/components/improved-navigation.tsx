@@ -66,7 +66,7 @@ const navigationSections = [
     description: 'Create and manage your stories',
     subItems: [
       { 
-        href: '/create-book', 
+        href: '/author-books', 
         label: 'Create & Edit Books', 
         icon: PenTool, 
         description: 'Write and edit your books'
