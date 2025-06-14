@@ -295,7 +295,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
 
       // Store token in database
-      await storage.createPasswordResetToken(user.id, resetToken, expiresAt);
+      await storage.createPasswordResetToken(user.id, email, resetToken, expiresAt);
 
       // Send email with reset link
       const resetUrl = `${req.protocol}://${req.get('host')}/reset-password?token=${resetToken}`;
