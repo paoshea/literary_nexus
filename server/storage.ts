@@ -64,6 +64,7 @@ import {
   writingMoodEntries,
   userMotivationSettings,
   userMotivationHistory,
+  passwordResetTokens,
   type User,
   type UpsertUser,
   type PhotoStory,
@@ -153,6 +154,12 @@ export interface IStorage {
   validateUser(email: string, password: string): Promise<User | null>;
   updateUserSubscription(userId: string, tier: string, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User>;
   updateUserRole(userId: string, roleData: { isAuthor?: boolean; platformRole?: string; isPlatformAdmin?: boolean }): Promise<User>;
+
+  // Password reset operations
+  createPasswordResetToken(userId: string, token: string, expiresAt: Date): Promise<void>;
+  getPasswordResetToken(token: string): Promise<{ userId: string; expiresAt: Date; used: boolean } | null>;
+  markPasswordResetTokenUsed(token: string): Promise<void>;
+  updateUserPassword(userId: string, hashedPassword: string): Promise<User>;
   
   // Organization operations
   createOrganization(organization: InsertOrganization): Promise<Organization>;
@@ -4583,6 +4590,69 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       console.error('Error getting book download URL:', error);
       return null;
+    }
+  }
+
+  // Password reset methods
+  async createPasswordResetToken(userId: string, token: string, expiresAt: Date): Promise<void> {
+    try {
+      await db.insert(passwordResetTokens).values({
+        userId,
+        token,
+        expiresAt,
+      });
+    } catch (error) {
+      console.error('Error creating password reset token:', error);
+      throw error;
+    }
+  }
+
+  async getPasswordResetToken(token: string): Promise<{ userId: string; expiresAt: Date; used: boolean } | null> {
+    try {
+      const [resetToken] = await db
+        .select({
+          userId: passwordResetTokens.userId,
+          expiresAt: passwordResetTokens.expiresAt,
+          used: passwordResetTokens.used,
+        })
+        .from(passwordResetTokens)
+        .where(eq(passwordResetTokens.token, token))
+        .limit(1);
+
+      return resetToken || null;
+    } catch (error) {
+      console.error('Error getting password reset token:', error);
+      return null;
+    }
+  }
+
+  async markPasswordResetTokenUsed(token: string): Promise<void> {
+    try {
+      await db
+        .update(passwordResetTokens)
+        .set({ used: true })
+        .where(eq(passwordResetTokens.token, token));
+    } catch (error) {
+      console.error('Error marking password reset token as used:', error);
+      throw error;
+    }
+  }
+
+  async updateUserPassword(userId: string, hashedPassword: string): Promise<User> {
+    try {
+      const [updatedUser] = await db
+        .update(users)
+        .set({ 
+          password: hashedPassword,
+          updatedAt: new Date()
+        })
+        .where(eq(users.id, userId))
+        .returning();
+
+      return updatedUser;
+    } catch (error) {
+      console.error('Error updating user password:', error);
+      throw error;
     }
   }
 
