@@ -186,22 +186,16 @@ const navigationSections = [
     description: 'Track your progress and engagement',
     subItems: [
       { 
-        href: '/analytics', 
-        label: 'Dashboard', 
+        href: '/my-analytics', 
+        label: 'My Analytics', 
         icon: TrendingUp, 
-        description: 'Performance overview'
-      },
-      { 
-        href: '/usage', 
-        label: 'Usage Stats', 
-        icon: BarChart3, 
-        description: 'Usage analytics'
+        description: 'Personal progress and insights'
       },
       { 
         href: '/reading-analytics', 
         label: 'Reading Stats', 
         icon: BookOpen, 
-        description: 'Reading progress'
+        description: 'Reading progress and habits'
       }
     ]
   },
