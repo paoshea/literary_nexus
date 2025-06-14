@@ -12,6 +12,7 @@ import Home from "@/pages/home";
 import AuthorDashboard from "@/pages/author-dashboard";
 import ReaderDashboard from "@/pages/reader-dashboard";
 import PublisherDashboard from "@/pages/publisher-dashboard";
+import EnhancedPublisherDashboard from "@/pages/enhanced-publisher-dashboard";
 import BookVerification from "@/pages/book-verification";
 import BookEditor from "@/pages/book-editor";
 import BookViewer from "@/pages/book-viewer";
@@ -195,6 +196,7 @@ function Router() {
         <Route path="/achievements" component={Achievements} />
         <Route path="/usage" component={() => <UsageDashboard />} />
         <Route path="/publishing-dashboard" component={PublishingDashboard} />
+        <Route path="/self-publishing-marketplace" component={EnhancedPublisherDashboard} />
         <Route path="/create-book" component={CreateBook} />
         <Route path="/ai-writing" component={AiAssistant} />
         <Route path="/ai-assistant" component={AiAssistant} />

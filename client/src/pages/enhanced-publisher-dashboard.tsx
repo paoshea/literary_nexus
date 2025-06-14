@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useAuth } from '@/hooks/use-auth';
+import { useAuth } from '@/hooks/useAuth';
 import AuthorManagementDashboard from '@/components/publisher/author-management-dashboard';
 import RevenueAnalyticsDashboard from '@/components/publisher/revenue-analytics-dashboard';
 import SubmissionWorkflowDashboard from '@/components/publisher/submission-workflow-dashboard';
