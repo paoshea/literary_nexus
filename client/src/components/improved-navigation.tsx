@@ -509,6 +509,12 @@ export function ImprovedNavigation() {
                           Featuring Now
                         </Button>
                       </Link>
+                      <Link href="/coming-soon" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Button variant="ghost" size="sm" className="w-full justify-start">
+                          <Clock className="w-4 h-4 mr-2" />
+                          Coming Soon
+                        </Button>
+                      </Link>
                       <Link href="/settings" onClick={() => setIsMobileMenuOpen(false)}>
                         <Button variant="ghost" size="sm" className="w-full justify-start">
                           <Settings className="w-4 h-4 mr-2" />

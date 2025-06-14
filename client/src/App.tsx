@@ -50,6 +50,7 @@ import Achievements from "@/pages/achievements";
 import CollaborationRewards from "@/pages/collaboration-rewards";
 import CollaborationLeaderboard from "@/pages/collaboration-leaderboard";
 import FeaturingNow from "@/pages/featuring-now";
+import ComingSoon from "@/pages/coming-soon";
 import { AppLayout } from "@/components/app-layout";
 import { UsageDashboard } from "@/components/usage-dashboard";
 import PublishingDashboard from "@/pages/publishing-dashboard";
@@ -190,6 +191,7 @@ function Router() {
         <Route path="/book/:bookId/view" component={BookViewer} />
         <Route path="/profile" component={Profile} />
         <Route path="/featuring-now" component={FeaturingNow} />
+        <Route path="/coming-soon" component={ComingSoon} />
         <Route path="/settings" component={Settings} />
         <Route path="/search" component={Search} />
         <Route path="/notifications" component={Notifications} />

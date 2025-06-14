@@ -21,7 +21,8 @@ import {
   ArrowRight,
   FileText,
   PenTool,
-  Video
+  Video,
+  Smile
 } from "lucide-react";
 
 export default function CollaborationHub() {
