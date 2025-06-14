@@ -171,7 +171,7 @@ const navigationSections = [
       },
       { 
         href: '/publisher-dashboard', 
-        label: 'Organization Management', 
+        label: 'Publisher Organizations', 
         icon: BarChart3, 
         description: 'Organization settings and team management'
       },
