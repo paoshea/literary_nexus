@@ -206,12 +206,6 @@ const navigationSections = [
         label: 'Author Achievements', 
         icon: Trophy, 
         description: 'Writing streaks, mood tracking, and achievement progress'
-      },
-      { 
-        href: '/collaboration-analytics', 
-        label: 'Collaboration Analytics', 
-        icon: Users, 
-        description: 'Community engagement and project metrics'
       }
     ]
   },
@@ -244,6 +238,12 @@ const navigationSections = [
         label: 'Live Sessions', 
         icon: Calendar, 
         description: 'Real-time Engagements'
+      },
+      { 
+        href: '/collaboration-analytics', 
+        label: 'Collaboration Analytics', 
+        icon: BarChart3, 
+        description: 'Community engagement and project metrics'
       }
     ]
   },
