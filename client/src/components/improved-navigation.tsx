@@ -190,22 +190,16 @@ const navigationSections = [
     description: 'Track your progress and engagement',
     subItems: [
       { 
-        href: '/author-analytics', 
-        label: 'Author Analytics', 
-        icon: TrendingUp, 
-        description: 'Track your writing progress and reader engagement'
-      },
-      { 
         href: '/reading-analytics', 
         label: 'Reading Stats', 
         icon: BookOpen, 
         description: 'Reading progress and habits'
       },
       { 
-        href: '/collaboration-analytics', 
-        label: 'Collaboration Analytics', 
-        icon: Users, 
-        description: 'Community engagement and project metrics'
+        href: '/author-analytics', 
+        label: 'Author Analytics', 
+        icon: TrendingUp, 
+        description: 'Track your writing progress and reader engagement'
       },
       { 
         href: '/author-gamification', 
@@ -214,10 +208,10 @@ const navigationSections = [
         description: 'Writing streaks, mood tracking, and achievement progress'
       },
       { 
-        href: '/my-analytics', 
-        label: 'Personal Analytics', 
-        icon: BarChart3, 
-        description: 'Individual performance metrics'
+        href: '/collaboration-analytics', 
+        label: 'Collaboration Analytics', 
+        icon: Users, 
+        description: 'Community engagement and project metrics'
       }
     ]
   },
