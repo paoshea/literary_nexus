@@ -21,12 +21,27 @@ export function FoundingMemberCelebration({ onCelebrationComplete }: FoundingMem
     if (isAuthenticated && user && !hasTriggered) {
       const isFoundingMember = user.lifetimeMembership || user.subscriptionTier === 'founding_member';
       
+      console.log('🎉 Founding Member Check:', {
+        isAuthenticated,
+        userId: user.id,
+        isFoundingMember,
+        hasTriggered
+      });
+      
       if (isFoundingMember) {
         // Check if celebration has been shown before for this user
         const celebrationKey = `founding-member-celebration-${user.id}`;
         const hasSeenCelebration = localStorage.getItem(celebrationKey);
         
+        console.log('🎉 Celebration Check:', {
+          celebrationKey,
+          hasSeenCelebration,
+          localStorage: typeof localStorage
+        });
+        
         if (!hasSeenCelebration) {
+          console.log('🎉 Triggering celebration for first time visit');
+          
           // Small delay to ensure page is loaded
           setTimeout(() => {
             setShowCelebration(true);
@@ -35,6 +50,7 @@ export function FoundingMemberCelebration({ onCelebrationComplete }: FoundingMem
             
             // Mark celebration as seen
             localStorage.setItem(celebrationKey, 'true');
+            console.log('🎉 Celebration marked as seen in localStorage');
             
             // Hide celebration after 5 seconds
             setTimeout(() => {
@@ -45,6 +61,8 @@ export function FoundingMemberCelebration({ onCelebrationComplete }: FoundingMem
               }, 1000);
             }, 5000);
           }, 500);
+        } else {
+          console.log('🎉 Celebration already seen, skipping');
         }
       }
     }
