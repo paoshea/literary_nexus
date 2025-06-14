@@ -3,13 +3,7 @@ import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
 
-interface NavigationSubItem {
-  href: string;
-  label: string;
-  icon: any;
-  description: string;
-  adminOnly?: boolean;
-}
+
 import { NotificationBell, NotificationToast } from "@/components/notification-center";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -293,23 +287,20 @@ if (typeof window !== 'undefined') {
         href: '/platform-settings', 
         label: 'Platform Settings', 
         icon: Settings, 
-        description: 'Admin platform configuration',
-        adminOnly: true
-      } as NavigationSubItem,
+        description: 'Admin platform configuration'
+      },
       { 
         href: '/platform-owner-analytics', 
         label: 'Platform Analytics', 
         icon: BarChart3, 
-        description: 'Advanced platform metrics and insights',
-        adminOnly: true
-      } as NavigationSubItem,
+        description: 'Advanced platform metrics and insights'
+      },
       { 
         href: '/founding-members', 
         label: 'Founding Members', 
         icon: Crown, 
-        description: 'Founding member management',
-        adminOnly: true
-      } as NavigationSubItem
+        description: 'Founding member management'
+      }
     ]
   });
 }
@@ -475,7 +466,6 @@ export function ImprovedNavigation() {
                 </CollapsibleTrigger>
                 <CollapsibleContent className="space-y-1 ml-8 mt-1">
                   {section.subItems
-                    .filter(item => !item.adminOnly || user?.isPlatformAdmin)
                     .map((item) => (
                     <Link key={item.href} href={item.href}>
                       <Button
