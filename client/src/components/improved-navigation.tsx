@@ -176,16 +176,16 @@ const navigationSections = [
         description: 'Track your writing progress and reader engagement'
       },
       { 
-        href: '/collaboration-analytics', 
-        label: 'Collaboration Analytics', 
-        icon: Users, 
-        description: 'Community engagement and project metrics'
-      },
-      { 
         href: '/reading-analytics', 
         label: 'Reading Stats', 
         icon: BookOpen, 
         description: 'Reading progress and habits'
+      },
+      { 
+        href: '/collaboration-analytics', 
+        label: 'Collaboration Analytics', 
+        icon: Users, 
+        description: 'Community engagement and project metrics'
       }
     ]
   },
