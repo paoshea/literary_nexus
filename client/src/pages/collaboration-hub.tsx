@@ -202,6 +202,53 @@ export default function CollaborationHub() {
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6">
+            {/* Recent Activity - Moved to top */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Recent Community Activity</CardTitle>
+                <CardDescription>Latest collaboration and community updates</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {recentActivity.map((activity) => (
+                    <div key={activity.id} className="flex items-start space-x-3">
+                      <div className="mt-1">
+                        {activity.status === "completed" && <CheckCircle className="h-4 w-4 text-green-500" />}
+                        {activity.status === "pending" && <Clock className="h-4 w-4 text-yellow-500" />}
+                        {activity.status === "active" && <AlertCircle className="h-4 w-4 text-blue-500" />}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1">
+                          <p className="text-sm text-gray-900 dark:text-gray-100">{activity.message}</p>
+                          {activity.category && (
+                            <Badge variant="outline" className={
+                              activity.category === "community" 
+                                ? "text-purple-600 border-purple-300 text-xs" 
+                                : "text-blue-600 border-blue-300 text-xs"
+                            }>
+                              {activity.category}
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">{activity.time}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                
+                {/* Show message if no community data available */}
+                {(!(communityStats as any)?.recentActivity || (communityStats as any)?.recentActivity?.length === 0) && (
+                  user?.isFoundingAuthor || user?.isFoundingReader
+                ) && (
+                  <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                    <p className="text-sm text-blue-800 dark:text-blue-200">
+                      Community activity from the Family Book will appear here. Start by adding quotes to see collaborative updates!
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Quick Actions */}
               <Card>
@@ -237,50 +284,35 @@ export default function CollaborationHub() {
                 </CardContent>
               </Card>
 
-              {/* Recent Activity */}
+              {/* Placeholder for balance - could add collaboration highlights */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Recent Community Activity</CardTitle>
-                  <CardDescription>Latest collaboration and community updates</CardDescription>
+                  <CardTitle>Collaboration Highlights</CardTitle>
+                  <CardDescription>Featured collaborative projects</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    {recentActivity.map((activity) => (
-                      <div key={activity.id} className="flex items-start space-x-3">
-                        <div className="mt-1">
-                          {activity.status === "completed" && <CheckCircle className="h-4 w-4 text-green-500" />}
-                          {activity.status === "pending" && <Clock className="h-4 w-4 text-yellow-500" />}
-                          {activity.status === "active" && <AlertCircle className="h-4 w-4 text-blue-500" />}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <p className="text-sm text-gray-900 dark:text-gray-100">{activity.message}</p>
-                            {activity.category && (
-                              <Badge variant="outline" className={
-                                activity.category === "community" 
-                                  ? "text-purple-600 border-purple-300 text-xs" 
-                                  : "text-blue-600 border-blue-300 text-xs"
-                              }>
-                                {activity.category}
-                              </Badge>
-                            )}
-                          </div>
-                          <p className="text-xs text-gray-500 dark:text-gray-400">{activity.time}</p>
+                    <div className="flex items-center justify-between p-3 border rounded-lg">
+                      <div className="flex items-center space-x-3">
+                        <BookOpen className="h-5 w-5 text-blue-600" />
+                        <div>
+                          <p className="font-medium text-sm">Family Book of Favorite Quotes</p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">7 quotes from 3 contributors</p>
                         </div>
                       </div>
-                    ))}
-                  </div>
-                  
-                  {/* Show message if no community data available */}
-                  {(!(communityStats as any)?.recentActivity || (communityStats as any)?.recentActivity?.length === 0) && (
-                    user?.isFoundingAuthor || user?.isFoundingReader
-                  ) && (
-                    <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-                      <p className="text-sm text-blue-800 dark:text-blue-200">
-                        Community activity from the Family Book will appear here. Start by adding quotes to see collaborative updates!
-                      </p>
+                      <Badge variant="secondary">Active</Badge>
                     </div>
-                  )}
+                    <div className="flex items-center justify-between p-3 border rounded-lg opacity-60">
+                      <div className="flex items-center space-x-3">
+                        <Smile className="h-5 w-5 text-green-600" />
+                        <div>
+                          <p className="font-medium text-sm">Community Joke Book</p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">Coming soon</p>
+                        </div>
+                      </div>
+                      <Badge variant="outline">Ready</Badge>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
             </div>
