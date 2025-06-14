@@ -195,7 +195,6 @@ function Router() {
         <Route path="/sessions" component={LiveSessionsPage} />
         <Route path="/messages" component={EnhancedMessaging} />
         <Route path="/forum" component={Forum} />
-        <Route path="/community-forum" component={Forum} />
         <Route path="/submissions" component={BookSubmission} />
         <Route path="/book-submission" component={BookSubmission} />
         <Route path="/subscription" component={Subscription} />

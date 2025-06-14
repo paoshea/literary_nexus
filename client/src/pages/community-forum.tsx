@@ -226,19 +226,19 @@ export default function CommunityForum() {
         </div>
 
         {/* Search and Actions */}
-        <div className="flex flex-col md:flex-row gap-4 mb-8">
+        <div className="flex flex-col sm:flex-row gap-4 mb-8">
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
             <Input
               placeholder="Search topics, posts, or users..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
+              className="pl-10 text-sm"
             />
           </div>
           <Dialog open={isCreatePostOpen} onOpenChange={setIsCreatePostOpen}>
             <DialogTrigger asChild>
-              <Button disabled={!isAuthenticated}>
+              <Button disabled={!isAuthenticated} className="w-full sm:w-auto">
                 <Plus className="h-4 w-4 mr-2" />
                 Join Discussion
               </Button>
@@ -302,11 +302,11 @@ export default function CommunityForum() {
         </div>
 
         <Tabs defaultValue="categories" className="space-y-8">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="categories">Categories</TabsTrigger>
-            <TabsTrigger value="trending">Trending</TabsTrigger>
-            <TabsTrigger value="recent">Recent Posts</TabsTrigger>
-            <TabsTrigger value="my-posts">My Posts</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 gap-1">
+            <TabsTrigger value="categories" className="text-xs md:text-sm">Categories</TabsTrigger>
+            <TabsTrigger value="trending" className="text-xs md:text-sm">Trending</TabsTrigger>
+            <TabsTrigger value="recent" className="text-xs md:text-sm">Recent Posts</TabsTrigger>
+            <TabsTrigger value="my-posts" className="text-xs md:text-sm">My Posts</TabsTrigger>
           </TabsList>
 
           {/* Categories */}
@@ -359,24 +359,26 @@ export default function CommunityForum() {
               <CardContent>
                 <div className="space-y-6">
                   {trendingTopics.map((topic, index) => (
-                    <div key={topic.id} className="flex items-start space-x-4 p-4 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer">
-                      <div className="flex-shrink-0 w-8 h-8 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-sm font-bold">
+                    <div key={topic.id} className="flex items-start space-x-3 p-3 md:p-4 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer">
+                      <div className="flex-shrink-0 w-6 h-6 md:w-8 md:h-8 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-xs md:text-sm font-bold">
                         {index + 1}
                       </div>
-                      <div className="flex-1">
-                        <h3 className="font-semibold text-gray-900 dark:text-white mb-1">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-semibold text-gray-900 dark:text-white mb-1 text-sm md:text-base truncate">
                           {topic.title}
                         </h3>
-                        <div className="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
-                          <span>by {topic.author}</span>
-                          <span>{topic.replies} replies</span>
-                          <span>{topic.views} views</span>
-                          <Badge variant="outline" className="text-xs">
-                            {topic.category}
-                          </Badge>
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-4 space-y-1 sm:space-y-0 text-xs md:text-sm text-gray-500 dark:text-gray-400">
+                          <span className="truncate">by {topic.author}</span>
+                          <div className="flex items-center space-x-2 sm:space-x-4">
+                            <span>{topic.replies} replies</span>
+                            <span>{topic.views} views</span>
+                            <Badge variant="outline" className="text-xs">
+                              {topic.category}
+                            </Badge>
+                          </div>
                         </div>
                       </div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400">
+                      <div className="text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">
                         {topic.timestamp}
                       </div>
                     </div>
