@@ -165,7 +165,7 @@ const navigationSections = [
     subItems: [
       { 
         href: '/self-publishing-marketplace', 
-        label: 'Publisher Dashboard', 
+        label: 'Self-Publishing Marketplace', 
         icon: Layout, 
         description: 'Your publishing workspace and marketplace'
       },
