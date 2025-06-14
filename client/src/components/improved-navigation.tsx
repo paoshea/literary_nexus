@@ -272,8 +272,6 @@ export function ImprovedNavigation() {
   // Check if we're on the Home page which needs full-width layout
   const isHomePage = location === "/";
   
-
-  
   return (
     <>
       {/* Desktop Sidebar - Hidden on Home page */}
