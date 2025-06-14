@@ -157,13 +157,7 @@ const navigationSections = [
         href: '/community', 
         label: 'Collaborative Collections', 
         icon: BookOpen, 
-        description: 'Shared quote books and collaborative projects'
-      },
-      { 
-        href: '/collaborative-quotes', 
-        label: 'Family Book', 
-        icon: Heart, 
-        description: 'Founding member exclusive quote collection'
+        description: 'Shared quote books including Family Book'
       },
       { 
         href: '/community-forum', 
