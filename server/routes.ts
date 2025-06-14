@@ -143,6 +143,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
   
+  // Configure passport for email/password authentication
+  passport.use(new LocalStrategy({
+    usernameField: 'email',
+    passwordField: 'password'
+  }, async (email, password, done) => {
+    try {
+      const user = await storage.validateUser(email, password);
+      if (user) {
+        return done(null, user);
+      } else {
+        return done(null, false, { message: 'Invalid email or password' });
+      }
+    } catch (error) {
+      return done(error);
+    }
+  }));
+
+  // Passport serialization for sessions
+  passport.serializeUser((user: any, done) => {
+    console.log('Serializing user:', user);
+    // Handle both OAuth and email/password users
+    if (user.id) {
+      done(null, { type: 'local', id: user.id });
+    } else if (user.claims?.sub) {
+      done(null, { type: 'oauth', id: user.claims.sub });
+    } else {
+      done(new Error('Invalid user object for serialization'));
+    }
+  });
+
+  passport.deserializeUser(async (serializedUser: any, done) => {
+    try {
+      console.log('Deserializing user:', serializedUser);
+      const user = await storage.getUser(serializedUser.id);
+      if (user) {
+        console.log('Successfully deserialized database user:', user.id);
+        done(null, user);
+      } else {
+        console.log('User not found during deserialization:', serializedUser.id);
+        done(null, false);
+      }
+    } catch (error) {
+      console.log('Error during deserialization:', error);
+      done(error);
+    }
+  });
+  
   // Google OAuth setup
   const { setupGoogleAuth } = await import("./googleAuth");
   setupGoogleAuth(app);
