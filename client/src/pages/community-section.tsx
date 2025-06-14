@@ -32,15 +32,15 @@ export default function CommunitySection() {
     if (story.id === 12 && isFoundingMember) {
       return true;
     }
-    // Show other collaborative books where user is a collaborator
-    return story.storyData?.settings?.isCollaborative && 
-           story.collaborators?.some((collab: any) => collab.id === user?.id);
+    // Show collaborative books that have been moved to community
+    return (story.settings?.isCollaborative && story.settings?.isCommunityBook) ||
+           (story.isPublic && story.settings?.isCollaborative);
   }).map((story: any) => ({
     id: story.id,
     title: story.title,
     description: story.description,
-    quotesCount: story.storyData?.quotes?.length || 0,
-    collaboratorCount: story.collaborators?.length || 0,
+    quotesCount: story.storyData?.quotes?.length || story.chapters?.length || 0,
+    collaboratorCount: story.collaborators?.length || 1,
     isFoundingBook: story.id === 12,
     createdAt: story.createdAt,
     updatedAt: story.updatedAt
