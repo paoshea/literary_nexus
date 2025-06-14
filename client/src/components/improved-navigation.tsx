@@ -172,6 +172,12 @@ const navigationSections = [
         label: 'Organization Management', 
         icon: BarChart3, 
         description: 'Organization settings and team management'
+      },
+      { 
+        href: '/advanced-payment', 
+        label: 'Payment Systems', 
+        icon: Store, 
+        description: 'Advanced payment processing and monetization'
       }
     ]
   },
@@ -204,6 +210,12 @@ const navigationSections = [
         label: 'Author Achievements', 
         icon: Trophy, 
         description: 'Writing streaks, mood tracking, and achievement progress'
+      },
+      { 
+        href: '/my-analytics', 
+        label: 'Personal Analytics', 
+        icon: BarChart3, 
+        description: 'Individual performance metrics'
       }
     ]
   },
@@ -260,6 +272,45 @@ const navigationSections = [
     ]
   }
 ];
+
+// Add Settings section before the closing bracket
+if (typeof window !== 'undefined') {
+  navigationSections.push({
+    id: 'settings',
+    title: 'Settings',
+    icon: Settings,
+    description: 'Account and platform configuration',
+    subItems: [
+      { 
+        href: '/profile', 
+        label: 'Profile Settings', 
+        icon: UserIcon, 
+        description: 'Manage your account and preferences'
+      },
+      { 
+        href: '/platform-settings', 
+        label: 'Platform Settings', 
+        icon: Settings, 
+        description: 'Admin platform configuration',
+        adminOnly: true
+      },
+      { 
+        href: '/platform-owner-analytics', 
+        label: 'Platform Analytics', 
+        icon: BarChart3, 
+        description: 'Advanced platform metrics and insights',
+        adminOnly: true
+      },
+      { 
+        href: '/founding-members', 
+        label: 'Founding Members', 
+        icon: Crown, 
+        description: 'Founding member management',
+        adminOnly: true
+      }
+    ]
+  });
+}
 
 export function ImprovedNavigation() {
   const { user } = useAuth();
@@ -421,7 +472,9 @@ export function ImprovedNavigation() {
                   </Button>
                 </CollapsibleTrigger>
                 <CollapsibleContent className="space-y-1 ml-8 mt-1">
-                  {section.subItems.map((item) => (
+                  {section.subItems
+                    .filter(item => !item.adminOnly || user?.isPlatformAdmin)
+                    .map((item) => (
                     <Link key={item.href} href={item.href}>
                       <Button
                         variant={location === item.href || location.startsWith(item.href + "?") ? "secondary" : "ghost"}
