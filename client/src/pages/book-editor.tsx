@@ -714,17 +714,17 @@ Write your chapter content here using markdown formatting...
               )}
               
               {!isCreating && !editingChapter && (
-                <CardContent className="py-16 text-center text-gray-500 dark:text-gray-400">
-                  <FileText className="h-16 w-16 mx-auto mb-4 opacity-50" />
-                  <h3 className="text-lg font-medium mb-2">Ready to write?</h3>
-                  <p className="mb-4">Select a chapter to edit or create a new one to start writing your book</p>
-                  <div className="flex flex-col sm:flex-row gap-3 justify-center items-center">
-                    <Button onClick={() => setIsCreating(true)}>
+                <CardContent className="py-8 md:py-16 text-center text-gray-500 dark:text-gray-400 px-4">
+                  <FileText className="h-12 w-12 md:h-16 md:w-16 mx-auto mb-4 opacity-50" />
+                  <h3 className="text-base md:text-lg font-medium mb-2">Ready to write?</h3>
+                  <p className="mb-4 text-sm md:text-base">Select a chapter to edit or create a new one to start writing your book</p>
+                  <div className="flex flex-col gap-3 justify-center items-center max-w-md mx-auto">
+                    <Button onClick={() => setIsCreating(true)} className="w-full sm:w-auto">
                       <PlusCircle className="h-4 w-4 mr-2" />
                       Create New Chapter
                     </Button>
                     {chapters.length > 0 && (
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
                         <span className="text-sm">or</span>
                         <select 
                           onChange={(e) => {
@@ -736,7 +736,7 @@ Write your chapter content here using markdown formatting...
                               }
                             }
                           }}
-                          className="px-3 py-2 border border-gray-300 rounded-md bg-white dark:bg-gray-800 dark:border-gray-600 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+                          className="w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-md bg-white dark:bg-gray-800 dark:border-gray-600 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary text-sm"
                           defaultValue=""
                         >
                           <option value="" disabled>Edit existing chapter</option>
