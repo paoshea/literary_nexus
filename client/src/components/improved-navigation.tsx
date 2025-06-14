@@ -67,9 +67,9 @@ const navigationSections = [
     subItems: [
       { 
         href: '/create-book', 
-        label: 'Create Book', 
+        label: 'Create & Edit Books', 
         icon: PenTool, 
-        description: 'Start writing a new book'
+        description: 'Write and edit your books'
       },
       { 
         href: '/quote-books', 
@@ -88,12 +88,6 @@ const navigationSections = [
         label: 'AI Assistant', 
         icon: Zap, 
         description: 'Get writing help from AI'
-      },
-      { 
-        href: '/book-editor', 
-        label: 'Book Editor', 
-        icon: Edit3, 
-        description: 'Edit your books'
       },
       { 
         href: '/writer/motivation', 
