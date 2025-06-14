@@ -81,12 +81,6 @@ const navigationSections = [
         description: 'Join reading communities'
       },
       { 
-        href: '/reader-gamification', 
-        label: 'Reader Achievements', 
-        icon: Trophy, 
-        description: 'Streaks, mood tracking, and gamified progress'
-      },
-      { 
         href: '/mobile-reader', 
         label: 'Mobile Reader', 
         icon: Globe, 
@@ -229,9 +223,9 @@ const navigationSections = [
     subItems: [
       { 
         href: '/reading-analytics', 
-        label: 'Reading Stats', 
+        label: 'Reading Stats & Achievements', 
         icon: BookOpen, 
-        description: 'Reading progress and habits'
+        description: 'Reading progress, habits, streaks, and mood tracking'
       },
       { 
         href: '/author-analytics', 
