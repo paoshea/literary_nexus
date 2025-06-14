@@ -127,15 +127,15 @@ export default function AnalyticsDashboard() {
   const contentData = (analyticsData as any)?.contentMetrics;
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex justify-between items-center">
+    <div className="container mx-auto p-3 sm:p-6 space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center space-y-4 sm:space-y-0">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Analytics Dashboard</h1>
-          <p className="text-muted-foreground">Comprehensive platform insights and performance metrics</p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Analytics Dashboard</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">Comprehensive platform insights and performance metrics</p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center space-y-2 sm:space-y-0 sm:gap-4">
           <Select value={timeRange} onValueChange={setTimeRange}>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="w-full sm:w-[180px]">
               <SelectValue placeholder="Select time range" />
             </SelectTrigger>
             <SelectContent>
@@ -150,6 +150,7 @@ export default function AnalyticsDashboard() {
             disabled={refreshing}
             variant="outline"
             size="sm"
+            className="w-full sm:w-auto"
           >
             <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
             Refresh
@@ -158,7 +159,7 @@ export default function AnalyticsDashboard() {
       </div>
 
       {/* Key Metrics Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Users</CardTitle>
@@ -220,16 +221,16 @@ export default function AnalyticsDashboard() {
         </Card>
       </div>
 
-      <Tabs defaultValue="revenue" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="revenue">Revenue Analytics</TabsTrigger>
-          <TabsTrigger value="engagement">User Engagement</TabsTrigger>
-          <TabsTrigger value="content">Content Performance</TabsTrigger>
-          <TabsTrigger value="realtime">Real-time Insights</TabsTrigger>
+      <Tabs defaultValue="revenue" className="space-y-4 sm:space-y-6">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto">
+          <TabsTrigger value="revenue" className="text-xs sm:text-sm px-2 sm:px-3 py-2">Revenue</TabsTrigger>
+          <TabsTrigger value="engagement" className="text-xs sm:text-sm px-2 sm:px-3 py-2">Engagement</TabsTrigger>
+          <TabsTrigger value="content" className="text-xs sm:text-sm px-2 sm:px-3 py-2">Content</TabsTrigger>
+          <TabsTrigger value="realtime" className="text-xs sm:text-sm px-2 sm:px-3 py-2">Real-time</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="revenue" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <TabsContent value="revenue" className="space-y-3 sm:space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-6">
             <Card>
               <CardHeader>
                 <CardTitle>Revenue Trends</CardTitle>
