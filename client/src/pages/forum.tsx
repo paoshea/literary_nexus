@@ -12,6 +12,19 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { formatDistanceToNow } from "date-fns";
 
+// Safe date formatting function to handle invalid dates
+const safeFormatDistanceToNow = (dateString: string | null | undefined): string => {
+  if (!dateString) return 'unknown time';
+  
+  try {
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return 'unknown time';
+    return formatDistanceToNow(date);
+  } catch (error) {
+    return 'unknown time';
+  }
+};
+
 interface ForumPost {
   id: number;
   title: string;
@@ -195,7 +208,7 @@ export default function Forum() {
                       <span>{selectedPost.author?.email || 'Anonymous User'}</span>
                     </div>
                     <span>•</span>
-                    <span>{formatDistanceToNow(new Date(selectedPost.createdAt))} ago</span>
+                    <span>{safeFormatDistanceToNow(selectedPost.createdAt)} ago</span>
                     <span>•</span>
                     <span>{selectedPost.viewCount} views</span>
                   </div>
@@ -247,7 +260,7 @@ export default function Forum() {
                           </Avatar>
                           <span className="font-medium">{reply.author?.email || 'Anonymous User'}</span>
                           <span className="text-sm text-gray-500">
-                            {formatDistanceToNow(new Date(reply.createdAt))} ago
+                            {safeFormatDistanceToNow(reply.createdAt)} ago
                           </span>
                           {reply.isAcceptedAnswer && (
                             <Badge variant="secondary" className="bg-green-100 text-green-800">
@@ -410,7 +423,7 @@ export default function Forum() {
                                 <span>•</span>
                                 <div className="flex items-center gap-1">
                                   <Clock className="w-3 h-3" />
-                                  {formatDistanceToNow(new Date(post.lastActivityAt))} ago
+                                  {safeFormatDistanceToNow(post.lastActivityAt)} ago
                                 </div>
                                 <span>•</span>
                                 <div className="flex items-center gap-1">
