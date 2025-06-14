@@ -475,7 +475,7 @@ export class DatabaseStorage implements IStorage {
     
     // Automatically assign founding member status if available
     let foundingMemberData = {};
-    if (eligibility.authorsAvailable > 0) {
+    if (eligibility.authorsCount < 100) {
       // Assign as founding author
       foundingMemberData = {
         isFoundingAuthor: true,
@@ -484,7 +484,7 @@ export class DatabaseStorage implements IStorage {
         lifetimeMembership: true,
         subscriptionTier: 'lifetime'
       };
-    } else if (eligibility.readersAvailable > 0) {
+    } else if (eligibility.readersCount < 100) {
       // Assign as founding reader
       foundingMemberData = {
         isFoundingAuthor: false,
