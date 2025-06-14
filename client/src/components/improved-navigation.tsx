@@ -503,6 +503,12 @@ export function ImprovedNavigation() {
                           Profile Settings
                         </Button>
                       </Link>
+                      <Link href="/featuring-now" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Button variant="ghost" size="sm" className="w-full justify-start">
+                          <Star className="w-4 h-4 mr-2" />
+                          Featuring Now
+                        </Button>
+                      </Link>
                       <Link href="/settings" onClick={() => setIsMobileMenuOpen(false)}>
                         <Button variant="ghost" size="sm" className="w-full justify-start">
                           <Settings className="w-4 h-4 mr-2" />
