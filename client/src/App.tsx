@@ -57,6 +57,7 @@ import PublishingDashboard from "@/pages/publishing-dashboard";
 import EmojiReactionsDemo from "@/pages/emoji-reactions-demo";
 import FoundingMembersPage from "@/pages/founding-members";
 import PlatformSettings from "@/pages/platform-settings";
+import PlatformOwnerAnalytics from "@/pages/platform-owner-analytics";
 import AIWritingAssistant from "@/pages/ai-writing-assistant";
 import WritingTimerPage from "@/pages/writing-timer";
 import AiAssistant from "@/pages/ai-assistant";

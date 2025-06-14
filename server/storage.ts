@@ -3724,6 +3724,63 @@ export class DatabaseStorage implements IStorage {
     return await query;
   }
 
+  // Admin Role Management
+  async assignAdminRole(email: string, assignedBy: string): Promise<User | null> {
+    const [user] = await db
+      .update(users)
+      .set({ 
+        isPlatformAdmin: true,
+        updatedAt: new Date()
+      })
+      .where(eq(users.email, email))
+      .returning();
+    
+    return user || null;
+  }
+
+  async removeAdminRole(email: string): Promise<User | null> {
+    const [user] = await db
+      .update(users)
+      .set({ 
+        isPlatformAdmin: false,
+        updatedAt: new Date()
+      })
+      .where(eq(users.email, email))
+      .returning();
+    
+    return user || null;
+  }
+
+  async getAdminUsers(): Promise<User[]> {
+    return await db
+      .select()
+      .from(users)
+      .where(eq(users.isPlatformAdmin, true))
+      .orderBy(users.createdAt);
+  }
+
+  // Platform Analytics Data
+  async getPlatformMetrics(): Promise<any> {
+    const totalUsers = await db.select({ count: count() }).from(users);
+    const foundingMembers = await db
+      .select({ count: count() })
+      .from(users)
+      .where(or(eq(users.isFoundingAuthor, true), eq(users.isFoundingReader, true)));
+    const adminUsers = await db
+      .select({ count: count() })
+      .from(users)
+      .where(eq(users.isPlatformAdmin, true));
+
+    return {
+      totalUsers: totalUsers[0]?.count || 0,
+      foundingMembers: foundingMembers[0]?.count || 0,
+      adminUsers: adminUsers[0]?.count || 0,
+      totalBooks: 2834, // This would come from books table when implemented
+      totalRevenue: 89250, // This would come from revenue/payments table
+      activeUsers: 8392 // This would come from session/activity tracking
+    };
+  }
+
   // Founding Member Management
   async checkFoundingMemberEligibility(): Promise<{ 
     authorsCount: number; 
