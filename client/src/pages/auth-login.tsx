@@ -148,6 +148,12 @@ export default function AuthLogin() {
                 <Button type="submit" className="w-full" disabled={isLoading}>
                   {isLoading ? "Signing in..." : "Sign In"}
                 </Button>
+                
+                <div className="text-center">
+                  <Link href="/forgot-password" className="text-sm text-blue-600 dark:text-blue-400 hover:underline">
+                    Forgot your password?
+                  </Link>
+                </div>
               </form>
             </Form>
           </CardContent>

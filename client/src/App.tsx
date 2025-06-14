@@ -27,6 +27,8 @@ import DemoOnboarding from "@/pages/demo-onboarding";
 import AuthLogin from "@/pages/auth-login";
 import AuthRegister from "@/pages/auth-register";
 import AdminLogin from "@/pages/admin-login";
+import ForgotPassword from "@/pages/forgot-password";
+import ResetPassword from "@/pages/reset-password";
 import Search from "@/pages/search";
 import Notifications from "@/pages/notifications";
 import LiveSessionsPage from "@/pages/live-sessions-page";
@@ -134,6 +136,8 @@ function Router() {
         <Route path="/auth/login" component={AuthLogin} />
         <Route path="/auth/register" component={AuthRegister} />
         <Route path="/admin/login" component={AdminLogin} />
+        <Route path="/forgot-password" component={ForgotPassword} />
+        <Route path="/reset-password" component={ResetPassword} />
         <Route path="/demo/quote-book" component={DemoQuoteBook} />
         <Route path="/demo" component={DemoOnboarding} />
         <Route path="/demo/:role" component={DemoOnboarding} />
