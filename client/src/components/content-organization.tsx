@@ -160,18 +160,19 @@ export function ContentOrganization() {
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="tags" className="flex items-center gap-2">
-            <Tags className="h-4 w-4" />
-            Tags
+        <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3 gap-1">
+          <TabsTrigger value="tags" className="flex items-center gap-2 text-sm sm:text-base px-3 py-2">
+            <Tags className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+            <span>Tags</span>
           </TabsTrigger>
-          <TabsTrigger value="series" className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4" />
-            Series
+          <TabsTrigger value="series" className="flex items-center gap-2 text-sm sm:text-base px-3 py-2">
+            <BookOpen className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+            <span>Series</span>
           </TabsTrigger>
-          <TabsTrigger value="relationships" className="flex items-center gap-2">
-            <Link className="h-4 w-4" />
-            Relationships
+          <TabsTrigger value="relationships" className="flex items-center gap-2 text-sm sm:text-base px-3 py-2">
+            <Link className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+            <span className="hidden sm:inline">Relationships</span>
+            <span className="sm:hidden">Relations</span>
           </TabsTrigger>
         </TabsList>
 

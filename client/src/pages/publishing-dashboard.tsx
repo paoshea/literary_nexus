@@ -237,11 +237,20 @@ export default function PublishingDashboardPage() {
 
       {/* Main Content Tabs */}
       <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="revenue">Revenue</TabsTrigger>
-          <TabsTrigger value="books">Books</TabsTrigger>
-          <TabsTrigger value="engagement">Engagement</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 gap-1">
+          <TabsTrigger value="overview" className="text-xs sm:text-sm px-2 sm:px-3">
+            Overview
+          </TabsTrigger>
+          <TabsTrigger value="revenue" className="text-xs sm:text-sm px-2 sm:px-3">
+            Revenue
+          </TabsTrigger>
+          <TabsTrigger value="books" className="text-xs sm:text-sm px-2 sm:px-3">
+            Books
+          </TabsTrigger>
+          <TabsTrigger value="engagement" className="text-xs sm:text-sm px-2 sm:px-3">
+            <span className="hidden sm:inline">Engagement</span>
+            <span className="sm:hidden">Engage</span>
+          </TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}

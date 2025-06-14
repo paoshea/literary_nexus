@@ -109,10 +109,19 @@ export default function PhaseOneFeaturesPage() {
 
       {/* Feature Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="overview">Feature Overview</TabsTrigger>
-          <TabsTrigger value="content-organization">Content Organization</TabsTrigger>
-          <TabsTrigger value="mobile-reading">Mobile Reading</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3 gap-1">
+          <TabsTrigger value="overview" className="text-sm sm:text-base px-3 py-2">
+            <span className="hidden sm:inline">Feature Overview</span>
+            <span className="sm:hidden">Overview</span>
+          </TabsTrigger>
+          <TabsTrigger value="content-organization" className="text-sm sm:text-base px-3 py-2">
+            <span className="hidden sm:inline">Content Organization</span>
+            <span className="sm:hidden">Content</span>
+          </TabsTrigger>
+          <TabsTrigger value="mobile-reading" className="text-sm sm:text-base px-3 py-2">
+            <span className="hidden sm:inline">Mobile Reading</span>
+            <span className="sm:hidden">Mobile</span>
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-8">

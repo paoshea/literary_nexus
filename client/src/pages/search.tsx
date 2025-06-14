@@ -158,21 +158,26 @@ export default function SearchPage() {
 
           {/* Results Tabs */}
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="all">
-                All Results {totalResults > 0 && `(${totalResults})`}
+            <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 gap-1">
+              <TabsTrigger value="all" className="text-xs sm:text-sm px-2 sm:px-3">
+                <span className="hidden sm:inline">All Results</span>
+                <span className="sm:hidden">All</span>
+                {totalResults > 0 && <span className="ml-1">({totalResults})</span>}
               </TabsTrigger>
-              <TabsTrigger value="books">
-                <Book className="h-4 w-4 mr-1" />
-                Books {books.length > 0 && `(${books.length})`}
+              <TabsTrigger value="books" className="text-xs sm:text-sm px-2 sm:px-3">
+                <Book className="h-3 w-3 sm:h-4 sm:w-4 mr-1 flex-shrink-0" />
+                <span className="truncate">Books</span>
+                {books.length > 0 && <span className="ml-1">({books.length})</span>}
               </TabsTrigger>
-              <TabsTrigger value="authors">
-                <User className="h-4 w-4 mr-1" />
-                Authors {authors.length > 0 && `(${authors.length})`}
+              <TabsTrigger value="authors" className="text-xs sm:text-sm px-2 sm:px-3">
+                <User className="h-3 w-3 sm:h-4 sm:w-4 mr-1 flex-shrink-0" />
+                <span className="truncate">Authors</span>
+                {authors.length > 0 && <span className="ml-1">({authors.length})</span>}
               </TabsTrigger>
-              <TabsTrigger value="chapters">
-                <FileText className="h-4 w-4 mr-1" />
-                Chapters {chapters.length > 0 && `(${chapters.length})`}
+              <TabsTrigger value="chapters" className="text-xs sm:text-sm px-2 sm:px-3">
+                <FileText className="h-3 w-3 sm:h-4 sm:w-4 mr-1 flex-shrink-0" />
+                <span className="truncate">Chapters</span>
+                {chapters.length > 0 && <span className="ml-1">({chapters.length})</span>}
               </TabsTrigger>
             </TabsList>
 
