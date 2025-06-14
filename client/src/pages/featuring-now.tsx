@@ -7,12 +7,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { 
   BookOpen, 
   Star, 
-  TrendingUp, 
-  Users, 
   Calendar,
   ArrowRight,
   Quote,
-  Smile
+  Heart
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -27,12 +25,7 @@ interface FeaturedContent {
   votes: number;
 }
 
-interface CommunityStats {
-  totalQuotes: number;
-  totalJokes: number;
-  activeContributors: number;
-  thisWeekContributions: number;
-}
+
 
 export default function FeaturingNow() {
   const { user, isAuthenticated } = useAuth();
@@ -42,10 +35,7 @@ export default function FeaturingNow() {
     enabled: isAuthenticated,
   });
 
-  const { data: communityStats } = useQuery({
-    queryKey: ["/api/community-stats"],
-    enabled: isAuthenticated,
-  });
+
 
   const { data: recentContributions } = useQuery({
     queryKey: ["/api/recent-contributions"],
@@ -90,56 +80,7 @@ export default function FeaturingNow() {
           </p>
         </div>
 
-        {/* Community Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <Card>
-            <CardContent className="p-4 text-center">
-              <Quote className="w-8 h-8 mx-auto mb-2 text-blue-600" />
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">
-                {(communityStats as CommunityStats)?.totalQuotes || 7}
-              </div>
-              <div className="text-sm text-gray-600 dark:text-gray-400">
-                Community Quotes
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardContent className="p-4 text-center">
-              <Smile className="w-8 h-8 mx-auto mb-2 text-green-600" />
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">
-                {(communityStats as CommunityStats)?.totalJokes || 0}
-              </div>
-              <div className="text-sm text-gray-600 dark:text-gray-400">
-                Community Jokes
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardContent className="p-4 text-center">
-              <Users className="w-8 h-8 mx-auto mb-2 text-purple-600" />
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">
-                {(communityStats as CommunityStats)?.activeContributors || 3}
-              </div>
-              <div className="text-sm text-gray-600 dark:text-gray-400">
-                Active Contributors
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardContent className="p-4 text-center">
-              <TrendingUp className="w-8 h-8 mx-auto mb-2 text-orange-600" />
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">
-                {(communityStats as CommunityStats)?.thisWeekContributions || 2}
-              </div>
-              <div className="text-sm text-gray-600 dark:text-gray-400">
-                This Week
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+
 
         {/* Quick Access to Collaborative Collections */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -173,7 +114,7 @@ export default function FeaturingNow() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Smile className="w-5 h-5 text-green-600" />
+                <Heart className="w-5 h-5 text-green-600" />
                 Community Joke Book
                 <Badge variant="secondary" className="ml-2">Coming Soon</Badge>
               </CardTitle>
@@ -190,7 +131,7 @@ export default function FeaturingNow() {
                 Get ready to contribute your favorite clean jokes, puns, and humor to brighten everyone's day.
               </p>
               <Button variant="outline" className="w-full" disabled>
-                <Smile className="w-4 h-4 mr-2" />
+                <Heart className="w-4 h-4 mr-2" />
                 Launch Soon
               </Button>
             </CardContent>
