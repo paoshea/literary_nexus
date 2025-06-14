@@ -2568,6 +2568,36 @@ export const insertAuthorInvitationSchema = createInsertSchema(authorInvitations
 export type AuthorInvitation = typeof authorInvitations.$inferSelect;
 export type InsertAuthorInvitation = z.infer<typeof insertAuthorInvitationSchema>;
 
+// Platform Settings for admin-configurable platform options
+export const platformSettings = pgTable("platform_settings", {
+  id: serial("id").primaryKey(),
+  setting: varchar("setting").unique().notNull(), // Unique setting key
+  value: text("value").notNull(), // Setting value as text (JSON for complex values)
+  description: text("description"), // Description of what this setting controls
+  category: varchar("category").default("general"), // 'general', 'founding_members', 'features', 'limits'
+  dataType: varchar("data_type").default("string"), // 'string', 'number', 'boolean', 'json'
+  isPublic: boolean("is_public").default(false), // Whether setting is visible to non-admins
+  updatedBy: varchar("updated_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_platform_settings_category").on(table.category),
+  index("idx_platform_settings_setting").on(table.setting),
+]);
+
+// Platform settings relations
+export const platformSettingsRelations = relations(platformSettings, ({ one }) => ({
+  updater: one(users, {
+    fields: [platformSettings.updatedBy],
+    references: [users.id],
+  }),
+}));
+
+// Export platform settings schemas and types
+export const insertPlatformSettingSchema = createInsertSchema(platformSettings);
+export type PlatformSetting = typeof platformSettings.$inferSelect;
+export type InsertPlatformSetting = z.infer<typeof insertPlatformSettingSchema>;
+
 // Platform Features for tracking real feature updates and enhancements
 export const platformFeatures = pgTable("platform_features", {
   id: serial("id").primaryKey(),

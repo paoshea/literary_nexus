@@ -28,6 +28,7 @@ import {
   readingHeatmaps,
   aiConversations,
   aiMessages,
+  platformSettings,
   writingSessionTimers,
   writingRewards,
   userWritingStats,
@@ -473,26 +474,28 @@ export class DatabaseStorage implements IStorage {
     // Check founding member eligibility before creating user
     const eligibility = await this.checkFoundingMemberEligibility();
     
-    // Automatically assign founding member status if available
+    // Automatically assign founding member status if available and enabled
     let foundingMemberData = {};
-    if (eligibility.authorsCount < 100) {
-      // Assign as founding author
-      foundingMemberData = {
-        isFoundingAuthor: true,
-        isFoundingReader: false,
-        foundingMemberNumber: eligibility.authorsCount + 1,
-        lifetimeMembership: true,
-        subscriptionTier: 'lifetime'
-      };
-    } else if (eligibility.readersCount < 100) {
-      // Assign as founding reader
-      foundingMemberData = {
-        isFoundingAuthor: false,
-        isFoundingReader: true,
-        foundingMemberNumber: eligibility.readersCount + 1,
-        lifetimeMembership: true,
-        subscriptionTier: 'lifetime'
-      };
+    if (eligibility.foundingMembersEnabled) {
+      if (eligibility.authorsCount < eligibility.authorsLimit) {
+        // Assign as founding author
+        foundingMemberData = {
+          isFoundingAuthor: true,
+          isFoundingReader: false,
+          foundingMemberNumber: eligibility.authorsCount + 1,
+          lifetimeMembership: true,
+          subscriptionTier: 'lifetime'
+        };
+      } else if (eligibility.readersCount < eligibility.readersLimit) {
+        // Assign as founding reader
+        foundingMemberData = {
+          isFoundingAuthor: false,
+          isFoundingReader: true,
+          foundingMemberNumber: eligibility.readersCount + 1,
+          lifetimeMembership: true,
+          subscriptionTier: 'lifetime'
+        };
+      }
     }
     
     const [user] = await db
@@ -3686,7 +3689,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Founding Member Management
-  async checkFoundingMemberEligibility(): Promise<{ authorsCount: number; readersCount: number }> {
+  async checkFoundingMemberEligibility(): Promise<{ 
+    authorsCount: number; 
+    readersCount: number; 
+    authorsLimit: number; 
+    readersLimit: number; 
+    foundingMembersEnabled: boolean;
+  }> {
     const [authorsResult] = await db
       .select({ count: count() })
       .from(users)
@@ -3697,9 +3706,28 @@ export class DatabaseStorage implements IStorage {
       .from(users)
       .where(eq(users.isFoundingReader, true));
 
+    // Get admin-configurable limits from platform settings
+    const settings = await db
+      .select()
+      .from(platformSettings)
+      .where(
+        or(
+          eq(platformSettings.setting, 'founding_authors_limit'),
+          eq(platformSettings.setting, 'founding_readers_limit'),
+          eq(platformSettings.setting, 'founding_members_enabled')
+        )
+      );
+
+    const authorsLimit = parseInt(settings.find(s => s.setting === 'founding_authors_limit')?.value || '100');
+    const readersLimit = parseInt(settings.find(s => s.setting === 'founding_readers_limit')?.value || '100');
+    const foundingMembersEnabled = settings.find(s => s.setting === 'founding_members_enabled')?.value === 'true';
+
     return {
       authorsCount: authorsResult.count,
-      readersCount: readersResult.count
+      readersCount: readersResult.count,
+      authorsLimit,
+      readersLimit,
+      foundingMembersEnabled
     };
   }
 
