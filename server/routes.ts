@@ -1780,6 +1780,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Move quote book to community endpoint
+  app.patch('/api/photo-stories/:id/move-to-community', isAuthenticated, async (req: any, res) => {
+    try {
+      const storyId = parseInt(req.params.id);
+      const userId = req.user?.claims?.sub || req.user?.id;
+      
+      console.log('🌐 Moving quote book to community:', { storyId, userId });
+      
+      // Check ownership
+      const existingStory = await storage.getPhotoStory(storyId);
+      if (!existingStory) {
+        return res.status(404).json({ message: 'Quote book not found' });
+      }
+      
+      if (existingStory.userId !== userId) {
+        return res.status(403).json({ message: 'Not authorized to move this quote book' });
+      }
+      
+      // Update the story to be collaborative and community-accessible
+      const updateData = {
+        storyData: {
+          ...existingStory.storyData,
+          settings: {
+            ...existingStory.storyData?.settings,
+            isCollaborative: true,
+            isCommunityBook: true,
+            movedToCommunityAt: new Date().toISOString(),
+            originalOwner: userId
+          }
+        }
+      };
+      
+      const updatedStory = await storage.updatePhotoStory(storyId, updateData);
+      
+      console.log('✅ Quote book moved to community successfully');
+      res.json({ 
+        success: true, 
+        message: 'Quote book moved to community',
+        story: updatedStory 
+      });
+    } catch (error) {
+      console.error('Error moving quote book to community:', error);
+      res.status(500).json({ message: 'Failed to move quote book to community' });
+    }
+  });
+
   app.get('/api/photo-stories', isAuthenticatedWithBypass, async (req: any, res) => {
     try {
       const userId = req.user?.claims?.sub || req.user?.id;

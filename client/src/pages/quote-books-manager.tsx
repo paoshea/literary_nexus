@@ -76,9 +76,11 @@ export default function QuoteBooksManager() {
     enabled: isAuthenticated
   });
 
-  // Filter to get only quote books owned by this user
+  // Filter to get only personal (non-collaborative) quote books owned by this user
   const quoteBooks = (allStories as any[]).filter((story: any) => 
-    story.template === 'quote_book' && story.userId === user?.id
+    story.template === 'quote_book' && 
+    story.userId === user?.id && 
+    !(story.storyData?.settings?.isCollaborative || story.title === 'Family Book of Favorite Quotes')
   ).map((story: any) => ({
     id: story.id,
     title: story.title,
@@ -158,6 +160,33 @@ export default function QuoteBooksManager() {
   const handleDeleteBook = () => {
     if (selectedBook) {
       deleteQuoteBookMutation.mutate(selectedBook.id);
+    }
+  };
+
+  // Move to community mutation
+  const moveToCommunityMutation = useMutation({
+    mutationFn: async (bookId: number) => {
+      await apiRequest("PATCH", `/api/photo-stories/${bookId}/move-to-community`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+      toast({
+        title: "Moved to Community",
+        description: "The quote book is now available in the Community section for all members."
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to Move",
+        description: error.message || "Please try again later.",
+        variant: "destructive"
+      });
+    }
+  });
+
+  const handleMoveToCommunity = (book: QuoteBook) => {
+    if (confirm(`Move "${book.title}" to the Community section? This will make it accessible to all community members and remove it from your personal Quote Books.`)) {
+      moveToCommunityMutation.mutate(book.id);
     }
   };
 
@@ -364,10 +393,16 @@ export default function QuoteBooksManager() {
                         Settings
                       </DropdownMenuItem>
                       {book.isCollaborative && (
-                        <DropdownMenuItem>
-                          <UserPlus className="w-4 h-4 mr-2" />
-                          Manage Collaborators
-                        </DropdownMenuItem>
+                        <>
+                          <DropdownMenuItem>
+                            <UserPlus className="w-4 h-4 mr-2" />
+                            Manage Collaborators
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleMoveToCommunity(book)}>
+                            <Globe className="w-4 h-4 mr-2" />
+                            Move to Community
+                          </DropdownMenuItem>
+                        </>
                       )}
                       <DropdownMenuItem 
                         className="text-destructive"
