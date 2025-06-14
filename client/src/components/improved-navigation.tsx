@@ -127,12 +127,7 @@ const navigationSections = [
         icon: Users, 
         description: 'Join reading communities'
       },
-      { 
-        href: '/reading-analytics', 
-        label: 'Reading Analytics', 
-        icon: BarChart3, 
-        description: 'Track your reading progress'
-      },
+
       { 
         href: '/reading-motivation-dashboard-mobile-new', 
         label: 'Motivation Dashboard', 
