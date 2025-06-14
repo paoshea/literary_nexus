@@ -250,11 +250,13 @@ function Router() {
         <Route path="/books" component={Books} />
         <Route path="/author-books" component={AuthorBooks} />
         <Route path="/books/:bookId/read" component={BookReader} />
+        <Route path="/mobile-reader" component={MobileReader} />
         <Route path="/mobile-reader/:bookId" component={MobileReader} />
         <Route path="/offline-library" component={OfflineLibrary} />
         <Route path="/chat/:userId/:bookId?" component={Chat} />
         <Route path="/community/:bookId" component={Community} />
         <Route path="/onboarding" component={OnboardingFlow} />
+        <Route path="/profile" component={Profile} />
         <Route path="/about" component={About} />
         <Route path="/privacy" component={Privacy} />
         <Route path="/terms" component={Terms} />
