@@ -210,7 +210,7 @@ const navigationSections = [
         href: '/publisher-dashboard', 
         label: 'Publisher Dashboard', 
         icon: BarChart3, 
-        description: 'Organization management and analytics'
+        description: 'Organization management'
       }
     ]
   }
