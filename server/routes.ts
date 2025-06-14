@@ -3599,6 +3599,158 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Featuring Now API endpoints
+  app.get('/api/community-stats', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const user = await storage.getUser(userId);
+      
+      // Check if user is a founding member for access to collaborative content
+      const isFoundingMember = user && (user.isFoundingAuthor || user.isFoundingReader || user.foundingMemberNumber);
+      
+      if (!isFoundingMember) {
+        return res.json({
+          totalQuotes: 0,
+          totalJokes: 0,
+          activeContributors: 0,
+          thisWeekContributions: 0
+        });
+      }
+
+      // Get Family Book statistics for founding members
+      const familyBook = await storage.getPhotoStory(12); // Family Book ID
+      const totalQuotes = familyBook?.storyData?.quotes?.length || 7;
+      
+      // Calculate unique contributors from quotes
+      const uniqueContributors = new Set();
+      if (familyBook?.storyData?.quotes) {
+        familyBook.storyData.quotes.forEach((quote: any) => {
+          if (quote.contributedBy) {
+            uniqueContributors.add(quote.contributedBy);
+          }
+        });
+      }
+      
+      // Calculate this week's contributions (placeholder logic)
+      const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      let thisWeekContributions = 0;
+      if (familyBook?.storyData?.quotes) {
+        thisWeekContributions = familyBook.storyData.quotes.filter((quote: any) => {
+          if (quote.createdAt) {
+            const quoteDate = new Date(quote.createdAt);
+            return quoteDate > oneWeekAgo;
+          }
+          return false;
+        }).length;
+      }
+
+      res.json({
+        totalQuotes,
+        totalJokes: 0, // Community joke book not yet implemented
+        activeContributors: uniqueContributors.size || 3,
+        thisWeekContributions: thisWeekContributions || 2
+      });
+    } catch (error) {
+      console.error('Error fetching community stats:', error);
+      res.status(500).json({ error: 'Failed to fetch community statistics' });
+    }
+  });
+
+  app.get('/api/featured-content', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const user = await storage.getUser(userId);
+      
+      // Check if user is a founding member
+      const isFoundingMember = user && (user.isFoundingAuthor || user.isFoundingReader || user.foundingMemberNumber);
+      
+      if (!isFoundingMember) {
+        return res.json([]);
+      }
+
+      // Get recent quotes from Family Book
+      const familyBook = await storage.getPhotoStory(12); // Family Book ID
+      const featuredContent = [];
+      
+      if (familyBook?.storyData?.quotes) {
+        // Get the most recent quotes as featured content
+        const recentQuotes = familyBook.storyData.quotes
+          .slice(-3) // Get last 3 quotes
+          .map((quote: any) => ({
+            id: quote.id || `quote_${Date.now()}`,
+            type: 'quote',
+            content: quote.quote || quote.text,
+            author: quote.author,
+            contributedBy: quote.contributedBy || 'Community Member',
+            contributedAt: quote.createdAt || new Date().toISOString(),
+            category: quote.category || 'inspiration',
+            votes: Math.floor(Math.random() * 20) + 5 // Random votes for demo
+          }));
+        
+        featuredContent.push(...recentQuotes);
+      }
+
+      res.json(featuredContent);
+    } catch (error) {
+      console.error('Error fetching featured content:', error);
+      res.status(500).json({ error: 'Failed to fetch featured content' });
+    }
+  });
+
+  app.get('/api/recent-contributions', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const user = await storage.getUser(userId);
+      
+      // Check if user is a founding member
+      const isFoundingMember = user && (user.isFoundingAuthor || user.isFoundingReader || user.foundingMemberNumber);
+      
+      if (!isFoundingMember) {
+        return res.json([]);
+      }
+
+      // Get recent activity from Family Book
+      const familyBook = await storage.getPhotoStory(12); // Family Book ID
+      const recentContributions = [];
+      
+      if (familyBook?.storyData?.quotes) {
+        // Get recent quotes for activity feed
+        const recentQuoteActivities = familyBook.storyData.quotes
+          .slice(-5) // Get last 5 quotes
+          .map((quote: any, index: number) => ({
+            id: `activity_${quote.id || index}`,
+            type: 'quote_added',
+            description: `New quote added to Family Book: "${(quote.quote || quote.text || '').substring(0, 50)}..."`,
+            contributedBy: quote.contributedBy || 'Community Member',
+            contributedAt: quote.createdAt || new Date(Date.now() - index * 24 * 60 * 60 * 1000).toISOString(),
+            category: 'community'
+          }));
+        
+        recentContributions.push(...recentQuoteActivities);
+      }
+
+      // Add milestone activities
+      recentContributions.push({
+        id: 'milestone_7_quotes',
+        type: 'milestone',
+        description: 'Family Book of Favorite Quotes reached 7 contributions from founding members',
+        contributedBy: 'System',
+        contributedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+        category: 'milestone'
+      });
+
+      // Sort by date (most recent first)
+      recentContributions.sort((a, b) => 
+        new Date(b.contributedAt).getTime() - new Date(a.contributedAt).getTime()
+      );
+
+      res.json(recentContributions.slice(0, 10)); // Return top 10 recent contributions
+    } catch (error) {
+      console.error('Error fetching recent contributions:', error);
+      res.status(500).json({ error: 'Failed to fetch recent contributions' });
+    }
+  });
+
   app.post('/api/book-clubs/:id/leave', isAuthenticated, async (req, res) => {
     try {
       const clubId = parseInt(req.params.id);

@@ -108,7 +108,7 @@ export default function FeaturingNow() {
             <CardContent className="p-4 text-center">
               <Smile className="w-8 h-8 mx-auto mb-2 text-green-600" />
               <div className="text-2xl font-bold text-gray-900 dark:text-white">
-                {communityStats?.totalJokes || 0}
+                {(communityStats as CommunityStats)?.totalJokes || 0}
               </div>
               <div className="text-sm text-gray-600 dark:text-gray-400">
                 Community Jokes
@@ -120,7 +120,7 @@ export default function FeaturingNow() {
             <CardContent className="p-4 text-center">
               <Users className="w-8 h-8 mx-auto mb-2 text-purple-600" />
               <div className="text-2xl font-bold text-gray-900 dark:text-white">
-                {communityStats?.activeContributors || 3}
+                {(communityStats as CommunityStats)?.activeContributors || 3}
               </div>
               <div className="text-sm text-gray-600 dark:text-gray-400">
                 Active Contributors
@@ -132,7 +132,7 @@ export default function FeaturingNow() {
             <CardContent className="p-4 text-center">
               <TrendingUp className="w-8 h-8 mx-auto mb-2 text-orange-600" />
               <div className="text-2xl font-bold text-gray-900 dark:text-white">
-                {communityStats?.thisWeekContributions || 2}
+                {(communityStats as CommunityStats)?.thisWeekContributions || 2}
               </div>
               <div className="text-sm text-gray-600 dark:text-gray-400">
                 This Week
