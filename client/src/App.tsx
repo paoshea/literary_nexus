@@ -65,6 +65,7 @@ import EffectsShowcase from "@/pages/effects-showcase";
 import EnhancedFeaturesDemo from "@/pages/enhanced-features-demo";
 import PhaseOneFeaturesPage from "@/pages/phase-one-features";
 import BookClubsPage from "@/pages/book-clubs-page";
+import BookClubs from "@/pages/book-clubs";
 import AuthorManagement from "@/pages/author-management";
 import ChapterCollaboration from "@/pages/chapter-collaboration";
 import BookCollaboration from "@/pages/book-collaboration";
@@ -223,7 +224,8 @@ function Router() {
         <Route path="/effects-showcase" component={EffectsShowcase} />
         <Route path="/founding-members" component={FoundingMembersPage} />
         <Route path="/phase-one" component={PhaseOneFeaturesPage} />
-        <Route path="/book-clubs" component={BookClubsPage} />
+        <Route path="/book-clubs" component={BookClubs} />
+        <Route path="/book-clubs-management" component={BookClubsPage} />
         <Route path="/reading-analytics" component={ReadingAnalyticsPage} />
         <Route path="/author-management" component={AuthorManagement} />
         <Route path="/collaboration" component={CollaborationHub} />
