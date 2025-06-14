@@ -1627,7 +1627,7 @@ export default function CollaborativeQuoteBookWorking() {
 
         {/* Edit Quote Dialog */}
         <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
-          <DialogContent className="sm:max-w-lg">
+          <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Edit Quote</DialogTitle>
               <DialogDescription>

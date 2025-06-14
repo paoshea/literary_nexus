@@ -283,7 +283,7 @@ export default function QuoteBooksManager() {
               Create Quote Book
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Create New Quote Book</DialogTitle>
               <DialogDescription>
