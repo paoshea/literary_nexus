@@ -495,16 +495,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async validateUser(email: string, password: string): Promise<User | null> {
-    console.log('Validating user:', email);
     const user = await this.getUserByEmail(email);
-    if (!user || !user.password) {
-      console.log('User not found or no password:', !!user, !!user?.password);
-      return null;
-    }
+    if (!user || !user.password) return null;
     
-    console.log('Comparing password for user:', user.id);
     const isValid = await bcrypt.compare(password, user.password);
-    console.log('Password validation result:', isValid);
     return isValid ? user : null;
   }
 
