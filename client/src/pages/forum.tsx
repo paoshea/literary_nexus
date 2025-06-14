@@ -384,11 +384,11 @@ export default function Forum() {
                                     Pinned
                                   </Badge>
                                 )}
-                                {post.tags.map((tag, index) => (
+                                {post.tags?.map((tag, index) => (
                                   <Badge key={index} variant="outline" className="text-xs">
                                     {tag}
                                   </Badge>
-                                ))}
+                                )) || []}
                               </div>
                               
                               <h3 className="text-lg font-semibold mb-2 hover:text-blue-600 dark:hover:text-blue-400">

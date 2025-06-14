@@ -476,7 +476,7 @@ export default function CollaborativeQuoteBookWorking() {
   const availableThemes = Array.from(new Set(quotes.map((quote: QuoteEntry) => quote.theme)));
 
   const getUserRole = (book: QuoteBook) => {
-    const userCollaborator = book.collaborators.find(c => c.id === user?.id);
+    const userCollaborator = book.collaborators?.find(c => c.id === user?.id);
     return userCollaborator?.role || 'viewer';
   };
 
@@ -919,7 +919,7 @@ export default function CollaborativeQuoteBookWorking() {
                       <div className="flex-1 pr-2">
                         <CardTitle className="text-base sm:text-lg line-clamp-2">{book.title}</CardTitle>
                         <CardDescription className="mt-1 text-sm">
-                          {book.stats.totalQuotes} quotes
+                          {book.stats?.totalQuotes || book.storyData?.quotes?.length || 0} quotes
                         </CardDescription>
                       </div>
                       <Badge variant="secondary" className="text-xs shrink-0">
