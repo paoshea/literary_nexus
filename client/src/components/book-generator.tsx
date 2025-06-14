@@ -682,10 +682,17 @@ export function BookGenerator() {
 
           {/* Book Content */}
           <Tabs defaultValue="outline" className="space-y-4">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="outline" className="text-xs md:text-sm">Outline</TabsTrigger>
-              <TabsTrigger value="chapters" className="text-xs md:text-sm">Chapters</TabsTrigger>
-              <TabsTrigger value="characters" className="text-xs md:text-sm">Characters</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3 gap-1">
+              <TabsTrigger value="outline" className="text-sm sm:text-base px-3 py-2">
+                Outline
+              </TabsTrigger>
+              <TabsTrigger value="chapters" className="text-sm sm:text-base px-3 py-2">
+                Chapters
+              </TabsTrigger>
+              <TabsTrigger value="characters" className="text-sm sm:text-base px-3 py-2">
+                <span className="hidden sm:inline">Characters</span>
+                <span className="sm:hidden">Cast</span>
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="outline">

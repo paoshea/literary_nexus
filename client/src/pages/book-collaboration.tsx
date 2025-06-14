@@ -252,10 +252,18 @@ export default function BookCollaboration() {
               <Form {...settingsForm}>
                 <form onSubmit={settingsForm.handleSubmit(handleSettingsSubmit)} className="space-y-6">
                   <Tabs defaultValue="general" className="w-full">
-                    <TabsList className="grid w-full grid-cols-3">
-                      <TabsTrigger value="general">General</TabsTrigger>
-                      <TabsTrigger value="permissions">Permissions</TabsTrigger>
-                      <TabsTrigger value="compensation">Compensation</TabsTrigger>
+                    <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3 gap-1">
+                      <TabsTrigger value="general" className="text-sm sm:text-base px-3 py-2">
+                        General
+                      </TabsTrigger>
+                      <TabsTrigger value="permissions" className="text-sm sm:text-base px-3 py-2">
+                        <span className="hidden sm:inline">Permissions</span>
+                        <span className="sm:hidden">Perms</span>
+                      </TabsTrigger>
+                      <TabsTrigger value="compensation" className="text-sm sm:text-base px-3 py-2">
+                        <span className="hidden sm:inline">Compensation</span>
+                        <span className="sm:hidden">Pay</span>
+                      </TabsTrigger>
                     </TabsList>
                     
                     <TabsContent value="general" className="space-y-4">

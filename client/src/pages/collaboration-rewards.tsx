@@ -203,10 +203,18 @@ export default function CollaborationRewards() {
 
         {/* Main Content */}
         <Tabs value={selectedTab} onValueChange={setSelectedTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="achievements">Achievements</TabsTrigger>
-            <TabsTrigger value="test">Test Actions</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3 gap-1">
+            <TabsTrigger value="overview" className="text-sm sm:text-base px-3 py-2">
+              Overview
+            </TabsTrigger>
+            <TabsTrigger value="achievements" className="text-sm sm:text-base px-3 py-2">
+              <span className="hidden sm:inline">Achievements</span>
+              <span className="sm:hidden">Awards</span>
+            </TabsTrigger>
+            <TabsTrigger value="test" className="text-sm sm:text-base px-3 py-2">
+              <span className="hidden sm:inline">Test Actions</span>
+              <span className="sm:hidden">Test</span>
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6">
