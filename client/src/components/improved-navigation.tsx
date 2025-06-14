@@ -225,7 +225,7 @@ const navigationSections = [
     id: 'discover',
     title: 'Discover',
     icon: Compass,
-    description: 'Explore what\'s happening now and coming next',
+    description: 'See what\'s live and what\'s next',
     subItems: [
       { 
         href: '/featuring-now', 
