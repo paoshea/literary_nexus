@@ -53,7 +53,8 @@ import {
   Gift,
   Crown,
   Globe,
-  Timer
+  Timer,
+  Compass
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -217,6 +218,26 @@ const navigationSections = [
         label: 'Publisher Dashboard', 
         icon: BarChart3, 
         description: 'Organization management'
+      }
+    ]
+  },
+  {
+    id: 'discover',
+    title: 'Discover',
+    icon: Compass,
+    description: 'Explore what\'s happening now and coming next',
+    subItems: [
+      { 
+        href: '/featuring-now', 
+        label: 'Featuring Now', 
+        icon: Star, 
+        description: 'Current highlights and featured content'
+      },
+      { 
+        href: '/coming-soon', 
+        label: 'Coming Soon', 
+        icon: Clock, 
+        description: 'Upcoming features and roadmap'
       }
     ]
   }
@@ -507,18 +528,6 @@ export function ImprovedNavigation() {
                         <Button variant="ghost" size="sm" className="w-full justify-start">
                           <UserIcon className="w-4 h-4 mr-2" />
                           Profile Settings
-                        </Button>
-                      </Link>
-                      <Link href="/featuring-now" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="ghost" size="sm" className="w-full justify-start">
-                          <Star className="w-4 h-4 mr-2" />
-                          Featuring Now
-                        </Button>
-                      </Link>
-                      <Link href="/coming-soon" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="ghost" size="sm" className="w-full justify-start">
-                          <Clock className="w-4 h-4 mr-2" />
-                          Coming Soon
                         </Button>
                       </Link>
                       <Link href="/settings" onClick={() => setIsMobileMenuOpen(false)}>
