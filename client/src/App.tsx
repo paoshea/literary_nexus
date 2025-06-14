@@ -163,7 +163,7 @@ function Router() {
   const getUserDashboard = () => {
     if (user?.isPlatformAdmin) return PlatformAdmin;
     if (user?.platformRole === 'publisher') return PublisherDashboard;
-    if (user?.isAuthor) return AuthorDashboard;
+    if (user?.isAuthor) return AuthorBooks;
     return ReaderDashboard;
   };
 

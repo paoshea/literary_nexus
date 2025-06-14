@@ -63,7 +63,7 @@ export default function ForAuthors() {
                 <li>• Reader engagement metrics</li>
                 <li>• Content organization and management</li>
               </ul>
-              <Link href="/author-dashboard">
+              <Link href="/dashboard">
                 <Button className="mt-4 w-full">Access Dashboard</Button>
               </Link>
             </CardContent>
