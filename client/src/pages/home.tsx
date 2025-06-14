@@ -459,7 +459,7 @@ export default function Home() {
             </div>
           ) : (
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button size="lg" className="w-full sm:w-auto" onClick={() => window.location.href = "/auth/login"}>
+              <Button size="lg" className="w-full sm:w-auto" onClick={() => window.location.href = "/api/login"}>
                 Login to Get Started
               </Button>
               <Link href="/search">
