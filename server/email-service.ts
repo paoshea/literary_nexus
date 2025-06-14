@@ -92,6 +92,56 @@ class EmailService {
     }
   }
 
+  async sendPasswordResetEmail(email: string, resetLink: string): Promise<boolean> {
+    const html = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+          .header { background: #f8f9fa; padding: 20px; text-align: center; border-radius: 8px; }
+          .content { padding: 20px 0; }
+          .button { 
+            display: inline-block; 
+            background: #007bff; 
+            color: white; 
+            padding: 12px 24px; 
+            text-decoration: none; 
+            border-radius: 6px; 
+            margin: 20px 0;
+          }
+          .footer { font-size: 12px; color: #666; margin-top: 30px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>Password Reset</h1>
+          </div>
+          <div class="content">
+            <p>Hello,</p>
+            <p>We received a request to reset your password for your BookBridge account.</p>
+            <p>Click the button below to reset your password:</p>
+            <a href="${resetLink}" class="button">Reset Password</a>
+            <p>This link will expire in 1 hour for security reasons.</p>
+            <p>If you didn't request a password reset, you can safely ignore this email.</p>
+          </div>
+          <div class="footer">
+            <p>If you're having trouble clicking the button, copy and paste this URL into your browser: ${resetLink}</p>
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+
+    return this.sendEmail({
+      to: email,
+      subject: 'Reset Your BookBridge Password',
+      html
+    });
+  }
+
   async sendAuthorInvitation(email: string, organizationName: string, inviteLink: string): Promise<boolean> {
     const html = `
       <!DOCTYPE html>

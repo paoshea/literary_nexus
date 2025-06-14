@@ -4596,6 +4596,7 @@ export class DatabaseStorage implements IStorage {
   // Password reset methods
   async createPasswordResetToken(userId: string, email: string, token: string, expiresAt: Date): Promise<void> {
     try {
+      console.log('Creating password reset token with values:', { userId, email, token, expiresAt });
       await db.insert(passwordResetTokens).values({
         userId,
         email,
