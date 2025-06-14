@@ -19,7 +19,7 @@ interface ForumPost {
   authorId: string;
   author: {
     id: string;
-    email: string;
+    email?: string;
     profileImageUrl?: string;
   };
   category: string;
@@ -42,7 +42,7 @@ interface ForumReply {
   authorId: string;
   author: {
     id: string;
-    email: string;
+    email?: string;
     profileImageUrl?: string;
   };
   content: string;
@@ -189,10 +189,10 @@ export default function Forum() {
                   <div className="flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400">
                     <div className="flex items-center gap-2">
                       <Avatar className="w-6 h-6">
-                        <AvatarImage src={selectedPost.author.profileImageUrl} />
-                        <AvatarFallback>{selectedPost.author.email.charAt(0).toUpperCase()}</AvatarFallback>
+                        <AvatarImage src={selectedPost.author?.profileImageUrl} />
+                        <AvatarFallback>{selectedPost.author?.email?.charAt(0)?.toUpperCase() || 'U'}</AvatarFallback>
                       </Avatar>
-                      <span>{selectedPost.author.email}</span>
+                      <span>{selectedPost.author?.email || 'Anonymous User'}</span>
                     </div>
                     <span>•</span>
                     <span>{formatDistanceToNow(new Date(selectedPost.createdAt))} ago</span>
@@ -242,10 +242,10 @@ export default function Forum() {
                       <div className="flex items-start justify-between mb-2">
                         <div className="flex items-center gap-2">
                           <Avatar className="w-6 h-6">
-                            <AvatarImage src={reply.author.profileImageUrl} />
-                            <AvatarFallback>{reply.author.email.charAt(0).toUpperCase()}</AvatarFallback>
+                            <AvatarImage src={reply.author?.profileImageUrl} />
+                            <AvatarFallback>{reply.author?.email?.charAt(0)?.toUpperCase() || 'U'}</AvatarFallback>
                           </Avatar>
-                          <span className="font-medium">{reply.author.email}</span>
+                          <span className="font-medium">{reply.author?.email || 'Anonymous User'}</span>
                           <span className="text-sm text-gray-500">
                             {formatDistanceToNow(new Date(reply.createdAt))} ago
                           </span>
@@ -402,10 +402,10 @@ export default function Forum() {
                               <div className="flex items-center gap-4 text-sm text-gray-500">
                                 <div className="flex items-center gap-2">
                                   <Avatar className="w-5 h-5">
-                                    <AvatarImage src={post.author.profileImageUrl} />
-                                    <AvatarFallback>{post.author.email.charAt(0).toUpperCase()}</AvatarFallback>
+                                    <AvatarImage src={post.author?.profileImageUrl} />
+                                    <AvatarFallback>{post.author?.email?.charAt(0)?.toUpperCase() || 'U'}</AvatarFallback>
                                   </Avatar>
-                                  <span>{post.author.email}</span>
+                                  <span>{post.author?.email || 'Anonymous User'}</span>
                                 </div>
                                 <span>•</span>
                                 <div className="flex items-center gap-1">
