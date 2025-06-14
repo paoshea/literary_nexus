@@ -187,6 +187,12 @@ const navigationSections = [
         description: 'Personal progress and insights'
       },
       { 
+        href: '/collaboration-analytics', 
+        label: 'Collaboration Analytics', 
+        icon: Users, 
+        description: 'Community engagement and project metrics'
+      },
+      { 
         href: '/reading-analytics', 
         label: 'Reading Stats', 
         icon: BookOpen, 
