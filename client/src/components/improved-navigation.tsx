@@ -389,51 +389,7 @@ export function ImprovedNavigation() {
             </div>
           </div>
 
-          {/* Role-Based Dashboard Entry */}
-          <div className="px-4 py-2 border-b border-gray-100">
-            {user?.isAuthor && (
-              <Link href="/author-books">
-                <Button
-                  variant={location === "/author-books" || location === "/dashboard" ? "secondary" : "ghost"}
-                  className="w-full justify-start p-3 h-auto"
-                >
-                  <PenTool className="w-5 h-5 mr-3 text-blue-600" />
-                  <div className="text-left">
-                    <div className="font-medium text-gray-900">Author Dashboard</div>
-                    <div className="text-xs text-gray-500">Your books and writing tools</div>
-                  </div>
-                </Button>
-              </Link>
-            )}
-            {user?.platformRole === 'reader' && !user?.isAuthor && (
-              <Link href="/books">
-                <Button
-                  variant={location === "/books" || location === "/dashboard" ? "secondary" : "ghost"}
-                  className="w-full justify-start p-3 h-auto"
-                >
-                  <Library className="w-5 h-5 mr-3 text-green-600" />
-                  <div className="text-left">
-                    <div className="font-medium text-gray-900">Reader Dashboard</div>
-                    <div className="text-xs text-gray-500">Your library and reading progress</div>
-                  </div>
-                </Button>
-              </Link>
-            )}
-            {user?.platformRole === 'publisher' && (
-              <Link href="/self-publishing-marketplace">
-                <Button
-                  variant={location === "/self-publishing-marketplace" || location === "/dashboard" ? "secondary" : "ghost"}
-                  className="w-full justify-start p-3 h-auto"
-                >
-                  <Store className="w-5 h-5 mr-3 text-purple-600" />
-                  <div className="text-left">
-                    <div className="font-medium text-gray-900">Publisher Dashboard</div>
-                    <div className="text-xs text-gray-500">Marketplace and revenue analytics</div>
-                  </div>
-                </Button>
-              </Link>
-            )}
-          </div>
+
 
           {/* Primary Navigation */}
           <nav className="flex-1 px-4 py-6 space-y-2">
@@ -585,43 +541,7 @@ export function ImprovedNavigation() {
               
               {/* Mobile Menu Content - Scrollable */}
               <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent">
-                {/* Quick Navigation Links */}
-                <div className="mb-6 space-y-2">
-                  {/* Role-based unified dashboard */}
-                  {user?.isAuthor && (
-                    <Link href="/author-books" onClick={() => setIsMobileMenuOpen(false)}>
-                      <Button variant="outline" className="w-full justify-start">
-                        <PenTool className="w-4 h-4 mr-2" />
-                        Author Dashboard
-                      </Button>
-                    </Link>
-                  )}
-                  {user?.platformRole === 'reader' && !user?.isAuthor && (
-                    <Link href="/books" onClick={() => setIsMobileMenuOpen(false)}>
-                      <Button variant="outline" className="w-full justify-start">
-                        <Library className="w-4 h-4 mr-2" />
-                        Reader Dashboard
-                      </Button>
-                    </Link>
-                  )}
-                  {user?.platformRole === 'publisher' && (
-                    <Link href="/self-publishing-marketplace" onClick={() => setIsMobileMenuOpen(false)}>
-                      <Button variant="outline" className="w-full justify-start">
-                        <Store className="w-4 h-4 mr-2" />
-                        Publisher Dashboard
-                      </Button>
-                    </Link>
-                  )}
-                  {/* Fallback for users without specific roles */}
-                  {!user?.isAuthor && user?.platformRole !== 'reader' && user?.platformRole !== 'publisher' && (
-                    <Link href="/" onClick={() => setIsMobileMenuOpen(false)}>
-                      <Button variant="outline" className="w-full justify-start">
-                        <Home className="w-4 h-4 mr-2" />
-                        Home
-                      </Button>
-                    </Link>
-                  )}
-                </div>
+
 
                 {/* Navigation Sections */}
                 {navigationSections.map((section) => (
