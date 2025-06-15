@@ -540,7 +540,7 @@ export function ImprovedNavigation() {
               <Button variant="ghost" size="sm">
                 <Search className="w-4 h-4" />
               </Button>
-              <NotificationBell />
+              <NotificationSystem />
             </div>
             <Button 
               variant="ghost" 
@@ -656,7 +656,7 @@ export function ImprovedNavigation() {
                 <Search className="h-4 w-4" />
               </Button>
             </Link>
-            <NotificationBell />
+            <NotificationSystem />
             <ThemeToggle />
             <Button
               variant="ghost"

@@ -259,3 +259,16 @@ export function NotificationSystem() {
     </DropdownMenu>
   );
 }
+
+// Real-time notifications hook for external use
+export function useRealTimeNotifications() {
+  const { data: notifications } = useQuery({
+    queryKey: ['/api/notifications'],
+    refetchInterval: 30000, // Poll every 30 seconds
+  });
+  
+  return {
+    notifications: notifications || [],
+    unreadCount: (notifications || []).filter((n: Notification) => !n.isRead).length
+  };
+}
