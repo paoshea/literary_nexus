@@ -1311,6 +1311,11 @@ export class DatabaseStorage implements IStorage {
     return result;
   }
 
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
   async getUserNotifications(userId: string, limit = 50, offset = 0): Promise<Notification[]> {
     return await db
       .select()

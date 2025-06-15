@@ -62,13 +62,34 @@ function updateUserSession(
 async function upsertUser(
   claims: any,
 ) {
-  await storage.upsertUser({
+  const userData = {
     id: claims["sub"],
     email: claims["email"],
     firstName: claims["first_name"],
     lastName: claims["last_name"],
     profileImageUrl: claims["profile_image_url"],
-  });
+  };
+
+  // Check if this is a new user
+  const existingUser = await storage.getUser(userData.id);
+  const isNewUser = !existingUser;
+  
+  const user = await storage.upsertUser(userData);
+  
+  // If this is a new user, trigger platform owner notification
+  if (isNewUser) {
+    // Import notification service dynamically to avoid circular dependency
+    const { notificationService } = await import('./notification-service');
+    
+    await notificationService.notifyNewUserSignup({
+      id: user.id,
+      email: user.email || '',
+      firstName: user.firstName || undefined,
+      lastName: user.lastName || undefined,
+      isFoundingAuthor: user.isFoundingAuthor || false,
+      foundingMemberNumber: user.foundingMemberNumber || undefined
+    });
+  }
 }
 
 export async function setupAuth(app: Express) {

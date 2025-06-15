@@ -443,7 +443,7 @@ export const chapterCollaborationHistory = pgTable("chapter_collaboration_histor
 export const notifications = pgTable("notifications", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull().references(() => users.id),
-  type: varchar("type").notNull(), // 'message', 'book_update', 'author_activity', 'live_session', 'forum_reply'
+  type: varchar("type").notNull(), // 'message', 'book_update', 'author_activity', 'live_session', 'forum_reply', 'new_user_signup', 'family_book_contribution'
   title: varchar("title").notNull(),
   content: text("content").notNull(),
   isRead: boolean("is_read").default(false),

@@ -20,6 +20,7 @@ import { UserMappingService } from "./userMapping";
 import { achievementService } from "./achievement-service";
 import { readingAchievementService } from "./reading-achievement-service";
 import { readingDashboardService } from "./reading-dashboard-service-simple";
+import { notificationService } from "./notification-service";
 import Stripe from "stripe";
 import { sql, eq, gte, lte, desc, and, or, isNull } from "drizzle-orm";
 import { db } from "./db";
