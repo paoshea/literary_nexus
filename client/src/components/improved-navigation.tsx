@@ -394,7 +394,7 @@ const HARDCODED_NAVIGATION_SECTIONS = [
 
 export function ImprovedNavigation() {
   const { user, isAuthenticated } = useAuth();
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['discover']));
 
@@ -673,7 +673,7 @@ export function ImprovedNavigation() {
               variant="ghost"
               size="sm"
               className="p-1"
-              onClick={() => window.location.href = '/search'}
+              onClick={() => navigate('/search')}
             >
               <Search className="h-4 w-4" />
             </Button>
