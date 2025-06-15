@@ -9,7 +9,7 @@ import { PageLoadingState } from "@/components/loading-states";
 import { ThemeProvider } from "@/components/theme-provider";
 import { DashboardRedirect } from "@/components/dashboard-redirect";
 import { AppLayout } from "@/components/app-layout";
-import { DeploymentSafeRouter } from "@/components/deployment-safe-router";
+
 import Landing from "@/pages/landing";
 import Home from "@/pages/home";
 import AuthorDashboard from "@/pages/author-dashboard";
@@ -135,16 +135,15 @@ function Router() {
   }
 
   return (
-    <DeploymentSafeRouter>
-      <AppLayout>
-        <Switch>
-          <Route path="/" component={Home} />
-          <Route path="/dashboard" component={DashboardRedirect} />
-          <Route path="/author-dashboard" component={AuthorDashboard} />
-          <Route path="/reader-dashboard" component={ReaderDashboard} />
-          <Route path="/publisher-dashboard" component={PublisherDashboard} />
-          <Route path="/platform-admin" component={PlatformAdmin} />
-          <Route path="/verify-book" component={BookVerification} />
+    <AppLayout>
+      <Switch>
+        <Route path="/" component={Home} />
+        <Route path="/dashboard" component={DashboardRedirect} />
+        <Route path="/author-dashboard" component={AuthorDashboard} />
+        <Route path="/reader-dashboard" component={ReaderDashboard} />
+        <Route path="/publisher-dashboard" component={PublisherDashboard} />
+        <Route path="/platform-admin" component={PlatformAdmin} />
+        <Route path="/verify-book" component={BookVerification} />
         <Route path="/book-editor/:bookId" component={BookEditor} />
         <Route path="/book-editor" component={BookEditor} />
         <Route path="/book/:bookId/view" component={BookViewer} />
@@ -203,7 +202,6 @@ function Router() {
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
-    </DeploymentSafeRouter>
   );
 }
 
