@@ -1,4 +1,4 @@
-import { SimpleHeader } from "@/components/simple-header";
+import { DeploymentSafeHeader } from "@/components/deployment-safe-header";
 import { DesktopSidebar } from "@/components/desktop-sidebar";
 import { FoundingMemberCelebration } from "@/components/founding-member-celebration";
 import { NotificationToast } from "@/components/notification-center";
@@ -10,7 +10,7 @@ interface AppLayoutProps {
 export function AppLayout({ children }: AppLayoutProps) {
   return (
     <>
-      <SimpleHeader />
+      <DeploymentSafeHeader />
       <DesktopSidebar />
       {/* Responsive layout with desktop sidebar support */}
       <div className="pt-16 lg:pl-80">
