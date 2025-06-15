@@ -558,7 +558,9 @@ export function ImprovedNavigation() {
 
 
                 {/* Navigation Sections - Mobile */}
-                {navigationSections.map((section) => (
+                {navigationSections.map((section) => {
+                  console.log('🔧 Mobile Navigation Rendering Section:', section.id, section.title);
+                  return (
                   <Collapsible
                     key={section.id}
                     open={expandedSections.has(section.id)}
@@ -605,7 +607,8 @@ export function ImprovedNavigation() {
                       ))}
                     </CollapsibleContent>
                   </Collapsible>
-                ))}
+                  );
+                })}
                 {/* User Profile Section */}
                 {user && (
                   <div className="mt-8 pt-4 border-t border-gray-200">
