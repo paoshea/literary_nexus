@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MobileNavigation } from "@/components/mobile-navigation";
 
 import { FeaturedTemplateBadge } from "@/components/FeaturedTemplateBadge";
 import { useToast } from "@/hooks/use-toast";
@@ -252,9 +253,7 @@ export default function Home() {
             <Button variant="ghost" size="sm" className="p-1" onClick={() => navigate('/profile')}>
               <User className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="sm" className="p-1" onClick={() => navigate('/author-books')}>
-              <Menu className="w-5 h-5" />
-            </Button>
+            <MobileNavigation />
           </div>
         </div>
 

@@ -3,6 +3,7 @@ import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
 import { NotificationSystem } from "@/components/notification-system";
+import { useDeploymentResistantNavigation } from "@/lib/deployment-resistant-navigation";
 
 // DEPLOYMENT-RESISTANT: Define complete navigation sections as module-level constant
 const COMPLETE_NAVIGATION_SECTIONS = [
@@ -397,9 +398,24 @@ export function ImprovedNavigation() {
   const [location, setLocation] = useLocation();
   const navigate = (path: string) => setLocation(path);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['discover']));
+  
+  // Use deployment-resistant navigation system
+  const deploymentNavigation = useDeploymentResistantNavigation();
+  
+  // Initialize the deployment-resistant navigation on component mount
+  useEffect(() => {
+    deploymentNavigation.initialize();
+  }, []);
+  // Replace old expandedSections state with deployment-resistant system
+  const toggleSection = (sectionId: string) => {
+    deploymentNavigation.toggleSection(sectionId);
+    // Force re-render by updating a dummy state
+    setForceUpdate(prev => prev + 1);
+  };
+  
+  const [forceUpdate, setForceUpdate] = useState(0);
 
-  // DEPLOYMENT-RESISTANT: Use module-level constant to prevent build optimization corruption
+  // Use deployment-resistant navigation sections
   const navigationSections = useMemo(() => {
     // Map icon strings to actual icon components
     const iconMap: Record<string, any> = {

@@ -1,299 +1,241 @@
 import { useState, useEffect } from "react";
+import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { useAuth } from "@/hooks/useAuth";
-import { useLocation } from "wouter";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { 
-  Home, 
-  Book, 
-  Search, 
-  User, 
-  Download,
-  Wifi,
-  WifiOff,
-  ChevronUp,
-  ChevronDown,
-  Menu,
-  X
+  Menu, 
+  BookOpen, 
+  PenTool, 
+  Store, 
+  TrendingUp, 
+  Users, 
+  Compass, 
+  User,
+  ChevronRight,
+  Home
 } from "lucide-react";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+
+// Deployment-resistant navigation configuration
+const MOBILE_NAVIGATION_SECTIONS = [
+  {
+    id: "home",
+    title: "Home",
+    icon: Home,
+    href: "/",
+    description: "Dashboard overview"
+  },
+  {
+    id: "reading",
+    title: "Reading",
+    icon: BookOpen,
+    items: [
+      { href: "/books", label: "Reader Dashboard", description: "Your reading workspace" },
+      { href: "/book-clubs", label: "Book Clubs", description: "Join discussions" },
+      { href: "/mobile-reader", label: "Mobile Reader", description: "Read anywhere" },
+      { href: "/reading-stats", label: "Reading Stats", description: "Track progress" }
+    ]
+  },
+  {
+    id: "writing",
+    title: "Writing",
+    icon: PenTool,
+    items: [
+      { href: "/author-books", label: "Create & Edit Books", description: "Write and manage books" },
+      { href: "/quote-books", label: "Quote Books", description: "Curate quotes" },
+      { href: "/ai-assistant", label: "AI Assistant", description: "Writing help" },
+      { href: "/writing-goals", label: "Writing Goals", description: "Set targets" },
+      { href: "/collaboration-hub", label: "Collaboration Hub", description: "Work together" },
+      { href: "/writing-challenges", label: "Writing Challenges", description: "Join challenges" },
+      { href: "/author-gamification", label: "Author Achievements", description: "Track milestones" }
+    ]
+  },
+  {
+    id: "publishing",
+    title: "Publishing",
+    icon: Store,
+    items: [
+      { href: "/self-publishing-marketplace", label: "Self-Publishing Marketplace", description: "Publish books" },
+      { href: "/organizations", label: "Publisher Organizations", description: "Manage orgs" },
+      { href: "/revenue-analytics", label: "Revenue Analytics", description: "Track earnings" }
+    ]
+  },
+  {
+    id: "analytics",
+    title: "Analytics",
+    icon: TrendingUp,
+    items: [
+      { href: "/reading-stats", label: "Reading Stats", description: "Personal metrics" },
+      { href: "/author-analytics", label: "Author Analytics", description: "Writing performance" },
+      { href: "/author-gamification", label: "Author Achievements", description: "Writing milestones" },
+      { href: "/analytics", label: "Analytics Dashboard", description: "Comprehensive insights" }
+    ]
+  },
+  {
+    id: "community",
+    title: "Community",
+    icon: Users,
+    items: [
+      { href: "/collaboration-hub", label: "Collaboration Hub", description: "Work together" },
+      { href: "/community", label: "Collaborative Collections", description: "Shared books" },
+      { href: "/community-forum", label: "Forum", description: "Discussions" },
+      { href: "/collaboration-analytics", label: "Collaboration Analytics", description: "Team metrics" }
+    ]
+  },
+  {
+    id: "discover",
+    title: "Discover",
+    icon: Compass,
+    items: [
+      { href: "/featuring-now", label: "Featuring Now", description: "Current highlights" },
+      { href: "/coming-soon", label: "Coming Soon", description: "Upcoming features" }
+    ]
+  },
+  {
+    id: "account",
+    title: "Account",
+    icon: User,
+    items: [
+      { href: "/profile", label: "Profile", description: "Account settings" },
+      { href: "/platform-settings", label: "Platform Settings", description: "Admin controls" },
+      { href: "/platform-owner-analytics", label: "Platform Analytics", description: "System insights" },
+      { href: "/founding-members", label: "Founding Members", description: "Member management" },
+      { href: "/preferences", label: "Preferences", description: "User preferences" }
+    ]
+  }
+];
 
 interface MobileNavigationProps {
-  isReadingMode?: boolean;
-  onToggleReadingMode?: () => void;
+  className?: string;
 }
 
-export function MobileNavigation({ isReadingMode = false, onToggleReadingMode }: MobileNavigationProps) {
-  const { user, isAuthenticated } = useAuth();
-  const [location, setLocation] = useLocation();
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [offlineBookCount, setOfflineBookCount] = useState(0);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+export function MobileNavigation({ className }: MobileNavigationProps) {
+  const [location] = useLocation();
+  const [isOpen, setIsOpen] = useState(false);
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
 
-  // Monitor online status
+  // Initialize expanded sections on mount
   useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-    
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
-
-  // Get offline book count
-  useEffect(() => {
-    const getOfflineCount = async () => {
-      try {
-        const { offlineContentManager } = await import("@/services/offline-content-manager");
-        const books = await offlineContentManager.getOfflineBooks();
-        setOfflineBookCount(books.length);
-      } catch (error) {
-        console.error('Failed to get offline book count:', error);
+    try {
+      const saved = localStorage.getItem('mobile-nav-expanded');
+      if (saved) {
+        setExpandedSections(new Set(JSON.parse(saved)));
+      } else {
+        // Default all sections expanded for better UX
+        setExpandedSections(new Set(MOBILE_NAVIGATION_SECTIONS.map(s => s.id)));
       }
-    };
-
-    getOfflineCount();
+    } catch (error) {
+      // Fallback: expand all sections
+      setExpandedSections(new Set(MOBILE_NAVIGATION_SECTIONS.map(s => s.id)));
+    }
   }, []);
 
-  const navItems = [
-    { 
-      icon: Home, 
-      label: 'Home', 
-      path: '/', 
-      active: location === '/' 
-    },
-    { 
-      icon: Book, 
-      label: 'Library', 
-      path: '/author-books', 
-      active: location.startsWith('/author-books') || location.startsWith('/library')
-    },
-    { 
-      icon: Search, 
-      label: 'Discover', 
-      path: '/search', 
-      active: location.startsWith('/search') || location.startsWith('/discover')
-    },
-    { 
-      icon: User, 
-      label: 'Profile', 
-      path: '/profile', 
-      active: location.startsWith('/profile') || location.startsWith('/settings')
+  // Save expanded state
+  useEffect(() => {
+    try {
+      localStorage.setItem('mobile-nav-expanded', JSON.stringify(Array.from(expandedSections)));
+    } catch (error) {
+      console.warn('Failed to save mobile navigation state');
     }
-  ];
+  }, [expandedSections]);
 
-  const quickActions = [
-    {
-      icon: Download,
-      label: 'Offline Books',
-      path: '/offline-library',
-      badge: offlineBookCount > 0 ? offlineBookCount.toString() : undefined,
-      active: location.startsWith('/offline')
+  const toggleSection = (sectionId: string) => {
+    const newExpanded = new Set(expandedSections);
+    if (newExpanded.has(sectionId)) {
+      newExpanded.delete(sectionId);
+    } else {
+      newExpanded.add(sectionId);
     }
-  ];
+    setExpandedSections(newExpanded);
+  };
 
-  if (isReadingMode) {
-    return (
-      <div className="fixed bottom-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-t border-border/40">
-        <div className="flex items-center justify-center p-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onToggleReadingMode}
-            className="flex items-center gap-2"
-          >
-            <ChevronUp className="w-4 h-4" />
-            <span className="text-xs">Show Navigation</span>
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  const handleNavigation = () => {
+    setIsOpen(false);
+  };
 
   return (
-    <>
-      {/* Mobile Bottom Navigation */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-background/95 backdrop-blur-sm border-t border-border/40">
-        {/* Expandable Section */}
-        {isExpanded && (
-          <div className="border-b border-border/40 p-3">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Badge variant={isOnline ? "default" : "destructive"} className="text-xs">
-                  {isOnline ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
-                  {isOnline ? 'Online' : 'Offline'}
-                </Badge>
-              </div>
-              
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setIsExpanded(false)}
-              >
-                <ChevronDown className="w-4 h-4" />
-              </Button>
+    <Sheet open={isOpen} onOpenChange={setIsOpen}>
+      <SheetTrigger asChild>
+        <Button variant="ghost" size="sm" className={`p-2 ${className}`}>
+          <Menu className="h-5 w-5" />
+          <span className="sr-only">Open navigation menu</span>
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="left" className="w-80 p-0">
+        <SheetHeader className="p-4 border-b">
+          <SheetTitle className="flex items-center gap-2 text-left">
+            <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+              <BookOpen className="w-4 h-4 text-white" />
             </div>
-            
-            <div className="grid grid-cols-2 gap-2">
-              {quickActions.map((action) => (
-                <Button
-                  key={action.path}
-                  variant={action.active ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => {
-                    setLocation(action.path);
-                    setIsExpanded(false);
-                  }}
-                  className="flex items-center justify-start gap-2 h-10"
-                >
-                  <action.icon className="w-4 h-4" />
-                  <span className="text-xs">{action.label}</span>
-                  {action.badge && (
-                    <Badge variant="secondary" className="text-xs ml-auto">
-                      {action.badge}
-                    </Badge>
-                  )}
-                </Button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Main Navigation */}
-        <div className="flex items-center justify-around p-2">
-          {navItems.map((item) => (
-            <Button
-              key={item.path}
-              variant={item.active ? "default" : "ghost"}
-              size="sm"
-              onClick={() => setLocation(item.path)}
-              className="flex flex-col items-center gap-1 h-auto py-2 px-3 min-w-0"
-            >
-              <item.icon className="w-4 h-4" />
-              <span className="text-xs truncate">{item.label}</span>
-            </Button>
-          ))}
-          
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setIsExpanded(!isExpanded)}
-            className="flex flex-col items-center gap-1 h-auto py-2 px-3"
-          >
-            <Menu className="w-4 h-4" />
-            <span className="text-xs">More</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* Mobile Top Bar for Reading Mode */}
-      <div className="fixed top-0 left-0 right-0 z-40 md:hidden bg-background/95 backdrop-blur-sm border-b border-border/40">
-        <div className="flex items-center justify-between p-3">
-          <div className="flex items-center gap-2">
-            <Badge variant={isOnline ? "default" : "destructive"} className="text-xs">
-              {isOnline ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
-            </Badge>
-            
-            {!isOnline && offlineBookCount > 0 && (
-              <Badge variant="outline" className="text-xs">
-                {offlineBookCount} offline
-              </Badge>
-            )}
-          </div>
-
-          <h1 className="text-sm font-medium truncate max-w-[150px]">
             BookBridge
-          </h1>
+          </SheetTitle>
+        </SheetHeader>
+        
+        <ScrollArea className="flex-1 p-4">
+          <div className="space-y-2">
+            {MOBILE_NAVIGATION_SECTIONS.map((section) => {
+              const IconComponent = section.icon;
+              const isExpanded = expandedSections.has(section.id);
+              const isActive = location === section.href;
 
-          <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="sm">
-                <Menu className="w-4 h-4" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="right" className="w-80">
-              <SheetHeader>
-                <SheetTitle>Menu</SheetTitle>
-              </SheetHeader>
-              
-              <div className="mt-6 space-y-4">
-                <div className="space-y-2">
-                  {navItems.map((item) => (
+              // Handle sections with direct href (like Home)
+              if (section.href) {
+                return (
+                  <Link key={section.id} href={section.href} onClick={handleNavigation}>
                     <Button
-                      key={item.path}
-                      variant={item.active ? "default" : "ghost"}
-                      onClick={() => {
-                        setLocation(item.path);
-                        setIsMenuOpen(false);
-                      }}
-                      className="w-full justify-start"
+                      variant={isActive ? "secondary" : "ghost"}
+                      className="w-full justify-start gap-3 h-10"
                     >
-                      <item.icon className="w-4 h-4 mr-2" />
-                      {item.label}
+                      <IconComponent className="h-4 w-4" />
+                      <span className="font-medium">{section.title}</span>
                     </Button>
-                  ))}
-                </div>
+                  </Link>
+                );
+              }
 
-                <div className="border-t pt-4">
-                  <h3 className="text-sm font-medium mb-2">Quick Access</h3>
-                  <div className="space-y-2">
-                    {quickActions.map((action) => (
-                      <Button
-                        key={action.path}
-                        variant={action.active ? "default" : "ghost"}
-                        onClick={() => {
-                          setLocation(action.path);
-                          setIsMenuOpen(false);
-                        }}
-                        className="w-full justify-start"
-                      >
-                        <action.icon className="w-4 h-4 mr-2" />
-                        {action.label}
-                        {action.badge && (
-                          <Badge variant="secondary" className="ml-auto">
-                            {action.badge}
-                          </Badge>
-                        )}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-
-                {isAuthenticated && (
-                  <div className="border-t pt-4">
-                    <div className="text-sm text-muted-foreground">
-                      Signed in as {user?.firstName || user?.email}
+              // Handle sections with sub-items
+              return (
+                <div key={section.id} className="space-y-1">
+                  <Button
+                    variant="ghost"
+                    onClick={() => toggleSection(section.id)}
+                    className="w-full justify-between h-10 px-3"
+                  >
+                    <div className="flex items-center gap-3">
+                      <IconComponent className="h-4 w-4" />
+                      <span className="font-medium">{section.title}</span>
                     </div>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        window.location.href = '/api/logout';
-                      }}
-                      className="w-full mt-2"
-                    >
-                      Sign Out
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </SheetContent>
-          </Sheet>
-        </div>
-      </div>
-
-      {/* Spacer for fixed navigation */}
-      <div className="h-16 md:hidden" />
-    </>
+                    <ChevronRight
+                      className={`h-4 w-4 transition-transform ${
+                        isExpanded ? "rotate-90" : ""
+                      }`}
+                    />
+                  </Button>
+                  
+                  {isExpanded && section.items && (
+                    <div className="ml-7 space-y-1">
+                      {section.items.map((item) => {
+                        const isItemActive = location === item.href;
+                        return (
+                          <Link key={item.href} href={item.href} onClick={handleNavigation}>
+                            <Button
+                              variant={isItemActive ? "secondary" : "ghost"}
+                              size="sm"
+                              className="w-full justify-start px-3 h-8 text-sm"
+                            >
+                              {item.label}
+                            </Button>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </ScrollArea>
+      </SheetContent>
+    </Sheet>
   );
 }
