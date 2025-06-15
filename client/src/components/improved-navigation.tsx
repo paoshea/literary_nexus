@@ -311,16 +311,16 @@ export function ImprovedNavigation() {
         // First try sessionStorage for current session persistence
         const sessionStored = sessionStorage.getItem('navigation-expanded-sections');
         if (sessionStored) {
-          const sectionsArray = JSON.parse(sessionStored);
-          setExpandedSections(new Set(sectionsArray));
+          const sectionsArray: string[] = JSON.parse(sessionStored);
+          setExpandedSections(new Set<string>(sectionsArray));
           return;
         }
 
         // Then try localStorage for cross-deployment persistence
         const localStored = localStorage.getItem('navigation-expanded-sections');
         if (localStored) {
-          const sectionsArray = JSON.parse(localStored);
-          const restoredSections = new Set(sectionsArray);
+          const sectionsArray: string[] = JSON.parse(localStored);
+          const restoredSections = new Set<string>(sectionsArray);
           setExpandedSections(restoredSections);
           // Copy to sessionStorage for current session
           sessionStorage.setItem('navigation-expanded-sections', JSON.stringify(sectionsArray));
