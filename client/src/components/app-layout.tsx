@@ -2,6 +2,7 @@ import { UltraDeploymentSafeHeader } from "@/components/ultra-deployment-safe-he
 import { DesktopSidebar } from "@/components/desktop-sidebar";
 import { FoundingMemberCelebration } from "@/components/founding-member-celebration";
 import { NotificationToast } from "@/components/notification-center";
+import { SafariCacheBuster } from "@/components/safari-cache-buster";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -10,6 +11,9 @@ interface AppLayoutProps {
 export function AppLayout({ children }: AppLayoutProps) {
   return (
     <>
+      {/* Safari mobile cache invalidation */}
+      <SafariCacheBuster />
+      
       <UltraDeploymentSafeHeader />
       <DesktopSidebar />
       {/* Responsive layout with desktop sidebar support */}
