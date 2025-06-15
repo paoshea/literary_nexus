@@ -300,28 +300,14 @@ export function ImprovedNavigation() {
   const { user, isAuthenticated } = useAuth();
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
+  
+  // Force all sections to be always expanded - no state management needed
+  const expandedSections = new Set(['reading', 'writing', 'publishing', 'analytics', 'community', 'discover', 'account']);
 
-  // Debug user data
-  useEffect(() => {
-    if (user) {
-      console.log('🔧 Navigation Debug - User Data:', {
-        isPlatformAdmin: user.isPlatformAdmin,
-        platformRole: user.platformRole,
-        foundingMemberNumber: user.foundingMemberNumber,
-        isFoundingAuthor: user.isFoundingAuthor
-      });
-    }
-  }, [user]);
-
-  // Force all sections to be expanded for authenticated users - bulletproof solution
-  useEffect(() => {
-    if (user) {
-      const allSections = new Set(['reading', 'writing', 'publishing', 'analytics', 'community', 'discover', 'account']);
-      setExpandedSections(allSections);
-      console.log('🔧 Navigation: Complete menu forced visible for authenticated user');
-    }
-  }, [user]);
+  // Simple debug log without useEffect to avoid deployment issues
+  if (user) {
+    console.log('🔧 Navigation: All sections permanently visible for authenticated user');
+  }
 
   const handleLogout = async () => {
     try {
@@ -333,14 +319,10 @@ export function ImprovedNavigation() {
     }
   };
 
+  // Sections are permanently expanded - no toggle needed
   const toggleSection = (sectionId: string) => {
-    const newExpanded = new Set(expandedSections);
-    if (newExpanded.has(sectionId)) {
-      newExpanded.delete(sectionId);
-    } else {
-      newExpanded.add(sectionId);
-    }
-    setExpandedSections(newExpanded);
+    // All sections remain expanded always
+    console.log(`🔧 Section ${sectionId} remains permanently expanded`);
   };
 
   // Check if we're on the Home page which needs full-width layout
