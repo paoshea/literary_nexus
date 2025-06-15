@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { MobileNavigation } from "@/components/mobile-navigation";
+import { DeploymentResistantMobileNav } from "@/components/deployment-resistant-mobile-nav";
 
 import { FeaturedTemplateBadge } from "@/components/FeaturedTemplateBadge";
 import { useToast } from "@/hooks/use-toast";
@@ -67,8 +67,10 @@ export default function Home() {
     enabled: Boolean(user),
   });
 
-  // Extract quote books from all stories
-  const quoteBooks = (allStories || []).filter((story: any) => story.template === 'quote_book');
+  // Extract quote books from all stories - ensure safe access
+  const quoteBooks = (allStories && Array.isArray(allStories)) 
+    ? allStories.filter((story: any) => story?.template === 'quote_book') 
+    : [];
 
   // Quick quote submission mutation using unified system
   const quickQuoteMutation = useMutation({
@@ -253,7 +255,7 @@ export default function Home() {
             <Button variant="ghost" size="sm" className="p-1" onClick={() => navigate('/profile')}>
               <User className="h-4 w-4" />
             </Button>
-            <MobileNavigation />
+            <DeploymentResistantMobileNav />
           </div>
         </div>
 

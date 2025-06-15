@@ -16,7 +16,7 @@ import {
   Home
 } from "lucide-react";
 
-// Hardcoded navigation that survives deployments
+// Complete deployment-resistant navigation - all 29 items across 7 sections
 const NAVIGATION_CONFIG = [
   {
     id: "home",
@@ -26,38 +26,38 @@ const NAVIGATION_CONFIG = [
     description: "Dashboard overview"
   },
   {
-    id: "reading",
+    id: "reading", 
     title: "Reading",
     icon: BookOpen,
     items: [
-      { href: "/books", label: "Reader Dashboard" },
-      { href: "/book-clubs", label: "Book Clubs" },
-      { href: "/mobile-reader", label: "Mobile Reader" },
-      { href: "/reading-stats", label: "Reading Stats" }
+      { href: "/books", label: "Reader Dashboard", description: "Your reading workspace" },
+      { href: "/book-clubs", label: "Book Clubs", description: "Join reading communities" },
+      { href: "/mobile-reader", label: "Mobile Reader", description: "Read anywhere offline" },
+      { href: "/reading-stats", label: "Reading Stats & Achievements", description: "Track reading progress" }
     ]
   },
   {
     id: "writing",
-    title: "Writing",
+    title: "Writing", 
     icon: PenTool,
     items: [
-      { href: "/author-books", label: "Create & Edit Books" },
-      { href: "/quote-books", label: "Quote Books" },
-      { href: "/ai-assistant", label: "AI Assistant" },
-      { href: "/writing-goals", label: "Writing Goals" },
-      { href: "/collaboration-hub", label: "Collaboration Hub" },
-      { href: "/writing-challenges", label: "Writing Challenges" },
-      { href: "/author-gamification", label: "Author Achievements" }
+      { href: "/author-books", label: "Create & Edit Books", description: "Write and manage your books" },
+      { href: "/quote-books", label: "Quote Books", description: "Curate favorite quotes" },
+      { href: "/ai-assistant", label: "AI Assistant", description: "AI-powered writing help" },
+      { href: "/writing-goals", label: "Writing Goals", description: "Set and track targets" },
+      { href: "/collaboration-hub", label: "Collaboration Hub", description: "Collaborate with others" },
+      { href: "/writing-challenges", label: "Writing Challenges", description: "Join community challenges" },
+      { href: "/author-gamification", label: "Author Achievements", description: "Writing milestones" }
     ]
   },
   {
     id: "publishing",
     title: "Publishing",
-    icon: Store,
+    icon: Store, 
     items: [
-      { href: "/self-publishing-marketplace", label: "Self-Publishing Marketplace" },
-      { href: "/organizations", label: "Publisher Organizations" },
-      { href: "/revenue-analytics", label: "Revenue Analytics" }
+      { href: "/self-publishing-marketplace", label: "Self-Publishing Marketplace", description: "Publish and sell books" },
+      { href: "/organizations", label: "Publisher Organizations", description: "Manage publishing orgs" },
+      { href: "/revenue-analytics", label: "Revenue Analytics", description: "Track earnings" }
     ]
   },
   {
@@ -65,10 +65,10 @@ const NAVIGATION_CONFIG = [
     title: "Analytics",
     icon: TrendingUp,
     items: [
-      { href: "/reading-stats", label: "Reading Stats" },
-      { href: "/author-analytics", label: "Author Analytics" },
-      { href: "/author-gamification", label: "Author Achievements" },
-      { href: "/analytics", label: "Analytics Dashboard" }
+      { href: "/reading-stats", label: "Reading Stats", description: "Personal reading metrics" },
+      { href: "/author-analytics", label: "Author Analytics", description: "Writing performance data" },
+      { href: "/author-gamification", label: "Author Achievements", description: "Writing achievement progress" },
+      { href: "/analytics", label: "Analytics Dashboard", description: "Comprehensive insights" }
     ]
   },
   {
@@ -76,10 +76,10 @@ const NAVIGATION_CONFIG = [
     title: "Community",
     icon: Users,
     items: [
-      { href: "/collaboration-hub", label: "Collaboration Hub" },
-      { href: "/community", label: "Collaborative Collections" },
-      { href: "/community-forum", label: "Forum" },
-      { href: "/collaboration-analytics", label: "Collaboration Analytics" }
+      { href: "/collaboration-hub", label: "Collaboration Hub", description: "Work together on projects" },
+      { href: "/community", label: "Collaborative Collections", description: "Shared quote books" },
+      { href: "/community-forum", label: "Forum", description: "Community discussions" },
+      { href: "/collaboration-analytics", label: "Collaboration Analytics", description: "Team performance metrics" }
     ]
   },
   {
@@ -87,20 +87,20 @@ const NAVIGATION_CONFIG = [
     title: "Discover",
     icon: Compass,
     items: [
-      { href: "/featuring-now", label: "Featuring Now" },
-      { href: "/coming-soon", label: "Coming Soon" }
+      { href: "/featuring-now", label: "Featuring Now", description: "Current community highlights" },
+      { href: "/coming-soon", label: "Coming Soon", description: "Upcoming platform features" }
     ]
   },
   {
     id: "account",
-    title: "Account",
+    title: "Account", 
     icon: User,
     items: [
-      { href: "/profile", label: "Profile" },
-      { href: "/platform-settings", label: "Platform Settings" },
-      { href: "/platform-owner-analytics", label: "Platform Analytics" },
-      { href: "/founding-members", label: "Founding Members" },
-      { href: "/preferences", label: "Preferences" }
+      { href: "/profile", label: "Profile", description: "Personal account settings" },
+      { href: "/platform-settings", label: "Platform Settings", description: "Admin platform controls" },
+      { href: "/platform-owner-analytics", label: "Platform Analytics", description: "System-wide insights" },
+      { href: "/founding-members", label: "Founding Members", description: "Member management" },
+      { href: "/preferences", label: "Preferences", description: "User preferences" }
     ]
   }
 ];
@@ -164,12 +164,13 @@ export function DeploymentResistantMobileNav() {
           </SheetTitle>
         </SheetHeader>
         
-        <ScrollArea className="flex-1 p-4">
-          <div className="space-y-2">
+        <ScrollArea className="flex-1 p-4 max-h-[calc(100vh-120px)]">
+          <div className="space-y-1">
             {NAVIGATION_CONFIG.map((section) => {
               const IconComponent = section.icon;
               const isExpanded = expanded.has(section.id);
               const isActive = location === section.href;
+              const itemCount = section.items?.length || 0;
 
               // Direct link sections (like Home)
               if (section.href) {
@@ -177,55 +178,86 @@ export function DeploymentResistantMobileNav() {
                   <Link key={section.id} href={section.href} onClick={closeMenu}>
                     <Button
                       variant={isActive ? "secondary" : "ghost"}
-                      className="w-full justify-start gap-3 h-10"
+                      className={`w-full justify-start gap-3 h-11 px-3 rounded-lg transition-all duration-200 ${
+                        isActive 
+                          ? "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800" 
+                          : "hover:bg-gray-50 dark:hover:bg-gray-900"
+                      }`}
                     >
-                      <IconComponent className="h-4 w-4" />
-                      <span className="font-medium">{section.title}</span>
+                      <IconComponent className={`h-4 w-4 ${isActive ? "text-blue-600 dark:text-blue-400" : ""}`} />
+                      <span className="font-medium text-sm">{section.title}</span>
                     </Button>
                   </Link>
                 );
               }
 
-              // Expandable sections
+              // Expandable sections with enhanced UI
               return (
                 <div key={section.id} className="space-y-1">
                   <Button
                     variant="ghost"
                     onClick={() => toggle(section.id)}
-                    className="w-full justify-between h-10 px-3"
+                    className="w-full justify-between h-11 px-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-900 transition-all duration-200"
                   >
                     <div className="flex items-center gap-3">
-                      <IconComponent className="h-4 w-4" />
-                      <span className="font-medium">{section.title}</span>
+                      <IconComponent className="h-4 w-4 text-gray-600 dark:text-gray-400" />
+                      <span className="font-medium text-sm">{section.title}</span>
+                      {itemCount > 0 && (
+                        <span className="text-xs bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 px-1.5 py-0.5 rounded-full">
+                          {itemCount}
+                        </span>
+                      )}
                     </div>
                     <ChevronRight
-                      className={`h-4 w-4 transition-transform ${
-                        isExpanded ? "rotate-90" : ""
+                      className={`h-4 w-4 text-gray-400 transition-transform duration-200 ${
+                        isExpanded ? "rotate-90 text-gray-600 dark:text-gray-300" : ""
                       }`}
                     />
                   </Button>
                   
-                  {isExpanded && section.items && (
-                    <div className="ml-7 space-y-1">
-                      {section.items.map((item) => {
-                        const isItemActive = location === item.href;
-                        return (
-                          <Link key={item.href} href={item.href} onClick={closeMenu}>
-                            <Button
-                              variant={isItemActive ? "secondary" : "ghost"}
-                              size="sm"
-                              className="w-full justify-start px-3 h-8 text-sm"
-                            >
-                              {item.label}
-                            </Button>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
+                  <div className={`overflow-hidden transition-all duration-300 ease-in-out ${
+                    isExpanded ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
+                  }`}>
+                    {section.items && (
+                      <div className="ml-7 space-y-0.5 pt-1 pb-2 border-l border-gray-200 dark:border-gray-700 pl-3">
+                        {section.items.map((item, index) => {
+                          const isItemActive = location === item.href;
+                          return (
+                            <Link key={item.href} href={item.href} onClick={closeMenu}>
+                              <Button
+                                variant={isItemActive ? "secondary" : "ghost"}
+                                size="sm"
+                                className={`w-full justify-start px-3 h-9 text-sm rounded-md transition-all duration-150 ${
+                                  isItemActive 
+                                    ? "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800" 
+                                    : "hover:bg-gray-50 dark:hover:bg-gray-900 text-gray-700 dark:text-gray-300"
+                                }`}
+                              >
+                                <div className="flex flex-col items-start w-full">
+                                  <span className="font-medium leading-tight">{item.label}</span>
+                                  {item.description && (
+                                    <span className="text-xs text-gray-500 dark:text-gray-400 leading-tight">
+                                      {item.description}
+                                    </span>
+                                  )}
+                                </div>
+                              </Button>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
               );
             })}
+          </div>
+          
+          {/* Scroll indicator */}
+          <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
+            <div className="text-xs text-gray-500 dark:text-gray-400 text-center">
+              Scroll for more options
+            </div>
           </div>
         </ScrollArea>
       </SheetContent>
