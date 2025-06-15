@@ -2180,42 +2180,6 @@ export class DatabaseStorage implements IStorage {
     return await query.orderBy(desc(collaborationSessions.createdAt));
   }
 
-  async updateReadingProgress(progressData: any): Promise<any> {
-    const { userId, bookId, ...updates } = progressData;
-    
-    const [progress] = await db
-      .insert(readingProgress)
-      .values({
-        userId,
-        bookId,
-        ...updates,
-        updatedAt: new Date()
-      })
-      .onConflictDoUpdate({
-        target: [readingProgress.userId, readingProgress.bookId],
-        set: {
-          ...updates,
-          updatedAt: new Date()
-        }
-      })
-      .returning();
-    
-    return progress;
-  }
-
-  async getReadingProgress(userId: string, bookId: number): Promise<any> {
-    const [progress] = await db
-      .select()
-      .from(readingProgress)
-      .where(
-        and(
-          eq(readingProgress.userId, userId),
-          eq(readingProgress.bookId, bookId)
-        )
-      );
-    return progress;
-  }
-
   async getAllReadingProgress(userId: string): Promise<any[]> {
     return await db
       .select()
@@ -4237,66 +4201,6 @@ export class DatabaseStorage implements IStorage {
           hasNextPage: false,
           hasPreviousPage: false
         }
-      };
-    }
-  }
-
-  async getDetailedRevenueAnalytics(): Promise<any> {
-    try {
-      // Get total revenue and subscription breakdown
-      const revenueBreakdown = await db.select({
-        subscriptionTier: users.subscriptionTier,
-        count: sql<number>`COUNT(*)`,
-        revenue: sql<number>`SUM(CASE 
-          WHEN subscription_tier = 'essential' THEN 19
-          WHEN subscription_tier = 'professional' THEN 49
-          WHEN subscription_tier = 'enterprise' THEN 99
-          ELSE 0
-        END)`
-      })
-      .from(users)
-      .groupBy(users.subscriptionTier);
-
-      // Get monthly revenue trends for the last 12 months
-      const monthlyRevenue = await db.select({
-        month: sql<string>`TO_CHAR(DATE_TRUNC('month', created_at), 'Mon YYYY')`,
-        revenue: sql<number>`SUM(CASE 
-          WHEN subscription_tier = 'essential' THEN 19
-          WHEN subscription_tier = 'professional' THEN 49
-          WHEN subscription_tier = 'enterprise' THEN 99
-          ELSE 0
-        END)`,
-        subscribers: sql<number>`COUNT(CASE WHEN subscription_tier != 'free' THEN 1 END)`
-      })
-      .from(users)
-      .where(gte(users.createdAt, sql`NOW() - INTERVAL '12 months'`))
-      .groupBy(sql`DATE_TRUNC('month', created_at)`)
-      .orderBy(sql`DATE_TRUNC('month', created_at)`);
-
-      // Calculate totals
-      const totals = await db.select({
-        totalRevenue: sql<number>`SUM(CASE 
-          WHEN subscription_tier = 'essential' THEN 19
-          WHEN subscription_tier = 'professional' THEN 49
-          WHEN subscription_tier = 'enterprise' THEN 99
-          ELSE 0
-        END)`,
-        totalActiveSubscriptions: sql<number>`COUNT(CASE WHEN subscription_tier != 'free' THEN 1 END)`
-      }).from(users);
-
-      return {
-        totalRevenue: totals[0]?.totalRevenue || 0,
-        totalActiveSubscriptions: totals[0]?.totalActiveSubscriptions || 0,
-        subscriptionBreakdown: revenueBreakdown,
-        monthlyRevenue
-      };
-    } catch (error) {
-      console.error('Error fetching detailed revenue analytics:', error);
-      return {
-        totalRevenue: 0,
-        totalActiveSubscriptions: 0,
-        subscriptionBreakdown: [],
-        monthlyRevenue: []
       };
     }
   }
