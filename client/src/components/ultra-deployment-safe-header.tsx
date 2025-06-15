@@ -1,10 +1,12 @@
-// DEPLOYMENT VERSION: 2025-06-15-v3 - Safari cache-busting navigation
+// DEPLOYMENT VERSION: 2025-06-15-v4 - Safari mobile navigation fix
 import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import { BookOpen, Search, Bell, User, Menu, X, ChevronDown, ChevronRight } from "lucide-react";
 
 export function UltraDeploymentSafeHeader() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [forceRender, setForceRender] = useState(0);
+  const [, setLocation] = useLocation(); // Proper wouter navigation
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     reading: true,
     writing: true,
@@ -15,30 +17,25 @@ export function UltraDeploymentSafeHeader() {
     account: true
   });
 
-  // Aggressive Safari mobile cache invalidation
+  // Safari mobile cache invalidation
   useEffect(() => {
     const timestamp = Date.now();
     setForceRender(timestamp);
     
-    // Multiple cache-busting strategies for Safari mobile
+    // Safari-specific cache busting
     document.documentElement.setAttribute('data-cache-bust', timestamp.toString());
-    document.documentElement.setAttribute('data-safari-force-update', '2025-06-15-v3');
-    document.head.appendChild(Object.assign(document.createElement('meta'), {
-      name: 'mobile-cache-bust',
-      content: timestamp.toString()
-    }));
+    document.documentElement.setAttribute('data-safari-force-update', '2025-06-15-v4');
     
-    // Force layout recalculation
+    // Force layout recalculation for Safari
     document.body.style.transform = 'translateZ(0)';
     setTimeout(() => {
       document.body.style.transform = '';
     }, 100);
   }, []);
 
-  // Safari-compatible navigation with cache busting
+  // Safari-compatible navigation using wouter
   const navigateToPage = (url: string) => {
-    const cacheBuster = `?v=${Date.now()}`;
-    window.location.href = url + cacheBuster;
+    setLocation(url);
   };
 
   const toggleMobileMenu = () => setIsMobileMenuOpen(!isMobileMenuOpen);
@@ -277,7 +274,7 @@ export function UltraDeploymentSafeHeader() {
                           key={`${item.path}-${forceRender}-${itemIndex}`}
                           onClick={() => {
                             closeMobileMenu();
-                            navigateToPage(item.path);
+                            setLocation(item.path);
                           }}
                           className="w-full text-left p-2 rounded-md hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors group"
                           data-nav-item={item.path}
