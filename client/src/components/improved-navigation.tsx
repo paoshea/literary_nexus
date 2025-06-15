@@ -61,8 +61,8 @@ import {
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-// DEPLOYMENT-RESISTANT NAVIGATION SECTIONS - Hardcoded to prevent deployment corruption
-const getAllNavigationSections = () => [
+// DEPLOYMENT-RESISTANT NAVIGATION SECTIONS - Inline definition to prevent build corruption
+const HARDCODED_NAVIGATION_SECTIONS = [
   {
     id: 'reading',
     title: 'Reading',
@@ -302,32 +302,105 @@ export function ImprovedNavigation() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['discover']));
 
-  // DEPLOYMENT-RESISTANT: Force all 7 sections to exist with fallback validation
+  // DEPLOYMENT-RESISTANT: Force inline recreation of navigation sections to prevent build corruption
   const navigationSections = useMemo(() => {
-    let sections = getAllNavigationSections();
-    
-    // Critical deployment safety check - ensure exactly 7 sections exist
-    const requiredSections = ['reading', 'writing', 'marketplace', 'community', 'analytics', 'discover', 'account'];
-    const missingSections = requiredSections.filter(id => !sections.find((s: any) => s.id === id));
-    
-    if (sections.length !== 7 || missingSections.length > 0) {
-      console.error('🚨 DEPLOYMENT ERROR: Navigation sections corrupted. Expected 7, got:', sections.length);
-      console.error('🚨 Missing sections:', missingSections);
-      
-      // Force complete recreation to prevent deployment corruption
-      sections = getAllNavigationSections();
-      
-      // Final validation - if still broken, implement emergency fallback
-      if (sections.length !== 7) {
-        console.error('🚨 CRITICAL: Navigation sections still corrupted after recreation');
-        // This ensures navigation never completely breaks in production
-        window.location.reload();
+    // Inline constant definition to prevent tree-shaking or build optimization corruption
+    const sections = [
+      {
+        id: 'reading',
+        title: 'Reading',
+        icon: BookOpen,
+        description: 'Discover and track your reading journey',
+        subItems: [
+          { href: '/books', label: 'Reader Dashboard', icon: Layout, description: 'Your personal reading workspace' },
+          { href: '/book-clubs', label: 'Book Clubs', icon: Users, description: 'Join reading communities' },
+          { href: '/mobile-reader', label: 'Mobile Reader', icon: Smartphone, description: 'Read on the go' }
+        ]
+      },
+      {
+        id: 'writing',
+        title: 'Writing',
+        icon: PenTool,
+        description: 'Create and manage your stories',
+        subItems: [
+          { href: '/author-books', label: 'Create & Edit Books', icon: BookPlus, description: 'Write and edit your books' },
+          { href: '/author-gamification', label: 'Author Achievements', icon: Trophy, description: 'Track your writing progress' }
+        ]
+      },
+      {
+        id: 'marketplace',
+        title: 'Publishing',
+        icon: Store,
+        description: 'Publish and discover content',
+        subItems: [
+          { href: '/self-publishing-marketplace', label: 'Self-Publishing Marketplace', icon: ShoppingCart, description: 'Publish your work' },
+          { href: '/organization-management', label: 'Publisher Organizations', icon: Building, description: 'Manage publishing organizations' }
+        ]
+      },
+      {
+        id: 'analytics',
+        title: 'Analytics',
+        icon: BarChart3,
+        description: 'Track your progress and engagement',
+        subItems: [
+          { href: '/reading-stats', label: 'Reading Stats & Achievements', icon: BookOpen, description: 'Your reading analytics and achievements' },
+          { href: '/author-analytics', label: 'Author Analytics', icon: PenTool, description: 'Writing progress and reader engagement' }
+        ]
+      },
+      {
+        id: 'community',
+        title: 'Community',
+        icon: Users,
+        description: 'Connect with other writers and readers',
+        subItems: [
+          { href: '/collaboration-hub', label: 'Collaboration Hub', icon: Handshake, description: 'Collaborative projects' },
+          { href: '/quote-books', label: 'Collaborative Collections', icon: Quote, description: 'Shared quote collections' },
+          { href: '/community-forum', label: 'Forum', icon: MessageSquare, description: 'Community discussions' },
+          { href: '/collaboration-analytics', label: 'Collaboration Analytics', icon: BarChart3, description: 'Team performance metrics' }
+        ]
+      },
+      {
+        id: 'discover',
+        title: 'Discover',
+        icon: Compass,
+        description: 'See what\'s live and what\'s next',
+        subItems: [
+          { href: '/featuring-now', label: 'Current Highlights', icon: Star, description: 'Featured content and highlights' },
+          { href: '/coming-soon', label: 'Coming Soon', icon: Clock, description: 'Upcoming features and content' }
+        ]
+      },
+      {
+        id: 'account',
+        title: 'Account',
+        icon: User,
+        description: 'Personal settings and preferences',
+        subItems: [
+          { href: '/profile', label: 'Profile', icon: User, description: 'Personal information and account settings' },
+          { href: '/platform-settings', label: 'Platform Settings', icon: Settings, description: 'Admin platform configuration' },
+          { href: '/platform-owner-analytics', label: 'Platform Analytics', icon: BarChart3, description: 'Advanced platform metrics and insights' },
+          { href: '/founding-members', label: 'Founding Members', icon: Crown, description: 'Founding member management' }
+        ]
       }
-    }
+    ];
     
-    console.log('✅ All 7 navigation sections confirmed present:', sections.map((s: any) => s.id));
+    console.log('🔧 Navigation sections recreated inline:', sections.length);
     return sections;
   }, []);
+  
+  // Runtime validation to ensure all sections exist
+  useEffect(() => {
+    const requiredSections = ['reading', 'writing', 'marketplace', 'community', 'analytics', 'discover', 'account'];
+    const actualSections = navigationSections.map((s: any) => s.id);
+    const missingSections = requiredSections.filter(id => !actualSections.includes(id));
+    
+    if (navigationSections.length !== 7 || missingSections.length > 0) {
+      console.error('🚨 DEPLOYMENT ERROR: Navigation sections corrupted. Expected 7, got:', navigationSections.length);
+      console.error('🚨 Missing sections:', missingSections);
+      console.error('🚨 Actual sections:', actualSections);
+    } else {
+      console.log('✅ All 7 navigation sections confirmed present:', actualSections);
+    }
+  }, [navigationSections]);
 
   // Log navigation sections for debugging
   useEffect(() => {
