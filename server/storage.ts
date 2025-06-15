@@ -1345,7 +1345,7 @@ export class DatabaseStorage implements IStorage {
 
   async getUnreadNotificationCount(userId: string): Promise<number> {
     const result = await db
-      .select({ count: sql<number>`count(*)` })
+      .select({ count: sql<number>`count(*)::integer` })
       .from(notifications)
       .where(and(
         eq(notifications.userId, userId),
@@ -3228,8 +3228,8 @@ export class DatabaseStorage implements IStorage {
   // Platform admin analytics methods
   async getPlatformStats(): Promise<any> {
     const [userStats, bookStats, revenueStats, organizationStats, foundingMemberStats] = await Promise.all([
-      db.select({ count: sql<number>`count(*)` }).from(users),
-      db.select({ count: sql<number>`count(*)` }).from(books).where(eq(books.status, 'published')),
+      db.select({ count: sql<number>`count(*)::integer` }).from(users),
+      db.select({ count: sql<number>`count(*)::integer` }).from(books).where(eq(books.status, 'published')),
       db.select({ 
         totalRevenue: sql<number>`COALESCE(SUM(CASE WHEN subscription_tier != 'free' THEN (
           CASE 
@@ -3238,16 +3238,16 @@ export class DatabaseStorage implements IStorage {
             WHEN subscription_tier = 'enterprise' THEN 99
             ELSE 0
           END
-        ) ELSE 0 END), 0)`,
-        activeSubscriptions: sql<number>`count(CASE WHEN subscription_tier != 'free' THEN 1 END)`
+        ) ELSE 0 END), 0)::integer`,
+        activeSubscriptions: sql<number>`count(CASE WHEN subscription_tier != 'free' THEN 1 END)::integer`
       }).from(users),
-      db.select({ count: sql<number>`count(*)` }).from(organizations),
+      db.select({ count: sql<number>`count(*)::integer` }).from(organizations),
       db.select({ 
-        foundingAuthors: sql<number>`count(CASE WHEN is_founding_author = true THEN 1 END)`,
-        foundingReaders: sql<number>`count(CASE WHEN is_founding_reader = true THEN 1 END)`,
-        lifetimeMembers: sql<number>`count(CASE WHEN lifetime_membership = true THEN 1 END)`,
-        premiumMembers: sql<number>`count(CASE WHEN subscription_tier = 'premium' AND lifetime_membership != true THEN 1 END)`,
-        totalFoundingMembers: sql<number>`count(CASE WHEN (is_founding_author = true OR is_founding_reader = true) THEN 1 END)`
+        foundingAuthors: sql<number>`count(CASE WHEN is_founding_author = true THEN 1 END)::integer`,
+        foundingReaders: sql<number>`count(CASE WHEN is_founding_reader = true THEN 1 END)::integer`,
+        lifetimeMembers: sql<number>`count(CASE WHEN lifetime_membership = true THEN 1 END)::integer`,
+        premiumMembers: sql<number>`count(CASE WHEN subscription_tier = 'premium' AND lifetime_membership != true THEN 1 END)::integer`,
+        totalFoundingMembers: sql<number>`count(CASE WHEN (is_founding_author = true OR is_founding_reader = true) THEN 1 END)::integer`
       }).from(users)
     ]);
 
@@ -3276,8 +3276,8 @@ export class DatabaseStorage implements IStorage {
       type: organizations.type,
       subscriptionPlan: organizations.type,
       createdAt: organizations.createdAt,
-      memberCount: sql<number>`(SELECT COUNT(*) FROM users WHERE primary_organization_id = ${organizations.id})`,
-      bookCount: sql<number>`(SELECT COUNT(*) FROM books WHERE organization_id = ${organizations.id})`,
+      memberCount: sql<number>`(SELECT COUNT(*)::integer FROM ${users} WHERE ${users.primaryOrganizationId} = ${organizations.id})`,
+      bookCount: sql<number>`(SELECT COUNT(*)::integer FROM ${books} WHERE ${books.organizationId} = ${organizations.id})`,
       monthlyRevenue: sql<number>`CASE 
         WHEN ${organizations.type} = 'essential' THEN 19
         WHEN ${organizations.type} = 'professional' THEN 49  
