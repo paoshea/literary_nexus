@@ -27,63 +27,51 @@ export function Header() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
-          <Link href="/">
-            <div className="flex items-center space-x-2 cursor-pointer">
-              <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
-                <BookOpen className="text-white text-lg" />
-              </div>
-              <span className="font-serif text-xl font-semibold text-gray-900 dark:text-gray-100">
-                BookBridge
-              </span>
+          <Link href="/" className="flex items-center space-x-2 cursor-pointer">
+            <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+              <BookOpen className="text-white text-lg" />
             </div>
+            <span className="font-serif text-xl font-semibold text-gray-900 dark:text-gray-100">
+              BookBridge
+            </span>
           </Link>
 
           {/* Desktop Navigation - Consistent with refined 5-section structure */}
           <div className="hidden md:flex items-center space-x-6">
-            <Link href="/">
-              <a className={`text-sm font-medium transition-colors ${
-                location === "/" 
-                  ? "text-blue-600 dark:text-blue-400" 
-                  : "text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
-              }`}>
-                Dashboard
-              </a>
+            <Link href="/" className={`text-sm font-medium transition-colors ${
+              location === "/" 
+                ? "text-blue-600 dark:text-blue-400" 
+                : "text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
+            }`}>
+              Dashboard
             </Link>
-            <Link href="/book-generation">
-              <a className={`text-sm font-medium transition-colors ${
-                location.includes("/create") || location.includes("/book-generation") || location.includes("/ai-assistant")
-                  ? "text-blue-600 dark:text-blue-400" 
-                  : "text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
-              }`}>
-                Create
-              </a>
+            <Link href="/book-generation" className={`text-sm font-medium transition-colors ${
+              location.includes("/create") || location.includes("/book-generation") || location.includes("/ai-assistant")
+                ? "text-blue-600 dark:text-blue-400" 
+                : "text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
+            }`}>
+              Create
             </Link>
-            <Link href="/books">
-              <a className={`text-sm font-medium transition-colors ${
-                location.includes("/books") || location.includes("/library")
-                  ? "text-gray-600 dark:text-gray-400" 
-                  : "text-gray-600 dark:text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
-              }`}>
-                Library
-              </a>
+            <Link href="/books" className={`text-sm font-medium transition-colors ${
+              location.includes("/books") || location.includes("/library")
+                ? "text-gray-600 dark:text-gray-400" 
+                : "text-gray-600 dark:text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
+            }`}>
+              Library
             </Link>
-            <Link href="/self-publishing-marketplace">
-              <a className={`text-sm font-medium transition-colors ${
-                location.includes("/marketplace") || location.includes("/self-publishing")
-                  ? "text-green-600 dark:text-green-400" 
-                  : "text-gray-600 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400"
-              }`}>
-                Marketplace
-              </a>
+            <Link href="/self-publishing-marketplace" className={`text-sm font-medium transition-colors ${
+              location.includes("/marketplace") || location.includes("/self-publishing")
+                ? "text-green-600 dark:text-green-400" 
+                : "text-gray-600 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400"
+            }`}>
+              Marketplace
             </Link>
-            <Link href="/community-forum">
-              <a className={`text-sm font-medium transition-colors ${
-                location.includes("/community") || location.includes("/messages") || location.includes("/collaboration")
-                  ? "text-orange-600 dark:text-orange-400" 
-                  : "text-gray-600 dark:text-gray-400 hover:text-orange-600 dark:hover:text-orange-400"
-              }`}>
-                Community
-              </a>
+            <Link href="/community-forum" className={`text-sm font-medium transition-colors ${
+              location.includes("/community") || location.includes("/messages") || location.includes("/collaboration")
+                ? "text-orange-600 dark:text-orange-400" 
+                : "text-gray-600 dark:text-gray-400 hover:text-orange-600 dark:hover:text-orange-400"
+            }`}>
+              Community
             </Link>
           </div>
 
@@ -128,13 +116,13 @@ export function Header() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
-                  <Link href="/profile">
+                  <Link href="/profile" className="flex items-center">
                     <User className="mr-2 h-4 w-4" />
                     <span>Profile</span>
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link href="/notifications">
+                  <Link href="/notifications" className="flex items-center">
                     <Bell className="mr-2 h-4 w-4" />
                     <span>Notifications</span>
                   </Link>
