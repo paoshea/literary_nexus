@@ -110,23 +110,23 @@ export function DeploymentResistantMobileNav() {
   const [isOpen, setIsOpen] = useState(false);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
-  // Initialize with all sections expanded
+  // Initialize with all sections expanded for better UX
   useEffect(() => {
     try {
       const saved = localStorage.getItem('mobile-nav-state');
       if (saved) {
         setExpanded(new Set(JSON.parse(saved)));
       } else {
-        // Default: expand all sections
+        // Default: expand all sections for full navigation access
         setExpanded(new Set(NAVIGATION_CONFIG.map(s => s.id)));
       }
     } catch {
-      // Fallback: expand all
+      // Fallback: expand all sections
       setExpanded(new Set(NAVIGATION_CONFIG.map(s => s.id)));
     }
   }, []);
 
-  // Save state on changes
+  // Save state changes to localStorage
   useEffect(() => {
     try {
       localStorage.setItem('mobile-nav-state', JSON.stringify(Array.from(expanded)));
@@ -154,8 +154,8 @@ export function DeploymentResistantMobileNav() {
           <Menu className="h-5 w-5" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-80 p-0">
-        <SheetHeader className="p-4 border-b">
+      <SheetContent side="left" className="w-80 p-0 flex flex-col h-full">
+        <SheetHeader className="p-4 border-b flex-shrink-0">
           <SheetTitle className="flex items-center gap-2 text-left">
             <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
               <BookOpen className="w-4 h-4 text-white" />
@@ -164,102 +164,104 @@ export function DeploymentResistantMobileNav() {
           </SheetTitle>
         </SheetHeader>
         
-        <ScrollArea className="flex-1 p-4 max-h-[calc(100vh-120px)]">
-          <div className="space-y-1">
-            {NAVIGATION_CONFIG.map((section) => {
-              const IconComponent = section.icon;
-              const isExpanded = expanded.has(section.id);
-              const isActive = location === section.href;
-              const itemCount = section.items?.length || 0;
+        <div className="flex-1 overflow-hidden">
+          <ScrollArea className="h-full">
+            <div className="p-4 space-y-1">
+              {NAVIGATION_CONFIG.map((section) => {
+                const IconComponent = section.icon;
+                const isExpanded = expanded.has(section.id);
+                const isActive = location === section.href;
+                const itemCount = section.items?.length || 0;
 
-              // Direct link sections (like Home)
-              if (section.href) {
+                // Direct link sections (like Home)
+                if (section.href) {
+                  return (
+                    <Link key={section.id} href={section.href} onClick={closeMenu}>
+                      <Button
+                        variant={isActive ? "secondary" : "ghost"}
+                        className={`w-full justify-start gap-3 h-11 px-3 rounded-lg transition-all duration-200 ${
+                          isActive 
+                            ? "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800" 
+                            : "hover:bg-gray-50 dark:hover:bg-gray-900"
+                        }`}
+                      >
+                        <IconComponent className={`h-4 w-4 ${isActive ? "text-blue-600 dark:text-blue-400" : ""}`} />
+                        <span className="font-medium text-sm">{section.title}</span>
+                      </Button>
+                    </Link>
+                  );
+                }
+
+                // Expandable sections with enhanced UI
                 return (
-                  <Link key={section.id} href={section.href} onClick={closeMenu}>
+                  <div key={section.id} className="space-y-1">
                     <Button
-                      variant={isActive ? "secondary" : "ghost"}
-                      className={`w-full justify-start gap-3 h-11 px-3 rounded-lg transition-all duration-200 ${
-                        isActive 
-                          ? "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800" 
-                          : "hover:bg-gray-50 dark:hover:bg-gray-900"
-                      }`}
+                      variant="ghost"
+                      onClick={() => toggle(section.id)}
+                      className="w-full justify-between h-11 px-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-900 transition-all duration-200"
                     >
-                      <IconComponent className={`h-4 w-4 ${isActive ? "text-blue-600 dark:text-blue-400" : ""}`} />
-                      <span className="font-medium text-sm">{section.title}</span>
+                      <div className="flex items-center gap-3">
+                        <IconComponent className="h-4 w-4 text-gray-600 dark:text-gray-400" />
+                        <span className="font-medium text-sm">{section.title}</span>
+                        {itemCount > 0 && (
+                          <span className="text-xs bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 px-1.5 py-0.5 rounded-full">
+                            {itemCount}
+                          </span>
+                        )}
+                      </div>
+                      <ChevronRight
+                        className={`h-4 w-4 text-gray-400 transition-transform duration-200 ${
+                          isExpanded ? "rotate-90 text-gray-600 dark:text-gray-300" : ""
+                        }`}
+                      />
                     </Button>
-                  </Link>
-                );
-              }
-
-              // Expandable sections with enhanced UI
-              return (
-                <div key={section.id} className="space-y-1">
-                  <Button
-                    variant="ghost"
-                    onClick={() => toggle(section.id)}
-                    className="w-full justify-between h-11 px-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-900 transition-all duration-200"
-                  >
-                    <div className="flex items-center gap-3">
-                      <IconComponent className="h-4 w-4 text-gray-600 dark:text-gray-400" />
-                      <span className="font-medium text-sm">{section.title}</span>
-                      {itemCount > 0 && (
-                        <span className="text-xs bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 px-1.5 py-0.5 rounded-full">
-                          {itemCount}
-                        </span>
+                    
+                    <div className={`overflow-hidden transition-all duration-300 ease-in-out ${
+                      isExpanded ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
+                    }`}>
+                      {section.items && (
+                        <div className="ml-7 space-y-0.5 pt-1 pb-2 border-l border-gray-200 dark:border-gray-700 pl-3">
+                          {section.items.map((item) => {
+                            const isItemActive = location === item.href;
+                            return (
+                              <Link key={item.href} href={item.href} onClick={closeMenu}>
+                                <Button
+                                  variant={isItemActive ? "secondary" : "ghost"}
+                                  size="sm"
+                                  className={`w-full justify-start px-3 h-9 text-sm rounded-md transition-all duration-150 ${
+                                    isItemActive 
+                                      ? "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800" 
+                                      : "hover:bg-gray-50 dark:hover:bg-gray-900 text-gray-700 dark:text-gray-300"
+                                  }`}
+                                >
+                                  <div className="flex flex-col items-start w-full">
+                                    <span className="font-medium leading-tight">{item.label}</span>
+                                    {item.description && (
+                                      <span className="text-xs text-gray-500 dark:text-gray-400 leading-tight">
+                                        {item.description}
+                                      </span>
+                                    )}
+                                  </div>
+                                </Button>
+                              </Link>
+                            );
+                          })}
+                        </div>
                       )}
                     </div>
-                    <ChevronRight
-                      className={`h-4 w-4 text-gray-400 transition-transform duration-200 ${
-                        isExpanded ? "rotate-90 text-gray-600 dark:text-gray-300" : ""
-                      }`}
-                    />
-                  </Button>
-                  
-                  <div className={`overflow-hidden transition-all duration-300 ease-in-out ${
-                    isExpanded ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
-                  }`}>
-                    {section.items && (
-                      <div className="ml-7 space-y-0.5 pt-1 pb-2 border-l border-gray-200 dark:border-gray-700 pl-3">
-                        {section.items.map((item, index) => {
-                          const isItemActive = location === item.href;
-                          return (
-                            <Link key={item.href} href={item.href} onClick={closeMenu}>
-                              <Button
-                                variant={isItemActive ? "secondary" : "ghost"}
-                                size="sm"
-                                className={`w-full justify-start px-3 h-9 text-sm rounded-md transition-all duration-150 ${
-                                  isItemActive 
-                                    ? "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800" 
-                                    : "hover:bg-gray-50 dark:hover:bg-gray-900 text-gray-700 dark:text-gray-300"
-                                }`}
-                              >
-                                <div className="flex flex-col items-start w-full">
-                                  <span className="font-medium leading-tight">{item.label}</span>
-                                  {item.description && (
-                                    <span className="text-xs text-gray-500 dark:text-gray-400 leading-tight">
-                                      {item.description}
-                                    </span>
-                                  )}
-                                </div>
-                              </Button>
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    )}
                   </div>
+                );
+              })}
+              
+              {/* Scroll indicator for user guidance */}
+              <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
+                <div className="text-xs text-gray-500 dark:text-gray-400 text-center">
+                  Scroll up/down for all {NAVIGATION_CONFIG.reduce((total, section) => total + (section.items?.length || 0), 1)} navigation options
                 </div>
-              );
-            })}
-          </div>
-          
-          {/* Scroll indicator */}
-          <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
-            <div className="text-xs text-gray-500 dark:text-gray-400 text-center">
-              Scroll for more options
+              </div>
             </div>
-          </div>
-        </ScrollArea>
+          </ScrollArea>
+        </div>
       </SheetContent>
     </Sheet>
   );
