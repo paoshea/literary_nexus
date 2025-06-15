@@ -411,6 +411,16 @@ export function ImprovedNavigation() {
                 </CollapsibleTrigger>
                 <CollapsibleContent className="space-y-1 ml-8 mt-1">
                   {section.subItems
+                    .filter((item) => {
+                      // Filter admin-only items for Account section
+                      if (section.id === 'account') {
+                        const adminItems = ['/platform-settings', '/platform-owner-analytics', '/founding-members'];
+                        if (adminItems.includes(item.href)) {
+                          return user?.isPlatformAdmin || user?.platformRole === 'platform_owner';
+                        }
+                      }
+                      return true;
+                    })
                     .map((item) => (
                     <Link key={item.href} href={item.href}>
                       <Button
@@ -559,7 +569,18 @@ export function ImprovedNavigation() {
                       </Button>
                     </CollapsibleTrigger>
                     <CollapsibleContent className="space-y-1 ml-8 mb-4">
-                      {section.subItems.map((item) => (
+                      {section.subItems
+                        .filter((item) => {
+                          // Filter admin-only items for Account section
+                          if (section.id === 'account') {
+                            const adminItems = ['/platform-settings', '/platform-owner-analytics', '/founding-members'];
+                            if (adminItems.includes(item.href)) {
+                              return user?.isPlatformAdmin || user?.platformRole === 'platform_owner';
+                            }
+                          }
+                          return true;
+                        })
+                        .map((item) => (
                         <Link 
                           key={item.href} 
                           href={item.href}
