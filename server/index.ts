@@ -143,21 +143,65 @@ app.use((req, res, next) => {
 
     console.log('🌐 Starting server listener...');
     
-    // ALWAYS serve the app on port 5000
-    // this serves both the API and the client.
-    // It is the only port that is not firewalled.
-    const port = process.env.PORT || 5000;
-    server.listen({
-      port: Number(port),
-      host: "0.0.0.0",
-      reusePort: true,
-    }, () => {
-      log(`serving on port ${port}`);
-      console.log(`🚀 Server successfully started on port ${port}`);
-      console.log(`Environment: ${process.env.NODE_ENV}`);
-      console.log(`Database: ${process.env.DATABASE_URL ? 'Connected' : 'Not configured'}`);
-      console.log(`✅ BookBridge backend is ready for requests`);
+    // Enhanced port binding with comprehensive error handling
+    const port = Number(process.env.PORT) || 5000;
+    const host = "0.0.0.0";
+    
+    console.log(`🔧 Configuration: Port=${port}, Host=${host}, Environment=${process.env.NODE_ENV}`);
+    console.log(`🔗 Database URL: ${process.env.DATABASE_URL ? 'Configured' : 'Missing'}`);
+    
+    // Add comprehensive startup logging
+    server.on('error', (error: any) => {
+      console.error('❌ FATAL SERVER ERROR:', error);
+      console.error('Error code:', error.code);
+      console.error('Error message:', error.message);
+      console.error('Stack trace:', error.stack);
+      
+      if (error.code === 'EADDRINUSE') {
+        console.error(`🚨 Port ${port} is already in use. Deployment may have conflicting services.`);
+      } else if (error.code === 'EACCES') {
+        console.error(`🚨 Permission denied binding to port ${port}. Check deployment permissions.`);
+      } else if (error.code === 'ENOTFOUND') {
+        console.error(`🚨 Host ${host} not found. Check network configuration.`);
+      }
+      
+      process.exit(1);
     });
+    
+    server.on('listening', () => {
+      const address = server.address();
+      console.log('✅ Server listening event fired');
+      console.log('📍 Server address:', address);
+      console.log(`🚀 BookBridge successfully bound to ${host}:${port}`);
+      console.log(`🌍 Environment: ${process.env.NODE_ENV}`);
+      console.log(`💾 Database: ${process.env.DATABASE_URL ? 'Connected' : 'Not configured'}`);
+      console.log(`✨ BookBridge backend is ready for requests`);
+      
+      // Additional deployment verification
+      if (process.env.NODE_ENV === 'production') {
+        console.log('🏭 Production deployment verification:');
+        console.log(`   ✓ Port binding: ${port}`);
+        console.log(`   ✓ Host binding: ${host}`);
+        console.log(`   ✓ Process ID: ${process.pid}`);
+        console.log(`   ✓ Uptime: ${process.uptime()}s`);
+      }
+    });
+    
+    // Enhanced listen call with better error handling
+    try {
+      server.listen({
+        port: port,
+        host: host,
+        reusePort: true,
+        backlog: 511,
+      });
+      
+      console.log(`⏳ Attempting to bind server to ${host}:${port}...`);
+      
+    } catch (error) {
+      console.error('❌ Failed to start server listener:', error);
+      process.exit(1);
+    }
   
   } catch (error) {
     console.error('❌ Failed to start server:', error);
