@@ -5,7 +5,11 @@ import { DeploymentResistantMobileNav } from "@/components/deployment-resistant-
 
 export function SimpleHeader() {
   const [location, setLocation] = useLocation();
-  const navigate = (path: string) => setLocation(path);
+  
+  const handleNavigation = (path: string) => {
+    console.log("Navigating to:", path);
+    setLocation(path);
+  };
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
@@ -22,13 +26,13 @@ export function SimpleHeader() {
 
         {/* Header Actions */}
         <div className="flex items-center space-x-1">
-          <Button variant="ghost" size="sm" className="p-1" onClick={() => navigate('/search')}>
+          <Button variant="ghost" size="sm" className="p-1" onClick={() => handleNavigation('/search')}>
             <Search className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="sm" className="p-1" onClick={() => navigate('/notifications')}>
+          <Button variant="ghost" size="sm" className="p-1" onClick={() => handleNavigation('/notifications')}>
             <Bell className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="sm" className="p-1" onClick={() => navigate('/profile')}>
+          <Button variant="ghost" size="sm" className="p-1" onClick={() => handleNavigation('/profile')}>
             <User className="h-4 w-4" />
           </Button>
           <DeploymentResistantMobileNav />
