@@ -308,7 +308,7 @@ export function ImprovedNavigation() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['discover']));
 
-  // DEPLOYMENT-RESISTANT: Complete navigation sections with all sub-items
+  // DEPLOYMENT-RESISTANT: Complete navigation sections with all sub-items from MENU.md
   const navigationSections = [
     {
       id: 'reading',
@@ -318,7 +318,8 @@ export function ImprovedNavigation() {
       subItems: [
         { href: '/books', label: 'Reader Dashboard', icon: Layout, description: 'Your personal reading workspace' },
         { href: '/book-clubs', label: 'Book Clubs', icon: Users, description: 'Join reading communities' },
-        { href: '/mobile-reader', label: 'Mobile Reader', icon: BookOpen, description: 'Read on the go' }
+        { href: '/mobile-reader', label: 'Mobile Reader', icon: BookOpen, description: 'Read on the go' },
+        { href: '/offline-library', label: 'Offline Library', icon: BookOpen, description: 'Download books for offline reading' }
       ]
     },
     {
@@ -327,8 +328,13 @@ export function ImprovedNavigation() {
       icon: PenTool,
       description: 'Create and manage your stories',
       subItems: [
-        { href: '/author-books', label: 'Create & Edit Books', icon: FileText, description: 'Write and edit your books' },
-        { href: '/author-gamification', label: 'Author Achievements', icon: Trophy, description: 'Track your writing progress' }
+        { href: '/author-books', label: 'Author Dashboard', icon: Layout, description: 'Complete writing workspace' },
+        { href: '/quote-books', label: 'Quote Books', icon: Heart, description: 'Create and manage quote collections' },
+        { href: '/photo-stories', label: 'Photo Stories', icon: Image, description: 'Create multimedia content' },
+        { href: '/ai-assistant', label: 'AI Assistant', icon: Zap, description: 'Grammar and style assistance' },
+        { href: '/ai-book-generator', label: 'AI Book Generator', icon: Zap, description: 'Generate books with AI' },
+        { href: '/content-management', label: 'Content Management', icon: FileText, description: 'Organize writing projects' },
+        { href: '/session-timer', label: 'Session Timer', icon: Timer, description: 'Productivity tracking' }
       ]
     },
     {
@@ -337,8 +343,9 @@ export function ImprovedNavigation() {
       icon: Store,
       description: 'Publish and discover content',
       subItems: [
-        { href: '/self-publishing-marketplace', label: 'Self-Publishing Marketplace', icon: Store, description: 'Publish your work' },
-        { href: '/organization-management', label: 'Publisher Organizations', icon: Users, description: 'Manage publishing organizations' }
+        { href: '/self-publishing-marketplace', label: 'Self-Publishing Marketplace', icon: Store, description: 'Publish and sell books' },
+        { href: '/organization-management', label: 'Publisher Organizations', icon: Users, description: 'Manage publishing organizations' },
+        { href: '/payment-systems', label: 'Payment Systems', icon: Settings, description: 'Revenue processing and sharing' }
       ]
     },
     {
@@ -348,7 +355,9 @@ export function ImprovedNavigation() {
       description: 'Track your progress and engagement',
       subItems: [
         { href: '/reading-stats', label: 'Reading Stats & Achievements', icon: BookOpen, description: 'Your reading analytics and achievements' },
-        { href: '/author-analytics', label: 'Author Analytics', icon: PenTool, description: 'Writing progress and reader engagement' }
+        { href: '/author-analytics', label: 'Author Analytics', icon: PenTool, description: 'Writing progress and reader engagement' },
+        { href: '/author-gamification', label: 'Author Achievements', icon: Trophy, description: 'Gamification system' },
+        { href: '/collaboration-analytics', label: 'Collaboration Analytics', icon: BarChart3, description: 'Community engagement metrics' }
       ]
     },
     {
@@ -357,10 +366,10 @@ export function ImprovedNavigation() {
       icon: Users,
       description: 'Connect with other writers and readers',
       subItems: [
-        { href: '/collaboration-hub', label: 'Collaboration Hub', icon: Users, description: 'Collaborative projects' },
+        { href: '/collaboration-hub', label: 'Collaboration Hub', icon: Users, description: 'Lead collaborative projects' },
         { href: '/quote-books', label: 'Collaborative Collections', icon: Heart, description: 'Shared quote collections' },
         { href: '/community-forum', label: 'Forum', icon: MessageSquare, description: 'Community discussions' },
-        { href: '/collaboration-analytics', label: 'Collaboration Analytics', icon: BarChart3, description: 'Team performance metrics' }
+        { href: '/live-sessions', label: 'Live Sessions', icon: Calendar, description: 'Attend and host live sessions' }
       ]
     },
     {
@@ -380,6 +389,7 @@ export function ImprovedNavigation() {
       description: 'Personal settings and preferences',
       subItems: [
         { href: '/profile', label: 'Profile', icon: User, description: 'Personal information and account settings' },
+        { href: '/preferences', label: 'Preferences', icon: Settings, description: 'User application settings' },
         { href: '/platform-settings', label: 'Platform Settings', icon: Settings, description: 'Admin platform configuration' },
         { href: '/platform-owner-analytics', label: 'Platform Analytics', icon: BarChart3, description: 'Advanced platform metrics and insights' },
         { href: '/founding-members', label: 'Founding Members', icon: Crown, description: 'Founding member management' }
