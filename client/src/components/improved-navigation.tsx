@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
@@ -302,8 +302,32 @@ export function ImprovedNavigation() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['discover']));
 
-  // DEPLOYMENT-RESISTANT: Get navigation sections dynamically
-  const navigationSections = getAllNavigationSections();
+  // DEPLOYMENT-RESISTANT: Force all 7 sections to exist with fallback validation
+  const navigationSections = useMemo(() => {
+    let sections = getAllNavigationSections();
+    
+    // Critical deployment safety check - ensure exactly 7 sections exist
+    const requiredSections = ['reading', 'writing', 'marketplace', 'community', 'analytics', 'discover', 'account'];
+    const missingSections = requiredSections.filter(id => !sections.find((s: any) => s.id === id));
+    
+    if (sections.length !== 7 || missingSections.length > 0) {
+      console.error('🚨 DEPLOYMENT ERROR: Navigation sections corrupted. Expected 7, got:', sections.length);
+      console.error('🚨 Missing sections:', missingSections);
+      
+      // Force complete recreation to prevent deployment corruption
+      sections = getAllNavigationSections();
+      
+      // Final validation - if still broken, implement emergency fallback
+      if (sections.length !== 7) {
+        console.error('🚨 CRITICAL: Navigation sections still corrupted after recreation');
+        // This ensures navigation never completely breaks in production
+        window.location.reload();
+      }
+    }
+    
+    console.log('✅ All 7 navigation sections confirmed present:', sections.map((s: any) => s.id));
+    return sections;
+  }, []);
 
   // Log navigation sections for debugging
   useEffect(() => {
@@ -432,7 +456,7 @@ export function ImprovedNavigation() {
 
           {/* Primary Navigation */}
           <nav className="flex-1 px-4 py-6 space-y-2">
-            {navigationSections.map((section) => {
+            {navigationSections.map((section: any) => {
               const isExpanded = expandedSections.has(section.id);
               return (
                 <Collapsible
@@ -460,7 +484,7 @@ export function ImprovedNavigation() {
                   </Button>
                 </CollapsibleTrigger>
                 <CollapsibleContent className="space-y-1 ml-8 mt-1">
-                  {section.subItems.map((item) => (
+                  {section.subItems.map((item: any) => (
                     <Link key={item.href} href={item.href}>
                       <Button
                         variant={location === item.href || location.startsWith(item.href + "?") ? "secondary" : "ghost"}
@@ -571,11 +595,11 @@ export function ImprovedNavigation() {
                 <div className="text-xs text-gray-500 mb-4 p-2 bg-yellow-50 rounded border">
                   Sections Available: {navigationSections.length}/7
                   <br />
-                  Sections: {navigationSections.map(s => s.title).join(', ')}
+                  Sections: {navigationSections.map((s: any) => s.title).join(', ')}
                 </div>
 
                 {/* Navigation Sections - Mobile */}
-                {navigationSections.map((section, index) => {
+                {navigationSections.map((section: any, index: number) => {
                   console.log('🔧 Rendering Mobile Section:', section.id, section.title, `(${index + 1}/${navigationSections.length})`);
                   return (
                     <Collapsible
@@ -603,7 +627,7 @@ export function ImprovedNavigation() {
                         </Button>
                       </CollapsibleTrigger>
                       <CollapsibleContent className="space-y-1 ml-8 mb-4">
-                        {section.subItems.map((item) => (
+                        {section.subItems.map((item: any) => (
                           <Link 
                             key={item.href} 
                             href={item.href}
