@@ -253,10 +253,23 @@ export function DeploymentResistantMobileNav() {
                 );
               })}
               
-              {/* Scroll indicator for user guidance */}
+              {/* Enhanced scroll indicator with feature count */}
               <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
-                <div className="text-xs text-gray-500 dark:text-gray-400 text-center">
-                  Scroll up/down for all {NAVIGATION_CONFIG.reduce((total, section) => total + (section.items?.length || 0), 1)} navigation options
+                <div className="text-center space-y-2">
+                  <div className="text-xs text-gray-500 dark:text-gray-400">
+                    Complete Navigation: {NAVIGATION_CONFIG.reduce((total, section) => total + (section.items?.length || 0), 1)} features across {NAVIGATION_CONFIG.length} sections
+                  </div>
+                  <div className="grid grid-cols-2 gap-1 text-xs text-gray-400">
+                    {NAVIGATION_CONFIG.map(section => (
+                      <div key={section.id} className="flex justify-between">
+                        <span>{section.title}:</span>
+                        <span>{section.items?.length || 1}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="text-xs text-blue-600 dark:text-blue-400 font-medium">
+                    Deployment-Resistant Architecture ✓
+                  </div>
                 </div>
               </div>
             </div>
