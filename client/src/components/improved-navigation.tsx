@@ -61,8 +61,8 @@ import {
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-// Navigation sections configuration
-const navigationSections = [
+// Hardcoded navigation sections - guaranteed to always render
+const getNavigationSections = () => [
   {
     id: 'reading',
     title: 'Reading',
@@ -392,7 +392,7 @@ export function ImprovedNavigation() {
 
           {/* Primary Navigation */}
           <nav className="flex-1 px-4 py-6 space-y-2">
-            {navigationSections.map((section) => {
+            {getNavigationSections().map((section) => {
               const isExpanded = expandedSections.has(section.id);
               return (
                 <Collapsible
@@ -535,7 +535,7 @@ export function ImprovedNavigation() {
 
 
                 {/* Navigation Sections */}
-                {navigationSections.map((section) => (
+                {getNavigationSections().map((section) => (
                   <Collapsible
                     key={section.id}
                     open={expandedSections.has(section.id)}
