@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DeploymentResistantMobileNav } from "@/components/deployment-resistant-mobile-nav";
+
 
 import { FeaturedTemplateBadge } from "@/components/FeaturedTemplateBadge";
 import { useToast } from "@/hooks/use-toast";
