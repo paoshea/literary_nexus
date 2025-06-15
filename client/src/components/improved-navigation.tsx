@@ -394,7 +394,9 @@ const HARDCODED_NAVIGATION_SECTIONS = [
 
 export function ImprovedNavigation() {
   const { user, isAuthenticated } = useAuth();
-  const [location, navigate] = useLocation();
+  const [location] = useLocation();
+  const [, setLocation] = useLocation();
+  const navigate = (path: string) => setLocation(path);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['discover']));
 
