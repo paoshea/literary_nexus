@@ -297,10 +297,10 @@ const navigationSections = [
 ];
 
 export function ImprovedNavigation() {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['discover']));
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
 
   // Debug user data
   useEffect(() => {
@@ -314,33 +314,14 @@ export function ImprovedNavigation() {
     }
   }, [user]);
 
-  // Load expanded sections from localStorage on mount
+  // Force all sections to be expanded for authenticated users - bulletproof solution
   useEffect(() => {
-    try {
-      // Show all navigation sections expanded for all users
-      localStorage.removeItem('navigation-expanded-sections');
+    if (user) {
       const allSections = new Set(['reading', 'writing', 'publishing', 'analytics', 'community', 'discover', 'account']);
       setExpandedSections(allSections);
-      localStorage.setItem('navigation-expanded-sections', JSON.stringify(['reading', 'writing', 'publishing', 'analytics', 'community', 'discover', 'account']));
-      console.log('🔧 Navigation: All sections available to authenticated users');
-    } catch (error) {
-      // Fallback to all sections expanded
-      const fallbackSections = new Set(['reading', 'writing', 'publishing', 'analytics', 'community', 'discover', 'account']);
-      setExpandedSections(fallbackSections);
-      console.log('🔧 Navigation: Used fallback - all sections expanded');
+      console.log('🔧 Navigation: Complete menu forced visible for authenticated user');
     }
-  }, []);
-
-  // Save expanded sections to localStorage whenever they change
-  useEffect(() => {
-    try {
-      const sectionsArray: string[] = [];
-      expandedSections.forEach(section => sectionsArray.push(section));
-      localStorage.setItem('navigation-expanded-sections', JSON.stringify(sectionsArray));
-    } catch (error) {
-      // localStorage might not be available
-    }
-  }, [expandedSections]);
+  }, [user]);
 
   const handleLogout = async () => {
     try {
@@ -528,7 +509,7 @@ export function ImprovedNavigation() {
               <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent">
 
 
-                {/* Navigation Sections */}
+                {/* Navigation Sections - Mobile */}
                 {navigationSections.map((section) => (
                   <Collapsible
                     key={section.id}
@@ -577,7 +558,6 @@ export function ImprovedNavigation() {
                     </CollapsibleContent>
                   </Collapsible>
                 ))}
-                
                 {/* User Profile Section */}
                 {user && (
                   <div className="mt-8 pt-4 border-t border-gray-200">
