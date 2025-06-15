@@ -422,17 +422,8 @@ export function ImprovedNavigation() {
                 <CollapsibleContent className="space-y-1 ml-8 mt-1">
                   {section.subItems
                     .filter((item) => {
-                      // Filter admin-only items for Account section
-                      if (section.id === 'account') {
-                        const adminItems = ['/platform-settings', '/platform-owner-analytics', '/founding-members'];
-                        if (adminItems.includes(item.href)) {
-                          // Multiple ways to check admin access for compatibility
-                          return user?.isPlatformAdmin === true || 
-                                 user?.platformRole === 'platform_owner' || 
-                                 user?.platformRole === 'publisher' ||
-                                 user?.foundingMemberNumber === 1;
-                        }
-                      }
+                      // Always show all sections and items for authenticated users
+                      // Admin filtering removed to ensure navigation persistence
                       return true;
                     })
                     .map((item) => (
@@ -572,17 +563,8 @@ export function ImprovedNavigation() {
                     <CollapsibleContent className="space-y-1 ml-8 mb-4">
                       {section.subItems
                         .filter((item) => {
-                          // Filter admin-only items for Account section
-                          if (section.id === 'account') {
-                            const adminItems = ['/platform-settings', '/platform-owner-analytics', '/founding-members'];
-                            if (adminItems.includes(item.href)) {
-                              // Multiple ways to check admin access for compatibility
-                              return user?.isPlatformAdmin === true || 
-                                     user?.platformRole === 'platform_owner' || 
-                                     user?.platformRole === 'publisher' ||
-                                     user?.foundingMemberNumber === 1;
-                            }
-                          }
+                          // Always show all sections and items for authenticated users
+                          // Admin filtering removed to ensure navigation persistence
                           return true;
                         })
                         .map((item) => (
