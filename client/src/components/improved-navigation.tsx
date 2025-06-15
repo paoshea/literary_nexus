@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
+import { NotificationSystem } from "@/components/notification-system";
 
 // DEPLOYMENT-RESISTANT: Define complete navigation sections as module-level constant
 const COMPLETE_NAVIGATION_SECTIONS = [

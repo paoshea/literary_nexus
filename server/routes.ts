@@ -721,7 +721,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Notification API routes
+  // Notification API routes (Platform Owner only)
   app.get('/api/notifications', isAuthenticatedWithBypass, async (req: any, res) => {
     try {
       // Handle both OAuth and email/password sessions
@@ -732,6 +732,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId = req.user.id;
       } else {
         return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      // Check if user is platform owner
+      const user = await storage.getUser(userId);
+      if (!user?.isPlatformAdmin && user?.platformRole !== 'platform_owner') {
+        return res.status(403).json({ message: 'Access denied - Platform Owner access required' });
       }
 
       const limit = parseInt(req.query.limit as string) || 50;
@@ -745,8 +751,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/notifications/:notificationId/read', isAuthenticatedWithBypass, async (req: any, res) => {
+  app.patch('/api/notifications/:notificationId/read', isAuthenticatedWithBypass, async (req: any, res) => {
     try {
+      // Handle both OAuth and email/password sessions
+      let userId;
+      if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      // Check if user is platform owner
+      const user = await storage.getUser(userId);
+      if (!user?.isPlatformAdmin && user?.platformRole !== 'platform_owner') {
+        return res.status(403).json({ message: 'Access denied - Platform Owner access required' });
+      }
+
       const notificationId = parseInt(req.params.notificationId);
       await storage.markNotificationAsRead(notificationId);
       res.json({ success: true });
@@ -756,7 +778,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/notifications/mark-all-read', isAuthenticated, async (req: any, res) => {
+  app.patch('/api/notifications/mark-all-read', isAuthenticated, async (req: any, res) => {
     try {
       // Handle both OAuth and email/password sessions
       let userId;
@@ -766,6 +788,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId = req.user.id;
       } else {
         return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      // Check if user is platform owner
+      const user = await storage.getUser(userId);
+      if (!user?.isPlatformAdmin && user?.platformRole !== 'platform_owner') {
+        return res.status(403).json({ message: 'Access denied - Platform Owner access required' });
       }
       
       await storage.markAllNotificationsAsRead(userId);
@@ -2220,6 +2248,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const story = await storage.updatePhotoStory(storyId, req.body);
       console.log('✅ Story updated successfully');
+
+      // Check if this is a Family Book contribution by a founding member
+      if (isFamilyBook && user && req.body.storyData?.quotes) {
+        const previousQuotes = existingStory.storyData?.quotes || [];
+        const newQuotes = req.body.storyData.quotes || [];
+        
+        // Check if new quotes were added
+        if (newQuotes.length > previousQuotes.length) {
+          const addedQuotes = newQuotes.slice(previousQuotes.length);
+          
+          // Notify platform owner about each new quote contribution
+          for (const addedQuote of addedQuotes) {
+            if (addedQuote.contributor?.id === userId) {
+              const userName = addedQuote.contributor?.name || 
+                             (user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : user.email);
+              
+              await notificationService.notifyFamilyBookContribution({
+                userId: userId,
+                userName: userName,
+                quoteText: addedQuote.quoteText || addedQuote.text || '',
+                author: addedQuote.author,
+                bookId: existingStory.id,
+                bookTitle: existingStory.title
+              });
+            }
+          }
+        }
+      }
+      
       res.json(story);
     } catch (error) {
       console.error('💥 Error updating photo story:', error);
