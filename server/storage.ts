@@ -829,13 +829,6 @@ export class DatabaseStorage implements IStorage {
     return result as Message[];
   }
 
-  async markMessageAsRead(messageId: number): Promise<void> {
-    await db
-      .update(messages)
-      .set({ isRead: true })
-      .where(eq(messages.id, messageId));
-  }
-
   // Forum operations
   async createForumPost(post: InsertForumPost): Promise<ForumPost> {
     const [newPost] = await db.insert(forumPosts).values(post).returning();
@@ -1311,11 +1304,6 @@ export class DatabaseStorage implements IStorage {
     return result;
   }
 
-  async getUserByEmail(email: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.email, email));
-    return user;
-  }
-
   async getUserNotifications(userId: string, limit = 50, offset = 0): Promise<Notification[]> {
     return await db
       .select()
@@ -1713,18 +1701,6 @@ export class DatabaseStorage implements IStorage {
       .from(userSubscriptions)
       .where(eq(userSubscriptions.userId, userId));
     return subscription;
-  }
-
-  async updateUserSubscription(userId: string, updates: Partial<InsertUserSubscription>): Promise<UserSubscription> {
-    const [updatedSubscription] = await db
-      .update(userSubscriptions)
-      .set({
-        ...updates,
-        updatedAt: new Date(),
-      })
-      .where(eq(userSubscriptions.userId, userId))
-      .returning();
-    return updatedSubscription;
   }
 
   async cancelUserSubscription(userId: string): Promise<UserSubscription> {
