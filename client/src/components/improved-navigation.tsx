@@ -61,8 +61,8 @@ import {
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-// Hardcoded navigation sections - guaranteed to always render
-const getNavigationSections = () => [
+// Complete navigation menu available to all authenticated users
+const navigationSections = [
   {
     id: 'reading',
     title: 'Reading',
@@ -317,17 +317,17 @@ export function ImprovedNavigation() {
   // Load expanded sections from localStorage on mount
   useEffect(() => {
     try {
-      // Force clear old navigation cache and set defaults
+      // Show all navigation sections expanded for all users
       localStorage.removeItem('navigation-expanded-sections');
-      const defaultSections = new Set(['discover', 'account']);
-      setExpandedSections(defaultSections);
-      localStorage.setItem('navigation-expanded-sections', JSON.stringify(['discover', 'account']));
-      console.log('🔧 Navigation: Reset to default expanded sections', ['discover', 'account']);
+      const allSections = new Set(['reading', 'writing', 'publishing', 'analytics', 'community', 'discover', 'account']);
+      setExpandedSections(allSections);
+      localStorage.setItem('navigation-expanded-sections', JSON.stringify(['reading', 'writing', 'publishing', 'analytics', 'community', 'discover', 'account']));
+      console.log('🔧 Navigation: All sections available to authenticated users');
     } catch (error) {
-      // Fallback to both discover and account expanded
-      const fallbackSections = new Set(['discover', 'account']);
+      // Fallback to all sections expanded
+      const fallbackSections = new Set(['reading', 'writing', 'publishing', 'analytics', 'community', 'discover', 'account']);
       setExpandedSections(fallbackSections);
-      console.log('🔧 Navigation: Used fallback expanded sections', ['discover', 'account']);
+      console.log('🔧 Navigation: Used fallback - all sections expanded');
     }
   }, []);
 
@@ -392,7 +392,7 @@ export function ImprovedNavigation() {
 
           {/* Primary Navigation */}
           <nav className="flex-1 px-4 py-6 space-y-2">
-            {getNavigationSections().map((section) => {
+            {navigationSections.map((section) => {
               const isExpanded = expandedSections.has(section.id);
               return (
                 <Collapsible
@@ -420,13 +420,7 @@ export function ImprovedNavigation() {
                   </Button>
                 </CollapsibleTrigger>
                 <CollapsibleContent className="space-y-1 ml-8 mt-1">
-                  {section.subItems
-                    .filter((item) => {
-                      // Always show all sections and items for authenticated users
-                      // Admin filtering removed to ensure navigation persistence
-                      return true;
-                    })
-                    .map((item) => (
+                  {section.subItems.map((item) => (
                     <Link key={item.href} href={item.href}>
                       <Button
                         variant={location === item.href || location.startsWith(item.href + "?") ? "secondary" : "ghost"}
@@ -535,7 +529,7 @@ export function ImprovedNavigation() {
 
 
                 {/* Navigation Sections */}
-                {getNavigationSections().map((section) => (
+                {navigationSections.map((section) => (
                   <Collapsible
                     key={section.id}
                     open={expandedSections.has(section.id)}
@@ -561,13 +555,7 @@ export function ImprovedNavigation() {
                       </Button>
                     </CollapsibleTrigger>
                     <CollapsibleContent className="space-y-1 ml-8 mb-4">
-                      {section.subItems
-                        .filter((item) => {
-                          // Always show all sections and items for authenticated users
-                          // Admin filtering removed to ensure navigation persistence
-                          return true;
-                        })
-                        .map((item) => (
+                      {section.subItems.map((item) => (
                         <Link 
                           key={item.href} 
                           href={item.href}
