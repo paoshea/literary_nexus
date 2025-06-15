@@ -255,12 +255,8 @@ const navigationSections = [
         description: 'Featured content and highlights'
       }
     ]
-  }
-];
-
-// Add Account section before the closing bracket
-if (typeof window !== 'undefined') {
-  navigationSections.push({
+  },
+  {
     id: 'account',
     title: 'Account',
     icon: User,
@@ -291,8 +287,8 @@ if (typeof window !== 'undefined') {
         description: 'Founding member management'
       }
     ]
-  });
-}
+  }
+];
 
 export function ImprovedNavigation() {
   const { user } = useAuth();
