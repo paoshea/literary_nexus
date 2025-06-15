@@ -21,17 +21,44 @@ export function SimpleHeader() {
         {/* Header Actions */}
         <div className="flex items-center space-x-1">
           <Link href="/search">
-            <Button variant="ghost" size="sm" className="p-1">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="p-1" 
+              onClick={(e) => {
+                console.log("Search button clicked");
+                e.preventDefault();
+                window.location.href = "/search";
+              }}
+            >
               <Search className="h-4 w-4" />
             </Button>
           </Link>
           <Link href="/notifications">
-            <Button variant="ghost" size="sm" className="p-1">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="p-1"
+              onClick={(e) => {
+                console.log("Notifications button clicked");
+                e.preventDefault();
+                window.location.href = "/notifications";
+              }}
+            >
               <Bell className="h-4 w-4" />
             </Button>
           </Link>
           <Link href="/profile">
-            <Button variant="ghost" size="sm" className="p-1">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="p-1"
+              onClick={(e) => {
+                console.log("Profile button clicked");
+                e.preventDefault();
+                window.location.href = "/profile";
+              }}
+            >
               <User className="h-4 w-4" />
             </Button>
           </Link>
