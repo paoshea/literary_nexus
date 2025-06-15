@@ -121,8 +121,24 @@ app.use((req, res, next) => {
       console.log('🔧 Development mode: Setting up Vite');
       await setupVite(app, server);
     } else {
-      console.log('🏭 Production mode: Setting up static serving');
-      serveStatic(app);
+      console.log('🏭 Production mode: Direct static serving');
+      
+      // Direct static file serving for production deployment
+      const path = await import('path');
+      const fs = await import('fs');
+      
+      // Check if dist directory exists
+      const distPath = path.resolve(process.cwd(), 'dist');
+      console.log(`📁 Checking for dist directory: ${distPath}`);
+      
+      if (fs.existsSync(distPath)) {
+        console.log('✅ Dist directory found, serving built assets');
+        serveStatic(app);
+      } else {
+        console.log('⚠️ No dist directory found, serving development assets');
+        // Fallback to development mode if no built assets
+        await setupVite(app, server);
+      }
     }
 
     console.log('🌐 Starting server listener...');
