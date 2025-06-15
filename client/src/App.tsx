@@ -137,7 +137,6 @@ function Router() {
     <AppLayout>
       <Switch>
         <Route path="/" component={Home} />
-        {/* Unified Dashboard Route - redirects to role-appropriate dashboard */}
         <Route path="/dashboard" component={DashboardRedirect} />
         <Route path="/author-dashboard" component={AuthorDashboard} />
         <Route path="/reader-dashboard" component={ReaderDashboard} />
@@ -175,19 +174,9 @@ function Router() {
         <Route path="/book-reader" component={BookReader} />
         <Route path="/book-reader/:bookId" component={BookReader} />
         <Route path="/forum" component={Forum} />
-        <Route path="/ai-assistant" component={AIAssistantPage} />
-        <Route path="/writing-goals" component={WritingGoalsPage} />
-        <Route path="/writing-challenges" component={WritingChallengesPage} />
-        <Route path="/collaboration-hub" component={CollaborationHubPage} />
-        <Route path="/collaboration-analytics" component={CollaborationAnalyticsPage} />
-        <Route path="/book-clubs" component={BookClubsPage} />
         <Route path="/enhanced-publisher-dashboard" component={EnhancedPublisherDashboard} />
         <Route path="/self-publishing-marketplace" component={SelfPublishingMarketplace} />
-        <Route path="/organizations" component={OrganizationsPage} />
-        <Route path="/revenue-analytics" component={RevenueAnalyticsPage} />
         <Route path="/analytics" component={AnalyticsDashboard} />
-        <Route path="/author-analytics" component={AuthorAnalyticsPage} />
-        <Route path="/reading-stats" component={ReadingStatsPage} />
         <Route path="/marketplace" component={SelfPublishingMarketplace} />
         <Route path="/photo-books" component={PhotoBooks} />
         <Route path="/photo-story-creation" component={PhotoStoryCreation} />
