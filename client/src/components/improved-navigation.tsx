@@ -302,24 +302,32 @@ export function ImprovedNavigation() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['discover']));
 
+  // Debug user data
+  useEffect(() => {
+    if (user) {
+      console.log('🔧 Navigation Debug - User Data:', {
+        isPlatformAdmin: user.isPlatformAdmin,
+        platformRole: user.platformRole,
+        foundingMemberNumber: user.foundingMemberNumber,
+        isFoundingAuthor: user.isFoundingAuthor
+      });
+    }
+  }, [user]);
+
   // Load expanded sections from localStorage on mount
   useEffect(() => {
     try {
-      const saved = localStorage.getItem('navigation-expanded-sections');
-      if (saved) {
-        const parsedArray = JSON.parse(saved) as string[];
-        const parsedSections = new Set(parsedArray);
-        setExpandedSections(parsedSections);
-      } else {
-        // Default to having discover expanded on first load
-        const defaultSections = new Set(['discover']);
-        setExpandedSections(defaultSections);
-        localStorage.setItem('navigation-expanded-sections', JSON.stringify(['discover']));
-      }
+      // Force clear old navigation cache and set defaults
+      localStorage.removeItem('navigation-expanded-sections');
+      const defaultSections = new Set(['discover', 'account']);
+      setExpandedSections(defaultSections);
+      localStorage.setItem('navigation-expanded-sections', JSON.stringify(['discover', 'account']));
+      console.log('🔧 Navigation: Reset to default expanded sections', ['discover', 'account']);
     } catch (error) {
-      // Fallback to discover expanded
-      const fallbackSections = new Set(['discover']);
+      // Fallback to both discover and account expanded
+      const fallbackSections = new Set(['discover', 'account']);
       setExpandedSections(fallbackSections);
+      console.log('🔧 Navigation: Used fallback expanded sections', ['discover', 'account']);
     }
   }, []);
 
@@ -418,7 +426,11 @@ export function ImprovedNavigation() {
                       if (section.id === 'account') {
                         const adminItems = ['/platform-settings', '/platform-owner-analytics', '/founding-members'];
                         if (adminItems.includes(item.href)) {
-                          return user?.isPlatformAdmin || user?.platformRole === 'platform_owner' || user?.platformRole === 'publisher';
+                          // Multiple ways to check admin access for compatibility
+                          return user?.isPlatformAdmin === true || 
+                                 user?.platformRole === 'platform_owner' || 
+                                 user?.platformRole === 'publisher' ||
+                                 user?.foundingMemberNumber === 1;
                         }
                       }
                       return true;
@@ -564,7 +576,11 @@ export function ImprovedNavigation() {
                           if (section.id === 'account') {
                             const adminItems = ['/platform-settings', '/platform-owner-analytics', '/founding-members'];
                             if (adminItems.includes(item.href)) {
-                              return user?.isPlatformAdmin || user?.platformRole === 'platform_owner' || user?.platformRole === 'publisher';
+                              // Multiple ways to check admin access for compatibility
+                              return user?.isPlatformAdmin === true || 
+                                     user?.platformRole === 'platform_owner' || 
+                                     user?.platformRole === 'publisher' ||
+                                     user?.foundingMemberNumber === 1;
                             }
                           }
                           return true;
