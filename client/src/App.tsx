@@ -8,6 +8,7 @@ import { ErrorBoundary } from "@/components/error-boundary";
 import { PageLoadingState } from "@/components/loading-states";
 import { ThemeProvider } from "@/components/theme-provider";
 import { DashboardRedirect } from "@/components/dashboard-redirect";
+import { AppLayout } from "@/components/app-layout";
 import Landing from "@/pages/landing";
 import Home from "@/pages/home";
 import AuthorDashboard from "@/pages/author-dashboard";
@@ -48,55 +49,13 @@ import ServiceStatus from "@/pages/service-status";
 import CommunityForum from "@/pages/community-forum";
 import BookSubmission from "@/pages/book-submission";
 import EnhancedMessaging from "@/pages/enhanced-messaging";
-import Subscription from "@/pages/subscription";
-import Achievements from "@/pages/achievements";
-import CollaborationRewards from "@/pages/collaboration-rewards";
-import CollaborationLeaderboard from "@/pages/collaboration-leaderboard";
-import FeaturingNow from "@/pages/featuring-now";
-import ComingSoon from "@/pages/coming-soon";
-import { AppLayout } from "@/components/app-layout";
-import { UsageDashboard } from "@/components/usage-dashboard";
-import PublishingDashboard from "@/pages/publishing-dashboard";
-import EmojiReactionsDemo from "@/pages/emoji-reactions-demo";
-import FoundingMembersPage from "@/pages/founding-members";
 import PlatformSettings from "@/pages/platform-settings";
 import PlatformOwnerAnalytics from "@/pages/platform-owner-analytics";
-import AIWritingAssistant from "@/pages/ai-writing-assistant";
-import WritingTimerPage from "@/pages/writing-timer";
-import AiAssistant from "@/pages/ai-assistant";
-import WritingProductivityDashboard from "@/pages/writing-productivity-dashboard";
-import AiEditingSuggestions from "@/pages/ai-editing-suggestions";
-import CreateBook from "@/pages/create-book";
-import CollaborationDemo from "@/pages/collaboration-demo";
-import EffectsShowcase from "@/pages/effects-showcase";
-import EnhancedFeaturesDemo from "@/pages/enhanced-features-demo";
-import PhaseOneFeaturesPage from "@/pages/phase-one-features";
-import BookClubsPage from "@/pages/book-clubs-page";
-import BookClubs from "@/pages/book-clubs";
-import AuthorManagement from "@/pages/author-management";
-import ChapterCollaboration from "@/pages/chapter-collaboration";
-import BookCollaboration from "@/pages/book-collaboration";
-import CollaborationHub from "@/pages/collaboration-hub";
-import RealTimeCollaboration from "@/pages/real-time-collaboration";
-import CollaborationSessions from "@/pages/collaboration-sessions";
-import AdvancedPayment from "@/pages/advanced-payment";
-import AIEditingSuggestions from "@/pages/ai-editing-suggestions";
-import ReaderAuthorInteraction from "@/pages/reader-author-interaction";
-import BookGeneration from "@/pages/book-generation";
-import ContentManagement from "@/pages/content-management";
-import SelfPublishingMarketplace from "@/pages/self-publishing-marketplace";
+import FoundingMembersPage from "@/pages/founding-members";
+import FeaturingNow from "@/pages/featuring-now";
+import ComingSoon from "@/pages/coming-soon";
 import AnalyticsDashboard from "@/pages/analytics-dashboard";
-import MyAnalytics from "@/pages/my-analytics";
-import AuthorAnalytics from "@/pages/author-analytics";
-import ReaderAnalytics from "@/pages/reader-analytics";
-import CollaborationAnalytics from "@/pages/collaboration-analytics";
-import WritingMotivationDashboard from "@/pages/writing-motivation-dashboard-clean";
-import WriterMotivationDashboard from "@/pages/writer-motivation-dashboard";
-import WritingMoodTracking from "@/pages/writing-mood-tracking";
-import WritingSessionTimer from "@/pages/writing-session-timer";
-import ReadingMotivationDashboard from "@/pages/reading-motivation-dashboard";
-import ReadingMotivationDashboardMobile from "@/pages/reading-motivation-dashboard-mobile";
-import ReadingMotivationDashboardMobileNew from "@/pages/reading-motivation-dashboard-mobile-new";
+import SelfPublishingMarketplace from "@/pages/self-publishing-marketplace";
 import ReaderMotivationSimple from "@/pages/reader-motivation-simple";
 import WriterDashboardSimple from "@/pages/writer-dashboard-simple";
 import PhotoBooks from "@/pages/photo-books";
@@ -175,14 +134,12 @@ function Router() {
   }
 
   return (
-    <Switch>
-      <Route path="/" component={Home} />
-      <Route>
-        <AppLayout>
-          <Switch>
-            {/* Unified Dashboard Route - redirects to role-appropriate dashboard */}
-            <Route path="/dashboard" component={DashboardRedirect} />
-            <Route path="/author-dashboard" component={AuthorDashboard} />
+    <AppLayout>
+      <Switch>
+        <Route path="/" component={Home} />
+        {/* Unified Dashboard Route - redirects to role-appropriate dashboard */}
+        <Route path="/dashboard" component={DashboardRedirect} />
+        <Route path="/author-dashboard" component={AuthorDashboard} />
         <Route path="/reader-dashboard" component={ReaderDashboard} />
         <Route path="/publisher-dashboard" component={PublisherDashboard} />
         <Route path="/platform-admin" component={PlatformAdmin} />
@@ -198,97 +155,49 @@ function Router() {
         <Route path="/notifications" component={Notifications} />
         <Route path="/live-sessions" component={LiveSessionsPage} />
         <Route path="/sessions" component={LiveSessionsPage} />
-        <Route path="/messages" component={EnhancedMessaging} />
-        <Route path="/forum" component={Forum} />
-        <Route path="/submissions" component={BookSubmission} />
-        <Route path="/book-submission" component={BookSubmission} />
-        <Route path="/subscription" component={Subscription} />
-        <Route path="/achievements" component={Achievements} />
-        <Route path="/usage" component={() => <UsageDashboard />} />
-        <Route path="/publishing-dashboard" component={PublishingDashboard} />
-        <Route path="/self-publishing-marketplace" component={EnhancedPublisherDashboard} />
-        <Route path="/create-book" component={CreateBook} />
-        <Route path="/ai-writing" component={AiAssistant} />
-        <Route path="/ai-assistant" component={AiAssistant} />
-        <Route path="/writing-timer" component={WritingTimerPage} />
-        <Route path="/writing-productivity" component={WritingProductivityDashboard} />
-        <Route path="/writing-motivation" component={WritingMotivationDashboard} />
-        <Route path="/writing-motivation-dashboard" component={WritingMotivationDashboard} />
-        <Route path="/writer/motivation" component={WriterDashboardSimple} />
-        <Route path="/writer/motivation-dashboard" component={WriterDashboardSimple} />
-        <Route path="/writer/dashboard" component={WriterDashboardSimple} />
-        <Route path="/writing-mood-tracking" component={WritingMoodTracking} />
-        <Route path="/writer/mood-tracking" component={WritingMoodTracking} />
-        <Route path="/writer/session-timer" component={WritingSessionTimer} />
-        <Route path="/reading-motivation" component={ReadingMotivationDashboard} />
-        <Route path="/reading-motivation-dashboard" component={ReadingMotivationDashboard} />
-        <Route path="/reading-motivation-mobile" component={ReadingMotivationDashboardMobile} />
-        <Route path="/reading-motivation-dashboard-mobile-new" component={ReadingMotivationDashboardMobileNew} />
-        <Route path="/reader/motivation" component={ReaderMotivationSimple} />
-        <Route path="/reader/motivation-dashboard" component={ReaderMotivationSimple} />
-        <Route path="/author-gamification" component={AuthorGamification} />
-        <Route path="/reader-gamification" component={ReaderGamification} />
-        <Route path="/ai-editing" component={AiAssistant} />
-        <Route path="/collaboration-demo" component={CollaborationDemo} />
-        <Route path="/enhanced-features" component={EnhancedFeaturesDemo} />
-        <Route path="/emoji-reactions" component={EmojiReactionsDemo} />
-        <Route path="/effects-showcase" component={EffectsShowcase} />
-        <Route path="/founding-members" component={FoundingMembersPage} />
+        <Route path="/messaging" component={MessagingPage} />
+        <Route path="/enhanced-messaging" component={EnhancedMessaging} />
+        <Route path="/submission-workflow" component={SubmissionWorkflowPage} />
+        <Route path="/reading-analytics" component={ReadingAnalyticsPage} />
         <Route path="/platform-settings" component={PlatformSettings} />
         <Route path="/platform-owner-analytics" component={PlatformOwnerAnalytics} />
-        <Route path="/phase-one" component={PhaseOneFeaturesPage} />
-        <Route path="/book-clubs" component={BookClubs} />
-        <Route path="/book-clubs-management" component={BookClubsPage} />
-        <Route path="/reading-analytics" component={ReadingAnalyticsPage} />
-        <Route path="/analytics-dashboard" component={AnalyticsDashboard} />
-        <Route path="/author-management" component={AuthorManagement} />
-        <Route path="/collaboration" component={CollaborationHub} />
-        <Route path="/collaboration-rewards" component={CollaborationRewards} />
-        <Route path="/collaboration-leaderboard" component={CollaborationLeaderboard} />
-        <Route path="/chapter-collaboration" component={ChapterCollaboration} />
-        <Route path="/book-collaboration/:bookId?" component={BookCollaboration} />
+        <Route path="/founding-members" component={FoundingMembersPage} />
+        <Route path="/reader-gamification" component={ReaderGamification} />
+        <Route path="/author-gamification" component={AuthorGamification} />
+        <Route path="/chat" component={Chat} />
+        <Route path="/chat/:chatId" component={Chat} />
+        <Route path="/community-forum" component={CommunityForum} />
+        <Route path="/book-submission" component={BookSubmission} />
         <Route path="/books" component={Books} />
         <Route path="/author-books" component={AuthorBooks} />
-        <Route path="/books/:bookId/read" component={BookReader} />
-        <Route path="/mobile-reader" component={MobileReader} />
-        <Route path="/mobile-reader/:bookId" component={MobileReader} />
-        <Route path="/offline-library" component={OfflineLibrary} />
-        <Route path="/chat/:userId/:bookId?" component={Chat} />
-        <Route path="/community/:bookId" component={Community} />
-        <Route path="/onboarding" component={OnboardingFlow} />
-        <Route path="/profile" component={Profile} />
-        <Route path="/about" component={About} />
-        <Route path="/privacy" component={Privacy} />
-        <Route path="/terms" component={Terms} />
-        <Route path="/contact" component={Contact} />
-        <Route path="/for-readers" component={ForReaders} />
-        <Route path="/for-authors" component={ForAuthors} />
-        <Route path="/help" component={Help} />
-        <Route path="/api-docs" component={ApiDocs} />
-        <Route path="/status" component={ServiceStatus} />
-        <Route path="/community-forum" component={CommunityForum} />
-        <Route path="/whats-new" component={WhatsNew} />
-        <Route path="/collaboration-sessions" component={CollaborationSessions} />
-        <Route path="/collaboration/:sessionId" component={RealTimeCollaboration} />
-        <Route path="/advanced-payment" component={AdvancedPayment} />
-        <Route path="/publisher-dashboard" component={PublisherDashboard} />
-        <Route path="/ai-editing-suggestions" component={AIEditingSuggestions} />
-        <Route path="/reader-author-interaction" component={ReaderAuthorInteraction} />
-        <Route path="/book-generation" component={BookGeneration} />
-        <Route path="/content-management" component={ContentManagement} />
+        <Route path="/create-book" component={BookEditor} />
+        <Route path="/book-viewer/:bookId" component={BookViewer} />
+        <Route path="/book-reader" component={BookReader} />
+        <Route path="/book-reader/:bookId" component={BookReader} />
+        <Route path="/forum" component={Forum} />
+        <Route path="/ai-assistant" component={AIAssistantPage} />
+        <Route path="/writing-goals" component={WritingGoalsPage} />
+        <Route path="/writing-challenges" component={WritingChallengesPage} />
+        <Route path="/collaboration-hub" component={CollaborationHubPage} />
+        <Route path="/collaboration-analytics" component={CollaborationAnalyticsPage} />
+        <Route path="/book-clubs" component={BookClubsPage} />
+        <Route path="/enhanced-publisher-dashboard" component={EnhancedPublisherDashboard} />
         <Route path="/self-publishing-marketplace" component={SelfPublishingMarketplace} />
-        <Route path="/my-analytics" component={MyAnalytics} />
-        <Route path="/author-analytics" component={AuthorAnalytics} />
-        <Route path="/reader-analytics" component={ReaderAnalytics} />
-        <Route path="/collaboration-analytics" component={CollaborationAnalytics} />
+        <Route path="/organizations" component={OrganizationsPage} />
+        <Route path="/revenue-analytics" component={RevenueAnalyticsPage} />
         <Route path="/analytics" component={AnalyticsDashboard} />
+        <Route path="/author-analytics" component={AuthorAnalyticsPage} />
+        <Route path="/reading-stats" component={ReadingStatsPage} />
+        <Route path="/marketplace" component={SelfPublishingMarketplace} />
         <Route path="/photo-books" component={PhotoBooks} />
         <Route path="/photo-story-creation" component={PhotoStoryCreation} />
-        <Route path="/photo-collaboration" component={PhotoCollaboration} />
+        <Route path="/collaborative-journals" component={PhotoCollaboration} />
         <Route path="/journal-sharing" component={JournalSharing} />
         <Route path="/photo-story-sharing" component={PhotoStorySharing} />
         <Route path="/blog-analytics" component={BlogAnalytics} />
         <Route path="/journal-library" component={JournalLibrary} />
+        <Route path="/collaborative-quote-book" component={CollaborativeQuoteBook} />
+        <Route path="/quote-book/:id" component={CollaborativeQuoteBookWorking} />
         <Route path="/collaborative-quotes" component={CollaborativeQuoteBookWorking} />
         <Route path="/quote-books" component={QuoteBooksManager} />
         <Route path="/quote-books/:id" component={CollaborativeQuoteBookWorking} />
@@ -298,11 +207,11 @@ function Router() {
         <Route path="/multimedia-templates" component={PhotoStoryCreation} />
         <Route path="/photo-story-gallery" component={PhotoBooks} />
         <Route path="/multimedia-tools" component={PhotoStoryCreation} />
+        <Route path="/mobile-reader" component={MobileReader} />
+        <Route path="/offline-library" component={OfflineLibrary} />
         <Route component={NotFound} />
-          </Switch>
-        </AppLayout>
-      </Route>
-    </Switch>
+      </Switch>
+    </AppLayout>
   );
 }
 
