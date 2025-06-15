@@ -1,10 +1,19 @@
 // DEPLOYMENT VERSION: 2025-06-15-v3 - Safari cache-busting navigation
 import { useState, useEffect } from "react";
-import { BookOpen, Search, Bell, User, Menu, X } from "lucide-react";
+import { BookOpen, Search, Bell, User, Menu, X, ChevronDown, ChevronRight } from "lucide-react";
 
 export function UltraDeploymentSafeHeader() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [forceRender, setForceRender] = useState(0);
+  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
+    reading: true,
+    writing: true,
+    publishing: true,
+    analytics: true,
+    community: true,
+    discover: true,
+    account: true
+  });
 
   // Aggressive Safari mobile cache invalidation
   useEffect(() => {
@@ -34,8 +43,94 @@ export function UltraDeploymentSafeHeader() {
 
   const toggleMobileMenu = () => setIsMobileMenuOpen(!isMobileMenuOpen);
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
+  const toggleSection = (sectionKey: string) => {
+    setExpandedSections(prev => ({
+      ...prev,
+      [sectionKey]: !prev[sectionKey]
+    }));
+  };
 
-  // CURRENT PLATFORM NAVIGATION - 2025-06-15 Update
+  // STRUCTURED NAVIGATION SECTIONS - 2025-06-15 Update
+  const navigationSections = [
+    {
+      key: "home",
+      label: "Home",
+      items: [
+        { path: "/", label: "Home", desc: "Dashboard overview" }
+      ]
+    },
+    {
+      key: "reading",
+      label: "Reading",
+      items: [
+        { path: "/books", label: "Library & Reading", desc: "Your books and reading" },
+        { path: "/mobile-reader", label: "Mobile Reader", desc: "PWA reading experience" },
+        { path: "/reader-gamification", label: "Reading Achievements", desc: "Goals and progress" },
+        { path: "/book-clubs", label: "Book Clubs", desc: "Community reading" }
+      ]
+    },
+    {
+      key: "writing",
+      label: "Writing",
+      items: [
+        { path: "/author-books", label: "Create & Edit Books", desc: "Write and manage books" },
+        { path: "/quote-books", label: "Quote Collections", desc: "Personal quote books" },
+        { path: "/book-editor/new", label: "New Book", desc: "Start writing" },
+        { path: "/author-gamification", label: "Author Achievements", desc: "Writing progress" },
+        { path: "/ai-writing-assistant", label: "AI Assistant", desc: "Writing help" },
+        { path: "/collaboration-hub", label: "Collaboration Hub", desc: "Co-author projects" },
+        { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights" }
+      ]
+    },
+    {
+      key: "publishing",
+      label: "Publishing",
+      items: [
+        { path: "/self-publishing-marketplace", label: "Marketplace", desc: "Publish and sell" },
+        { path: "/publisher-organizations", label: "Organizations", desc: "Publisher management" },
+        { path: "/submissions", label: "Submissions", desc: "Manuscript submissions" }
+      ]
+    },
+    {
+      key: "analytics",
+      label: "Analytics",
+      items: [
+        { path: "/analytics", label: "Reading Stats", desc: "Personal analytics" },
+        { path: "/author-analytics", label: "Author Analytics", desc: "Writing insights" },
+        { path: "/collaboration-analytics", label: "Collaboration Analytics", desc: "Team metrics" },
+        { path: "/platform-owner-analytics", label: "Platform Analytics", desc: "Admin dashboard" }
+      ]
+    },
+    {
+      key: "community",
+      label: "Community",
+      items: [
+        { path: "/collaboration-hub", label: "Collaboration Hub", desc: "Work together" },
+        { path: "/community", label: "Collaborative Collections", desc: "Family Book access" },
+        { path: "/community-forum", label: "Forum", desc: "Community discussions" },
+        { path: "/live-sessions", label: "Live Sessions", desc: "Real-time events" }
+      ]
+    },
+    {
+      key: "discover",
+      label: "Discover",
+      items: [
+        { path: "/featuring-now", label: "Featuring Now", desc: "Current highlights" },
+        { path: "/coming-soon", label: "Coming Soon", desc: "Future features" }
+      ]
+    },
+    {
+      key: "account",
+      label: "Account",
+      items: [
+        { path: "/profile", label: "Profile", desc: "Account settings" },
+        { path: "/platform-settings", label: "Platform Settings", desc: "Admin controls" },
+        { path: "/founding-members", label: "Founding Members", desc: "Member management" },
+        { path: "/notifications", label: "Notifications", desc: "Activity updates" }
+      ]
+    }
+  ];
+
   const coreNavItems = [
     { path: "/", label: "Home", desc: "Dashboard overview" },
     // Reading Section (4 items)
@@ -151,26 +246,59 @@ export function UltraDeploymentSafeHeader() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="p-4 space-y-2" data-menu-timestamp={forceRender}>
-              {coreNavItems.map((item, index) => (
-                <button
-                  key={`${item.path}-${forceRender}-${index}`}
-                  onClick={() => {
-                    closeMobileMenu();
-                    navigateToPage(item.path);
-                  }}
-                  className="w-full text-left p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border border-transparent hover:border-gray-200 dark:hover:border-gray-700"
-                  data-nav-item={item.path}
-                  data-cache-version="2025-06-15-v3"
-                >
-                  <div className="font-medium text-sm text-gray-900 dark:text-gray-100">{item.label}</div>
-                  <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">{item.desc}</div>
-                </button>
+            <div className="p-4 space-y-1 max-h-[80vh] overflow-y-auto" data-menu-timestamp={forceRender}>
+              {navigationSections.map((section) => (
+                <div key={`${section.key}-${forceRender}`} className="border-b border-gray-200 dark:border-gray-700 last:border-b-0">
+                  {/* Section Header */}
+                  <button
+                    onClick={() => toggleSection(section.key)}
+                    className="w-full flex items-center justify-between p-3 text-left font-medium text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg transition-colors"
+                    data-section={section.key}
+                    data-cache-version="2025-06-15-v3"
+                  >
+                    <span className="text-sm font-semibold">{section.label}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-gray-500 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded-full">
+                        {section.items.length}
+                      </span>
+                      {expandedSections[section.key] ? (
+                        <ChevronDown className="h-4 w-4 text-gray-500" />
+                      ) : (
+                        <ChevronRight className="h-4 w-4 text-gray-500" />
+                      )}
+                    </div>
+                  </button>
+                  
+                  {/* Section Items */}
+                  {expandedSections[section.key] && (
+                    <div className="ml-4 space-y-1">
+                      {section.items.map((item, itemIndex) => (
+                        <button
+                          key={`${item.path}-${forceRender}-${itemIndex}`}
+                          onClick={() => {
+                            closeMobileMenu();
+                            navigateToPage(item.path);
+                          }}
+                          className="w-full text-left p-2 rounded-md hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors group"
+                          data-nav-item={item.path}
+                          data-cache-version="2025-06-15-v3"
+                        >
+                          <div className="text-sm text-gray-700 dark:text-gray-300 group-hover:text-gray-900 dark:group-hover:text-gray-100">
+                            {item.label}
+                          </div>
+                          <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                            {item.desc}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               ))}
               
-              {/* Force Safari to recognize new navigation count */}
-              <div className="text-xs text-gray-400 text-center py-2 border-t border-gray-200 dark:border-gray-700">
-                {coreNavItems.length} features available • v{forceRender}
+              {/* Force Safari to recognize new navigation structure */}
+              <div className="text-xs text-gray-400 text-center py-2 border-t border-gray-200 dark:border-gray-700 mt-4">
+                {navigationSections.reduce((total, section) => total + section.items.length, 0)} features across {navigationSections.length} sections • v{forceRender}
               </div>
             </div>
           </div>
