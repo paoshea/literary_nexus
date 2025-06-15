@@ -1724,14 +1724,6 @@ export class DatabaseStorage implements IStorage {
     return subscription;
   }
 
-  async getSubscriptionPlan(planId: number): Promise<SubscriptionPlan | undefined> {
-    const [plan] = await db
-      .select()
-      .from(subscriptionPlans)
-      .where(eq(subscriptionPlans.id, planId));
-    return plan;
-  }
-
   // Usage tracking operations
   async getUsageTracking(userId: string, period: string): Promise<UsageTracking | undefined> {
     const now = new Date();
@@ -4885,15 +4877,6 @@ export class DatabaseStorage implements IStorage {
       console.log(`Logging activity: ${activityType} for user ${userId}`);
     } catch (error) {
       console.error('Error logging activity:', error);
-    }
-  }
-
-  async updateWritingStreak(userId: string): Promise<void> {
-    try {
-      // Update writing streak
-      console.log(`Updating writing streak for user ${userId}`);
-    } catch (error) {
-      console.error('Error updating writing streak:', error);
     }
   }
 
