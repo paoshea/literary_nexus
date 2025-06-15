@@ -418,7 +418,7 @@ export function ImprovedNavigation() {
                       if (section.id === 'account') {
                         const adminItems = ['/platform-settings', '/platform-owner-analytics', '/founding-members'];
                         if (adminItems.includes(item.href)) {
-                          return user?.isPlatformAdmin || user?.platformRole === 'platform_owner';
+                          return user?.isPlatformAdmin || user?.platformRole === 'platform_owner' || user?.platformRole === 'publisher';
                         }
                       }
                       return true;
@@ -564,7 +564,7 @@ export function ImprovedNavigation() {
                           if (section.id === 'account') {
                             const adminItems = ['/platform-settings', '/platform-owner-analytics', '/founding-members'];
                             if (adminItems.includes(item.href)) {
-                              return user?.isPlatformAdmin || user?.platformRole === 'platform_owner';
+                              return user?.isPlatformAdmin || user?.platformRole === 'platform_owner' || user?.platformRole === 'publisher';
                             }
                           }
                           return true;
