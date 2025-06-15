@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -106,7 +105,6 @@ const NAVIGATION_CONFIG = [
 ];
 
 export function DeploymentResistantMobileNav() {
-  const [location] = useLocation();
   const [isOpen, setIsOpen] = useState(false);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
@@ -176,19 +174,15 @@ export function DeploymentResistantMobileNav() {
                 // Direct link sections (like Home)
                 if (section.href) {
                   return (
-                    <Link key={section.id} href={section.href} onClick={closeMenu}>
+                    <a key={section.id} href={section.href} onClick={closeMenu}>
                       <Button
-                        variant={isActive ? "secondary" : "ghost"}
-                        className={`w-full justify-start gap-3 h-11 px-3 rounded-lg transition-all duration-200 ${
-                          isActive 
-                            ? "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800" 
-                            : "hover:bg-gray-50 dark:hover:bg-gray-900"
-                        }`}
+                        variant="ghost"
+                        className="w-full justify-start gap-3 h-11 px-3 rounded-lg transition-all duration-200 hover:bg-gray-50 dark:hover:bg-gray-900"
                       >
-                        <IconComponent className={`h-4 w-4 ${isActive ? "text-blue-600 dark:text-blue-400" : ""}`} />
+                        <IconComponent className="h-4 w-4" />
                         <span className="font-medium text-sm">{section.title}</span>
                       </Button>
-                    </Link>
+                    </a>
                   );
                 }
 
