@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { Link, useLocation, useRouter } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
 import { NotificationSystem } from "@/components/notification-system";
@@ -394,8 +394,7 @@ const HARDCODED_NAVIGATION_SECTIONS = [
 
 export function ImprovedNavigation() {
   const { user, isAuthenticated } = useAuth();
-  const [location] = useLocation();
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const navigate = (path: string) => setLocation(path);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['discover']));
@@ -403,21 +402,14 @@ export function ImprovedNavigation() {
   // DEPLOYMENT-RESISTANT: Use module-level constant to prevent build optimization corruption
   const navigationSections = useMemo(() => {
     // Map icon strings to actual icon components
-    const iconMap = {
+    const iconMap: Record<string, any> = {
       BookOpen, PenTool, Users, BarChart3, Store, Search, Settings, 
       User, Crown, MessageSquare, Heart, Trophy, Calendar, 
       Star, Clock, Compass, Menu, X, ChevronDown, ChevronRight,
       Layout, FileText, Image, Zap, Timer
     };
 
-    return COMPLETE_NAVIGATION_SECTIONS.map(section => ({
-      ...section,
-      icon: iconMap[section.icon] || BookOpen,
-      subItems: section.subItems.map(item => ({
-        ...item,
-        icon: iconMap[item.icon] || BookOpen
-      }))
-    }));
+    return HARDCODED_NAVIGATION_SECTIONS;
   }, []);
   
   // Runtime validation to ensure all sections exist
