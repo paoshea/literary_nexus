@@ -39,6 +39,8 @@ export default function Home() {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
+  const navigate = (path: string) => setLocation(path);
   
 
 
@@ -66,8 +68,6 @@ export default function Home() {
 
   // Extract quote books from all stories
   const quoteBooks = (allStories || []).filter((story: any) => story.template === 'quote_book');
-
-  const [, navigate] = useLocation();
 
   // Quick quote submission mutation using unified system
   const quickQuoteMutation = useMutation({
@@ -243,20 +243,18 @@ export default function Home() {
             <span className="text-xl font-serif font-bold text-gray-900 dark:text-gray-100">BookBridge</span>
           </div>
           <div className="flex items-center space-x-1">
-            <Button variant="ghost" size="sm" className="p-1">
+            <Button variant="ghost" size="sm" className="p-1" onClick={() => navigate('/search')}>
               <Search className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="sm" className="p-1">
+            <Button variant="ghost" size="sm" className="p-1" onClick={() => navigate('/notifications')}>
               <Bell className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="sm" className="p-1">
+            <Button variant="ghost" size="sm" className="p-1" onClick={() => navigate('/profile')}>
               <User className="h-4 w-4" />
             </Button>
-            <Link href="/dashboard">
-              <Button variant="ghost" size="sm" className="p-1">
-                <Menu className="w-5 h-5" />
-              </Button>
-            </Link>
+            <Button variant="ghost" size="sm" className="p-1" onClick={() => navigate('/author-books')}>
+              <Menu className="w-5 h-5" />
+            </Button>
           </div>
         </div>
 
