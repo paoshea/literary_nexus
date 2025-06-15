@@ -545,7 +545,7 @@ export function ImprovedNavigation() {
               className="fixed inset-0 bg-black bg-opacity-50"
               onClick={() => setIsMobileMenuOpen(false)} 
             />
-            <div className="fixed top-0 left-0 h-full w-80 bg-white dark:bg-gray-900 shadow-xl transform transition-transform duration-300 ease-in-out translate-x-0 flex flex-col">
+            <div className="fixed top-0 left-0 h-full w-80 bg-white dark:bg-gray-900 shadow-xl transform transition-transform duration-300 ease-in-out translate-x-0 flex flex-col max-h-screen">
               {/* Mobile Menu Header */}
               <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
                 <div className="flex items-center">
@@ -561,13 +561,19 @@ export function ImprovedNavigation() {
                 </Button>
               </div>
               
-              {/* Mobile Menu Content - Scrollable */}
-              <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent">
-
+              {/* Mobile Menu Content - Scrollable with forced height */}
+              <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 h-0" style={{height: 'calc(100vh - 80px)'}}>
+                
+                {/* Debug Section Counter */}
+                <div className="text-xs text-gray-500 mb-4 p-2 bg-yellow-50 rounded border">
+                  Sections Available: {navigationSections.length}/7
+                  <br />
+                  Sections: {navigationSections.map(s => s.title).join(', ')}
+                </div>
 
                 {/* Navigation Sections - Mobile */}
-                {navigationSections.map((section) => {
-                  console.log('🔧 Rendering Mobile Section:', section.id, section.title);
+                {navigationSections.map((section, index) => {
+                  console.log('🔧 Rendering Mobile Section:', section.id, section.title, `(${index + 1}/${navigationSections.length})`);
                   return (
                     <Collapsible
                       key={section.id}
