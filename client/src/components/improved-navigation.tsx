@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useRouter } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
 import { NotificationSystem } from "@/components/notification-system";
@@ -669,11 +669,14 @@ export function ImprovedNavigation() {
           </Link>
           
           <div className="flex items-center space-x-1">
-            <Link href="/search">
-              <Button variant="ghost" size="sm" className="p-1">
-                <Search className="h-4 w-4" />
-              </Button>
-            </Link>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="p-1"
+              onClick={() => window.location.href = '/search'}
+            >
+              <Search className="h-4 w-4" />
+            </Button>
             <NotificationSystem />
             <ThemeToggle />
             <Button
