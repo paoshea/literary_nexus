@@ -61,8 +61,8 @@ import {
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-// Complete navigation menu available to all authenticated users
-const navigationSections = [
+// DEPLOYMENT-RESISTANT NAVIGATION SECTIONS - Hardcoded to prevent deployment corruption
+const getAllNavigationSections = () => [
   {
     id: 'reading',
     title: 'Reading',
@@ -302,13 +302,16 @@ export function ImprovedNavigation() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['discover']));
 
+  // DEPLOYMENT-RESISTANT: Get navigation sections dynamically
+  const navigationSections = getAllNavigationSections();
+
   // Log navigation sections for debugging
   useEffect(() => {
     console.log('🔧 Navigation Component Loaded');
     console.log('🔧 Total Navigation Sections Available:', navigationSections.length);
-    console.log('🔧 Section IDs:', navigationSections.map(s => s.id));
-    console.log('🔧 Section Titles:', navigationSections.map(s => s.title));
-  }, []);
+    console.log('🔧 Section IDs:', navigationSections.map((s: any) => s.id));
+    console.log('🔧 Section Titles:', navigationSections.map((s: any) => s.title));
+  }, [navigationSections]);
 
   // Robust navigation state management with deployment persistence
   useEffect(() => {
