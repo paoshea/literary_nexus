@@ -269,6 +269,12 @@ const navigationSections = [
         description: 'Personal information and account settings'
       },
       { 
+        href: '/settings', 
+        label: 'Preferences', 
+        icon: Settings, 
+        description: 'User preferences and application settings'
+      },
+      { 
         href: '/platform-settings', 
         label: 'Platform Settings', 
         icon: Settings, 
@@ -601,18 +607,6 @@ export function ImprovedNavigation() {
                     </div>
                     
                     <div className="space-y-1">
-                      <Link href="/profile" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="ghost" size="sm" className="w-full justify-start">
-                          <UserIcon className="w-4 h-4 mr-2" />
-                          Profile Settings
-                        </Button>
-                      </Link>
-                      <Link href="/settings" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="ghost" size="sm" className="w-full justify-start">
-                          <Settings className="w-4 h-4 mr-2" />
-                          Preferences
-                        </Button>
-                      </Link>
                       <Button 
                         variant="ghost" 
                         size="sm" 
