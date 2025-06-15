@@ -65,66 +65,87 @@ app.use((req, res, next) => {
 });
 
 (async () => {
-  const server = await registerRoutes(app);
+  try {
+    console.log('🏁 Starting BookBridge server...');
+    console.log(`Environment: ${process.env.NODE_ENV}`);
+    console.log(`Database URL: ${process.env.DATABASE_URL ? 'Configured' : 'Missing'}`);
+    
+    const server = await registerRoutes(app);
 
-  app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
-    const status = err.status || err.statusCode || 500;
-    let message = "Internal Server Error";
-    
-    // Handle specific error types
-    if (err.type === 'entity.parse.failed') {
-      return res.status(400).json({ message: "Invalid JSON in request body" });
-    }
-    
-    if (err.type === 'entity.too.large') {
-      return res.status(413).json({ message: "Request entity too large" });
-    }
-    
-    if (err.code === 'EBADCSRFTOKEN') {
-      return res.status(403).json({ message: "Invalid CSRF token" });
-    }
-    
-    if (status < 500) {
-      message = err.message || "Bad Request";
-    }
-    
-    // Log server errors but not client errors
-    if (status >= 500) {
-      log(`Error ${status}: ${err.message} - ${req.method} ${req.path}`);
-      console.error('Server Error Details:', {
-        error: err.message,
-        stack: process.env.NODE_ENV === 'development' ? err.stack : undefined,
-        url: req.url,
-        method: req.method
+    app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
+      const status = err.status || err.statusCode || 500;
+      let message = "Internal Server Error";
+      
+      // Handle specific error types
+      if (err.type === 'entity.parse.failed') {
+        return res.status(400).json({ message: "Invalid JSON in request body" });
+      }
+      
+      if (err.type === 'entity.too.large') {
+        return res.status(413).json({ message: "Request entity too large" });
+      }
+      
+      if (err.code === 'EBADCSRFTOKEN') {
+        return res.status(403).json({ message: "Invalid CSRF token" });
+      }
+      
+      if (status < 500) {
+        message = err.message || "Bad Request";
+      }
+      
+      // Log server errors but not client errors
+      if (status >= 500) {
+        log(`Error ${status}: ${err.message} - ${req.method} ${req.path}`);
+        console.error('Server Error Details:', {
+          error: err.message,
+          stack: process.env.NODE_ENV === 'development' ? err.stack : undefined,
+          url: req.url,
+          method: req.method
+        });
+      }
+
+      res.status(status).json({ 
+        message,
+        ...(process.env.NODE_ENV === 'development' && status >= 500 && { 
+          stack: err.stack 
+        })
       });
+    });
+
+    console.log('📦 Setting up static file serving...');
+    
+    // importantly only setup vite in development and after
+    // setting up all the other routes so the catch-all route
+    // doesn't interfere with the other routes
+    if (app.get("env") === "development") {
+      console.log('🔧 Development mode: Setting up Vite');
+      await setupVite(app, server);
+    } else {
+      console.log('🏭 Production mode: Setting up static serving');
+      serveStatic(app);
     }
 
-    res.status(status).json({ 
-      message,
-      ...(process.env.NODE_ENV === 'development' && status >= 500 && { 
-        stack: err.stack 
-      })
+    console.log('🌐 Starting server listener...');
+    
+    // ALWAYS serve the app on port 5000
+    // this serves both the API and the client.
+    // It is the only port that is not firewalled.
+    const port = process.env.PORT || 5000;
+    server.listen({
+      port: Number(port),
+      host: "0.0.0.0",
+      reusePort: true,
+    }, () => {
+      log(`serving on port ${port}`);
+      console.log(`🚀 Server successfully started on port ${port}`);
+      console.log(`Environment: ${process.env.NODE_ENV}`);
+      console.log(`Database: ${process.env.DATABASE_URL ? 'Connected' : 'Not configured'}`);
+      console.log(`✅ BookBridge backend is ready for requests`);
     });
-  });
-
-  // importantly only setup vite in development and after
-  // setting up all the other routes so the catch-all route
-  // doesn't interfere with the other routes
-  if (app.get("env") === "development") {
-    await setupVite(app, server);
-  } else {
-    serveStatic(app);
+  
+  } catch (error) {
+    console.error('❌ Failed to start server:', error);
+    console.error('Stack trace:', error instanceof Error ? error.stack : 'Unknown error');
+    process.exit(1);
   }
-
-  // ALWAYS serve the app on port 5000
-  // this serves both the API and the client.
-  // It is the only port that is not firewalled.
-  const port = 5000;
-  server.listen({
-    port,
-    host: "0.0.0.0",
-    reusePort: true,
-  }, () => {
-    log(`serving on port ${port}`);
-  });
 })();
