@@ -300,14 +300,64 @@ export function ImprovedNavigation() {
   const { user, isAuthenticated } = useAuth();
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  
-  // Force all sections to be always expanded - no state management needed
-  const expandedSections = new Set(['reading', 'writing', 'publishing', 'analytics', 'community', 'discover', 'account']);
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['discover']));
 
-  // Simple debug log without useEffect to avoid deployment issues
-  if (user) {
-    console.log('🔧 Navigation: All sections permanently visible for authenticated user');
-  }
+  // Robust navigation state management with deployment persistence
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    const initializeNavigation = () => {
+      try {
+        // First try sessionStorage for current session persistence
+        const sessionStored = sessionStorage.getItem('navigation-expanded-sections');
+        if (sessionStored) {
+          const sectionsArray = JSON.parse(sessionStored);
+          setExpandedSections(new Set(sectionsArray));
+          return;
+        }
+
+        // Then try localStorage for cross-deployment persistence
+        const localStored = localStorage.getItem('navigation-expanded-sections');
+        if (localStored) {
+          const sectionsArray = JSON.parse(localStored);
+          const restoredSections = new Set(sectionsArray);
+          setExpandedSections(restoredSections);
+          // Copy to sessionStorage for current session
+          sessionStorage.setItem('navigation-expanded-sections', JSON.stringify(sectionsArray));
+          return;
+        }
+
+        // Default: expand all sections for new/first-time authenticated users
+        const defaultSections = new Set(['reading', 'writing', 'publishing', 'analytics', 'community', 'discover', 'account']);
+        setExpandedSections(defaultSections);
+        const sectionsArray = Array.from(defaultSections);
+        sessionStorage.setItem('navigation-expanded-sections', JSON.stringify(sectionsArray));
+        localStorage.setItem('navigation-expanded-sections', JSON.stringify(sectionsArray));
+        
+      } catch (error) {
+        // Fallback: expand all sections if storage fails
+        const defaultSections = new Set(['reading', 'writing', 'publishing', 'analytics', 'community', 'discover', 'account']);
+        setExpandedSections(defaultSections);
+      }
+    };
+
+    // Small delay to ensure proper initialization after auth state change
+    const timer = setTimeout(initializeNavigation, 100);
+    return () => clearTimeout(timer);
+  }, [isAuthenticated]);
+
+  // Dual storage: save to both sessionStorage and localStorage
+  useEffect(() => {
+    if (expandedSections.size === 0) return; // Don't save empty state
+    
+    try {
+      const sectionsArray = Array.from(expandedSections);
+      sessionStorage.setItem('navigation-expanded-sections', JSON.stringify(sectionsArray));
+      localStorage.setItem('navigation-expanded-sections', JSON.stringify(sectionsArray));
+    } catch (error) {
+      // Storage might not be available
+    }
+  }, [expandedSections]);
 
   const handleLogout = async () => {
     try {
@@ -319,10 +369,14 @@ export function ImprovedNavigation() {
     }
   };
 
-  // Sections are permanently expanded - no toggle needed
   const toggleSection = (sectionId: string) => {
-    // All sections remain expanded always
-    console.log(`🔧 Section ${sectionId} remains permanently expanded`);
+    const newExpanded = new Set(expandedSections);
+    if (newExpanded.has(sectionId)) {
+      newExpanded.delete(sectionId);
+    } else {
+      newExpanded.add(sectionId);
+    }
+    setExpandedSections(newExpanded);
   };
 
   // Check if we're on the Home page which needs full-width layout
@@ -349,6 +403,18 @@ export function ImprovedNavigation() {
               </Button>
               <NotificationBell />
             </div>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => {
+                const allSections = new Set(['reading', 'writing', 'publishing', 'analytics', 'community', 'discover', 'account']);
+                setExpandedSections(allSections);
+              }}
+              className="text-xs"
+            >
+              <Menu className="w-4 h-4 mr-1" />
+              Expand All
+            </Button>
           </div>
 
 

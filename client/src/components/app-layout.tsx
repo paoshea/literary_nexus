@@ -1,4 +1,4 @@
-import { BulletproofNavigation } from "@/components/bulletproof-navigation";
+import { ImprovedNavigation } from "@/components/improved-navigation";
 import { FoundingMemberCelebration } from "@/components/founding-member-celebration";
 import { NotificationToast } from "@/components/notification-center";
 import { useLocation } from "wouter";
@@ -15,7 +15,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   
   return (
     <>
-      <BulletproofNavigation />
+      <ImprovedNavigation />
       {/* Remove min-h-screen to eliminate mobile spacing issues */}
       <div className="pt-14">
         {/* Main content area with conditional spacing for sidebar */}
