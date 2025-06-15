@@ -537,9 +537,11 @@ export function ImprovedNavigation() {
           {/* Quick Actions Bar */}
           <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
             <div className="flex items-center space-x-2">
-              <Button variant="ghost" size="sm">
-                <Search className="w-4 h-4" />
-              </Button>
+              <Link href="/search">
+                <Button variant="ghost" size="sm">
+                  <Search className="w-4 h-4" />
+                </Button>
+              </Link>
               <NotificationSystem />
             </div>
             <Button 
@@ -557,6 +559,22 @@ export function ImprovedNavigation() {
           </div>
 
 
+
+          {/* Home Navigation */}
+          <div className="px-4 py-2 border-b border-gray-100">
+            <Link href="/">
+              <Button 
+                variant="ghost" 
+                className="w-full justify-start text-left p-3 h-auto hover:bg-accent"
+              >
+                <Home className="w-5 h-5 mr-3" />
+                <div>
+                  <div className="font-medium">Home</div>
+                  <div className="text-xs text-gray-500">Return to main dashboard</div>
+                </div>
+              </Button>
+            </Link>
+          </div>
 
           {/* Primary Navigation */}
           <nav className="flex-1 px-4 py-6 space-y-2">
@@ -694,6 +712,23 @@ export function ImprovedNavigation() {
               
               {/* Mobile Menu Content - Scrollable with forced height */}
               <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 h-0" style={{height: 'calc(100vh - 80px)'}}>
+                
+                {/* Home Navigation - Mobile */}
+                <div className="mb-4 border-b border-gray-200 pb-4">
+                  <Link href="/">
+                    <Button 
+                      variant="ghost" 
+                      className="w-full justify-start text-left p-3 h-auto hover:bg-accent"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      <Home className="w-5 h-5 mr-3" />
+                      <div>
+                        <div className="font-medium">Home</div>
+                        <div className="text-xs text-gray-500">Return to main dashboard</div>
+                      </div>
+                    </Button>
+                  </Link>
+                </div>
                 
                 {/* Debug Section Counter */}
                 <div className="text-xs text-gray-500 mb-4 p-2 bg-yellow-50 rounded border">
