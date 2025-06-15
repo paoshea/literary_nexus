@@ -1,66 +1,93 @@
-# BookBridge Progressive Pricing Model
+# BookBridge Tiered Pricing Model
 
 ## Overview
-BookBridge uses a progressive pricing model where users pay only for the features they use. This ensures cost-effectiveness and scalability for all user types, from casual readers to professional authors.
+BookBridge offers a tiered subscription model designed to grow with users' needs, from casual readers to professional publishers. Each tier unlocks additional features while maintaining access to all previous tier benefits.
 
-## Base Platform Access
-- **Free Tier**: Basic reading and account creation
-- **Core Features**: Profile management, basic book browsing, community access
+## Tier Structure
 
-## Feature-Based Pricing Structure
+### 🆓 Free Tier - $0/month
+**Perfect for exploring the platform**
+- Basic profile creation and management
+- Browse public book catalog (limited to 10 books/month)
+- Join up to 2 book clubs
+- Access to Community Forum (read-only)
+- Basic quote book creation (1 personal quote book, max 25 quotes)
+- Mobile reading experience (limited to 1 hour/day)
+- Standard email support
 
-### 📚 Reading & Library Features
+### 📚 Reader Tier - $4.99/month
+**Enhanced reading experience**
+- **All Free Tier features**, plus:
+- Unlimited book browsing and reading
+- Advanced reading interface with annotations and highlights
+- Reading progress tracking and analytics
+- Join unlimited book clubs and create discussions
+- Offline reading (download up to 5 books)
+- Collaborative quote books participation
+- Mobile reading experience (unlimited)
+- Priority email support
+
+### ✍️ Author Tier - $12.99/month
+**For creative writers and content creators**
+- **All Reader Tier features**, plus:
+- Complete writing workspace (Author Dashboard)
+- AI Writing Assistant (basic grammar and style)
+- Create and manage unlimited books
+- Photo story creation tools
+- Writing session timer and productivity tracking
+- Author achievement system and gamification
+- Basic content generation (500 AI-generated words/month)
+- Collaborative editing with up to 3 collaborators
+- Author analytics and reader engagement metrics
+
+### 🏪 Self-Publisher Tier - $24.99/month
+**For independent authors ready to publish**
+- **All Author Tier features**, plus:
+- Self-Publishing Marketplace access
+- Publish unlimited books with professional formatting
+- Advanced AI content generation (2,000 words/month)
+- Multi-AI provider access (OpenAI, Anthropic)
+- Book sales analytics and revenue tracking
+- Author verification badge
+- Advanced marketing tools and reader outreach
+- ISBN assignment and distribution support
+- Live reader sessions hosting
+
+### 🏢 Publisher Tier - $49.99/month
+**For publishing organizations and teams**
+- **All Self-Publisher Tier features**, plus:
+- Organization management and team collaboration
+- White-label publishing solutions
+- Advanced analytics dashboard with predictive insights
+- Priority feature requests and beta access
+- Team management for up to 10 members
+- Custom branding options
+- API access for integrations
+- Dedicated account management
+- Advanced payment processing and revenue sharing
+
+## Additional Features and Add-ons
+
+### 🚀 Premium Add-ons (Available to All Tiers)
 | Feature | Price | Description |
 |---------|-------|-------------|
-| **Enhanced Reader** | $2.99/month | Advanced reading interface with annotations, highlights, and progress tracking |
-| **Offline Reading** | $1.99/month | Download books for offline access |
-| **Reading Analytics** | $1.49/month | Detailed reading statistics and insights |
-| **Book Recommendations** | $0.99/month | AI-powered personalized book suggestions |
+| **Extra AI Words** | $0.01/word | Additional AI content generation beyond tier limits |
+| **Additional Storage** | $2.99/25GB | Extra storage for books, images, and multimedia |
+| **Priority Support** | $9.99/month | 24/7 priority customer support with 1-hour response |
+| **Custom Domain** | $14.99/month | Personalized author website with custom domain |
+| **Advanced Analytics** | $7.99/month | Deep reader behavior insights and predictive analytics |
 
-### ✍️ Writing & Creation Tools
-| Feature | Price | Description |
-|---------|-------|-------------|
-| **Basic Writing Assistant** | $4.99/month | Grammar checking and basic style suggestions |
-| **Advanced AI Writing** | $9.99/month | Plot development, character analysis, and manuscript review |
-| **Content Generation** | $14.99/month | AI-powered chapter writing and story expansion |
-| **Multi-AI Provider Access** | $7.99/month | Access to OpenAI, Anthropic, and other AI models |
-| **Collaborative Editing** | $3.99/month | Real-time collaboration on writing projects |
-
-### 📖 Publishing & Marketplace
-| Feature | Price | Description |
-|---------|-------|-------------|
-| **Self-Publishing Basic** | $6.99/month | Publish up to 3 books per month |
-| **Self-Publishing Pro** | $12.99/month | Unlimited publishing with advanced formatting |
-| **Marketplace Listing** | $2.99/month | Feature your books in the marketplace |
-| **Advanced Analytics** | $4.99/month | Detailed sales and reader engagement analytics |
-| **Author Verification** | $19.99/year | Verified author badge and enhanced profile |
-
-### 🎯 Interactive Features
-| Feature | Price | Description |
-|---------|-------|-------------|
-| **Photo Story Creation** | $3.99/month | Create multimedia story experiences |
-| **Collaborative Quote Books** | $2.49/month | Build shared quote collections with AI insights |
-| **Live Reader Sessions** | $8.99/month | Host live Q&A sessions with readers |
-| **Premium Community** | $1.99/month | Access to exclusive author and reader groups |
-| **Advanced Messaging** | $2.99/month | Enhanced messaging with file attachments and scheduling |
-
-### 🤖 AI-Powered Services
-| Feature | Price | Description |
-|---------|-------|-------------|
-| **AI Book Generation** | $24.99/month | Generate complete books from prompts |
-| **Document Analysis** | $5.99/month | Comprehensive manuscript analysis and feedback |
-| **Quote AI Suggestions** | $1.99/month | AI-generated quote recommendations |
-| **Writing Style Analysis** | $3.99/month | AI-powered style and tone analysis |
-| **Plot Structure AI** | $6.99/month | AI assistance for plot development and pacing |
-
-### 💼 Professional & Business
-| Feature | Price | Description |
-|---------|-------|-------------|
-| **Author Dashboard Pro** | $9.99/month | Advanced analytics and management tools |
-| **Team Collaboration** | $15.99/month | Team management for publishing organizations |
-| **White Label Solution** | $49.99/month | Custom branding for educational institutions |
-| **API Access** | $19.99/month | Developer API for integrations |
-| **Priority Support** | $4.99/month | 24/7 priority customer support |
+### 📊 New Platform Features (2025)
+| Feature | Tier Availability | Description |
+|---------|------------------|-------------|
+| **Book Club Management** | Reader+ | Create and manage reading communities with discussion forums |
+| **Achievement System** | Author+ | Gamification with writing streaks, mood tracking, and progress rewards |
+| **Mobile PWA Experience** | All Tiers | Offline-capable mobile reading with download management |
+| **Collaboration Hub** | Author+ | Real-time collaborative writing and project management |
+| **Quote Book Collections** | Reader+ | Personal and collaborative quote curation with AI insights |
+| **Live Sessions** | Self-Publisher+ | Host live Q&A sessions and virtual book launches |
+| **Advanced Search** | Reader+ | AI-powered book discovery and recommendation engine |
+| **Revenue Analytics** | Self-Publisher+ | Comprehensive sales tracking and market insights |
 
 ## Bundle Packages
 
@@ -112,12 +139,18 @@ BookBridge uses a progressive pricing model where users pay only for the feature
 
 ## Founding Member Benefits
 
-### Special Pricing for Early Adopters
-- **50% discount** on all features for the first 6 months
-- **Lifetime 25% discount** on all bundle packages
-- **Free access** to Collaborative Quote Books feature
-- **Priority feature requests** and beta testing access
-- **Grandfathered pricing** - your rates never increase
+### Exclusive Early Adopter Program (Limited to 200 Members)
+- **Lifetime membership privileges** with permanent access to all tier benefits
+- **Free access** to Family Book collaborative quote collection
+- **Priority feature requests** and exclusive beta testing access
+- **Grandfathered pricing protection** - rates locked at founding member levels
+- **Special recognition** - Founding Author/Reader designation with member number
+- **Direct influence** on platform development and feature prioritization
+
+### Current Founding Member Status
+- **6 Active Founding Members** (as of June 2025)
+- **194 Spots Remaining** - exclusivity maintained through admin-configurable limits
+- **Platform Owner controls** founding member ceiling and privileges
 
 ## Usage-Based Pricing
 
