@@ -186,6 +186,7 @@ function Router() {
         <Route path="/book-reader/:bookId" component={BookReader} />
         <Route path="/forum" component={Forum} />
         <Route path="/enhanced-publisher-dashboard" component={EnhancedPublisherDashboard} />
+        <Route path="/publisher-organizations" component={EnhancedPublisherDashboard} />
         <Route path="/self-publishing-marketplace" component={SelfPublishingMarketplace} />
         <Route path="/analytics" component={AnalyticsDashboard} />
         <Route path="/real-time-analytics" component={RealTimeAnalytics} />
