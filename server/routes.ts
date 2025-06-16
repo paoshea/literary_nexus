@@ -24,6 +24,7 @@ import { readingAchievementService } from "./reading-achievement-service";
 import { readingDashboardService } from "./reading-dashboard-service-simple";
 import { notificationService } from "./notification-service";
 import { initializeRealTimeManager, getRealTimeManager } from "./realtime-manager";
+import { predictiveAnalyticsService } from "./predictive-analytics-service";
 import Stripe from "stripe";
 import { sql, eq, gte, lte, desc, and, or, isNull } from "drizzle-orm";
 import { db } from "./db";
@@ -10618,6 +10619,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
       { time: 'Night', minutes: Math.floor(Math.random() * 40) + 20 }
     ];
   }
+
+  // Predictive Analytics API endpoints
+  app.get('/api/predictive-analytics/sales-forecast', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const timeframe = req.query.timeframe || '6_months';
+      
+      const forecast = await predictiveAnalyticsService.generateSalesForecast(userId, timeframe);
+      res.json(forecast);
+    } catch (error) {
+      console.error('Error generating sales forecast:', error);
+      res.status(500).json({ message: 'Failed to generate sales forecast' });
+    }
+  });
+
+  app.get('/api/predictive-analytics/reader-behavior', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const timeframe = req.query.timeframe || '3_months';
+      
+      const analysis = await predictiveAnalyticsService.analyzeReaderBehavior(userId, timeframe);
+      res.json(analysis);
+    } catch (error) {
+      console.error('Error analyzing reader behavior:', error);
+      res.status(500).json({ message: 'Failed to analyze reader behavior' });
+    }
+  });
+
+  app.get('/api/predictive-analytics/content-performance', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const contentId = req.query.contentId;
+      const contentType = req.query.contentType || 'book';
+      
+      const prediction = await predictiveAnalyticsService.predictContentPerformance(userId, contentId, contentType);
+      res.json(prediction);
+    } catch (error) {
+      console.error('Error predicting content performance:', error);
+      res.status(500).json({ message: 'Failed to predict content performance' });
+    }
+  });
+
+  app.get('/api/predictive-analytics/market-trends', isAuthenticated, async (req: any, res) => {
+    try {
+      const category = req.query.category;
+      const timeframe = req.query.timeframe || '6_months';
+      
+      const trends = await predictiveAnalyticsService.analyzeMarketTrends(category, timeframe);
+      res.json(trends);
+    } catch (error) {
+      console.error('Error analyzing market trends:', error);
+      res.status(500).json({ message: 'Failed to analyze market trends' });
+    }
+  });
+
+  app.post('/api/predictive-analytics/validate-prediction', isAuthenticated, async (req: any, res) => {
+    try {
+      const { predictionId, actualValue } = req.body;
+      
+      const validation = await storage.validatePrediction(predictionId, actualValue);
+      res.json(validation);
+    } catch (error) {
+      console.error('Error validating prediction:', error);
+      res.status(500).json({ message: 'Failed to validate prediction' });
+    }
+  });
+
+  app.get('/api/predictive-analytics/models', isAuthenticated, async (req: any, res) => {
+    try {
+      const models = await storage.getPredictiveModels();
+      res.json(models);
+    } catch (error) {
+      console.error('Error fetching predictive models:', error);
+      res.status(500).json({ message: 'Failed to fetch predictive models' });
+    }
+  });
 
   // Real-Time Analytics WebSocket Server
   const analyticsWss = new WebSocketServer({ server: httpServer, path: '/analytics-ws' });
