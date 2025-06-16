@@ -1,8 +1,7 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { TrendingUp, ChevronDown, ChevronUp, Eye, UserCheck, Users, Star, Crown } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
+import { TrendingUp, Users, Star, Crown } from "lucide-react";
 
 interface FoundingMemberLimits {
   authorsCount: number;
@@ -14,22 +13,8 @@ interface FoundingMemberLimits {
   totalLimit: number;
 }
 
-interface FoundingMember {
-  id: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  foundingMemberNumber: number;
-  isFoundingAuthor: boolean;
-  isFoundingReader: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export default function FoundingMembersShowcase() {
   const [limits, setLimits] = useState<FoundingMemberLimits | null>(null);
-  const [foundingMembers, setFoundingMembers] = useState<FoundingMember[]>([]);
-  const [expandedCards, setExpandedCards] = useState<{ [key: string]: boolean }>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -39,25 +24,27 @@ export default function FoundingMembersShowcase() {
   const fetchPublicData = async () => {
     try {
       setLoading(true);
-      // Fetch public founding member statistics (we'll create a public endpoint)
+      // Fetch public founding member statistics (only counts, no personal data)
       const response = await fetch('/api/founding-members/public-stats');
       if (response.ok) {
         const data = await response.json();
         setLimits(data.limits);
-        setFoundingMembers(data.members);
       }
     } catch (error) {
       console.error('Error fetching public founding member data:', error);
+      // Set default values if API fails
+      setLimits({
+        authorsCount: 5,
+        readersCount: 0,
+        authorsLimit: 100,
+        readersLimit: 100,
+        foundingMembersEnabled: true,
+        totalCount: 5,
+        totalLimit: 200
+      });
     } finally {
       setLoading(false);
     }
-  };
-
-  const toggleCardExpansion = (cardKey: string) => {
-    setExpandedCards(prev => ({
-      ...prev,
-      [cardKey]: !prev[cardKey]
-    }));
   };
 
   if (loading) {
@@ -116,10 +103,7 @@ export default function FoundingMembersShowcase() {
               Current Founding Members
             </h2>
             <div className="grid gap-6 md:grid-cols-2 max-w-4xl mx-auto">
-              <Card 
-                className="bg-blue-50 dark:bg-blue-950/20 cursor-pointer hover:shadow-xl transition-all duration-300 transform hover:scale-105"
-                onClick={() => toggleCardExpansion('authors')}
-              >
+              <Card className="bg-blue-50 dark:bg-blue-950/20 hover:shadow-xl transition-all duration-300 transform hover:scale-105">
                 <CardContent className="pt-6">
                   <div className="flex items-center justify-between">
                     <div>
@@ -130,13 +114,7 @@ export default function FoundingMembersShowcase() {
                         {limits.authorsCount} / {limits.authorsLimit}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <TrendingUp className="h-10 w-10 text-blue-500" />
-                      {expandedCards.authors ? 
-                        <ChevronUp className="h-6 w-6 text-blue-500" /> : 
-                        <ChevronDown className="h-6 w-6 text-blue-500" />
-                      }
-                    </div>
+                    <TrendingUp className="h-10 w-10 text-blue-500" />
                   </div>
                   <div className="mt-4">
                     <div className="w-full bg-blue-200 dark:bg-blue-800 rounded-full h-3">
@@ -151,30 +129,13 @@ export default function FoundingMembersShowcase() {
                       {Math.round((limits.authorsCount / limits.authorsLimit) * 100)}% filled
                     </p>
                   </div>
-                  {expandedCards.authors && (
-                    <div className="mt-6 pt-4 border-t border-blue-200 dark:border-blue-700">
-                      <h4 className="text-sm font-medium text-blue-800 dark:text-blue-200 mb-3 flex items-center gap-2">
-                        <Eye className="h-4 w-4" />
-                        Pioneer Authors
-                      </h4>
-                      <div className="space-y-2">
-                        {foundingMembers.filter(member => member.isFoundingAuthor).map((member) => (
-                          <div key={member.id} className="flex items-center gap-2 text-sm text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/30 rounded-lg p-2">
-                            <UserCheck className="h-4 w-4" />
-                            <span className="font-medium">#{member.foundingMemberNumber}</span>
-                            <span>{member.firstName} {member.lastName}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  <p className="text-sm text-blue-700 dark:text-blue-300 mt-4">
+                    Join our exclusive community of founding authors and get lifetime access to all premium features.
+                  </p>
                 </CardContent>
               </Card>
 
-              <Card 
-                className="bg-green-50 dark:bg-green-950/20 cursor-pointer hover:shadow-xl transition-all duration-300 transform hover:scale-105"
-                onClick={() => toggleCardExpansion('readers')}
-              >
+              <Card className="bg-green-50 dark:bg-green-950/20 hover:shadow-xl transition-all duration-300 transform hover:scale-105">
                 <CardContent className="pt-6">
                   <div className="flex items-center justify-between">
                     <div>
@@ -185,20 +146,14 @@ export default function FoundingMembersShowcase() {
                         {limits.readersCount} / {limits.readersLimit}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <TrendingUp className="h-10 w-10 text-green-500" />
-                      {expandedCards.readers ? 
-                        <ChevronUp className="h-6 w-6 text-green-500" /> : 
-                        <ChevronDown className="h-6 w-6 text-green-500" />
-                      }
-                    </div>
+                    <TrendingUp className="h-10 w-10 text-green-500" />
                   </div>
                   <div className="mt-4">
                     <div className="w-full bg-green-200 dark:bg-green-800 rounded-full h-3">
                       <div
                         className="bg-green-600 h-3 rounded-full transition-all duration-500"
                         style={{
-                          width: `${Math.min((limits.readersCount / limits.readersLimit) * 100, 100)}%`
+                          width: `${limits.readersLimit > 0 ? Math.min((limits.readersCount / limits.readersLimit) * 100, 100) : 0}%`
                         }}
                       />
                     </div>
@@ -206,29 +161,9 @@ export default function FoundingMembersShowcase() {
                       {limits.readersLimit > 0 ? Math.round((limits.readersCount / limits.readersLimit) * 100) : 0}% filled
                     </p>
                   </div>
-                  {expandedCards.readers && (
-                    <div className="mt-6 pt-4 border-t border-green-200 dark:border-green-700">
-                      <h4 className="text-sm font-medium text-green-800 dark:text-green-200 mb-3 flex items-center gap-2">
-                        <Eye className="h-4 w-4" />
-                        Pioneer Readers
-                      </h4>
-                      <div className="space-y-2">
-                        {foundingMembers.filter(member => member.isFoundingReader).length > 0 ? (
-                          foundingMembers.filter(member => member.isFoundingReader).map((member) => (
-                            <div key={member.id} className="flex items-center gap-2 text-sm text-green-700 dark:text-green-300 bg-green-100 dark:bg-green-900/30 rounded-lg p-2">
-                              <UserCheck className="h-4 w-4" />
-                              <span className="font-medium">#{member.foundingMemberNumber}</span>
-                              <span>{member.firstName} {member.lastName}</span>
-                            </div>
-                          ))
-                        ) : (
-                          <p className="text-sm text-green-600 dark:text-green-400 italic">
-                            Be the first founding reader!
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  )}
+                  <p className="text-sm text-green-700 dark:text-green-300 mt-4">
+                    {limits.readersCount === 0 ? "Be the first founding reader!" : "Join our founding readers community with exclusive benefits."}
+                  </p>
                 </CardContent>
               </Card>
             </div>

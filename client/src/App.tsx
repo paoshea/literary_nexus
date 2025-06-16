@@ -226,6 +226,7 @@ function Router() {
         <Route path="/writing-goals" component={WritingGoals} />
         <Route path="/writing-challenges" component={WritingChallenges} />
         <Route path="/collaboration-hub" component={CollaborationHub} />
+        <Route path="/founding-members" component={FoundingMembersShowcase} />
         <Route path="/organizations" component={PublisherDashboard} />
         <Route path="/revenue-analytics" component={AnalyticsDashboard} />
         <Route path="/collaboration-analytics" component={AnalyticsDashboard} />

@@ -4030,25 +4030,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Public endpoint for founding members showcase
+  // Public endpoint for founding members showcase (counts only, no personal data)
   app.get('/api/founding-members/public-stats', async (req, res) => {
     try {
-      // Get founding member limits (public info)
+      // Get founding member limits (public info only - no personal data)
       const eligibility = await storage.checkFoundingMemberEligibility();
-      
-      // Get founding members (only public info - names and numbers)
-      const foundingMembers = await db.select({
-        id: users.id,
-        firstName: users.firstName,
-        lastName: users.lastName,
-        foundingMemberNumber: users.foundingMemberNumber,
-        isFoundingAuthor: users.isFoundingAuthor,
-        isFoundingReader: users.isFoundingReader,
-        createdAt: users.createdAt
-      })
-      .from(users)
-      .where(or(eq(users.isFoundingAuthor, true), eq(users.isFoundingReader, true)))
-      .orderBy(users.foundingMemberNumber);
 
       res.json({
         limits: {
@@ -4059,8 +4045,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           foundingMembersEnabled: eligibility.foundingMembersEnabled,
           totalCount: eligibility.authorsCount + eligibility.readersCount,
           totalLimit: eligibility.authorsLimit + eligibility.readersLimit
-        },
-        members: foundingMembers
+        }
       });
     } catch (error) {
       console.error("Error fetching public founding member stats:", error);
