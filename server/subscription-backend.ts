@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { eq, and, desc, asc } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 import {
   users,
   subscriptionPlans,
@@ -115,7 +115,7 @@ export class SubscriptionBackend {
         .select()
         .from(subscriptionPlans)
         .where(eq(subscriptionPlans.active, true))
-        .orderBy(asc(subscriptionPlans.sortOrder));
+        .orderBy(subscriptionPlans.sortOrder);
     } catch (error) {
       console.error("Error getting subscription plans:", error);
       return [];
