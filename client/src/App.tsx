@@ -84,7 +84,6 @@ import OfflineLibrary from "@/pages/offline-library";
 import AuthorGamification from "@/pages/author-gamification";
 import ReaderGamification from "@/pages/reader-gamification";
 import RealTimeAnalytics from "@/pages/real-time-analytics";
-import DataExportCenter from "@/pages/data-export-center";
 import BookClubsPage from "@/pages/book-clubs-page";
 import ReadingStats from "@/pages/reading-stats";
 import AIWritingAssistant from "@/pages/ai-writing-assistant";
@@ -113,7 +112,6 @@ function Router() {
         <Route path="/admin/login" component={AdminLogin} />
         <Route path="/forgot-password" component={ForgotPassword} />
         <Route path="/reset-password" component={ResetPassword} />
-        <Route path="/demo/quote-book" component={DemoQuoteBook} />
         <Route path="/demo" component={DemoOnboarding} />
         <Route path="/demo/:role" component={DemoOnboarding} />
         <Route path="/about" component={About} />
@@ -126,8 +124,6 @@ function Router() {
         <Route path="/api-docs" component={ApiDocs} />
         <Route path="/status" component={ServiceStatus} />
         <Route path="/community-forum" component={CommunityForum} />
-        <Route path="/photo-books-demo" component={PhotoBooksDemo} />
-        <Route path="/whats-new" component={WhatsNew} />
         <Route path="/founding-members" component={FoundingMembersShowcase} />
         <Route path="/shared/quote-book/:id" component={SharedQuoteBook} />
         <Route component={Landing} />
@@ -179,6 +175,7 @@ function Router() {
         <Route path="/founding-members" component={FoundingMembersPage} />
         <Route path="/reader-gamification" component={ReaderGamification} />
         <Route path="/author-gamification" component={AuthorGamification} />
+        <Route path="/data-export-center" component={DataExportCenter} />
         <Route path="/chat" component={Chat} />
         <Route path="/chat/:chatId" component={Chat} />
         <Route path="/community-forum" component={CommunityForum} />
