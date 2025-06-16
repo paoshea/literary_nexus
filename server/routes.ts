@@ -24,7 +24,7 @@ import { readingAchievementService } from "./reading-achievement-service";
 import { readingDashboardService } from "./reading-dashboard-service-simple";
 import { notificationService } from "./notification-service";
 import { initializeRealTimeManager, getRealTimeManager } from "./realtime-manager";
-import { predictiveAnalyticsService } from "./predictive-analytics-service";
+import { simplePredictiveAnalyticsService } from "./predictive-analytics-service-simple";
 import Stripe from "stripe";
 import { sql, eq, gte, lte, desc, and, or, isNull } from "drizzle-orm";
 import { db } from "./db";
@@ -10631,7 +10631,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         subscriptionTiers: req.query.subscriptionTiers ? req.query.subscriptionTiers.split(',') : undefined
       };
       
-      const forecast = await predictiveAnalyticsService.generateSalesForecast(userId, request);
+      const forecast = await simplePredictiveAnalyticsService.generateSalesForecast(userId, request);
       res.json(forecast);
     } catch (error) {
       console.error('Error generating sales forecast:', error);
@@ -10644,7 +10644,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.id;
       const timeframe = req.query.timeframe || '3_months';
       
-      const analysis = await predictiveAnalyticsService.analyzeReaderBehavior(userId, timeframe);
+      const request = {
+        userId: req.query.userId,
+        analysisType: req.query.analysisType || 'engagement_prediction',
+        timeFrame: req.query.timeFrame || '3_months'
+      };
+      const analysis = await simplePredictiveAnalyticsService.analyzeReaderBehavior(userId, request);
       res.json(analysis);
     } catch (error) {
       console.error('Error analyzing reader behavior:', error);
