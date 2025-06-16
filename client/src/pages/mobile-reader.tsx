@@ -202,18 +202,13 @@ export default function MobileReader(props: any) {
           isOfflineAvailable={isOfflineAvailable}
           onDownloadOffline={handleDownloadOffline}
         />
-        <MobileNavigation 
-          isReadingMode={true}
-          onToggleReadingMode={() => setIsReadingMode(false)}
-        />
+
       </>
     );
   }
 
   return (
     <div className="min-h-screen bg-background">
-      <MobileNavigation />
-      
       <div className="container mx-auto p-4 pt-8 pb-20">
         <div className="max-w-2xl mx-auto space-y-6">
           {/* Book Header */}
