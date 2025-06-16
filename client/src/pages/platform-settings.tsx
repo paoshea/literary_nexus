@@ -216,36 +216,30 @@ function TestZone() {
       </div>
 
       <Tabs defaultValue="subscription" className="w-full">
-        <TabsList className="grid w-full grid-cols-3 sm:grid-cols-6 gap-1">
-          <TabsTrigger value="subscription" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 sm:px-3">
-            <CreditCard className="h-3 w-3 sm:h-4 sm:w-4" />
-            <span className="hidden xs:inline">Subscription</span>
-            <span className="xs:hidden">Sub</span>
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1 p-1 h-auto">
+          <TabsTrigger value="subscription" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
+            <CreditCard className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
+            <span className="text-center leading-tight sm:leading-normal">Subscription</span>
           </TabsTrigger>
-          <TabsTrigger value="database" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 sm:px-3">
-            <Database className="h-3 w-3 sm:h-4 sm:w-4" />
-            <span className="hidden xs:inline">Database</span>
-            <span className="xs:hidden">DB</span>
+          <TabsTrigger value="database" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
+            <Database className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
+            <span className="text-center leading-tight sm:leading-normal">Database</span>
           </TabsTrigger>
-          <TabsTrigger value="api" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 sm:px-3">
-            <Globe className="h-3 w-3 sm:h-4 sm:w-4" />
-            <span className="hidden xs:inline">API</span>
-            <span className="xs:hidden">API</span>
+          <TabsTrigger value="api" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
+            <Globe className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
+            <span className="text-center leading-tight sm:leading-normal">API</span>
           </TabsTrigger>
-          <TabsTrigger value="realtime" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 sm:px-3">
-            <Zap className="h-3 w-3 sm:h-4 sm:w-4" />
-            <span className="hidden xs:inline">Real-Time</span>
-            <span className="xs:hidden">RT</span>
+          <TabsTrigger value="realtime" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
+            <Zap className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
+            <span className="text-center leading-tight sm:leading-normal">Real-Time</span>
           </TabsTrigger>
-          <TabsTrigger value="features" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 sm:px-3">
-            <TestTube className="h-3 w-3 sm:h-4 sm:w-4" />
-            <span className="hidden xs:inline">Features</span>
-            <span className="xs:hidden">Feat</span>
+          <TabsTrigger value="features" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
+            <TestTube className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
+            <span className="text-center leading-tight sm:leading-normal">Features</span>
           </TabsTrigger>
-          <TabsTrigger value="collaboration" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 sm:px-3">
-            <MessageSquare className="h-3 w-3 sm:h-4 sm:w-4" />
-            <span className="hidden xs:inline">Collaboration</span>
-            <span className="xs:hidden">Collab</span>
+          <TabsTrigger value="collaboration" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
+            <MessageSquare className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
+            <span className="text-center leading-tight sm:leading-normal">Collaboration</span>
           </TabsTrigger>
         </TabsList>
 
@@ -755,14 +749,14 @@ export default function PlatformSettings() {
         </div>
 
         <Tabs defaultValue="settings" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="settings" className="flex items-center gap-2">
-              <Settings className="h-4 w-4" />
-              Settings
+          <TabsList className="grid w-full grid-cols-2 gap-1 p-1 h-auto">
+            <TabsTrigger value="settings" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-sm sm:text-base px-3 py-3 sm:py-2 h-auto min-h-[3.5rem] sm:min-h-[2.5rem]">
+              <Settings className="h-5 w-5 sm:h-4 sm:w-4 shrink-0" />
+              <span className="text-center leading-tight sm:leading-normal font-medium">Settings</span>
             </TabsTrigger>
-            <TabsTrigger value="test-zone" className="flex items-center gap-2">
-              <TestTube className="h-4 w-4" />
-              Test Zone
+            <TabsTrigger value="test-zone" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-sm sm:text-base px-3 py-3 sm:py-2 h-auto min-h-[3.5rem] sm:min-h-[2.5rem]">
+              <TestTube className="h-5 w-5 sm:h-4 sm:w-4 shrink-0" />
+              <span className="text-center leading-tight sm:leading-normal font-medium">Test Zone</span>
             </TabsTrigger>
           </TabsList>
 
