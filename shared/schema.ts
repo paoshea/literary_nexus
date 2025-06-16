@@ -2170,6 +2170,69 @@ export const resetPasswordSchema = z.object({
 export const forgotPasswordSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
 });
+
+// Real-time features tables for collaboration and messaging
+export const instantMessages = pgTable("instant_messages", {
+  id: serial("id").primaryKey(),
+  senderId: varchar("sender_id").references(() => users.id).notNull(),
+  recipientId: varchar("recipient_id").references(() => users.id).notNull(),
+  content: text("content").notNull(),
+  messageType: varchar("message_type").default("text"), // 'text', 'image', 'file'
+  isRead: boolean("is_read").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const collaborativeOperations = pgTable("collaborative_operations", {
+  id: serial("id").primaryKey(),
+  documentId: varchar("document_id").notNull(),
+  documentType: varchar("document_type").notNull(), // 'photo_book', 'book', 'quote_book'
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  operationType: varchar("operation_type").notNull(), // 'insert', 'delete', 'update', 'format'
+  operation: jsonb("operation").notNull(),
+  timestamp: timestamp("timestamp").defaultNow(),
+  version: integer("version").notNull(),
+});
+
+export const bookClubActivities = pgTable("book_club_activities", {
+  id: serial("id").primaryKey(),
+  clubId: integer("club_id").notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  activityType: varchar("activity_type").notNull(), // 'discussion', 'reading_progress', 'comment', 'join', 'leave'
+  activityData: jsonb("activity_data"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const realtimeNotifications = pgTable("realtime_notifications", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  type: varchar("type").notNull(),
+  title: varchar("title").notNull(),
+  message: text("message").notNull(),
+  data: jsonb("data"),
+  isRead: boolean("is_read").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Insert schemas for real-time features
+export const insertInstantMessageSchema = createInsertSchema(instantMessages).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCollaborativeOperationSchema = createInsertSchema(collaborativeOperations).omit({
+  id: true,
+  timestamp: true,
+});
+
+export const insertBookClubActivitySchema = createInsertSchema(bookClubActivities).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertRealtimeNotificationSchema = createInsertSchema(realtimeNotifications).omit({
+  id: true,
+  createdAt: true,
+});
 export type Organization = typeof organizations.$inferSelect;
 export type OrganizationMembership = typeof organizationMemberships.$inferSelect;
 export type SubscriptionPlan = typeof subscriptionPlans.$inferSelect;

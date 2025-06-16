@@ -48,6 +48,10 @@ import {
   photoComments,
   photoBookInvitations,
   photoStories,
+  instantMessages,
+  collaborativeOperations,
+  bookClubActivities,
+  realtimeNotifications,
   publishedPhotoStories,
   publishedStoryViews,
   quoteComments,
@@ -463,6 +467,17 @@ export interface IStorage {
   getCollaborationLeaderboard(): Promise<any[]>;
   getTeamCollaborationStats(teamId: string): Promise<any>;
   markRewardsAsViewed(userId: string, rewardIds: number[]): Promise<void>;
+
+  // Real-time features operations
+  createInstantMessage(messageData: any): Promise<any>;
+  getInstantMessages(userId: string, recipientId: string): Promise<any[]>;
+  markMessageAsRead(messageId: number, userId: string): Promise<any>;
+  recordCollaborativeOperation(operationData: any): Promise<any>;
+  getCollaborativeOperations(documentId: string, documentType: string, limit?: number): Promise<any[]>;
+  recordBookClubActivity(activityData: any): Promise<any>;
+  getBookClubActivities(clubId: number, limit?: number): Promise<any[]>;
+  createNotification(notificationData: any): Promise<any>;
+  markNotificationAsRead(notificationId: number, userId: string): Promise<any>;
 
   // Publisher Organization Management
   getOrganization(organizationId: string): Promise<Organization | undefined>;
