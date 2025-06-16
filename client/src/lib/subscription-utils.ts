@@ -109,9 +109,23 @@ export function canAccessFeature(
   userTier: SubscriptionTier,
   requiredTier: SubscriptionTier,
   isFoundingMember?: boolean,
-  lifetimeMembership?: boolean
+  lifetimeMembership?: boolean,
+  isPlatformOwner?: boolean,
+  path?: string
 ): boolean {
-  // Founding members with lifetime membership have full access
+  // Platform Owner exclusive features (admin-only)
+  const platformOwnerOnlyFeatures = [
+    '/platform-settings',
+    '/platform-owner-analytics', 
+    '/founding-members'
+  ];
+  
+  // Platform Owner exclusive access
+  if (path && platformOwnerOnlyFeatures.includes(path)) {
+    return isPlatformOwner === true;
+  }
+  
+  // Founding members with lifetime membership have access to all non-admin features
   if (isFoundingMember && lifetimeMembership) {
     return true;
   }
