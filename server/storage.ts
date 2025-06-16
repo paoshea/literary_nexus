@@ -5990,6 +5990,141 @@ export class DatabaseStorage implements IStorage {
       };
     }
   }
+
+  // Real-time features implementations
+  async createInstantMessage(messageData: any): Promise<any> {
+    const [message] = await db
+      .insert(instantMessages)
+      .values({
+        senderId: messageData.senderId,
+        recipientId: messageData.recipientId,
+        content: messageData.content,
+        messageType: messageData.messageType || 'text',
+        isRead: false,
+      })
+      .returning();
+    return message;
+  }
+
+  async getInstantMessages(userId: string, recipientId: string): Promise<any[]> {
+    const messages = await db
+      .select()
+      .from(instantMessages)
+      .where(
+        or(
+          and(eq(instantMessages.senderId, userId), eq(instantMessages.recipientId, recipientId)),
+          and(eq(instantMessages.senderId, recipientId), eq(instantMessages.recipientId, userId))
+        )
+      )
+      .orderBy(asc(instantMessages.createdAt));
+    return messages;
+  }
+
+  async markMessageAsRead(messageId: number, userId: string): Promise<any> {
+    const [message] = await db
+      .update(instantMessages)
+      .set({ isRead: true })
+      .where(
+        and(
+          eq(instantMessages.id, messageId),
+          eq(instantMessages.recipientId, userId)
+        )
+      )
+      .returning();
+    return message;
+  }
+
+  async recordCollaborativeOperation(operationData: any): Promise<any> {
+    const [operation] = await db
+      .insert(collaborativeOperations)
+      .values({
+        documentId: operationData.documentId,
+        documentType: operationData.documentType,
+        userId: operationData.userId,
+        operationType: operationData.operationType,
+        operation: operationData.operation,
+        version: operationData.version,
+      })
+      .returning();
+    return operation;
+  }
+
+  async getCollaborativeOperations(documentId: string, documentType: string, limit = 100): Promise<any[]> {
+    const operations = await db
+      .select()
+      .from(collaborativeOperations)
+      .where(
+        and(
+          eq(collaborativeOperations.documentId, documentId),
+          eq(collaborativeOperations.documentType, documentType)
+        )
+      )
+      .orderBy(desc(collaborativeOperations.timestamp))
+      .limit(limit);
+    return operations;
+  }
+
+  async recordBookClubActivity(activityData: any): Promise<any> {
+    const [activity] = await db
+      .insert(bookClubActivities)
+      .values({
+        clubId: activityData.clubId,
+        userId: activityData.userId,
+        activityType: activityData.activityType,
+        activityData: activityData.activityData || {},
+      })
+      .returning();
+    return activity;
+  }
+
+  async getBookClubActivities(clubId: number, limit = 50): Promise<any[]> {
+    const activities = await db
+      .select({
+        id: bookClubActivities.id,
+        userId: bookClubActivities.userId,
+        activityType: bookClubActivities.activityType,
+        activityData: bookClubActivities.activityData,
+        createdAt: bookClubActivities.createdAt,
+        userEmail: users.email,
+        userFirstName: users.firstName,
+        userLastName: users.lastName,
+      })
+      .from(bookClubActivities)
+      .innerJoin(users, eq(bookClubActivities.userId, users.id))
+      .where(eq(bookClubActivities.clubId, clubId))
+      .orderBy(desc(bookClubActivities.createdAt))
+      .limit(limit);
+    return activities;
+  }
+
+  async createNotification(notificationData: any): Promise<any> {
+    const [notification] = await db
+      .insert(realtimeNotifications)
+      .values({
+        userId: notificationData.userId,
+        type: notificationData.type,
+        title: notificationData.title,
+        message: notificationData.message,
+        data: notificationData.data || {},
+        isRead: false,
+      })
+      .returning();
+    return notification;
+  }
+
+  async markNotificationAsRead(notificationId: number, userId: string): Promise<any> {
+    const [notification] = await db
+      .update(realtimeNotifications)
+      .set({ isRead: true })
+      .where(
+        and(
+          eq(realtimeNotifications.id, notificationId),
+          eq(realtimeNotifications.userId, userId)
+        )
+      )
+      .returning();
+    return notification;
+  }
 }
 
 export const storage = new DatabaseStorage();

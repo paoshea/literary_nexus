@@ -21,6 +21,7 @@ import { achievementService } from "./achievement-service";
 import { readingAchievementService } from "./reading-achievement-service";
 import { readingDashboardService } from "./reading-dashboard-service-simple";
 import { notificationService } from "./notification-service";
+import { initializeRealTimeManager, getRealTimeManager } from "./realtime-manager";
 import Stripe from "stripe";
 import { sql, eq, gte, lte, desc, and, or, isNull } from "drizzle-orm";
 import { db } from "./db";
@@ -10643,6 +10644,242 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     }
   }, 5000); // Broadcast every 5 seconds
+
+  // Real-time features API endpoints
+  app.post('/api/realtime/instant-message', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const { recipientId, content, messageType } = req.body;
+      if (!recipientId || !content) {
+        return res.status(400).json({ message: "Recipient ID and content are required" });
+      }
+
+      const message = await storage.createInstantMessage({
+        senderId: userId,
+        recipientId,
+        content,
+        messageType: messageType || 'text'
+      });
+
+      // Broadcast message via WebSocket
+      const realTimeManager = getRealTimeManager();
+      realTimeManager.sendToUser(recipientId, {
+        type: 'instant_message',
+        data: message,
+        userId,
+        timestamp: new Date(),
+        messageId: Math.random().toString(36)
+      });
+
+      res.json(message);
+    } catch (error) {
+      console.error("Error sending instant message:", error);
+      res.status(500).json({ message: "Failed to send message" });
+    }
+  });
+
+  app.get('/api/realtime/messages/:recipientId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const { recipientId } = req.params;
+      const messages = await storage.getInstantMessages(userId, recipientId);
+      res.json(messages);
+    } catch (error) {
+      console.error("Error fetching messages:", error);
+      res.status(500).json({ message: "Failed to fetch messages" });
+    }
+  });
+
+  app.post('/api/realtime/collaborative-operation', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const { documentId, documentType, operationType, operation, version } = req.body;
+      if (!documentId || !documentType || !operationType || !operation) {
+        return res.status(400).json({ message: "Missing required operation data" });
+      }
+
+      const operationRecord = await storage.recordCollaborativeOperation({
+        documentId,
+        documentType,
+        userId,
+        operationType,
+        operation,
+        version: version || 1
+      });
+
+      // Broadcast operation to all collaborators
+      const realTimeManager = getRealTimeManager();
+      realTimeManager.broadcastToChannel(`${documentType}_${documentId}`, {
+        type: 'collaborative_operation',
+        data: operationRecord,
+        userId,
+        timestamp: new Date(),
+        messageId: Math.random().toString(36)
+      }, userId);
+
+      res.json(operationRecord);
+    } catch (error) {
+      console.error("Error recording collaborative operation:", error);
+      res.status(500).json({ message: "Failed to record operation" });
+    }
+  });
+
+  app.get('/api/realtime/operations/:documentType/:documentId', isAuthenticated, async (req: any, res) => {
+    try {
+      const { documentType, documentId } = req.params;
+      const { limit } = req.query;
+      
+      const operations = await storage.getCollaborativeOperations(
+        documentId, 
+        documentType, 
+        limit ? parseInt(limit as string) : 100
+      );
+      
+      res.json(operations);
+    } catch (error) {
+      console.error("Error fetching operations:", error);
+      res.status(500).json({ message: "Failed to fetch operations" });
+    }
+  });
+
+  app.post('/api/realtime/book-club-activity', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const { clubId, activityType, activityData } = req.body;
+      if (!clubId || !activityType) {
+        return res.status(400).json({ message: "Club ID and activity type are required" });
+      }
+
+      const activity = await storage.recordBookClubActivity({
+        clubId: parseInt(clubId),
+        userId,
+        activityType,
+        activityData: activityData || {}
+      });
+
+      // Broadcast activity to club members
+      const realTimeManager = getRealTimeManager();
+      realTimeManager.broadcastToChannel(`book_club_${clubId}`, {
+        type: 'book_club_activity',
+        data: activity,
+        userId,
+        timestamp: new Date(),
+        messageId: Math.random().toString(36)
+      });
+
+      res.json(activity);
+    } catch (error) {
+      console.error("Error recording book club activity:", error);
+      res.status(500).json({ message: "Failed to record activity" });
+    }
+  });
+
+  app.get('/api/realtime/book-club-activities/:clubId', isAuthenticated, async (req: any, res) => {
+    try {
+      const { clubId } = req.params;
+      const { limit } = req.query;
+      
+      const activities = await storage.getBookClubActivities(
+        parseInt(clubId), 
+        limit ? parseInt(limit as string) : 50
+      );
+      
+      res.json(activities);
+    } catch (error) {
+      console.error("Error fetching book club activities:", error);
+      res.status(500).json({ message: "Failed to fetch activities" });
+    }
+  });
+
+  app.post('/api/realtime/notification', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const { targetUserId, type, title, message, data } = req.body;
+      if (!targetUserId || !type || !title || !message) {
+        return res.status(400).json({ message: "Missing required notification data" });
+      }
+
+      const notification = await storage.createNotification({
+        userId: targetUserId,
+        type,
+        title,
+        message,
+        data: data || {}
+      });
+
+      // Send real-time notification
+      const realTimeManager = getRealTimeManager();
+      realTimeManager.sendToUser(targetUserId, {
+        type: 'notification',
+        data: notification,
+        userId,
+        timestamp: new Date(),
+        messageId: Math.random().toString(36)
+      });
+
+      res.json(notification);
+    } catch (error) {
+      console.error("Error creating notification:", error);
+      res.status(500).json({ message: "Failed to create notification" });
+    }
+  });
+
+  app.post('/api/realtime/notifications/:notificationId/read', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const { notificationId } = req.params;
+      const notification = await storage.markNotificationAsRead(parseInt(notificationId), userId);
+      
+      res.json(notification);
+    } catch (error) {
+      console.error("Error marking notification as read:", error);
+      res.status(500).json({ message: "Failed to mark notification as read" });
+    }
+  });
+
+  app.get('/api/realtime/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const realTimeManager = getRealTimeManager();
+      const stats = {
+        connectedUsers: realTimeManager.getConnectedUsers(),
+        activeSessions: realTimeManager.getActiveSessions(),
+        channelStats: Object.fromEntries(realTimeManager.getChannelStats())
+      };
+      
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching real-time stats:", error);
+      res.status(500).json({ message: "Failed to fetch stats" });
+    }
+  });
+
+  // Initialize real-time manager for comprehensive WebSocket features
+  const realTimeManager = initializeRealTimeManager(httpServer);
+  console.log('Real-time manager initialized with comprehensive WebSocket infrastructure');
 
   return httpServer;
 }
