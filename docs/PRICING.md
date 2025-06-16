@@ -48,6 +48,7 @@ BookBridge offers a tiered subscription model designed to grow with users' needs
 - Advanced AI content generation (2,000 words/month)
 - Multi-AI provider access (OpenAI, Anthropic)
 - Book sales analytics and revenue tracking
+- **Basic Data Export** (PDF, CSV formats, manual export only)
 - Author verification badge
 - Advanced marketing tools and reader outreach
 - ISBN assignment and distribution support
@@ -59,6 +60,7 @@ BookBridge offers a tiered subscription model designed to grow with users' needs
 - Organization management and team collaboration
 - White-label publishing solutions
 - Advanced analytics dashboard with predictive insights
+- **Advanced Data Export Center** (all formats, custom report builder, scheduled exports, API access)
 - Priority feature requests and beta access
 - Team management for up to 10 members
 - Custom branding options
@@ -85,6 +87,8 @@ BookBridge offers a tiered subscription model designed to grow with users' needs
 | **Mobile PWA Experience** | All Tiers | Offline-capable mobile reading with download management |
 | **Collaboration Hub** | Author+ | Real-time collaborative writing and project management |
 | **Quote Book Collections** | Reader+ | Personal and collaborative quote curation with AI insights |
+| **Basic Data Export** | Self-Publisher+ | PDF and CSV export of personal analytics and book data |
+| **Advanced Data Export Center** | Publisher+ | Custom report builder, scheduled exports, all formats, API access |
 | **Live Sessions** | Self-Publisher+ | Host live Q&A sessions and virtual book launches |
 | **Advanced Search** | Reader+ | AI-powered book discovery and recommendation engine |
 | **Revenue Analytics** | Self-Publisher+ | Comprehensive sales tracking and market insights |
