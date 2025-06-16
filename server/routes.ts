@@ -4,6 +4,7 @@ import { WebSocketServer } from "ws";
 import WebSocket from "ws";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, isAuthenticatedWithBypass } from "./replitAuth";
+import { subscriptionBackend } from "./subscription-backend";
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import { z } from "zod";
@@ -6096,11 +6097,85 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const limitType = req.params.limitType;
-      const limit = await storage.checkUsageLimit(userId, limitType);
-      res.json(limit);
+      const canPerform = await subscriptionBackend.canPerformAction(userId, limitType);
+      res.json({ canPerform, limitType });
     } catch (error) {
       console.error("Error checking usage limit:", error);
       res.status(500).json({ message: "Failed to check usage limit" });
+    }
+  });
+
+  // Comprehensive Subscription System Backend API Endpoints
+  app.get('/api/subscription/plans', async (req, res) => {
+    try {
+      const plans = await subscriptionBackend.getAllPlans();
+      res.json(plans);
+    } catch (error) {
+      console.error("Error fetching subscription plans:", error);
+      res.status(500).json({ message: "Failed to fetch subscription plans" });
+    }
+  });
+
+  app.get('/api/subscription/user-tier', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const tier = await subscriptionBackend.getUserSubscriptionTier(userId);
+      const isActive = await subscriptionBackend.isUserSubscriptionActive(userId);
+      res.json({ tier, isActive });
+    } catch (error) {
+      console.error("Error fetching user subscription tier:", error);
+      res.status(500).json({ message: "Failed to fetch subscription tier" });
+    }
+  });
+
+  app.post('/api/subscription/increment-usage', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { resourceType, amount = 1 } = req.body;
+      
+      const canPerform = await subscriptionBackend.canPerformAction(userId, resourceType);
+      if (!canPerform) {
+        return res.status(403).json({ 
+          message: "Usage limit exceeded for this resource type",
+          resourceType,
+          upgradeRequired: true
+        });
+      }
+
+      const success = await subscriptionBackend.incrementUsage(userId, resourceType, amount);
+      res.json({ success, resourceType, amount });
+    } catch (error) {
+      console.error("Error incrementing usage:", error);
+      res.status(500).json({ message: "Failed to update usage tracking" });
+    }
+  });
+
+  app.get('/api/subscription/usage/:resourceType', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const resourceType = req.params.resourceType;
+      
+      const usage = await subscriptionBackend.getUsageForUser(userId, resourceType);
+      const canPerform = await subscriptionBackend.canPerformAction(userId, resourceType);
+      
+      res.json({ 
+        usage: usage || { currentUsage: 0, limit: null },
+        canPerform,
+        resourceType
+      });
+    } catch (error) {
+      console.error("Error fetching usage data:", error);
+      res.status(500).json({ message: "Failed to fetch usage data" });
+    }
+  });
+
+  app.post('/api/subscription/webhook', async (req, res) => {
+    try {
+      const success = await subscriptionBackend.handleStripeWebhook(req.body);
+      res.json({ received: success });
+    } catch (error) {
+      console.error("Error handling Stripe webhook:", error);
+      res.status(400).json({ message: "Webhook processing failed" });
     }
   });
 

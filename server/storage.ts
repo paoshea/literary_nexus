@@ -97,7 +97,6 @@ import {
   type InsertSubscriptionEvent,
   type PaymentHistory,
   type InsertPaymentHistory,
-  type InsertUsageTracking,
   type DemoSession,
   type SelfPublishingAnalytics,
   type AdvanceReaderCopy,
@@ -6141,6 +6140,126 @@ export class DatabaseStorage implements IStorage {
       )
       .returning();
     return notification;
+  }
+
+  // Comprehensive Subscription System Storage Methods
+  async getUserByStripeCustomerId(stripeCustomerId: string): Promise<User | undefined> {
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.stripeCustomerId, stripeCustomerId))
+      .limit(1);
+    return user;
+  }
+
+  async createOrUpdateUserSubscription(userId: string, subscriptionData: InsertUserSubscription): Promise<UserSubscription> {
+    const [subscription] = await db
+      .insert(userSubscriptions)
+      .values(subscriptionData)
+      .onConflictDoUpdate({
+        target: userSubscriptions.userId,
+        set: {
+          ...subscriptionData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return subscription;
+  }
+
+  async updateUserSubscriptionData(userId: string, updates: Partial<InsertUserSubscription>): Promise<UserSubscription> {
+    const [subscription] = await db
+      .update(userSubscriptions)
+      .set({
+        ...updates,
+        updatedAt: new Date(),
+      })
+      .where(eq(userSubscriptions.userId, userId))
+      .returning();
+    return subscription;
+  }
+
+  async getUserSubscriptionByStripeId(stripeSubscriptionId: string): Promise<UserSubscription | undefined> {
+    const [subscription] = await db
+      .select()
+      .from(userSubscriptions)
+      .where(eq(userSubscriptions.stripeSubscriptionId, stripeSubscriptionId))
+      .limit(1);
+    return subscription;
+  }
+
+  async createSubscriptionEvent(event: InsertSubscriptionEvent): Promise<SubscriptionEvent> {
+    const [subscriptionEvent] = await db
+      .insert(subscriptionEvents)
+      .values(event)
+      .returning();
+    return subscriptionEvent;
+  }
+
+  async createPaymentHistory(payment: InsertPaymentHistory): Promise<PaymentHistory> {
+    const [paymentRecord] = await db
+      .insert(paymentHistory)
+      .values(payment)
+      .returning();
+    return paymentRecord;
+  }
+
+  async getUsageTracking(userId: string, resourceType: string, period: string, periodStart: Date): Promise<UsageTracking | undefined> {
+    const [usage] = await db
+      .select()
+      .from(usageTracking)
+      .where(
+        and(
+          eq(usageTracking.userId, userId),
+          eq(usageTracking.resourceType, resourceType),
+          eq(usageTracking.period, period),
+          eq(usageTracking.periodStart, periodStart)
+        )
+      )
+      .limit(1);
+    return usage;
+  }
+
+  async createUsageTracking(usage: InsertUsageTracking): Promise<UsageTracking> {
+    const [usageRecord] = await db
+      .insert(usageTracking)
+      .values(usage)
+      .returning();
+    return usageRecord;
+  }
+
+  async incrementUsageTracking(userId: string, resourceType: string, period: string, periodStart: Date, amount: number): Promise<void> {
+    await db
+      .update(usageTracking)
+      .set({
+        currentUsage: sql`${usageTracking.currentUsage} + ${amount}`,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(usageTracking.userId, userId),
+          eq(usageTracking.resourceType, resourceType),
+          eq(usageTracking.period, period),
+          eq(usageTracking.periodStart, periodStart)
+        )
+      );
+  }
+
+  async updateUsageLimit(userId: string, resourceType: string, period: string, periodStart: Date, limit: number | null): Promise<void> {
+    await db
+      .update(usageTracking)
+      .set({
+        limit: limit,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(usageTracking.userId, userId),
+          eq(usageTracking.resourceType, resourceType),
+          eq(usageTracking.period, period),
+          eq(usageTracking.periodStart, periodStart)
+        )
+      );
   }
 }
 
