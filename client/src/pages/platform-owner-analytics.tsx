@@ -16,6 +16,7 @@ import {
   Clock, Download, Eye, Star, Heart, Share2
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import { RealTimeAnalyticsDashboard } from "@/components/real-time-analytics-dashboard";
 
 interface PlatformMetrics {
   totalUsers: number;
@@ -184,8 +185,9 @@ export default function PlatformOwnerAnalytics() {
         </p>
       </div>
 
-      <Tabs defaultValue="overview" className="space-y-4 sm:space-y-6">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 h-auto">
+      <Tabs defaultValue="realtime" className="space-y-4 sm:space-y-6">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 h-auto">
+          <TabsTrigger value="realtime" className="text-xs sm:text-sm px-2 sm:px-3 py-2">Real-Time</TabsTrigger>
           <TabsTrigger value="overview" className="text-xs sm:text-sm px-2 sm:px-3 py-2">Overview</TabsTrigger>
           <TabsTrigger value="users" className="text-xs sm:text-sm px-2 sm:px-3 py-2">Users</TabsTrigger>
           <TabsTrigger value="revenue" className="text-xs sm:text-sm px-2 sm:px-3 py-2">Revenue</TabsTrigger>
@@ -193,6 +195,13 @@ export default function PlatformOwnerAnalytics() {
           <TabsTrigger value="system" className="text-xs sm:text-sm px-2 sm:px-3 py-2">System</TabsTrigger>
           <TabsTrigger value="admin" className="text-xs sm:text-sm px-2 sm:px-3 py-2">Admin</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="realtime" className="space-y-4 sm:space-y-6">
+          <RealTimeAnalyticsDashboard 
+            dashboardType="platform-owner" 
+            className="w-full"
+          />
+        </TabsContent>
 
         <TabsContent value="overview" className="space-y-4 sm:space-y-6">
           {/* Key Metrics */}
