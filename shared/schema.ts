@@ -41,7 +41,7 @@ export const users = pgTable("users", {
   isAuthor: boolean("is_author").default(false),
   stripeCustomerId: varchar("stripe_customer_id"),
   stripeSubscriptionId: varchar("stripe_subscription_id"),
-  subscriptionTier: varchar("subscription_tier").default("free"), // free, premium, vip, enterprise
+  subscriptionTier: varchar("subscription_tier").default("free"), // free, reader, author, self_publisher, publisher
   // AI Settings
   openaiApiKey: varchar("openai_api_key"),
   anthropicApiKey: varchar("anthropic_api_key"),

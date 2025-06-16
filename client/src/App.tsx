@@ -48,6 +48,7 @@ import Help from "@/pages/help";
 import ApiDocs from "@/pages/api-docs";
 import ServiceStatus from "@/pages/service-status";
 import CommunityForum from "@/pages/community-forum";
+import Subscribe from "@/pages/subscribe";
 import BookSubmission from "@/pages/book-submission";
 import EnhancedMessaging from "@/pages/enhanced-messaging";
 import PlatformSettings from "@/pages/platform-settings";
@@ -159,6 +160,8 @@ function Router() {
         <Route path="/enhanced-messaging" component={EnhancedMessaging} />
         <Route path="/submission-workflow" component={SubmissionWorkflowPage} />
         <Route path="/reading-analytics" component={ReadingAnalyticsPage} />
+        <Route path="/subscribe" component={Subscribe} />
+        <Route path="/subscribe/success" component={Subscribe} />
         <Route path="/platform-settings" component={PlatformSettings} />
         <Route path="/platform-owner-analytics" component={PlatformOwnerAnalytics} />
         <Route path="/founding-members" component={FoundingMembersPage} />
