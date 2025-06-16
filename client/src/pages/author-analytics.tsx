@@ -37,10 +37,6 @@ export default function AuthorAnalytics() {
 
   return (
     <div className="container mx-auto py-6 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Author Analytics</h1>
-        <p className="text-muted-foreground">Track your writing performance and reader engagement</p>
-      </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <Card>
