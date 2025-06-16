@@ -18,6 +18,34 @@ export interface RealTimeAnalyticsData {
       requestsPerMinute: number;
     };
   };
+  publisher?: {
+    totalRevenue: number;
+    activeAuthors: number;
+    booksSold: number;
+    marketplaceViews: number;
+    realtimeMetrics: {
+      salesThisHour: number;
+      newSubmissions: number;
+      conversionRate: number;
+      topPerformingBooks: Array<{
+        title: string;
+        sales: number;
+        revenue: number;
+      }>;
+    };
+  };
+  'self-publisher'?: {
+    bookSales: number;
+    readerEngagement: number;
+    marketplaceRank: number;
+    todayRevenue: number;
+    realtimeActivity: {
+      currentReaders: number;
+      recentPurchases: number;
+      reviewsReceived: number;
+      marketplaceClicks: number;
+    };
+  };
   author?: {
     currentReaders: number;
     todayWordCount: number;
@@ -43,7 +71,7 @@ export interface RealTimeAnalyticsData {
 }
 
 export interface UseRealTimeAnalyticsOptions {
-  dashboardType: 'platform-owner' | 'author' | 'reader';
+  dashboardType: 'platform-owner' | 'publisher' | 'self-publisher' | 'author' | 'reader';
   autoConnect?: boolean;
   reconnectInterval?: number;
 }

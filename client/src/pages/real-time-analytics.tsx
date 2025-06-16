@@ -31,7 +31,10 @@ export default function RealTimeAnalytics() {
 
   // Determine user role for appropriate analytics
   const isPlatformOwner = user?.platformRole === 'platform_owner';
+  const isPublisher = user?.platformRole === 'publisher';
   const isAuthor = user?.isAuthor;
+  const subscriptionTier = user?.subscriptionTier;
+  const isSelfPublisher = subscriptionTier === 'self_publisher';
 
   return (
     <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-8 max-w-7xl">
@@ -86,11 +89,21 @@ export default function RealTimeAnalytics() {
         </Card>
       </div>
 
-      <Tabs defaultValue={isPlatformOwner ? "platform" : isAuthor ? "author" : "reader"} className="space-y-4 sm:space-y-6">
-        <TabsList className="grid w-full grid-cols-3 h-auto">
+      <Tabs defaultValue={isPlatformOwner ? "platform" : isPublisher ? "publisher" : isSelfPublisher ? "self-publisher" : isAuthor ? "author" : "reader"} className="space-y-4 sm:space-y-6">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 h-auto">
           {isPlatformOwner && (
             <TabsTrigger value="platform" className="text-xs sm:text-sm px-2 sm:px-3 py-2">
               Platform Owner
+            </TabsTrigger>
+          )}
+          {(isPublisher || isPlatformOwner) && (
+            <TabsTrigger value="publisher" className="text-xs sm:text-sm px-2 sm:px-3 py-2">
+              Publisher Analytics
+            </TabsTrigger>
+          )}
+          {(isSelfPublisher || isPlatformOwner || isPublisher) && (
+            <TabsTrigger value="self-publisher" className="text-xs sm:text-sm px-2 sm:px-3 py-2">
+              Self-Publisher
             </TabsTrigger>
           )}
           <TabsTrigger value="author" className="text-xs sm:text-sm px-2 sm:px-3 py-2">
@@ -116,6 +129,50 @@ export default function RealTimeAnalytics() {
               <CardContent>
                 <RealTimeAnalyticsDashboard 
                   dashboardType="platform-owner" 
+                  className="w-full"
+                />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
+
+        {(isPublisher || isPlatformOwner) && (
+          <TabsContent value="publisher" className="space-y-4 sm:space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BarChart3 className="h-5 w-5" />
+                  Publisher Real-Time Dashboard
+                </CardTitle>
+                <CardDescription>
+                  Live marketplace metrics, book sales tracking, author performance, and revenue analytics
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <RealTimeAnalyticsDashboard 
+                  dashboardType="publisher" 
+                  className="w-full"
+                />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
+
+        {(isSelfPublisher || isPlatformOwner || isPublisher) && (
+          <TabsContent value="self-publisher" className="space-y-4 sm:space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BarChart3 className="h-5 w-5" />
+                  Self-Publisher Real-Time Dashboard
+                </CardTitle>
+                <CardDescription>
+                  Live book sales, reader engagement, marketplace performance, and revenue tracking
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <RealTimeAnalyticsDashboard 
+                  dashboardType="self-publisher" 
                   className="w-full"
                 />
               </CardContent>

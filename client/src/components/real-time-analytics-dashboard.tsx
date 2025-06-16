@@ -31,7 +31,7 @@ import {
 import { formatDistanceToNow } from 'date-fns';
 
 interface RealTimeAnalyticsDashboardProps {
-  dashboardType: 'platform-owner' | 'author' | 'reader';
+  dashboardType: 'platform-owner' | 'publisher' | 'self-publisher' | 'author' | 'reader';
   className?: string;
 }
 
@@ -261,6 +261,174 @@ export function RealTimeAnalyticsDashboard({ dashboardType, className = '' }: Re
                   <span className="text-2xl font-bold">{authorData.realtimeEngagement.shares}</span>
                 </div>
                 <div className="text-sm text-muted-foreground">Shares</div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  };
+
+  const renderPublisherDashboard = () => {
+    const publisherData = data.publisher;
+    if (!publisherData) return <div className="text-center text-muted-foreground">Waiting for real-time data...</div>;
+
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        {/* Total Revenue */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">${publisherData.totalRevenue.toLocaleString()}</div>
+            <Badge variant="secondary" className="mt-1">Live</Badge>
+          </CardContent>
+        </Card>
+
+        {/* Active Authors */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Active Authors</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{publisherData.activeAuthors}</div>
+            <Badge variant="secondary" className="mt-1">Publishing</Badge>
+          </CardContent>
+        </Card>
+
+        {/* Books Sold */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Books Sold</CardTitle>
+            <BookOpen className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{publisherData.booksSold.toLocaleString()}</div>
+            <Badge variant="secondary" className="mt-1">Total</Badge>
+          </CardContent>
+        </Card>
+
+        {/* Marketplace Views */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Marketplace Views</CardTitle>
+            <Eye className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{publisherData.marketplaceViews.toLocaleString()}</div>
+            <Badge variant="secondary" className="mt-1">Today</Badge>
+          </CardContent>
+        </Card>
+
+        {/* Real-time Metrics */}
+        <Card className="md:col-span-2 lg:col-span-4">
+          <CardHeader>
+            <CardTitle className="text-lg">Real-time Publisher Metrics</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+              <div className="text-center">
+                <div className="text-2xl font-bold text-green-600">{publisherData.realtimeMetrics.salesThisHour}</div>
+                <div className="text-sm text-muted-foreground">Sales This Hour</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-blue-600">{publisherData.realtimeMetrics.newSubmissions}</div>
+                <div className="text-sm text-muted-foreground">New Submissions</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-purple-600">{publisherData.realtimeMetrics.conversionRate}%</div>
+                <div className="text-sm text-muted-foreground">Conversion Rate</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-orange-600">{publisherData.realtimeMetrics.topPerformingBooks.length}</div>
+                <div className="text-sm text-muted-foreground">Top Books</div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  };
+
+  const renderSelfPublisherDashboard = () => {
+    const selfPublisherData = data['self-publisher'];
+    if (!selfPublisherData) return <div className="text-center text-muted-foreground">Waiting for real-time data...</div>;
+
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        {/* Book Sales */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Book Sales</CardTitle>
+            <BookOpen className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{selfPublisherData.bookSales}</div>
+            <Badge variant="secondary" className="mt-1">Total</Badge>
+          </CardContent>
+        </Card>
+
+        {/* Reader Engagement */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Reader Engagement</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{selfPublisherData.readerEngagement}%</div>
+            <Badge variant="secondary" className="mt-1">Engagement</Badge>
+          </CardContent>
+        </Card>
+
+        {/* Marketplace Rank */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Marketplace Rank</CardTitle>
+            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">#{selfPublisherData.marketplaceRank}</div>
+            <Badge variant="secondary" className="mt-1">Rank</Badge>
+          </CardContent>
+        </Card>
+
+        {/* Today's Revenue */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Today's Revenue</CardTitle>
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">${selfPublisherData.todayRevenue}</div>
+            <Badge variant="secondary" className="mt-1">Today</Badge>
+          </CardContent>
+        </Card>
+
+        {/* Real-time Activity */}
+        <Card className="md:col-span-2 lg:col-span-4">
+          <CardHeader>
+            <CardTitle className="text-lg">Real-time Self-Publishing Activity</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="text-center">
+                <div className="text-2xl font-bold text-green-600">{selfPublisherData.realtimeActivity.currentReaders}</div>
+                <div className="text-sm text-muted-foreground">Current Readers</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-blue-600">{selfPublisherData.realtimeActivity.recentPurchases}</div>
+                <div className="text-sm text-muted-foreground">Recent Purchases</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-purple-600">{selfPublisherData.realtimeActivity.reviewsReceived}</div>
+                <div className="text-sm text-muted-foreground">Reviews Received</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-orange-600">{selfPublisherData.realtimeActivity.marketplaceClicks}</div>
+                <div className="text-sm text-muted-foreground">Marketplace Clicks</div>
               </div>
             </div>
           </CardContent>
