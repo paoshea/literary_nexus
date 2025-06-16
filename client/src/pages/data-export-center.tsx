@@ -276,7 +276,7 @@ export default function DataExportCenter() {
               <CardContent className="space-y-4">
                 <ScrollArea className="h-[300px]">
                   <div className="space-y-2">
-                    {templatesData?.userTemplates?.map((template: ExportTemplate) => (
+                    {(templatesData?.userTemplates || []).map((template: ExportTemplate) => (
                       <div
                         key={template.id}
                         className={`p-3 border rounded-lg cursor-pointer transition-colors ${
@@ -298,7 +298,7 @@ export default function DataExportCenter() {
                       </div>
                     ))}
                     
-                    {templatesData?.publicTemplates?.map((template: ExportTemplate) => (
+                    {(templatesData?.publicTemplates || []).map((template: ExportTemplate) => (
                       <div
                         key={template.id}
                         className={`p-3 border rounded-lg cursor-pointer transition-colors ${
