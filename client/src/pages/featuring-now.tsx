@@ -317,8 +317,73 @@ export default function FeaturingNow() {
           </p>
         </div>
 
+        {/* Community Highlights - Moved to Top */}
+        <Card className="bg-gradient-to-r from-purple-500 to-pink-600 text-white mb-8">
+          <CardHeader>
+            <CardTitle className="text-2xl">Community Highlights</CardTitle>
+            <CardDescription className="text-purple-100">
+              Connect with fellow authors and readers in our growing community
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <h3 className="font-semibold mb-2 flex items-center gap-2">
+                  <Users className="h-5 w-5" />
+                  Book Clubs
+                </h3>
+                <p className="text-sm text-purple-100 mb-2">
+                  Join discussions, set reading goals, and connect with readers who share your interests.
+                </p>
+                <Link href="/book-clubs">
+                  <Button variant="secondary" size="sm">
+                    Browse Clubs
+                  </Button>
+                </Link>
+              </div>
+              <div>
+                <h3 className="font-semibold mb-2 flex items-center gap-2">
+                  <MessageSquare className="h-5 w-5" />
+                  Community Forum
+                </h3>
+                <p className="text-sm text-purple-100 mb-2">
+                  Share ideas, get feedback, and participate in community discussions.
+                </p>
+                <Link href="/community-forum">
+                  <Button variant="secondary" size="sm">
+                    Join Discussions
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Feature Showcase for Logged-in Users */}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-8">
+          <Card className="hover:shadow-lg transition-shadow border-emerald-200 dark:border-emerald-800">
+            <CardHeader>
+              <div className="flex items-start justify-between">
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Download className="h-5 w-5 text-emerald-500" />
+                  Data Export Center
+                </CardTitle>
+                <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200">NEW</Badge>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
+                Export your data in multiple formats (PDF, Excel, CSV) with automated scheduling and BI API access.
+              </p>
+              <Link href="/data-export-center">
+                <Button size="sm" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white">
+                  Explore Export Center
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
+
           <Card className="hover:shadow-lg transition-shadow">
             <CardHeader>
               <div className="flex items-start justify-between">
