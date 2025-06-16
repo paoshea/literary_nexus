@@ -414,11 +414,6 @@ export function ImprovedNavigation() {
   
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['discover']));
   
-  // Get user subscription info for tier-based access control
-  const userTier = (user?.subscriptionTier || 'free') as SubscriptionTier;
-  const isFoundingMember = user?.isFoundingAuthor || user?.isFoundingReader || false;
-  const lifetimeMembership = user?.lifetimeMembership || false;
-
   // Use deployment-resistant navigation sections
   const navigationSections = useMemo(() => {
     // Map icon strings to actual icon components
@@ -431,6 +426,32 @@ export function ImprovedNavigation() {
 
     return HARDCODED_NAVIGATION_SECTIONS;
   }, []);
+
+  // Get user subscription info for tier-based access control
+  const userTier = (user?.subscriptionTier || 'free') as SubscriptionTier;
+  const isFoundingMember = user?.isFoundingAuthor || user?.isFoundingReader || false;
+  const lifetimeMembership = user?.lifetimeMembership || false;
+
+  // Filter navigation items based on subscription tier
+  const accessibleNavigationSections = useMemo(() => {
+    return navigationSections.map(section => ({
+      ...section,
+      subItems: section.subItems.map((item: any) => {
+        const isLocked = isNavigationItemLocked(
+          item.href, 
+          userTier, 
+          isFoundingMember, 
+          lifetimeMembership
+        );
+        
+        return {
+          ...item,
+          isLocked,
+          requiredTier: FEATURE_TIER_REQUIREMENTS[item.href] || 'free'
+        };
+      })
+    }));
+  }, [navigationSections, userTier, isFoundingMember, lifetimeMembership]);
   
   // Runtime validation to ensure all sections exist
   useEffect(() => {
