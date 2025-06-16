@@ -216,30 +216,36 @@ function TestZone() {
       </div>
 
       <Tabs defaultValue="subscription" className="w-full">
-        <TabsList className="grid w-full grid-cols-6">
-          <TabsTrigger value="subscription" className="flex items-center gap-2">
-            <CreditCard className="h-4 w-4" />
-            Subscription
+        <TabsList className="grid w-full grid-cols-3 sm:grid-cols-6 gap-1">
+          <TabsTrigger value="subscription" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 sm:px-3">
+            <CreditCard className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="hidden xs:inline">Subscription</span>
+            <span className="xs:hidden">Sub</span>
           </TabsTrigger>
-          <TabsTrigger value="database" className="flex items-center gap-2">
-            <Database className="h-4 w-4" />
-            Database
+          <TabsTrigger value="database" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 sm:px-3">
+            <Database className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="hidden xs:inline">Database</span>
+            <span className="xs:hidden">DB</span>
           </TabsTrigger>
-          <TabsTrigger value="api" className="flex items-center gap-2">
-            <Globe className="h-4 w-4" />
-            API
+          <TabsTrigger value="api" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 sm:px-3">
+            <Globe className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="hidden xs:inline">API</span>
+            <span className="xs:hidden">API</span>
           </TabsTrigger>
-          <TabsTrigger value="realtime" className="flex items-center gap-2">
-            <Zap className="h-4 w-4" />
-            Real-Time
+          <TabsTrigger value="realtime" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 sm:px-3">
+            <Zap className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="hidden xs:inline">Real-Time</span>
+            <span className="xs:hidden">RT</span>
           </TabsTrigger>
-          <TabsTrigger value="features" className="flex items-center gap-2">
-            <TestTube className="h-4 w-4" />
-            Features
+          <TabsTrigger value="features" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 sm:px-3">
+            <TestTube className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="hidden xs:inline">Features</span>
+            <span className="xs:hidden">Feat</span>
           </TabsTrigger>
-          <TabsTrigger value="collaboration" className="flex items-center gap-2">
-            <MessageSquare className="h-4 w-4" />
-            Collaboration
+          <TabsTrigger value="collaboration" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 sm:px-3">
+            <MessageSquare className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="hidden xs:inline">Collaboration</span>
+            <span className="xs:hidden">Collab</span>
           </TabsTrigger>
         </TabsList>
 
@@ -255,26 +261,26 @@ function TestZone() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-2">
                 <Button 
                   onClick={runSubscriptionTests}
                   disabled={loading === 'subscription'}
-                  className="flex items-center gap-2"
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
                 >
                   {loading === 'subscription' ? (
                     <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
                   ) : (
                     <TestTube className="h-4 w-4" />
                   )}
-                  Run Subscription Tests
+                  <span className="truncate">Run Subscription Tests</span>
                 </Button>
                 <Button 
                   variant="outline"
                   onClick={openSubscriptionTestPage}
-                  className="flex items-center gap-2"
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
                 >
                   <Globe className="h-4 w-4" />
-                  Open Test Page
+                  <span className="truncate">Open Test Page</span>
                 </Button>
               </div>
               
@@ -314,14 +320,14 @@ function TestZone() {
               <Button 
                 onClick={runDatabaseTests}
                 disabled={loading === 'database'}
-                className="flex items-center gap-2"
+                className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base w-full sm:w-auto"
               >
                 {loading === 'database' ? (
                   <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
                 ) : (
                   <TestTube className="h-4 w-4" />
                 )}
-                Run Database Tests
+                <span className="truncate">Run Database Tests</span>
               </Button>
               
               {databaseResults && (
@@ -360,14 +366,14 @@ function TestZone() {
               <Button 
                 onClick={runApiTests}
                 disabled={loading === 'api'}
-                className="flex items-center gap-2"
+                className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base w-full sm:w-auto"
               >
                 {loading === 'api' ? (
                   <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
                 ) : (
                   <TestTube className="h-4 w-4" />
                 )}
-                Run API Tests
+                <span className="truncate">Run API Tests</span>
               </Button>
               
               {apiResults && (
@@ -413,14 +419,14 @@ function TestZone() {
               <Button 
                 onClick={runRealTimeTests}
                 disabled={loading === 'realtime'}
-                className="flex items-center gap-2"
+                className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base w-full sm:w-auto"
               >
                 {loading === 'realtime' ? (
                   <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
                 ) : (
                   <TestTube className="h-4 w-4" />
                 )}
-                Run Real-Time Tests
+                <span className="truncate">Run Real-Time Tests</span>
               </Button>
               
               {realTimeResults && (
@@ -456,38 +462,38 @@ function TestZone() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-3 grid-cols-1 sm:grid-cols-2">
                 <Button 
                   onClick={() => window.open('/photo-stories', '_blank')}
                   variant="outline"
-                  className="flex items-center gap-2"
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
                 >
                   <Globe className="h-4 w-4" />
-                  Test Photo Books
+                  <span className="truncate">Test Photo Books</span>
                 </Button>
                 <Button 
                   onClick={() => window.open('/founding-members', '_blank')}
                   variant="outline"
-                  className="flex items-center gap-2"
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
                 >
                   <Users className="h-4 w-4" />
-                  Test Founding Members
+                  <span className="truncate">Test Founding Members</span>
                 </Button>
                 <Button 
                   onClick={() => window.open('/author-gamification', '_blank')}
                   variant="outline"
-                  className="flex items-center gap-2"
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
                 >
                   <TrendingUp className="h-4 w-4" />
-                  Test Gamification
+                  <span className="truncate">Test Gamification</span>
                 </Button>
                 <Button 
                   onClick={() => window.open('/ai-writing-assistant', '_blank')}
                   variant="outline"
-                  className="flex items-center gap-2"
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
                 >
                   <Zap className="h-4 w-4" />
-                  Test AI Features
+                  <span className="truncate">Test AI Features</span>
                 </Button>
               </div>
               
@@ -544,38 +550,38 @@ function TestZone() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-3 grid-cols-1 sm:grid-cols-2">
                 <Button 
                   onClick={() => window.open('/collaboration-hub', '_blank')}
                   variant="outline"
-                  className="flex items-center gap-2"
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
                 >
                   <MessageSquare className="h-4 w-4" />
-                  Test Collaboration Hub
+                  <span className="truncate">Test Collaboration Hub</span>
                 </Button>
                 <Button 
                   onClick={() => window.open('/book-collaboration', '_blank')}
                   variant="outline"
-                  className="flex items-center gap-2"
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
                 >
                   <Users className="h-4 w-4" />
-                  Test Book Collaboration
+                  <span className="truncate">Test Book Collaboration</span>
                 </Button>
                 <Button 
                   onClick={() => window.open('/community-forum', '_blank')}
                   variant="outline"
-                  className="flex items-center gap-2"
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
                 >
                   <Globe className="h-4 w-4" />
-                  Test Forum Features
+                  <span className="truncate">Test Forum Features</span>
                 </Button>
                 <Button 
                   onClick={() => window.open('/book-clubs-page', '_blank')}
                   variant="outline"
-                  className="flex items-center gap-2"
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
                 >
                   <Users className="h-4 w-4" />
-                  Test Book Clubs
+                  <span className="truncate">Test Book Clubs</span>
                 </Button>
               </div>
               
