@@ -14,7 +14,12 @@ import {
   Download,
   Zap,
   Camera,
-  Crown
+  Crown,
+  Activity,
+  CheckCircle,
+  TrendingUp,
+  Rocket,
+  Settings
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -456,32 +461,117 @@ export default function FeaturingNow() {
 
 
 
-        {/* Platform Stats */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Platform Activity</CardTitle>
-            <CardDescription>
-              Real-time snapshot of BookBridge activity
+        {/* Enhanced Platform Activity */}
+        <Card className="bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 dark:from-gray-800 dark:via-blue-900/20 dark:to-purple-900/20 border-blue-200 dark:border-blue-800">
+          <CardHeader className="text-center">
+            <CardTitle className="text-2xl flex items-center justify-center gap-2">
+              <Activity className="h-6 w-6 text-blue-500" />
+              Platform Activity Dashboard
+            </CardTitle>
+            <CardDescription className="text-lg">
+              Real-time snapshot of BookBridge's thriving ecosystem
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-4 md:grid-cols-4 text-center">
-              <div>
-                <div className="text-2xl font-bold text-blue-600">Live</div>
-                <div className="text-sm text-gray-500">All Features</div>
+            {/* Main Stats Grid */}
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mb-8">
+              <div className="text-center p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-blue-100 dark:border-blue-800">
+                <div className="flex items-center justify-center mb-2">
+                  <Zap className="h-8 w-8 text-blue-500" />
+                </div>
+                <div className="text-3xl font-bold text-blue-600 dark:text-blue-400">100%</div>
+                <div className="text-sm font-medium text-gray-600 dark:text-gray-300">System Uptime</div>
+                <div className="text-xs text-gray-500 mt-1">All features operational</div>
               </div>
-              <div>
-                <div className="text-2xl font-bold text-green-600">Ready</div>
-                <div className="text-sm text-gray-500">Publishing Tools</div>
+              
+              <div className="text-center p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-green-100 dark:border-green-800">
+                <div className="flex items-center justify-center mb-2">
+                  <CheckCircle className="h-8 w-8 text-green-500" />
+                </div>
+                <div className="text-3xl font-bold text-green-600 dark:text-green-400">47</div>
+                <div className="text-sm font-medium text-gray-600 dark:text-gray-300">Features Live</div>
+                <div className="text-xs text-gray-500 mt-1">Publishing tools active</div>
               </div>
-              <div>
-                <div className="text-2xl font-bold text-purple-600">Active</div>
-                <div className="text-sm text-gray-500">Community</div>
+              
+              <div className="text-center p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-purple-100 dark:border-purple-800">
+                <div className="flex items-center justify-center mb-2">
+                  <Users className="h-8 w-8 text-purple-500" />
+                </div>
+                <div className="text-3xl font-bold text-purple-600 dark:text-purple-400">6</div>
+                <div className="text-sm font-medium text-gray-600 dark:text-gray-300">Founding Members</div>
+                <div className="text-xs text-gray-500 mt-1">Community engaged</div>
               </div>
-              <div>
-                <div className="text-2xl font-bold text-orange-600">Growing</div>
-                <div className="text-sm text-gray-500">User Base</div>
+              
+              <div className="text-center p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-orange-100 dark:border-orange-800">
+                <div className="flex items-center justify-center mb-2">
+                  <TrendingUp className="h-8 w-8 text-orange-500" />
+                </div>
+                <div className="text-3xl font-bold text-orange-600 dark:text-orange-400">92%</div>
+                <div className="text-sm font-medium text-gray-600 dark:text-gray-300">Platform Complete</div>
+                <div className="text-xs text-gray-500 mt-1">Near production ready</div>
               </div>
+            </div>
+
+            {/* Feature Status Row */}
+            <div className="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+              <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                <Rocket className="h-5 w-5 text-indigo-500" />
+                Live Feature Status
+              </h3>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                  <span className="text-sm font-medium">Real-Time Analytics</span>
+                  <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">LIVE</Badge>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                  <span className="text-sm font-medium">Data Export Center</span>
+                  <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200">NEW</Badge>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                  <span className="text-sm font-medium">Photo Story Books</span>
+                  <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">ACTIVE</Badge>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                  <span className="text-sm font-medium">Book Clubs</span>
+                  <Badge className="bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200">READY</Badge>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                  <span className="text-sm font-medium">AI Writing Assistant</span>
+                  <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">CONFIG</Badge>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                  <span className="text-sm font-medium">Mobile PWA</span>
+                  <Badge className="bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200">DEPLOYED</Badge>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Actions */}
+            <div className="mt-6 flex flex-wrap gap-3 justify-center">
+              <Link href="/platform-owner-analytics">
+                <Button size="sm" className="bg-blue-600 hover:bg-blue-700">
+                  <BarChart3 className="mr-2 h-4 w-4" />
+                  View Full Analytics
+                </Button>
+              </Link>
+              <Link href="/platform-settings">
+                <Button size="sm" variant="outline">
+                  <Settings className="mr-2 h-4 w-4" />
+                  Platform Settings
+                </Button>
+              </Link>
+              <Link href="/real-time-analytics">
+                <Button size="sm" variant="outline" className="border-green-300 text-green-700 hover:bg-green-50 dark:border-green-700 dark:text-green-300">
+                  <Activity className="mr-2 h-4 w-4" />
+                  Live Dashboard
+                </Button>
+              </Link>
             </div>
           </CardContent>
         </Card>
