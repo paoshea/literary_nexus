@@ -12,7 +12,8 @@ import {
   Compass, 
   User,
   ChevronRight,
-  Home
+  Home,
+  X
 } from "lucide-react";
 
 // Deployment-resistant navigation - pure HTML anchor tags only
@@ -228,6 +229,24 @@ export function DeploymentSafeMobileNav() {
                 </div>
               );
             })}
+            
+            {/* Sign Out Button - Below all navigation sections */}
+            <div className="border-t pt-4 mt-4">
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  closeMenu();
+                  window.location.href = "/api/logout";
+                }}
+                className="w-full justify-start gap-3 h-11 px-3 rounded-lg transition-all duration-200 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20"
+              >
+                <X className="h-4 w-4" />
+                <div className="text-left">
+                  <div className="font-medium text-sm">Sign Out</div>
+                  <div className="text-xs text-red-500">End your session</div>
+                </div>
+              </Button>
+            </div>
           </div>
         </ScrollArea>
       </SheetContent>

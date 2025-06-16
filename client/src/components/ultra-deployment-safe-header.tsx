@@ -292,6 +292,24 @@ export function UltraDeploymentSafeHeader() {
                 </div>
               ))}
               
+              {/* Sign Out Button - Below Account Section */}
+              <div className="border-t border-gray-200 dark:border-gray-700 mt-4 pt-4">
+                <button
+                  onClick={() => {
+                    closeMobileMenu();
+                    window.location.href = "/api/logout";
+                  }}
+                  className="w-full flex items-center gap-3 p-3 text-left font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg transition-colors"
+                  data-cache-version="2025-06-15-v3"
+                >
+                  <X className="h-4 w-4" />
+                  <div>
+                    <div className="text-sm font-medium">Sign Out</div>
+                    <div className="text-xs text-red-500">End your session</div>
+                  </div>
+                </button>
+              </div>
+              
               {/* Force Safari to recognize new navigation structure */}
               <div className="text-xs text-gray-400 text-center py-2 border-t border-gray-200 dark:border-gray-700 mt-4">
                 {navigationSections.reduce((total, section) => total + section.items.length, 0)} features across {navigationSections.length} sections • v{forceRender}
