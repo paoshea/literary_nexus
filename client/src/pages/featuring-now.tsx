@@ -192,23 +192,70 @@ export default function FeaturingNow() {
             })}
           </div>
 
+          {/* Subscription Tiers Overview */}
+          <Card className="mb-8">
+            <CardHeader>
+              <CardTitle className="text-2xl text-center">Choose Your BookBridge Experience</CardTitle>
+              <CardDescription className="text-center">
+                Different features unlock at different subscription levels
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4 md:grid-cols-5 text-center">
+                <div className="p-4 rounded-lg bg-gray-50 dark:bg-gray-800">
+                  <div className="text-lg font-bold text-green-600">Free</div>
+                  <div className="text-2xl font-bold">$0</div>
+                  <div className="text-sm text-gray-500">per month</div>
+                  <div className="mt-2 text-xs">Basic writing & reading</div>
+                </div>
+                <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-900/20">
+                  <div className="text-lg font-bold text-blue-600">Reader</div>
+                  <div className="text-2xl font-bold">$4.99</div>
+                  <div className="text-sm text-gray-500">per month</div>
+                  <div className="mt-2 text-xs">+ Analytics & Book Clubs</div>
+                </div>
+                <div className="p-4 rounded-lg bg-purple-50 dark:bg-purple-900/20">
+                  <div className="text-lg font-bold text-purple-600">Author</div>
+                  <div className="text-2xl font-bold">$12.99</div>
+                  <div className="text-sm text-gray-500">per month</div>
+                  <div className="mt-2 text-xs">+ Photo Stories & Real-Time Analytics</div>
+                </div>
+                <div className="p-4 rounded-lg bg-orange-50 dark:bg-orange-900/20">
+                  <div className="text-lg font-bold text-orange-600">Self-Publisher</div>
+                  <div className="text-2xl font-bold">$24.99</div>
+                  <div className="text-sm text-gray-500">per month</div>
+                  <div className="mt-2 text-xs">+ Marketplace & Data Export</div>
+                </div>
+                <div className="p-4 rounded-lg bg-yellow-50 dark:bg-yellow-900/20">
+                  <div className="text-lg font-bold text-yellow-600">Publisher</div>
+                  <div className="text-2xl font-bold">$49.99</div>
+                  <div className="text-sm text-gray-500">per month</div>
+                  <div className="mt-2 text-xs">+ Advanced BI & API Access</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Call to Action */}
           <Card className="text-center bg-gradient-to-r from-blue-500 to-indigo-600 text-white">
             <CardHeader>
               <CardTitle className="text-2xl">Ready to Get Started?</CardTitle>
               <CardDescription className="text-blue-100">
-                All these features are available immediately when you join BookBridge
+                Start with our free tier and upgrade as your needs grow
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Link href="/api/login">
                   <Button size="lg" variant="secondary" className="bg-white text-blue-600 hover:bg-gray-100">
-                    Sign Up Free
+                    Start Free Today
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                 </Link>
               </div>
+              <p className="mt-4 text-sm text-blue-100">
+                No credit card required • Upgrade anytime • Cancel anytime
+              </p>
             </CardContent>
           </Card>
         </div>
