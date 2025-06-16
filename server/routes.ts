@@ -2597,6 +2597,174 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Subscription Management APIs
+  app.post('/api/create-subscription', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      const { tier, priceId } = req.body;
+      
+      const user = await storage.getUserById(userId);
+      if (!user) {
+        return res.status(404).json({ message: 'User not found' });
+      }
+
+      // Check if user already has a subscription
+      if (user.stripeSubscriptionId) {
+        const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
+        
+        if (subscription.status === 'active') {
+          return res.json({
+            subscriptionId: subscription.id,
+            clientSecret: subscription.latest_invoice?.payment_intent?.client_secret,
+          });
+        }
+      }
+
+      // Create or get Stripe customer
+      let customerId = user.stripeCustomerId;
+      if (!customerId) {
+        const customer = await stripe.customers.create({
+          email: user.email,
+          name: `${user.firstName} ${user.lastName}`,
+          metadata: {
+            userId: userId,
+            tier: tier
+          }
+        });
+        customerId = customer.id;
+        await storage.updateUserSubscription(userId, tier, customerId);
+      }
+
+      // Create subscription
+      const subscription = await stripe.subscriptions.create({
+        customer: customerId,
+        items: [{
+          price: priceId,
+        }],
+        payment_behavior: 'default_incomplete',
+        payment_settings: { save_default_payment_method: 'on_subscription' },
+        expand: ['latest_invoice.payment_intent'],
+      });
+
+      // Update user with subscription info
+      await storage.updateUserSubscription(userId, tier, customerId, subscription.id);
+
+      res.json({
+        subscriptionId: subscription.id,
+        clientSecret: subscription.latest_invoice?.payment_intent?.client_secret,
+      });
+    } catch (error: any) {
+      console.error('Subscription creation error:', error);
+      res.status(400).json({ error: { message: error.message } });
+    }
+  });
+
+  app.post('/api/cancel-subscription', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      
+      const user = await storage.getUserById(userId);
+      if (!user || !user.stripeSubscriptionId) {
+        return res.status(404).json({ message: 'No active subscription found' });
+      }
+
+      await stripe.subscriptions.cancel(user.stripeSubscriptionId);
+      await storage.updateUserSubscription(userId, 'free');
+
+      res.json({ message: 'Subscription cancelled successfully' });
+    } catch (error: any) {
+      console.error('Subscription cancellation error:', error);
+      res.status(400).json({ error: { message: error.message } });
+    }
+  });
+
+  app.get('/api/subscription-status', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims?.sub || req.user.id;
+      
+      const user = await storage.getUserById(userId);
+      if (!user) {
+        return res.status(404).json({ message: 'User not found' });
+      }
+
+      let subscriptionStatus = {
+        tier: user.subscriptionTier || 'free',
+        isActive: false,
+        isFoundingMember: user.isFoundingAuthor || user.isFoundingReader,
+        lifetimeMembership: user.lifetimeMembership || false,
+        nextBillingDate: null,
+        cancelAtPeriodEnd: false
+      };
+
+      if (user.stripeSubscriptionId) {
+        const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
+        subscriptionStatus.isActive = subscription.status === 'active';
+        subscriptionStatus.nextBillingDate = new Date(subscription.current_period_end * 1000);
+        subscriptionStatus.cancelAtPeriodEnd = subscription.cancel_at_period_end;
+      }
+
+      res.json(subscriptionStatus);
+    } catch (error) {
+      console.error('Error fetching subscription status:', error);
+      res.status(500).json({ message: 'Failed to fetch subscription status' });
+    }
+  });
+
+  // Stripe webhook for subscription updates
+  app.post('/api/stripe-webhook', async (req, res) => {
+    const sig = req.headers['stripe-signature'];
+    let event;
+
+    try {
+      event = stripe.webhooks.constructEvent(req.body, sig!, process.env.STRIPE_WEBHOOK_SECRET!);
+    } catch (err: any) {
+      console.error('Webhook signature verification failed:', err.message);
+      return res.status(400).send(`Webhook Error: ${err.message}`);
+    }
+
+    try {
+      switch (event.type) {
+        case 'customer.subscription.updated':
+        case 'customer.subscription.deleted':
+          const subscription = event.data.object;
+          const customerId = subscription.customer;
+          
+          // Find user by customer ID
+          const user = await storage.getUserByStripeCustomerId(customerId);
+          if (user) {
+            const newTier = subscription.status === 'active' ? 
+              getTierFromPriceId(subscription.items.data[0].price.id) : 'free';
+            await storage.updateUserSubscription(user.id, newTier);
+          }
+          break;
+        
+        case 'invoice.payment_succeeded':
+          // Handle successful payment
+          break;
+        
+        case 'invoice.payment_failed':
+          // Handle failed payment
+          break;
+      }
+
+      res.json({ received: true });
+    } catch (error) {
+      console.error('Webhook processing error:', error);
+      res.status(500).json({ error: 'Webhook processing failed' });
+    }
+  });
+
+  // Helper function to map price IDs to tiers
+  function getTierFromPriceId(priceId: string): string {
+    const priceMapping: Record<string, string> = {
+      'price_reader_monthly': 'reader',
+      'price_author_monthly': 'author', 
+      'price_self_publisher_monthly': 'self_publisher',
+      'price_publisher_monthly': 'publisher',
+    };
+    return priceMapping[priceId] || 'free';
+  }
+
   // Enhanced Quote Book Collaboration APIs
   app.put('/api/quote-books/:bookId/quotes/:quoteId', isAuthenticated, async (req: any, res) => {
     try {

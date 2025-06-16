@@ -3,6 +3,14 @@ import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
 import { NotificationSystem } from "@/components/notification-system";
+import { 
+  isNavigationItemLocked, 
+  canAccessFeature, 
+  type SubscriptionTier,
+  FEATURE_TIER_REQUIREMENTS 
+} from "@/lib/subscription-utils";
+import { UpgradePrompt } from "@/components/upgrade-prompt";
+import { Lock } from "lucide-react";
 
 // DEPLOYMENT-RESISTANT: Define complete navigation sections as module-level constant
 const COMPLETE_NAVIGATION_SECTIONS = [
@@ -399,6 +407,11 @@ export function ImprovedNavigation() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['discover']));
+  
+  // Get user subscription info for tier-based access control
+  const userTier = (user?.subscriptionTier || 'free') as SubscriptionTier;
+  const isFoundingMember = user?.isFoundingAuthor || user?.isFoundingReader || false;
+  const lifetimeMembership = user?.lifetimeMembership || false;
 
   // Use deployment-resistant navigation sections
   const navigationSections = useMemo(() => {
@@ -601,21 +614,53 @@ export function ImprovedNavigation() {
                   </Button>
                 </CollapsibleTrigger>
                 <CollapsibleContent className="space-y-1 ml-8 mt-1">
-                  {section.subItems.map((item: any) => (
-                    <Link key={item.href} href={item.href}>
-                      <Button
-                        variant={location === item.href || location.startsWith(item.href + "?") ? "secondary" : "ghost"}
-                        size="sm"
-                        className="w-full justify-start h-auto p-3"
-                      >
-                        <item.icon className="w-4 h-4 mr-2 flex-shrink-0" />
-                        <div className="text-left">
-                          <div className="font-medium text-gray-900">{item.label}</div>
-                          <div className="text-xs text-gray-500 mt-0.5">{item.description}</div>
-                        </div>
-                      </Button>
-                    </Link>
-                  ))}
+                  {section.subItems.map((item: any) => {
+                    const isLocked = isNavigationItemLocked(item.href, userTier, isFoundingMember, lifetimeMembership);
+                    
+                    if (isLocked) {
+                      return (
+                        <UpgradePrompt
+                          key={item.href}
+                          currentTier={userTier}
+                          requiredTier={FEATURE_TIER_REQUIREMENTS[item.href] || 'reader'}
+                          featureName={item.label}
+                          className="w-full"
+                        >
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="w-full justify-start h-auto p-3 opacity-50 cursor-not-allowed"
+                            disabled
+                          >
+                            <item.icon className="w-4 h-4 mr-2 flex-shrink-0" />
+                            <div className="text-left">
+                              <div className="font-medium text-gray-900 flex items-center gap-2">
+                                {item.label}
+                                <Lock className="w-3 h-3 text-gray-400" />
+                              </div>
+                              <div className="text-xs text-gray-500 mt-0.5">{item.description}</div>
+                            </div>
+                          </Button>
+                        </UpgradePrompt>
+                      );
+                    }
+                    
+                    return (
+                      <Link key={item.href} href={item.href}>
+                        <Button
+                          variant={location === item.href || location.startsWith(item.href + "?") ? "secondary" : "ghost"}
+                          size="sm"
+                          className="w-full justify-start h-auto p-3"
+                        >
+                          <item.icon className="w-4 h-4 mr-2 flex-shrink-0" />
+                          <div className="text-left">
+                            <div className="font-medium text-gray-900">{item.label}</div>
+                            <div className="text-xs text-gray-500 mt-0.5">{item.description}</div>
+                          </div>
+                        </Button>
+                      </Link>
+                    );
+                  })}
                 </CollapsibleContent>
                 </Collapsible>
               );
