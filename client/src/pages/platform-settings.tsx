@@ -668,6 +668,23 @@ export default function PlatformSettings() {
     }
   };
 
+  const fetchFoundingMembers = async () => {
+    try {
+      const response = await apiRequest("GET", "/api/users/founding-members");
+      const data = await response.json();
+      setFoundingMembers(data);
+    } catch (error) {
+      console.error('Error fetching founding members:', error);
+    }
+  };
+
+  const toggleCardExpansion = (cardKey: string) => {
+    setExpandedCards(prev => ({
+      ...prev,
+      [cardKey]: !prev[cardKey]
+    }));
+  };
+
   const updateLimit = async (setting: string, value: string) => {
     try {
       setUpdating(true);
@@ -784,7 +801,10 @@ export default function PlatformSettings() {
                   <CardContent className="space-y-6">
                     {limits && (
                       <div className="grid gap-4 md:grid-cols-2">
-                        <Card className="bg-blue-50 dark:bg-blue-950/20">
+                        <Card 
+                          className="bg-blue-50 dark:bg-blue-950/20 cursor-pointer hover:shadow-md transition-all duration-200"
+                          onClick={() => toggleCardExpansion('authors')}
+                        >
                           <CardContent className="pt-6">
                             <div className="flex items-center justify-between">
                               <div>
@@ -795,7 +815,13 @@ export default function PlatformSettings() {
                                   {limits.authorsCount} / {limits.authorsLimit}
                                 </p>
                               </div>
-                              <TrendingUp className="h-8 w-8 text-blue-500" />
+                              <div className="flex items-center gap-2">
+                                <TrendingUp className="h-8 w-8 text-blue-500" />
+                                {expandedCards.authors ? 
+                                  <ChevronUp className="h-5 w-5 text-blue-500" /> : 
+                                  <ChevronDown className="h-5 w-5 text-blue-500" />
+                                }
+                              </div>
                             </div>
                             <div className="mt-2">
                               <div className="w-full bg-blue-200 dark:bg-blue-800 rounded-full h-2">
@@ -807,10 +833,29 @@ export default function PlatformSettings() {
                                 />
                               </div>
                             </div>
+                            {expandedCards.authors && (
+                              <div className="mt-4 pt-3 border-t border-blue-200 dark:border-blue-700">
+                                <h4 className="text-sm font-medium text-blue-800 dark:text-blue-200 mb-2 flex items-center gap-1">
+                                  <Eye className="h-4 w-4" />
+                                  Current Members
+                                </h4>
+                                <div className="space-y-1">
+                                  {foundingMembers.filter(member => member.isFoundingAuthor).map((member, index) => (
+                                    <div key={member.id} className="flex items-center gap-2 text-sm text-blue-700 dark:text-blue-300">
+                                      <UserCheck className="h-3 w-3" />
+                                      <span>#{member.foundingMemberNumber} {member.firstName} {member.lastName}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
                           </CardContent>
                         </Card>
 
-                        <Card className="bg-green-50 dark:bg-green-950/20">
+                        <Card 
+                          className="bg-green-50 dark:bg-green-950/20 cursor-pointer hover:shadow-md transition-all duration-200"
+                          onClick={() => toggleCardExpansion('readers')}
+                        >
                           <CardContent className="pt-6">
                             <div className="flex items-center justify-between">
                               <div>
@@ -821,7 +866,13 @@ export default function PlatformSettings() {
                                   {limits.readersCount} / {limits.readersLimit}
                                 </p>
                               </div>
-                              <TrendingUp className="h-8 w-8 text-green-500" />
+                              <div className="flex items-center gap-2">
+                                <TrendingUp className="h-8 w-8 text-green-500" />
+                                {expandedCards.readers ? 
+                                  <ChevronUp className="h-5 w-5 text-green-500" /> : 
+                                  <ChevronDown className="h-5 w-5 text-green-500" />
+                                }
+                              </div>
                             </div>
                             <div className="mt-2">
                               <div className="w-full bg-green-200 dark:bg-green-800 rounded-full h-2">
@@ -833,6 +884,22 @@ export default function PlatformSettings() {
                                 />
                               </div>
                             </div>
+                            {expandedCards.readers && (
+                              <div className="mt-4 pt-3 border-t border-green-200 dark:border-green-700">
+                                <h4 className="text-sm font-medium text-green-800 dark:text-green-200 mb-2 flex items-center gap-1">
+                                  <Eye className="h-4 w-4" />
+                                  Current Members
+                                </h4>
+                                <div className="space-y-1">
+                                  {foundingMembers.filter(member => member.isFoundingReader).map((member, index) => (
+                                    <div key={member.id} className="flex items-center gap-2 text-sm text-green-700 dark:text-green-300">
+                                      <UserCheck className="h-3 w-3" />
+                                      <span>#{member.foundingMemberNumber} {member.firstName} {member.lastName}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
                           </CardContent>
                         </Card>
                       </div>

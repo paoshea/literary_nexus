@@ -3998,6 +3998,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/users/founding-members', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user || !user.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied. Platform admin required." });
+      }
+
+      // Get all founding members from database
+      const foundingMembers = await db.select({
+        id: users.id,
+        email: users.email,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        foundingMemberNumber: users.foundingMemberNumber,
+        isFoundingAuthor: users.isFoundingAuthor,
+        isFoundingReader: users.isFoundingReader,
+        createdAt: users.createdAt,
+        updatedAt: users.updatedAt
+      })
+      .from(users)
+      .where(or(eq(users.isFoundingAuthor, true), eq(users.isFoundingReader, true)))
+      .orderBy(users.foundingMemberNumber);
+
+      res.json(foundingMembers);
+    } catch (error) {
+      console.error("Error fetching founding members:", error);
+      res.status(500).json({ message: "Failed to fetch founding members" });
+    }
+  });
+
   // Admin Role Management (Platform Owner Only)
   app.post('/api/admin/assign-role', isAuthenticated, async (req: any, res) => {
     try {
