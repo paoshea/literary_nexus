@@ -10,68 +10,118 @@ import {
   Users,
   BarChart3,
   Smartphone,
-  MessageSquare
+  MessageSquare,
+  Download,
+  Zap,
+  Camera,
+  Crown
 } from "lucide-react";
 import { Link } from "wouter";
 
 export default function FeaturingNow() {
   const { user, isAuthenticated } = useAuth();
 
-  // Real platform features currently available
+  // Real platform features currently available with subscription tier information
   const platformFeatures = [
     {
       title: "Complete Book Creation Suite",
       description: "Full-featured book editor with chapter management, formatting tools, and collaborative editing capabilities",
       status: "Live",
-      users: "Available to all users",
+      users: "Free tier and above",
       badge: "Core Feature",
       icon: BookOpen,
-      color: "text-blue-500"
+      color: "text-blue-500",
+      tier: "Free ($0/month)"
     },
     {
       title: "Personal Quote Collections",
       description: "Create and manage personal quote books with categorization and search functionality",
       status: "Live", 
-      users: "Active collections created",
+      users: "Free tier and above",
       badge: "Popular",
       icon: Quote,
-      color: "text-purple-500"
+      color: "text-purple-500",
+      tier: "Free ($0/month)"
+    },
+    {
+      title: "Photo Story Books",
+      description: "Create multimedia content with images, captions, and collaborative features for visual storytelling",
+      status: "Live",
+      users: "Author tier and above",
+      badge: "Creative",
+      icon: Camera,
+      color: "text-orange-500",
+      tier: "Author ($12.99/month)"
+    },
+    {
+      title: "Advanced Data Export Center",
+      description: "Multi-format data exports (PDF, Excel, CSV) with automated scheduling and Business Intelligence API access",
+      status: "Live",
+      users: "Self-Publisher tier and above",
+      badge: "NEW",
+      icon: Download,
+      color: "text-emerald-500",
+      tier: "Self-Publisher ($24.99/month)"
+    },
+    {
+      title: "Real-Time Analytics Engine",
+      description: "Live dashboard updates with WebSocket-powered analytics for all user roles with 5-second data streaming",
+      status: "Live",
+      users: "Author tier and above",
+      badge: "Premium",
+      icon: Zap,
+      color: "text-red-500",
+      tier: "Author ($12.99/month)"
     },
     {
       title: "Self-Publishing Marketplace",
       description: "Complete marketplace for authors to publish and sell their books with integrated payment processing",
       status: "Live",
-      users: "Ready for publishers",
+      users: "Self-Publisher tier and above",
       badge: "Revenue Ready",
       icon: Star,
-      color: "text-yellow-500"
+      color: "text-yellow-500",
+      tier: "Self-Publisher ($24.99/month)"
     },
     {
       title: "Advanced Analytics Dashboard",
-      description: "Comprehensive analytics for authors, readers, and platform performance with real-time insights",
+      description: "Comprehensive analytics for authors, readers, and platform performance with detailed insights",
       status: "Live",
-      users: "Role-based access",
-      badge: "Pro Feature",
+      users: "Reader tier and above",
+      badge: "Insights",
       icon: BarChart3,
-      color: "text-green-500"
+      color: "text-green-500",
+      tier: "Reader ($4.99/month)"
     },
     {
       title: "Book Club Management",
       description: "Create and join book clubs with discussion forums, reading schedules, and member dashboards",
       status: "Live",
-      users: "Community driven",
+      users: "Reader tier and above",
       badge: "Social",
       icon: Users,
-      color: "text-indigo-500"
+      color: "text-indigo-500",
+      tier: "Reader ($4.99/month)"
     },
     {
       title: "Mobile Reading Experience",
       description: "Progressive Web App with offline reading, downloadable content, and mobile-optimized interface",
       status: "Live",
-      users: "Cross-device sync",
+      users: "Free tier and above",
       badge: "Mobile First",
       icon: Smartphone,
-      color: "text-pink-500"
+      color: "text-pink-500",
+      tier: "Free ($0/month)"
+    },
+    {
+      title: "Founding Member Benefits",
+      description: "Lifetime access to all platform features with exclusive founding member recognition and privileges",
+      status: "Live",
+      users: "Founding members only",
+      badge: "Exclusive",
+      icon: Crown,
+      color: "text-gold-500",
+      tier: "Founding Member (Lifetime)"
     }
   ];
 
@@ -100,13 +150,29 @@ export default function FeaturingNow() {
                         <IconComponent className={`h-5 w-5 ${feature.color}`} />
                         {feature.title}
                       </CardTitle>
-                      <Badge variant="secondary" className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+                      <Badge 
+                        variant="secondary" 
+                        className={`${
+                          feature.badge === 'NEW' 
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200' 
+                            : feature.badge === 'Premium'
+                            ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
+                            : feature.badge === 'Exclusive'
+                            ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200'
+                            : 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
+                        }`}
+                      >
                         {feature.badge}
                       </Badge>
                     </div>
-                    <CardDescription className="text-sm">
+                    <CardDescription className="text-sm mb-3">
                       {feature.description}
                     </CardDescription>
+                    <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-2 mb-2">
+                      <p className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                        Requires: {feature.tier}
+                      </p>
+                    </div>
                   </CardHeader>
                   <CardContent>
                     <div className="flex items-center justify-between">
