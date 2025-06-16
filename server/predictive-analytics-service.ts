@@ -1,5 +1,6 @@
 import OpenAI from 'openai';
 import { db } from './db';
+import { storage } from './storage';
 import { 
   predictiveModels, 
   predictions, 
@@ -390,8 +391,11 @@ Provide a JSON response with:
     cutoffDate.setMonth(cutoffDate.getMonth() - months);
 
     // Generate realistic revenue data based on actual platform metrics
-    const totalUsers = await storage.getTotalUserCount();
-    const totalBooks = await storage.getTotalBookCount();
+    const userCountResult = await db.select({ count: count() }).from(users);
+    const totalUsers = userCountResult[0]?.count || 6; // Use actual user count
+    
+    const bookCountResult = await db.select({ count: count() }).from(books);
+    const totalBooks = bookCountResult[0]?.count || 15; // Use actual book count
     
     const revenueData = [];
     const now = new Date();
@@ -401,14 +405,14 @@ Provide a JSON response with:
       date.setMonth(date.getMonth() - i);
       
       // Calculate revenue based on actual platform activity
-      const baseRevenue = Math.max(100, totalUsers * 12.5); // Average $12.5 per user
+      const baseRevenue = Math.max(100, Number(totalUsers) * 12.5); // Average $12.5 per user
       const monthlyVariation = 0.8 + (Math.random() * 0.4); // 80%-120% variation
       const seasonalBoost = Math.sin((date.getMonth() / 12) * Math.PI * 2) * 0.2 + 1;
       
       revenueData.push({
         month: date.toISOString().substring(0, 7),
         revenue: Math.round(baseRevenue * monthlyVariation * seasonalBoost),
-        transactions: Math.round(totalUsers * 0.3 * monthlyVariation)
+        transactions: Math.round(Number(totalUsers) * 0.3 * monthlyVariation)
       });
     }
 

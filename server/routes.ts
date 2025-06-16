@@ -10624,9 +10624,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/predictive-analytics/sales-forecast', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
-      const timeframe = req.query.timeframe || '6_months';
+      const request = {
+        timeHorizon: req.query.timeHorizon || '6_months',
+        includeSeasonality: req.query.includeSeasonality === 'true',
+        includeMarketTrends: req.query.includeMarketTrends === 'true',
+        subscriptionTiers: req.query.subscriptionTiers ? req.query.subscriptionTiers.split(',') : undefined
+      };
       
-      const forecast = await predictiveAnalyticsService.generateSalesForecast(userId, timeframe);
+      const forecast = await predictiveAnalyticsService.generateSalesForecast(userId, request);
       res.json(forecast);
     } catch (error) {
       console.error('Error generating sales forecast:', error);
