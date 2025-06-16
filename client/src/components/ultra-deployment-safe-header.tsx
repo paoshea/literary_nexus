@@ -94,6 +94,7 @@ export function UltraDeploymentSafeHeader() {
       items: [
         { path: "/analytics", label: "Reading Stats", desc: "Personal analytics" },
         { path: "/author-analytics", label: "Author Analytics", desc: "Writing insights" },
+        { path: "/data-export-center", label: "Data Export Center", desc: "Export analytics and reports" },
         { path: "/collaboration-analytics", label: "Collaboration Analytics", desc: "Team metrics" },
         { path: "/platform-owner-analytics", label: "Platform Analytics", desc: "Admin dashboard" }
       ]
