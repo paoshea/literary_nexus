@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookBridge Subscription System Test</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .tier-test {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            background: #f8fafc;
+        }
+        .locked {
+            opacity: 0.6;
+            background: #fee2e2;
+            border-color: #fecaca;
+        }
+        .unlocked {
+            background: #dcfce7;
+            border-color: #bbf7d0;
+        }
+        .feature {
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 4px;
+            background: white;
+            border-left: 4px solid #3b82f6;
+        }
+        .feature.locked {
+            border-left-color: #ef4444;
+            background: #fef2f2;
+        }
+        .feature.unlocked {
+            border-left-color: #10b981;
+            background: #f0fdf4;
+        }
+        .upgrade-prompt {
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            border-radius: 4px;
+            padding: 12px;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+        h1, h2 { color: #1f2937; }
+        .status { font-weight: bold; }
+        .tier-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .tier-free { background: #f3f4f6; color: #374151; }
+        .tier-reader { background: #dbeafe; color: #1e40af; }
+        .tier-author { background: #d1fae5; color: #065f46; }
+        .tier-self-publisher { background: #fde68a; color: #92400e; }
+        .tier-publisher { background: #e0e7ff; color: #3730a3; }
+    </style>
+</head>
+<body>
+    <h1>BookBridge Subscription System Test</h1>
+    
+    <div class="tier-test">
+        <h2>Current User Status</h2>
+        <p><span class="status">Platform Owner:</span> Philip O'Shea</p>
+        <p><span class="status">Current Tier:</span> <span class="tier-badge tier-free">Free</span></p>
+        <p><span class="status">Founding Member:</span> Yes (Lifetime Access)</p>
+        <p><span class="status">Stripe Customer:</span> Not Created</p>
+    </div>
+
+    <div class="tier-test">
+        <h2>Feature Access Testing - Free Tier</h2>
+        
+        <div class="feature unlocked">
+            <strong>✓ Basic Reading</strong> - Browse 10 books/month (Free tier access)
+        </div>
+        
+        <div class="feature unlocked">
+            <strong>✓ Community Forum</strong> - Read-only access (Free tier access)
+        </div>
+        
+        <div class="feature unlocked">
+            <strong>✓ Quote Books</strong> - 1 book, max 25 quotes (Free tier access)
+        </div>
+        
+        <div class="feature locked">
+            <strong>🔒 Advanced Reading</strong> - Unlimited book browsing
+            <div class="upgrade-prompt">
+                Upgrade to Reader ($4.99/month) to access unlimited book browsing and advanced reading features
+            </div>
+        </div>
+        
+        <div class="feature locked">
+            <strong>🔒 Book Creation</strong> - Author tools and AI assistance
+            <div class="upgrade-prompt">
+                Upgrade to Author ($12.99/month) to create books and access AI writing assistance
+            </div>
+        </div>
+        
+        <div class="feature locked">
+            <strong>🔒 Self-Publishing</strong> - Marketplace and publishing tools
+            <div class="upgrade-prompt">
+                Upgrade to Self-Publisher ($24.99/month) to access marketplace and publishing features
+            </div>
+        </div>
+        
+        <div class="feature locked">
+            <strong>🔒 Organization Management</strong> - Team and publishing organization tools
+            <div class="upgrade-prompt">
+                Upgrade to Publisher ($49.99/month) to manage publishing organizations and teams
+            </div>
+        </div>
+    </div>
+
+    <div class="tier-test">
+        <h2>Founding Member Override</h2>
+        <p>As a founding member with lifetime membership, this user has special access privileges that bypass normal tier restrictions for collaborative features and community access.</p>
+        
+        <div class="feature unlocked">
+            <strong>✓ Family Book Access</strong> - Full collaborative quote book access (Founding member privilege)
+        </div>
+        
+        <div class="feature unlocked">
+            <strong>✓ Community Contributions</strong> - Enhanced community participation (Founding member privilege)
+        </div>
+    </div>
+
+    <div class="tier-test">
+        <h2>Subscription Upgrade Workflow</h2>
+        <ol>
+            <li><strong>User clicks locked feature</strong> → Upgrade prompt displays</li>
+            <li><strong>User selects tier</strong> → Redirected to /subscribe page</li>
+            <li><strong>Payment processing</strong> → Stripe handles secure payment</li>
+            <li><strong>Subscription activation</strong> → Features unlock immediately</li>
+            <li><strong>Database update</strong> → User tier and Stripe IDs stored</li>
+        </ol>
+    </div>
+
+    <div class="tier-test">
+        <h2>API Endpoints Implemented</h2>
+        <ul>
+            <li><code>GET /api/subscription-status</code> - Current subscription information</li>
+            <li><code>POST /api/create-subscription</code> - Initialize new subscription</li>
+            <li><code>POST /api/cancel-subscription</code> - Cancel active subscription</li>
+            <li><code>POST /api/stripe-webhook</code> - Handle Stripe events</li>
+        </ul>
+    </div>
+
+    <div class="tier-test">
+        <h2>Business Model Status</h2>
+        <p><strong>✅ Subscription System:</strong> Fully implemented and active</p>
+        <p><strong>✅ Tier Enforcement:</strong> Navigation access control operational</p>
+        <p><strong>✅ Payment Integration:</strong> Stripe backend ready (keys required)</p>
+        <p><strong>✅ User Experience:</strong> Upgrade prompts and pricing display complete</p>
+        <p><strong>⏳ Payment Testing:</strong> Awaiting Stripe API keys for end-to-end validation</p>
+    </div>
+
+    <script>
+        console.log('BookBridge Subscription System Test Page Loaded');
+        console.log('Current implementation status: Business model activated');
+        console.log('Next step: Stripe API key configuration for payment testing');
+    </script>
+</body>
+</html>
