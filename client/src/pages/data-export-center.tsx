@@ -429,7 +429,7 @@ export default function DataExportCenter() {
             <CardContent>
               <ScrollArea className="h-[500px]">
                 <div className="space-y-4">
-                  {exportJobs?.map((job: ExportJob) => (
+                  {(exportJobs || []).map((job: ExportJob) => (
                     <div key={job.id} className="flex items-center justify-between p-4 border rounded-lg">
                       <div className="flex items-center gap-3">
                         {getStatusIcon(job.status)}
@@ -470,7 +470,7 @@ export default function DataExportCenter() {
                     </div>
                   ))}
                   
-                  {exportJobs?.length === 0 && (
+                  {(exportJobs || []).length === 0 && (
                     <div className="text-center py-8 text-muted-foreground">
                       No export jobs found. Create your first export above.
                     </div>
@@ -542,7 +542,7 @@ export default function DataExportCenter() {
                   
                   <ScrollArea className="h-[400px]">
                     <div className="space-y-3">
-                      {scheduledReports?.map((report: ScheduledReport) => (
+                      {(scheduledReports || []).map((report: ScheduledReport) => (
                         <div key={report.id} className="p-3 border rounded-lg">
                           <div className="flex items-center justify-between">
                             <div>
@@ -555,7 +555,7 @@ export default function DataExportCenter() {
                               </p>
                             </div>
                             <div className="flex items-center gap-2">
-                              <Badge variant={report.isActive ? 'success' : 'secondary'}>
+                              <Badge variant={report.isActive ? 'default' : 'secondary'}>
                                 {report.isActive ? 'Active' : 'Paused'}
                               </Badge>
                               <Button size="sm" variant="outline">
@@ -566,7 +566,7 @@ export default function DataExportCenter() {
                         </div>
                       ))}
                       
-                      {scheduledReports?.length === 0 && (
+                      {(scheduledReports || []).length === 0 && (
                         <div className="text-center py-8 text-muted-foreground">
                           No scheduled reports yet.
                         </div>
