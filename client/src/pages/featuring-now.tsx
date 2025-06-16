@@ -24,6 +24,26 @@ export default function FeaturingNow() {
   // Real platform features currently available with subscription tier information
   const platformFeatures = [
     {
+      title: "Advanced Data Export Center",
+      description: "Multi-format data exports (PDF, Excel, CSV) with automated scheduling and Business Intelligence API access",
+      status: "Live",
+      users: "Self-Publisher tier and above",
+      badge: "NEW",
+      icon: Download,
+      color: "text-emerald-500",
+      tier: "Self-Publisher ($24.99/month)"
+    },
+    {
+      title: "Real-Time Analytics Engine",
+      description: "Live dashboard updates with WebSocket-powered analytics for all user roles with 5-second data streaming",
+      status: "Live",
+      users: "Author tier and above",
+      badge: "Premium",
+      icon: Zap,
+      color: "text-red-500",
+      tier: "Author ($12.99/month)"
+    },
+    {
       title: "Complete Book Creation Suite",
       description: "Full-featured book editor with chapter management, formatting tools, and collaborative editing capabilities",
       status: "Live",
@@ -52,16 +72,6 @@ export default function FeaturingNow() {
       icon: Camera,
       color: "text-orange-500",
       tier: "Author ($12.99/month)"
-    },
-    {
-      title: "Advanced Data Export Center",
-      description: "Multi-format data exports (PDF, Excel, CSV) with automated scheduling and Business Intelligence API access",
-      status: "Live",
-      users: "Self-Publisher tier and above",
-      badge: "NEW",
-      icon: Download,
-      color: "text-emerald-500",
-      tier: "Self-Publisher ($24.99/month)"
     },
     {
       title: "Real-Time Analytics Engine",
@@ -137,6 +147,48 @@ export default function FeaturingNow() {
               Discover the powerful features already live on BookBridge. Join our growing community of authors and readers.
             </p>
           </div>
+
+          {/* Community Highlights - Moved to Top */}
+          <Card className="bg-gradient-to-r from-purple-500 to-pink-600 text-white mb-8">
+            <CardHeader>
+              <CardTitle className="text-2xl">Community Highlights</CardTitle>
+              <CardDescription className="text-purple-100">
+                Connect with fellow authors and readers in our growing community
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <h3 className="font-semibold mb-2 flex items-center gap-2">
+                    <Users className="h-5 w-5" />
+                    Book Clubs
+                  </h3>
+                  <p className="text-sm text-purple-100 mb-2">
+                    Join discussions, set reading goals, and connect with readers who share your interests.
+                  </p>
+                  <Link href="/book-clubs">
+                    <Button variant="secondary" size="sm">
+                      Browse Clubs
+                    </Button>
+                  </Link>
+                </div>
+                <div>
+                  <h3 className="font-semibold mb-2 flex items-center gap-2">
+                    <MessageSquare className="h-5 w-5" />
+                    Community Forum
+                  </h3>
+                  <p className="text-sm text-purple-100 mb-2">
+                    Share ideas, get feedback, and participate in community discussions.
+                  </p>
+                  <Link href="/community-forum">
+                    <Button variant="secondary" size="sm">
+                      Join Discussions
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Live Features Grid */}
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-8">
@@ -347,47 +399,7 @@ export default function FeaturingNow() {
           </Card>
         </div>
 
-        {/* Community Highlights */}
-        <Card className="bg-gradient-to-r from-purple-500 to-pink-600 text-white mb-8">
-          <CardHeader>
-            <CardTitle className="text-2xl">Community Highlights</CardTitle>
-            <CardDescription className="text-purple-100">
-              Connect with fellow authors and readers in our growing community
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div>
-                <h3 className="font-semibold mb-2 flex items-center gap-2">
-                  <Users className="h-5 w-5" />
-                  Book Clubs
-                </h3>
-                <p className="text-sm text-purple-100 mb-2">
-                  Join discussions, set reading goals, and connect with readers who share your interests.
-                </p>
-                <Link href="/book-clubs">
-                  <Button variant="secondary" size="sm">
-                    Browse Clubs
-                  </Button>
-                </Link>
-              </div>
-              <div>
-                <h3 className="font-semibold mb-2 flex items-center gap-2">
-                  <MessageSquare className="h-5 w-5" />
-                  Community Forum
-                </h3>
-                <p className="text-sm text-purple-100 mb-2">
-                  Share ideas, get feedback, and participate in community discussions.
-                </p>
-                <Link href="/community-forum">
-                  <Button variant="secondary" size="sm">
-                    Join Discussions
-                  </Button>
-                </Link>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+
 
         {/* Platform Stats */}
         <Card>
