@@ -14,6 +14,8 @@ import {
   subscriptionPlans,
   userSubscriptions,
   usageTracking,
+  subscriptionEvents,
+  paymentHistory,
   demoSessions,
   selfPublishingAnalytics,
   advanceReaderCopies,
@@ -91,6 +93,11 @@ import {
   type SubscriptionPlan,
   type UserSubscription,
   type UsageTracking,
+  type SubscriptionEvent,
+  type InsertSubscriptionEvent,
+  type PaymentHistory,
+  type InsertPaymentHistory,
+  type InsertUsageTracking,
   type DemoSession,
   type SelfPublishingAnalytics,
   type AdvanceReaderCopy,
@@ -274,7 +281,17 @@ export interface IStorage {
   getSubscriptionPlan(planId: number): Promise<SubscriptionPlan | undefined>;
   
   // Usage tracking operations
-  getUsageTracking(userId: string, period: string): Promise<UsageTracking | undefined>;
+  getUsageTracking(userId: string, resourceType: string, period: string, periodStart: Date): Promise<UsageTracking | undefined>;
+  createUsageTracking(usage: InsertUsageTracking): Promise<UsageTracking>;
+  incrementUsageTracking(userId: string, resourceType: string, period: string, periodStart: Date, amount: number): Promise<void>;
+  updateUsageLimit(userId: string, resourceType: string, period: string, periodStart: Date, limit: number | null): Promise<void>;
+  
+  // Subscription system operations
+  getUserByStripeCustomerId(stripeCustomerId: string): Promise<User | undefined>;
+  createOrUpdateUserSubscription(userId: string, subscriptionData: InsertUserSubscription): Promise<UserSubscription>;
+  updateUserSubscriptionData(userId: string, updates: Partial<InsertUserSubscription>): Promise<UserSubscription>;
+  createSubscriptionEvent(event: InsertSubscriptionEvent): Promise<SubscriptionEvent>;
+  createPaymentHistory(payment: InsertPaymentHistory): Promise<PaymentHistory>;
   
   // Platform admin analytics
   getPlatformStats(): Promise<any>;

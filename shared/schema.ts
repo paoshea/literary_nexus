@@ -1258,6 +1258,86 @@ export const writingSessions = pgTable("writing_sessions", {
   index("idx_writing_sessions_date").on(table.startTime),
 ]);
 
+
+
+// Subscription Events table for audit trail
+export const subscriptionEvents = pgTable("subscription_events", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id),
+  subscriptionId: integer("subscription_id").references(() => userSubscriptions.id),
+  eventType: varchar("event_type").notNull(), // 'created', 'updated', 'canceled', 'payment_succeeded', 'payment_failed', 'trial_ended'
+  stripeEventId: varchar("stripe_event_id").unique(),
+  eventData: jsonb("event_data"), // Raw Stripe event data
+  processedAt: timestamp("processed_at"),
+  isProcessed: boolean("is_processed").default(false),
+  errorMessage: text("error_message"),
+  retryCount: integer("retry_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_subscription_events_user").on(table.userId),
+  index("idx_subscription_events_type").on(table.eventType),
+  index("idx_subscription_events_processed").on(table.isProcessed),
+]);
+
+// Payment History table for revenue tracking
+export const paymentHistory = pgTable("payment_history", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  subscriptionId: integer("subscription_id").references(() => userSubscriptions.id),
+  stripePaymentIntentId: varchar("stripe_payment_intent_id").unique(),
+  stripeInvoiceId: varchar("stripe_invoice_id"),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  currency: varchar("currency").default("usd"),
+  status: varchar("status").notNull(), // 'succeeded', 'failed', 'pending', 'canceled', 'refunded'
+  paymentMethod: varchar("payment_method"), // 'card', 'bank_transfer', etc.
+  failureReason: text("failure_reason"),
+  refundAmount: decimal("refund_amount", { precision: 10, scale: 2 }),
+  refundedAt: timestamp("refunded_at"),
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_payment_history_user").on(table.userId),
+  index("idx_payment_history_status").on(table.status),
+  index("idx_payment_history_date").on(table.createdAt),
+]);
+
+// Subscription Analytics table for business intelligence
+export const subscriptionAnalytics = pgTable("subscription_analytics", {
+  id: serial("id").primaryKey(),
+  date: timestamp("date").notNull(),
+  planId: integer("plan_id").references(() => subscriptionPlans.id),
+  newSubscriptions: integer("new_subscriptions").default(0),
+  canceledSubscriptions: integer("canceled_subscriptions").default(0),
+  activeSubscriptions: integer("active_subscriptions").default(0),
+  totalRevenue: decimal("total_revenue", { precision: 10, scale: 2 }).default("0"),
+  monthlyRecurringRevenue: decimal("monthly_recurring_revenue", { precision: 10, scale: 2 }).default("0"),
+  churnRate: decimal("churn_rate", { precision: 5, scale: 4 }),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_subscription_analytics_date").on(table.date),
+  index("idx_subscription_analytics_plan").on(table.planId),
+  unique().on(table.date, table.planId),
+]);
+
+// Subscription system type definitions
+export type SubscriptionPlan = typeof subscriptionPlans.$inferSelect;
+export type InsertSubscriptionPlan = typeof subscriptionPlans.$inferInsert;
+
+export type UserSubscription = typeof userSubscriptions.$inferSelect;
+export type InsertUserSubscription = typeof userSubscriptions.$inferInsert;
+
+export type UsageTracking = typeof usageTracking.$inferSelect;
+export type InsertUsageTracking = typeof usageTracking.$inferInsert;
+
+export type SubscriptionEvent = typeof subscriptionEvents.$inferSelect;
+export type InsertSubscriptionEvent = typeof subscriptionEvents.$inferInsert;
+
+export type PaymentHistory = typeof paymentHistory.$inferSelect;
+export type InsertPaymentHistory = typeof paymentHistory.$inferInsert;
+
+export type SubscriptionAnalytics = typeof subscriptionAnalytics.$inferSelect;
+export type InsertSubscriptionAnalytics = typeof subscriptionAnalytics.$inferInsert;
+
 // Type definitions for chapter invitations
 export type ChapterInvitation = typeof chapterInvitations.$inferSelect;
 export type InsertChapterInvitation = typeof chapterInvitations.$inferInsert;
