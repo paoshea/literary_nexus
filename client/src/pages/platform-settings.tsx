@@ -500,35 +500,35 @@ function TestZone() {
               <Card className="bg-muted/50">
                 <CardContent className="pt-4">
                   <h4 className="font-medium mb-2">Feature Test Coverage</h4>
-                  <div className="space-y-2 text-sm">
+                  <div className="space-y-2 text-xs sm:text-sm">
                     <div className="grid gap-2">
-                      <div className="flex justify-between">
-                        <span>✓ Photo Books Navigation & Access</span>
-                        <span className="text-green-600">Ready</span>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Photo Books Navigation & Access</span>
+                        <span className="text-green-600 text-xs font-medium">Ready</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span>✓ Search & Filtering System</span>
-                        <span className="text-green-600">Ready</span>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Search & Filtering System</span>
+                        <span className="text-green-600 text-xs font-medium">Ready</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span>✓ Photo Tagging System</span>
-                        <span className="text-green-600">Ready</span>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Photo Tagging System</span>
+                        <span className="text-green-600 text-xs font-medium">Ready</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span>✓ Founding Member Registration</span>
-                        <span className="text-green-600">Ready</span>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Founding Member Registration</span>
+                        <span className="text-green-600 text-xs font-medium">Ready</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span>✓ Achievement System</span>
-                        <span className="text-green-600">Ready</span>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Achievement System</span>
+                        <span className="text-green-600 text-xs font-medium">Ready</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span>✓ AI Tag Suggestions</span>
-                        <span className="text-green-600">Ready</span>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ AI Tag Suggestions</span>
+                        <span className="text-green-600 text-xs font-medium">Ready</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span>✓ Mobile Responsiveness</span>
-                        <span className="text-green-600">Ready</span>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Mobile Responsiveness</span>
+                        <span className="text-green-600 text-xs font-medium">Ready</span>
                       </div>
                     </div>
                   </div>
@@ -588,41 +588,41 @@ function TestZone() {
               <Card className="bg-muted/50">
                 <CardContent className="pt-4">
                   <h4 className="font-medium mb-2">Collaboration Test Scenarios</h4>
-                  <div className="space-y-2 text-sm">
+                  <div className="space-y-2 text-xs sm:text-sm">
                     <div className="grid gap-2">
-                      <div className="flex justify-between">
-                        <span>✓ Collaborative Book Creation</span>
-                        <span className="text-green-600">Available</span>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Collaborative Book Creation</span>
+                        <span className="text-green-600 text-xs font-medium">Available</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span>✓ Permission Management</span>
-                        <span className="text-green-600">Available</span>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Permission Management</span>
+                        <span className="text-green-600 text-xs font-medium">Available</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span>✓ Photo Approval Workflow</span>
-                        <span className="text-green-600">Available</span>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Photo Approval Workflow</span>
+                        <span className="text-green-600 text-xs font-medium">Available</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span>✓ Real-time Collaboration</span>
-                        <span className="text-green-600">Available</span>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Real-time Collaboration</span>
+                        <span className="text-green-600 text-xs font-medium">Available</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span>✓ Collaboration Rewards</span>
-                        <span className="text-green-600">Available</span>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Collaboration Rewards</span>
+                        <span className="text-green-600 text-xs font-medium">Available</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span>✓ User Presence Indicators</span>
-                        <span className="text-green-600">Available</span>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ User Presence Indicators</span>
+                        <span className="text-green-600 text-xs font-medium">Available</span>
                       </div>
                     </div>
                   </div>
                 </CardContent>
               </Card>
 
-              <div className="p-4 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
-                <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2">Test Instructions</h4>
-                <p className="text-sm text-blue-800 dark:text-blue-200">
-                  Follow the comprehensive test scenarios in <code>/docs/TESTS.md</code> for detailed step-by-step testing procedures.
+              <div className="p-3 sm:p-4 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
+                <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2 text-sm sm:text-base">Test Instructions</h4>
+                <p className="text-xs sm:text-sm text-blue-800 dark:text-blue-200 leading-relaxed">
+                  Follow the comprehensive test scenarios in <code className="text-xs bg-blue-100 dark:bg-blue-900/30 px-1 rounded">/docs/TESTS.md</code> for detailed step-by-step testing procedures.
                   Each test includes expected results and success criteria.
                 </p>
               </div>
