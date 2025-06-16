@@ -178,6 +178,7 @@ function Router() {
         <Route path="/chat/:chatId" component={Chat} />
         <Route path="/community-forum" component={CommunityForum} />
         <Route path="/book-submission" component={BookSubmission} />
+        <Route path="/submissions" component={BookSubmission} />
         <Route path="/books" component={Books} />
         <Route path="/author-books" component={AuthorBooks} />
         <Route path="/create-book" component={BookEditor} />

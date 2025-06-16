@@ -130,13 +130,6 @@ export default function BookSubmission() {
 
   return (
     <div className="container mx-auto p-6 space-y-8">
-      <div className="space-y-2">
-        <h1 className="text-3xl font-bold">Book Submission</h1>
-        <p className="text-muted-foreground">
-          Submit your completed books for review and potential publication
-        </p>
-      </div>
-
       {/* Ready to Submit Section */}
       <section className="space-y-4">
         <div className="flex items-center space-x-2">
