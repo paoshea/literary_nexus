@@ -84,9 +84,9 @@ import OfflineLibrary from "@/pages/offline-library";
 import AuthorGamification from "@/pages/author-gamification";
 import ReaderGamification from "@/pages/reader-gamification";
 import RealTimeAnalytics from "@/pages/real-time-analytics";
-import BookClubs from "@/pages/book-clubs";
+import BookClubsPage from "@/pages/book-clubs-page";
 import ReadingStats from "@/pages/reading-stats";
-import AIAssistant from "@/pages/ai-assistant";
+import AIWritingAssistant from "@/pages/ai-writing-assistant";
 import AuthorAnalytics from "@/pages/author-analytics";
 import WritingGoals from "@/pages/writing-goals";
 import WritingChallenges from "@/pages/writing-challenges";
@@ -210,10 +210,11 @@ function Router() {
         <Route path="/multimedia-tools" component={PhotoStoryCreation} />
         <Route path="/mobile-reader" component={MobileReader} />
         <Route path="/offline-library" component={OfflineLibrary} />
-        <Route path="/book-clubs" component={BookClubs} />
+        <Route path="/book-clubs" component={BookClubsPage} />
         <Route path="/reading-stats" component={ReadingStats} />
-        <Route path="/ai-assistant" component={AIAssistant} />
+        <Route path="/ai-assistant" component={AIWritingAssistant} />
         <Route path="/author-analytics" component={AuthorAnalytics} />
+        <Route path="/writing-analytics" component={AuthorAnalytics} />
         <Route path="/writing-goals" component={WritingGoals} />
         <Route path="/writing-challenges" component={WritingChallenges} />
         <Route path="/organizations" component={PublisherDashboard} />
