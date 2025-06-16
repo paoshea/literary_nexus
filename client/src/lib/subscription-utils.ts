@@ -195,7 +195,8 @@ export function isNavigationItemLocked(
   path: string,
   userTier: SubscriptionTier,
   isFoundingMember?: boolean,
-  lifetimeMembership?: boolean
+  lifetimeMembership?: boolean,
+  isPlatformOwner?: boolean
 ): boolean {
   const requiredTier = FEATURE_TIER_REQUIREMENTS[path];
   
@@ -203,7 +204,7 @@ export function isNavigationItemLocked(
     return false; // No restrictions for unknown paths
   }
   
-  return !canAccessFeature(userTier, requiredTier, isFoundingMember, lifetimeMembership);
+  return !canAccessFeature(userTier, requiredTier, isFoundingMember, lifetimeMembership, isPlatformOwner, path);
 }
 
 /**
