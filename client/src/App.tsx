@@ -210,6 +210,16 @@ function Router() {
         <Route path="/multimedia-tools" component={PhotoStoryCreation} />
         <Route path="/mobile-reader" component={MobileReader} />
         <Route path="/offline-library" component={OfflineLibrary} />
+        <Route path="/book-clubs" component={BookClubs} />
+        <Route path="/reading-stats" component={ReadingStats} />
+        <Route path="/ai-assistant" component={AIAssistant} />
+        <Route path="/author-analytics" component={AuthorAnalytics} />
+        <Route path="/writing-goals" component={WritingGoals} />
+        <Route path="/writing-challenges" component={WritingChallenges} />
+        <Route path="/organizations" component={PublisherDashboard} />
+        <Route path="/revenue-analytics" component={AnalyticsDashboard} />
+        <Route path="/collaboration-analytics" component={AnalyticsDashboard} />
+        <Route path="/preferences" component={Settings} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
