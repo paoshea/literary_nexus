@@ -83,6 +83,7 @@ import MobileReader from "@/pages/mobile-reader";
 import OfflineLibrary from "@/pages/offline-library";
 import AuthorGamification from "@/pages/author-gamification";
 import ReaderGamification from "@/pages/reader-gamification";
+import RealTimeAnalytics from "@/pages/real-time-analytics";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -181,6 +182,7 @@ function Router() {
         <Route path="/enhanced-publisher-dashboard" component={EnhancedPublisherDashboard} />
         <Route path="/self-publishing-marketplace" component={SelfPublishingMarketplace} />
         <Route path="/analytics" component={AnalyticsDashboard} />
+        <Route path="/real-time-analytics" component={RealTimeAnalytics} />
         <Route path="/marketplace" component={SelfPublishingMarketplace} />
         <Route path="/photo-books" component={PhotoBooks} />
         <Route path="/photo-story-creation" component={PhotoStoryCreation} />

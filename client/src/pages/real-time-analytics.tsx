@@ -1,0 +1,221 @@
+import { useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { RealTimeAnalyticsDashboard } from '@/components/real-time-analytics-dashboard';
+import { Activity, Users, BarChart3, TrendingUp } from 'lucide-react';
+
+export default function RealTimeAnalytics() {
+  const { user, isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" aria-label="Loading"/>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle>Authentication Required</CardTitle>
+            <CardDescription>Please log in to access real-time analytics</CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+    );
+  }
+
+  // Determine user role for appropriate analytics
+  const isPlatformOwner = user?.platformRole === 'platform_owner';
+  const isAuthor = user?.isAuthor;
+
+  return (
+    <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-8 max-w-7xl">
+      <div className="mb-4 sm:mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold flex items-center gap-2">
+            <Activity className="h-6 w-6 sm:h-8 sm:w-8" />
+            <span className="truncate">Real-Time Analytics</span>
+          </h1>
+        </div>
+        <p className="text-xs sm:text-sm lg:text-base text-muted-foreground mt-1 sm:mt-2">
+          Live dashboard updates powered by WebSocket technology
+        </p>
+      </div>
+
+      {/* Feature Overview */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Live Data Streaming</CardTitle>
+            <Activity className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-xs text-muted-foreground">
+              Real-time WebSocket connections provide live metric updates every 5 seconds
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Role-Based Analytics</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-xs text-muted-foreground">
+              Personalized dashboards for Platform Owners, Authors, and Readers
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Competitive Edge</CardTitle>
+            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-xs text-muted-foreground">
+              Advanced real-time analytics for premium subscription tiers
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Tabs defaultValue={isPlatformOwner ? "platform" : isAuthor ? "author" : "reader"} className="space-y-4 sm:space-y-6">
+        <TabsList className="grid w-full grid-cols-3 h-auto">
+          {isPlatformOwner && (
+            <TabsTrigger value="platform" className="text-xs sm:text-sm px-2 sm:px-3 py-2">
+              Platform Owner
+            </TabsTrigger>
+          )}
+          <TabsTrigger value="author" className="text-xs sm:text-sm px-2 sm:px-3 py-2">
+            Author Analytics
+          </TabsTrigger>
+          <TabsTrigger value="reader" className="text-xs sm:text-sm px-2 sm:px-3 py-2">
+            Reader Analytics
+          </TabsTrigger>
+        </TabsList>
+
+        {isPlatformOwner && (
+          <TabsContent value="platform" className="space-y-4 sm:space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BarChart3 className="h-5 w-5" />
+                  Platform Owner Real-Time Dashboard
+                </CardTitle>
+                <CardDescription>
+                  Live system metrics, user activity, revenue tracking, and platform health monitoring
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <RealTimeAnalyticsDashboard 
+                  dashboardType="platform-owner" 
+                  className="w-full"
+                />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
+
+        <TabsContent value="author" className="space-y-4 sm:space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BarChart3 className="h-5 w-5" />
+                Author Real-Time Dashboard
+              </CardTitle>
+              <CardDescription>
+                Live reader engagement, writing progress, book performance, and real-time interactions
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <RealTimeAnalyticsDashboard 
+                dashboardType="author" 
+                className="w-full"
+              />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="reader" className="space-y-4 sm:space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BarChart3 className="h-5 w-5" />
+                Reader Real-Time Dashboard
+              </CardTitle>
+              <CardDescription>
+                Live reading sessions, progress tracking, community activity, and personalized recommendations
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <RealTimeAnalyticsDashboard 
+                dashboardType="reader" 
+                className="w-full"
+              />
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* Technical Information */}
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle className="text-lg">Real-Time Analytics Engine</CardTitle>
+          <CardDescription>
+            Technical implementation details and competitive advantages
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <h4 className="font-semibold mb-2">WebSocket Infrastructure</h4>
+              <ul className="text-sm text-muted-foreground space-y-1">
+                <li>• Dedicated analytics WebSocket server at /analytics-ws</li>
+                <li>• User authentication and role-based data filtering</li>
+                <li>• Automatic reconnection with exponential backoff</li>
+                <li>• Live data broadcasting every 5 seconds</li>
+              </ul>
+            </div>
+            
+            <div>
+              <h4 className="font-semibold mb-2">Data Sources</h4>
+              <ul className="text-sm text-muted-foreground space-y-1">
+                <li>• PostgreSQL database queries for real-time metrics</li>
+                <li>• System health monitoring (CPU, memory, connections)</li>
+                <li>• User activity tracking and engagement analytics</li>
+                <li>• Revenue and subscription data streaming</li>
+              </ul>
+            </div>
+            
+            <div>
+              <h4 className="font-semibold mb-2">Business Benefits</h4>
+              <ul className="text-sm text-muted-foreground space-y-1">
+                <li>• Premium feature for paid subscription tiers</li>
+                <li>• Enhanced user engagement and platform stickiness</li>
+                <li>• Competitive differentiation in publishing platforms</li>
+                <li>• Data-driven decision making capabilities</li>
+              </ul>
+            </div>
+            
+            <div>
+              <h4 className="font-semibold mb-2">Future Enhancements</h4>
+              <ul className="text-sm text-muted-foreground space-y-1">
+                <li>• Predictive analytics and trend forecasting</li>
+                <li>• Custom dashboard creation and export features</li>
+                <li>• Advanced alert system with threshold notifications</li>
+                <li>• Integration with external analytics services</li>
+              </ul>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
