@@ -576,6 +576,8 @@ export function RealTimeAnalyticsDashboard({ dashboardType, className = '' }: Re
 
       {/* Dashboard Content */}
       {dashboardType === 'platform-owner' && renderPlatformOwnerDashboard()}
+      {dashboardType === 'publisher' && renderPublisherDashboard()}
+      {dashboardType === 'self-publisher' && renderSelfPublisherDashboard()}
       {dashboardType === 'author' && renderAuthorDashboard()}
       {dashboardType === 'reader' && renderReaderDashboard()}
     </div>

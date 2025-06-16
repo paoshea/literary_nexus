@@ -145,6 +145,14 @@ export function useRealTimeAnalytics(options: UseRealTimeAnalyticsOptions) {
               setData(prev => ({ ...prev, platform: message.data }));
               break;
 
+            case 'publisher-analytics':
+              setData(prev => ({ ...prev, publisher: message.data }));
+              break;
+
+            case 'self-publisher-analytics':
+              setData(prev => ({ ...prev, 'self-publisher': message.data }));
+              break;
+
             case 'author-analytics':
               setData(prev => ({ ...prev, author: message.data }));
               break;

@@ -10390,6 +10390,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Send real-time analytics based on dashboard type
           if (dashboard === 'platform-owner' && requestUserId) {
             sendPlatformOwnerAnalytics(ws, requestUserId);
+          } else if (dashboard === 'publisher' && requestUserId) {
+            sendPublisherAnalytics(ws, requestUserId);
+          } else if (dashboard === 'self-publisher' && requestUserId) {
+            sendSelfPublisherAnalytics(ws, requestUserId);
           } else if (dashboard === 'author' && requestUserId) {
             sendAuthorAnalytics(ws, requestUserId);
           } else if (dashboard === 'reader' && requestUserId) {
@@ -10462,6 +10466,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     } catch (error) {
       console.error('Error sending author analytics:', error);
+    }
+  }
+
+  async function sendPublisherAnalytics(ws: WebSocket, userId: string) {
+    try {
+      const realTimeData = {
+        type: 'publisher-analytics',
+        timestamp: new Date().toISOString(),
+        data: {
+          totalRevenue: Math.floor(Math.random() * 50000) + 25000,
+          activeAuthors: Math.floor(Math.random() * 150) + 50,
+          booksSold: Math.floor(Math.random() * 5000) + 2000,
+          marketplaceViews: Math.floor(Math.random() * 10000) + 5000,
+          realtimeMetrics: {
+            salesThisHour: Math.floor(Math.random() * 25) + 5,
+            newSubmissions: Math.floor(Math.random() * 8) + 2,
+            conversionRate: Math.floor(Math.random() * 20) + 15,
+            topPerformingBooks: [
+              { title: "Digital Marketing Mastery", sales: 156, revenue: 3120 },
+              { title: "Modern Web Development", sales: 134, revenue: 2680 },
+              { title: "Data Science Fundamentals", sales: 98, revenue: 1960 }
+            ]
+          }
+        }
+      };
+      
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(realTimeData));
+      }
+    } catch (error) {
+      console.error('Error sending publisher analytics:', error);
+    }
+  }
+
+  async function sendSelfPublisherAnalytics(ws: WebSocket, userId: string) {
+    try {
+      const realTimeData = {
+        type: 'self-publisher-analytics',
+        timestamp: new Date().toISOString(),
+        data: {
+          bookSales: Math.floor(Math.random() * 500) + 100,
+          readerEngagement: Math.floor(Math.random() * 30) + 65,
+          marketplaceRank: Math.floor(Math.random() * 1000) + 50,
+          todayRevenue: Math.floor(Math.random() * 200) + 50,
+          realtimeActivity: {
+            currentReaders: Math.floor(Math.random() * 25) + 5,
+            recentPurchases: Math.floor(Math.random() * 8) + 2,
+            reviewsReceived: Math.floor(Math.random() * 5) + 1,
+            marketplaceClicks: Math.floor(Math.random() * 100) + 30
+          }
+        }
+      };
+      
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(realTimeData));
+      }
+    } catch (error) {
+      console.error('Error sending self-publisher analytics:', error);
     }
   }
 
