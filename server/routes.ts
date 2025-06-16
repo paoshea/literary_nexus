@@ -18,6 +18,7 @@ import { SelfPublishingService } from "./selfPublishing";
 import { aiService } from "./aiService";
 import { emailService } from "./email-service";
 import { UserMappingService } from "./userMapping";
+import { exportService } from "./export-service";
 import { achievementService } from "./achievement-service";
 import { readingAchievementService } from "./reading-achievement-service";
 import { readingDashboardService } from "./reading-dashboard-service-simple";

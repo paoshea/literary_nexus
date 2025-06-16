@@ -1361,6 +1361,78 @@ export type InsertCollaborationReward = typeof collaborationRewards.$inferInsert
 export type WritingSession = typeof writingSessions.$inferSelect;
 export type InsertWritingSession = typeof writingSessions.$inferInsert;
 
+// Advanced Data Export System Tables
+export const exportTemplates = pgTable("export_templates", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  templateType: varchar("template_type").notNull(), // 'dashboard', 'analytics', 'custom'
+  dataSource: varchar("data_source").notNull(), // 'platform_analytics', 'user_analytics', 'revenue', etc.
+  configuration: jsonb("configuration").notNull(), // Chart types, filters, time ranges, etc.
+  outputFormats: jsonb("output_formats").notNull(), // ['pdf', 'excel', 'csv']
+  createdBy: varchar("created_by").references(() => users.id),
+  isPublic: boolean("is_public").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const scheduledReports = pgTable("scheduled_reports", {
+  id: serial("id").primaryKey(),
+  templateId: integer("template_id").references(() => exportTemplates.id),
+  userId: varchar("user_id").references(() => users.id),
+  name: varchar("name", { length: 255 }).notNull(),
+  frequency: varchar("frequency").notNull(), // 'daily', 'weekly', 'monthly', 'quarterly'
+  dayOfWeek: integer("day_of_week"), // 1-7 for weekly reports
+  dayOfMonth: integer("day_of_month"), // 1-31 for monthly reports
+  timeOfDay: varchar("time_of_day").notNull(), // '09:00', '14:30', etc.
+  emailRecipients: jsonb("email_recipients").notNull(), // Array of email addresses
+  isActive: boolean("is_active").default(true),
+  lastRun: timestamp("last_run"),
+  nextRun: timestamp("next_run"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const exportJobs = pgTable("export_jobs", {
+  id: serial("id").primaryKey(),
+  templateId: integer("template_id").references(() => exportTemplates.id),
+  scheduledReportId: integer("scheduled_report_id").references(() => scheduledReports.id),
+  userId: varchar("user_id").references(() => users.id),
+  jobType: varchar("job_type").notNull(), // 'manual', 'scheduled'
+  status: varchar("status").notNull().default("pending"), // 'pending', 'processing', 'completed', 'failed'
+  format: varchar("format").notNull(), // 'pdf', 'excel', 'csv'
+  parameters: jsonb("parameters"), // Time range, filters, etc.
+  filePath: varchar("file_path"), // Path to generated file
+  fileSize: integer("file_size"), // File size in bytes
+  errorMessage: text("error_message"),
+  processingStarted: timestamp("processing_started"),
+  processingCompleted: timestamp("processing_completed"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const customReports = pgTable("custom_reports", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  reportConfig: jsonb("report_config").notNull(), // Drag-and-drop configuration
+  isShared: boolean("is_shared").default(false),
+  sharedWith: jsonb("shared_with"), // Array of user IDs or organization IDs
+  accessLevel: varchar("access_level").default("private"), // 'private', 'organization', 'public'
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Export System Types
+export type ExportTemplate = typeof exportTemplates.$inferSelect;
+export type InsertExportTemplate = typeof exportTemplates.$inferInsert;
+export type ScheduledReport = typeof scheduledReports.$inferSelect;
+export type InsertScheduledReport = typeof scheduledReports.$inferInsert;
+export type ExportJob = typeof exportJobs.$inferSelect;
+export type InsertExportJob = typeof exportJobs.$inferInsert;
+export type CustomReport = typeof customReports.$inferSelect;
+export type InsertCustomReport = typeof customReports.$inferInsert;
+
 // Create insert schemas
 export const insertChapterInvitationSchema = createInsertSchema(chapterInvitations).omit({
   id: true,
