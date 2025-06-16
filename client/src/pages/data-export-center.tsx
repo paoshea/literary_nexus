@@ -342,13 +342,13 @@ export default function DataExportCenter() {
 
             {/* Export Configuration */}
             <Card>
-              <CardHeader>
-                <CardTitle>Export Configuration</CardTitle>
-                <CardDescription>
+              <CardHeader className="pb-3 sm:pb-6">
+                <CardTitle className="text-lg sm:text-xl">Export Configuration</CardTitle>
+                <CardDescription className="text-sm">
                   Configure your export parameters and format
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-3 sm:space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="format">Export Format</Label>
                   <Select value={exportFormat} onValueChange={(value: any) => setExportFormat(value)}>
@@ -431,52 +431,56 @@ export default function DataExportCenter() {
           </div>
         </TabsContent>
 
-        <TabsContent value="export-history" className="space-y-6">
+        <TabsContent value="export-history" className="space-y-4 sm:space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle>Recent Exports</CardTitle>
-              <CardDescription>
+            <CardHeader className="pb-3 sm:pb-6">
+              <CardTitle className="text-lg sm:text-xl">Recent Exports</CardTitle>
+              <CardDescription className="text-sm">
                 View and download your recent export jobs
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <ScrollArea className="h-[500px]">
-                <div className="space-y-4">
+              <ScrollArea className="h-[400px] sm:h-[500px]">
+                <div className="space-y-3 sm:space-y-4 pr-2">
                   {(exportJobs || []).map((job: ExportJob) => (
-                    <div key={job.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="flex items-center gap-3">
-                        {getStatusIcon(job.status)}
-                        {getFormatIcon(job.format)}
-                        <div>
-                          <h4 className="font-medium">
+                    <div key={job.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-3 sm:p-4 border rounded-lg gap-3 sm:gap-4">
+                      <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                        <div className="flex-shrink-0 flex items-center gap-1 sm:gap-2">
+                          {getStatusIcon(job.status)}
+                          {getFormatIcon(job.format)}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h4 className="font-medium text-sm sm:text-base truncate">
                             Export #{job.id} - {job.format.toUpperCase()}
                           </h4>
-                          <p className="text-sm text-muted-foreground">
+                          <p className="text-xs sm:text-sm text-muted-foreground">
                             Created {new Date(job.createdAt).toLocaleDateString()}
                             {job.fileSize && ` • ${formatFileSize(job.fileSize)}`}
                           </p>
                           {job.errorMessage && (
-                            <p className="text-sm text-red-500 mt-1">
+                            <p className="text-xs sm:text-sm text-red-500 mt-1 line-clamp-2">
                               Error: {job.errorMessage}
                             </p>
                           )}
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center justify-between sm:justify-end gap-2 flex-shrink-0">
                         <Badge variant={
                           job.status === 'completed' ? 'default' : 
                           job.status === 'failed' ? 'destructive' :
                           job.status === 'processing' ? 'default' : 'secondary'
-                        }>
+                        } className="text-xs">
                           {job.status}
                         </Badge>
                         {job.status === 'completed' && (
                           <Button
                             size="sm"
                             onClick={() => handleDownload(job)}
+                            className="text-xs sm:text-sm h-8 sm:h-9"
                           >
-                            <Download className="w-4 h-4 mr-2" />
-                            Download
+                            <Download className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                            <span className="hidden sm:inline">Download</span>
+                            <span className="sm:hidden">Get</span>
                           </Button>
                         )}
                       </div>
@@ -494,30 +498,30 @@ export default function DataExportCenter() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="scheduled-reports" className="space-y-6">
+        <TabsContent value="scheduled-reports" className="space-y-4 sm:space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle>Automated Report Scheduling</CardTitle>
-              <CardDescription>
+            <CardHeader className="pb-3 sm:pb-6">
+              <CardTitle className="text-lg sm:text-xl">Automated Report Scheduling</CardTitle>
+              <CardDescription className="text-sm">
                 Set up recurring exports with email delivery
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
                 {/* Create Scheduled Report Form */}
-                <div className="space-y-4">
-                  <h3 className="text-lg font-medium">Schedule New Report</h3>
+                <div className="space-y-3 sm:space-y-4">
+                  <h3 className="text-base sm:text-lg font-medium">Schedule New Report</h3>
                   
-                  <div className="space-y-4">
+                  <div className="space-y-3 sm:space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="reportName">Report Name</Label>
-                      <Input placeholder="Monthly Analytics Report" />
+                      <Label htmlFor="reportName" className="text-sm">Report Name</Label>
+                      <Input placeholder="Monthly Analytics Report" className="h-9 sm:h-10" />
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="frequency">Frequency</Label>
+                      <Label htmlFor="frequency" className="text-sm">Frequency</Label>
                       <Select>
-                        <SelectTrigger>
+                        <SelectTrigger className="h-9 sm:h-10">
                           <SelectValue placeholder="Select frequency" />
                         </SelectTrigger>
                         <SelectContent>
@@ -530,49 +534,49 @@ export default function DataExportCenter() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="timeOfDay">Time of Day</Label>
-                      <Input type="time" defaultValue="09:00" />
+                      <Label htmlFor="timeOfDay" className="text-sm">Time of Day</Label>
+                      <Input type="time" defaultValue="09:00" className="h-9 sm:h-10" />
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="recipients">Email Recipients</Label>
+                      <Label htmlFor="recipients" className="text-sm">Email Recipients</Label>
                       <Textarea 
                         placeholder="Enter email addresses, separated by commas"
-                        className="resize-none"
+                        className="resize-none min-h-[80px] sm:min-h-[100px] text-sm"
                       />
                     </div>
 
-                    <Button className="w-full">
-                      <Calendar className="w-4 h-4 mr-2" />
+                    <Button className="w-full h-9 sm:h-10 text-sm">
+                      <Calendar className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
                       Schedule Report
                     </Button>
                   </div>
                 </div>
 
                 {/* Existing Scheduled Reports */}
-                <div className="space-y-4">
-                  <h3 className="text-lg font-medium">Active Schedules</h3>
+                <div className="space-y-3 sm:space-y-4">
+                  <h3 className="text-base sm:text-lg font-medium">Active Schedules</h3>
                   
-                  <ScrollArea className="h-[400px]">
-                    <div className="space-y-3">
+                  <ScrollArea className="h-[350px] sm:h-[400px]">
+                    <div className="space-y-3 pr-2">
                       {(scheduledReports || []).map((report: ScheduledReport) => (
-                        <div key={report.id} className="p-3 border rounded-lg">
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <h4 className="font-medium">{report.name}</h4>
-                              <p className="text-sm text-muted-foreground">
+                        <div key={report.id} className="p-3 sm:p-4 border rounded-lg">
+                          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                            <div className="min-w-0 flex-1">
+                              <h4 className="font-medium text-sm sm:text-base truncate">{report.name}</h4>
+                              <p className="text-xs sm:text-sm text-muted-foreground">
                                 {report.frequency} at {report.timeOfDay}
                               </p>
                               <p className="text-xs text-muted-foreground">
                                 Next run: {new Date(report.nextRun).toLocaleDateString()}
                               </p>
                             </div>
-                            <div className="flex items-center gap-2">
-                              <Badge variant={report.isActive ? 'default' : 'secondary'}>
+                            <div className="flex items-center justify-between sm:justify-end gap-2 flex-shrink-0">
+                              <Badge variant={report.isActive ? 'default' : 'secondary'} className="text-xs">
                                 {report.isActive ? 'Active' : 'Paused'}
                               </Badge>
-                              <Button size="sm" variant="outline">
-                                <Settings className="w-4 h-4" />
+                              <Button size="sm" variant="outline" className="h-8 w-8 p-0">
+                                <Settings className="w-3 h-3 sm:w-4 sm:h-4" />
                               </Button>
                             </div>
                           </div>
@@ -592,15 +596,15 @@ export default function DataExportCenter() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="custom-builder" className="space-y-6">
+        <TabsContent value="custom-builder" className="space-y-4 sm:space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle>Custom Report Builder</CardTitle>
-              <CardDescription>
+            <CardHeader className="pb-3 sm:pb-6">
+              <CardTitle className="text-lg sm:text-xl">Custom Report Builder</CardTitle>
+              <CardDescription className="text-sm">
                 Create personalized reports with drag-and-drop components
               </CardDescription>
             </CardHeader>
-            <CardContent className="p-0">
+            <CardContent className="p-2 sm:p-4 lg:p-0">
               <CustomReportBuilder
                 onSave={(reportData) => {
                   console.log('Saving custom report:', reportData);

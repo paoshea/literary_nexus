@@ -147,10 +147,11 @@ export function UltraDeploymentSafeHeader() {
     { path: "/self-publishing-marketplace", label: "Marketplace", desc: "Publish and sell" },
     { path: "/publisher-organizations", label: "Organizations", desc: "Publisher management" },
     { path: "/submissions", label: "Submissions", desc: "Manuscript submissions" },
-    // Analytics Section (4 items)
+    // Analytics Section (5 items)
     { path: "/analytics", label: "Reading Stats", desc: "Personal analytics" },
     { path: "/author-analytics", label: "Author Analytics", desc: "Writing insights" },
     { path: "/collaboration-analytics", label: "Collaboration Analytics", desc: "Team metrics" },
+    { path: "/data-export-center", label: "Data Export Center", desc: "Advanced export tools" },
     { path: "/platform-owner-analytics", label: "Platform Analytics", desc: "Admin dashboard" },
     // Community Section (4 items)
     { path: "/collaboration-hub", label: "Collaboration Hub", desc: "Work together" },
