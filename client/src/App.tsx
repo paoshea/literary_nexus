@@ -84,6 +84,7 @@ import OfflineLibrary from "@/pages/offline-library";
 import AuthorGamification from "@/pages/author-gamification";
 import ReaderGamification from "@/pages/reader-gamification";
 import RealTimeAnalytics from "@/pages/real-time-analytics";
+import DataExportCenter from "@/pages/data-export-center";
 import BookClubsPage from "@/pages/book-clubs-page";
 import ReadingStats from "@/pages/reading-stats";
 import AIWritingAssistant from "@/pages/ai-writing-assistant";
@@ -196,6 +197,7 @@ function Router() {
         <Route path="/self-publishing-marketplace" component={SelfPublishingMarketplace} />
         <Route path="/analytics" component={AnalyticsDashboard} />
         <Route path="/real-time-analytics" component={RealTimeAnalytics} />
+        <Route path="/data-export-center" component={DataExportCenter} />
         <Route path="/marketplace" component={SelfPublishingMarketplace} />
         <Route path="/photo-books" component={PhotoBooks} />
         <Route path="/photo-stories" component={JournalLibrary} />

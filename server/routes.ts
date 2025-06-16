@@ -146,6 +146,134 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Auth middleware
   await setupAuth(app);
+
+  // ===============================
+  // Advanced Data Export System Routes
+  // ===============================
+
+  // Get export templates
+  app.get('/api/export/templates', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const userTemplates = await exportService.getUserTemplates(userId);
+      const publicTemplates = await exportService.getPublicTemplates();
+      
+      res.json({
+        userTemplates,
+        publicTemplates
+      });
+    } catch (error) {
+      console.error('Error fetching export templates:', error);
+      res.status(500).json({ message: 'Failed to fetch export templates' });
+    }
+  });
+
+  // Create export job
+  app.post('/api/export/jobs', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const exportRequest = {
+        ...req.body,
+        userId
+      };
+      
+      const job = await exportService.createExportJob(exportRequest);
+      res.json(job);
+    } catch (error) {
+      console.error('Error creating export job:', error);
+      res.status(500).json({ message: 'Failed to create export job' });
+    }
+  });
+
+  // Get user export jobs
+  app.get('/api/export/jobs', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const jobs = await exportService.getUserExportJobs(userId);
+      res.json(jobs);
+    } catch (error) {
+      console.error('Error fetching export jobs:', error);
+      res.status(500).json({ message: 'Failed to fetch export jobs' });
+    }
+  });
+
+  // Download export file
+  app.get('/api/export/jobs/:jobId/download', isAuthenticated, async (req: any, res) => {
+    try {
+      const jobId = parseInt(req.params.jobId);
+      const job = await exportService.getExportJob(jobId);
+      
+      if (!job || job.userId !== req.user.claims.sub) {
+        return res.status(404).json({ message: 'Export job not found' });
+      }
+      
+      const filePath = exportService.getExportFilePath(job);
+      if (!filePath) {
+        return res.status(404).json({ message: 'Export file not ready' });
+      }
+      
+      const filename = path.basename(filePath);
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Content-Type', 'application/octet-stream');
+      
+      const fileStream = fs.createReadStream(filePath);
+      fileStream.pipe(res);
+    } catch (error) {
+      console.error('Error downloading export file:', error);
+      res.status(500).json({ message: 'Failed to download export file' });
+    }
+  });
+
+  // Create scheduled report
+  app.post('/api/export/scheduled-reports', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const reportData = { ...req.body, userId };
+      
+      const report = await exportService.scheduleReport(reportData);
+      res.json(report);
+    } catch (error) {
+      console.error('Error creating scheduled report:', error);
+      res.status(500).json({ message: 'Failed to create scheduled report' });
+    }
+  });
+
+  // Get user scheduled reports
+  app.get('/api/export/scheduled-reports', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const reports = await exportService.getUserScheduledReports(userId);
+      res.json(reports);
+    } catch (error) {
+      console.error('Error fetching scheduled reports:', error);
+      res.status(500).json({ message: 'Failed to fetch scheduled reports' });
+    }
+  });
+
+  // Export API for third-party business intelligence
+  app.get('/api/export/data/platform-analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const userRole = req.user.claims.platform_role || 'user';
+      if (userRole !== 'platform_owner') {
+        return res.status(403).json({ message: 'Access denied - platform owner only' });
+      }
+      
+      const { timeRange = '30d' } = req.query;
+      const analytics = await storage.getComprehensivePlatformAnalytics();
+      
+      res.json({
+        data: analytics,
+        metadata: {
+          timeRange,
+          generatedAt: new Date().toISOString(),
+          platform: 'BookBridge'
+        }
+      });
+    } catch (error) {
+      console.error('Error fetching platform analytics API data:', error);
+      res.status(500).json({ message: 'Failed to fetch platform analytics data' });
+    }
+  });
   
   // Configure passport for email/password authentication
   passport.use(new LocalStrategy({
