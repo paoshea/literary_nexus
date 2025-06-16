@@ -84,6 +84,12 @@ import OfflineLibrary from "@/pages/offline-library";
 import AuthorGamification from "@/pages/author-gamification";
 import ReaderGamification from "@/pages/reader-gamification";
 import RealTimeAnalytics from "@/pages/real-time-analytics";
+import BookClubs from "@/pages/book-clubs";
+import ReadingStats from "@/pages/reading-stats";
+import AIAssistant from "@/pages/ai-assistant";
+import AuthorAnalytics from "@/pages/author-analytics";
+import WritingGoals from "@/pages/writing-goals";
+import WritingChallenges from "@/pages/writing-challenges";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();

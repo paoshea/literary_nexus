@@ -1,409 +1,154 @@
-import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { useLocation } from "wouter";
+import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { useAuth } from "@/hooks/useAuth";
-import AiChat from "@/components/ai-chat";
-import { DocumentAnalysis } from "@/components/document-analysis";
-import { WritingAssistance } from "@/components/writing-assistance";
-import { ContentGeneration } from "@/components/content-generation";
-import { BookGenerator } from "@/components/book-generator";
-import { AiOnboardingGuide } from "@/components/ai-onboarding-guide";
-import { NexusPersonalityBadge } from "@/components/nexus-personality-badge";
-import { AiPersonalityTips } from "@/components/ai-personality-tips";
-import { SparkleEffect, useSparkleOnSuggestion } from "@/components/sparkle-effect";
-import { ConfettiBurst, useConfettiOnMilestone } from "@/components/confetti-burst";
-import { WritingStreakRewards } from "@/components/writing-streak-rewards";
-import { Bot, MessageSquare, Zap, Settings, BookOpen, Edit3, Users, FileText, PenTool, Sparkles, X, Wand2 } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Bot, Sparkles, FileText, BookOpen, MessageSquare, Lightbulb } from "lucide-react";
 
-export default function AiAssistant() {
-  const { user } = useAuth();
-  const [, setLocation] = useLocation();
-  const [activeTab, setActiveTab] = useState("chat");
-  const [showOnboarding, setShowOnboarding] = useState(false);
-  const [showInteractiveGuide, setShowInteractiveGuide] = useState(false);
-  const [nexusPersonality, setNexusPersonality] = useState<string | null>(null);
+const assistanceTypes = [
+  { id: "grammar", name: "Grammar Check", icon: FileText, description: "Fix grammar and punctuation" },
+  { id: "style", name: "Style Enhancement", icon: Sparkles, description: "Improve writing style and flow" },
+  { id: "plot", name: "Plot Development", icon: BookOpen, description: "Get plot ideas and structure help" },
+  { id: "character", name: "Character Development", icon: MessageSquare, description: "Develop rich, compelling characters" },
+  { id: "dialogue", name: "Dialogue Improvement", icon: MessageSquare, description: "Write natural, engaging dialogue" },
+  { id: "ideas", name: "Creative Ideas", icon: Lightbulb, description: "Brainstorm new concepts and themes" }
+];
 
-  // Check if user is visiting for the first time
-  useEffect(() => {
-    const hasSeenOnboarding = localStorage.getItem('ai-assistant-onboarding');
-    const hasCompletedInteractiveGuide = localStorage.getItem('nexus-onboarding-completed');
-    const savedPersonality = localStorage.getItem('nexus-personality');
-    
-    if (savedPersonality) {
-      setNexusPersonality(savedPersonality);
-    }
-    
-    if (!hasSeenOnboarding) {
-      setShowOnboarding(true);
-    }
-    
-    if (!hasCompletedInteractiveGuide && hasSeenOnboarding) {
-      setShowInteractiveGuide(true);
-    }
-  }, []);
+const recentSuggestions = [
+  {
+    type: "Character Development",
+    suggestion: "Consider adding a mysterious backstory to your protagonist that slowly reveals their motivation.",
+    timestamp: "2 hours ago"
+  },
+  {
+    type: "Style Enhancement", 
+    suggestion: "Try varying your sentence structure to create better rhythm and flow.",
+    timestamp: "1 day ago"
+  },
+  {
+    type: "Plot Development",
+    suggestion: "The conflict could be heightened by introducing a time constraint or deadline.",
+    timestamp: "2 days ago"
+  }
+];
 
-  const handleDismissOnboarding = () => {
-    localStorage.setItem('ai-assistant-onboarding', 'true');
-    setShowOnboarding(false);
-    setShowInteractiveGuide(true);
+export default function AIAssistant() {
+  const [selectedType, setSelectedType] = useState("grammar");
+  const [inputText, setInputText] = useState("");
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+  const handleAnalyze = () => {
+    setIsAnalyzing(true);
+    // Simulate AI analysis
+    setTimeout(() => {
+      setIsAnalyzing(false);
+    }, 2000);
   };
-
-  const handleStartInteractiveGuide = () => {
-    localStorage.setItem('ai-assistant-onboarding', 'true');
-    setShowOnboarding(false);
-    setShowInteractiveGuide(true);
-  };
-
-  const handleCompleteGuide = (personality: string) => {
-    localStorage.setItem('nexus-onboarding-completed', 'true');
-    localStorage.setItem('nexus-personality', personality);
-    setNexusPersonality(personality);
-    setShowInteractiveGuide(false);
-  };
-
-  const handleStepAction = (stepId: string) => {
-    setActiveTab(stepId);
-    setShowInteractiveGuide(false);
-  };
-
-  const handleTryTip = (tip: { example: string }) => {
-    // In a real implementation, this would pass the tip.example to the chat component
-  };
-
-  const getPersonalityGreeting = () => {
-    const personalities = {
-      mentor: "Welcome back, fellow storyteller! How can I guide your creative journey today?",
-      collaborator: "Hey there, creative genius! Ready to brainstorm some amazing ideas together?",
-      analyst: "Greetings. I'm ready to optimize your writing with precision and expertise.",
-      storyteller: "Once upon a time, you returned to craft more magical tales. What story shall we weave today?"
-    };
-    
-    return nexusPersonality ? personalities[nexusPersonality as keyof typeof personalities] : null;
-  };
-
-  // Fetch user's AI usage stats
-  const { data: usageStats } = useQuery({
-    queryKey: ["/api/ai/usage-stats"],
-    enabled: !!user,
-  });
-
-  // Fetch recent conversations
-  const { data: conversations } = useQuery({
-    queryKey: ["/api/ai/conversations"],
-    enabled: !!user,
-  });
-
-  const aiFeatures = [
-    {
-      id: "general",
-      title: "General Chat",
-      description: "Ask questions, get help with writing, or discuss ideas",
-      icon: MessageSquare,
-      color: "bg-blue-500",
-    },
-    {
-      id: "writing",
-      title: "Writing Assistant", 
-      description: "Get help with grammar, style, tone, and structure",
-      icon: PenTool,
-      color: "bg-green-500",
-    },
-    {
-      id: "content",
-      title: "Content Generation",
-      description: "Generate new content, expand existing text, and create stories",
-      icon: Edit3,
-      color: "bg-yellow-500",
-    },
-    {
-      id: "document",
-      title: "Document Analysis",
-      description: "Analyze manuscripts for plot, character development, and structure",
-      icon: FileText,
-      color: "bg-red-500",
-    },
-    {
-      id: "book",
-      title: "Book Analysis",
-      description: "Analyze plot, characters, and narrative structure",
-      icon: BookOpen,
-      color: "bg-purple-500",
-    },
-    {
-      id: "collaboration",
-      title: "Reader Engagement",
-      description: "Generate discussion questions and reader guides", 
-      icon: Users,
-      color: "bg-orange-500",
-    },
-  ];
 
   return (
-    <div className="container mx-auto p-2 sm:p-3 md:p-4 lg:p-6 max-w-7xl">
-      {/* Header with Nexus introduction */}
-      <div className="mb-3 sm:mb-4 md:mb-6 lg:mb-8">
-        <div className="flex flex-col gap-2 sm:gap-3 mb-2">
-          <div className="flex items-start gap-2 sm:gap-3">
-            <div className="relative flex-shrink-0">
-              <Bot className="w-5 h-5 sm:w-6 sm:h-6 md:w-7 md:h-7 lg:w-8 lg:h-8 text-primary" />
-              <Sparkles className="w-2.5 h-2.5 sm:w-3 sm:h-3 absolute -top-0.5 -right-0.5 sm:-top-1 sm:-right-1 text-yellow-500" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <h1 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold leading-tight">
-                Meet Nexus
-              </h1>
-              <p className="text-sm sm:text-base md:text-lg lg:text-xl font-normal text-muted-foreground">
-                Your AI Writing Companion
-              </p>
-            </div>
-          </div>
-          {nexusPersonality && (
-            <div className="flex items-center gap-2 pl-7 sm:pl-9 md:pl-10 lg:pl-11">
-              <NexusPersonalityBadge personality={nexusPersonality} size="sm" />
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowInteractiveGuide(true)}
-                className="text-xs px-2 py-1 h-6"
-                title="Change personality"
-              >
-                <Settings className="w-3 h-3" />
-              </Button>
-            </div>
-          )}
+    <div className="container mx-auto py-6 space-y-6">
+      <div className="flex items-center space-x-2">
+        <Bot className="h-8 w-8 text-primary" />
+        <div>
+          <h1 className="text-3xl font-bold">AI Writing Assistant</h1>
+          <p className="text-muted-foreground">Get intelligent suggestions to improve your writing</p>
         </div>
-        <p className="text-xs sm:text-sm md:text-base text-muted-foreground">
-          Advanced AI-powered writing tools, document analysis, and creative assistance to elevate your storytelling
-        </p>
       </div>
 
-      {/* Onboarding Welcome Message */}
-      {showOnboarding && (
-        <Alert className="mb-3 sm:mb-4 md:mb-6 border-blue-200 bg-blue-50 dark:bg-blue-950 dark:border-blue-800">
-          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-            <div className="flex items-start gap-3 flex-1 min-w-0">
-              <div className="bg-blue-500 p-2 rounded-full flex-shrink-0">
-                <Bot className="w-5 h-5 text-white" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <AlertTitle className="text-blue-900 dark:text-blue-100 text-base font-semibold mb-2">
-                  Welcome to Nexus!
-                </AlertTitle>
-                <AlertDescription className="text-blue-800 dark:text-blue-200 text-sm leading-relaxed mb-3">
-                  I'm your personal AI writing companion. I can help you with writing assistance, content generation, document analysis, and book creation.
-                </AlertDescription>
-                <div className="flex flex-col gap-2">
-                  <Button 
-                    onClick={handleStartInteractiveGuide}
-                    className="bg-blue-600 hover:bg-blue-700 text-white w-full sm:w-auto justify-center"
-                    size="default"
+      <Tabs defaultValue="assistant" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="assistant">AI Assistant</TabsTrigger>
+          <TabsTrigger value="history">Recent Suggestions</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="assistant" className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-3">
+            <Card className="lg:col-span-1">
+              <CardHeader>
+                <CardTitle>Assistance Type</CardTitle>
+                <CardDescription>Choose what kind of help you need</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {assistanceTypes.map((type) => (
+                  <Button
+                    key={type.id}
+                    variant={selectedType === type.id ? "default" : "outline"}
+                    className="w-full justify-start"
+                    onClick={() => setSelectedType(type.id)}
                   >
-                    <Wand2 className="w-4 h-4 mr-2" />
-                    Interactive Setup
+                    <type.icon className="h-4 w-4 mr-2" />
+                    {type.name}
                   </Button>
+                ))}
+              </CardContent>
+            </Card>
+
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Sparkles className="h-5 w-5 mr-2" />
+                  {assistanceTypes.find(t => t.id === selectedType)?.name}
+                </CardTitle>
+                <CardDescription>
+                  {assistanceTypes.find(t => t.id === selectedType)?.description}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <Textarea
+                  placeholder="Paste your text here for AI analysis and suggestions..."
+                  value={inputText}
+                  onChange={(e) => setInputText(e.target.value)}
+                  rows={8}
+                  className="min-h-[200px]"
+                />
+                <div className="flex items-center justify-between">
+                  <div className="text-sm text-muted-foreground">
+                    {inputText.length} characters
+                  </div>
                   <Button 
-                    variant="outline" 
-                    onClick={handleDismissOnboarding}
-                    className="w-full sm:w-auto justify-center border-blue-300 text-blue-700 hover:bg-blue-100"
-                    size="default"
+                    onClick={handleAnalyze}
+                    disabled={!inputText.trim() || isAnalyzing}
                   >
-                    Skip for Now
+                    {isAnalyzing ? "Analyzing..." : "Get AI Suggestions"}
                   </Button>
                 </div>
-              </div>
-            </div>
-            <Button 
-              variant="ghost" 
-              size="sm"
-              onClick={handleDismissOnboarding}
-              className="self-start sm:self-center flex-shrink-0 h-8 w-8 p-0 text-blue-600 hover:text-blue-800 hover:bg-blue-100 dark:text-blue-400"
-            >
-              <X className="w-4 h-4" />
-            </Button>
-          </div>
-        </Alert>
-      )}
-
-      {/* Personality greeting */}
-      {nexusPersonality && !showOnboarding && (
-        <Alert className="mb-3 sm:mb-4 md:mb-6 border-green-200 bg-green-50 dark:bg-green-950 dark:border-green-800">
-          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-            <div className="flex items-start gap-3 flex-1 min-w-0">
-              <NexusPersonalityBadge personality={nexusPersonality} size="sm" />
-              <div className="flex-1 min-w-0">
-                <AlertTitle className="text-green-900 dark:text-green-100 text-base font-semibold mb-2">
-                  {getPersonalityGreeting()}
-                </AlertTitle>
-                <AlertDescription className="text-green-800 dark:text-green-200 text-sm leading-relaxed">
-                  I'm ready to assist with your writing needs using my {nexusPersonality} approach.
-                </AlertDescription>
-              </div>
-            </div>
-            <Button 
-              variant="ghost" 
-              size="sm"
-              onClick={() => setShowInteractiveGuide(true)}
-              className="self-start sm:self-center flex-shrink-0 h-8 w-8 p-0 text-green-600 hover:text-green-800 hover:bg-green-100 dark:text-green-400"
-              title="Restart Interactive Guide"
-            >
-              <Wand2 className="w-4 h-4" />
-            </Button>
-          </div>
-        </Alert>
-      )}
-
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-3 sm:space-y-4 md:space-y-6">
-        <div className="w-full overflow-x-auto">
-          <TabsList className="grid w-full min-w-[480px] grid-cols-6 gap-0.5 sm:gap-1 h-auto p-1 sm:min-w-0">
-            <TabsTrigger value="chat" className="text-xs sm:text-sm py-1.5 sm:py-2 px-1 sm:px-2 whitespace-nowrap">Chat</TabsTrigger>
-            <TabsTrigger value="writing" className="text-xs sm:text-sm py-1.5 sm:py-2 px-1 sm:px-2 whitespace-nowrap">Writing</TabsTrigger>
-            <TabsTrigger value="content" className="text-xs sm:text-sm py-1.5 sm:py-2 px-1 sm:px-2 whitespace-nowrap">Content</TabsTrigger>
-            <TabsTrigger value="book" className="text-xs sm:text-sm py-1.5 sm:py-2 px-1 sm:px-2 whitespace-nowrap">Book Gen</TabsTrigger>
-            <TabsTrigger value="document" className="text-xs sm:text-sm py-1.5 sm:py-2 px-1 sm:px-2 whitespace-nowrap">Analysis</TabsTrigger>
-            <TabsTrigger value="history" className="text-xs sm:text-sm py-1.5 sm:py-2 px-1 sm:px-2 whitespace-nowrap">History</TabsTrigger>
-          </TabsList>
-        </div>
-
-        <TabsContent value="chat" className="space-y-3 sm:space-y-4 md:space-y-6">
-          <div className="flex flex-col lg:grid lg:grid-cols-3 gap-3 sm:gap-4 md:gap-6">
-            <div className="lg:col-span-2 order-1">
-              <AiChat personality={nexusPersonality || undefined} />
-            </div>
-            {nexusPersonality && (
-              <div className="lg:col-span-1 order-2 lg:order-none">
-                <div className="lg:sticky lg:top-6">
-                  <AiPersonalityTips 
-                    currentPersonality={nexusPersonality}
-                    onTryTip={handleTryTip}
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-        </TabsContent>
-
-        <TabsContent value="writing" className="space-y-3 sm:space-y-4 md:space-y-6">
-          <WritingAssistance />
-        </TabsContent>
-
-        <TabsContent value="content" className="space-y-3 sm:space-y-4 md:space-y-6">
-          <ContentGeneration />
-        </TabsContent>
-
-        <TabsContent value="book" className="space-y-3 sm:space-y-4 md:space-y-6">
-          <BookGenerator />
-        </TabsContent>
-
-        <TabsContent value="document" className="space-y-3 sm:space-y-4 md:space-y-6">
-          <DocumentAnalysis />
-        </TabsContent>
-
-        <TabsContent value="history" className="space-y-3 sm:space-y-4 md:space-y-6">
-          {/* Usage Stats */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
-            <Card>
-              <CardContent className="p-3 sm:p-4">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                  <div>
-                    <p className="text-xs sm:text-sm text-muted-foreground">Queries Used</p>
-                    <p className="text-lg sm:text-2xl font-bold">{(usageStats as any)?.queriesUsed || 0}</p>
-                  </div>
-                  <Zap className="w-5 h-5 sm:w-8 sm:h-8 text-blue-500 self-start sm:self-auto" />
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-3 sm:p-4">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                  <div>
-                    <p className="text-xs sm:text-sm text-muted-foreground">Total Tokens</p>
-                    <p className="text-lg sm:text-2xl font-bold">{(usageStats as any)?.totalTokens || 0}</p>
-                  </div>
-                  <FileText className="w-5 h-5 sm:w-8 sm:h-8 text-green-500 self-start sm:self-auto" />
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-3 sm:p-4">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                  <div>
-                    <p className="text-xs sm:text-sm text-muted-foreground">Messages</p>
-                    <p className="text-lg sm:text-2xl font-bold">{(usageStats as any)?.totalMessages || 0}</p>
-                  </div>
-                  <MessageSquare className="w-5 h-5 sm:w-8 sm:h-8 text-purple-500 self-start sm:self-auto" />
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-3 sm:p-4">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                  <div>
-                    <p className="text-xs sm:text-sm text-muted-foreground">Conversations</p>
-                    <p className="text-lg sm:text-2xl font-bold">{Array.isArray(conversations) ? conversations.length : 0}</p>
-                  </div>
-                  <MessageSquare className="w-5 h-5 sm:w-8 sm:h-8 text-orange-500 self-start sm:self-auto" />
-                </div>
               </CardContent>
             </Card>
           </div>
 
+          {isAnalyzing && (
+            <Card>
+              <CardContent className="py-8">
+                <div className="flex items-center justify-center space-x-2">
+                  <Bot className="h-6 w-6 animate-pulse text-primary" />
+                  <span>AI is analyzing your text...</span>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="history" className="space-y-6">
           <Card>
-            <CardHeader className="p-3 sm:p-4 md:p-6">
-              <CardTitle className="text-base sm:text-lg">Recent Conversations</CardTitle>
-              <CardDescription className="text-xs sm:text-sm">
-                Your recent AI conversations and chat history
-              </CardDescription>
+            <CardHeader>
+              <CardTitle>Recent AI Suggestions</CardTitle>
+              <CardDescription>Your previous interactions with the AI assistant</CardDescription>
             </CardHeader>
-            <CardContent className="p-3 sm:p-4 md:p-6">
-              {Array.isArray(conversations) && conversations.length > 0 ? (
-                <div className="space-y-3 sm:space-y-4">
-                  {conversations.slice(0, 10).map((conv: any) => (
-                    <div key={conv.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-3 sm:p-4 border rounded-lg gap-2 sm:gap-4">
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-medium truncate text-sm sm:text-base">{conv.title}</h3>
-                        <div className="flex flex-wrap items-center gap-1 sm:gap-2 mt-1">
-                          <Badge variant="secondary" className="text-xs">{conv.provider}</Badge>
-                          <Badge variant="outline" className="text-xs">{conv.model}</Badge>
-                          <span className="text-xs sm:text-sm text-muted-foreground">
-                            {conv.totalMessages} messages
-                          </span>
-                        </div>
-                      </div>
-                      <div className="text-xs sm:text-sm text-muted-foreground shrink-0">
-                        {new Date(conv.lastMessageAt).toLocaleDateString()}
-                      </div>
-                    </div>
-                  ))}
+            <CardContent className="space-y-4">
+              {recentSuggestions.map((suggestion, index) => (
+                <div key={index} className="border rounded-lg p-4 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Badge variant="secondary">{suggestion.type}</Badge>
+                    <span className="text-sm text-muted-foreground">{suggestion.timestamp}</span>
+                  </div>
+                  <p className="text-sm">{suggestion.suggestion}</p>
                 </div>
-              ) : (
-                <div className="text-center py-6 sm:py-8">
-                  <MessageSquare className="w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-3 sm:mb-4 text-muted-foreground" />
-                  <h3 className="text-base sm:text-lg font-semibold mb-2">No conversations yet</h3>
-                  <p className="text-muted-foreground mb-3 sm:mb-4 text-sm sm:text-base">
-                    Start your first AI conversation to see it here
-                  </p>
-                  <Button onClick={() => setActiveTab("chat")} className="text-xs sm:text-sm h-8 sm:h-9">
-                    Start Chatting
-                  </Button>
-                </div>
-              )}
+              ))}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-
-      {/* Interactive Onboarding Guide */}
-      <AiOnboardingGuide
-        isOpen={showInteractiveGuide}
-        onClose={() => setShowInteractiveGuide(false)}
-        onComplete={handleCompleteGuide}
-        onStepAction={handleStepAction}
-      />
     </div>
   );
 }
