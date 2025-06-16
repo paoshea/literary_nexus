@@ -92,6 +92,7 @@ import WritingGoals from "@/pages/writing-goals";
 import WritingChallenges from "@/pages/writing-challenges";
 import CollaborationHub from "@/pages/collaboration-hub";
 import CreateBook from "@/pages/create-book";
+import FoundingMembersShowcase from "@/pages/founding-members-showcase";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -126,6 +127,7 @@ function Router() {
         <Route path="/community-forum" component={CommunityForum} />
         <Route path="/photo-books-demo" component={PhotoBooksDemo} />
         <Route path="/whats-new" component={WhatsNew} />
+        <Route path="/founding-members" component={FoundingMembersShowcase} />
         <Route path="/shared/quote-book/:id" component={SharedQuoteBook} />
         <Route component={Landing} />
       </Switch>
