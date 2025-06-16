@@ -613,7 +613,7 @@ export function ImprovedNavigation() {
 
           {/* Primary Navigation */}
           <nav className="flex-1 px-4 py-6 space-y-2">
-            {navigationSections.map((section: any) => {
+            {accessibleNavigationSections.map((section: any) => {
               const isExpanded = expandedSections.has(section.id);
               return (
                 <Collapsible
@@ -642,14 +642,12 @@ export function ImprovedNavigation() {
                 </CollapsibleTrigger>
                 <CollapsibleContent className="space-y-1 ml-8 mt-1">
                   {section.subItems.map((item: any) => {
-                    const isLocked = isNavigationItemLocked(item.href, userTier, isFoundingMember, lifetimeMembership);
-                    
-                    if (isLocked) {
+                    if (item.isLocked) {
                       return (
                         <UpgradePrompt
                           key={item.href}
                           currentTier={userTier}
-                          requiredTier={(FEATURE_TIER_REQUIREMENTS[item.href] || 'reader') as SubscriptionTier}
+                          requiredTier={item.requiredTier}
                           featureName={item.label}
                           className="w-full"
                         >
