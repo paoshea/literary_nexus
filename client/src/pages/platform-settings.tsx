@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare } from "lucide-react";
+import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare, ChevronDown, ChevronUp, Eye, UserCheck } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 interface FoundingMemberLimits {
@@ -636,6 +636,8 @@ export default function PlatformSettings() {
   const [readersLimit, setReadersLimit] = useState("");
   const [loading, setLoading] = useState(false);
   const [updating, setUpdating] = useState(false);
+  const [expandedCards, setExpandedCards] = useState<{[key: string]: boolean}>({});
+  const [foundingMembers, setFoundingMembers] = useState<any[]>([]);
 
   // Check if user is platform admin
   const isPlatformAdmin = user?.isPlatformAdmin;
@@ -643,6 +645,7 @@ export default function PlatformSettings() {
   useEffect(() => {
     if (isAuthenticated && isPlatformAdmin) {
       fetchLimits();
+      fetchFoundingMembers();
     }
   }, [isAuthenticated, isPlatformAdmin]);
 
