@@ -315,6 +315,12 @@ const HARDCODED_NAVIGATION_SECTIONS = [
     description: 'Track your progress and engagement',
     subItems: [
       { 
+        href: '/real-time-analytics', 
+        label: 'Real-Time Analytics', 
+        icon: Zap, 
+        description: 'Live dashboard updates with role-based metrics for Platform Owner, Author, and Reader'
+      },
+      { 
         href: '/reading-analytics', 
         label: 'Reading Stats & Achievements', 
         icon: BookOpen, 
