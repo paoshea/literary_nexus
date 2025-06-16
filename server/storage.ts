@@ -5775,7 +5775,7 @@ export class DatabaseStorage implements IStorage {
         );
 
       const totalPoints = await db
-        .select({ total: sum(userPoints.points) })
+        .select({ total: sql<number>`SUM(${userPoints.points}::integer)` })
         .from(userPoints)
         .where(eq(userPoints.userId, userId));
 
@@ -5803,7 +5803,7 @@ export class DatabaseStorage implements IStorage {
       const leaderboard = await db
         .select({
           userId: userPoints.userId,
-          totalPoints: sum(userPoints.points),
+          totalPoints: sql<number>`SUM(${userPoints.points}::integer)`,
           user: {
             id: users.id,
             firstName: users.firstName,
@@ -5814,7 +5814,7 @@ export class DatabaseStorage implements IStorage {
         .from(userPoints)
         .innerJoin(users, eq(userPoints.userId, users.id))
         .groupBy(userPoints.userId, users.id, users.firstName, users.lastName, users.email)
-        .orderBy(desc(sum(userPoints.points)))
+        .orderBy(desc(sql<number>`SUM(${userPoints.points}::integer)`))
         .limit(20);
       
       return leaderboard;
