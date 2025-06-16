@@ -10676,10 +10676,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/predictive-analytics/market-trends', isAuthenticated, async (req: any, res) => {
     try {
-      const category = req.query.category;
-      const timeframe = req.query.timeframe || '6_months';
+      const userId = req.user.id;
+      const request = {
+        categories: req.query.categories ? req.query.categories.split(',') : ['general'],
+        timeHorizon: req.query.timeHorizon || 'medium_term',
+        includeCompetitiveAnalysis: req.query.includeCompetitiveAnalysis === 'true'
+      };
       
-      const trends = await predictiveAnalyticsService.analyzeMarketTrends(category, timeframe);
+      const trends = await simplePredictiveAnalyticsService.analyzeMarketTrends(userId, request);
       res.json(trends);
     } catch (error) {
       console.error('Error analyzing market trends:', error);
