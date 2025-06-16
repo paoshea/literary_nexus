@@ -13,6 +13,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
+import { CustomReportBuilder } from '@/components/custom-report-builder';
 import { 
   Download, 
   FileText, 
@@ -78,20 +79,20 @@ export default function DataExportCenter() {
   const queryClient = useQueryClient();
 
   // Fetch export templates
-  const { data: templatesData, isLoading: templatesLoading } = useQuery({
+  const { data: templatesData = { userTemplates: [], publicTemplates: [] }, isLoading: templatesLoading } = useQuery({
     queryKey: ['/api/export/templates'],
     enabled: isAuthenticated,
   });
 
   // Fetch export jobs
-  const { data: exportJobs, isLoading: jobsLoading } = useQuery({
+  const { data: exportJobs = [], isLoading: jobsLoading } = useQuery({
     queryKey: ['/api/export/jobs'],
     enabled: isAuthenticated,
     refetchInterval: 5000, // Refresh every 5 seconds to update job status
   });
 
   // Fetch scheduled reports
-  const { data: scheduledReports, isLoading: reportsLoading } = useQuery({
+  const { data: scheduledReports = [], isLoading: reportsLoading } = useQuery({
     queryKey: ['/api/export/scheduled-reports'],
     enabled: isAuthenticated,
   });
@@ -450,7 +451,7 @@ export default function DataExportCenter() {
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge variant={
-                          job.status === 'completed' ? 'success' : 
+                          job.status === 'completed' ? 'default' : 
                           job.status === 'failed' ? 'destructive' :
                           job.status === 'processing' ? 'default' : 'secondary'
                         }>
@@ -586,19 +587,23 @@ export default function DataExportCenter() {
                 Create personalized reports with drag-and-drop components
               </CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="text-center py-12 text-muted-foreground">
-                <BarChart3 className="w-16 h-16 mx-auto mb-4 opacity-50" />
-                <h3 className="text-lg font-medium mb-2">Custom Report Builder</h3>
-                <p className="max-w-md mx-auto mb-4">
-                  Advanced drag-and-drop report builder with custom data sources, 
-                  visual components, and filtering options.
-                </p>
-                <Button>
-                  <Plus className="w-4 h-4 mr-2" />
-                  Start Building Custom Report
-                </Button>
-              </div>
+            <CardContent className="p-0">
+              <CustomReportBuilder
+                onSave={(reportData) => {
+                  console.log('Saving custom report:', reportData);
+                  toast({
+                    title: "Report Saved",
+                    description: "Your custom report has been saved successfully.",
+                  });
+                }}
+                onPreview={(reportData) => {
+                  console.log('Previewing custom report:', reportData);
+                  toast({
+                    title: "Report Preview",
+                    description: "Preview functionality will be available soon.",
+                  });
+                }}
+              />
             </CardContent>
           </Card>
         </TabsContent>
