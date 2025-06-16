@@ -72,6 +72,7 @@ export function UltraDeploymentSafeHeader() {
       items: [
         { path: "/author-books", label: "Create & Edit Books", desc: "Write and manage books" },
         { path: "/quote-books", label: "Quote Collections", desc: "Personal quote books" },
+        { path: "/photo-stories", label: "Photo Story Books", desc: "Multimedia content with collaboration" },
         { path: "/new-book", label: "New Book", desc: "Start writing" },
         { path: "/author-gamification", label: "Author Achievements", desc: "Writing progress" },
         { path: "/ai-assistant", label: "AI Assistant", desc: "Writing help" },
