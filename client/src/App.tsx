@@ -90,6 +90,7 @@ import AIWritingAssistant from "@/pages/ai-writing-assistant";
 import AuthorAnalytics from "@/pages/author-analytics";
 import WritingGoals from "@/pages/writing-goals";
 import WritingChallenges from "@/pages/writing-challenges";
+import CollaborationHub from "@/pages/collaboration-hub";
 import CreateBook from "@/pages/create-book";
 
 function Router() {
@@ -221,6 +222,7 @@ function Router() {
         <Route path="/writing-analytics" component={AuthorAnalytics} />
         <Route path="/writing-goals" component={WritingGoals} />
         <Route path="/writing-challenges" component={WritingChallenges} />
+        <Route path="/collaboration-hub" component={CollaborationHub} />
         <Route path="/organizations" component={PublisherDashboard} />
         <Route path="/revenue-analytics" component={AnalyticsDashboard} />
         <Route path="/collaboration-analytics" component={AnalyticsDashboard} />
