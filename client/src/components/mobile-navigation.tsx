@@ -65,7 +65,7 @@ const MOBILE_NAVIGATION_SECTIONS = [
     title: "Analytics",
     icon: TrendingUp,
     items: [
-      { href: "/real-time-analytics", label: "Real-Time Analytics", description: "Live dashboard updates" },
+      { href: "/real-time-analytics", label: "Real-Time Analytics", description: "Live dashboard updates with role-based metrics for Platform Owner, Publisher, Self-Publisher, Author, and Reader" },
       { href: "/reading-stats", label: "Reading Stats", description: "Personal metrics" },
       { href: "/author-analytics", label: "Author Analytics", description: "Writing performance" },
       { href: "/author-gamification", label: "Author Achievements", description: "Writing milestones" },

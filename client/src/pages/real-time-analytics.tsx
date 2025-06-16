@@ -71,7 +71,7 @@ export default function RealTimeAnalytics() {
           </CardHeader>
           <CardContent>
             <div className="text-xs text-muted-foreground">
-              Personalized dashboards for Platform Owners, Authors, and Readers
+              Personalized dashboards for Platform Owners, Publishers, Self-Publishers, Authors, and Readers
             </div>
           </CardContent>
         </Card>
