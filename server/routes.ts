@@ -10660,10 +10660,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/predictive-analytics/content-performance', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
-      const contentId = req.query.contentId;
-      const contentType = req.query.contentType || 'book';
+      const request = {
+        contentId: parseInt(req.query.contentId),
+        contentType: req.query.contentType || 'book',
+        predictionType: req.query.predictionType || 'engagement'
+      };
       
-      const prediction = await predictiveAnalyticsService.predictContentPerformance(userId, contentId, contentType);
+      const prediction = await simplePredictiveAnalyticsService.predictContentPerformance(userId, request);
       res.json(prediction);
     } catch (error) {
       console.error('Error predicting content performance:', error);
