@@ -196,6 +196,7 @@ function Router() {
         <Route path="/real-time-analytics" component={RealTimeAnalytics} />
         <Route path="/marketplace" component={SelfPublishingMarketplace} />
         <Route path="/photo-books" component={PhotoBooks} />
+        <Route path="/photo-stories" component={PhotoBooks} />
         <Route path="/photo-story-creation" component={PhotoStoryCreation} />
         <Route path="/collaborative-journals" component={PhotoCollaboration} />
         <Route path="/journal-sharing" component={JournalSharing} />

@@ -33,8 +33,8 @@ const COMPLETE_NAVIGATION_SECTIONS = [
     description: 'Create and manage your stories',
     subItems: [
       { href: '/author-books', label: 'Author Dashboard', icon: 'Layout', description: 'Complete writing workspace' },
-      { href: '/quote-books', label: 'Quote Books', icon: 'Heart', description: 'Create and manage quote collections' },
-      { href: '/photo-stories', label: 'Photo Stories', icon: 'Image', description: 'Create multimedia content' },
+      { href: '/quote-books', label: 'Quote Books', icon: 'Heart', description: 'Curate quotes with collaboration features' },
+      { href: '/photo-stories', label: 'Photo Story Books', icon: 'Image', description: 'Create multimedia content with collaboration' },
       { href: '/ai-assistant', label: 'AI Assistant', icon: 'Zap', description: 'Grammar and style assistance' },
       { href: '/ai-book-generator', label: 'AI Book Generator', icon: 'Zap', description: 'Generate books with AI' },
       { href: '/content-management', label: 'Content Management', icon: 'FileText', description: 'Organize writing projects' },

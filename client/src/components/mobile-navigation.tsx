@@ -42,7 +42,8 @@ const MOBILE_NAVIGATION_SECTIONS = [
     icon: PenTool,
     items: [
       { href: "/author-books", label: "Create & Edit Books", description: "Write and manage books" },
-      { href: "/quote-books", label: "Quote Books", description: "Curate quotes" },
+      { href: "/quote-books", label: "Quote Books", description: "Curate quotes with collaboration features" },
+      { href: "/photo-stories", label: "Photo Story Books", description: "Create multimedia content with collaboration" },
       { href: "/ai-assistant", label: "AI Assistant", description: "Writing help" },
       { href: "/writing-goals", label: "Writing Goals", description: "Set targets" },
       { href: "/collaboration-hub", label: "Collaboration Hub", description: "Work together" },
