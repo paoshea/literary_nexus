@@ -74,16 +74,6 @@ export default function FeaturingNow() {
       tier: "Author ($12.99/month)"
     },
     {
-      title: "Real-Time Analytics Engine",
-      description: "Live dashboard updates with WebSocket-powered analytics for all user roles with 5-second data streaming",
-      status: "Live",
-      users: "Author tier and above",
-      badge: "Premium",
-      icon: Zap,
-      color: "text-red-500",
-      tier: "Author ($12.99/month)"
-    },
-    {
       title: "Self-Publishing Marketplace",
       description: "Complete marketplace for authors to publish and sell their books with integrated payment processing",
       status: "Live",
