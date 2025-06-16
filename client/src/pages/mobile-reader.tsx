@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { MobileReadingInterface } from "@/components/mobile-reading-interface";
-import { MobileNavigation } from "@/components/mobile-navigation";
+
 import { useToast } from "@/hooks/use-toast";
 import { offlineContentManager } from "@/services/offline-content-manager";
 import { Button } from "@/components/ui/button";

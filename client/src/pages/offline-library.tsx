@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { offlineContentManager } from "@/services/offline-content-manager";
-import { MobileNavigation } from "@/components/mobile-navigation";
+
 import { 
   Download, 
   BookOpen, 
@@ -209,8 +209,6 @@ export default function OfflineLibrary() {
 
   return (
     <div className="min-h-screen bg-background">
-      <MobileNavigation />
-      
       <div className="container mx-auto p-4 pt-8 pb-20">
         <div className="max-w-4xl mx-auto space-y-6">
           {/* Header */}
