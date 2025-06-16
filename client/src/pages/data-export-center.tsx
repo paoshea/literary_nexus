@@ -241,59 +241,72 @@ export default function DataExportCenter() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-6 space-y-6 max-w-7xl">
-      <div className="flex justify-between items-center">
+    <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-4 sm:space-y-6 max-w-7xl">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Data Export Center</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Data Export Center</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">
             Export analytics data in multiple formats with automated scheduling
           </p>
         </div>
-        <Button>
+        <Button className="w-full sm:w-auto">
           <Plus className="w-4 h-4 mr-2" />
-          Create Custom Report
+          <span className="hidden sm:inline">Create Custom Report</span>
+          <span className="sm:hidden">Create Report</span>
         </Button>
       </div>
 
-      <Tabs defaultValue="quick-export" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="quick-export">Quick Export</TabsTrigger>
-          <TabsTrigger value="scheduled-reports">Scheduled Reports</TabsTrigger>
-          <TabsTrigger value="export-history">Export History</TabsTrigger>
-          <TabsTrigger value="custom-builder">Custom Builder</TabsTrigger>
+      <Tabs defaultValue="quick-export" className="space-y-4 sm:space-y-6">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto">
+          <TabsTrigger value="quick-export" className="text-xs sm:text-sm p-2 sm:p-3">
+            <span className="hidden sm:inline">Quick Export</span>
+            <span className="sm:hidden">Export</span>
+          </TabsTrigger>
+          <TabsTrigger value="scheduled-reports" className="text-xs sm:text-sm p-2 sm:p-3">
+            <span className="hidden sm:inline">Scheduled Reports</span>
+            <span className="sm:hidden">Reports</span>
+          </TabsTrigger>
+          <TabsTrigger value="export-history" className="text-xs sm:text-sm p-2 sm:p-3">
+            <span className="hidden sm:inline">Export History</span>
+            <span className="sm:hidden">History</span>
+          </TabsTrigger>
+          <TabsTrigger value="custom-builder" className="text-xs sm:text-sm p-2 sm:p-3">
+            <span className="hidden sm:inline">Custom Builder</span>
+            <span className="sm:hidden">Builder</span>
+          </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="quick-export" className="space-y-6">
-          <div className="grid md:grid-cols-2 gap-6">
+        <TabsContent value="quick-export" className="space-y-4 sm:space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
             {/* Template Selection */}
             <Card>
-              <CardHeader>
-                <CardTitle>Select Export Template</CardTitle>
-                <CardDescription>
+              <CardHeader className="pb-3 sm:pb-6">
+                <CardTitle className="text-lg sm:text-xl">Select Export Template</CardTitle>
+                <CardDescription className="text-sm">
                   Choose from pre-built templates or your custom reports
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <ScrollArea className="h-[300px]">
-                  <div className="space-y-2">
+              <CardContent className="space-y-3 sm:space-y-4">
+                <ScrollArea className="h-[250px] sm:h-[300px]">
+                  <div className="space-y-2 pr-2">
                     {(templatesData?.userTemplates || []).map((template: ExportTemplate) => (
                       <div
                         key={template.id}
-                        className={`p-3 border rounded-lg cursor-pointer transition-colors ${
+                        className={`p-3 sm:p-4 border rounded-lg cursor-pointer transition-colors ${
                           selectedTemplate?.id === template.id
                             ? 'border-primary bg-primary/5'
                             : 'border-border hover:border-primary/50'
                         }`}
                         onClick={() => setSelectedTemplate(template)}
                       >
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <h4 className="font-medium">{template.name}</h4>
-                            <p className="text-sm text-muted-foreground">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                          <div className="flex-1 min-w-0">
+                            <h4 className="font-medium text-sm sm:text-base truncate">{template.name}</h4>
+                            <p className="text-xs sm:text-sm text-muted-foreground line-clamp-2">
                               {template.description}
                             </p>
                           </div>
-                          <Badge variant="outline">{template.dataSource}</Badge>
+                          <Badge variant="outline" className="self-start sm:self-center text-xs">{template.dataSource}</Badge>
                         </div>
                       </div>
                     ))}

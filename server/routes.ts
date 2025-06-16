@@ -188,7 +188,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get user export jobs
   app.get('/api/export/jobs', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: 'User ID not found' });
+      }
       const jobs = await exportService.getUserExportJobs(userId);
       res.json(jobs);
     } catch (error) {
