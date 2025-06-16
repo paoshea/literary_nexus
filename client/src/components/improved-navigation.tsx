@@ -622,7 +622,7 @@ export function ImprovedNavigation() {
                         <UpgradePrompt
                           key={item.href}
                           currentTier={userTier}
-                          requiredTier={FEATURE_TIER_REQUIREMENTS[item.href] || 'reader'}
+                          requiredTier={(FEATURE_TIER_REQUIREMENTS[item.href] || 'reader') as SubscriptionTier}
                           featureName={item.label}
                           className="w-full"
                         >
