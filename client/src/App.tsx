@@ -94,6 +94,7 @@ import WritingChallenges from "@/pages/writing-challenges";
 import CollaborationHub from "@/pages/collaboration-hub";
 import CreateBook from "@/pages/create-book";
 import FoundingMembersShowcase from "@/pages/founding-members-showcase";
+import PredictiveAnalytics from "@/pages/predictive-analytics";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -194,6 +195,7 @@ function Router() {
         <Route path="/self-publishing-marketplace" component={SelfPublishingMarketplace} />
         <Route path="/analytics" component={AnalyticsDashboard} />
         <Route path="/real-time-analytics" component={RealTimeAnalytics} />
+        <Route path="/predictive-analytics" component={PredictiveAnalytics} />
         <Route path="/data-export-center" component={DataExportCenter} />
         <Route path="/marketplace" component={SelfPublishingMarketplace} />
         <Route path="/photo-books" component={PhotoBooks} />
