@@ -431,6 +431,7 @@ export function ImprovedNavigation() {
   const userTier = (user?.subscriptionTier || 'free') as SubscriptionTier;
   const isFoundingMember = user?.isFoundingAuthor || user?.isFoundingReader || false;
   const lifetimeMembership = user?.lifetimeMembership || false;
+  const isPlatformOwner = user?.platformRole === 'platform_owner' || false;
 
   // Filter navigation items based on subscription tier
   const accessibleNavigationSections = useMemo(() => {
@@ -441,7 +442,8 @@ export function ImprovedNavigation() {
           item.href, 
           userTier, 
           isFoundingMember, 
-          lifetimeMembership
+          lifetimeMembership,
+          isPlatformOwner
         );
         
         return {
@@ -451,7 +453,7 @@ export function ImprovedNavigation() {
         };
       })
     }));
-  }, [navigationSections, userTier, isFoundingMember, lifetimeMembership]);
+  }, [navigationSections, userTier, isFoundingMember, lifetimeMembership, isPlatformOwner]);
   
   // Runtime validation to ensure all sections exist
   useEffect(() => {
