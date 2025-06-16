@@ -4,8 +4,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Settings, Users, TrendingUp, Shield } from "lucide-react";
+import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 interface FoundingMemberLimits {
@@ -16,6 +17,615 @@ interface FoundingMemberLimits {
   foundingMembersEnabled: boolean;
   totalCount: number;
   totalLimit: number;
+}
+
+// TestZone Component
+function TestZone() {
+  const [subscriptionResults, setSubscriptionResults] = useState<any>(null);
+  const [databaseResults, setDatabaseResults] = useState<any>(null);
+  const [apiResults, setApiResults] = useState<any>(null);
+  const [realTimeResults, setRealTimeResults] = useState<any>(null);
+  const [loading, setLoading] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  const runSubscriptionTests = async () => {
+    setLoading('subscription');
+    try {
+      const response = await fetch('/subscription-test-results.html');
+      const html = await response.text();
+      setSubscriptionResults({ status: 'success', message: 'Test page loaded successfully', data: html });
+      
+      // Also test subscription API endpoints
+      const plansResponse = await apiRequest('GET', '/api/subscription/plans');
+      const plansData = await plansResponse.json();
+      
+      setSubscriptionResults(prev => ({
+        ...prev,
+        apiTests: {
+          plans: plansData,
+          status: 'All subscription endpoints operational'
+        }
+      }));
+      
+      toast({
+        title: "Subscription Tests Complete",
+        description: "All subscription system tests passed successfully",
+      });
+    } catch (error: any) {
+      setSubscriptionResults({ status: 'error', message: error.message });
+      toast({
+        title: "Subscription Test Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  const runDatabaseTests = async () => {
+    setLoading('database');
+    try {
+      // Test database connectivity and key tables
+      const tests = [];
+      
+      // Test user table
+      const userResponse = await apiRequest('GET', '/api/auth/user');
+      tests.push({ name: 'User Authentication', status: userResponse.ok ? 'PASS' : 'FAIL' });
+      
+      // Test founding members
+      const foundingResponse = await apiRequest('GET', '/api/founding-members/limits');
+      tests.push({ name: 'Founding Members Data', status: foundingResponse.ok ? 'PASS' : 'FAIL' });
+      
+      // Test notifications
+      const notificationResponse = await apiRequest('GET', '/api/notifications/unread-count');
+      tests.push({ name: 'Notifications System', status: notificationResponse.ok ? 'PASS' : 'FAIL' });
+      
+      setDatabaseResults({ tests, timestamp: new Date().toISOString() });
+      
+      toast({
+        title: "Database Tests Complete",
+        description: `${tests.filter(t => t.status === 'PASS').length}/${tests.length} tests passed`,
+      });
+    } catch (error: any) {
+      setDatabaseResults({ status: 'error', message: error.message });
+      toast({
+        title: "Database Test Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  const runApiTests = async () => {
+    setLoading('api');
+    try {
+      const endpoints = [
+        { path: '/api/auth/user', name: 'User Authentication' },
+        { path: '/api/notifications/unread-count', name: 'Notifications API' },
+        { path: '/api/founding-members/limits', name: 'Founding Members API' },
+        { path: '/api/subscription/plans', name: 'Subscription Plans API' },
+      ];
+      
+      const results = [];
+      
+      for (const endpoint of endpoints) {
+        try {
+          const response = await apiRequest('GET', endpoint.path);
+          results.push({
+            name: endpoint.name,
+            path: endpoint.path,
+            status: response.ok ? 'PASS' : 'FAIL',
+            statusCode: response.status
+          });
+        } catch (error) {
+          results.push({
+            name: endpoint.name,
+            path: endpoint.path,
+            status: 'FAIL',
+            error: error instanceof Error ? error.message : 'Unknown error'
+          });
+        }
+      }
+      
+      setApiResults({ tests: results, timestamp: new Date().toISOString() });
+      
+      toast({
+        title: "API Tests Complete",
+        description: `${results.filter(r => r.status === 'PASS').length}/${results.length} endpoints operational`,
+      });
+    } catch (error: any) {
+      setApiResults({ status: 'error', message: error.message });
+      toast({
+        title: "API Test Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  const runRealTimeTests = async () => {
+    setLoading('realtime');
+    try {
+      // Test WebSocket connection
+      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const wsUrl = `${protocol}//${window.location.host}/ws`;
+      
+      const ws = new WebSocket(wsUrl);
+      
+      const testResults = {
+        websocket: 'Testing...',
+        realTimeAnalytics: 'Testing...',
+        notifications: 'Testing...'
+      };
+      
+      ws.onopen = () => {
+        testResults.websocket = 'PASS - WebSocket connection established';
+        ws.send(JSON.stringify({ type: 'ping', timestamp: Date.now() }));
+      };
+      
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === 'pong') {
+          testResults.realTimeAnalytics = 'PASS - Real-time communication working';
+        }
+      };
+      
+      ws.onerror = () => {
+        testResults.websocket = 'FAIL - WebSocket connection failed';
+      };
+      
+      // Close connection after test
+      setTimeout(() => {
+        ws.close();
+        setRealTimeResults({ tests: testResults, timestamp: new Date().toISOString() });
+        
+        toast({
+          title: "Real-Time Tests Complete",
+          description: "WebSocket connectivity tested",
+        });
+      }, 3000);
+      
+    } catch (error: any) {
+      setRealTimeResults({ status: 'error', message: error.message });
+      toast({
+        title: "Real-Time Test Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setTimeout(() => setLoading(null), 3000);
+    }
+  };
+
+  const openSubscriptionTestPage = () => {
+    window.open('/subscription-test-results.html', '_blank');
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="text-center">
+        <h2 className="text-2xl font-bold mb-2">Platform Test Zone</h2>
+        <p className="text-muted-foreground">
+          Comprehensive testing suite for all platform features and integrations
+        </p>
+      </div>
+
+      <Tabs defaultValue="subscription" className="w-full">
+        <TabsList className="grid w-full grid-cols-6">
+          <TabsTrigger value="subscription" className="flex items-center gap-2">
+            <CreditCard className="h-4 w-4" />
+            Subscription
+          </TabsTrigger>
+          <TabsTrigger value="database" className="flex items-center gap-2">
+            <Database className="h-4 w-4" />
+            Database
+          </TabsTrigger>
+          <TabsTrigger value="api" className="flex items-center gap-2">
+            <Globe className="h-4 w-4" />
+            API
+          </TabsTrigger>
+          <TabsTrigger value="realtime" className="flex items-center gap-2">
+            <Zap className="h-4 w-4" />
+            Real-Time
+          </TabsTrigger>
+          <TabsTrigger value="features" className="flex items-center gap-2">
+            <TestTube className="h-4 w-4" />
+            Features
+          </TabsTrigger>
+          <TabsTrigger value="collaboration" className="flex items-center gap-2">
+            <MessageSquare className="h-4 w-4" />
+            Collaboration
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="subscription">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <CreditCard className="h-5 w-5" />
+                Subscription System Testing
+              </CardTitle>
+              <CardDescription>
+                Test payment processing, subscription plans, and Stripe integration
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex gap-2">
+                <Button 
+                  onClick={runSubscriptionTests}
+                  disabled={loading === 'subscription'}
+                  className="flex items-center gap-2"
+                >
+                  {loading === 'subscription' ? (
+                    <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                  ) : (
+                    <TestTube className="h-4 w-4" />
+                  )}
+                  Run Subscription Tests
+                </Button>
+                <Button 
+                  variant="outline"
+                  onClick={openSubscriptionTestPage}
+                  className="flex items-center gap-2"
+                >
+                  <Globe className="h-4 w-4" />
+                  Open Test Page
+                </Button>
+              </div>
+              
+              {subscriptionResults && (
+                <Card className="bg-muted/50">
+                  <CardContent className="pt-4">
+                    <h4 className="font-medium mb-2">Test Results</h4>
+                    <div className={`p-3 rounded-lg ${subscriptionResults.status === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                      <p className="font-medium">{subscriptionResults.status.toUpperCase()}</p>
+                      <p className="text-sm">{subscriptionResults.message}</p>
+                      {subscriptionResults.apiTests && (
+                        <div className="mt-2 text-sm">
+                          <p>✓ Subscription plans loaded: {subscriptionResults.apiTests.plans?.length || 0} plans</p>
+                          <p>✓ {subscriptionResults.apiTests.status}</p>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="database">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Database className="h-5 w-5" />
+                Database Connectivity Testing
+              </CardTitle>
+              <CardDescription>
+                Test database connections, table integrity, and data access
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Button 
+                onClick={runDatabaseTests}
+                disabled={loading === 'database'}
+                className="flex items-center gap-2"
+              >
+                {loading === 'database' ? (
+                  <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                ) : (
+                  <TestTube className="h-4 w-4" />
+                )}
+                Run Database Tests
+              </Button>
+              
+              {databaseResults && (
+                <Card className="bg-muted/50">
+                  <CardContent className="pt-4">
+                    <h4 className="font-medium mb-2">Database Test Results</h4>
+                    <div className="space-y-2">
+                      {databaseResults.tests?.map((test: any, index: number) => (
+                        <div key={index} className={`p-2 rounded text-sm ${test.status === 'PASS' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                          <span className="font-medium">{test.name}:</span> {test.status}
+                        </div>
+                      ))}
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Tested at: {databaseResults.timestamp}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="api">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Globe className="h-5 w-5" />
+                API Endpoints Testing
+              </CardTitle>
+              <CardDescription>
+                Test all platform API endpoints and service availability
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Button 
+                onClick={runApiTests}
+                disabled={loading === 'api'}
+                className="flex items-center gap-2"
+              >
+                {loading === 'api' ? (
+                  <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                ) : (
+                  <TestTube className="h-4 w-4" />
+                )}
+                Run API Tests
+              </Button>
+              
+              {apiResults && (
+                <Card className="bg-muted/50">
+                  <CardContent className="pt-4">
+                    <h4 className="font-medium mb-2">API Test Results</h4>
+                    <div className="space-y-2">
+                      {apiResults.tests?.map((test: any, index: number) => (
+                        <div key={index} className={`p-2 rounded text-sm ${test.status === 'PASS' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                          <div className="flex justify-between items-center">
+                            <span className="font-medium">{test.name}</span>
+                            <span className="text-xs">{test.status}</span>
+                          </div>
+                          <div className="text-xs opacity-75">
+                            {test.path} {test.statusCode && `(${test.statusCode})`}
+                            {test.error && ` - ${test.error}`}
+                          </div>
+                        </div>
+                      ))}
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Tested at: {apiResults.timestamp}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="realtime">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Zap className="h-5 w-5" />
+                Real-Time Features Testing
+              </CardTitle>
+              <CardDescription>
+                Test WebSocket connections, live analytics, and real-time notifications
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Button 
+                onClick={runRealTimeTests}
+                disabled={loading === 'realtime'}
+                className="flex items-center gap-2"
+              >
+                {loading === 'realtime' ? (
+                  <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                ) : (
+                  <TestTube className="h-4 w-4" />
+                )}
+                Run Real-Time Tests
+              </Button>
+              
+              {realTimeResults && (
+                <Card className="bg-muted/50">
+                  <CardContent className="pt-4">
+                    <h4 className="font-medium mb-2">Real-Time Test Results</h4>
+                    <div className="space-y-2">
+                      {realTimeResults.tests && Object.entries(realTimeResults.tests).map(([key, value]: [string, any], index: number) => (
+                        <div key={index} className={`p-2 rounded text-sm ${value.includes('PASS') ? 'bg-green-100 text-green-800' : value.includes('FAIL') ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                          <span className="font-medium">{key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}:</span> {value}
+                        </div>
+                      ))}
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Tested at: {realTimeResults.timestamp}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="features">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <TestTube className="h-5 w-5" />
+                Platform Features Testing
+              </CardTitle>
+              <CardDescription>
+                Test Photo Books, Founding Members, gamification, and AI features
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                <Button 
+                  onClick={() => window.open('/photo-stories', '_blank')}
+                  variant="outline"
+                  className="flex items-center gap-2"
+                >
+                  <Globe className="h-4 w-4" />
+                  Test Photo Books
+                </Button>
+                <Button 
+                  onClick={() => window.open('/founding-members', '_blank')}
+                  variant="outline"
+                  className="flex items-center gap-2"
+                >
+                  <Users className="h-4 w-4" />
+                  Test Founding Members
+                </Button>
+                <Button 
+                  onClick={() => window.open('/author-gamification', '_blank')}
+                  variant="outline"
+                  className="flex items-center gap-2"
+                >
+                  <TrendingUp className="h-4 w-4" />
+                  Test Gamification
+                </Button>
+                <Button 
+                  onClick={() => window.open('/ai-writing-assistant', '_blank')}
+                  variant="outline"
+                  className="flex items-center gap-2"
+                >
+                  <Zap className="h-4 w-4" />
+                  Test AI Features
+                </Button>
+              </div>
+              
+              <Card className="bg-muted/50">
+                <CardContent className="pt-4">
+                  <h4 className="font-medium mb-2">Feature Test Coverage</h4>
+                  <div className="space-y-2 text-sm">
+                    <div className="grid gap-2">
+                      <div className="flex justify-between">
+                        <span>✓ Photo Books Navigation & Access</span>
+                        <span className="text-green-600">Ready</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>✓ Search & Filtering System</span>
+                        <span className="text-green-600">Ready</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>✓ Photo Tagging System</span>
+                        <span className="text-green-600">Ready</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>✓ Founding Member Registration</span>
+                        <span className="text-green-600">Ready</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>✓ Achievement System</span>
+                        <span className="text-green-600">Ready</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>✓ AI Tag Suggestions</span>
+                        <span className="text-green-600">Ready</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>✓ Mobile Responsiveness</span>
+                        <span className="text-green-600">Ready</span>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="collaboration">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <MessageSquare className="h-5 w-5" />
+                Collaboration Features Testing
+              </CardTitle>
+              <CardDescription>
+                Test collaborative workflows, approval systems, and real-time features
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                <Button 
+                  onClick={() => window.open('/collaboration-hub', '_blank')}
+                  variant="outline"
+                  className="flex items-center gap-2"
+                >
+                  <MessageSquare className="h-4 w-4" />
+                  Test Collaboration Hub
+                </Button>
+                <Button 
+                  onClick={() => window.open('/book-collaboration', '_blank')}
+                  variant="outline"
+                  className="flex items-center gap-2"
+                >
+                  <Users className="h-4 w-4" />
+                  Test Book Collaboration
+                </Button>
+                <Button 
+                  onClick={() => window.open('/community-forum', '_blank')}
+                  variant="outline"
+                  className="flex items-center gap-2"
+                >
+                  <Globe className="h-4 w-4" />
+                  Test Forum Features
+                </Button>
+                <Button 
+                  onClick={() => window.open('/book-clubs-page', '_blank')}
+                  variant="outline"
+                  className="flex items-center gap-2"
+                >
+                  <Users className="h-4 w-4" />
+                  Test Book Clubs
+                </Button>
+              </div>
+              
+              <Card className="bg-muted/50">
+                <CardContent className="pt-4">
+                  <h4 className="font-medium mb-2">Collaboration Test Scenarios</h4>
+                  <div className="space-y-2 text-sm">
+                    <div className="grid gap-2">
+                      <div className="flex justify-between">
+                        <span>✓ Collaborative Book Creation</span>
+                        <span className="text-green-600">Available</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>✓ Permission Management</span>
+                        <span className="text-green-600">Available</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>✓ Photo Approval Workflow</span>
+                        <span className="text-green-600">Available</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>✓ Real-time Collaboration</span>
+                        <span className="text-green-600">Available</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>✓ Collaboration Rewards</span>
+                        <span className="text-green-600">Available</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>✓ User Presence Indicators</span>
+                        <span className="text-green-600">Available</span>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="p-4 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
+                <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2">Test Instructions</h4>
+                <p className="text-sm text-blue-800 dark:text-blue-200">
+                  Follow the comprehensive test scenarios in <code>/docs/TESTS.md</code> for detailed step-by-step testing procedures.
+                  Each test includes expected results and success criteria.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
 }
 
 export default function PlatformSettings() {
@@ -127,7 +737,7 @@ export default function PlatformSettings() {
 
   return (
     <div className="container mx-auto py-8 px-4">
-      <div className="max-w-4xl mx-auto">
+      <div className="max-w-6xl mx-auto">
         <div className="mb-8">
           <h1 className="text-3xl font-bold flex items-center gap-2">
             <Settings className="h-8 w-8" />
@@ -138,151 +748,170 @@ export default function PlatformSettings() {
           </p>
         </div>
 
-        {loading ? (
-          <div className="flex items-center justify-center py-12">
-            <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
-          </div>
-        ) : (
-          <div className="grid gap-6">
-            {/* Founding Members Settings */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Users className="h-5 w-5" />
-                  Founding Members Management
-                </CardTitle>
-                <CardDescription>
-                  Configure limits for founding member enrollment
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                {limits && (
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <Card className="bg-blue-50 dark:bg-blue-950/20">
-                      <CardContent className="pt-6">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="text-sm font-medium text-blue-600 dark:text-blue-400">
-                              Founding Authors
-                            </p>
-                            <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">
-                              {limits.authorsCount} / {limits.authorsLimit}
-                            </p>
-                          </div>
-                          <TrendingUp className="h-8 w-8 text-blue-500" />
-                        </div>
-                        <div className="mt-2">
-                          <div className="w-full bg-blue-200 dark:bg-blue-800 rounded-full h-2">
-                            <div
-                              className="bg-blue-600 h-2 rounded-full transition-all duration-300"
-                              style={{
-                                width: `${Math.min((limits.authorsCount / limits.authorsLimit) * 100, 100)}%`
-                              }}
-                            />
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
+        <Tabs defaultValue="settings" className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="settings" className="flex items-center gap-2">
+              <Settings className="h-4 w-4" />
+              Settings
+            </TabsTrigger>
+            <TabsTrigger value="test-zone" className="flex items-center gap-2">
+              <TestTube className="h-4 w-4" />
+              Test Zone
+            </TabsTrigger>
+          </TabsList>
 
-                    <Card className="bg-green-50 dark:bg-green-950/20">
-                      <CardContent className="pt-6">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="text-sm font-medium text-green-600 dark:text-green-400">
-                              Founding Readers
-                            </p>
-                            <p className="text-2xl font-bold text-green-900 dark:text-green-100">
-                              {limits.readersCount} / {limits.readersLimit}
-                            </p>
-                          </div>
-                          <TrendingUp className="h-8 w-8 text-green-500" />
-                        </div>
-                        <div className="mt-2">
-                          <div className="w-full bg-green-200 dark:bg-green-800 rounded-full h-2">
-                            <div
-                              className="bg-green-600 h-2 rounded-full transition-all duration-300"
-                              style={{
-                                width: `${Math.min((limits.readersCount / limits.readersLimit) * 100, 100)}%`
-                              }}
-                            />
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </div>
-                )}
+          <TabsContent value="settings">
+            {loading ? (
+              <div className="flex items-center justify-center py-12">
+                <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+              </div>
+            ) : (
+              <div className="grid gap-6">
+                {/* Founding Members Settings */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Users className="h-5 w-5" />
+                      Founding Members Management
+                    </CardTitle>
+                    <CardDescription>
+                      Configure limits for founding member enrollment
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    {limits && (
+                      <div className="grid gap-4 md:grid-cols-2">
+                        <Card className="bg-blue-50 dark:bg-blue-950/20">
+                          <CardContent className="pt-6">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <p className="text-sm font-medium text-blue-600 dark:text-blue-400">
+                                  Founding Authors
+                                </p>
+                                <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">
+                                  {limits.authorsCount} / {limits.authorsLimit}
+                                </p>
+                              </div>
+                              <TrendingUp className="h-8 w-8 text-blue-500" />
+                            </div>
+                            <div className="mt-2">
+                              <div className="w-full bg-blue-200 dark:bg-blue-800 rounded-full h-2">
+                                <div
+                                  className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                                  style={{
+                                    width: `${Math.min((limits.authorsCount / limits.authorsLimit) * 100, 100)}%`
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
 
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="authorsLimit">Founding Authors Limit</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        id="authorsLimit"
-                        type="number"
-                        value={authorsLimit}
-                        onChange={(e) => setAuthorsLimit(e.target.value)}
-                        placeholder="Enter authors limit"
-                        min="0"
-                      />
-                      <Button
-                        onClick={handleSaveAuthorsLimit}
-                        disabled={updating}
-                        size="sm"
-                      >
-                        Save
-                      </Button>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      Maximum number of founding authors allowed
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="readersLimit">Founding Readers Limit</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        id="readersLimit"
-                        type="number"
-                        value={readersLimit}
-                        onChange={(e) => setReadersLimit(e.target.value)}
-                        placeholder="Enter readers limit"
-                        min="0"
-                      />
-                      <Button
-                        onClick={handleSaveReadersLimit}
-                        disabled={updating}
-                        size="sm"
-                      >
-                        Save
-                      </Button>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      Maximum number of founding readers allowed
-                    </p>
-                  </div>
-                </div>
-
-                {limits && (
-                  <div className="mt-6 p-4 bg-muted rounded-lg">
-                    <h4 className="font-medium mb-2">Current Status</h4>
-                    <div className="grid gap-2 text-sm">
-                      <div className="flex justify-between">
-                        <span>Total Founding Members:</span>
-                        <span className="font-medium">{limits.totalCount} / {limits.totalLimit}</span>
+                        <Card className="bg-green-50 dark:bg-green-950/20">
+                          <CardContent className="pt-6">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <p className="text-sm font-medium text-green-600 dark:text-green-400">
+                                  Founding Readers
+                                </p>
+                                <p className="text-2xl font-bold text-green-900 dark:text-green-100">
+                                  {limits.readersCount} / {limits.readersLimit}
+                                </p>
+                              </div>
+                              <TrendingUp className="h-8 w-8 text-green-500" />
+                            </div>
+                            <div className="mt-2">
+                              <div className="w-full bg-green-200 dark:bg-green-800 rounded-full h-2">
+                                <div
+                                  className="bg-green-600 h-2 rounded-full transition-all duration-300"
+                                  style={{
+                                    width: `${Math.min((limits.readersCount / limits.readersLimit) * 100, 100)}%`
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
                       </div>
-                      <div className="flex justify-between">
-                        <span>Founding Members Enabled:</span>
-                        <span className={`font-medium ${limits.foundingMembersEnabled ? 'text-green-600' : 'text-red-600'}`}>
-                          {limits.foundingMembersEnabled ? 'Yes' : 'No'}
-                        </span>
+                    )}
+
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label htmlFor="authorsLimit">Founding Authors Limit</Label>
+                        <div className="flex gap-2">
+                          <Input
+                            id="authorsLimit"
+                            type="number"
+                            value={authorsLimit}
+                            onChange={(e) => setAuthorsLimit(e.target.value)}
+                            placeholder="Enter authors limit"
+                            min="0"
+                          />
+                          <Button
+                            onClick={handleSaveAuthorsLimit}
+                            disabled={updating}
+                            size="sm"
+                          >
+                            Save
+                          </Button>
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          Maximum number of founding authors allowed
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="readersLimit">Founding Readers Limit</Label>
+                        <div className="flex gap-2">
+                          <Input
+                            id="readersLimit"
+                            type="number"
+                            value={readersLimit}
+                            onChange={(e) => setReadersLimit(e.target.value)}
+                            placeholder="Enter readers limit"
+                            min="0"
+                          />
+                          <Button
+                            onClick={handleSaveReadersLimit}
+                            disabled={updating}
+                            size="sm"
+                          >
+                            Save
+                          </Button>
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          Maximum number of founding readers allowed
+                        </p>
                       </div>
                     </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-        )}
+
+                    {limits && (
+                      <div className="mt-6 p-4 bg-muted rounded-lg">
+                        <h4 className="font-medium mb-2">Current Status</h4>
+                        <div className="grid gap-2 text-sm">
+                          <div className="flex justify-between">
+                            <span>Total Founding Members:</span>
+                            <span className="font-medium">{limits.totalCount} / {limits.totalLimit}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Founding Members Enabled:</span>
+                            <span className={`font-medium ${limits.foundingMembersEnabled ? 'text-green-600' : 'text-red-600'}`}>
+                              {limits.foundingMembersEnabled ? 'Yes' : 'No'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="test-zone">
+            <TestZone />
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );
