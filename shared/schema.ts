@@ -1433,6 +1433,134 @@ export type InsertExportJob = typeof exportJobs.$inferInsert;
 export type CustomReport = typeof customReports.$inferSelect;
 export type InsertCustomReport = typeof customReports.$inferInsert;
 
+// Predictive Analytics Module Tables
+export const predictiveModels = pgTable("predictive_models", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  modelType: varchar("model_type").notNull(), // 'sales_forecasting', 'reader_behavior', 'content_performance', 'market_trends'
+  algorithm: varchar("algorithm").notNull(), // 'linear_regression', 'neural_network', 'random_forest', 'time_series'
+  version: varchar("version").notNull().default("1.0"),
+  configuration: jsonb("configuration").notNull(), // Model parameters and settings
+  trainingData: jsonb("training_data"), // Historical data used for training
+  accuracy: decimal("accuracy", { precision: 5, scale: 4 }), // Model accuracy score (0-1)
+  isActive: boolean("is_active").default(true),
+  lastTrained: timestamp("last_trained"),
+  createdBy: varchar("created_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const predictions = pgTable("predictions", {
+  id: serial("id").primaryKey(),
+  modelId: integer("model_id").references(() => predictiveModels.id),
+  userId: varchar("user_id").references(() => users.id), // For user-specific predictions
+  predictionType: varchar("prediction_type").notNull(), // 'revenue', 'engagement', 'retention', 'content_success', 'market_opportunity'
+  targetPeriod: varchar("target_period").notNull(), // '1_week', '1_month', '3_months', '6_months', '1_year'
+  inputData: jsonb("input_data").notNull(), // Data used to generate prediction
+  predictedValue: decimal("predicted_value", { precision: 15, scale: 2 }),
+  confidenceScore: decimal("confidence_score", { precision: 5, scale: 4 }), // 0-1 confidence level
+  actualValue: decimal("actual_value", { precision: 15, scale: 2 }), // For validation
+  variance: decimal("variance", { precision: 15, scale: 2 }), // Difference between predicted and actual
+  metadata: jsonb("metadata"), // Additional prediction details
+  isValidated: boolean("is_validated").default(false),
+  validatedAt: timestamp("validated_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_predictions_model").on(table.modelId),
+  index("idx_predictions_user").on(table.userId),
+  index("idx_predictions_type").on(table.predictionType),
+  index("idx_predictions_date").on(table.createdAt),
+]);
+
+export const readerBehaviorPatterns = pgTable("reader_behavior_patterns", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id),
+  behaviorType: varchar("behavior_type").notNull(), // 'reading_frequency', 'genre_preference', 'engagement_level', 'retention_risk'
+  pattern: jsonb("pattern").notNull(), // Detailed behavior pattern data
+  strength: decimal("strength", { precision: 5, scale: 4 }), // Pattern strength (0-1)
+  frequency: integer("frequency").default(0), // How often this pattern occurs
+  lastObserved: timestamp("last_observed"),
+  predictiveValue: decimal("predictive_value", { precision: 5, scale: 4 }), // How useful for predictions
+  associatedMetrics: jsonb("associated_metrics"), // Related engagement metrics
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_reader_patterns_user").on(table.userId),
+  index("idx_reader_patterns_type").on(table.behaviorType),
+  index("idx_reader_patterns_strength").on(table.strength),
+]);
+
+export const contentPerformanceScores = pgTable("content_performance_scores", {
+  id: serial("id").primaryKey(),
+  contentId: integer("content_id").notNull(), // References books, chapters, etc.
+  contentType: varchar("content_type").notNull(), // 'book', 'chapter', 'quote_book', 'photo_story'
+  performanceScore: decimal("performance_score", { precision: 5, scale: 2 }), // 0-100 score
+  engagementMetrics: jsonb("engagement_metrics").notNull(), // Views, likes, shares, etc.
+  readerFeedback: jsonb("reader_feedback"), // Comments, ratings, reviews
+  predictedSuccess: decimal("predicted_success", { precision: 5, scale: 4 }), // 0-1 success probability
+  recommendationStrength: decimal("recommendation_strength", { precision: 5, scale: 4 }), // How strongly to recommend
+  trendsAnalysis: jsonb("trends_analysis"), // Trending patterns and insights
+  competitivePosition: jsonb("competitive_position"), // How it compares to similar content
+  improvementSuggestions: jsonb("improvement_suggestions"), // AI-generated recommendations
+  lastAnalyzed: timestamp("last_analyzed").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_content_performance_content").on(table.contentId, table.contentType),
+  index("idx_content_performance_score").on(table.performanceScore),
+  index("idx_content_performance_date").on(table.lastAnalyzed),
+]);
+
+export const marketTrendAnalysis = pgTable("market_trend_analysis", {
+  id: serial("id").primaryKey(),
+  trendCategory: varchar("trend_category").notNull(), // 'genre', 'format', 'engagement', 'monetization', 'technology'
+  trendName: varchar("trend_name").notNull(),
+  description: text("description"),
+  currentStrength: decimal("current_strength", { precision: 5, scale: 4 }), // 0-1 trend strength
+  growthRate: decimal("growth_rate", { precision: 8, scale: 4 }), // Percentage growth rate
+  projectedImpact: varchar("projected_impact").notNull(), // 'low', 'medium', 'high', 'critical'
+  timeHorizon: varchar("time_horizon").notNull(), // 'short_term', 'medium_term', 'long_term'
+  opportunityScore: decimal("opportunity_score", { precision: 5, scale: 2 }), // 0-100 opportunity rating
+  competitiveAdvantage: jsonb("competitive_advantage"), // How BookBridge can leverage this trend
+  actionableInsights: jsonb("actionable_insights"), // Specific recommendations
+  dataSource: varchar("data_source").notNull(), // 'internal', 'market_research', 'ai_analysis'
+  confidence: decimal("confidence", { precision: 5, scale: 4 }), // Analysis confidence level
+  relatedTrends: jsonb("related_trends"), // Array of related trend IDs
+  lastUpdated: timestamp("last_updated").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_market_trends_category").on(table.trendCategory),
+  index("idx_market_trends_strength").on(table.currentStrength),
+  index("idx_market_trends_opportunity").on(table.opportunityScore),
+]);
+
+export const predictionValidations = pgTable("prediction_validations", {
+  id: serial("id").primaryKey(),
+  predictionId: integer("prediction_id").references(() => predictions.id),
+  validationType: varchar("validation_type").notNull(), // 'accuracy_check', 'outcome_verification', 'model_evaluation'
+  validationMethod: varchar("validation_method").notNull(), // 'actual_comparison', 'statistical_test', 'business_impact'
+  accuracyScore: decimal("accuracy_score", { precision: 5, scale: 4 }), // How accurate the prediction was
+  businessImpact: varchar("business_impact"), // 'positive', 'negative', 'neutral'
+  improvementSuggestions: jsonb("improvement_suggestions"), // How to improve future predictions
+  validatorNotes: text("validator_notes"),
+  validatedBy: varchar("validated_by").references(() => users.id),
+  validatedAt: timestamp("validated_at").defaultNow(),
+});
+
+// Predictive Analytics Types
+export type PredictiveModel = typeof predictiveModels.$inferSelect;
+export type InsertPredictiveModel = typeof predictiveModels.$inferInsert;
+export type Prediction = typeof predictions.$inferSelect;
+export type InsertPrediction = typeof predictions.$inferInsert;
+export type ReaderBehaviorPattern = typeof readerBehaviorPatterns.$inferSelect;
+export type InsertReaderBehaviorPattern = typeof readerBehaviorPatterns.$inferInsert;
+export type ContentPerformanceScore = typeof contentPerformanceScores.$inferSelect;
+export type InsertContentPerformanceScore = typeof contentPerformanceScores.$inferInsert;
+export type MarketTrendAnalysis = typeof marketTrendAnalysis.$inferSelect;
+export type InsertMarketTrendAnalysis = typeof marketTrendAnalysis.$inferInsert;
+export type PredictionValidation = typeof predictionValidations.$inferSelect;
+export type InsertPredictionValidation = typeof predictionValidations.$inferInsert;
+
 // Create insert schemas
 export const insertChapterInvitationSchema = createInsertSchema(chapterInvitations).omit({
   id: true,
@@ -1452,6 +1580,40 @@ export const insertWritingSessionSchema = createInsertSchema(writingSessions).om
   id: true,
   createdAt: true,
   updatedAt: true,
+});
+
+// Predictive Analytics insert schemas
+export const insertPredictiveModelSchema = createInsertSchema(predictiveModels).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertPredictionSchema = createInsertSchema(predictions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertReaderBehaviorPatternSchema = createInsertSchema(readerBehaviorPatterns).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertContentPerformanceScoreSchema = createInsertSchema(contentPerformanceScores).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertMarketTrendAnalysisSchema = createInsertSchema(marketTrendAnalysis).omit({
+  id: true,
+  createdAt: true,
+  lastUpdated: true,
+});
+
+export const insertPredictionValidationSchema = createInsertSchema(predictionValidations).omit({
+  id: true,
+  validatedAt: true,
 });
 
 // Define relations

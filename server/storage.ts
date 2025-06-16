@@ -71,6 +71,12 @@ import {
   userMotivationSettings,
   userMotivationHistory,
   passwordResetTokens,
+  predictiveModels,
+  predictions,
+  readerBehaviorPatterns,
+  contentPerformanceScores,
+  marketTrendAnalysis,
+  predictionValidations,
   type User,
   type UpsertUser,
   type PhotoStory,
@@ -509,6 +515,25 @@ export interface IStorage {
   getAllUsers(): Promise<User[]>;
   getUserBooks(userId: string): Promise<any[]>;
   getCurrentWeeklyChallenge(): Promise<any>;
+
+  // Predictive Analytics operations
+  createPredictiveModel(modelData: any): Promise<any>;
+  getPredictiveModel(id: number): Promise<any>;
+  getPredictiveModels(): Promise<any[]>;
+  updatePredictiveModel(id: number, updates: any): Promise<any>;
+  createPrediction(predictionData: any): Promise<any>;
+  getPrediction(id: number): Promise<any>;
+  getUserPredictions(userId: string, type?: string): Promise<any[]>;
+  validatePrediction(predictionId: number, actualValue: number): Promise<any>;
+  createReaderBehaviorPattern(patternData: any): Promise<any>;
+  getReaderBehaviorPatterns(userId: string): Promise<any[]>;
+  createContentPerformanceScore(scoreData: any): Promise<any>;
+  getContentPerformanceScore(contentId: number, contentType: string): Promise<any>;
+  createMarketTrendAnalysis(trendData: any): Promise<any>;
+  getMarketTrendAnalyses(category?: string): Promise<any[]>;
+  getHistoricalRevenueData(months: number): Promise<any[]>;
+  getPlatformMetrics(): Promise<any>;
+  getUserBehaviorData(userId: string, days: number): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
