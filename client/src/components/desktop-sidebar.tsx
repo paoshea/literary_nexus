@@ -41,9 +41,9 @@ const DESKTOP_NAVIGATION_CONFIG = [
     items: [
       { href: "/author-books", label: "Create & Edit Books", description: "Write and manage your books" },
       { href: "/quote-books", label: "Quote Books", description: "Curate favorite quotes" },
+      { href: "/new-book", label: "New Book", description: "Start writing a new book" },
       { href: "/ai-assistant", label: "AI Assistant", description: "AI-powered writing help" },
       { href: "/writing-goals", label: "Writing Goals", description: "Set and track targets" },
-      { href: "/collaboration-hub", label: "Collaboration Hub", description: "Collaborate with others" },
       { href: "/writing-challenges", label: "Writing Challenges", description: "Join community challenges" },
       { href: "/author-gamification", label: "Author Achievements", description: "Writing milestones" }
     ]

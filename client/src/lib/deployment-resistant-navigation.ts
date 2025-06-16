@@ -40,10 +40,9 @@ export const DEPLOYMENT_RESISTANT_NAVIGATION: NavigationSection[] = [
     defaultExpanded: true,
     items: [
       { name: "Create & Edit Books", href: "/author-books", description: "Write and manage your books" },
-      { name: "Book Editor", href: "/book-editor", description: "Advanced editing tools" },
+      { name: "New Book", href: "/new-book", description: "Start writing a new book" },
       { name: "AI Writing Assistant", href: "/ai-assistant", description: "AI-powered help" },
       { name: "Writing Goals", href: "/writing-goals", description: "Set and track goals" },
-      { name: "Collaboration Hub", href: "/collaboration-hub", description: "Work with others" },
       { name: "Writing Challenges", href: "/writing-challenges", description: "Join challenges" },
       { name: "Quote Books", href: "/quote-books", description: "Curate meaningful quotes" }
     ]

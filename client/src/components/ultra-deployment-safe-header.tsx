@@ -72,10 +72,9 @@ export function UltraDeploymentSafeHeader() {
       items: [
         { path: "/author-books", label: "Create & Edit Books", desc: "Write and manage books" },
         { path: "/quote-books", label: "Quote Collections", desc: "Personal quote books" },
-        { path: "/book-editor/new", label: "New Book", desc: "Start writing" },
+        { path: "/new-book", label: "New Book", desc: "Start writing" },
         { path: "/author-gamification", label: "Author Achievements", desc: "Writing progress" },
-        { path: "/ai-writing-assistant", label: "AI Assistant", desc: "Writing help" },
-        { path: "/collaboration-hub", label: "Collaboration Hub", desc: "Co-author projects" },
+        { path: "/ai-assistant", label: "AI Assistant", desc: "Writing help" },
         { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights" }
       ]
     },
@@ -135,13 +134,12 @@ export function UltraDeploymentSafeHeader() {
     { path: "/mobile-reader", label: "Mobile Reader", desc: "PWA reading experience" },
     { path: "/reader-gamification", label: "Reading Achievements", desc: "Goals and progress" },
     { path: "/book-clubs", label: "Book Clubs", desc: "Community reading" },
-    // Writing Section (7 items) 
+    // Writing Section (6 items) 
     { path: "/author-books", label: "Create & Edit Books", desc: "Write and manage books" },
     { path: "/quote-books", label: "Quote Collections", desc: "Personal quote books" },
-    { path: "/book-editor/new", label: "New Book", desc: "Start writing" },
+    { path: "/new-book", label: "New Book", desc: "Start writing" },
     { path: "/author-gamification", label: "Author Achievements", desc: "Writing progress" },
-    { path: "/ai-writing-assistant", label: "AI Assistant", desc: "Writing help" },
-    { path: "/collaboration-hub", label: "Collaboration Hub", desc: "Co-author projects" },
+    { path: "/ai-assistant", label: "AI Assistant", desc: "Writing help" },
     { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights" },
     // Publishing Section (3 items)
     { path: "/self-publishing-marketplace", label: "Marketplace", desc: "Publish and sell" },

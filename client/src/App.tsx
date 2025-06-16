@@ -90,6 +90,7 @@ import AIWritingAssistant from "@/pages/ai-writing-assistant";
 import AuthorAnalytics from "@/pages/author-analytics";
 import WritingGoals from "@/pages/writing-goals";
 import WritingChallenges from "@/pages/writing-challenges";
+import CreateBook from "@/pages/create-book";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -181,7 +182,8 @@ function Router() {
         <Route path="/submissions" component={BookSubmission} />
         <Route path="/books" component={Books} />
         <Route path="/author-books" component={AuthorBooks} />
-        <Route path="/create-book" component={BookEditor} />
+        <Route path="/create-book" component={CreateBook} />
+        <Route path="/new-book" component={CreateBook} />
         <Route path="/book-viewer/:bookId" component={BookViewer} />
         <Route path="/book-reader" component={BookReader} />
         <Route path="/book-reader/:bookId" component={BookReader} />
