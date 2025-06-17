@@ -27,8 +27,9 @@ export default function FeaturingNow() {
   const { user, isAuthenticated } = useAuth();
   
   // Force cache refresh for enterprise features update
-  const deploymentVersion = "2025-06-17-enterprise-features-v2";
+  const deploymentVersion = "2025-06-17-enterprise-features-v3-ENTERPRISE";
   console.log(`[FeaturingNow] Loading version: ${deploymentVersion}`);
+  console.log(`[FeaturingNow] Enterprise features enabled: Custom Reporting Dashboard, Predictive Analytics Module`);
   
   // Force browser cache refresh
   document.title = `BookBridge - Featuring Now (${deploymentVersion})`;

@@ -54,7 +54,7 @@ import EnhancedMessaging from "@/pages/enhanced-messaging";
 import PlatformSettings from "@/pages/platform-settings";
 import PlatformOwnerAnalytics from "@/pages/platform-owner-analytics";
 import FoundingMembersPage from "@/pages/founding-members";
-import FeaturingNow from "@/pages/featuring-now";
+import FeaturingNowNew from "@/pages/featuring-now-new";
 import ComingSoon from "@/pages/coming-soon";
 import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import SelfPublishingMarketplace from "@/pages/self-publishing-marketplace";
@@ -160,7 +160,7 @@ function Router() {
         <Route path="/book-editor" component={BookEditor} />
         <Route path="/book/:bookId/view" component={BookViewer} />
         <Route path="/profile" component={Profile} />
-        <Route path="/featuring-now" component={FeaturingNow} />
+        <Route path="/featuring-now" component={FeaturingNowNew} />
         <Route path="/coming-soon" component={ComingSoon} />
         <Route path="/settings" component={Settings} />
         <Route path="/search" component={Search} />
