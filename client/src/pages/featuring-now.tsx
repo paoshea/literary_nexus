@@ -26,9 +26,12 @@ import { Link } from "wouter";
 export default function FeaturingNow() {
   const { user, isAuthenticated } = useAuth();
   
-  // Cache-busting mechanism for deployment updates
-  const deploymentVersion = "2025-06-17-enterprise-features-v1";
+  // Force cache refresh for enterprise features update
+  const deploymentVersion = "2025-06-17-enterprise-features-v2";
   console.log(`[FeaturingNow] Loading version: ${deploymentVersion}`);
+  
+  // Force browser cache refresh
+  document.title = `BookBridge - Featuring Now (${deploymentVersion})`;
 
   // Real platform features currently available with subscription tier information
   const platformFeatures = [
