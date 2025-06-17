@@ -149,10 +149,10 @@ export default function Landing() {
           <div className="text-center space-y-8">
             {/* Founding Member Badge */}
             <div className="flex justify-center">
-              {stats && (
+              {stats && stats.combined && (
                 <Badge className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 text-amber-700 px-4 py-2 text-sm font-medium">
                   <Crown className="w-4 h-4 mr-2" />
-                  {statsLoading ? "Loading..." : `${stats.combined.remaining} founding spots left`}
+                  {statsLoading ? "Loading..." : `${stats.combined.remaining || 0} founding spots left`}
                 </Badge>
               )}
             </div>

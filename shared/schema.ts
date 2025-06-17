@@ -2606,9 +2606,7 @@ export const insertRealtimeNotificationSchema = createInsertSchema(realtimeNotif
 });
 export type Organization = typeof organizations.$inferSelect;
 export type OrganizationMembership = typeof organizationMemberships.$inferSelect;
-export type SubscriptionPlan = typeof subscriptionPlans.$inferSelect;
-export type UserSubscription = typeof userSubscriptions.$inferSelect;
-export type UsageTracking = typeof usageTracking.$inferSelect;
+// Duplicate types removed - definitions exist at line 1380-1387
 export type DemoSession = typeof demoSessions.$inferSelect;
 export type SelfPublishingAnalytics = typeof selfPublishingAnalytics.$inferSelect;
 export type AdvanceReaderCopy = typeof advanceReaderCopies.$inferSelect;
@@ -2647,9 +2645,7 @@ export type PublishedStoryView = typeof publishedStoryViews.$inferSelect;
 
 export type InsertOrganization = z.infer<typeof insertOrganizationSchema>;
 export type InsertOrganizationMembership = z.infer<typeof insertOrganizationMembershipSchema>;
-export type InsertSubscriptionPlan = z.infer<typeof insertSubscriptionPlanSchema>;
-export type InsertUserSubscription = z.infer<typeof insertUserSubscriptionSchema>;
-export type InsertUsageTracking = z.infer<typeof insertUsageTrackingSchema>;
+// Duplicate insert types removed - definitions exist at line 1380-1387
 export type InsertDemoSession = z.infer<typeof insertDemoSessionSchema>;
 export type InsertSelfPublishingAnalytics = z.infer<typeof insertSelfPublishingAnalyticsSchema>;
 export type InsertAdvanceReaderCopy = z.infer<typeof insertAdvanceReaderCopySchema>;
