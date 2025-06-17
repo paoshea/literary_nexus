@@ -132,7 +132,7 @@ export default function Landing() {
             
             {/* CTA Buttons */}
             <div className="flex items-center space-x-2 sm:space-x-4">
-              <Button variant="ghost" asChild className="text-sm px-3 sm:px-4">
+              <Button variant="outline" asChild className="text-sm px-3 sm:px-4 border-gray-300 hover:border-blue-600 hover:text-blue-600">
                 <a href="/api/login">Sign In</a>
               </Button>
               <Button asChild className="text-sm px-3 sm:px-4">
