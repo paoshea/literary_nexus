@@ -25,7 +25,8 @@ import Settings from "@/pages/settings";
 import Chat from "@/pages/chat";
 import Community from "@/pages/community";
 import PlatformAdmin from "@/pages/platform-admin";
-import OnboardingFlow from "@/pages/onboarding-flow";
+import EnhancedOnboardingFlow from "@/pages/enhanced-onboarding-flow";
+import OnboardingShowcase from "@/pages/onboarding-showcase";
 import DemoOnboarding from "@/pages/demo-onboarding";
 import AuthLogin from "@/pages/auth-login";
 import AuthRegister from "@/pages/auth-register";
@@ -140,8 +141,8 @@ function Router() {
   if (needsOnboarding) {
     return (
       <Switch>
-        <Route path="/" component={OnboardingFlow} />
-        <Route component={OnboardingFlow} />
+        <Route path="/" component={EnhancedOnboardingFlow} />
+        <Route component={EnhancedOnboardingFlow} />
       </Switch>
     );
   }
@@ -162,6 +163,7 @@ function Router() {
         <Route path="/profile" component={Profile} />
         <Route path="/featuring-now" component={FeaturingNowNew} />
         <Route path="/coming-soon" component={ComingSoon} />
+        <Route path="/onboarding-showcase" component={OnboardingShowcase} />
         <Route path="/settings" component={Settings} />
         <Route path="/search" component={Search} />
         <Route path="/notifications" component={Notifications} />

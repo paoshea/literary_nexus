@@ -1,0 +1,451 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { 
+  Play, 
+  Sparkles, 
+  Users, 
+  Building2, 
+  BookOpen, 
+  BarChart3, 
+  Brain, 
+  Shield, 
+  Rocket, 
+  Check, 
+  Star,
+  ArrowRight,
+  Activity,
+  Database,
+  Smartphone,
+  MessageSquare,
+  Crown,
+  Target
+} from "lucide-react";
+import { Link } from "wouter";
+
+const featureHighlights = [
+  {
+    icon: Activity,
+    title: "Real-Time Analytics Engine",
+    description: "Live WebSocket-powered dashboards with instant updates across all user types",
+    tier: "All Tiers",
+    badge: "LIVE",
+    color: "blue"
+  },
+  {
+    icon: BarChart3,
+    title: "Custom Reporting Dashboard",
+    description: "Visual report builder with drag-and-drop widgets and collaborative analytics",
+    tier: "Publisher",
+    badge: "NEW",
+    color: "purple"
+  },
+  {
+    icon: Brain,
+    title: "Predictive Analytics Module",
+    description: "AI-powered sales forecasting, reader behavior analysis, and market insights",
+    tier: "Publisher",
+    badge: "AI-Powered",
+    color: "indigo"
+  },
+  {
+    icon: Database,
+    title: "Advanced Data Export System",
+    description: "Multi-format exports with automated scheduling and BI integration",
+    tier: "Self-Publisher+",
+    badge: "READY",
+    color: "green"
+  },
+  {
+    icon: Smartphone,
+    title: "Mobile PWA Experience",
+    description: "Offline reading with Progressive Web App features and touch optimization",
+    tier: "All Tiers",
+    badge: "LIVE",
+    color: "blue"
+  },
+  {
+    icon: MessageSquare,
+    title: "Real-Time Collaboration",
+    description: "Live editing, messaging, and collaborative features across all content types",
+    tier: "Author+",
+    badge: "ACTIVE",
+    color: "emerald"
+  }
+];
+
+const subscriptionTiers = [
+  {
+    id: "free",
+    name: "Free",
+    price: "$0",
+    period: "/month",
+    description: "Perfect for getting started",
+    features: ["Basic book reading", "Community access", "Quote collections", "Mobile app access"],
+    userType: "Casual readers and explorers"
+  },
+  {
+    id: "reader", 
+    name: "Reader",
+    price: "$4.99",
+    period: "/month",
+    description: "Enhanced reading experience",
+    features: ["Unlimited books", "Reading analytics", "Book clubs", "Offline reading", "AI recommendations"],
+    userType: "Dedicated book enthusiasts",
+    popular: true
+  },
+  {
+    id: "author",
+    name: "Author",
+    price: "$12.99", 
+    period: "/month",
+    description: "Complete writing toolkit",
+    features: ["AI writing assistant", "Book creation", "Photo stories", "Real-time collaboration", "Author analytics"],
+    userType: "Writers and content creators"
+  },
+  {
+    id: "self-publisher",
+    name: "Self-Publisher",
+    price: "$24.99",
+    period: "/month", 
+    description: "Publishing & monetization",
+    features: ["Publishing marketplace", "Revenue analytics", "Data export", "Marketing tools", "Sales tracking"],
+    userType: "Independent publishers"
+  },
+  {
+    id: "publisher",
+    name: "Publisher",
+    price: "$49.99",
+    period: "/month",
+    description: "Complete enterprise solution", 
+    features: ["Custom dashboards", "Predictive analytics", "White-label solutions", "Multi-author management", "API access"],
+    userType: "Publishing organizations",
+    enterprise: true
+  }
+];
+
+const onboardingSteps = [
+  {
+    step: 1,
+    title: "Welcome & Platform Overview",
+    description: "Introduction to BookBridge's 100% complete ecosystem with enterprise capabilities",
+    highlights: ["Platform completion status", "Core feature showcase", "Role-based personalization"]
+  },
+  {
+    step: 2,
+    title: "Subscription Tier Selection", 
+    description: "Choose the perfect plan based on your needs and goals",
+    highlights: ["5-tier pricing structure", "Feature comparison", "Upgrade recommendations"]
+  },
+  {
+    step: 3,
+    title: "Feature Exploration",
+    description: "Deep dive into your personalized feature toolkit",
+    highlights: ["Role-specific features", "Enterprise capabilities", "Platform roadmap"]
+  },
+  {
+    step: 4,
+    title: "Account Configuration",
+    description: "Complete setup with personalized dashboard access",
+    highlights: ["Role assignment", "Dashboard customization", "Feature activation"]
+  }
+];
+
+export default function OnboardingShowcase() {
+  const [activeDemo, setActiveDemo] = useState<string | null>(null);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
+      <div className="container mx-auto px-4 py-12">
+        {/* Header */}
+        <div className="text-center mb-16">
+          <div className="flex items-center justify-center mb-6">
+            <div className="w-16 h-16 bg-gradient-to-br from-blue-600 to-purple-600 rounded-full flex items-center justify-center">
+              <Sparkles className="h-8 w-8 text-white" />
+            </div>
+          </div>
+          <h1 className="text-5xl font-bold mb-4">
+            BookBridge <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Onboarding Experience</span>
+          </h1>
+          <p className="text-xl text-gray-600 max-w-3xl mx-auto mb-8">
+            Experience our comprehensive onboarding system that showcases our 100% complete platform 
+            with enterprise-grade features across all subscription tiers.
+          </p>
+          <div className="flex items-center justify-center gap-4">
+            <Badge className="bg-green-500 text-white text-lg px-6 py-2">
+              🚀 Platform 100% Complete
+            </Badge>
+            <Badge variant="outline" className="text-lg px-6 py-2">
+              Enterprise Ready
+            </Badge>
+          </div>
+        </div>
+
+        <Tabs defaultValue="overview" className="max-w-7xl mx-auto">
+          <TabsList className="grid w-full grid-cols-4">
+            <TabsTrigger value="overview">Platform Overview</TabsTrigger>
+            <TabsTrigger value="features">Key Features</TabsTrigger>
+            <TabsTrigger value="pricing">Subscription Tiers</TabsTrigger>
+            <TabsTrigger value="process">Onboarding Flow</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="overview" className="mt-8">
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+              <Card className="border-2 border-blue-200">
+                <CardHeader>
+                  <div className="flex items-center gap-3">
+                    <Users className="h-6 w-6 text-blue-600" />
+                    <CardTitle className="text-lg">Multi-Role Support</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-gray-700 mb-4">
+                    Personalized experiences for Readers, Authors, and Publishers with role-specific features and workflows.
+                  </p>
+                  <ul className="space-y-2 text-sm">
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-green-500" />
+                      Reader-focused discovery tools
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-green-500" />
+                      Author creation suite
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-green-500" />
+                      Publisher management tools
+                    </li>
+                  </ul>
+                </CardContent>
+              </Card>
+
+              <Card className="border-2 border-purple-200">
+                <CardHeader>
+                  <div className="flex items-center gap-3">
+                    <Shield className="h-6 w-6 text-purple-600" />
+                    <CardTitle className="text-lg">Enterprise Grade</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-gray-700 mb-4">
+                    Production-ready platform with advanced analytics, custom reporting, and AI-powered insights.
+                  </p>
+                  <ul className="space-y-2 text-sm">
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-green-500" />
+                      Custom dashboard builder
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-green-500" />
+                      Predictive analytics AI
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-green-500" />
+                      White-label solutions
+                    </li>
+                  </ul>
+                </CardContent>
+              </Card>
+
+              <Card className="border-2 border-green-200">
+                <CardHeader>
+                  <div className="flex items-center gap-3">
+                    <Rocket className="h-6 w-6 text-green-600" />
+                    <CardTitle className="text-lg">100% Complete</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-gray-700 mb-4">
+                    All features are fully implemented and production-ready. No placeholders or coming soon features.
+                  </p>
+                  <ul className="space-y-2 text-sm">
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-green-500" />
+                      Real-time collaboration
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-green-500" />
+                      Advanced analytics
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-green-500" />
+                      Mobile PWA ready
+                    </li>
+                  </ul>
+                </CardContent>
+              </Card>
+            </div>
+
+            <div className="text-center">
+              <Link href="/auth/register">
+                <Button size="lg" className="px-8">
+                  <Play className="mr-2 h-5 w-5" />
+                  Experience the Onboarding
+                </Button>
+              </Link>
+              <p className="text-sm text-gray-600 mt-4">
+                Create an account to see the full onboarding experience
+              </p>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="features" className="mt-8">
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {featureHighlights.map((feature, index) => {
+                const Icon = feature.icon;
+                return (
+                  <Card key={index} className="hover:shadow-lg transition-shadow">
+                    <CardHeader>
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className={`w-10 h-10 bg-${feature.color}-100 rounded-lg flex items-center justify-center`}>
+                            <Icon className={`h-5 w-5 text-${feature.color}-600`} />
+                          </div>
+                          <div>
+                            <CardTitle className="text-lg">{feature.title}</CardTitle>
+                            <p className="text-sm text-gray-600">{feature.tier}</p>
+                          </div>
+                        </div>
+                        <Badge variant="outline" className="text-xs">
+                          {feature.badge}
+                        </Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-gray-700">{feature.description}</p>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="pricing" className="mt-8">
+            <div className="grid md:grid-cols-5 gap-4">
+              {subscriptionTiers.map((tier) => (
+                <Card 
+                  key={tier.id} 
+                  className={`transition-all duration-200 hover:shadow-lg ${
+                    tier.popular ? 'ring-2 ring-blue-500 shadow-lg' : ''
+                  } ${tier.enterprise ? 'ring-2 ring-purple-500 shadow-lg' : ''}`}
+                >
+                  <CardHeader className="text-center pb-4">
+                    {tier.popular && (
+                      <Badge className="mb-2 bg-blue-500 text-white">Most Popular</Badge>
+                    )}
+                    {tier.enterprise && (
+                      <Badge className="mb-2 bg-purple-500 text-white">Enterprise</Badge>
+                    )}
+                    <CardTitle className="text-lg">{tier.name}</CardTitle>
+                    <div className="text-2xl font-bold">
+                      {tier.price}
+                      <span className="text-sm font-normal text-gray-600">{tier.period}</span>
+                    </div>
+                    <p className="text-sm text-gray-600">{tier.description}</p>
+                    <p className="text-xs text-gray-500 italic">{tier.userType}</p>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      {tier.features.map((feature, index) => (
+                        <div key={index} className="flex items-center gap-2">
+                          <Check className="h-4 w-4 text-green-500 flex-shrink-0" />
+                          <span className="text-sm">{feature}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            <div className="mt-12 text-center">
+              <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg p-8">
+                <h3 className="text-2xl font-bold mb-4">Founding Member Benefits</h3>
+                <p className="text-gray-700 mb-6">
+                  Our founding members receive lifetime access to all platform features regardless of subscription tier.
+                </p>
+                <div className="grid md:grid-cols-3 gap-4 max-w-3xl mx-auto">
+                  <div className="bg-white p-4 rounded-lg shadow">
+                    <Crown className="h-8 w-8 text-yellow-600 mx-auto mb-2" />
+                    <h4 className="font-semibold">Lifetime Access</h4>
+                    <p className="text-sm text-gray-600">All features unlocked forever</p>
+                  </div>
+                  <div className="bg-white p-4 rounded-lg shadow">
+                    <Star className="h-8 w-8 text-blue-600 mx-auto mb-2" />
+                    <h4 className="font-semibold">Founding Recognition</h4>
+                    <p className="text-sm text-gray-600">Special status and badges</p>
+                  </div>
+                  <div className="bg-white p-4 rounded-lg shadow">
+                    <Target className="h-8 w-8 text-green-600 mx-auto mb-2" />
+                    <h4 className="font-semibold">Priority Support</h4>
+                    <p className="text-sm text-gray-600">Dedicated assistance</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="process" className="mt-8">
+            <div className="space-y-8">
+              {onboardingSteps.map((step, index) => (
+                <Card key={index} className="border-l-4 border-blue-500">
+                  <CardHeader>
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 bg-blue-500 rounded-full flex items-center justify-center">
+                        <span className="text-white font-bold text-lg">{step.step}</span>
+                      </div>
+                      <div>
+                        <CardTitle className="text-xl">{step.title}</CardTitle>
+                        <p className="text-gray-600">{step.description}</p>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="ml-16">
+                      <h4 className="font-semibold mb-2">Key Elements:</h4>
+                      <ul className="space-y-1">
+                        {step.highlights.map((highlight, idx) => (
+                          <li key={idx} className="flex items-center gap-2">
+                            <Check className="h-4 w-4 text-green-500" />
+                            <span className="text-sm">{highlight}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            <div className="mt-12 text-center">
+              <div className="bg-gradient-to-r from-green-50 to-blue-50 rounded-lg p-8">
+                <h3 className="text-2xl font-bold mb-4 flex items-center justify-center gap-2">
+                  <Rocket className="h-6 w-6 text-blue-600" />
+                  Ready to Experience BookBridge?
+                </h3>
+                <p className="text-gray-700 mb-6">
+                  Join thousands of readers, authors, and publishers who are already using our complete platform.
+                </p>
+                <div className="flex gap-4 justify-center">
+                  <Link href="/auth/register">
+                    <Button size="lg" className="px-8">
+                      Start Your Journey
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </Button>
+                  </Link>
+                  <Link href="/">
+                    <Button variant="outline" size="lg" className="px-8">
+                      Explore Platform
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </div>
+  );
+}
