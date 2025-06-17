@@ -309,13 +309,13 @@ export default function PredictiveAnalytics() {
               </CardContent>
             </Card>
           ) : contentPerformance ? (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Performance Metrics</CardTitle>
-                  <CardDescription>AI predictions for content success</CardDescription>
+                  <CardTitle className="text-base sm:text-lg">Performance Metrics</CardTitle>
+                  <CardDescription className="text-sm">AI predictions for content success</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-6">
+                <CardContent className="space-y-4 sm:space-y-6">
                   <div className="flex justify-between items-center">
                     <span className="text-sm font-medium">Predicted Views</span>
                     <Badge variant="outline" className="bg-blue-50 text-blue-700">
@@ -368,12 +368,12 @@ export default function PredictiveAnalytics() {
         </TabsContent>
 
         {/* Market Trends Tab */}
-        <TabsContent value="market-trends" className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold">Market Trend Analysis</h2>
-            <div className="flex items-center space-x-2">
+        <TabsContent value="market-trends" className="space-y-4 sm:space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
+            <h2 className="text-lg sm:text-xl font-semibold">Market Trend Analysis</h2>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center space-y-2 sm:space-y-0 sm:space-x-2">
               <Select value={category} onValueChange={handleCategoryChange}>
-                <SelectTrigger className="w-48">
+                <SelectTrigger className="w-full sm:w-48">
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -386,7 +386,7 @@ export default function PredictiveAnalytics() {
                 </SelectContent>
               </Select>
               <Select value={timeframe} onValueChange={handleTimeframeChange}>
-                <SelectTrigger className="w-48">
+                <SelectTrigger className="w-full sm:w-48">
                   <SelectValue placeholder="Select timeframe" />
                 </SelectTrigger>
                 <SelectContent>
@@ -408,14 +408,14 @@ export default function PredictiveAnalytics() {
               </CardContent>
             </Card>
           ) : marketTrends ? (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Trend Analysis</CardTitle>
-                  <CardDescription>Market performance indicators</CardDescription>
+                  <CardTitle className="text-base sm:text-lg">Trend Analysis</CardTitle>
+                  <CardDescription className="text-sm">Market performance indicators</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <ResponsiveContainer width="100%" height={300}>
+                  <ResponsiveContainer width="100%" height={250}>
                     <LineChart data={marketTrends.trendData || []}>
                       <CartesianGrid strokeDasharray="3 3" />
                       <XAxis dataKey="period" />
@@ -430,10 +430,10 @@ export default function PredictiveAnalytics() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Market Insights</CardTitle>
-                  <CardDescription>AI-powered market analysis</CardDescription>
+                  <CardTitle className="text-base sm:text-lg">Market Insights</CardTitle>
+                  <CardDescription className="text-sm">AI-powered market analysis</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-3 sm:space-y-4">
                   <div className="flex justify-between items-center">
                     <span className="text-sm font-medium">Market Sentiment</span>
                     <Badge variant="outline" className="bg-green-50 text-green-700">
