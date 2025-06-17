@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 import { ErrorBoundary } from "@/components/error-boundary";
+import { DeploymentVerification } from "@/components/deployment-verification";
 
 import { PageLoadingState } from "@/components/loading-states";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -103,27 +104,43 @@ import CustomReportingDashboard from "@/pages/custom-reporting-dashboard";
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
 
-  // Targeted deployment fix for the three issues
+  // Comprehensive deployment routing fix
   useEffect(() => {
-    // Only run once when user data is available
-    if (!user || isLoading) return;
+    const deploymentKey = "deployment-fix-2025-06-17-v7";
+    const currentPath = window.location.pathname;
     
-    const deploymentKey = "deployment-fix-2025-06-17-v6";
+    // Skip if already processed
     if (sessionStorage.getItem(deploymentKey)) return;
     
-    // Fix 1: Platform Admin page displaying incorrectly
-    const currentPath = window.location.pathname;
-    if (currentPath === '/platform-admin' && user.platformRole !== 'platform_owner') {
-      console.log('Fixing Platform Admin redirect for non-admin user');
-      window.location.href = '/';
-      return;
+    // Fix for unauthenticated users seeing wrong pages
+    if (!isLoading && !isAuthenticated) {
+      // Ensure unauthenticated users see landing page
+      if (currentPath === '/platform-admin' || 
+          currentPath === '/dashboard' || 
+          currentPath === '/home' ||
+          currentPath.startsWith('/author-') ||
+          currentPath.startsWith('/publisher-') ||
+          currentPath.startsWith('/reader-')) {
+        console.log('Redirecting unauthenticated user to landing page');
+        window.location.replace('/');
+        return;
+      }
     }
     
-    // Fix 2 & 3: Clear stale cache without service overload
-    queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+    // Fix for authenticated users
+    if (!isLoading && isAuthenticated && user) {
+      // Non-admin users should not see platform admin
+      if (currentPath === '/platform-admin' && user.platformRole !== 'platform_owner') {
+        console.log('Redirecting non-admin user from platform admin');
+        window.location.replace('/');
+        return;
+      }
+    }
     
+    // Clear stale authentication cache
+    queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
     sessionStorage.setItem(deploymentKey, 'completed');
-  }, [user, isLoading]);
+  }, [isAuthenticated, isLoading, user]);
 
   // Show loading state
   if (isLoading) {
