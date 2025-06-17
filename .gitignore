@@ -8,6 +8,7 @@ vite.config.ts.*
 # Upload directories and files
 uploads/
 temp/
+attached_assets/
 
 # Document files that might be uploaded
 *.md
