@@ -136,8 +136,8 @@ export default function ApiDocs() {
                       <code>/books</code>
                     </div>
                     <p className="text-gray-700 dark:text-gray-300 mb-3">Create a new book</p>
-                    <div className="bg-gray-900 text-gray-100 p-4 rounded-lg">
-                      <pre className="text-sm">
+                    <div className="bg-gray-900 text-gray-100 p-3 sm:p-4 rounded-lg overflow-x-auto">
+                      <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all">
 {`curl -X POST \\
      -H "Authorization: Bearer YOUR_API_KEY" \\
      -H "Content-Type: application/json" \\
@@ -170,8 +170,8 @@ export default function ApiDocs() {
                     <code>/authors</code>
                   </div>
                   <p className="text-gray-700 dark:text-gray-300 mb-3">Retrieve a list of authors</p>
-                  <div className="bg-gray-900 text-gray-100 p-4 rounded-lg">
-                    <pre className="text-sm">
+                  <div className="bg-gray-900 text-gray-100 p-3 sm:p-4 rounded-lg overflow-x-auto">
+                    <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all">
 {`curl -H "Authorization: Bearer YOUR_API_KEY" \\
      "https://api.bookbridge.com/v1/authors"`}
                     </pre>
@@ -185,8 +185,8 @@ export default function ApiDocs() {
                     <code>/authors/{"{id}"}/books</code>
                   </div>
                   <p className="text-gray-700 dark:text-gray-300 mb-3">Get books by a specific author</p>
-                  <div className="bg-gray-900 text-gray-100 p-4 rounded-lg">
-                    <pre className="text-sm">
+                  <div className="bg-gray-900 text-gray-100 p-3 sm:p-4 rounded-lg overflow-x-auto">
+                    <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all">
 {`curl -H "Authorization: Bearer YOUR_API_KEY" \\
      "https://api.bookbridge.com/v1/authors/author-123/books"`}
                     </pre>
@@ -210,8 +210,8 @@ export default function ApiDocs() {
                     <code>/users/me</code>
                   </div>
                   <p className="text-gray-700 dark:text-gray-300 mb-3">Get current user profile</p>
-                  <div className="bg-gray-900 text-gray-100 p-4 rounded-lg">
-                    <pre className="text-sm">
+                  <div className="bg-gray-900 text-gray-100 p-3 sm:p-4 rounded-lg overflow-x-auto">
+                    <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all">
 {`curl -H "Authorization: Bearer YOUR_API_KEY" \\
      "https://api.bookbridge.com/v1/users/me"`}
                     </pre>
@@ -225,8 +225,8 @@ export default function ApiDocs() {
                     <code>/users/me</code>
                   </div>
                   <p className="text-gray-700 dark:text-gray-300 mb-3">Update user profile</p>
-                  <div className="bg-gray-900 text-gray-100 p-4 rounded-lg">
-                    <pre className="text-sm">
+                  <div className="bg-gray-900 text-gray-100 p-3 sm:p-4 rounded-lg overflow-x-auto">
+                    <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all">
 {`curl -X PUT \\
      -H "Authorization: Bearer YOUR_API_KEY" \\
      -H "Content-Type: application/json" \\
@@ -259,8 +259,8 @@ export default function ApiDocs() {
                     <code>/analytics/books/{"{id}"}</code>
                   </div>
                   <p className="text-gray-700 dark:text-gray-300 mb-3">Get analytics for a specific book</p>
-                  <div className="bg-gray-900 text-gray-100 p-4 rounded-lg">
-                    <pre className="text-sm">
+                  <div className="bg-gray-900 text-gray-100 p-3 sm:p-4 rounded-lg overflow-x-auto">
+                    <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all">
 {`curl -H "Authorization: Bearer YOUR_API_KEY" \\
      "https://api.bookbridge.com/v1/analytics/books/123?period=30d"`}
                     </pre>
@@ -274,8 +274,8 @@ export default function ApiDocs() {
                     <code>/analytics/authors/me</code>
                   </div>
                   <p className="text-gray-700 dark:text-gray-300 mb-3">Get analytics for current author</p>
-                  <div className="bg-gray-900 text-gray-100 p-4 rounded-lg">
-                    <pre className="text-sm">
+                  <div className="bg-gray-900 text-gray-100 p-3 sm:p-4 rounded-lg overflow-x-auto">
+                    <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all">
 {`curl -H "Authorization: Bearer YOUR_API_KEY" \\
      "https://api.bookbridge.com/v1/analytics/authors/me"`}
                     </pre>
