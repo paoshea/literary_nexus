@@ -15,8 +15,13 @@ export function AppLayout({ children }: AppLayoutProps) {
       <SafariCacheBuster />
       
       <UltraDeploymentSafeHeader />
-      <DesktopSidebar />
-      {/* Responsive layout with desktop sidebar support */}
+      
+      {/* Desktop-only sidebar - completely hidden on mobile */}
+      <div className="hidden lg:block">
+        <DesktopSidebar />
+      </div>
+      
+      {/* Responsive layout - no left padding on mobile, sidebar padding on desktop */}
       <div className="pt-16 lg:pl-80">
         <main>
           {children}
