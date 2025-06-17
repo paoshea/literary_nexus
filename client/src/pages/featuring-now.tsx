@@ -212,12 +212,66 @@ export default function FeaturingNow() {
             </CardContent>
           </Card>
 
-          {/* Live Features Grid */}
+          {/* ENTERPRISE FEATURES SHOWCASE - First Two Cards */}
+          <div className="mb-8">
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center">
+              🚀 New Enterprise Features
+            </h2>
+            <div className="grid gap-6 md:grid-cols-2 mb-8">
+              {/* Custom Reporting Dashboard */}
+              <Card className="hover:shadow-lg transition-shadow border-2 border-blue-200">
+                <CardHeader>
+                  <div className="flex items-start justify-between">
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <BarChart3 className="h-5 w-5 text-blue-600" />
+                      Custom Reporting Dashboard
+                    </CardTitle>
+                    <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200">
+                      NEW
+                    </Badge>
+                  </div>
+                  <CardDescription className="text-sm mb-3">
+                    Visual report builder with drag-and-drop widgets, collaborative analytics, and white-label branding for enterprise clients
+                  </CardDescription>
+                  <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-2 mb-2">
+                    <p className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                      Requires: Publisher ($49.99/month)
+                    </p>
+                  </div>
+                </CardHeader>
+              </Card>
+
+              {/* Predictive Analytics Module */}
+              <Card className="hover:shadow-lg transition-shadow border-2 border-purple-200">
+                <CardHeader>
+                  <div className="flex items-start justify-between">
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <TrendingUp className="h-5 w-5 text-purple-600" />
+                      Predictive Analytics Module
+                    </CardTitle>
+                    <Badge className="bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200">
+                      AI-Powered
+                    </Badge>
+                  </div>
+                  <CardDescription className="text-sm mb-3">
+                    AI-powered sales forecasting, reader behavior analysis, content performance prediction, and market trend insights
+                  </CardDescription>
+                  <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-2 mb-2">
+                    <p className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                      Requires: Publisher ($49.99/month)
+                    </p>
+                  </div>
+                </CardHeader>
+              </Card>
+            </div>
+          </div>
+
+          {/* Core Platform Features */}
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-8">
-            {platformFeatures.map((feature, index) => {
+            {platformFeatures.slice(2).map((feature, index) => {
               const IconComponent = feature.icon;
               return (
-                <Card key={index} className="hover:shadow-lg transition-shadow">
+                <Card key={index + 2} className="hover:shadow-lg transition-shadow">
                   <CardHeader>
                     <div className="flex items-start justify-between">
                       <CardTitle className="text-lg flex items-center gap-2">
