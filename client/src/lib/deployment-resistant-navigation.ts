@@ -64,6 +64,7 @@ export const DEPLOYMENT_RESISTANT_NAVIGATION: NavigationSection[] = [
     icon: "TrendingUp",
     defaultExpanded: true,
     items: [
+      { name: "Predictive Analytics", href: "/predictive-analytics", description: "AI-powered forecasting" },
       { name: "Reading Stats", href: "/reading-stats", description: "Personal reading metrics" },
       { name: "Author Analytics", href: "/author-analytics", description: "Writing performance" },
       { name: "Author Achievements", href: "/author-gamification", description: "Writing milestones" },

@@ -172,6 +172,7 @@ export const FEATURE_TIER_REQUIREMENTS: Record<string, SubscriptionTier> = {
   '/marketplace-analytics': 'self_publisher',
   
   // Analytics features
+  '/predictive-analytics': 'publisher',
   '/author-analytics': 'author',
   '/collaboration-analytics': 'reader',
   
