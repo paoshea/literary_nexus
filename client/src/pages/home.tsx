@@ -12,7 +12,7 @@ import { FeaturedTemplateBadge } from "@/components/FeaturedTemplateBadge";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { 
   BookOpen, 
   Users, 
@@ -42,6 +42,20 @@ export default function Home() {
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
   const navigate = (path: string) => setLocation(path);
+  
+  // Safari-specific deployment verification
+  useEffect(() => {
+    const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+    if (isSafari) {
+      console.log('Safari Home component loaded - deployment verification complete');
+      // Clear any Safari-specific cache flags
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('_safari_fix')) {
+        url.searchParams.delete('_safari_fix');
+        window.history.replaceState({}, '', url.toString());
+      }
+    }
+  }, []);
   
 
 
@@ -236,6 +250,11 @@ export default function Home() {
 
   return (
     <>
+      {/* Safari deployment verification marker */}
+      <div style={{ display: 'none' }} data-component="authenticated-home-2025-06-17" data-user-role={user?.platformRole}>
+        Safari Home Component Loaded Successfully
+      </div>
+      
       {/* Main content - header handled by AppLayout */}
       <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
         <div className="max-w-7xl mx-auto px-4 py-4">

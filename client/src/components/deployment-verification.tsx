@@ -48,6 +48,9 @@ export function DeploymentVerification() {
     
     // Handle routing verification after deployment
     const verifyAndFixRouting = () => {
+      // Safari-specific cache detection
+      const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+      
       // Fix 1: Platform Admin access control
       if (currentPath === '/platform-admin') {
         if (!isAuthenticated) {
@@ -62,14 +65,34 @@ export function DeploymentVerification() {
         }
       }
       
-      // Fix 2: Ensure authenticated users don't see landing page at root
+      // Fix 2: Safari-specific Home page caching issue
       if (currentPath === '/' && isAuthenticated) {
-        console.log('Redirecting authenticated user to home dashboard');
-        window.location.replace('/home');
-        return;
+        if (isSafari) {
+          console.log('Safari detected - forcing cache refresh for authenticated home page');
+          // Force hard refresh to clear Safari cache
+          const timestamp = Date.now();
+          window.location.href = `/home?_safari_fix=${timestamp}`;
+          return;
+        } else {
+          console.log('Redirecting authenticated user to home dashboard');
+          window.location.replace('/home');
+          return;
+        }
       }
       
-      // Fix 3: Ensure unauthenticated users see landing page for protected routes
+      // Fix 3: Safari Home page component verification for platform owners
+      if (currentPath === '/home' && isAuthenticated && user?.platformRole === 'platform_owner' && isSafari) {
+        console.log('Safari platform owner - verifying correct Home component loads');
+        // Add Safari-specific cache busting
+        const currentHref = window.location.href;
+        if (!currentHref.includes('_safari_fix=')) {
+          const timestamp = Date.now();
+          window.location.replace(`/home?_safari_fix=${timestamp}`);
+          return;
+        }
+      }
+      
+      // Fix 4: Ensure unauthenticated users see landing page for protected routes
       if (!isAuthenticated && (
         currentPath.startsWith('/dashboard') ||
         currentPath.startsWith('/author-') ||
