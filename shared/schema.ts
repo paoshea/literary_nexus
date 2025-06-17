@@ -737,6 +737,63 @@ export const collaborativeAchievements = pgTable("collaborative_achievements", {
   metadata: jsonb("metadata"),
 });
 
+// Custom Reporting Dashboard Tables
+export const customDashboards = pgTable("custom_dashboards", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  widgets: jsonb("widgets").notNull().default([]), // Array of widget configurations
+  isShared: boolean("is_shared").default(false),
+  isPublic: boolean("is_public").default(false),
+  brandingConfig: jsonb("branding_config"), // White-label customization
+  collaborators: jsonb("collaborators").default([]), // Array of user IDs
+  accessLevel: varchar("access_level").default("private"), // 'private', 'shared', 'public', 'enterprise'
+  tags: text("tags").array(),
+  viewCount: integer("view_count").default(0),
+  lastViewedAt: timestamp("last_viewed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const dashboardWidgets = pgTable("dashboard_widgets", {
+  id: serial("id").primaryKey(),
+  dashboardId: integer("dashboard_id").references(() => customDashboards.id).notNull(),
+  widgetType: varchar("widget_type").notNull(), // 'chart', 'metric', 'table', 'text'
+  chartType: varchar("chart_type"), // 'bar', 'line', 'pie', 'area', 'radial', 'scatter'
+  title: varchar("title").notNull(),
+  dataSource: varchar("data_source").notNull(),
+  configuration: jsonb("configuration").notNull(), // Chart config, filters, time ranges
+  styling: jsonb("styling").notNull(), // Colors, fonts, sizes
+  position: jsonb("position").notNull(), // x, y, width, height
+  isVisible: boolean("is_visible").default(true),
+  refreshInterval: integer("refresh_interval").default(300), // seconds
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const dashboardShares = pgTable("dashboard_shares", {
+  id: serial("id").primaryKey(),
+  dashboardId: integer("dashboard_id").references(() => customDashboards.id).notNull(),
+  sharedBy: varchar("shared_by").references(() => users.id).notNull(),
+  sharedWith: varchar("shared_with").references(() => users.id).notNull(),
+  accessLevel: varchar("access_level").default("view"), // 'view', 'edit', 'admin'
+  sharedAt: timestamp("shared_at").defaultNow(),
+  expiresAt: timestamp("expires_at"),
+  isActive: boolean("is_active").default(true),
+});
+
+export const dashboardViews = pgTable("dashboard_views", {
+  id: serial("id").primaryKey(),
+  dashboardId: integer("dashboard_id").references(() => customDashboards.id).notNull(),
+  userId: varchar("user_id").references(() => users.id),
+  ipAddress: varchar("ip_address"),
+  userAgent: text("user_agent"),
+  viewDuration: integer("view_duration"), // seconds
+  interactionCount: integer("interaction_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Live Q&A Sessions for author-reader interactions
 export const qaSessions = pgTable("qa_sessions", {
   id: serial("id").primaryKey(),

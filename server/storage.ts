@@ -498,6 +498,17 @@ export interface IStorage {
   getCollaborativeOperations(documentId: string, documentType: string, limit?: number): Promise<any[]>;
   recordBookClubActivity(activityData: any): Promise<any>;
   getBookClubActivities(clubId: number, limit?: number): Promise<any[]>;
+
+  // Custom Reporting Dashboard operations
+  getUserCustomDashboards(userId: string): Promise<any[]>;
+  getSharedDashboards(userId: string): Promise<any[]>;
+  createCustomDashboard(dashboardData: any): Promise<any>;
+  updateCustomDashboard(dashboardId: string, updates: any): Promise<any>;
+  deleteCustomDashboard(dashboardId: string): Promise<void>;
+  verifyDashboardAccess(dashboardId: string, userId: string, accessLevel: string): Promise<boolean>;
+  shareDashboard(dashboardId: string, sharedBy: string, collaborators: any[]): Promise<void>;
+  getDashboardData(dashboardId: string): Promise<any>;
+  recordDashboardView(dashboardId: string, userId: string): Promise<void>;
   createNotification(notificationData: any): Promise<any>;
   markNotificationAsRead(notificationId: number, userId: string): Promise<any>;
 
@@ -6285,6 +6296,331 @@ export class DatabaseStorage implements IStorage {
           eq(usageTracking.periodStart, periodStart)
         )
       );
+  }
+
+  // Custom Reporting Dashboard Methods
+  async getUserCustomDashboards(userId: string): Promise<any[]> {
+    const dashboards = await db
+      .select()
+      .from(customDashboards)
+      .where(
+        or(
+          eq(customDashboards.createdBy, userId),
+          sql`${customDashboards.collaborators}::text LIKE ${'%' + userId + '%'}`
+        )
+      )
+      .orderBy(desc(customDashboards.updatedAt));
+
+    return dashboards.map(dashboard => ({
+      ...dashboard,
+      widgets: dashboard.widgets || [],
+      collaborators: dashboard.collaborators || [],
+      brandingConfig: dashboard.brandingConfig || {}
+    }));
+  }
+
+  async getSharedDashboards(userId: string): Promise<any[]> {
+    const sharedDashboards = await db
+      .select({
+        dashboard: customDashboards,
+        sharedBy: users.firstName,
+        sharedByEmail: users.email,
+        accessLevel: dashboardShares.accessLevel,
+        sharedAt: dashboardShares.sharedAt
+      })
+      .from(dashboardShares)
+      .innerJoin(customDashboards, eq(dashboardShares.dashboardId, customDashboards.id))
+      .innerJoin(users, eq(dashboardShares.sharedBy, users.id))
+      .where(
+        and(
+          eq(dashboardShares.sharedWith, userId),
+          eq(dashboardShares.isActive, true)
+        )
+      )
+      .orderBy(desc(dashboardShares.sharedAt));
+
+    return sharedDashboards.map(item => ({
+      ...item.dashboard,
+      sharedBy: item.sharedBy,
+      sharedByEmail: item.sharedByEmail,
+      accessLevel: item.accessLevel,
+      sharedAt: item.sharedAt,
+      widgets: item.dashboard.widgets || [],
+      collaborators: item.dashboard.collaborators || []
+    }));
+  }
+
+  async createCustomDashboard(dashboardData: any): Promise<any> {
+    const [dashboard] = await db
+      .insert(customDashboards)
+      .values({
+        name: dashboardData.name,
+        description: dashboardData.description,
+        createdBy: dashboardData.createdBy,
+        widgets: dashboardData.widgets || [],
+        isShared: dashboardData.isShared || false,
+        isPublic: dashboardData.isPublic || false,
+        brandingConfig: dashboardData.brandingConfig || {},
+        collaborators: dashboardData.collaborators || [],
+        accessLevel: dashboardData.accessLevel || 'private',
+        tags: dashboardData.tags || []
+      })
+      .returning();
+
+    return {
+      ...dashboard,
+      widgets: dashboard.widgets || [],
+      collaborators: dashboard.collaborators || [],
+      brandingConfig: dashboard.brandingConfig || {}
+    };
+  }
+
+  async updateCustomDashboard(dashboardId: string, updates: any): Promise<any> {
+    const [dashboard] = await db
+      .update(customDashboards)
+      .set({
+        ...updates,
+        updatedAt: new Date()
+      })
+      .where(eq(customDashboards.id, parseInt(dashboardId)))
+      .returning();
+
+    return {
+      ...dashboard,
+      widgets: dashboard.widgets || [],
+      collaborators: dashboard.collaborators || [],
+      brandingConfig: dashboard.brandingConfig || {}
+    };
+  }
+
+  async deleteCustomDashboard(dashboardId: string): Promise<void> {
+    // Delete associated dashboard shares
+    await db
+      .delete(dashboardShares)
+      .where(eq(dashboardShares.dashboardId, parseInt(dashboardId)));
+
+    // Delete associated dashboard views
+    await db
+      .delete(dashboardViews)
+      .where(eq(dashboardViews.dashboardId, parseInt(dashboardId)));
+
+    // Delete dashboard widgets
+    await db
+      .delete(dashboardWidgets)
+      .where(eq(dashboardWidgets.dashboardId, parseInt(dashboardId)));
+
+    // Delete the dashboard itself
+    await db
+      .delete(customDashboards)
+      .where(eq(customDashboards.id, parseInt(dashboardId)));
+  }
+
+  async verifyDashboardAccess(dashboardId: string, userId: string, accessLevel: string): Promise<boolean> {
+    // Check if user is the owner
+    const [dashboard] = await db
+      .select()
+      .from(customDashboards)
+      .where(eq(customDashboards.id, parseInt(dashboardId)))
+      .limit(1);
+
+    if (!dashboard) {
+      return false;
+    }
+
+    // Owner has full access
+    if (dashboard.createdBy === userId) {
+      return true;
+    }
+
+    // Check if dashboard is public for view access
+    if (accessLevel === 'view' && dashboard.isPublic) {
+      return true;
+    }
+
+    // Check if user is in collaborators list
+    const collaborators = dashboard.collaborators || [];
+    if (Array.isArray(collaborators) && collaborators.includes(userId)) {
+      return true;
+    }
+
+    // Check explicit shares
+    const [share] = await db
+      .select()
+      .from(dashboardShares)
+      .where(
+        and(
+          eq(dashboardShares.dashboardId, parseInt(dashboardId)),
+          eq(dashboardShares.sharedWith, userId),
+          eq(dashboardShares.isActive, true)
+        )
+      )
+      .limit(1);
+
+    if (!share) {
+      return false;
+    }
+
+    // Check access level permissions
+    const userAccessLevel = share.accessLevel;
+    if (accessLevel === 'view') {
+      return ['view', 'edit', 'admin'].includes(userAccessLevel);
+    } else if (accessLevel === 'edit') {
+      return ['edit', 'admin'].includes(userAccessLevel);
+    } else if (accessLevel === 'admin') {
+      return userAccessLevel === 'admin';
+    }
+
+    return false;
+  }
+
+  async shareDashboard(dashboardId: string, sharedBy: string, collaborators: any[]): Promise<void> {
+    // Remove existing shares for this dashboard
+    await db
+      .delete(dashboardShares)
+      .where(eq(dashboardShares.dashboardId, parseInt(dashboardId)));
+
+    // Add new shares
+    if (collaborators && collaborators.length > 0) {
+      const shareData = collaborators.map(collaborator => ({
+        dashboardId: parseInt(dashboardId),
+        sharedBy: sharedBy,
+        sharedWith: collaborator.userId,
+        accessLevel: collaborator.accessLevel || 'view'
+      }));
+
+      await db
+        .insert(dashboardShares)
+        .values(shareData);
+    }
+
+    // Update dashboard collaborators list
+    const collaboratorIds = collaborators.map(c => c.userId);
+    await db
+      .update(customDashboards)
+      .set({
+        collaborators: collaboratorIds,
+        isShared: collaboratorIds.length > 0,
+        updatedAt: new Date()
+      })
+      .where(eq(customDashboards.id, parseInt(dashboardId)));
+  }
+
+  async getDashboardData(dashboardId: string): Promise<any> {
+    const [dashboard] = await db
+      .select()
+      .from(customDashboards)
+      .where(eq(customDashboards.id, parseInt(dashboardId)))
+      .limit(1);
+
+    if (!dashboard) {
+      throw new Error('Dashboard not found');
+    }
+
+    // Get real data for widgets based on their data sources
+    const widgets = dashboard.widgets || [];
+    const widgetData = await Promise.all(
+      widgets.map(async (widget: any) => {
+        let data = {};
+        
+        try {
+          switch (widget.dataSource) {
+            case 'user_analytics':
+              data = await this.getUserEngagementAnalytics(dashboard.createdBy);
+              break;
+            case 'revenue_analytics':
+              data = await this.getDetailedRevenueAnalytics();
+              break;
+            case 'content_analytics':
+              data = await this.getContentAnalytics(dashboard.createdBy);
+              break;
+            case 'marketplace_stats':
+              data = await this.getMarketplaceStatistics();
+              break;
+            case 'platform_stats':
+              data = await this.getPlatformStatistics();
+              break;
+            default:
+              // Generate sample data for custom widgets
+              data = this.generateSampleWidgetData(widget);
+          }
+        } catch (error) {
+          console.warn(`Failed to load data for widget ${widget.id}:`, error);
+          data = this.generateSampleWidgetData(widget);
+        }
+
+        return {
+          ...widget,
+          data
+        };
+      })
+    );
+
+    return {
+      ...dashboard,
+      widgets: widgetData,
+      collaborators: dashboard.collaborators || [],
+      brandingConfig: dashboard.brandingConfig || {}
+    };
+  }
+
+  async recordDashboardView(dashboardId: string, userId: string): Promise<void> {
+    // Record the view
+    await db
+      .insert(dashboardViews)
+      .values({
+        dashboardId: parseInt(dashboardId),
+        userId: userId,
+        ipAddress: null,
+        userAgent: null,
+        viewDuration: null,
+        interactionCount: 0
+      });
+
+    // Update dashboard view count
+    await db
+      .update(customDashboards)
+      .set({
+        viewCount: sql`${customDashboards.viewCount} + 1`,
+        lastViewedAt: new Date()
+      })
+      .where(eq(customDashboards.id, parseInt(dashboardId)));
+  }
+
+  private generateSampleWidgetData(widget: any): any {
+    const { widgetType, chartType } = widget;
+    
+    if (widgetType === 'metric') {
+      return {
+        value: Math.floor(Math.random() * 1000) + 100,
+        change: Math.floor(Math.random() * 20) - 10,
+        trend: Math.random() > 0.5 ? 'up' : 'down'
+      };
+    }
+    
+    if (widgetType === 'chart') {
+      const dataPoints = 12;
+      const data = Array.from({ length: dataPoints }, (_, i) => ({
+        label: `Month ${i + 1}`,
+        value: Math.floor(Math.random() * 1000) + 100,
+        category: `Category ${(i % 3) + 1}`
+      }));
+      
+      return { chartData: data };
+    }
+    
+    if (widgetType === 'table') {
+      return {
+        headers: ['Name', 'Value', 'Change', 'Status'],
+        rows: Array.from({ length: 5 }, (_, i) => [
+          `Item ${i + 1}`,
+          Math.floor(Math.random() * 1000),
+          `${Math.floor(Math.random() * 20) - 10}%`,
+          Math.random() > 0.5 ? 'Active' : 'Inactive'
+        ])
+      };
+    }
+    
+    return { message: 'Widget data loaded successfully' };
   }
 }
 

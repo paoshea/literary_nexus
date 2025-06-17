@@ -1858,6 +1858,124 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Custom Reporting Dashboard Routes
+  app.get('/api/custom-dashboards', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const dashboards = await storage.getUserCustomDashboards(userId);
+      res.json(dashboards);
+    } catch (error) {
+      console.error('Error fetching custom dashboards:', error);
+      res.status(500).json({ message: 'Failed to fetch dashboards' });
+    }
+  });
+
+  app.get('/api/custom-dashboards/shared', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const sharedDashboards = await storage.getSharedDashboards(userId);
+      res.json(sharedDashboards);
+    } catch (error) {
+      console.error('Error fetching shared dashboards:', error);
+      res.status(500).json({ message: 'Failed to fetch shared dashboards' });
+    }
+  });
+
+  app.post('/api/custom-dashboards', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const dashboardData = {
+        ...req.body,
+        createdBy: userId,
+      };
+      
+      const dashboard = await storage.createCustomDashboard(dashboardData);
+      res.json(dashboard);
+    } catch (error) {
+      console.error('Error creating custom dashboard:', error);
+      res.status(500).json({ message: 'Failed to create dashboard' });
+    }
+  });
+
+  app.put('/api/custom-dashboards/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const dashboardId = req.params.id;
+      
+      // Verify ownership or edit access
+      const hasAccess = await storage.verifyDashboardAccess(dashboardId, userId, 'edit');
+      if (!hasAccess) {
+        return res.status(403).json({ message: 'Access denied' });
+      }
+      
+      const updatedDashboard = await storage.updateCustomDashboard(dashboardId, req.body);
+      res.json(updatedDashboard);
+    } catch (error) {
+      console.error('Error updating custom dashboard:', error);
+      res.status(500).json({ message: 'Failed to update dashboard' });
+    }
+  });
+
+  app.delete('/api/custom-dashboards/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const dashboardId = req.params.id;
+      
+      // Verify ownership
+      const hasAccess = await storage.verifyDashboardAccess(dashboardId, userId, 'admin');
+      if (!hasAccess) {
+        return res.status(403).json({ message: 'Access denied' });
+      }
+      
+      await storage.deleteCustomDashboard(dashboardId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error deleting custom dashboard:', error);
+      res.status(500).json({ message: 'Failed to delete dashboard' });
+    }
+  });
+
+  app.post('/api/custom-dashboards/:id/share', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const dashboardId = req.params.id;
+      const { collaborators } = req.body;
+      
+      // Verify ownership
+      const hasAccess = await storage.verifyDashboardAccess(dashboardId, userId, 'admin');
+      if (!hasAccess) {
+        return res.status(403).json({ message: 'Access denied' });
+      }
+      
+      await storage.shareDashboard(dashboardId, userId, collaborators);
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error sharing dashboard:', error);
+      res.status(500).json({ message: 'Failed to share dashboard' });
+    }
+  });
+
+  app.get('/api/custom-dashboards/data/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const dashboardId = req.params.id;
+      
+      // Verify access
+      const hasAccess = await storage.verifyDashboardAccess(dashboardId, userId, 'view');
+      if (!hasAccess) {
+        return res.status(403).json({ message: 'Access denied' });
+      }
+      
+      const dashboardData = await storage.getDashboardData(dashboardId);
+      await storage.recordDashboardView(dashboardId, userId);
+      
+      res.json(dashboardData);
+    } catch (error) {
+      console.error('Error fetching dashboard data:', error);
+      res.status(500).json({ message: 'Failed to fetch dashboard data' });
+    }
+  });
+
   // Mobile Reading Experience Routes
   app.get('/api/mobile/settings', isAuthenticated, async (req, res) => {
     try {
