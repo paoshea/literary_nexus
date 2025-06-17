@@ -35,11 +35,6 @@ export function UltraDeploymentSafeHeader() {
 
   // Safari-compatible navigation using wouter with cache-busting
   const navigateToPage = (url: string) => {
-    // Force clean navigation state for home page
-    if (url === "/" || url === "/home") {
-      console.log(`[Navigation] Forcing clean home navigation - v2025-06-17`);
-      window.history.replaceState(null, '', '/');
-    }
     setLocation(url);
     closeMobileMenu();
   };

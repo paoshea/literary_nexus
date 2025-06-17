@@ -103,6 +103,28 @@ import CustomReportingDashboard from "@/pages/custom-reporting-dashboard";
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
 
+  // Targeted deployment fix for the three issues
+  useEffect(() => {
+    // Only run once when user data is available
+    if (!user || isLoading) return;
+    
+    const deploymentKey = "deployment-fix-2025-06-17-v6";
+    if (sessionStorage.getItem(deploymentKey)) return;
+    
+    // Fix 1: Platform Admin page displaying incorrectly
+    const currentPath = window.location.pathname;
+    if (currentPath === '/platform-admin' && user.platformRole !== 'platform_owner') {
+      console.log('Fixing Platform Admin redirect for non-admin user');
+      window.location.href = '/';
+      return;
+    }
+    
+    // Fix 2 & 3: Clear stale cache without service overload
+    queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+    
+    sessionStorage.setItem(deploymentKey, 'completed');
+  }, [user, isLoading]);
+
   // Show loading state
   if (isLoading) {
     return <PageLoadingState />;
