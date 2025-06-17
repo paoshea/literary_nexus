@@ -104,44 +104,6 @@ import CustomReportingDashboard from "@/pages/custom-reporting-dashboard";
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
 
-  // Comprehensive deployment routing fix
-  useEffect(() => {
-    const deploymentKey = "deployment-fix-2025-06-17-v7";
-    const currentPath = window.location.pathname;
-    
-    // Skip if already processed
-    if (sessionStorage.getItem(deploymentKey)) return;
-    
-    // Fix for unauthenticated users seeing wrong pages
-    if (!isLoading && !isAuthenticated) {
-      // Ensure unauthenticated users see landing page
-      if (currentPath === '/platform-admin' || 
-          currentPath === '/dashboard' || 
-          currentPath === '/home' ||
-          currentPath.startsWith('/author-') ||
-          currentPath.startsWith('/publisher-') ||
-          currentPath.startsWith('/reader-')) {
-        console.log('Redirecting unauthenticated user to landing page');
-        window.location.replace('/');
-        return;
-      }
-    }
-    
-    // Fix for authenticated users
-    if (!isLoading && isAuthenticated && user) {
-      // Non-admin users should not see platform admin
-      if (currentPath === '/platform-admin' && user.platformRole !== 'platform_owner') {
-        console.log('Redirecting non-admin user from platform admin');
-        window.location.replace('/');
-        return;
-      }
-    }
-    
-    // Clear stale authentication cache
-    queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-    sessionStorage.setItem(deploymentKey, 'completed');
-  }, [isAuthenticated, isLoading, user]);
-
   // Show loading state
   if (isLoading) {
     return <PageLoadingState />;
@@ -291,7 +253,7 @@ function App() {
       <ThemeProvider>
         <QueryClientProvider client={queryClient}>
           <TooltipProvider>
-
+            <DeploymentVerification />
             <Router />
             <Toaster />
           </TooltipProvider>

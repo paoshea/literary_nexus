@@ -30,13 +30,14 @@ export function DeploymentVerification() {
 
   useEffect(() => {
     const deploymentKey = "deployment-verification-2025-06-17-v1";
-    const currentPath = window.location.pathname;
     
     // Skip if verification already completed for this session
     if (sessionStorage.getItem(deploymentKey)) return;
     
     // Wait for authentication state to be determined
     if (isLoading) return;
+    
+    const currentPath = window.location.pathname;
     
     console.log('Deployment Verification:', {
       path: currentPath,
@@ -91,7 +92,7 @@ export function DeploymentVerification() {
     const verificationTimer = setTimeout(verifyAndFixRouting, 500);
     
     return () => clearTimeout(verificationTimer);
-  }, [isAuthenticated, isLoading, user, healthCheck, currentPath]);
+  }, [isAuthenticated, isLoading, user, healthCheck]);
   
   return null; // This component doesn't render anything
 }
