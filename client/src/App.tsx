@@ -129,6 +129,7 @@ function Router() {
         <Route path="/status" component={ServiceStatus} />
         <Route path="/community-forum" component={CommunityForum} />
         <Route path="/founding-members" component={FoundingMembersShowcase} />
+        <Route path="/onboarding-showcase" component={OnboardingShowcase} />
         <Route path="/shared/quote-book/:id" component={SharedQuoteBook} />
         <Route component={Landing} />
       </Switch>
