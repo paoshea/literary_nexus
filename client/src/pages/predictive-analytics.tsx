@@ -72,46 +72,46 @@ export default function PredictiveAnalytics() {
   };
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="container mx-auto p-3 sm:p-6 space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Predictive Analytics</h1>
-          <p className="text-gray-600 mt-2">AI-powered insights and forecasting for your content strategy</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Predictive Analytics</h1>
+          <p className="text-sm sm:text-base text-gray-600 mt-2">AI-powered insights and forecasting for your content strategy</p>
         </div>
         <div className="flex items-center space-x-2">
-          <Brain className="h-6 w-6 text-blue-600" />
-          <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+          <Brain className="h-5 w-5 sm:h-6 sm:w-6 text-blue-600" />
+          <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-xs sm:text-sm">
             AI-Powered
           </Badge>
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="sales-forecast" className="flex items-center gap-2">
-            <TrendingUp className="h-4 w-4" />
-            Sales Forecast
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto">
+          <TabsTrigger value="sales-forecast" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 p-2 sm:p-3 text-xs sm:text-sm">
+            <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="text-center">Sales Forecast</span>
           </TabsTrigger>
-          <TabsTrigger value="reader-behavior" className="flex items-center gap-2">
-            <Target className="h-4 w-4" />
-            Reader Behavior
+          <TabsTrigger value="reader-behavior" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 p-2 sm:p-3 text-xs sm:text-sm">
+            <Target className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="text-center">Reader Behavior</span>
           </TabsTrigger>
-          <TabsTrigger value="content-performance" className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4" />
-            Content Performance
+          <TabsTrigger value="content-performance" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 p-2 sm:p-3 text-xs sm:text-sm">
+            <BarChart3 className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="text-center">Content Performance</span>
           </TabsTrigger>
-          <TabsTrigger value="market-trends" className="flex items-center gap-2">
-            <Calendar className="h-4 w-4" />
-            Market Trends
+          <TabsTrigger value="market-trends" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 p-2 sm:p-3 text-xs sm:text-sm">
+            <Calendar className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="text-center">Market Trends</span>
           </TabsTrigger>
         </TabsList>
 
         {/* Sales Forecast Tab */}
-        <TabsContent value="sales-forecast" className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold">AI Sales Forecasting</h2>
+        <TabsContent value="sales-forecast" className="space-y-4 sm:space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
+            <h2 className="text-lg sm:text-xl font-semibold">AI Sales Forecasting</h2>
             <Select value={timeframe} onValueChange={handleTimeframeChange}>
-              <SelectTrigger className="w-48">
+              <SelectTrigger className="w-full sm:w-48">
                 <SelectValue placeholder="Select timeframe" />
               </SelectTrigger>
               <SelectContent>
@@ -132,14 +132,14 @@ export default function PredictiveAnalytics() {
               </CardContent>
             </Card>
           ) : salesForecast ? (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Revenue Forecast</CardTitle>
-                  <CardDescription>Predicted revenue trends based on AI analysis</CardDescription>
+                  <CardTitle className="text-base sm:text-lg">Revenue Forecast</CardTitle>
+                  <CardDescription className="text-sm">Predicted revenue trends based on AI analysis</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <ResponsiveContainer width="100%" height={300}>
+                  <ResponsiveContainer width="100%" height={250}>
                     <LineChart data={salesForecast.forecastData || []}>
                       <CartesianGrid strokeDasharray="3 3" />
                       <XAxis dataKey="month" />
@@ -155,10 +155,10 @@ export default function PredictiveAnalytics() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Forecast Insights</CardTitle>
-                  <CardDescription>Key predictions and confidence metrics</CardDescription>
+                  <CardTitle className="text-base sm:text-lg">Forecast Insights</CardTitle>
+                  <CardDescription className="text-sm">Key predictions and confidence metrics</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-3 sm:space-y-4">
                   <div className="flex justify-between items-center">
                     <span className="text-sm font-medium">Predicted Growth</span>
                     <Badge variant="outline" className="bg-green-50 text-green-700">
@@ -195,11 +195,11 @@ export default function PredictiveAnalytics() {
         </TabsContent>
 
         {/* Reader Behavior Tab */}
-        <TabsContent value="reader-behavior" className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold">Reader Behavior Analysis</h2>
+        <TabsContent value="reader-behavior" className="space-y-4 sm:space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
+            <h2 className="text-lg sm:text-xl font-semibold">Reader Behavior Analysis</h2>
             <Select value={timeframe} onValueChange={handleTimeframeChange}>
-              <SelectTrigger className="w-48">
+              <SelectTrigger className="w-full sm:w-48">
                 <SelectValue placeholder="Select timeframe" />
               </SelectTrigger>
               <SelectContent>
@@ -220,14 +220,14 @@ export default function PredictiveAnalytics() {
               </CardContent>
             </Card>
           ) : readerBehavior ? (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Reading Patterns</CardTitle>
-                  <CardDescription>AI-identified reader behavior trends</CardDescription>
+                  <CardTitle className="text-base sm:text-lg">Reading Patterns</CardTitle>
+                  <CardDescription className="text-sm">AI-identified reader behavior trends</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <ResponsiveContainer width="100%" height={300}>
+                  <ResponsiveContainer width="100%" height={250}>
                     <BarChart data={readerBehavior.patterns || []}>
                       <CartesianGrid strokeDasharray="3 3" />
                       <XAxis dataKey="timeSlot" />
@@ -281,18 +281,18 @@ export default function PredictiveAnalytics() {
         </TabsContent>
 
         {/* Content Performance Tab */}
-        <TabsContent value="content-performance" className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold">Content Performance Prediction</h2>
-            <div className="flex items-center space-x-2">
+        <TabsContent value="content-performance" className="space-y-4 sm:space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
+            <h2 className="text-lg sm:text-xl font-semibold">Content Performance Prediction</h2>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center space-y-2 sm:space-y-0 sm:space-x-2">
               <input
                 type="text"
                 placeholder="Enter content ID"
                 value={contentId}
                 onChange={(e) => setContentId(e.target.value)}
-                className="px-3 py-2 border border-gray-300 rounded-md text-sm"
+                className="px-3 py-2 border border-gray-300 rounded-md text-sm w-full sm:w-auto"
               />
-              <Button onClick={handleContentAnalysis} disabled={loadingContent}>
+              <Button onClick={handleContentAnalysis} disabled={loadingContent} className="w-full sm:w-auto">
                 <Zap className="h-4 w-4 mr-2" />
                 Analyze
               </Button>
