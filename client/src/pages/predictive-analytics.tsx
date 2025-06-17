@@ -15,7 +15,7 @@ export default function PredictiveAnalytics() {
   const [activeTab, setActiveTab] = useState("sales-forecast");
   const [timeframe, setTimeframe] = useState("6_months");
   const [contentId, setContentId] = useState("");
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState("all");
 
   // Sales Forecast Query
   const { data: salesForecast, isLoading: loadingSales, refetch: refetchSales } = useQuery({
@@ -32,7 +32,7 @@ export default function PredictiveAnalytics() {
   // Content Performance Query
   const { data: contentPerformance, isLoading: loadingContent, refetch: refetchContent } = useQuery({
     queryKey: ['/api/predictive-analytics/content-performance', contentId],
-    enabled: activeTab === "content-performance" && contentId,
+    enabled: Boolean(activeTab === "content-performance" && contentId && contentId.trim() !== ""),
   });
 
   // Market Trends Query
@@ -377,7 +377,7 @@ export default function PredictiveAnalytics() {
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Categories</SelectItem>
+                  <SelectItem value="all">All Categories</SelectItem>
                   <SelectItem value="fiction">Fiction</SelectItem>
                   <SelectItem value="non-fiction">Non-Fiction</SelectItem>
                   <SelectItem value="romance">Romance</SelectItem>
