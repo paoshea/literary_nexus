@@ -5,14 +5,16 @@ export function useAuth() {
   const { data: user, isLoading, error } = useQuery<User>({
     queryKey: ["/api/auth/user"],
     queryFn: async () => {
-      // Add cache-busting for deployment scenarios
+      // Add deployment version and timestamp for cache-busting
+      const deploymentVersion = "2025-06-17-v2-complete-fix";
       const cacheBuster = Date.now();
-      const response = await fetch(`/api/auth/user?_t=${cacheBuster}`, {
+      const response = await fetch(`/api/auth/user?_t=${cacheBuster}&_v=${deploymentVersion}`, {
         credentials: "include",
         cache: "no-cache",
         headers: {
           'Cache-Control': 'no-cache, no-store, must-revalidate',
-          'Pragma': 'no-cache'
+          'Pragma': 'no-cache',
+          'Expires': '0'
         }
       });
       

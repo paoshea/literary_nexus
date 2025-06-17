@@ -104,20 +104,48 @@ function Router() {
 
   // Force cache refresh after deployment
   useEffect(() => {
-    const deploymentVersion = "2025-06-17-auth-fix";
+    const deploymentVersion = "2025-06-17-v2-complete-fix";
     const lastVersion = localStorage.getItem('deployment-version');
     
     if (lastVersion !== deploymentVersion) {
-      // Clear all caches and force reload
+      console.log('🔄 New deployment detected, clearing caches...');
+      
+      // Clear all browser caches
       if ('caches' in window) {
         caches.keys().then(names => {
           names.forEach(name => caches.delete(name));
         });
       }
+      
+      // Clear localStorage except for essential data
+      const preserve = ['founding-member-celebration-9023199'];
+      const toRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && !preserve.includes(key)) {
+          toRemove.push(key);
+        }
+      }
+      toRemove.forEach(key => localStorage.removeItem(key));
+      
+      // Clear sessionStorage
+      sessionStorage.clear();
+      
+      // Force complete query cache invalidation
+      queryClient.clear();
+      
+      // Update version
       localStorage.setItem('deployment-version', deploymentVersion);
       
-      // Force authentication recheck
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      // Force clean navigation state and reload
+      setTimeout(() => {
+        // Clear any cached navigation state
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, '', '/');
+        }
+        window.location.href = '/';
+        window.location.reload();
+      }, 100);
     }
   }, []);
 
@@ -172,6 +200,7 @@ function Router() {
     <AppLayout>
       <Switch>
         <Route path="/" component={Home} />
+        <Route path="/home" component={Home} />
         <Route path="/dashboard" component={DashboardRedirect} />
         <Route path="/author-dashboard" component={AuthorDashboard} />
         <Route path="/reader-dashboard" component={ReaderDashboard} />
