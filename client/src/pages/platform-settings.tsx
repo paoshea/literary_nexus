@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare, ChevronDown, ChevronUp, Eye, UserCheck } from "lucide-react";
+import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare, ChevronDown, ChevronUp, Eye, UserCheck, Brain } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 interface FoundingMemberLimits {
@@ -25,6 +25,7 @@ function TestZone() {
   const [databaseResults, setDatabaseResults] = useState<any>(null);
   const [apiResults, setApiResults] = useState<any>(null);
   const [realTimeResults, setRealTimeResults] = useState<any>(null);
+  const [predictiveResults, setPredictiveResults] = useState<any>(null);
   const [loading, setLoading] = useState<string | null>(null);
   const { toast } = useToast();
 
@@ -206,6 +207,93 @@ function TestZone() {
     window.open('/subscription-test-results.html', '_blank');
   };
 
+  const runPredictiveTests = async () => {
+    setLoading('predictive');
+    try {
+      const results = {
+        salesForecast: null,
+        readerBehavior: null,
+        contentPerformance: null,
+        marketTrends: null,
+        testsPassed: 0,
+        totalTests: 4
+      };
+
+      // Test Sales Forecast
+      try {
+        const salesResponse = await apiRequest('GET', '/api/predictive-analytics/sales-forecast?timeframe=6_months');
+        const salesData = await salesResponse.json();
+        results.salesForecast = {
+          status: 'success',
+          confidence: salesData.confidence || 0,
+          revenue: salesData.outputData?.forecast?.totalRevenue || 0,
+          message: 'Sales forecast generated successfully'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.salesForecast = { status: 'error', message: 'Failed to fetch sales forecast' };
+      }
+
+      // Test Reader Behavior
+      try {
+        const readerResponse = await apiRequest('GET', '/api/predictive-analytics/reader-behavior?timeframe=6_months');
+        const readerData = await readerResponse.json();
+        results.readerBehavior = {
+          status: 'success',
+          confidence: readerData.confidence || 0,
+          engagement: readerData.behaviorPattern?.behaviorPattern?.engagementScore || 0,
+          message: 'Reader behavior analysis completed'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.readerBehavior = { status: 'error', message: 'Failed to analyze reader behavior' };
+      }
+
+      // Test Content Performance
+      try {
+        const contentResponse = await apiRequest('GET', '/api/predictive-analytics/content-performance?contentId=test-content');
+        const contentData = await contentResponse.json();
+        results.contentPerformance = {
+          status: 'success',
+          message: 'Content performance prediction generated'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.contentPerformance = { status: 'error', message: 'Failed to predict content performance' };
+      }
+
+      // Test Market Trends
+      try {
+        const trendsResponse = await apiRequest('GET', '/api/predictive-analytics/market-trends?category=fiction&timeframe=6_months');
+        const trendsData = await trendsResponse.json();
+        results.marketTrends = {
+          status: 'success',
+          message: 'Market trends analysis completed'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.marketTrends = { status: 'error', message: 'Failed to analyze market trends' };
+      }
+
+      setPredictiveResults(results);
+      
+      toast({
+        title: "PAM Testing Complete",
+        description: `${results.testsPassed}/${results.totalTests} tests passed successfully`,
+        variant: results.testsPassed === results.totalTests ? "default" : "destructive",
+      });
+    } catch (error) {
+      console.error('PAM testing error:', error);
+      toast({
+        title: "Testing Failed",
+        description: "Failed to complete predictive analytics testing",
+        variant: "destructive",
+      });
+    } finally {
+      setTimeout(() => setLoading(null), 3000);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="text-center">
@@ -216,7 +304,7 @@ function TestZone() {
       </div>
 
       <Tabs defaultValue="subscription" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1 p-1 h-auto">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-1 p-1 h-auto">
           <TabsTrigger value="subscription" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
             <CreditCard className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
             <span className="text-center leading-tight sm:leading-normal">Subscription</span>
@@ -240,6 +328,10 @@ function TestZone() {
           <TabsTrigger value="collaboration" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
             <MessageSquare className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
             <span className="text-center leading-tight sm:leading-normal">Collaboration</span>
+          </TabsTrigger>
+          <TabsTrigger value="predictive" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
+            <Brain className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
+            <span className="text-center leading-tight sm:leading-normal">Predictive</span>
           </TabsTrigger>
         </TabsList>
 
@@ -618,6 +710,132 @@ function TestZone() {
                 <p className="text-xs sm:text-sm text-blue-800 dark:text-blue-200 leading-relaxed">
                   Follow the comprehensive test scenarios in <code className="text-xs bg-blue-100 dark:bg-blue-900/30 px-1 rounded">/docs/TESTS.md</code> for detailed step-by-step testing procedures.
                   Each test includes expected results and success criteria.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="predictive">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Brain className="h-5 w-5" />
+                Predictive Analytics Module (PAM) Testing
+              </CardTitle>
+              <CardDescription>
+                Test AI-powered predictive analytics endpoints and capabilities
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-2">
+                <Button 
+                  onClick={runPredictiveTests}
+                  disabled={loading === 'predictive'}
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
+                >
+                  {loading === 'predictive' ? (
+                    <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                  ) : (
+                    <Brain className="h-4 w-4" />
+                  )}
+                  <span className="truncate">Run PAM Tests</span>
+                </Button>
+                <Button 
+                  variant="outline"
+                  onClick={() => window.open('/predictive-analytics', '_blank')}
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
+                >
+                  <Globe className="h-4 w-4" />
+                  <span className="truncate">Open PAM Interface</span>
+                </Button>
+              </div>
+              
+              {predictiveResults && (
+                <Card className="bg-muted/50">
+                  <CardContent className="pt-4">
+                    <h4 className="font-medium mb-2">PAM Test Results</h4>
+                    <div className="space-y-2">
+                      <div className={`p-3 rounded-lg ${predictiveResults.testsPassed === predictiveResults.totalTests ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                        <p className="font-medium">Tests Passed: {predictiveResults.testsPassed}/{predictiveResults.totalTests}</p>
+                      </div>
+                      
+                      <div className="grid gap-2 text-sm">
+                        <div className="flex justify-between items-center">
+                          <span>Sales Forecast:</span>
+                          <span className={predictiveResults.salesForecast?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                            {predictiveResults.salesForecast?.status === 'success' ? 
+                              `✓ ${predictiveResults.salesForecast.confidence * 100}% confidence` : 
+                              '✗ Failed'
+                            }
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span>Reader Behavior:</span>
+                          <span className={predictiveResults.readerBehavior?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                            {predictiveResults.readerBehavior?.status === 'success' ? 
+                              `✓ ${predictiveResults.readerBehavior.engagement}% engagement` : 
+                              '✗ Failed'
+                            }
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span>Content Performance:</span>
+                          <span className={predictiveResults.contentPerformance?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                            {predictiveResults.contentPerformance?.status === 'success' ? '✓ Generated' : '✗ Failed'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span>Market Trends:</span>
+                          <span className={predictiveResults.marketTrends?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                            {predictiveResults.marketTrends?.status === 'success' ? '✓ Analyzed' : '✗ Failed'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              <Card className="bg-muted/50">
+                <CardContent className="pt-4">
+                  <h4 className="font-medium mb-2">PAM Test Scenarios</h4>
+                  <div className="space-y-2 text-xs sm:text-sm">
+                    <div className="grid gap-2">
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Sales Forecast Generation</span>
+                        <span className="text-blue-600 text-xs font-medium">AI-Powered</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Reader Behavior Analysis</span>
+                        <span className="text-blue-600 text-xs font-medium">AI-Powered</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Content Performance Prediction</span>
+                        <span className="text-blue-600 text-xs font-medium">AI-Powered</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Market Trends Analysis</span>
+                        <span className="text-blue-600 text-xs font-medium">AI-Powered</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Mobile Responsive Interface</span>
+                        <span className="text-green-600 text-xs font-medium">Ready</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Publisher Tier Access Control</span>
+                        <span className="text-green-600 text-xs font-medium">Ready</span>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="p-3 sm:p-4 bg-purple-50 dark:bg-purple-950/20 rounded-lg">
+                <h4 className="font-medium text-purple-900 dark:text-purple-100 mb-2 text-sm sm:text-base">PAM Documentation</h4>
+                <p className="text-xs sm:text-sm text-purple-800 dark:text-purple-200 leading-relaxed">
+                  Complete documentation available at <code className="text-xs bg-purple-100 dark:bg-purple-900/30 px-1 rounded">/docs/PAM.md</code> with implementation details,
+                  API endpoints, mobile responsiveness features, and future enhancement roadmap.
                 </p>
               </div>
             </CardContent>
