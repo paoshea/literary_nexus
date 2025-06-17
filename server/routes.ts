@@ -515,6 +515,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Test email endpoint
+  app.post('/api/email/test', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user || !user.email) {
+        return res.status(400).json({ message: "User email not found" });
+      }
+
+      const testEmailSent = await emailService.sendEmail({
+        to: user.email,
+        subject: 'BookBridge Email Test - Configuration Successful',
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #2563eb;">BookBridge Email Test</h2>
+            <p>Hello ${user.firstName || 'User'},</p>
+            <p>This is a test email to confirm that your BookBridge platform email system is working correctly.</p>
+            <div style="background: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <h3>Email Configuration Details:</h3>
+              <ul>
+                <li><strong>Provider:</strong> Gmail SMTP</li>
+                <li><strong>Environment:</strong> ${process.env.NODE_ENV}</li>
+                <li><strong>Timestamp:</strong> ${new Date().toISOString()}</li>
+              </ul>
+            </div>
+            <p>Your email system is now ready for:</p>
+            <ul>
+              <li>Password reset emails</li>
+              <li>Platform owner notifications</li>
+              <li>Community engagement alerts</li>
+              <li>Author invitation emails</li>
+            </ul>
+            <p>Best regards,<br>BookBridge Platform</p>
+          </div>
+        `
+      });
+
+      if (testEmailSent) {
+        res.json({ 
+          success: true, 
+          message: "Test email sent successfully",
+          recipient: user.email,
+          provider: emailService.getConfiguredService()
+        });
+      } else {
+        res.status(500).json({ 
+          success: false, 
+          message: "Failed to send test email" 
+        });
+      }
+    } catch (error) {
+      console.error("Email test error:", error);
+      res.status(500).json({ 
+        success: false, 
+        message: "Email test failed",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Auth routes
   app.get('/api/auth/user', async (req: any, res) => {
     try {
