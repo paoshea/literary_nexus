@@ -102,6 +102,47 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen bg-white dark:bg-gray-900">
+      {/* Header */}
+      <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            {/* Logo */}
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
+                <BookOpen className="text-white text-xl" />
+              </div>
+              <span className="font-serif text-2xl font-bold text-gray-900 dark:text-gray-100">BookBridge</span>
+            </div>
+            
+            {/* Navigation */}
+            <nav className="hidden md:flex items-center space-x-8">
+              <a href="#features" className="text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                Features
+              </a>
+              <a href="#pricing" className="text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                Pricing
+              </a>
+              <a href="/onboarding-showcase" className="text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                Demo
+              </a>
+              <a href="/api-docs" className="text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                API
+              </a>
+            </nav>
+            
+            {/* CTA Buttons */}
+            <div className="flex items-center space-x-4">
+              <Button variant="ghost" asChild className="hidden sm:inline-flex">
+                <a href="/auth/login">Login</a>
+              </Button>
+              <Button asChild>
+                <a href="/auth/register">Sign Up</a>
+              </Button>
+            </div>
+          </div>
+        </div>
+      </header>
+
       {/* Hero Section */}
       <section className="py-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">

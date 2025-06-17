@@ -7,14 +7,14 @@ import { Code, Download, Key, Server, Database, Shield } from "lucide-react";
 export default function ApiDocs() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="max-w-6xl mx-auto px-4 py-16">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-16">
         {/* Header */}
-        <div className="text-center mb-12">
-          <div className="flex items-center justify-center space-x-3 mb-4">
-            <Code className="h-10 w-10 text-blue-600" />
-            <h1 className="text-4xl font-bold text-gray-900 dark:text-white">API Documentation</h1>
+        <div className="text-center mb-8 sm:mb-12">
+          <div className="flex items-center justify-center space-x-2 sm:space-x-3 mb-4">
+            <Code className="h-8 w-8 sm:h-10 sm:w-10 text-blue-600" />
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white">API Documentation</h1>
           </div>
-          <p className="text-lg text-gray-600 dark:text-gray-300">
+          <p className="text-base sm:text-lg text-gray-600 dark:text-gray-300 px-2">
             Integrate with BookBridge using our comprehensive REST API
           </p>
         </div>
@@ -43,13 +43,13 @@ export default function ApiDocs() {
           </CardContent>
         </Card>
 
-        <Tabs defaultValue="authentication" className="space-y-8">
-          <TabsList className="grid w-full grid-cols-5">
-            <TabsTrigger value="authentication">Authentication</TabsTrigger>
-            <TabsTrigger value="books">Books</TabsTrigger>
-            <TabsTrigger value="authors">Authors</TabsTrigger>
-            <TabsTrigger value="users">Users</TabsTrigger>
-            <TabsTrigger value="analytics">Analytics</TabsTrigger>
+        <Tabs defaultValue="authentication" className="space-y-6 sm:space-y-8">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 h-auto">
+            <TabsTrigger value="authentication" className="text-xs sm:text-sm px-2 py-2">Authentication</TabsTrigger>
+            <TabsTrigger value="books" className="text-xs sm:text-sm px-2 py-2">Books</TabsTrigger>
+            <TabsTrigger value="authors" className="text-xs sm:text-sm px-2 py-2">Authors</TabsTrigger>
+            <TabsTrigger value="users" className="text-xs sm:text-sm px-2 py-2">Users</TabsTrigger>
+            <TabsTrigger value="analytics" className="text-xs sm:text-sm px-2 py-2 col-span-2 sm:col-span-1 lg:col-span-1">Analytics</TabsTrigger>
           </TabsList>
 
           {/* Authentication */}
@@ -67,8 +67,8 @@ export default function ApiDocs() {
                   <p className="text-gray-700 dark:text-gray-300 mb-4">
                     All API requests require authentication using an API key in the Authorization header.
                   </p>
-                  <div className="bg-gray-900 text-gray-100 p-4 rounded-lg">
-                    <pre className="text-sm">Authorization: Bearer YOUR_API_KEY</pre>
+                  <div className="bg-gray-900 text-gray-100 p-3 sm:p-4 rounded-lg overflow-x-auto">
+                    <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all">Authorization: Bearer YOUR_API_KEY</pre>
                   </div>
                 </div>
 
@@ -106,8 +106,8 @@ export default function ApiDocs() {
                       <code>/books</code>
                     </div>
                     <p className="text-gray-700 dark:text-gray-300 mb-3">Retrieve a list of books</p>
-                    <div className="bg-gray-900 text-gray-100 p-4 rounded-lg">
-                      <pre className="text-sm">
+                    <div className="bg-gray-900 text-gray-100 p-3 sm:p-4 rounded-lg overflow-x-auto">
+                      <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all">
 {`curl -H "Authorization: Bearer YOUR_API_KEY" \\
      "https://api.bookbridge.com/v1/books?limit=10&offset=0"`}
                       </pre>
@@ -121,8 +121,8 @@ export default function ApiDocs() {
                       <code>/books/{"{id}"}</code>
                     </div>
                     <p className="text-gray-700 dark:text-gray-300 mb-3">Retrieve a specific book</p>
-                    <div className="bg-gray-900 text-gray-100 p-4 rounded-lg">
-                      <pre className="text-sm">
+                    <div className="bg-gray-900 text-gray-100 p-3 sm:p-4 rounded-lg overflow-x-auto">
+                      <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all">
 {`curl -H "Authorization: Bearer YOUR_API_KEY" \\
      "https://api.bookbridge.com/v1/books/123"`}
                       </pre>
