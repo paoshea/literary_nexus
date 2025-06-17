@@ -14,7 +14,7 @@ import {
   Home
 } from "lucide-react";
 
-// Same navigation structure as mobile for consistency
+// Identical navigation structure to mobile menu for consistency
 const DESKTOP_NAVIGATION_CONFIG = [
   {
     id: "home",
@@ -28,10 +28,10 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Reading",
     icon: BookOpen,
     items: [
-      { href: "/books", label: "Reader Dashboard", description: "Your reading workspace" },
-      { href: "/book-clubs", label: "Book Clubs", description: "Join reading communities" },
-      { href: "/mobile-reader", label: "Mobile Reader", description: "Read anywhere offline" },
-      { href: "/reading-stats", label: "Reading Stats & Achievements", description: "Track reading progress" }
+      { href: "/books", label: "Library & Reading", description: "Your books and reading" },
+      { href: "/mobile-reader", label: "Mobile Reader", description: "PWA reading experience" },
+      { href: "/reader-gamification", label: "Reading Achievements", description: "Goals and progress" },
+      { href: "/book-clubs", label: "Book Clubs", description: "Community reading" }
     ]
   },
   {
@@ -39,13 +39,13 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Writing", 
     icon: PenTool,
     items: [
-      { href: "/author-books", label: "Create & Edit Books", description: "Write and manage your books" },
-      { href: "/quote-books", label: "Quote Books", description: "Curate favorite quotes" },
-      { href: "/new-book", label: "New Book", description: "Start writing a new book" },
-      { href: "/ai-assistant", label: "AI Assistant", description: "AI-powered writing help" },
-      { href: "/writing-goals", label: "Writing Goals", description: "Set and track targets" },
-      { href: "/writing-challenges", label: "Writing Challenges", description: "Join community challenges" },
-      { href: "/author-gamification", label: "Author Achievements", description: "Writing milestones" }
+      { href: "/author-books", label: "Create & Edit Books", description: "Write and manage books" },
+      { href: "/new-book", label: "New Book", description: "Start writing" },
+      { href: "/quote-books", label: "Quote Collections", description: "Personal quote books" },
+      { href: "/photo-stories", label: "Photo Story Books", description: "Multimedia content with collaboration" },
+      { href: "/author-gamification", label: "Author Achievements", description: "Writing progress" },
+      { href: "/ai-assistant", label: "AI Assistant", description: "Writing help" },
+      { href: "/writing-analytics", label: "Writing Analytics", description: "Author insights" }
     ]
   },
   {
@@ -53,9 +53,9 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Publishing",
     icon: Store, 
     items: [
-      { href: "/self-publishing-marketplace", label: "Self-Publishing Marketplace", description: "Publish and sell books" },
-      { href: "/organizations", label: "Publisher Organizations", description: "Manage publishing orgs" },
-      { href: "/revenue-analytics", label: "Revenue Analytics", description: "Track earnings" }
+      { href: "/self-publishing-marketplace", label: "Marketplace", description: "Publish and sell" },
+      { href: "/publisher-organizations", label: "Organizations", description: "Publisher management" },
+      { href: "/submissions", label: "Submissions", description: "Manuscript submissions" }
     ]
   },
   {
@@ -63,10 +63,13 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Analytics",
     icon: TrendingUp,
     items: [
-      { href: "/reading-stats", label: "Reading Stats", description: "Personal reading metrics" },
-      { href: "/author-analytics", label: "Author Analytics", description: "Writing performance data" },
-      { href: "/author-gamification", label: "Author Achievements", description: "Writing achievement progress" },
-      { href: "/analytics", label: "Analytics Dashboard", description: "Comprehensive insights" }
+      { href: "/predictive-analytics", label: "Predictive Analytics", description: "AI-powered forecasting" },
+      { href: "/reading-stats", label: "Reading Stats", description: "Personal analytics" },
+      { href: "/author-analytics", label: "Author Analytics", description: "Writing insights" },
+      { href: "/data-export-center", label: "Data Export Center", description: "Export analytics and reports" },
+      { href: "/custom-reporting-dashboard", label: "Custom Reporting", description: "Visual report builder" },
+      { href: "/collaboration-analytics", label: "Collaboration Analytics", description: "Team metrics" },
+      { href: "/platform-owner-analytics", label: "Platform Analytics", description: "Admin dashboard" }
     ]
   },
   {
@@ -74,10 +77,10 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Community",
     icon: Users,
     items: [
-      { href: "/collaboration-hub", label: "Collaboration Hub", description: "Work together on projects" },
-      { href: "/community", label: "Collaborative Collections", description: "Shared quote books" },
+      { href: "/collaboration-hub", label: "Collaboration Hub", description: "Work together" },
+      { href: "/community", label: "Collaborative Collections", description: "Family Book access" },
       { href: "/community-forum", label: "Forum", description: "Community discussions" },
-      { href: "/collaboration-analytics", label: "Collaboration Analytics", description: "Team performance metrics" }
+      { href: "/live-sessions", label: "Live Sessions", description: "Real-time events" }
     ]
   },
   {
@@ -85,8 +88,8 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Discover",
     icon: Compass,
     items: [
-      { href: "/featuring-now", label: "Featuring Now", description: "Current community highlights" },
-      { href: "/coming-soon", label: "Coming Soon", description: "Upcoming platform features" }
+      { href: "/featuring-now", label: "Featuring Now", description: "Current highlights" },
+      { href: "/coming-soon", label: "Coming Soon", description: "Future features" }
     ]
   },
   {
@@ -94,11 +97,10 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Account", 
     icon: User,
     items: [
-      { href: "/profile", label: "Profile", description: "Personal account settings" },
-      { href: "/platform-settings", label: "Platform Settings", description: "Admin platform controls" },
-      { href: "/platform-owner-analytics", label: "Platform Analytics", description: "System-wide insights" },
+      { href: "/profile", label: "Profile", description: "Account settings" },
+      { href: "/platform-settings", label: "Platform Settings", description: "Admin controls" },
       { href: "/founding-members", label: "Founding Members", description: "Member management" },
-      { href: "/preferences", label: "Preferences", description: "User preferences" }
+      { href: "/notifications", label: "Notifications", description: "Activity updates" }
     ]
   }
 ];
