@@ -334,8 +334,8 @@ export default function OnboardingShowcase() {
             </div>
           </TabsContent>
 
-          <TabsContent value="pricing" className="mt-8">
-            <div className="grid md:grid-cols-5 gap-4">
+          <TabsContent value="pricing" className="mt-6 sm:mt-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-6">
               {subscriptionTiers.map((tier) => (
                 <Card 
                   key={tier.id} 
@@ -343,27 +343,27 @@ export default function OnboardingShowcase() {
                     tier.popular ? 'ring-2 ring-blue-500 shadow-lg' : ''
                   } ${tier.enterprise ? 'ring-2 ring-purple-500 shadow-lg' : ''}`}
                 >
-                  <CardHeader className="text-center pb-4">
+                  <CardHeader className="text-center pb-3 sm:pb-4 px-3 sm:px-4">
                     {tier.popular && (
-                      <Badge className="mb-2 bg-blue-500 text-white">Most Popular</Badge>
+                      <Badge className="mb-2 bg-blue-500 text-white text-xs">Most Popular</Badge>
                     )}
                     {tier.enterprise && (
-                      <Badge className="mb-2 bg-purple-500 text-white">Enterprise</Badge>
+                      <Badge className="mb-2 bg-purple-500 text-white text-xs">Enterprise</Badge>
                     )}
-                    <CardTitle className="text-lg">{tier.name}</CardTitle>
-                    <div className="text-2xl font-bold">
+                    <CardTitle className="text-base sm:text-lg">{tier.name}</CardTitle>
+                    <div className="text-xl sm:text-2xl font-bold">
                       {tier.price}
-                      <span className="text-sm font-normal text-gray-600">{tier.period}</span>
+                      <span className="text-xs sm:text-sm font-normal text-gray-600">{tier.period}</span>
                     </div>
-                    <p className="text-sm text-gray-600">{tier.description}</p>
+                    <p className="text-xs sm:text-sm text-gray-600">{tier.description}</p>
                     <p className="text-xs text-gray-500 italic">{tier.userType}</p>
                   </CardHeader>
-                  <CardContent>
-                    <div className="space-y-2">
+                  <CardContent className="px-3 sm:px-4">
+                    <div className="space-y-1 sm:space-y-2">
                       {tier.features.map((feature, index) => (
                         <div key={index} className="flex items-center gap-2">
-                          <Check className="h-4 w-4 text-green-500 flex-shrink-0" />
-                          <span className="text-sm">{feature}</span>
+                          <Check className="h-3 w-3 sm:h-4 sm:w-4 text-green-500 flex-shrink-0" />
+                          <span className="text-xs sm:text-sm">{feature}</span>
                         </div>
                       ))}
                     </div>
@@ -372,56 +372,56 @@ export default function OnboardingShowcase() {
               ))}
             </div>
 
-            <div className="mt-12 text-center">
-              <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg p-8">
-                <h3 className="text-2xl font-bold mb-4">Founding Member Benefits</h3>
-                <p className="text-gray-700 mb-6">
+            <div className="mt-8 sm:mt-12 text-center">
+              <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg p-4 sm:p-8">
+                <h3 className="text-xl sm:text-2xl font-bold mb-3 sm:mb-4">Founding Member Benefits</h3>
+                <p className="text-gray-700 mb-4 sm:mb-6 text-sm sm:text-base">
                   Our founding members receive lifetime access to all platform features regardless of subscription tier.
                 </p>
-                <div className="grid md:grid-cols-3 gap-4 max-w-3xl mx-auto">
-                  <div className="bg-white p-4 rounded-lg shadow">
-                    <Crown className="h-8 w-8 text-yellow-600 mx-auto mb-2" />
-                    <h4 className="font-semibold">Lifetime Access</h4>
-                    <p className="text-sm text-gray-600">All features unlocked forever</p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 max-w-3xl mx-auto">
+                  <div className="bg-white p-3 sm:p-4 rounded-lg shadow">
+                    <Crown className="h-6 w-6 sm:h-8 sm:w-8 text-yellow-600 mx-auto mb-2" />
+                    <h4 className="font-semibold text-sm sm:text-base">Lifetime Access</h4>
+                    <p className="text-xs sm:text-sm text-gray-600">All features unlocked forever</p>
                   </div>
-                  <div className="bg-white p-4 rounded-lg shadow">
-                    <Star className="h-8 w-8 text-blue-600 mx-auto mb-2" />
-                    <h4 className="font-semibold">Founding Recognition</h4>
-                    <p className="text-sm text-gray-600">Special status and badges</p>
+                  <div className="bg-white p-3 sm:p-4 rounded-lg shadow">
+                    <Star className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600 mx-auto mb-2" />
+                    <h4 className="font-semibold text-sm sm:text-base">Founding Recognition</h4>
+                    <p className="text-xs sm:text-sm text-gray-600">Special status and badges</p>
                   </div>
-                  <div className="bg-white p-4 rounded-lg shadow">
-                    <Target className="h-8 w-8 text-green-600 mx-auto mb-2" />
-                    <h4 className="font-semibold">Priority Support</h4>
-                    <p className="text-sm text-gray-600">Dedicated assistance</p>
+                  <div className="bg-white p-3 sm:p-4 rounded-lg shadow">
+                    <Target className="h-6 w-6 sm:h-8 sm:w-8 text-green-600 mx-auto mb-2" />
+                    <h4 className="font-semibold text-sm sm:text-base">Priority Support</h4>
+                    <p className="text-xs sm:text-sm text-gray-600">Dedicated assistance</p>
                   </div>
                 </div>
               </div>
             </div>
           </TabsContent>
 
-          <TabsContent value="process" className="mt-8">
-            <div className="space-y-8">
+          <TabsContent value="process" className="mt-6 sm:mt-8">
+            <div className="space-y-4 sm:space-y-8">
               {onboardingSteps.map((step, index) => (
                 <Card key={index} className="border-l-4 border-blue-500">
-                  <CardHeader>
-                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 bg-blue-500 rounded-full flex items-center justify-center">
-                        <span className="text-white font-bold text-lg">{step.step}</span>
+                  <CardHeader className="pb-3 sm:pb-4">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
+                      <div className="w-10 h-10 sm:w-12 sm:h-12 bg-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
+                        <span className="text-white font-bold text-base sm:text-lg">{step.step}</span>
                       </div>
-                      <div>
-                        <CardTitle className="text-xl">{step.title}</CardTitle>
-                        <p className="text-gray-600">{step.description}</p>
+                      <div className="flex-1">
+                        <CardTitle className="text-lg sm:text-xl">{step.title}</CardTitle>
+                        <p className="text-gray-600 text-sm sm:text-base mt-1">{step.description}</p>
                       </div>
                     </div>
                   </CardHeader>
-                  <CardContent>
-                    <div className="ml-16">
-                      <h4 className="font-semibold mb-2">Key Elements:</h4>
+                  <CardContent className="pt-0">
+                    <div className="sm:ml-16">
+                      <h4 className="font-semibold mb-2 text-sm sm:text-base">Key Elements:</h4>
                       <ul className="space-y-1">
                         {step.highlights.map((highlight, idx) => (
                           <li key={idx} className="flex items-center gap-2">
-                            <Check className="h-4 w-4 text-green-500" />
-                            <span className="text-sm">{highlight}</span>
+                            <Check className="h-3 w-3 sm:h-4 sm:w-4 text-green-500 flex-shrink-0" />
+                            <span className="text-xs sm:text-sm">{highlight}</span>
                           </li>
                         ))}
                       </ul>
