@@ -65,13 +65,12 @@ export function DeploymentVerification() {
         }
       }
       
-      // Fix 2: Safari-specific Home page caching issue
+      // Fix 2: Safari-specific Home page caching issue with forced reload
       if (currentPath === '/' && isAuthenticated) {
         if (isSafari) {
-          console.log('Safari detected - forcing cache refresh for authenticated home page');
-          // Force hard refresh to clear Safari cache
-          const timestamp = Date.now();
-          window.location.href = `/home?_safari_fix=${timestamp}`;
+          console.log('Safari detected - forcing complete page reload to bypass cache');
+          // Force complete page reload to bypass Safari cache
+          window.location.reload();
           return;
         } else {
           console.log('Redirecting authenticated user to home dashboard');
@@ -80,14 +79,17 @@ export function DeploymentVerification() {
         }
       }
       
-      // Fix 3: Safari Home page component verification for platform owners
-      if (currentPath === '/home' && isAuthenticated && user?.platformRole === 'platform_owner' && isSafari) {
-        console.log('Safari platform owner - verifying correct Home component loads');
-        // Add Safari-specific cache busting
-        const currentHref = window.location.href;
-        if (!currentHref.includes('_safari_fix=')) {
-          const timestamp = Date.now();
-          window.location.replace(`/home?_safari_fix=${timestamp}`);
+      // Fix 3: Safari cache-busting for all authenticated pages
+      if (isAuthenticated && isSafari) {
+        const safariCacheKey = `safari-cache-fix-${currentPath}`;
+        const lastCacheBust = sessionStorage.getItem(safariCacheKey);
+        const now = Date.now();
+        
+        // Force reload if more than 30 seconds since last cache bust
+        if (!lastCacheBust || (now - parseInt(lastCacheBust)) > 30000) {
+          console.log('Safari cache bust required for authenticated page:', currentPath);
+          sessionStorage.setItem(safariCacheKey, now.toString());
+          window.location.reload();
           return;
         }
       }

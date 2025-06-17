@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { DeploymentVerification } from "@/components/deployment-verification";
+import { SafariCacheFix } from "@/components/safari-cache-fix";
 
 import { PageLoadingState } from "@/components/loading-states";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -253,6 +254,7 @@ function App() {
       <ThemeProvider>
         <QueryClientProvider client={queryClient}>
           <TooltipProvider>
+            <SafariCacheFix />
             <DeploymentVerification />
             <Router />
             <Toaster />
