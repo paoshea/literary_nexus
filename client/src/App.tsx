@@ -103,7 +103,7 @@ function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
 
   // Force cache refresh after deployment
-  React.useEffect(() => {
+  useEffect(() => {
     const deploymentVersion = "2025-06-17-auth-fix";
     const lastVersion = localStorage.getItem('deployment-version');
     
