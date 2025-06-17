@@ -240,7 +240,13 @@ export default function Landing() {
                       <div className="grid lg:grid-cols-2 gap-12 items-center">
                         <div className="space-y-6">
                           <div className="flex items-center gap-4">
-                            <div className={`w-16 h-16 bg-gradient-to-r from-${audience.color}-600 to-${audience.color}-700 rounded-xl flex items-center justify-center`}>
+                            <div className={`w-16 h-16 rounded-xl flex items-center justify-center ${
+                              audience.color === 'blue' ? 'bg-gradient-to-r from-blue-600 to-blue-700' :
+                              audience.color === 'emerald' ? 'bg-gradient-to-r from-emerald-600 to-emerald-700' :
+                              audience.color === 'purple' ? 'bg-gradient-to-r from-purple-600 to-purple-700' :
+                              audience.color === 'amber' ? 'bg-gradient-to-r from-amber-600 to-amber-700' :
+                              'bg-gradient-to-r from-gray-600 to-gray-700'
+                            }`}>
                               <Icon className="w-8 h-8 text-white" />
                             </div>
                             <div>
