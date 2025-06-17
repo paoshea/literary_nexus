@@ -5,8 +5,15 @@ export function useAuth() {
   const { data: user, isLoading, error } = useQuery<User>({
     queryKey: ["/api/auth/user"],
     queryFn: async () => {
-      const response = await fetch("/api/auth/user", {
+      // Add cache-busting for deployment scenarios
+      const cacheBuster = Date.now();
+      const response = await fetch(`/api/auth/user?_t=${cacheBuster}`, {
         credentials: "include",
+        cache: "no-cache",
+        headers: {
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache'
+        }
       });
       
       if (response.status === 401) {
@@ -21,7 +28,7 @@ export function useAuth() {
       return userData;
     },
     retry: false,
-    staleTime: 1 * 60 * 1000, // 1 minute - refresh more frequently
+    staleTime: 0, // Always fresh after deployment
     gcTime: 5 * 60 * 1000, // 5 minutes
     refetchOnWindowFocus: true, // Check auth on window focus
     refetchOnMount: true // Always check auth on mount

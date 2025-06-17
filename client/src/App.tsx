@@ -1,3 +1,4 @@
+import React, { useEffect } from "react";
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -100,6 +101,25 @@ import CustomReportingDashboard from "@/pages/custom-reporting-dashboard";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
+
+  // Force cache refresh after deployment
+  React.useEffect(() => {
+    const deploymentVersion = "2025-06-17-auth-fix";
+    const lastVersion = localStorage.getItem('deployment-version');
+    
+    if (lastVersion !== deploymentVersion) {
+      // Clear all caches and force reload
+      if ('caches' in window) {
+        caches.keys().then(names => {
+          names.forEach(name => caches.delete(name));
+        });
+      }
+      localStorage.setItem('deployment-version', deploymentVersion);
+      
+      // Force authentication recheck
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+    }
+  }, []);
 
   // Show loading state
   if (isLoading) {
