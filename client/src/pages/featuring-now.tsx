@@ -29,11 +29,31 @@ export default function FeaturingNow() {
   // Real platform features currently available with subscription tier information
   const platformFeatures = [
     {
+      title: "Custom Reporting Dashboard",
+      description: "Visual report builder with drag-and-drop widgets, collaborative analytics, and white-label branding for enterprise clients",
+      status: "Live",
+      users: "Publisher tier only",
+      badge: "NEW",
+      icon: BarChart3,
+      color: "text-blue-600",
+      tier: "Publisher ($49.99/month)"
+    },
+    {
+      title: "Predictive Analytics Module",
+      description: "AI-powered sales forecasting, reader behavior analysis, content performance prediction, and market trend insights",
+      status: "Live", 
+      users: "Publisher tier only",
+      badge: "AI-Powered",
+      icon: TrendingUp,
+      color: "text-purple-600",
+      tier: "Publisher ($49.99/month)"
+    },
+    {
       title: "Advanced Data Export Center",
       description: "Multi-format data exports (PDF, Excel, CSV) with automated scheduling and Business Intelligence API access",
       status: "Live",
       users: "Self-Publisher tier and above",
-      badge: "NEW",
+      badge: "Premium",
       icon: Download,
       color: "text-emerald-500",
       tier: "Self-Publisher ($24.99/month)"
@@ -202,6 +222,8 @@ export default function FeaturingNow() {
                         className={`${
                           feature.badge === 'NEW' 
                             ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200' 
+                            : feature.badge === 'AI-Powered'
+                            ? 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200'
                             : feature.badge === 'Premium'
                             ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
                             : feature.badge === 'Exclusive'
@@ -273,11 +295,12 @@ export default function FeaturingNow() {
                   <div className="text-sm text-gray-500">per month</div>
                   <div className="mt-2 text-xs">+ Marketplace & Data Export</div>
                 </div>
-                <div className="p-4 rounded-lg bg-yellow-50 dark:bg-yellow-900/20">
+                <div className="p-4 rounded-lg bg-yellow-50 dark:bg-yellow-900/20 border-2 border-yellow-300">
                   <div className="text-lg font-bold text-yellow-600">Publisher</div>
                   <div className="text-2xl font-bold">$49.99</div>
                   <div className="text-sm text-gray-500">per month</div>
-                  <div className="mt-2 text-xs">+ Advanced BI & API Access</div>
+                  <div className="mt-2 text-xs">+ AI Analytics & Custom Dashboards</div>
+                  <div className="mt-1 text-xs text-yellow-700 font-medium">Enterprise Features</div>
                 </div>
               </div>
             </CardContent>
