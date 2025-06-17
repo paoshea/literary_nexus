@@ -131,11 +131,11 @@ export default function Landing() {
             </nav>
             
             {/* CTA Buttons */}
-            <div className="flex items-center space-x-4">
-              <Button variant="ghost" asChild className="hidden sm:inline-flex">
+            <div className="flex items-center space-x-2 sm:space-x-4">
+              <Button variant="ghost" asChild className="text-sm px-3 sm:px-4">
                 <a href="/api/login">Sign In</a>
               </Button>
-              <Button asChild>
+              <Button asChild className="text-sm px-3 sm:px-4">
                 <a href="/auth/register">Sign Up</a>
               </Button>
             </div>
