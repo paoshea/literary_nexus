@@ -275,14 +275,34 @@ export default function Landing() {
                         </div>
                         
                         <div className="relative">
-                          <div className="aspect-square bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 rounded-3xl flex items-center justify-center">
-                            <div className="text-center space-y-4">
-                              <Icon className="w-24 h-24 text-gray-400 mx-auto" />
-                              <p className="text-gray-500 dark:text-gray-400">
-                                Interactive Demo Available
-                              </p>
-                            </div>
-                          </div>
+                          <a href="/onboarding-showcase" className="block">
+                            <Card className="aspect-square bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 border-2 border-dashed border-blue-300 dark:border-blue-600 hover:border-blue-500 dark:hover:border-blue-400 transition-all duration-300 cursor-pointer group">
+                              <CardContent className="h-full flex items-center justify-center p-8">
+                                <div className="text-center space-y-4 group-hover:scale-105 transition-transform duration-300">
+                                  <div className="relative">
+                                    <Play className="w-16 h-16 text-blue-600 dark:text-blue-400 mx-auto mb-2" />
+                                    <div className="absolute -top-2 -right-2">
+                                      <Badge className="bg-blue-600 text-white px-2 py-1 text-xs">
+                                        LIVE
+                                      </Badge>
+                                    </div>
+                                  </div>
+                                  <div>
+                                    <h4 className="text-lg font-semibold text-blue-800 dark:text-blue-200 mb-2">
+                                      Interactive Demo Available
+                                    </h4>
+                                    <p className="text-blue-600 dark:text-blue-300 text-sm">
+                                      Experience the full platform
+                                    </p>
+                                  </div>
+                                  <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white">
+                                    Try Demo Now
+                                    <ArrowRight className="ml-2 w-4 h-4" />
+                                  </Button>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          </a>
                         </div>
                       </div>
                     </CardContent>

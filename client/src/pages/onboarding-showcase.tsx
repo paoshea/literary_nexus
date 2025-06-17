@@ -160,61 +160,73 @@ export default function OnboardingShowcase() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
       <div className="container mx-auto px-4 py-12">
         {/* Header */}
-        <div className="text-center mb-16">
-          <div className="flex items-center justify-center mb-6">
-            <div className="w-16 h-16 bg-gradient-to-br from-blue-600 to-purple-600 rounded-full flex items-center justify-center">
-              <Sparkles className="h-8 w-8 text-white" />
+        <div className="text-center mb-8 sm:mb-16 px-4">
+          <div className="flex items-center justify-center mb-4 sm:mb-6">
+            <div className="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-blue-600 to-purple-600 rounded-full flex items-center justify-center">
+              <Sparkles className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
             </div>
           </div>
-          <h1 className="text-5xl font-bold mb-4">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4 leading-tight">
             BookBridge <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Onboarding Experience</span>
           </h1>
-          <p className="text-xl text-gray-600 max-w-3xl mx-auto mb-8">
+          <p className="text-base sm:text-lg lg:text-xl text-gray-600 max-w-3xl mx-auto mb-6 sm:mb-8 px-2">
             Experience our comprehensive onboarding system that showcases our 100% complete platform 
             with enterprise-grade features across all subscription tiers.
           </p>
-          <div className="flex items-center justify-center gap-4">
-            <Badge className="bg-green-500 text-white text-lg px-6 py-2">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
+            <Badge className="bg-green-500 text-white text-sm sm:text-lg px-4 sm:px-6 py-1 sm:py-2">
               🚀 Platform 100% Complete
             </Badge>
-            <Badge variant="outline" className="text-lg px-6 py-2">
+            <Badge variant="outline" className="text-sm sm:text-lg px-4 sm:px-6 py-1 sm:py-2">
               Enterprise Ready
             </Badge>
           </div>
         </div>
 
         <Tabs defaultValue="overview" className="max-w-7xl mx-auto">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="overview">Platform Overview</TabsTrigger>
-            <TabsTrigger value="features">Key Features</TabsTrigger>
-            <TabsTrigger value="pricing">Subscription Tiers</TabsTrigger>
-            <TabsTrigger value="process">Onboarding Flow</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto p-1">
+            <TabsTrigger value="overview" className="text-xs sm:text-sm px-2 sm:px-4 py-2 sm:py-3">
+              <span className="hidden sm:inline">Platform Overview</span>
+              <span className="sm:hidden">Overview</span>
+            </TabsTrigger>
+            <TabsTrigger value="features" className="text-xs sm:text-sm px-2 sm:px-4 py-2 sm:py-3">
+              <span className="hidden sm:inline">Key Features</span>
+              <span className="sm:hidden">Features</span>
+            </TabsTrigger>
+            <TabsTrigger value="pricing" className="text-xs sm:text-sm px-2 sm:px-4 py-2 sm:py-3">
+              <span className="hidden sm:inline">Subscription Tiers</span>
+              <span className="sm:hidden">Pricing</span>
+            </TabsTrigger>
+            <TabsTrigger value="process" className="text-xs sm:text-sm px-2 sm:px-4 py-2 sm:py-3">
+              <span className="hidden sm:inline">Onboarding Flow</span>
+              <span className="sm:hidden">Flow</span>
+            </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="overview" className="mt-8">
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+          <TabsContent value="overview" className="mt-6 sm:mt-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-8 sm:mb-12">
               <Card className="border-2 border-blue-200">
-                <CardHeader>
-                  <div className="flex items-center gap-3">
-                    <Users className="h-6 w-6 text-blue-600" />
-                    <CardTitle className="text-lg">Multi-Role Support</CardTitle>
+                <CardHeader className="pb-3 sm:pb-4">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <Users className="h-5 w-5 sm:h-6 sm:w-6 text-blue-600" />
+                    <CardTitle className="text-base sm:text-lg">Multi-Role Support</CardTitle>
                   </div>
                 </CardHeader>
-                <CardContent>
-                  <p className="text-gray-700 mb-4">
+                <CardContent className="pt-0">
+                  <p className="text-gray-700 mb-3 sm:mb-4 text-sm sm:text-base">
                     Personalized experiences for Readers, Authors, and Publishers with role-specific features and workflows.
                   </p>
-                  <ul className="space-y-2 text-sm">
+                  <ul className="space-y-1 sm:space-y-2 text-xs sm:text-sm">
                     <li className="flex items-center gap-2">
-                      <Check className="h-4 w-4 text-green-500" />
+                      <Check className="h-3 w-3 sm:h-4 sm:w-4 text-green-500 flex-shrink-0" />
                       Reader-focused discovery tools
                     </li>
                     <li className="flex items-center gap-2">
-                      <Check className="h-4 w-4 text-green-500" />
+                      <Check className="h-3 w-3 sm:h-4 sm:w-4 text-green-500 flex-shrink-0" />
                       Author creation suite
                     </li>
                     <li className="flex items-center gap-2">
-                      <Check className="h-4 w-4 text-green-500" />
+                      <Check className="h-3 w-3 sm:h-4 sm:w-4 text-green-500 flex-shrink-0" />
                       Publisher management tools
                     </li>
                   </ul>
@@ -222,55 +234,55 @@ export default function OnboardingShowcase() {
               </Card>
 
               <Card className="border-2 border-purple-200">
-                <CardHeader>
-                  <div className="flex items-center gap-3">
-                    <Shield className="h-6 w-6 text-purple-600" />
-                    <CardTitle className="text-lg">Enterprise Grade</CardTitle>
+                <CardHeader className="pb-3 sm:pb-4">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <Shield className="h-5 w-5 sm:h-6 sm:w-6 text-purple-600" />
+                    <CardTitle className="text-base sm:text-lg">Enterprise Grade</CardTitle>
                   </div>
                 </CardHeader>
-                <CardContent>
-                  <p className="text-gray-700 mb-4">
+                <CardContent className="pt-0">
+                  <p className="text-gray-700 mb-3 sm:mb-4 text-sm sm:text-base">
                     Production-ready platform with advanced analytics, custom reporting, and AI-powered insights.
                   </p>
-                  <ul className="space-y-2 text-sm">
+                  <ul className="space-y-1 sm:space-y-2 text-xs sm:text-sm">
                     <li className="flex items-center gap-2">
-                      <Check className="h-4 w-4 text-green-500" />
+                      <Check className="h-3 w-3 sm:h-4 sm:w-4 text-green-500 flex-shrink-0" />
                       Custom dashboard builder
                     </li>
                     <li className="flex items-center gap-2">
-                      <Check className="h-4 w-4 text-green-500" />
+                      <Check className="h-3 w-3 sm:h-4 sm:w-4 text-green-500 flex-shrink-0" />
                       Predictive analytics AI
                     </li>
                     <li className="flex items-center gap-2">
-                      <Check className="h-4 w-4 text-green-500" />
+                      <Check className="h-3 w-3 sm:h-4 sm:w-4 text-green-500 flex-shrink-0" />
                       White-label solutions
                     </li>
                   </ul>
                 </CardContent>
               </Card>
 
-              <Card className="border-2 border-green-200">
-                <CardHeader>
-                  <div className="flex items-center gap-3">
-                    <Rocket className="h-6 w-6 text-green-600" />
-                    <CardTitle className="text-lg">100% Complete</CardTitle>
+              <Card className="border-2 border-green-200 sm:col-span-2 lg:col-span-1">
+                <CardHeader className="pb-3 sm:pb-4">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <Rocket className="h-5 w-5 sm:h-6 sm:w-6 text-green-600" />
+                    <CardTitle className="text-base sm:text-lg">100% Complete</CardTitle>
                   </div>
                 </CardHeader>
-                <CardContent>
-                  <p className="text-gray-700 mb-4">
+                <CardContent className="pt-0">
+                  <p className="text-gray-700 mb-3 sm:mb-4 text-sm sm:text-base">
                     All features are fully implemented and production-ready. No placeholders or coming soon features.
                   </p>
-                  <ul className="space-y-2 text-sm">
+                  <ul className="space-y-1 sm:space-y-2 text-xs sm:text-sm">
                     <li className="flex items-center gap-2">
-                      <Check className="h-4 w-4 text-green-500" />
+                      <Check className="h-3 w-3 sm:h-4 sm:w-4 text-green-500 flex-shrink-0" />
                       Real-time collaboration
                     </li>
                     <li className="flex items-center gap-2">
-                      <Check className="h-4 w-4 text-green-500" />
+                      <Check className="h-3 w-3 sm:h-4 sm:w-4 text-green-500 flex-shrink-0" />
                       Advanced analytics
                     </li>
                     <li className="flex items-center gap-2">
-                      <Check className="h-4 w-4 text-green-500" />
+                      <Check className="h-3 w-3 sm:h-4 sm:w-4 text-green-500 flex-shrink-0" />
                       Mobile PWA ready
                     </li>
                   </ul>
