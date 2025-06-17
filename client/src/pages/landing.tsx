@@ -133,7 +133,7 @@ export default function Landing() {
             {/* CTA Buttons */}
             <div className="flex items-center space-x-2 sm:space-x-4">
               <Button variant="outline" asChild className="text-sm px-3 sm:px-4 border-gray-300 hover:border-blue-600 hover:text-blue-600">
-                <a href="/api/login">Sign In</a>
+                <a href="/auth/login">Sign In</a>
               </Button>
               <Button asChild className="text-sm px-3 sm:px-4">
                 <a href="/auth/register">Sign Up</a>
@@ -149,10 +149,10 @@ export default function Landing() {
           <div className="text-center space-y-8">
             {/* Founding Member Badge */}
             <div className="flex justify-center">
-              {stats && stats.combined && (
+              {stats && typeof stats === 'object' && 'remaining' in stats && (
                 <Badge className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 text-amber-700 px-4 py-2 text-sm font-medium">
                   <Crown className="w-4 h-4 mr-2" />
-                  {statsLoading ? "Loading..." : `${stats.combined.remaining || 0} founding spots left`}
+                  {statsLoading ? "Loading..." : `${(stats as any).remaining || 0} founding spots left`}
                 </Badge>
               )}
             </div>
