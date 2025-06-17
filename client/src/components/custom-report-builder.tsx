@@ -30,7 +30,8 @@ import {
   Layout,
   Type,
   Table,
-  Activity
+  Activity,
+  Copy
 } from 'lucide-react';
 
 interface Widget {
