@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare, ChevronDown, ChevronUp, Eye, UserCheck, Brain } from "lucide-react";
+import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare, ChevronDown, ChevronUp, Eye, UserCheck, Brain, Mail } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 interface FoundingMemberLimits {
@@ -26,6 +26,7 @@ function TestZone() {
   const [apiResults, setApiResults] = useState<any>(null);
   const [realTimeResults, setRealTimeResults] = useState<any>(null);
   const [predictiveResults, setPredictiveResults] = useState<any>(null);
+  const [emailResults, setEmailResults] = useState<any>(null);
   const [loading, setLoading] = useState<string | null>(null);
   const { toast } = useToast();
 
@@ -207,6 +208,69 @@ function TestZone() {
     window.open('/subscription-test-results.html', '_blank');
   };
 
+  const runEmailTests = async () => {
+    setLoading('email');
+    try {
+      const results = {
+        emailStatus: null,
+        testEmailSent: null,
+        testsPassed: 0,
+        totalTests: 2
+      };
+
+      // Test Email Service Status
+      try {
+        const statusResponse = await apiRequest('GET', '/api/email/status');
+        const statusData = await statusResponse.json();
+        results.emailStatus = {
+          status: 'success',
+          configured: statusData.configured,
+          provider: statusData.provider,
+          environment: statusData.environment,
+          message: `Email service is ${statusData.configured ? 'configured' : 'not configured'}`
+        };
+        if (statusData.configured) results.testsPassed++;
+      } catch (error) {
+        results.emailStatus = { status: 'error', message: 'Failed to check email status' };
+      }
+
+      // Test Sending Email
+      try {
+        const emailResponse = await apiRequest('POST', '/api/email/test');
+        const emailData = await emailResponse.json();
+        results.testEmailSent = {
+          status: 'success',
+          recipient: emailData.recipient,
+          provider: emailData.provider,
+          message: 'Test email sent successfully'
+        };
+        results.testsPassed++;
+      } catch (error: any) {
+        results.testEmailSent = { 
+          status: 'error', 
+          message: error.message || 'Failed to send test email' 
+        };
+      }
+
+      setEmailResults(results);
+      
+      toast({
+        title: "Email Testing Complete",
+        description: `${results.testsPassed}/${results.totalTests} tests passed successfully`,
+        variant: results.testsPassed === results.totalTests ? "default" : "destructive",
+      });
+    } catch (error) {
+      console.error('Email testing error:', error);
+      toast({
+        title: "Email Testing Failed",
+        description: "Failed to complete email testing",
+        variant: "destructive",
+      });
+    } finally {
+      setTimeout(() => setLoading(null), 3000);
+    }
+  };
+
   const runPredictiveTests = async () => {
     setLoading('predictive');
     try {
@@ -304,7 +368,7 @@ function TestZone() {
       </div>
 
       <Tabs defaultValue="subscription" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-1 p-1 h-auto">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-1 p-1 h-auto">
           <TabsTrigger value="subscription" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
             <CreditCard className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
             <span className="text-center leading-tight sm:leading-normal">Subscription</span>
@@ -316,6 +380,10 @@ function TestZone() {
           <TabsTrigger value="api" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
             <Globe className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
             <span className="text-center leading-tight sm:leading-normal">API</span>
+          </TabsTrigger>
+          <TabsTrigger value="email" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
+            <Mail className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
+            <span className="text-center leading-tight sm:leading-normal">Email</span>
           </TabsTrigger>
           <TabsTrigger value="realtime" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
             <Zap className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
@@ -486,6 +554,85 @@ function TestZone() {
                   </CardContent>
                 </Card>
               )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="email">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Mail className="h-5 w-5" />
+                Email System Testing
+              </CardTitle>
+              <CardDescription>
+                Test email service configuration and delivery capabilities
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-2">
+                <Button 
+                  onClick={runEmailTests}
+                  disabled={loading === 'email'}
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
+                >
+                  {loading === 'email' ? (
+                    <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                  ) : (
+                    <Mail className="h-4 w-4" />
+                  )}
+                  <span className="truncate">Run Email Tests</span>
+                </Button>
+              </div>
+              
+              {emailResults && (
+                <Card className="bg-muted/50">
+                  <CardContent className="pt-4">
+                    <h4 className="font-medium mb-2">Email Test Results</h4>
+                    <div className="space-y-2">
+                      <div className={`p-3 rounded-lg ${emailResults.testsPassed === emailResults.totalTests ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                        <p className="font-medium">Tests Passed: {emailResults.testsPassed}/{emailResults.totalTests}</p>
+                      </div>
+                      
+                      <div className="grid gap-2 text-sm">
+                        <div className="flex justify-between items-center">
+                          <span>Email Configuration:</span>
+                          <span className={emailResults.emailStatus?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                            {emailResults.emailStatus?.status === 'success' ? 
+                              `✓ ${emailResults.emailStatus.provider || 'Configured'}` : 
+                              '✗ Not Configured'
+                            }
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span>Test Email Delivery:</span>
+                          <span className={emailResults.testEmailSent?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                            {emailResults.testEmailSent?.status === 'success' ? 
+                              `✓ Sent to ${emailResults.testEmailSent.recipient || 'recipient'}` : 
+                              '✗ Failed'
+                            }
+                          </span>
+                        </div>
+                      </div>
+                      
+                      {emailResults.emailStatus?.status === 'success' && (
+                        <div className="p-2 bg-blue-50 rounded text-xs text-blue-800">
+                          <p><strong>Provider:</strong> {emailResults.emailStatus.provider}</p>
+                          <p><strong>Environment:</strong> {emailResults.emailStatus.environment}</p>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              <div className="p-3 sm:p-4 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
+                <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2 text-sm sm:text-base">Email Testing Info</h4>
+                <p className="text-xs sm:text-sm text-blue-800 dark:text-blue-200 leading-relaxed">
+                  This test validates email service configuration and sends a test email to verify delivery capabilities. 
+                  Email functionality is essential for notifications and password reset features.
+                </p>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
