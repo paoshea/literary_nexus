@@ -42,7 +42,10 @@ export function UltraDeploymentSafeHeader() {
     setLocation(url);
   };
 
-  const toggleMobileMenu = () => setIsMobileMenuOpen(!isMobileMenuOpen);
+  const toggleMobileMenu = () => {
+    console.log("toggleMobileMenu called - current state:", isMobileMenuOpen);
+    setIsMobileMenuOpen(!isMobileMenuOpen);
+  };
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
   const toggleSection = (sectionKey: string) => {
     setExpandedSections(prev => ({
@@ -221,9 +224,15 @@ export function UltraDeploymentSafeHeader() {
             </button>
             {/* Mobile Menu Toggle */}
             <button 
-              onClick={toggleMobileMenu}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                console.log("Mobile menu button clicked - opening overlay");
+                toggleMobileMenu();
+              }}
               className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-9 px-3 p-1"
               title="Menu"
+              type="button"
             >
               <Menu className="h-4 w-4" />
             </button>
