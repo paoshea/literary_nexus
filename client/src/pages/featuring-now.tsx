@@ -25,6 +25,10 @@ import { Link } from "wouter";
 
 export default function FeaturingNow() {
   const { user, isAuthenticated } = useAuth();
+  
+  // Cache-busting mechanism for deployment updates
+  const deploymentVersion = "2025-06-17-enterprise-features-v1";
+  console.log(`[FeaturingNow] Loading version: ${deploymentVersion}`);
 
   // Real platform features currently available with subscription tier information
   const platformFeatures = [

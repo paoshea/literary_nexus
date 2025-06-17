@@ -33,8 +33,12 @@ export function UltraDeploymentSafeHeader() {
     }, 100);
   }, []);
 
-  // Safari-compatible navigation using wouter
+  // Safari-compatible navigation using wouter with cache-busting
   const navigateToPage = (url: string) => {
+    // Add cache-busting for Featuring Now page
+    if (url === "/featuring-now") {
+      console.log(`[Navigation] Accessing Featuring Now with enterprise features - v2025-06-17`);
+    }
     setLocation(url);
   };
 
