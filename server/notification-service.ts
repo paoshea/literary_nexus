@@ -40,7 +40,70 @@ export class NotificationService {
       }
 
       // Create detailed notification context based on type
-      const notificationDetails = this.buildNotificationDetails(title, content, actionUrl);
+      const isNewUser = title.includes('New User') || title.includes('New Founding Member');
+      const isFamilyBook = title.includes('Family Book');
+      const isPlatformEvent = title.includes('System') || title.includes('Platform') || title.includes('Maintenance');
+      
+      let notificationDetails = '';
+      
+      if (isNewUser) {
+        notificationDetails = `
+          <div style="background: #f0f9ff; padding: 15px; border-radius: 6px; margin: 20px 0;">
+            <h4 style="color: #0369a1; margin: 0 0 10px 0;">Notification Details:</h4>
+            <ul style="color: #0369a1; margin: 0; padding-left: 20px;">
+              <li><strong>Event:</strong> New user registration</li>
+              <li><strong>Trigger:</strong> User completed signup process</li>
+              <li><strong>Impact:</strong> Platform community growth</li>
+              <li><strong>Action Required:</strong> None - automatic welcome email sent</li>
+            </ul>
+          </div>
+        `;
+      } else if (isFamilyBook) {
+        notificationDetails = `
+          <div style="background: #f0fdf4; padding: 15px; border-radius: 6px; margin: 20px 0;">
+            <h4 style="color: #16a34a; margin: 0 0 10px 0;">Notification Details:</h4>
+            <ul style="color: #16a34a; margin: 0; padding-left: 20px;">
+              <li><strong>Event:</strong> Family Book contribution</li>
+              <li><strong>Trigger:</strong> Founding member added new quote</li>
+              <li><strong>Impact:</strong> Collaborative content enrichment</li>
+              <li><strong>Action Required:</strong> Review contribution if desired</li>
+            </ul>
+          </div>
+        `;
+      } else if (isPlatformEvent) {
+        notificationDetails = `
+          <div style="background: #fef3c7; padding: 15px; border-radius: 6px; margin: 20px 0;">
+            <h4 style="color: #d97706; margin: 0 0 10px 0;">Notification Details:</h4>
+            <ul style="color: #d97706; margin: 0; padding-left: 20px;">
+              <li><strong>Event:</strong> Platform system activity</li>
+              <li><strong>Trigger:</strong> Automated system process</li>
+              <li><strong>Impact:</strong> Platform functionality or performance</li>
+              <li><strong>Action Required:</strong> Review system status if needed</li>
+            </ul>
+          </div>
+        `;
+      }
+      
+      // Add timestamp and platform status
+      notificationDetails += `
+        <div style="background: #f8fafc; padding: 15px; border-radius: 6px; margin: 20px 0; border: 1px solid #e2e8f0;">
+          <h4 style="color: #64748b; margin: 0 0 10px 0;">Additional Information:</h4>
+          <ul style="color: #64748b; margin: 0; padding-left: 20px; font-size: 14px;">
+            <li><strong>Timestamp:</strong> ${new Date().toLocaleString('en-US', { 
+              weekday: 'long', 
+              year: 'numeric', 
+              month: 'long', 
+              day: 'numeric', 
+              hour: '2-digit', 
+              minute: '2-digit',
+              timeZoneName: 'short'
+            })}</li>
+            <li><strong>Platform Status:</strong> Operational</li>
+            <li><strong>Notification ID:</strong> ${Date.now()}</li>
+            ${actionUrl ? `<li><strong>Direct Link:</strong> <a href="${actionUrl}" style="color: #1e40af;">${actionUrl}</a></li>` : ''}
+          </ul>
+        </div>
+      `;
       
       const emailHtml = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
