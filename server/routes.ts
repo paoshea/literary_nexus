@@ -11622,6 +11622,97 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Enhanced Notification System API Routes
+  app.post('/api/notifications/test/all', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(400).json({ message: 'User ID not found' });
+      }
+      
+      const { simpleNotificationService } = await import('./simple-notification-service');
+      await simpleNotificationService.triggerTestNotifications(userId);
+      
+      res.json({ 
+        success: true, 
+        message: 'All test notifications triggered successfully',
+        userId: userId
+      });
+    } catch (error) {
+      console.error('Error triggering test notifications:', error);
+      res.status(500).json({ message: 'Failed to trigger notifications' });
+    }
+  });
+
+  app.post('/api/notifications/test/author-progress', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(400).json({ message: 'User ID not found' });
+      }
+      
+      const { simpleNotificationService } = await import('./simple-notification-service');
+      await simpleNotificationService.checkAuthorWritingProgress(userId);
+      
+      res.json({ 
+        success: true, 
+        message: 'Author progress notification triggered',
+        userId: userId
+      });
+    } catch (error) {
+      console.error('Error triggering author progress notification:', error);
+      res.status(500).json({ message: 'Failed to trigger notification' });
+    }
+  });
+
+  app.post('/api/notifications/test/sales-milestone', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(400).json({ message: 'User ID not found' });
+      }
+      
+      const { simpleNotificationService } = await import('./simple-notification-service');
+      await simpleNotificationService.checkSalesMilestones(userId);
+      
+      res.json({ 
+        success: true, 
+        message: 'Sales milestone notification triggered',
+        userId: userId
+      });
+    } catch (error) {
+      console.error('Error triggering sales milestone:', error);
+      res.status(500).json({ message: 'Failed to trigger notification' });
+    }
+  });
+
+  app.post('/api/notifications/test/reader-engagement', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(400).json({ message: 'User ID not found' });
+      }
+      
+      const { simpleNotificationService } = await import('./simple-notification-service');
+      await simpleNotificationService.notifyReaderEngagement(userId, {
+        readingTime: 45,
+        booksCompleted: 2,
+        commentsReceived: 8,
+        averageRating: 4.7,
+        readerRetention: 85
+      });
+      
+      res.json({ 
+        success: true, 
+        message: 'Reader engagement notification triggered',
+        userId: userId
+      });
+    } catch (error) {
+      console.error('Error triggering reader engagement notification:', error);
+      res.status(500).json({ message: 'Failed to trigger notification' });
+    }
+  });
+
   // Initialize real-time manager for comprehensive WebSocket features
   const realTimeManager = initializeRealTimeManager(httpServer);
   console.log('Real-time manager initialized with comprehensive WebSocket infrastructure');

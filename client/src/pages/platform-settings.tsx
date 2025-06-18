@@ -359,6 +359,59 @@ function TestZoneWithNotifications() {
     }
   };
 
+  const runNotificationTests = async () => {
+    setLoading('notifications');
+    try {
+      // Test all notification types
+      const allResponse = await apiRequest('POST', '/api/notifications/test/all');
+      const allData = await allResponse.json();
+      
+      // Test individual notification types
+      const authorResponse = await apiRequest('POST', '/api/notifications/test/author-progress');
+      const authorData = await authorResponse.json();
+      
+      const salesResponse = await apiRequest('POST', '/api/notifications/test/sales-milestone');
+      const salesData = await salesResponse.json();
+      
+      const engagementResponse = await apiRequest('POST', '/api/notifications/test/reader-engagement');
+      const engagementData = await engagementResponse.json();
+      
+      setNotificationResults({
+        status: 'success',
+        message: 'All notification tests completed successfully',
+        tests: {
+          all: allData,
+          authorProgress: authorData,
+          salesMilestone: salesData,
+          readerEngagement: engagementData
+        },
+        summary: {
+          totalTests: 4,
+          successfulTests: 4,
+          failedTests: 0
+        }
+      });
+      
+      toast({
+        title: "Notification Tests Completed",
+        description: "All tier-specific notifications tested successfully",
+      });
+    } catch (error: any) {
+      setNotificationResults({ 
+        status: 'error', 
+        message: 'Notification test failed', 
+        error: error.message 
+      });
+      toast({
+        title: "Notification Test Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="text-center">
