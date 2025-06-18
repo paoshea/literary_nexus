@@ -108,11 +108,26 @@ class AIService {
   }
 
   private initializeClients() {
-    if (process.env.OPENAI_API_KEY) {
-      this.openaiClient = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+    // Try multiple OpenAI API key environment variables
+    const openaiKeys = [
+      process.env.OPENAI_API_KEY,
+      process.env.OPEN_API_KEY
+    ].filter(key => key && key !== 'sk-test-key' && key.length > 20);
+
+    if (openaiKeys.length > 0) {
+      // Use the first available valid key
+      this.openaiClient = new OpenAI({
+        apiKey: openaiKeys[0],
+      });
+      console.log(`Initialized OpenAI client with ${openaiKeys[0]?.substring(0, 7)}... key`);
     }
-    if (process.env.ANTHROPIC_API_KEY) {
-      this.anthropicClient = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+
+    // Initialize Anthropic client if API key is available
+    if (process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY !== 'ant-test-key') {
+      this.anthropicClient = new Anthropic({
+        apiKey: process.env.ANTHROPIC_API_KEY,
+      });
+      console.log(`Initialized Anthropic client with ${process.env.ANTHROPIC_API_KEY?.substring(0, 7)}... key`);
     }
   }
 
@@ -129,6 +144,10 @@ class AIService {
                              user.anthropicApiKey !== 'ant-test-key' && 
                              user.anthropicApiKey.startsWith('sk-ant-') && 
                              user.anthropicApiKey.length > 20;
+
+    const hasValidDeepSeek = user.deepseekApiKey && 
+                            user.deepseekApiKey !== 'deepseek-test-key' && 
+                            user.deepseekApiKey.length > 20;
     
     // First priority: User's configured API keys (excluding test keys)
     if (preferredProvider === 'openai' && hasValidOpenAI) {
@@ -146,17 +165,20 @@ class AIService {
         model: 'claude-3-5-sonnet-20241022'
       };
     }
-    
-    // Second priority: Try the non-preferred provider if it has valid keys
-    if (preferredProvider === 'openai' && hasValidAnthropic) {
+
+    if (preferredProvider === 'deepseek' && hasValidDeepSeek) {
       return {
-        client: new Anthropic({ apiKey: user.anthropicApiKey }),
-        provider: 'anthropic',
-        model: 'claude-3-5-sonnet-20241022'
+        client: new OpenAI({ 
+          apiKey: user.deepseekApiKey,
+          baseURL: 'https://api.deepseek.com'
+        }),
+        provider: 'deepseek',
+        model: 'deepseek-chat'
       };
     }
     
-    if (preferredProvider === 'anthropic' && hasValidOpenAI) {
+    // Second priority: Try other providers if preferred one fails
+    if (hasValidOpenAI && preferredProvider !== 'openai') {
       return {
         client: new OpenAI({ apiKey: user.openaiApiKey }),
         provider: 'openai',
@@ -164,17 +186,85 @@ class AIService {
       };
     }
     
-    // Third priority: Environment variables (system fallback) - for founding members
-    if (user.isFoundingAuthor) {
-      if (this.openaiClient) {
-        return { client: this.openaiClient, provider: 'openai', model: 'gpt-4o' };
+    if (hasValidAnthropic && preferredProvider !== 'anthropic') {
+      return {
+        client: new Anthropic({ apiKey: user.anthropicApiKey }),
+        provider: 'anthropic',
+        model: 'claude-3-5-sonnet-20241022'
+      };
+    }
+
+    if (hasValidDeepSeek && preferredProvider !== 'deepseek') {
+      return {
+        client: new OpenAI({ 
+          apiKey: user.deepseekApiKey,
+          baseURL: 'https://api.deepseek.com'
+        }),
+        provider: 'deepseek',
+        model: 'deepseek-chat'
+      };
+    }
+    
+    // Third priority: Environment variables (system fallback) - for founding members only
+    if (user.isFoundingAuthor || user.isFoundingReader || user.lifetimeMembership) {
+      console.log(`Trying environment variables for founding member: ${user.firstName} ${user.lastName}`);
+      
+      // Try multiple OpenAI environment keys in order
+      const openaiKeys = [
+        process.env.OPENAI_API_KEY,
+        process.env.OPEN_API_KEY
+      ].filter(key => key && key !== 'sk-test-key' && key.length > 20);
+
+      for (const apiKey of openaiKeys) {
+        try {
+          console.log(`Testing OpenAI key: ${apiKey?.substring(0, 7)}...`);
+          const testClient = new OpenAI({ apiKey });
+          return { 
+            client: testClient, 
+            provider: 'openai', 
+            model: 'gpt-4o'
+          };
+        } catch (error) {
+          console.log(`OpenAI key failed: ${error}`);
+          continue;
+        }
       }
-      if (this.anthropicClient) {
-        return { client: this.anthropicClient, provider: 'anthropic', model: 'claude-3-5-sonnet-20241022' };
+
+      // Try Anthropic environment key
+      if (process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY !== 'ant-test-key') {
+        try {
+          console.log(`Testing Anthropic key: ${process.env.ANTHROPIC_API_KEY?.substring(0, 7)}...`);
+          const testClient = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+          return { 
+            client: testClient, 
+            provider: 'anthropic', 
+            model: 'claude-3-5-sonnet-20241022'
+          };
+        } catch (error) {
+          console.log(`Anthropic key failed: ${error}`);
+        }
+      }
+
+      // Try DeepSeek environment key if available
+      if (process.env.DEEPSEEK_API_KEY && process.env.DEEPSEEK_API_KEY !== 'deepseek-test-key') {
+        try {
+          console.log(`Testing DeepSeek key: ${process.env.DEEPSEEK_API_KEY?.substring(0, 7)}...`);
+          const testClient = new OpenAI({ 
+            apiKey: process.env.DEEPSEEK_API_KEY,
+            baseURL: 'https://api.deepseek.com'
+          });
+          return { 
+            client: testClient, 
+            provider: 'deepseek', 
+            model: 'deepseek-chat'
+          };
+        } catch (error) {
+          console.log(`DeepSeek key failed: ${error}`);
+        }
       }
     }
     
-    throw new Error('Please configure valid OpenAI or Anthropic API keys in your Profile Settings to use AI features');
+    throw new Error('No valid AI API keys configured. Please add your OpenAI, Anthropic, or DeepSeek API key in Profile Settings.');
   }
 
   async generateBook(user: User, request: BookGenerationRequest): Promise<BookGenerationResponse> {
