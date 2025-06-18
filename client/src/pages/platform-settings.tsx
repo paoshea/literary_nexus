@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare, ChevronDown, ChevronUp, Eye, UserCheck, Brain, Mail, Bell } from "lucide-react";
+import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare, ChevronDown, ChevronUp, Eye, UserCheck, Brain, Mail, Bell, Share2, Target, Award, Code } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 interface FoundingMemberLimits {
@@ -28,6 +28,7 @@ function TestZoneWithNotifications() {
   const [predictiveResults, setPredictiveResults] = useState<any>(null);
   const [emailResults, setEmailResults] = useState<any>(null);
   const [notificationResults, setNotificationResults] = useState<any>(null);
+  const [referralResults, setReferralResults] = useState<any>(null);
   const [loading, setLoading] = useState<string | null>(null);
   const { toast } = useToast();
 
@@ -359,6 +360,108 @@ function TestZoneWithNotifications() {
     }
   };
 
+  const runReferralTests = async () => {
+    setLoading('referrals');
+    try {
+      const results: any = {
+        testsPassed: 0,
+        totalTests: 5,
+        timestamp: new Date().toISOString()
+      };
+
+      // Test 1: Generate Referral Code
+      try {
+        const codeResponse = await apiRequest('POST', '/api/referrals/code');
+        const codeData = await codeResponse.json();
+        results.codeGeneration = {
+          status: 'success',
+          code: codeData.code,
+          message: 'Referral code generated successfully'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.codeGeneration = { status: 'error', message: 'Failed to generate referral code' };
+      }
+
+      // Test 2: Get Analytics
+      try {
+        const analyticsResponse = await apiRequest('GET', '/api/referrals/analytics');
+        const analyticsData = await analyticsResponse.json();
+        results.analytics = {
+          status: 'success',
+          referrals: analyticsData.totalReferrals || 0,
+          conversions: analyticsData.conversions || 0,
+          message: 'Analytics retrieved successfully'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.analytics = { status: 'error', message: 'Failed to retrieve analytics' };
+      }
+
+      // Test 3: Dashboard Data
+      try {
+        const dashboardResponse = await apiRequest('GET', '/api/referrals/dashboard');
+        const dashboardData = await dashboardResponse.json();
+        results.dashboard = {
+          status: 'success',
+          points: dashboardData.totalPoints || 0,
+          tier: dashboardData.currentTier || 'Bronze',
+          message: 'Dashboard data loaded successfully'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.dashboard = { status: 'error', message: 'Failed to load dashboard data' };
+      }
+
+      // Test 4: Health Check
+      try {
+        const healthResponse = await apiRequest('GET', '/api/referrals/health');
+        const healthData = await healthResponse.json();
+        results.health = {
+          status: 'success',
+          systemStatus: healthData.status || 'operational',
+          message: 'System health check passed'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.health = { status: 'error', message: 'Health check failed' };
+      }
+
+      // Test 5: Code Validation
+      try {
+        const validateResponse = await apiRequest('POST', '/api/referrals/validate', {
+          code: 'TEST_CODE_VALIDATION'
+        });
+        const validateData = await validateResponse.json();
+        results.validation = {
+          status: 'success',
+          isValid: validateData.isValid || false,
+          message: 'Code validation completed'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.validation = { status: 'error', message: 'Code validation failed' };
+      }
+
+      setReferralResults(results);
+      
+      toast({
+        title: "Referral System Tests Complete",
+        description: `${results.testsPassed}/${results.totalTests} endpoints tested successfully`,
+        variant: results.testsPassed === results.totalTests ? "default" : "destructive",
+      });
+    } catch (error) {
+      console.error('Referral testing error:', error);
+      toast({
+        title: "Testing Failed",
+        description: "Failed to complete referral system testing",
+        variant: "destructive",
+      });
+    } finally {
+      setTimeout(() => setLoading(null), 3000);
+    }
+  };
+
   const runNotificationTests = async () => {
     setLoading('notifications');
     try {
@@ -612,6 +715,148 @@ function TestZoneWithNotifications() {
                   </CardContent>
                 </Card>
               )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="referrals">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Share2 className="h-5 w-5" />
+                Referral System Testing
+              </CardTitle>
+              <CardDescription>
+                Test all 5 referral API endpoints for Founders and Free Tier expansion
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-2">
+                <Button 
+                  onClick={runReferralTests}
+                  disabled={loading === 'referrals'}
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
+                >
+                  {loading === 'referrals' ? (
+                    <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                  ) : (
+                    <Share2 className="h-4 w-4" />
+                  )}
+                  <span className="truncate">Run Referral Tests</span>
+                </Button>
+                <Button 
+                  variant="outline"
+                  onClick={() => window.open('/founding-members', '_blank')}
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
+                >
+                  <Users className="h-4 w-4" />
+                  <span className="truncate">View Founders Dashboard</span>
+                </Button>
+              </div>
+              
+              {referralResults && (
+                <Card className="bg-muted/50">
+                  <CardContent className="pt-4">
+                    <h4 className="font-medium mb-2">Referral System Test Results</h4>
+                    <div className="space-y-2">
+                      <div className={`p-3 rounded-lg ${referralResults.testsPassed === referralResults.totalTests ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                        <p className="font-medium">Tests Passed: {referralResults.testsPassed}/{referralResults.totalTests}</p>
+                      </div>
+                      
+                      <div className="grid gap-2 text-sm">
+                        <div className="flex justify-between items-center">
+                          <span>Code Generation:</span>
+                          <span className={referralResults.codeGeneration?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                            {referralResults.codeGeneration?.status === 'success' ? 
+                              `✓ ${referralResults.codeGeneration.code}` : 
+                              '✗ Failed'
+                            }
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span>Analytics Data:</span>
+                          <span className={referralResults.analytics?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                            {referralResults.analytics?.status === 'success' ? 
+                              `✓ ${referralResults.analytics.referrals} referrals` : 
+                              '✗ Failed'
+                            }
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span>Dashboard Load:</span>
+                          <span className={referralResults.dashboard?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                            {referralResults.dashboard?.status === 'success' ? 
+                              `✓ ${referralResults.dashboard.points} pts, ${referralResults.dashboard.tier}` : 
+                              '✗ Failed'
+                            }
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span>Health Check:</span>
+                          <span className={referralResults.health?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                            {referralResults.health?.status === 'success' ? 
+                              `✓ ${referralResults.health.systemStatus}` : 
+                              '✗ Failed'
+                            }
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span>Code Validation:</span>
+                          <span className={referralResults.validation?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                            {referralResults.validation?.status === 'success' ? '✓ Working' : '✗ Failed'}
+                          </span>
+                        </div>
+                      </div>
+                      
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Tested at: {referralResults.timestamp}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              <Card className="bg-muted/50">
+                <CardContent className="pt-4">
+                  <h4 className="font-medium mb-2">Referral System Coverage</h4>
+                  <div className="space-y-2 text-xs sm:text-sm">
+                    <div className="grid gap-2">
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Founders Referral Code Generation</span>
+                        <span className="text-blue-600 text-xs font-medium">Tier: Founders</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Analytics & Conversion Tracking</span>
+                        <span className="text-blue-600 text-xs font-medium">Tier: Founders</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Gamification Points System</span>
+                        <span className="text-blue-600 text-xs font-medium">Tier: Founders</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Real-time Health Monitoring</span>
+                        <span className="text-green-600 text-xs font-medium">System-wide</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">→ Free Tier Points & Bonus Points</span>
+                        <span className="text-orange-600 text-xs font-medium">Future Expansion</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">→ Revenue Sharing Automation</span>
+                        <span className="text-orange-600 text-xs font-medium">Business Logic</span>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="p-3 sm:p-4 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
+                <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2 text-sm sm:text-base">Referral Program Strategy</h4>
+                <p className="text-xs sm:text-sm text-blue-800 dark:text-blue-200 leading-relaxed">
+                  Initially designed for Founders tier with 2x points multiplier and 5-8% commission rates. 
+                  Future expansion to Free Tier users will enable points earning and bonus point rewards for viral growth targeting $1.85M ARR.
+                </p>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
