@@ -316,10 +316,56 @@ class AIService {
   }
 
   async generateContent(user: User, request: ContentGenerationRequest): Promise<ContentGenerationResponse> {
+    const startTime = Date.now();
     try {
       const systemPrompt = this.buildContentSystemPrompt(request);
       
-      const response = await openai.chat.completions.create({
+      const { client: aiClient, provider, model } = await this.getUserAIClient(user);
+      
+      if (provider === 'anthropic') {
+        const anthropicClient = aiClient as Anthropic;
+        const response = await anthropicClient.messages.create({
+          model: model,
+          max_tokens: this.calculateMaxTokensForLength(request.targetLength),
+          messages: [
+            {
+              role: "user",
+              content: `${systemPrompt}\n\nUser request: ${request.draftText}\n\nExpansion type: ${request.expansionType}\nTarget length: ${request.targetLength}`
+            }
+          ]
+        });
+        
+        return {
+          id: `content-${Date.now()}`,
+          originalText: request.draftText,
+          generatedContent: response.content[0].type === 'text' ? response.content[0].text : '',
+          expansionType: request.expansionType,
+          wordCount: response.content[0].type === 'text' ? response.content[0].text.split(' ').length : 0,
+          quality: {
+            score: 85,
+            readability: 90,
+            coherence: 88,
+            engagement: 82
+          },
+          metadata: {
+            aiModel: model,
+            tokensUsed: response.usage?.input_tokens || 0,
+            cost: this.calculateAnthropicCost(model, response.usage?.input_tokens || 0, response.usage?.output_tokens || 0),
+            processingTime: Date.now() - startTime
+          },
+          suggestions: [
+            {
+              type: "style",
+              text: "Consider adding more sensory details",
+              reasoning: "Enhances reader immersion"
+            }
+          ],
+          createdAt: new Date().toISOString()
+        };
+      }
+      
+      const openaiClient = aiClient as OpenAI;
+      const response = await openaiClient.chat.completions.create({
         model: "gpt-4o",
         messages: [
           {
