@@ -1296,6 +1296,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Test email notification endpoints (development only)
+  app.post('/api/test/notification', async (req: any, res) => {
+    try {
+      const { notificationService } = await import('./notification-service');
+      const testEvent = req.body;
+      
+      await notificationService.notifyPlatformEvent(testEvent);
+      res.json({ success: true, message: 'Test notification sent' });
+    } catch (error) {
+      console.error('Test notification error:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post('/api/test/family-book-notification', async (req: any, res) => {
+    try {
+      const { notificationService } = await import('./notification-service');
+      const contribution = req.body;
+      
+      await notificationService.notifyFamilyBookContribution(contribution);
+      res.json({ success: true, message: 'Family Book notification sent' });
+    } catch (error) {
+      console.error('Family Book notification error:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post('/api/test/signup-notification', async (req: any, res) => {
+    try {
+      const { notificationService } = await import('./notification-service');
+      const newUser = req.body;
+      
+      await notificationService.notifyNewUserSignup(newUser);
+      res.json({ success: true, message: 'Signup notification sent' });
+    } catch (error) {
+      console.error('Signup notification error:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   // Update email notification settings
   app.patch('/api/user/notification-settings', isAuthenticatedWithBypass, async (req: any, res) => {
     try {
