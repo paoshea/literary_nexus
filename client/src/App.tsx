@@ -109,6 +109,7 @@ import FoundingMembersShowcase from "@/pages/founding-members-showcase";
 import PredictiveAnalytics from "@/pages/predictive-analytics";
 import CustomReportingDashboard from "@/pages/custom-reporting-dashboard";
 import ProfileSettings from "@/pages/profile-settings";
+import PaymentManagement from "@/pages/payment-management";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -260,6 +261,9 @@ function Router() {
         <Route path="/preferences" component={Settings} />
         <Route path="/profile" component={ProfileSettings} />
         <Route path="/profile-settings" component={ProfileSettings} />
+        <Route path="/payment-management" component={PaymentManagement} />
+        <Route path="/billing" component={PaymentManagement} />
+        <Route path="/subscription" component={PaymentManagement} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
