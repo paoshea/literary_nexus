@@ -30,8 +30,6 @@ export function MessageThread({ recipientId, bookId, recipientName }: MessageThr
       const response = await apiRequest("GET", `/api/messages/thread/${recipientId}${bookId ? `/${bookId}` : ""}`);
       return response.json();
     }
-        credentials: "include"
-      }).then(res => res.json())
   });
 
   const sendMessageMutation = useMutation({

@@ -17,7 +17,7 @@ export function DeploymentVerification() {
   const { data: healthCheck } = useQuery({
     queryKey: ['/api/health'],
     queryFn: async () => {
-      const response = await fetch('/api/health', {
+      const response = await apiRequest("GET", '/api/health');
         cache: 'no-cache',
         headers: { 'Cache-Control': 'no-cache' }
       });

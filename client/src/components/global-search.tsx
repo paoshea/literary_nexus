@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { LoadingSpinner } from "@/components/loading-states";
+import { apiRequest } from "@/lib/queryClient";
 
 interface SearchResult {
   books: Array<{
@@ -77,7 +78,7 @@ export function GlobalSearch({ isOpen, onClose }: GlobalSearchProps) {
         params.append("type", selectedType);
       }
 
-      const response = await fetch(`/api/search?${params}`);
+      const response = await apiRequest("GET", `/api/search?${params}`);
       if (!response.ok) {
         throw new Error("Search failed");
       }
@@ -95,7 +96,7 @@ export function GlobalSearch({ isOpen, onClose }: GlobalSearchProps) {
         limit: "5"
       });
 
-      const response = await fetch(`/api/search/suggestions?${params}`);
+      const response = await apiRequest("GET", `/api/search/suggestions?${params}`);
       if (!response.ok) {
         throw new Error("Failed to get suggestions");
       }

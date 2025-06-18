@@ -123,7 +123,8 @@ export function ForumInterface({ bookId, showBookSelection = false, hideHeader =
     queryKey: ["/api/forum/posts", bookId],
     queryFn: () => {
       const url = bookId ? `/api/forum/posts?bookId=${bookId}` : "/api/forum/posts";
-      return fetch(url).then(res => res.json());
+      const response = await apiRequest("GET", url);
+      return response.json();
     },
   });
 
@@ -131,7 +132,10 @@ export function ForumInterface({ bookId, showBookSelection = false, hideHeader =
   const { data: postReplies = [] } = useQuery({
     queryKey: ["/api/forum/replies", selectedPost],
     enabled: !!selectedPost,
-    queryFn: () => fetch(`/api/forum/posts/${selectedPost}/replies`).then(res => res.json()),
+    queryFn: async () => {
+      const response = await apiRequest("GET", `/api/forum/posts/${selectedPost}/replies`);
+      return response.json();
+    },
   });
 
   const createPostMutation = useMutation({

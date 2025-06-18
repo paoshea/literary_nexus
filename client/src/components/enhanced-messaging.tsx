@@ -94,7 +94,8 @@ export function EnhancedMessaging({ initialUserId, initialBookId }: EnhancedMess
       const url = selectedBookId 
         ? `/api/messages/thread/${selectedThread}?bookId=${selectedBookId}`
         : `/api/messages/thread/${selectedThread}`;
-      return fetch(url).then(res => res.json());
+      const response = await apiRequest("GET", url);
+      return response.json();
     },
     refetchInterval: 5000, // Poll for new messages every 5 seconds
   });

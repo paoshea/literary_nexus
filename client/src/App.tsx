@@ -69,6 +69,8 @@ import WriterDashboardSimple from "@/pages/writer-dashboard-simple";
 import PhotoBooks from "@/pages/photo-books";
 import PhotoBooksDemo from "@/pages/photo-books-demo";
 import PhotoStoryCreation from "@/pages/photo-story-creation-new";
+import PhotoStoryGallery from "@/pages/photo-story-gallery";
+import MultimediaTools from "@/pages/multimedia-tools";
 import PhotoCollaboration from "@/pages/photo-collaboration";
 import JournalSharing from "@/pages/journal-sharing";
 import PhotoStorySharing from "@/pages/photo-story-sharing";

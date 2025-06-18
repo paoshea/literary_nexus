@@ -8,7 +8,7 @@ export function useAuth() {
       // Add deployment version and timestamp for cache-busting
       const deploymentVersion = "2025-06-17-v7-comprehensive-fix";
       const cacheBuster = Date.now();
-      const response = await fetch(`/api/auth/user?_t=${cacheBuster}&_v=${deploymentVersion}`, {
+      const response = await apiRequest("GET", `/api/auth/user?_t=${cacheBuster}&_v=${deploymentVersion}`);
         credentials: "include",
         cache: "no-cache",
         headers: {
