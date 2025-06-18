@@ -126,6 +126,7 @@ export function UltraDeploymentSafeHeader() {
       label: "Account",
       items: [
         { path: "/profile", label: "Profile", desc: "Account settings" },
+        { path: "/payment-management", label: "Payment Management", desc: "Billing & subscriptions" },
         { path: "/platform-settings", label: "Platform Settings", desc: "Admin controls" },
         { path: "/founding-members", label: "Founding Members", desc: "Member management" },
         { path: "/notifications", label: "Notifications", desc: "Activity updates" }
@@ -165,8 +166,9 @@ export function UltraDeploymentSafeHeader() {
     // Discover Section (2 items)
     { path: "/featuring-now", label: "Featuring Now", desc: "Current highlights" },
     { path: "/coming-soon", label: "Coming Soon", desc: "Future features" },
-    // Account Section (5 items)
+    // Account Section (6 items)
     { path: "/profile", label: "Profile", desc: "Account settings" },
+    { path: "/payment-management", label: "Payment Management", desc: "Billing & subscriptions" },
     { path: "/platform-settings", label: "Platform Settings", desc: "Admin controls" },
     { path: "/platform-owner-analytics", label: "Platform Analytics", desc: "System overview" },
     { path: "/founding-members", label: "Founding Members", desc: "Member management" },

@@ -29,6 +29,7 @@ function TestZoneWithNotifications() {
   const [emailResults, setEmailResults] = useState<any>(null);
   const [notificationResults, setNotificationResults] = useState<any>(null);
   const [referralResults, setReferralResults] = useState<any>(null);
+  const [paymentResults, setPaymentResults] = useState<any>(null);
   const [loading, setLoading] = useState<string | null>(null);
   const { toast } = useToast();
 
