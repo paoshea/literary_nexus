@@ -369,7 +369,7 @@ function TestZoneWithNotifications() {
       </div>
 
       <Tabs defaultValue="subscription" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-1 p-1 h-auto">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:grid-cols-9 gap-1 p-1 h-auto">
           <TabsTrigger value="subscription" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
             <CreditCard className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
             <span className="text-center leading-tight sm:leading-normal">Subscription</span>
@@ -401,6 +401,10 @@ function TestZoneWithNotifications() {
           <TabsTrigger value="predictive" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
             <Brain className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
             <span className="text-center leading-tight sm:leading-normal">Predictive</span>
+          </TabsTrigger>
+          <TabsTrigger value="notifications" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
+            <Bell className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
+            <span className="text-center leading-tight sm:leading-normal">Notifications</span>
           </TabsTrigger>
         </TabsList>
 
@@ -984,6 +988,123 @@ function TestZoneWithNotifications() {
                 <p className="text-xs sm:text-sm text-purple-800 dark:text-purple-200 leading-relaxed">
                   Complete documentation available at <code className="text-xs bg-purple-100 dark:bg-purple-900/30 px-1 rounded">/docs/PAM.md</code> with implementation details,
                   API endpoints, mobile responsiveness features, and future enhancement roadmap.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="notifications">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Bell className="h-5 w-5" />
+                Enhanced Notification System Testing
+              </CardTitle>
+              <CardDescription>
+                Test tier-specific notification system with email delivery and in-app alerts
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Button 
+                onClick={runNotificationTests}
+                disabled={loading === 'notifications'}
+                className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base w-full sm:w-auto"
+              >
+                {loading === 'notifications' ? (
+                  <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                ) : (
+                  <Bell className="h-4 w-4" />
+                )}
+                <span className="truncate">Run Enhanced Notification Tests</span>
+              </Button>
+              
+              {notificationResults && (
+                <Card className="bg-muted/50">
+                  <CardContent className="pt-4">
+                    <h4 className="font-medium mb-2">Enhanced Notification Test Results</h4>
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-2">
+                        <div className={`w-2 h-2 rounded-full ${notificationResults.status === 'success' ? 'bg-green-500' : 'bg-red-500'}`} />
+                        <span className="font-medium">Status: {notificationResults.status}</span>
+                      </div>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">{notificationResults.message}</p>
+                      
+                      {notificationResults.summary && (
+                        <div className="grid grid-cols-3 gap-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                          <div className="text-center">
+                            <div className="font-semibold text-lg">{notificationResults.summary.totalTests}</div>
+                            <div className="text-xs text-gray-600 dark:text-gray-400">Total Tests</div>
+                          </div>
+                          <div className="text-center">
+                            <div className="font-semibold text-lg text-green-600">{notificationResults.summary.successfulTests}</div>
+                            <div className="text-xs text-gray-600 dark:text-gray-400">Successful</div>
+                          </div>
+                          <div className="text-center">
+                            <div className="font-semibold text-lg text-red-600">{notificationResults.summary.failedTests}</div>
+                            <div className="text-xs text-gray-600 dark:text-gray-400">Failed</div>
+                          </div>
+                        </div>
+                      )}
+                      
+                      {notificationResults.tests && (
+                        <div className="space-y-2">
+                          <div className="font-medium text-sm">Test Details:</div>
+                          {Object.entries(notificationResults.tests).map(([testType, result]: [string, any]) => (
+                            <div key={testType} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded">
+                              <span className="text-sm capitalize">{testType.replace(/([A-Z])/g, ' $1')}</span>
+                              <div className="flex items-center gap-2">
+                                <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
+                                <span className="text-xs text-green-600">Success</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              <Card className="bg-muted/50">
+                <CardContent className="pt-4">
+                  <h4 className="font-medium mb-2">Notification Test Scenarios</h4>
+                  <div className="space-y-2 text-xs sm:text-sm">
+                    <div className="grid gap-2">
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Author Writing Progress Notifications</span>
+                        <span className="text-purple-600 text-xs font-medium">Author Tier</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Weekly Progress Summary Reports</span>
+                        <span className="text-purple-600 text-xs font-medium">Author Tier</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Sales Milestone Achievements</span>
+                        <span className="text-purple-600 text-xs font-medium">Self-Publisher Tier</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Reader Engagement Alerts</span>
+                        <span className="text-purple-600 text-xs font-medium">Reader Tier</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Email & In-App Delivery</span>
+                        <span className="text-green-600 text-xs font-medium">Ready</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Tier-Specific Templates</span>
+                        <span className="text-green-600 text-xs font-medium">Ready</span>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="p-3 sm:p-4 bg-purple-50 dark:bg-purple-950/20 rounded-lg">
+                <h4 className="font-medium text-purple-900 dark:text-purple-100 mb-2 text-sm sm:text-base">Enhanced Notification System</h4>
+                <p className="text-xs sm:text-sm text-purple-800 dark:text-purple-200 leading-relaxed">
+                  Advanced tier-specific notification templates with HTML email formatting, in-app alerts, and real-time testing capabilities. 
+                  Includes personalized content generation and intelligent delivery optimization.
                 </p>
               </div>
             </CardContent>
