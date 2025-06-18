@@ -11718,7 +11718,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create or get referral code for founder
   app.post('/api/referrals/code', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.claims?.sub || req.user.id;
       const user = await storage.getUser(userId);
       
       if (!user?.isFoundingAuthor) {
@@ -11752,7 +11752,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get founder's referral analytics
   app.get('/api/referrals/analytics/:founderId?', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.claims?.sub || req.user.id;
       const founderId = req.params.founderId || userId;
       const { period, metricType } = req.query;
       
@@ -11788,7 +11788,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Send referral invitation
   app.post('/api/referrals/invite', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.claims?.sub || req.user.id;
       const { email, personalMessage } = req.body;
       
       const user = await storage.getUser(userId);
