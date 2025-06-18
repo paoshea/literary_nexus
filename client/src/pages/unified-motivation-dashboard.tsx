@@ -265,8 +265,8 @@ export default function UnifiedMotivationDashboard() {
       sessionForm.reset();
       
       // Check for achievements and trigger celebration
-      if (data.achievement) {
-        setCelebratingAchievement(data.achievement);
+      if (data && typeof data === 'object' && 'achievement' in data) {
+        setCelebratingAchievement((data as any).achievement);
       }
       
       toast({
@@ -310,7 +310,15 @@ export default function UnifiedMotivationDashboard() {
     );
   }
 
-  const stats = dashboardData || {};
+  const stats = dashboardData || {
+    currentStreak: 0,
+    totalWordsWritten: 0,
+    level: 1,
+    writingTrends: [],
+    goalProgress: [],
+    recentSessions: [],
+    productivityData: []
+  };
 
   return (
     <>
@@ -364,7 +372,7 @@ export default function UnifiedMotivationDashboard() {
                 <div>
                   <p className="text-xs sm:text-sm font-medium text-muted-foreground">Goals</p>
                   <p className="text-lg sm:text-2xl font-bold text-green-600">
-                    {goals?.filter((g: any) => g.completed).length || 0}/{goals?.length || 0}
+                    {(goals as any[])?.filter((g: any) => g.completed).length || 0}/{(goals as any[])?.length || 0}
                   </p>
                 </div>
                 <Target className="h-5 w-5 sm:h-6 sm:w-6 text-green-500" />
@@ -452,7 +460,7 @@ export default function UnifiedMotivationDashboard() {
               </div>
 
               {/* Recent Achievements */}
-              {achievements && achievements.length > 0 && (
+              {achievements && (achievements as any[]).length > 0 && (
                 <Card>
                   <CardHeader>
                     <CardTitle className="text-base sm:text-lg">Recent Achievements</CardTitle>
@@ -460,7 +468,7 @@ export default function UnifiedMotivationDashboard() {
                   </CardHeader>
                   <CardContent>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                      {achievements.slice(0, 6).map((achievement: any) => (
+                      {(achievements as any[]).slice(0, 6).map((achievement: any) => (
                         <div key={achievement.id} className="flex items-center space-x-2 p-2 sm:p-3 bg-muted/50 rounded-lg">
                           <Trophy className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-500" />
                           <div className="flex-1 min-w-0">
@@ -499,8 +507,8 @@ export default function UnifiedMotivationDashboard() {
                       </CardContent>
                     </Card>
                   ))
-                ) : goals && goals.length > 0 ? (
-                  goals.map((goal: any) => (
+                ) : goals && (goals as any[]).length > 0 ? (
+                  (goals as any[]).map((goal: any) => (
                     <Card key={goal.id} className="hover:shadow-md transition-shadow">
                       <CardContent className="p-4 sm:p-6">
                         <div className="flex justify-between items-start mb-2 sm:mb-3">
@@ -571,7 +579,7 @@ export default function UnifiedMotivationDashboard() {
                   <CardContent>
                     <ScrollArea className="h-48 sm:h-64">
                       <div className="space-y-2 sm:space-y-3">
-                        {stats.recentSessions?.map((session: any, index: number) => (
+                        {(stats.recentSessions as any[])?.map((session: any, index: number) => (
                           <div key={index} className="flex justify-between items-center p-2 sm:p-3 bg-muted/50 rounded-lg">
                             <div>
                               <p className="text-xs sm:text-sm font-medium">{session.projectType}</p>
@@ -636,7 +644,7 @@ export default function UnifiedMotivationDashboard() {
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
-                    {moodHistory?.slice(0, 4).map((entry: any, index: number) => (
+                    {(moodHistory as any[])?.slice(0, 4).map((entry: any, index: number) => (
                       <div key={index} className="text-center p-2 sm:p-3 bg-muted/50 rounded-lg">
                         <div className="flex justify-center mb-1 sm:mb-2">
                           {entry.mood === 'very_happy' && <Smile className="w-5 h-5 sm:w-6 sm:h-6 text-green-500" />}

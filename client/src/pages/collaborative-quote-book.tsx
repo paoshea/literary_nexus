@@ -1612,10 +1612,9 @@ export default function CollaborativeQuoteBookWorking() {
                 </Button>
               </div>
               
-                <p className="text-xs text-muted-foreground text-center">
-                  Will be added to "{selectedBook?.title}"
-                </p>
-              </div>
+              <p className="text-xs text-muted-foreground text-center">
+                Will be added to "{selectedBook?.title}"
+              </p>
             </ScrollArea>
           </DialogContent>
         </Dialog>
@@ -1631,8 +1630,9 @@ export default function CollaborativeQuoteBookWorking() {
             </DialogHeader>
 
             <ScrollArea className="max-h-[70vh] pr-4">
-              <Form {...editQuoteForm}>
-                <form onSubmit={editQuoteForm.handleSubmit((data) => editQuoteMutation.mutate(data))} className="space-y-4 pb-4">
+              <div className="space-y-4 pb-4">
+                <Form {...editQuoteForm}>
+                  <form onSubmit={editQuoteForm.handleSubmit((data) => editQuoteMutation.mutate(data))} className="space-y-4 pb-4">
                 <FormField
                   control={editQuoteForm.control}
                   name="quoteText"
@@ -1754,16 +1754,18 @@ export default function CollaborativeQuoteBookWorking() {
                   )}
                 />
 
-                <DialogFooter>
-                  <Button type="button" variant="outline" onClick={() => setShowEditDialog(false)}>
-                    Cancel
-                  </Button>
-                  <Button type="submit" disabled={editQuoteMutation.isPending}>
-                    {editQuoteMutation.isPending ? "Updating..." : "Update Quote"}
-                  </Button>
-                </DialogFooter>
-              </form>
-            </Form>
+                    <DialogFooter>
+                      <Button type="button" variant="outline" onClick={() => setShowEditDialog(false)}>
+                        Cancel
+                      </Button>
+                      <Button type="submit" disabled={editQuoteMutation.isPending}>
+                        {editQuoteMutation.isPending ? "Updating..." : "Update Quote"}
+                      </Button>
+                    </DialogFooter>
+                  </form>
+                </Form>
+              </div>
+            </ScrollArea>
           </DialogContent>
         </Dialog>
 
