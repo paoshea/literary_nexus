@@ -156,7 +156,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get export templates
   app.get('/api/export/templates', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const userTemplates = await exportService.getUserTemplates(userId);
       const publicTemplates = await exportService.getPublicTemplates();
       
@@ -173,7 +173,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create export job
   app.post('/api/export/jobs', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const exportRequest = {
         ...req.body,
         userId
@@ -208,7 +208,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const jobId = parseInt(req.params.jobId);
       const job = await exportService.getExportJob(jobId);
       
-      if (!job || job.userId !== req.user.claims.sub) {
+      if (!job || job.userId !== req.user.id) {
         return res.status(404).json({ message: 'Export job not found' });
       }
       
@@ -232,7 +232,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create scheduled report
   app.post('/api/export/scheduled-reports', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const reportData = { ...req.body, userId };
       
       const report = await exportService.scheduleReport(reportData);
@@ -246,7 +246,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get user scheduled reports
   app.get('/api/export/scheduled-reports', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const reports = await exportService.getUserScheduledReports(userId);
       res.json(reports);
     } catch (error) {
@@ -320,8 +320,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // Handle both OAuth and email/password users
     if (user.id) {
       done(null, { type: 'local', id: user.id });
-    } else if (user.claims?.sub) {
-      done(null, { type: 'oauth', id: user.claims.sub });
+    } else if (user.id) {
+      done(null, { type: 'oauth', id: user.id });
     } else {
       done(new Error('Invalid user object for serialization'));
     }
@@ -519,7 +519,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Test email endpoint
   app.post('/api/email/test', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const user = await storage.getUser(userId);
       
       if (!user || !user.email) {
@@ -610,8 +610,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // For OAuth authentication, extract user ID from claims
-      if (req.user?.claims?.sub) {
-        const userId = req.user.claims.sub;
+      if (req.user?.id) {
+        const userId = req.user.id;
         const user = await storage.getUser(userId);
         if (!user) {
           return res.status(404).json({ message: "User not found" });
@@ -631,8 +631,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch('/api/auth/profile', isAuthenticated, async (req: any, res) => {
     try {
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -658,8 +658,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch('/api/auth/password', isAuthenticated, async (req: any, res) => {
     try {
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -684,8 +684,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch('/api/auth/notifications', isAuthenticated, async (req: any, res) => {
     try {
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -706,8 +706,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch('/api/auth/preferences', isAuthenticated, async (req: any, res) => {
     try {
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -728,8 +728,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch('/api/auth/api-keys', isAuthenticated, async (req: any, res) => {
     try {
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -750,8 +750,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/auth/profile-image', isAuthenticated, upload.single('profileImage'), async (req: any, res) => {
     try {
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -774,8 +774,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete('/api/auth/account', isAuthenticated, async (req: any, res) => {
     try {
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -796,8 +796,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Handle both OAuth and email/password sessions
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -862,9 +862,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Handle both OAuth and email/password sessions
       let userId;
-      if (req.user?.claims?.sub) {
+      if (req.user?.id) {
         // OAuth user
-        userId = req.user.claims.sub;
+        userId = req.user.id;
       
       // Check book publishing limits before creating
       const limitCheck = await UsageLimitService.checkBookPublishingLimit(userId);
@@ -993,7 +993,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get reading progress
   app.get('/api/books/:bookId/progress', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const bookId = parseInt(req.params.bookId);
       const progress = await storage.getReadingProgress(userId, bookId);
       res.json(progress);
@@ -1006,7 +1006,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Update reading progress
   app.post('/api/books/:bookId/progress', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const bookId = parseInt(req.params.bookId);
       const { chapterNumber, progressPercentage } = req.body;
 
@@ -1032,8 +1032,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Handle both OAuth and email/password sessions
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
         console.log("Using OAuth user ID:", userId);
       } else if (req.user?.id) {
         userId = req.user.id;
@@ -1087,8 +1087,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Handle both OAuth and email/password sessions
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -1116,8 +1116,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Handle both OAuth and email/password sessions
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -1143,8 +1143,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Handle both OAuth and email/password sessions
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -1169,8 +1169,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Handle both OAuth and email/password sessions
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -1189,7 +1189,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/books/:bookId/submit', isAuthenticated, async (req: any, res) => {
     try {
       // Handle both OAuth and email/password authentication
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       const bookId = parseInt(req.params.bookId);
       
       const submittedBook = await storage.submitBookForReview(bookId, userId);
@@ -1202,7 +1202,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/books/:bookId/review', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       const bookId = parseInt(req.params.bookId);
       const { status, comments } = req.body;
       
@@ -1223,7 +1223,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get submission history for all user's books
   app.get('/api/submissions/history', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       
       // Get user's books with submission history
       const books = await storage.getBooksByAuthor(userId);
@@ -1271,7 +1271,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Enhanced Messaging API routes
   app.get('/api/messages/conversations', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -1285,7 +1285,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/messages/thread/:userId', isAuthenticated, async (req: any, res) => {
     try {
-      const currentUserId = req.user.claims?.sub || req.user.id;
+      const currentUserId = req.user.id || req.user.id;
       const otherUserId = req.params.userId;
       
       const messages = await storage.getMessageThread(currentUserId, otherUserId);
@@ -1298,7 +1298,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/messages', isAuthenticated, async (req: any, res) => {
     try {
-      const fromUserId = req.user.claims?.sub || req.user.id;
+      const fromUserId = req.user.id || req.user.id;
       const { toUserId, content, bookId } = req.body;
       
       if (!toUserId || !content?.trim()) {
@@ -1327,7 +1327,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put('/api/messages/:messageId/read', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       const messageId = parseInt(req.params.messageId);
       
       const message = await storage.markMessageAsRead(messageId, userId);
@@ -1340,7 +1340,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put('/api/messages/conversations/:userId/pin', isAuthenticated, async (req: any, res) => {
     try {
-      const currentUserId = req.user.claims?.sub || req.user.id;
+      const currentUserId = req.user.id || req.user.id;
       const otherUserId = req.params.userId;
       
       // For now, we'll implement this as a simple response
@@ -1385,7 +1385,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/book-ownership', isAuthenticated, async (req: any, res) => {
     try {
       const ownershipData = insertBookOwnershipSchema.parse(req.body);
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       
       ownershipData.userId = userId;
       
@@ -1399,7 +1399,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/my-books', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const ownedBooks = await storage.getUserOwnedBooks(userId);
       res.json(ownedBooks);
     } catch (error) {
@@ -1412,7 +1412,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/messages', isAuthenticated, async (req: any, res) => {
     try {
       const messageData = insertMessageSchema.parse(req.body);
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       
       messageData.fromUserId = userId;
       
@@ -1426,7 +1426,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/messages/thread/:userId/:bookId?', isAuthenticated, async (req: any, res) => {
     try {
-      const currentUserId = req.user.claims.sub;
+      const currentUserId = req.user.id;
       const { userId, bookId } = req.params;
       
       const thread = await storage.getMessageThread(
@@ -1445,8 +1445,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Handle both OAuth and email/password sessions
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -1618,8 +1618,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Handle both OAuth and email/password sessions
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -1659,7 +1659,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/forum/posts', isAuthenticated, async (req: any, res) => {
     try {
       // Handle both OAuth and email/password authentication
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       
       if (!userId) {
         return res.status(401).json({ message: "User ID not found" });
@@ -1866,7 +1866,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const postId = parseInt(req.params.id);
       const replyData = insertForumReplySchema.parse(req.body);
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       
       replyData.postId = postId;
       replyData.userId = userId;
@@ -2047,7 +2047,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/reading-progress', isAuthenticated, async (req: any, res) => {
     try {
       const progressData = insertReadingProgressSchema.parse(req.body);
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       
       progressData.userId = userId;
       
@@ -2061,7 +2061,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/reading-progress/:bookId', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const bookId = parseInt(req.params.bookId);
       
       const progress = await storage.getReadingProgress(userId, bookId);
@@ -2211,7 +2211,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Collaborative Rewards System Routes
   app.post('/api/collaboration/contribute', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const contributionData = req.body;
       
       const result = await storage.recordCollaborationContribution(userId, contributionData);
@@ -2224,7 +2224,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/collaboration/stats/:userId?', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.params.userId || req.user.claims.sub;
+      const userId = req.params.userId || req.user.id;
       const stats = await storage.getUserCollaborationStats(userId);
       res.json(stats);
     } catch (error) {
@@ -2256,7 +2256,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/collaboration/rewards/view', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { rewardIds } = req.body;
       
       await storage.markRewardsAsViewed(userId, rewardIds);
@@ -2270,7 +2270,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Custom Reporting Dashboard Routes
   app.get('/api/custom-dashboards', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const dashboards = await storage.getUserCustomDashboards(userId);
       res.json(dashboards);
     } catch (error) {
@@ -2281,7 +2281,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/custom-dashboards/shared', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const sharedDashboards = await storage.getSharedDashboards(userId);
       res.json(sharedDashboards);
     } catch (error) {
@@ -2292,7 +2292,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/custom-dashboards', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const dashboardData = {
         ...req.body,
         createdBy: userId,
@@ -2308,7 +2308,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put('/api/custom-dashboards/:id', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const dashboardId = req.params.id;
       
       // Verify ownership or edit access
@@ -2327,7 +2327,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete('/api/custom-dashboards/:id', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const dashboardId = req.params.id;
       
       // Verify ownership
@@ -2346,7 +2346,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/custom-dashboards/:id/share', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const dashboardId = req.params.id;
       const { collaborators } = req.body;
       
@@ -2366,7 +2366,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/custom-dashboards/data/:id', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const dashboardId = req.params.id;
       
       // Verify access
@@ -2390,7 +2390,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const sampleSettings = {
         id: 1,
-        user_id: req.user?.claims?.sub || req.user?.id,
+        user_id: req.user?.id || req.user?.id,
         font_size: 16,
         font_family: "system-ui",
         line_height: 1.6,
@@ -2419,7 +2419,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const updatedSettings = {
         id: 1,
-        user_id: req.user?.claims?.sub || req.user?.id,
+        user_id: req.user?.id || req.user?.id,
         ...req.body,
         updated_at: new Date().toISOString()
       };
@@ -2475,7 +2475,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // AI Quote Suggestions API
   app.post('/api/ai/quote-suggestions', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       const { theme } = req.body;
 
       // Sample quote suggestions based on theme
@@ -2509,7 +2509,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Photo Books Collaboration API Routes
   app.get('/api/photo-books', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       const photoBooks = await storage.getUserPhotoBooks(userId);
       res.json(photoBooks);
     } catch (error) {
@@ -2520,7 +2520,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/photo-books', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       const photoBookData = {
         ...req.body,
         ownerId: userId,
@@ -2540,7 +2540,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { photoBookId } = req.params;
       const { email, role } = req.body;
-      const inviterUserId = req.user.claims?.sub || req.user.id;
+      const inviterUserId = req.user.id || req.user.id;
       
       const invitation = await storage.invitePhotoBookCollaborator({
         photoBookId: parseInt(photoBookId),
@@ -2579,7 +2579,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { photoId } = req.params;
       const { action } = req.body; // 'approve' or 'reject'
-      const approverUserId = req.user.claims?.sub || req.user.id;
+      const approverUserId = req.user.id || req.user.id;
       
       const photo = await storage.updatePhotoApprovalStatus(
         parseInt(photoId),
@@ -2671,7 +2671,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Direct Quote Addition API - Bypasses complex photo stories system
   app.post('/api/quote-books/:bookId/quotes-direct', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       const { bookId } = req.params;
       const { quoteText, author, source, theme, reflection } = req.body;
       
@@ -2771,7 +2771,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Photo Story CRUD routes
   app.post('/api/photo-stories', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       const storyData = {
         ...req.body,
         userId,
@@ -2790,7 +2790,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put('/api/photo-stories/:id', isAuthenticatedWithBypass, async (req: any, res) => {
     try {
       const storyId = parseInt(req.params.id);
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       
       console.log('🔄 PUT /api/photo-stories/:id - Request received');
       console.log('📊 Story ID:', storyId);
@@ -2951,7 +2951,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch('/api/photo-stories/:id/move-to-community', isAuthenticated, async (req: any, res) => {
     try {
       const storyId = parseInt(req.params.id);
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       
       console.log('🌐 Moving quote book to community:', { storyId, userId });
       
@@ -2995,7 +2995,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/photo-stories', isAuthenticatedWithBypass, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const { search, template } = req.query;
       
       console.log('Fetching photo stories for user:', userId);
@@ -3061,7 +3061,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Delete individual photo story/book
   app.delete('/api/photo-stories/:id', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       const storyId = parseInt(req.params.id);
       
       console.log(`Delete request for story ${storyId} by user ${userId}`);
@@ -3102,7 +3102,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Clean up empty quote books
   app.delete('/api/quote-books/cleanup-empty', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       console.log('Cleaning up empty quote books for user:', userId);
       
       const stories = await storage.getUserPhotoStories(userId);
@@ -3151,7 +3151,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/quote-books/:id/comments', isAuthenticated, async (req: any, res) => {
     try {
       const storyId = parseInt(req.params.id);
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       
       const commentData = {
         ...req.body,
@@ -3172,7 +3172,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // AI Quote Suggestions API
   app.post('/api/ai/quote-suggestions', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       const { theme, context, photoStoryId } = req.body;
       
       // Enhanced security logging
@@ -3262,7 +3262,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Subscription Management APIs
   app.post('/api/create-subscription', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       const { tier, priceId } = req.body;
       
       const user = await storage.getUserById(userId);
@@ -3323,7 +3323,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/cancel-subscription', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       
       const user = await storage.getUserById(userId);
       if (!user || !user.stripeSubscriptionId) {
@@ -3342,7 +3342,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/subscription-status', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       
       const user = await storage.getUserById(userId);
       if (!user) {
@@ -3696,7 +3696,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/payment/billing-history', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       
       // Return sample billing history for testing
       const billingHistory = [
@@ -3719,7 +3719,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/payment/usage-overages', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       
       // Return empty array - no overages for testing
       const usageOverages = [];
@@ -3766,7 +3766,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/payment/cancel-subscription', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const { reason } = req.body;
       
       // Update user subscription to free tier
@@ -3840,7 +3840,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Enhanced Quote Book Collaboration APIs
   app.put('/api/quote-books/:bookId/quotes/:quoteId', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       const { bookId, quoteId } = req.params;
       const updateData = req.body;
       
@@ -3899,7 +3899,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/quote-books/:bookId/quotes/:quoteId/approve', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       const { bookId, quoteId } = req.params;
       
       if (!userId) {
@@ -3952,7 +3952,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/quote-books/:bookId/quotes/:quoteId/reactions', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       const { bookId, quoteId } = req.params;
       const { type } = req.body;
       
@@ -4002,7 +4002,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/quote-books/:bookId/collaborators', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       const { bookId } = req.params;
       const { email, role, message } = req.body;
       
@@ -4061,7 +4061,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Quote Book Sharing API
   app.post('/api/quote-books/:id/share', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       const bookId = parseInt(req.params.id);
       
       if (!userId) {
@@ -4111,7 +4111,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Quote Book Export API
   app.post('/api/quote-books/:id/export', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       const bookId = parseInt(req.params.id);
       const { format } = req.body;
       
@@ -4184,7 +4184,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/photo-stories/:id', isAuthenticated, async (req: any, res) => {
     try {
       const storyId = parseInt(req.params.id);
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       
       if (isNaN(storyId)) {
         return res.status(400).json({ message: 'Invalid story ID' });
@@ -4215,7 +4215,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete('/api/photo-stories/:id', isAuthenticated, async (req: any, res) => {
     try {
       const storyId = parseInt(req.params.id);
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       
       // Check ownership
       const existingStory = await storage.getPhotoStory(storyId);
@@ -4236,7 +4236,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const storyId = parseInt(req.params.id);
       const quoteId = parseInt(req.params.quoteId);
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       
       console.log('🗑️ Backend quote deletion:', { storyId, quoteId, userId });
       
@@ -4418,7 +4418,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/photo-books/:photoBookId/photos', isAuthenticated, async (req: any, res) => {
     try {
       const { photoBookId } = req.params;
-      const contributorId = req.user.claims?.sub || req.user.id;
+      const contributorId = req.user.id || req.user.id;
       const photoData = {
         ...req.body,
         photoBookId: parseInt(photoBookId),
@@ -4438,7 +4438,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/photos/:photoId/comments', isAuthenticated, async (req: any, res) => {
     try {
       const { photoId } = req.params;
-      const authorId = req.user.claims?.sub || req.user.id;
+      const authorId = req.user.id || req.user.id;
       const commentData = {
         ...req.body,
         photoId: parseInt(photoId),
@@ -4778,7 +4778,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/forum/posts/:postId/like', isAuthenticated, async (req: any, res) => {
     try {
       const { postId } = req.params;
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       
       // In a real implementation, this would toggle the like in the database
       res.json({ success: true, message: 'Post liked successfully' });
@@ -4791,7 +4791,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/forum/replies/:replyId/like', isAuthenticated, async (req: any, res) => {
     try {
       const { replyId } = req.params;
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       
       // In a real implementation, this would toggle the like in the database
       res.json({ success: true, message: 'Reply liked successfully' });
@@ -4816,7 +4816,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Organization Author Management Routes
   app.get('/api/organization/authors', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -4831,7 +4831,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/organization/stats', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -4846,7 +4846,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/organization/author-metrics', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -4861,7 +4861,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/organization/invite-author', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -4877,7 +4877,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/organization/author-role', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -4893,7 +4893,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete('/api/organization/authors/:authorId', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -4975,7 +4975,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...req.body,
         member_count: 1,
         created_at: new Date().toISOString(),
-        creator_id: req.user?.claims?.sub || req.user?.id,
+        creator_id: req.user?.id || req.user?.id,
         current_book: null,
         reading_schedule: null,
         status: "active",
@@ -5003,7 +5003,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Platform Settings Management (Platform Owner Only)
   app.get('/api/platform-settings', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const user = await storage.getUser(userId);
       
       if (!user || !user.isPlatformAdmin) {
@@ -5021,7 +5021,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put('/api/platform-settings/:setting', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const user = await storage.getUser(userId);
       
       if (!user || !user.isPlatformAdmin) {
@@ -5045,7 +5045,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/founding-members/limits', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const user = await storage.getUser(userId);
       
       if (!user || !user.isPlatformAdmin) {
@@ -5070,7 +5070,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/users/founding-members', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const user = await storage.getUser(userId);
       
       if (!user || !user.isPlatformAdmin) {
@@ -5126,7 +5126,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin Role Management (Platform Owner Only)
   app.post('/api/admin/assign-role', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const user = await storage.getUser(userId);
       
       if (!user || !user.isPlatformAdmin) {
@@ -5158,7 +5158,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete('/api/admin/remove-role/:email', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const user = await storage.getUser(userId);
       
       if (!user || !user.isPlatformAdmin) {
@@ -5185,7 +5185,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/admin/users', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const user = await storage.getUser(userId);
       
       if (!user || !user.isPlatformAdmin) {
@@ -5203,7 +5203,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Platform Owner Analytics (Advanced Analytics)
   app.get('/api/platform-owner/analytics', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const user = await storage.getUser(userId);
       
       if (!user || !user.isPlatformAdmin) {
@@ -5262,7 +5262,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Featuring Now API endpoints
   app.get('/api/community-stats', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const user = await storage.getUser(userId);
       
       // Check if user is a founding member for access to collaborative content
@@ -5318,7 +5318,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/featured-content', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const user = await storage.getUser(userId);
       
       // Check if user is a founding member
@@ -5359,7 +5359,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/recent-contributions', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const user = await storage.getUser(userId);
       
       // Check if user is a founding member
@@ -5557,7 +5557,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/my-reading-progress', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const progress = await storage.getUserReadingProgress(userId);
       res.json(progress);
     } catch (error) {
@@ -5583,8 +5583,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/live-sessions', isAuthenticated, async (req: any, res) => {
     try {
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -5618,8 +5618,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const sessionId = parseInt(req.params.id);
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -5652,8 +5652,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const sessionId = parseInt(req.params.id);
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -5680,8 +5680,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const sessionId = parseInt(req.params.id);
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -5746,7 +5746,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/ai-chat', isAuthenticated, async (req: any, res) => {
     try {
       const { question, bookId } = req.body;
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       
       // Verify user owns the book
       if (bookId) {
@@ -5785,7 +5785,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Enhanced AI endpoints for document analysis
   app.post('/api/ai/analyze-document', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const { content, analysisType, genre, targetWordCount, existingCharacters } = req.body;
 
       if (!userId) {
@@ -5823,7 +5823,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/ai/writing-assistance', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const { text, assistanceType, context, genre, targetAudience } = req.body;
 
       if (!userId) {
@@ -5861,7 +5861,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/ai/generate-content', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const { 
         draftText, 
         expansionType, 
@@ -5912,7 +5912,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/ai/generate-book', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const { 
         prompt,
         genre,
@@ -5980,7 +5980,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // AI Conversations endpoints
   app.post('/api/ai/conversations', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -6003,7 +6003,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/ai/conversations/:conversationId/messages', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const conversationId = parseInt(req.params.conversationId);
       
       if (!userId) {
@@ -6053,7 +6053,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/ai/conversations', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -6068,7 +6068,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/ai/messages/:conversationId', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const conversationId = parseInt(req.params.conversationId);
       
       if (!userId) {
@@ -6085,7 +6085,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/ai/usage-stats', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -6100,7 +6100,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/ai/providers', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
 
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
@@ -6137,7 +6137,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/ai/configure', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const { openaiKey, anthropicKey } = req.body;
 
       if (!userId) {
@@ -6178,7 +6178,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/motivation/dashboard', isAuthenticated, async (req: any, res) => {
     try {
       const user = req.user as any;
-      const userId = user?.id || user?.claims?.sub || user?.sub;
+      const userId = user?.id || user?.id || user?.sub;
       
       console.log('Motivation dashboard - User object:', user);
       console.log('Motivation dashboard - Extracted userId:', userId);
@@ -6284,7 +6284,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get user's writing goals
   app.get('/api/motivation/goals', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -6301,7 +6301,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Seed sample writing data endpoint
   app.post("/api/seed-writing-data", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.id || req.user?.claims?.sub;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -6388,7 +6388,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/writing/mood-entries', isAuthenticated, async (req: any, res) => {
     try {
       const user = req.user as any;
-      const userId = user?.id || user?.claims?.sub || user?.sub;
+      const userId = user?.id || user?.id || user?.sub;
       
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
@@ -6420,7 +6420,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create a new writing goal
   app.post('/api/motivation/goals', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -6437,7 +6437,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Update goal progress
   app.patch('/api/motivation/goals/:goalId/progress', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const goalId = parseInt(req.params.goalId);
       const { progress } = req.body;
 
@@ -6456,7 +6456,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get active writing challenges
   app.get('/api/motivation/challenges', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -6472,7 +6472,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Join a writing challenge
   app.post('/api/motivation/challenges/:challengeId/join', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const challengeId = parseInt(req.params.challengeId);
 
       if (!userId) {
@@ -6490,7 +6490,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get daily motivation content
   app.get('/api/motivation/daily-content', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -6506,7 +6506,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create mood entry
   app.post('/api/motivation/mood-entries', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -6523,7 +6523,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get mood history
   app.get('/api/motivation/mood-history', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -6539,7 +6539,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get user motivation settings
   app.get('/api/motivation/settings', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -6555,7 +6555,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Update motivation settings
   app.patch('/api/motivation/settings', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -6571,7 +6571,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Author routes
   app.patch('/api/user/make-author', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.upsertUser({
         id: userId,
         email: req.user.claims.email,
@@ -6591,8 +6591,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Handle both OAuth and email/password sessions
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -6629,7 +6629,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete('/api/books/:bookId', isAuthenticated, async (req: any, res) => {
     try {
       // Handle both OAuth and email/password sessions
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       console.log('DELETE book request - User:', req.user, 'UserId:', userId);
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
@@ -6681,7 +6681,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const bookId = parseInt(req.params.bookId);
       // Handle both OAuth and email/password sessions
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       
       // Verify user owns this book or is the author
       const book = await storage.getBook(bookId);
@@ -6735,7 +6735,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/chapters/:id", isAuthenticated, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       
       const chapter = await storage.getChapter(id);
       if (!chapter) {
@@ -6758,7 +6758,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/chapters/:id", isAuthenticated, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       
       const chapter = await storage.getChapter(id);
       if (!chapter) {
@@ -6783,9 +6783,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const id = parseInt(req.params.id);
       // Handle both OAuth and email/password sessions
       let userId;
-      if (req.user?.claims?.sub) {
+      if (req.user?.id) {
         // OAuth user
-        userId = req.user.claims.sub;
+        userId = req.user.id;
       } else if (req.user?.id) {
         // Email/password user
         userId = req.user.id;
@@ -6850,9 +6850,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const bookId = parseInt(req.params.bookId);
       // Handle both OAuth and email/password sessions
       let userId;
-      if (req.user?.claims?.sub) {
+      if (req.user?.id) {
         // OAuth user
-        userId = req.user.claims.sub;
+        userId = req.user.id;
       } else if (req.user?.id) {
         // Email/password user
         userId = req.user.id;
@@ -6959,9 +6959,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const bookId = parseInt(req.params.bookId);
       // Handle both OAuth and email/password sessions
       let userId;
-      if (req.user?.claims?.sub) {
+      if (req.user?.id) {
         // OAuth user
-        userId = req.user.claims.sub;
+        userId = req.user.id;
       } else if (req.user?.id) {
         // Email/password user
         userId = req.user.id;
@@ -6998,9 +6998,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const bookId = parseInt(req.params.bookId);
       // Handle both OAuth and email/password sessions
       let userId;
-      if (req.user?.claims?.sub) {
+      if (req.user?.id) {
         // OAuth user
-        userId = req.user.claims.sub;
+        userId = req.user.id;
       } else if (req.user?.id) {
         // Email/password user
         userId = req.user.id;
@@ -7037,9 +7037,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const bookId = parseInt(req.params.bookId);
       // Handle both OAuth and email/password sessions
       let userId;
-      if (req.user?.claims?.sub) {
+      if (req.user?.id) {
         // OAuth user
-        userId = req.user.claims.sub;
+        userId = req.user.id;
       } else if (req.user?.id) {
         // Email/password user
         userId = req.user.id;
@@ -7076,9 +7076,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const bookId = parseInt(req.params.bookId);
       // Handle both OAuth and email/password sessions
       let userId;
-      if (req.user?.claims?.sub) {
+      if (req.user?.id) {
         // OAuth user
-        userId = req.user.claims.sub;
+        userId = req.user.id;
       } else if (req.user?.id) {
         // Email/password user
         userId = req.user.id;
@@ -7114,9 +7114,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const bookId = parseInt(req.params.bookId);
       // Handle both OAuth and email/password sessions
       let userId;
-      if (req.user?.claims?.sub) {
+      if (req.user?.id) {
         // OAuth user
-        userId = req.user.claims.sub;
+        userId = req.user.id;
       } else if (req.user?.id) {
         // Email/password user
         userId = req.user.id;
@@ -7161,7 +7161,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/subscription-plans', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (!user?.isPlatformAdmin) {
@@ -7178,7 +7178,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/user/subscription', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -7192,7 +7192,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/user/subscription', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const subscriptionData = {
         ...req.body,
         userId
@@ -7208,7 +7208,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/user/usage', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const period = req.query.period as string || 'monthly';
       const usage = await storage.getUsageTracking(userId, period);
       res.json(usage || { booksPublished: 0, aiQueriesUsed: 0, storageUsed: 0, readerEngagements: 0 });
@@ -7220,7 +7220,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/user/usage-limits/:limitType', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const limitType = req.params.limitType;
       const canPerform = await subscriptionBackend.canPerformAction(userId, limitType);
       res.json({ canPerform, limitType });
@@ -7243,7 +7243,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/subscription/user-tier', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const tier = await subscriptionBackend.getUserSubscriptionTier(userId);
       const isActive = await subscriptionBackend.isUserSubscriptionActive(userId);
       res.json({ tier, isActive });
@@ -7255,7 +7255,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/subscription/increment-usage', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { resourceType, amount = 1 } = req.body;
       
       const canPerform = await subscriptionBackend.canPerformAction(userId, resourceType);
@@ -7277,7 +7277,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/subscription/usage/:resourceType', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const resourceType = req.params.resourceType;
       
       const usage = await subscriptionBackend.getUsageForUser(userId, resourceType);
@@ -7347,7 +7347,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Enhanced Payment Management Routes
   app.post('/api/payment/upgrade-subscription', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { planId, billingCycle } = req.body;
       
       await paymentService.upgradeSubscription(userId, planId, billingCycle);
@@ -7360,7 +7360,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/payment/downgrade-subscription', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { planId, billingCycle } = req.body;
       
       await paymentService.downgradeSubscription(userId, planId, billingCycle);
@@ -7373,7 +7373,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/payment/cancel-subscription', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { reason } = req.body;
       
       await paymentService.cancelSubscription(userId, reason);
@@ -7386,7 +7386,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/payment/methods', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const paymentMethods = await paymentService.getPaymentMethods(userId);
       res.json(paymentMethods);
     } catch (error: any) {
@@ -7397,7 +7397,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/payment/add-method', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { paymentMethodId } = req.body;
       
       await paymentService.addPaymentMethod(userId, paymentMethodId);
@@ -7410,7 +7410,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/payment/set-default-method', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { paymentMethodId } = req.body;
       
       await paymentService.setDefaultPaymentMethod(userId, paymentMethodId);
@@ -7435,7 +7435,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/payment/billing-history', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const billingHistory = await paymentService.getBillingHistory(userId);
       res.json(billingHistory);
     } catch (error: any) {
@@ -7446,7 +7446,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/payment/usage-overages', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const overages = await paymentService.calculateUsageOverages(userId);
       res.json(overages);
     } catch (error: any) {
@@ -7468,7 +7468,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/payment/apply-promo', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { code } = req.body;
       
       await paymentService.applyPromoCode(userId, code);
@@ -7482,7 +7482,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Stripe subscription payment routes
   app.post('/api/stripe/create-subscription', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       const { planId, billingPeriod } = req.body;
 
@@ -7582,7 +7582,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/stripe/cancel-subscription', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const subscription = await storage.getUserSubscription(userId);
 
       if (!subscription) {
@@ -8022,7 +8022,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Check admin access
       const user = req.user as any;
-      const userId = user?.claims?.sub || user?.id;
+      const userId = user?.id || user?.id;
       const dbUser = await storage.getUser(userId);
       
       if (!dbUser?.isPlatformAdmin) {
@@ -8382,7 +8382,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get all photo books for the authenticated user
   app.get('/api/photo-books', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
@@ -8466,7 +8466,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create a new photo book
   app.post('/api/photo-books', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       const { title, description, isPublic = false, tags = [] } = req.body;
       
       if (!userId) {
@@ -8504,7 +8504,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get photos from a specific photo book
   app.get('/api/photo-books/:bookId/photos', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       const bookId = parseInt(req.params.bookId);
       
       if (!userId) {
@@ -8621,7 +8621,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Upload photos to a photo book
   app.post('/api/photo-books/upload', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       const { photoBookId } = req.body;
       
       if (!userId) {
@@ -8669,7 +8669,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get storage information for the user
   app.get('/api/photo-books/storage', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
@@ -8729,7 +8729,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Update photo metadata
   app.patch('/api/photo-books/photos/:photoId', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       const photoId = parseInt(req.params.photoId);
       const { title, description, tags, people, location } = req.body;
       
@@ -8761,7 +8761,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Delete a photo book
   app.delete('/api/photo-books/:bookId', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       const bookId = parseInt(req.params.bookId);
       
       if (!userId) {
@@ -8786,7 +8786,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Share a photo book
   app.post('/api/photo-books/:bookId/share', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       const bookId = parseInt(req.params.bookId);
       const { shareType, recipients } = req.body;
       
@@ -8817,7 +8817,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Export photo book (Premium Feature)
   app.post('/api/photo-books/:bookId/export', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       const bookId = parseInt(req.params.bookId);
       const { format, quality, includeMetadata } = req.body;
       
@@ -8904,7 +8904,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Self-publishing endpoints
   app.post('/api/books/self-publish', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       const { bookId } = req.body;
       
       if (!userId) {
@@ -8925,7 +8925,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/self-publishing/limits', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
@@ -8941,7 +8941,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/self-publishing/dashboard', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
@@ -8957,7 +8957,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/books/:bookId/generate-formats', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       const bookId = parseInt(req.params.bookId);
       const { formats } = req.body;
       
@@ -8981,7 +8981,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/books/:bookId/landing-page', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       const bookId = parseInt(req.params.bookId);
       
       if (!userId) {
@@ -8999,7 +8999,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Usage limit endpoints
   app.get('/api/user/usage-summary', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -9024,7 +9024,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Admin authenticated via session - proceed
         } else {
           // Check regular authenticated user for admin privileges
-          const userId = user?.claims?.sub || user?.id;
+          const userId = user?.id || user?.id;
           const dbUser = await storage.getUser(userId);
           
           if (!dbUser?.isPlatformAdmin) {
@@ -9054,7 +9054,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Admin authenticated via session - proceed
         } else {
           // Check regular authenticated user for admin privileges
-          const userId = user?.claims?.sub || user?.id;
+          const userId = user?.id || user?.id;
           const dbUser = await storage.getUser(userId);
           
           if (!dbUser?.isPlatformAdmin) {
@@ -9084,7 +9084,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Admin authenticated via session - proceed
         } else {
           // Check regular authenticated user for admin privileges
-          const userId = user?.claims?.sub || user?.id;
+          const userId = user?.id || user?.id;
           const dbUser = await storage.getUser(userId);
           
           if (!dbUser?.isPlatformAdmin) {
@@ -9114,7 +9114,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Admin authenticated via session - proceed
         } else {
           // Check regular authenticated user for admin privileges
-          const userId = user?.claims?.sub || user?.id;
+          const userId = user?.id || user?.id;
           const dbUser = await storage.getUser(userId);
           
           if (!dbUser?.isPlatformAdmin) {
@@ -9147,7 +9147,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Admin authenticated via session - proceed
         } else {
           // Check regular authenticated user for admin privileges
-          const userId = user?.claims?.sub || user?.id;
+          const userId = user?.id || user?.id;
           const dbUser = await storage.getUser(userId);
           
           if (!dbUser?.isPlatformAdmin) {
@@ -9177,7 +9177,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Admin authenticated via session - proceed
         } else {
           // Check regular authenticated user for admin privileges
-          const userId = user?.claims?.sub || user?.id;
+          const userId = user?.id || user?.id;
           const dbUser = await storage.getUser(userId);
           
           if (!dbUser?.isPlatformAdmin) {
@@ -9207,7 +9207,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Admin authenticated via session - proceed
         } else {
           // Check regular authenticated user for admin privileges
-          const userId = user?.claims?.sub || user?.id;
+          const userId = user?.id || user?.id;
           const dbUser = await storage.getUser(userId);
           
           if (!dbUser?.isPlatformAdmin) {
@@ -9237,7 +9237,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Admin authenticated via session - proceed
         } else {
           // Check regular authenticated user for admin privileges
-          const userId = user?.claims?.sub || user?.id;
+          const userId = user?.id || user?.id;
           const dbUser = await storage.getUser(userId);
           
           if (!dbUser?.isPlatformAdmin) {
@@ -9267,7 +9267,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Admin authenticated via session - proceed
         } else {
           // Check regular authenticated user for admin privileges
-          const userId = user?.claims?.sub || user?.id;
+          const userId = user?.id || user?.id;
           const dbUser = await storage.getUser(userId);
           
           if (!dbUser?.isPlatformAdmin) {
@@ -9297,7 +9297,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Admin authenticated via session - proceed
         } else {
           // Check regular authenticated user for admin privileges
-          const userId = user?.claims?.sub || user?.id;
+          const userId = user?.id || user?.id;
           const dbUser = await storage.getUser(userId);
           
           if (!dbUser?.isPlatformAdmin) {
@@ -9318,7 +9318,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/user/check-limits/:limitType', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       const limitType = req.params.limitType;
       
       if (!userId) {
@@ -9359,7 +9359,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Admin authenticated via session - proceed
         } else {
           // Check regular authenticated user for admin privileges
-          const userId = user?.claims?.sub || user?.id;
+          const userId = user?.id || user?.id;
           const dbUser = await storage.getUser(userId);
           
           if (!dbUser?.isPlatformAdmin) {
@@ -9390,7 +9390,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Admin authenticated via session - proceed
         } else {
           // Check regular authenticated user for admin privileges
-          const userId = user?.claims?.sub || user?.id;
+          const userId = user?.id || user?.id;
           const dbUser = await storage.getUser(userId);
           
           if (!dbUser?.isPlatformAdmin) {
@@ -9420,7 +9420,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Admin authenticated via session - proceed
         } else {
           // Check regular authenticated user for admin privileges
-          const userId = user?.claims?.sub || user?.id;
+          const userId = user?.id || user?.id;
           const dbUser = await storage.getUser(userId);
           
           if (!dbUser?.isPlatformAdmin) {
@@ -9444,7 +9444,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { chapterId } = req.params;
       const { emoji, emojiLabel, intensity, context, bookId } = req.body;
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
 
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
@@ -9493,7 +9493,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/chapters/:chapterId/my-reactions', isAuthenticated, async (req: any, res) => {
     try {
       const { chapterId } = req.params;
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
 
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
@@ -9511,7 +9511,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { chapterId, emoji } = req.params;
       const { intensity } = req.body;
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
 
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
@@ -9528,7 +9528,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete('/api/chapters/:chapterId/reactions/:emoji', isAuthenticated, async (req: any, res) => {
     try {
       const { chapterId, emoji } = req.params;
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
 
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
@@ -9555,7 +9555,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/self-publishing/plans', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -9577,7 +9577,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Achievements System API Routes
   app.get('/api/achievements/user', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -9775,7 +9775,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/achievements/points', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -9790,7 +9790,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/achievements/streaks', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -9805,7 +9805,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/achievements/recent', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -9834,7 +9834,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/achievements/challenges', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -9849,7 +9849,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/achievements/activity', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -9878,7 +9878,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/achievements/dashboard', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -9914,7 +9914,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Interactive Achievement Showcase API endpoints
   app.get('/api/achievements/stats', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -9952,7 +9952,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get current weekly challenge
   app.get('/api/achievements/weekly-challenge', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -9968,7 +9968,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Claim achievement endpoint
   app.post('/api/achievements/:achievementId/claim', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const achievementId = parseInt(req.params.achievementId);
       
       if (!userId) {
@@ -10024,7 +10024,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Self-publishing subscription endpoints
   app.get('/api/self-publishing/subscription', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -10039,7 +10039,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/self-publishing/subscribe', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -10074,7 +10074,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // AI-generated metadata endpoints
   app.post('/api/books/:bookId/ai-metadata', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       const bookId = parseInt(req.params.bookId);
       const { metadataType, originalContent } = req.body;
 
@@ -10112,7 +10112,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/books/:bookId/ai-metadata', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       const bookId = parseInt(req.params.bookId);
       const { type } = req.query;
 
@@ -10130,7 +10130,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/ai-metadata/:id/accept', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       const metadataId = parseInt(req.params.id);
 
       if (!userId) {
@@ -10204,8 +10204,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Handle both OAuth and email/password sessions
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -10242,8 +10242,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Handle both OAuth and email/password sessions
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -10265,8 +10265,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Handle both OAuth and email/password sessions
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -10287,8 +10287,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Handle both OAuth and email/password sessions
       let userId;
-      if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
+      if (req.user?.id) {
+        userId = req.user.id;
       } else if (req.user?.id) {
         userId = req.user.id;
       } else {
@@ -10440,7 +10440,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Author Management API endpoints
   app.get('/api/author-management/authors', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       // Only publishers and admins can access author management
@@ -10536,7 +10536,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/author-management/analytics', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (!user?.isPlatformAdmin && user?.platformRole !== 'publisher') {
@@ -10560,7 +10560,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/author-management/invite', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (!user?.isPlatformAdmin && user?.platformRole !== 'publisher') {
@@ -10597,7 +10597,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put('/api/author-management/authors/:authorId', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       const { authorId } = req.params;
       
@@ -10627,7 +10627,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete('/api/author-management/authors/:authorId', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       const { authorId } = req.params;
       
@@ -10650,7 +10650,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/books/:bookId/engagement-metrics', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id;
       const bookId = parseInt(req.params.bookId);
 
       if (!userId) {
@@ -10674,7 +10674,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Publishing Dashboard API endpoints
   app.get('/api/publishing/revenue-analytics', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       const timeRange = req.query.timeRange || '30d';
 
@@ -10707,7 +10707,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/publishing/book-performance', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       const timeRange = req.query.timeRange || '30d';
 
@@ -10776,7 +10776,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/publishing/engagement-metrics', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       const timeRange = req.query.timeRange || '30d';
 
@@ -10803,7 +10803,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/publishing/analytics-overview', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       const timeRange = req.query.timeRange || '30d';
 
@@ -10832,7 +10832,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Real-time Collaboration API endpoints
   app.get('/api/collaboration/sessions/:sessionId', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       const { sessionId } = req.params;
 
@@ -10933,7 +10933,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/collaboration/chat/:sessionId', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       const { sessionId } = req.params;
 
@@ -10994,7 +10994,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/collaboration/sessions/:sessionId/save-version', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       const { sessionId } = req.params;
       const { content, authorId } = req.body;
@@ -11023,7 +11023,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/collaboration/sessions/:sessionId/chat', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       const { sessionId } = req.params;
       const { message } = req.body;
@@ -11214,7 +11214,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Submissions endpoint for publisher marketplace
   app.get('/api/submissions', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       const user = await storage.getUser(userId);
       
       // Use the user's organization ID or provide sample data for testing
@@ -11282,7 +11282,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Review submission endpoint
   app.post('/api/submissions/:submissionId/review', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       const user = await storage.getUser(userId);
       const { submissionId } = req.params;
       const { action, notes, nextStage } = req.body;
@@ -12076,7 +12076,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Real-time features API endpoints
   app.post('/api/realtime/instant-message', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -12112,7 +12112,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/realtime/messages/:recipientId', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -12128,7 +12128,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/realtime/collaborative-operation', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -12184,7 +12184,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/realtime/book-club-activity', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -12237,7 +12237,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/realtime/notification', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -12301,7 +12301,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/realtime/notifications/:notificationId/read', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -12335,7 +12335,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Enhanced Notification System API Routes
   app.post('/api/notifications/test/all', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(400).json({ message: 'User ID not found' });
       }
@@ -12356,7 +12356,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/notifications/test/author-progress', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(400).json({ message: 'User ID not found' });
       }
@@ -12377,7 +12377,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/notifications/test/sales-milestone', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(400).json({ message: 'User ID not found' });
       }
@@ -12398,7 +12398,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/notifications/test/reader-engagement', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       if (!userId) {
         return res.status(400).json({ message: 'User ID not found' });
       }
@@ -12428,7 +12428,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create or get referral code for founder
   app.post('/api/referrals/code', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       const user = await storage.getUser(userId);
       
       if (!user?.isFoundingAuthor) {
@@ -12462,7 +12462,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get founder's referral analytics
   app.get('/api/referrals/analytics/:founderId?', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const founderId = req.params.founderId || userId;
       const { period, metricType } = req.query;
       
@@ -12504,7 +12504,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Send referral invitation
   app.post('/api/referrals/invite', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims?.sub || req.user.id;
+      const userId = req.user.id || req.user.id;
       const { email, personalMessage } = req.body;
       
       const user = await storage.getUser(userId);
@@ -12656,7 +12656,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get founder's referral invitations
   app.get('/api/referrals/invitations', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (!user?.isFoundingAuthor) {
@@ -12674,7 +12674,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get founder's points and rewards
   app.get('/api/referrals/rewards', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (!user?.isFoundingAuthor) {
@@ -12703,7 +12703,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get founder's referral dashboard
   app.get('/api/referrals/dashboard', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = req.user?.id || req.user?.id;
       const user = await storage.getUser(userId);
       
       if (!user?.isFoundingAuthor) {
@@ -12819,7 +12819,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Platform Owner: Get all founders performance (admin only)
   app.get('/api/admin/referrals/founders', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (user?.platformRole !== 'platform_owner') {
@@ -12852,7 +12852,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Platform Owner: Get detailed founder usage stats (admin only)
   app.get('/api/admin/referrals/founder/:founderId/details', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (user?.platformRole !== 'platform_owner') {
