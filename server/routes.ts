@@ -286,13 +286,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     passwordField: 'password'
   }, async (email, password, done) => {
     try {
-      console.log('Attempting authentication for:', email);
       const user = await storage.validateUser(email, password);
       if (user) {
-        console.log('Authentication successful for user:', user.id);
         return done(null, user);
       } else {
-        console.log('Authentication failed - invalid credentials');
         return done(null, false, { message: 'Invalid email or password' });
       }
     } catch (error) {
