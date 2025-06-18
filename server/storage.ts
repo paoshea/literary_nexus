@@ -6158,7 +6158,9 @@ export class DatabaseStorage implements IStorage {
         title: notificationData.title,
         content: notificationData.content || notificationData.message,
         metadata: notificationData.metadata || notificationData.data || {},
-        isRead: false,
+        isRead: notificationData.isRead || false,
+        actionUrl: notificationData.actionUrl || null,
+        organizationId: notificationData.organizationId || null
       })
       .returning();
     return notification;
