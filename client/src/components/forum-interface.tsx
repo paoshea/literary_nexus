@@ -696,14 +696,14 @@ export function ForumInterface({ bookId, showBookSelection = false, hideHeader =
           <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>
-                {forumPosts.find(p => p.id === selectedPost)?.title}
+                {forumPosts.find((p: any) => p.id === selectedPost)?.title}
               </DialogTitle>
             </DialogHeader>
             
             <div className="space-y-4">
               {/* Original Post */}
-              {forumPosts.find(p => p.id === selectedPost) && (() => {
-                const post = forumPosts.find(p => p.id === selectedPost)!;
+              {forumPosts.find((p: any) => p.id === selectedPost) && (() => {
+                const post = forumPosts.find((p: any) => p.id === selectedPost)!;
                 return (
                   <div className="border-b pb-4">
                     <div className="flex items-start space-x-3 mb-3">
