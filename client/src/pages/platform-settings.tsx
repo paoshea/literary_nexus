@@ -1249,7 +1249,7 @@ function TestZoneWithNotifications() {
                   <span className="truncate">Test Gamification</span>
                 </Button>
                 <Button 
-                  onClick={() => window.open('/ai-writing-assistant', '_blank')}
+                  onClick={() => window.open('/ai-testing-zone', '_blank')}
                   variant="outline"
                   className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
                 >
