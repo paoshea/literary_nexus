@@ -6692,8 +6692,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getReferralCodeByCode(code: string): Promise<ReferralCode | undefined> {
-    const [referralCode] = await db.select().from(referralCodes).where(eq(referralCodes.code, code));
-    return referralCode;
+    const result = await db.execute(sql`
+      SELECT * FROM referral_codes WHERE code = ${code} LIMIT 1
+    `);
+    return result.rows[0] as ReferralCode | undefined;
   }
 
   async updateReferralCodeUsage(codeId: number): Promise<void> {
@@ -6794,8 +6796,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createFounderAnalytics(analyticsData: UpsertFounderAnalytics): Promise<FounderAnalytics> {
-    const [analytics] = await db.insert(founderAnalytics).values(analyticsData).returning();
-    return analytics;
+    const result = await db.execute(sql`
+      INSERT INTO founder_analytics (founder_id, referrals_count, conversion_rate, total_points, tier_level, revenue_generated, created_at)
+      VALUES (${analyticsData.founderId}, ${analyticsData.referralsCount || 0}, ${analyticsData.conversionRate || 0}, ${analyticsData.totalPoints || 0}, ${analyticsData.tierLevel || 'bronze'}, ${analyticsData.revenueGenerated || 0}, NOW())
+      RETURNING *
+    `);
+    return result.rows[0] as FounderAnalytics;
   }
 
   async getFounderAnalytics(founderId: string, metricType?: string, period?: string): Promise<FounderAnalytics[]> {
