@@ -48,6 +48,16 @@ interface BillingHistory {
   invoiceUrl?: string;
 }
 
+interface SubscriptionStatus {
+  planId?: string;
+  planName?: string;
+  amount?: number;
+  isActive?: boolean;
+  status?: string;
+  nextBillingDate?: string;
+  cancelAtPeriodEnd?: boolean;
+}
+
 interface UsageOverage {
   resourceType: string;
   limit: number;
@@ -276,19 +286,34 @@ export default function PaymentManagement() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-6xl">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">Payment Management</h1>
-        <p className="text-gray-600">Manage your subscription, payment methods, and billing</p>
+    <div className="container mx-auto px-4 py-4 sm:py-8 max-w-6xl">
+      <div className="mb-6 sm:mb-8">
+        <h1 className="text-2xl sm:text-3xl font-bold mb-2">Payment Management</h1>
+        <p className="text-sm sm:text-base text-gray-600">Manage your subscription, payment methods, and billing</p>
       </div>
 
-      <Tabs defaultValue="subscription" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-5">
-          <TabsTrigger value="subscription">Subscription</TabsTrigger>
-          <TabsTrigger value="payment-methods">Payment Methods</TabsTrigger>
-          <TabsTrigger value="billing">Billing History</TabsTrigger>
-          <TabsTrigger value="usage">Usage & Overages</TabsTrigger>
-          <TabsTrigger value="promo">Promo Codes</TabsTrigger>
+      <Tabs defaultValue="subscription" className="space-y-4 sm:space-y-6">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1 p-1 h-auto">
+          <TabsTrigger value="subscription" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
+            <Star className="h-4 w-4 shrink-0" />
+            <span className="text-center leading-tight">Subscription</span>
+          </TabsTrigger>
+          <TabsTrigger value="payment-methods" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
+            <CreditCard className="h-4 w-4 shrink-0" />
+            <span className="text-center leading-tight">Payment</span>
+          </TabsTrigger>
+          <TabsTrigger value="billing" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
+            <Receipt className="h-4 w-4 shrink-0" />
+            <span className="text-center leading-tight">Billing</span>
+          </TabsTrigger>
+          <TabsTrigger value="usage" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
+            <TrendingUp className="h-4 w-4 shrink-0" />
+            <span className="text-center leading-tight">Usage</span>
+          </TabsTrigger>
+          <TabsTrigger value="promo" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem] col-span-1 sm:col-span-1 lg:col-span-1">
+            <DollarSign className="h-4 w-4 shrink-0" />
+            <span className="text-center leading-tight">Promo</span>
+          </TabsTrigger>
         </TabsList>
 
         {/* Subscription Management */}
@@ -305,7 +330,7 @@ export default function PaymentManagement() {
               <CardContent>
                 {subscriptionStatus ? (
                   <div className="space-y-4">
-                    <div className="flex justify-between items-center">
+                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-0">
                       <div>
                         <h3 className="font-semibold text-lg">{subscriptionStatus.planName || 'Free Plan'}</h3>
                         <p className="text-gray-600">
@@ -413,6 +438,40 @@ export default function PaymentManagement() {
         <TabsContent value="payment-methods">
           <Card>
             <CardHeader>
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-0">
+                <CardTitle className="flex items-center gap-2">
+                  <CreditCard className="h-5 w-5" />
+                  Payment Methods
+                </CardTitle>
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button className="w-full sm:w-auto">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Payment Method
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-sm sm:max-w-md">
+                    <DialogHeader>
+                      <DialogTitle>Add Payment Method</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <p className="text-sm text-gray-600">
+                        You'll be redirected to a secure payment form to add your payment method.
+                      </p>
+                      <Button 
+                        onClick={() => addPaymentMutation.mutate()}
+                        disabled={addPaymentMutation.isPending}
+                        className="w-full"
+                      >
+                        {addPaymentMutation.isPending ? 'Processing...' : 'Continue'}
+                      </Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
               <div className="flex justify-between items-center">
                 <CardTitle className="flex items-center gap-2">
                   <CreditCard className="h-5 w-5" />
