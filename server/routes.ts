@@ -11713,6 +11713,346 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Referral System API Endpoints
+  
+  // Create or get referral code for founder
+  app.post('/api/referrals/code', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.isFoundingAuthor) {
+        return res.status(403).json({ message: 'Only founding members can create referral codes' });
+      }
+
+      // Check if founder already has a code
+      let referralCode = await storage.getReferralCode(userId);
+      
+      if (!referralCode) {
+        // Generate unique referral code
+        const code = `FOUNDER${user.foundingMemberNumber}_${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+        
+        referralCode = await storage.createReferralCode({
+          founderId: userId,
+          code,
+          isActive: true,
+          usageCount: 0,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        });
+      }
+
+      res.json(referralCode);
+    } catch (error) {
+      console.error('Error creating referral code:', error);
+      res.status(500).json({ message: 'Failed to create referral code' });
+    }
+  });
+
+  // Get founder's referral analytics
+  app.get('/api/referrals/analytics/:founderId?', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const founderId = req.params.founderId || userId;
+      const { period, metricType } = req.query;
+      
+      // Only allow founders to view their own analytics, or platform owner to view any
+      const user = await storage.getUser(userId);
+      if (founderId !== userId && user?.platformRole !== 'platform_owner') {
+        return res.status(403).json({ message: 'Access denied' });
+      }
+
+      const analytics = await storage.getFounderAnalytics(founderId, metricType, period);
+      const usageStats = await storage.getFounderUsageStats(founderId);
+      const conversions = await storage.getFounderConversions(founderId, period);
+      const points = await storage.getFounderPoints(founderId);
+
+      res.json({
+        analytics,
+        usageStats,
+        conversions,
+        totalPoints: points,
+        summary: {
+          totalReferrals: usageStats.totalInvitations,
+          conversionRate: usageStats.conversionRate,
+          totalRewards: usageStats.totalRewards,
+          pendingRewards: usageStats.pendingRewards
+        }
+      });
+    } catch (error) {
+      console.error('Error fetching referral analytics:', error);
+      res.status(500).json({ message: 'Failed to fetch analytics' });
+    }
+  });
+
+  // Send referral invitation
+  app.post('/api/referrals/invite', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { email, personalMessage } = req.body;
+      
+      const user = await storage.getUser(userId);
+      if (!user?.isFoundingAuthor) {
+        return res.status(403).json({ message: 'Only founding members can send referrals' });
+      }
+
+      // Get or create referral code
+      let referralCode = await storage.getReferralCode(userId);
+      if (!referralCode) {
+        const code = `FOUNDER${user.foundingMemberNumber}_${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+        referralCode = await storage.createReferralCode({
+          founderId: userId,
+          code,
+          isActive: true,
+          usageCount: 0,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        });
+      }
+
+      // Create invitation record
+      const invitation = await storage.createReferralInvitation({
+        founderId: userId,
+        referralCodeId: referralCode.id,
+        inviteeEmail: email,
+        personalMessage,
+        status: 'sent',
+        sentAt: new Date()
+      });
+
+      // Add points for sending invitation
+      await storage.addFounderPoints({
+        founderId: userId,
+        actionType: 'invitation_sent',
+        pointsEarned: 10, // 10 points for sending invitation
+        description: `Invitation sent to ${email}`,
+        earnedAt: new Date()
+      });
+
+      // Send notification to platform owner about new referral activity
+      await notificationService.createNotification({
+        userId: process.env.PLATFORM_OWNER_ID || '9023199', // Platform Owner
+        type: 'referral_activity',
+        title: 'New Referral Invitation Sent',
+        message: `Founder #${user.foundingMemberNumber} (${user.firstName} ${user.lastName}) sent referral invitation to ${email}`,
+        metadata: {
+          founderId: userId,
+          founderNumber: user.foundingMemberNumber,
+          inviteeEmail: email,
+          referralCode: referralCode.code
+        }
+      });
+
+      res.json({ 
+        success: true, 
+        invitation,
+        referralLink: `${req.protocol}://${req.hostname}/signup?ref=${referralCode.code}`,
+        pointsEarned: 10
+      });
+    } catch (error) {
+      console.error('Error sending referral invitation:', error);
+      res.status(500).json({ message: 'Failed to send invitation' });
+    }
+  });
+
+  // Track referral conversion (called when someone signs up with referral code)
+  app.post('/api/referrals/convert', async (req, res) => {
+    try {
+      const { referralCode, newUserId, conversionType = 'signup' } = req.body;
+      
+      const code = await storage.getReferralCodeByCode(referralCode);
+      if (!code) {
+        return res.status(404).json({ message: 'Invalid referral code' });
+      }
+
+      // Update referral code usage
+      await storage.updateReferralCodeUsage(code.id);
+
+      // Create conversion record
+      const conversion = await storage.createReferralConversion({
+        founderId: code.founderId,
+        referredUserId: newUserId,
+        conversionType,
+        revenueValue: conversionType === 'signup' ? '0.00' : '0.00',
+        conversionDate: new Date(),
+        metadata: { source: 'direct_signup' }
+      });
+
+      // Award points to founder (2x multiplier for founders)
+      const basePoints = conversionType === 'signup' ? 100 : 50;
+      const founderPoints = basePoints * 2; // 2x multiplier
+      
+      await storage.addFounderPoints({
+        founderId: code.founderId,
+        actionType: `referral_${conversionType}`,
+        pointsEarned: founderPoints,
+        description: `${conversionType} conversion: ${newUserId}`,
+        earnedAt: new Date()
+      });
+
+      // Update founder analytics
+      await storage.updateFounderAnalytics(code.founderId, {
+        conversions: 1,
+        points_earned: founderPoints,
+        signup_conversion: conversionType === 'signup' ? 1 : 0
+      });
+
+      // Create reward if points threshold reached
+      const totalPoints = await storage.getFounderPoints(code.founderId);
+      if (totalPoints >= 1000 && totalPoints - founderPoints < 1000) {
+        await storage.createReferralReward({
+          founderId: code.founderId,
+          rewardType: 'milestone',
+          rewardValue: '1000.00',
+          pointsCost: 1000,
+          status: 'pending',
+          requestedAt: new Date()
+        });
+      }
+
+      // Notify founder of successful conversion
+      const founder = await storage.getUser(code.founderId);
+      await notificationService.createNotification({
+        userId: code.founderId,
+        type: 'referral_success',
+        title: 'Referral Conversion Success!',
+        message: `Your referral resulted in a new ${conversionType}! You earned ${founderPoints} points (2x founder bonus).`,
+        metadata: {
+          conversionType,
+          pointsEarned: founderPoints,
+          totalPoints,
+          referredUserId: newUserId
+        }
+      });
+
+      res.json({ 
+        success: true, 
+        conversion,
+        pointsAwarded: founderPoints,
+        totalPoints
+      });
+    } catch (error) {
+      console.error('Error processing referral conversion:', error);
+      res.status(500).json({ message: 'Failed to process conversion' });
+    }
+  });
+
+  // Get founder's referral invitations
+  app.get('/api/referrals/invitations', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.isFoundingAuthor) {
+        return res.status(403).json({ message: 'Only founding members can view referral invitations' });
+      }
+
+      const invitations = await storage.getReferralInvitations(userId);
+      res.json(invitations);
+    } catch (error) {
+      console.error('Error fetching referral invitations:', error);
+      res.status(500).json({ message: 'Failed to fetch invitations' });
+    }
+  });
+
+  // Get founder's points and rewards
+  app.get('/api/referrals/rewards', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.isFoundingAuthor) {
+        return res.status(403).json({ message: 'Only founding members can view rewards' });
+      }
+
+      const totalPoints = await storage.getFounderPoints(userId);
+      const pointsHistory = await storage.getFounderPointsHistory(userId);
+      const rewards = await storage.getFounderRewards(userId);
+
+      res.json({
+        totalPoints,
+        pointsHistory,
+        rewards,
+        nextMilestone: totalPoints < 1000 ? 1000 : totalPoints < 5000 ? 5000 : 10000,
+        progressToNext: totalPoints < 1000 ? (totalPoints / 1000) * 100 : 
+                        totalPoints < 5000 ? ((totalPoints - 1000) / 4000) * 100 : 
+                        ((totalPoints - 5000) / 5000) * 100
+      });
+    } catch (error) {
+      console.error('Error fetching referral rewards:', error);
+      res.status(500).json({ message: 'Failed to fetch rewards' });
+    }
+  });
+
+  // Platform Owner: Get all founders performance (admin only)
+  app.get('/api/admin/referrals/founders', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.platformRole !== 'platform_owner') {
+        return res.status(403).json({ message: 'Admin access required' });
+      }
+
+      const foundersPerformance = await storage.getAllFoundersPerformance();
+      
+      // Enrich with user details
+      const enrichedData = await Promise.all(
+        foundersPerformance.map(async (founder) => {
+          const founderUser = await storage.getUser(founder.founderId);
+          return {
+            ...founder,
+            founderName: `${founderUser?.firstName} ${founderUser?.lastName}`,
+            founderEmail: founderUser?.email,
+            founderNumber: founderUser?.foundingMemberNumber,
+            joinDate: founderUser?.createdAt
+          };
+        })
+      );
+
+      res.json(enrichedData);
+    } catch (error) {
+      console.error('Error fetching founders performance:', error);
+      res.status(500).json({ message: 'Failed to fetch founders performance' });
+    }
+  });
+
+  // Platform Owner: Get detailed founder usage stats (admin only)
+  app.get('/api/admin/referrals/founder/:founderId/details', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.platformRole !== 'platform_owner') {
+        return res.status(403).json({ message: 'Admin access required' });
+      }
+
+      const { founderId } = req.params;
+      const referredUsers = await storage.getFounderReferredUsers(founderId);
+      const usageStats = await storage.getFounderUsageStats(founderId);
+      const founderUser = await storage.getUser(founderId);
+
+      res.json({
+        founder: {
+          id: founderId,
+          name: `${founderUser?.firstName} ${founderUser?.lastName}`,
+          email: founderUser?.email,
+          founderNumber: founderUser?.foundingMemberNumber
+        },
+        referredUsers,
+        usageStats,
+        insights: {
+          avgConversionTime: '2.3 days', // Placeholder - could calculate from data
+          topReferralSource: 'Direct invitation',
+          mostActiveDay: 'Tuesday'
+        }
+      });
+    } catch (error) {
+      console.error('Error fetching founder details:', error);
+      res.status(500).json({ message: 'Failed to fetch founder details' });
+    }
+  });
+
   // Initialize real-time manager for comprehensive WebSocket features
   const realTimeManager = initializeRealTimeManager(httpServer);
   console.log('Real-time manager initialized with comprehensive WebSocket infrastructure');

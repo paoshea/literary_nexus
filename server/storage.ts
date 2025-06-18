@@ -6692,7 +6692,7 @@ export class DatabaseStorage implements IStorage {
   async updateReferralCodeUsage(codeId: number): Promise<void> {
     await db.update(referralCodes)
       .set({ 
-        usageCount: sql`${referralCodes.usageCount} + 1`,
+        currentUses: sql`${referralCodes.currentUses} + 1`,
         updatedAt: new Date()
       })
       .where(eq(referralCodes.id, codeId));
@@ -6706,11 +6706,11 @@ export class DatabaseStorage implements IStorage {
   async getReferralInvitations(founderId: string): Promise<ReferralInvitation[]> {
     return await db.select().from(referralInvitations)
       .where(eq(referralInvitations.founderId, founderId))
-      .orderBy(desc(referralInvitations.createdAt));
+      .orderBy(desc(referralInvitations.sentAt));
   }
 
   async updateInvitationStatus(invitationId: number, status: string, timestamp?: Date): Promise<void> {
-    const updateData: any = { status, updatedAt: new Date() };
+    const updateData: any = { status };
     if (status === 'clicked' && timestamp) updateData.clickedAt = timestamp;
     if (status === 'registered' && timestamp) updateData.registeredAt = timestamp;
     
@@ -6734,7 +6734,7 @@ export class DatabaseStorage implements IStorage {
     let query = db.select({
       id: referralConversions.id,
       conversionType: referralConversions.conversionType,
-      conversionValue: referralConversions.conversionValue,
+      revenueValue: referralConversions.revenueValue,
       conversionDate: referralConversions.conversionDate,
       referredUserId: referralConversions.referredUserId,
       metadata: referralConversions.metadata
@@ -6774,7 +6774,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getFounderPoints(founderId: string): Promise<number> {
-    const result = await db.select({ total: sum(founderPoints.points) })
+    const result = await db.select({ total: sum(founderPoints.pointsEarned) })
       .from(founderPoints)
       .where(eq(founderPoints.founderId, founderId));
     
@@ -6784,7 +6784,7 @@ export class DatabaseStorage implements IStorage {
   async getFounderPointsHistory(founderId: string): Promise<FounderPoints[]> {
     return await db.select().from(founderPoints)
       .where(eq(founderPoints.founderId, founderId))
-      .orderBy(desc(founderPoints.createdAt));
+      .orderBy(desc(founderPoints.earnedAt));
   }
 
   async createFounderAnalytics(analyticsData: UpsertFounderAnalytics): Promise<FounderAnalytics> {
@@ -6823,11 +6823,11 @@ export class DatabaseStorage implements IStorage {
       
       query = query.where(and(
         eq(founderAnalytics.founderId, founderId),
-        gte(founderAnalytics.recordedAt, startDate)
+        gte(founderAnalytics.calculatedAt, startDate)
       ));
     }
 
-    return await query.orderBy(desc(founderAnalytics.recordedAt));
+    return await query.orderBy(desc(founderAnalytics.calculatedAt));
   }
 
   async updateFounderAnalytics(founderId: string, metrics: any): Promise<void> {
@@ -6837,7 +6837,8 @@ export class DatabaseStorage implements IStorage {
         founderId,
         metricType,
         metricValue: metricValue as number,
-        recordedAt: new Date()
+        calculationPeriod: 'daily',
+        calculatedAt: new Date()
       })
     );
     
@@ -6852,23 +6853,27 @@ export class DatabaseStorage implements IStorage {
   async getFounderRewards(founderId: string): Promise<ReferralReward[]> {
     return await db.select().from(referralRewards)
       .where(eq(referralRewards.founderId, founderId))
-      .orderBy(desc(referralRewards.earnedAt));
+      .orderBy(desc(referralRewards.requestedAt));
   }
 
   async updateRewardStatus(rewardId: number, status: string): Promise<void> {
+    const updateData: any = { status };
+    if (status === 'approved') updateData.approvedAt = new Date();
+    if (status === 'redeemed') updateData.redeemedAt = new Date();
+    
     await db.update(referralRewards)
-      .set({ status, updatedAt: new Date() })
+      .set(updateData)
       .where(eq(referralRewards.id, rewardId));
   }
 
   async getAllFoundersPerformance(): Promise<any[]> {
     const founderStats = await db.select({
       founderId: referralCodes.founderId,
-      totalReferrals: referralCodes.usageCount,
-      totalPoints: sql<number>`COALESCE(SUM(${founderPoints.points}), 0)`,
+      totalReferrals: referralCodes.currentUses,
+      totalPoints: sql<number>`COALESCE(SUM(${founderPoints.pointsEarned}), 0)`,
       totalConversions: sql<number>`COUNT(${referralConversions.id})`,
       totalRewards: sql<number>`COUNT(${referralRewards.id})`,
-      lastActivity: sql<Date>`MAX(GREATEST(${referralCodes.updatedAt}, ${founderPoints.createdAt}, ${referralConversions.conversionDate}))`
+      lastActivity: sql<Date>`MAX(GREATEST(${referralCodes.updatedAt}, ${founderPoints.earnedAt}, ${referralConversions.conversionDate}))`
     })
     .from(referralCodes)
     .leftJoin(founderPoints, eq(referralCodes.founderId, founderPoints.founderId))
@@ -6884,7 +6889,7 @@ export class DatabaseStorage implements IStorage {
       userId: referralConversions.referredUserId,
       conversionDate: referralConversions.conversionDate,
       conversionType: referralConversions.conversionType,
-      conversionValue: referralConversions.conversionValue,
+      revenueValue: referralConversions.revenueValue,
       userEmail: users.email,
       userName: sql<string>`CONCAT(${users.firstName}, ' ', ${users.lastName})`,
       userTier: users.subscriptionTier,
@@ -6904,10 +6909,10 @@ export class DatabaseStorage implements IStorage {
       clickedInvitations: sql<number>`COUNT(CASE WHEN ${referralInvitations.status} = 'clicked' THEN 1 END)`,
       registeredUsers: sql<number>`COUNT(CASE WHEN ${referralInvitations.status} = 'registered' THEN 1 END)`,
       conversionRate: sql<number>`CASE WHEN COUNT(${referralInvitations.id}) > 0 THEN (COUNT(CASE WHEN ${referralInvitations.status} = 'registered' THEN 1 END) * 100.0 / COUNT(${referralInvitations.id})) ELSE 0 END`,
-      totalPoints: sql<number>`COALESCE(SUM(${founderPoints.points}), 0)`,
+      totalPoints: sql<number>`COALESCE(SUM(${founderPoints.pointsEarned}), 0)`,
       totalRewards: sql<number>`COUNT(${referralRewards.id})`,
       pendingRewards: sql<number>`COUNT(CASE WHEN ${referralRewards.status} = 'pending' THEN 1 END)`,
-      paidRewards: sql<number>`COUNT(CASE WHEN ${referralRewards.status} = 'paid' THEN 1 END)`
+      paidRewards: sql<number>`COUNT(CASE WHEN ${referralRewards.status} = 'redeemed' THEN 1 END)`
     })
     .from(referralInvitations)
     .leftJoin(founderPoints, eq(referralInvitations.founderId, founderPoints.founderId))
