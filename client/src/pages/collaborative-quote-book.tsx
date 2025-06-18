@@ -1589,32 +1589,33 @@ export default function CollaborativeQuoteBookWorking() {
                 )}
               </div>
 
-              <div className="flex gap-2 pt-2">
-                <Button 
-                  onClick={() => {
-                    const submitData = {
-                      quoteText: quoteFormData.quoteText,
-                      author: quoteFormData.author === "Custom" ? quoteFormData.customAuthor : quoteFormData.author,
-                      source: quoteFormData.source,
-                      theme: quoteFormData.theme,
-                      reflection: quoteFormData.reflection,
-                      tags: []
-                    };
-                    addQuoteMutation.mutate(submitData);
-                  }}
-                  disabled={!quoteFormData.quoteText || !quoteFormData.author || (quoteFormData.author === "Custom" && !quoteFormData.customAuthor) || addQuoteMutation.isPending}
-                  className="flex-1"
-                >
-                  {addQuoteMutation.isPending ? "Adding..." : "Add Quote"}
-                </Button>
-                <Button variant="outline" onClick={() => setShowAddQuote(false)}>
-                  Cancel
-                </Button>
+                <div className="flex gap-2 pt-2">
+                  <Button 
+                    onClick={() => {
+                      const submitData = {
+                        quoteText: quoteFormData.quoteText,
+                        author: quoteFormData.author === "Custom" ? quoteFormData.customAuthor : quoteFormData.author,
+                        source: quoteFormData.source,
+                        theme: quoteFormData.theme,
+                        reflection: quoteFormData.reflection,
+                        tags: []
+                      };
+                      addQuoteMutation.mutate(submitData);
+                    }}
+                    disabled={!quoteFormData.quoteText || !quoteFormData.author || (quoteFormData.author === "Custom" && !quoteFormData.customAuthor) || addQuoteMutation.isPending}
+                    className="flex-1"
+                  >
+                    {addQuoteMutation.isPending ? "Adding..." : "Add Quote"}
+                  </Button>
+                  <Button variant="outline" onClick={() => setShowAddQuote(false)}>
+                    Cancel
+                  </Button>
+                </div>
+                
+                <p className="text-xs text-muted-foreground text-center">
+                  Will be added to "{selectedBook?.title}"
+                </p>
               </div>
-              
-              <p className="text-xs text-muted-foreground text-center">
-                Will be added to "{selectedBook?.title}"
-              </p>
             </ScrollArea>
           </DialogContent>
         </Dialog>

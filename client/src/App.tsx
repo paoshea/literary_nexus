@@ -244,6 +244,10 @@ function Router() {
         <Route path="/workflow-automation" component={WorkflowAutomation} />
         <Route path="/ai-personalities" component={AIPersonalities} />
         <Route path="/founding-members" component={FoundingMembersShowcase} />
+        <Route path="/reading-motivation-dashboard" component={lazy(() => import('@/pages/unified-motivation-dashboard'))} />
+        <Route path="/writing-motivation-dashboard" component={lazy(() => import('@/pages/unified-motivation-dashboard'))} />
+        <Route path="/writer-motivation-dashboard" component={lazy(() => import('@/pages/unified-motivation-dashboard'))} />
+        <Route path="/motivation-dashboard" component={lazy(() => import('@/pages/unified-motivation-dashboard'))} />
         <Route path="/organizations" component={PublisherDashboard} />
         <Route path="/revenue-analytics" component={AnalyticsDashboard} />
         <Route path="/collaboration-analytics" component={AnalyticsDashboard} />
