@@ -108,6 +108,7 @@ import CreateBook from "@/pages/create-book";
 import FoundingMembersShowcase from "@/pages/founding-members-showcase";
 import PredictiveAnalytics from "@/pages/predictive-analytics";
 import CustomReportingDashboard from "@/pages/custom-reporting-dashboard";
+import ProfileSettings from "@/pages/profile-settings";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -173,7 +174,7 @@ function Router() {
         <Route path="/book-editor/:bookId" component={BookEditor} />
         <Route path="/book-editor" component={BookEditor} />
         <Route path="/book/:bookId/view" component={BookViewer} />
-        <Route path="/profile" component={Profile} />
+        <Route path="/profile" component={ProfileSettings} />
         <Route path="/featuring-now" component={FeaturingNow} />
         <Route path="/coming-soon" component={ComingSoon} />
         <Route path="/onboarding-showcase" component={OnboardingShowcase} />

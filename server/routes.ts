@@ -626,6 +626,170 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Profile Settings endpoints
+  app.patch('/api/auth/profile', isAuthenticated, async (req: any, res) => {
+    try {
+      let userId;
+      if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      
+      const { firstName, lastName, email, bio } = req.body;
+      
+      const updatedUser = await storage.updateUserProfile(userId, {
+        firstName,
+        lastName,
+        email,
+        bio,
+      });
+      
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error updating profile:", error);
+      res.status(500).json({ message: "Failed to update profile" });
+    }
+  });
+
+  app.patch('/api/auth/password', isAuthenticated, async (req: any, res) => {
+    try {
+      let userId;
+      if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      
+      const { currentPassword, newPassword } = req.body;
+      
+      const success = await storage.updateUserPassword(userId, currentPassword, newPassword);
+      
+      if (!success) {
+        return res.status(400).json({ message: "Current password is incorrect" });
+      }
+      
+      res.json({ message: "Password updated successfully" });
+    } catch (error) {
+      console.error("Error updating password:", error);
+      res.status(500).json({ message: "Failed to update password" });
+    }
+  });
+
+  app.patch('/api/auth/notifications', isAuthenticated, async (req: any, res) => {
+    try {
+      let userId;
+      if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      
+      const notificationSettings = req.body;
+      
+      const updatedUser = await storage.updateUserNotifications(userId, notificationSettings);
+      
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error updating notifications:", error);
+      res.status(500).json({ message: "Failed to update notification settings" });
+    }
+  });
+
+  app.patch('/api/auth/preferences', isAuthenticated, async (req: any, res) => {
+    try {
+      let userId;
+      if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      
+      const preferences = req.body;
+      
+      const updatedUser = await storage.updateUserPreferences(userId, preferences);
+      
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error updating preferences:", error);
+      res.status(500).json({ message: "Failed to update preferences" });
+    }
+  });
+
+  app.patch('/api/auth/api-keys', isAuthenticated, async (req: any, res) => {
+    try {
+      let userId;
+      if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      
+      const apiKeys = req.body;
+      
+      const updatedUser = await storage.updateUserApiKeys(userId, apiKeys);
+      
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error updating API keys:", error);
+      res.status(500).json({ message: "Failed to update API keys" });
+    }
+  });
+
+  app.post('/api/auth/profile-image', isAuthenticated, upload.single('profileImage'), async (req: any, res) => {
+    try {
+      let userId;
+      if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      
+      if (!req.file) {
+        return res.status(400).json({ message: "No image file provided" });
+      }
+      
+      const profileImageUrl = await storage.updateUserProfileImage(userId, req.file);
+      
+      res.json({ profileImageUrl });
+    } catch (error) {
+      console.error("Error uploading profile image:", error);
+      res.status(500).json({ message: "Failed to upload profile image" });
+    }
+  });
+
+  app.delete('/api/auth/account', isAuthenticated, async (req: any, res) => {
+    try {
+      let userId;
+      if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      
+      await storage.deleteUserAccount(userId);
+      
+      res.json({ message: "Account deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting account:", error);
+      res.status(500).json({ message: "Failed to delete account" });
+    }
+  });
+
   // User role setup - updated to handle both OAuth and email/password auth
   app.post('/api/user/setup-role', async (req: any, res) => {
     try {
