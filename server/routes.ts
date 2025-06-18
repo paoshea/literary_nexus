@@ -7384,16 +7384,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/payment/methods', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.id;
-      const paymentMethods = await paymentService.getPaymentMethods(userId);
-      res.json(paymentMethods);
-    } catch (error: any) {
-      console.error('Error fetching payment methods:', error);
-      res.status(500).json({ message: error.message });
-    }
-  });
+  // Removed duplicate payment methods endpoint - keeping the working version below
 
   app.post('/api/payment/add-method', isAuthenticated, async (req: any, res) => {
     try {
