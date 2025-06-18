@@ -392,46 +392,73 @@ class AIService {
       
       const response = await this.makeAICall(client, provider, model, [
         {
-            role: "system",
-            content: "You are a professional book summary writer. Create compelling, concise summaries that capture the essence of a book while being engaging for potential readers."
-          },
-          {
-            role: "user",
-            content: `Create a compelling summary for the book titled "${bookTitle}" based on this content: ${bookContent.substring(0, 2000)}`
-          }
-        ],
-        max_tokens: 300
-      });
+          role: "system",
+          content: "You are a professional book summary writer. Create compelling, concise summaries that capture the essence of a book while being engaging for potential readers."
+        },
+        {
+          role: "user",
+          content: `Create a compelling summary for the book titled "${bookTitle}" based on this content: ${bookContent.substring(0, 2000)}`
+        }
+      ], 300);
 
-      return response.choices[0].message.content || "A compelling story that will captivate readers.";
-    } catch (error) {
-      console.error('Summary generation error:', error);
-      return "A compelling story that will captivate readers.";
+      return response.content || "A compelling story that will captivate readers.";
+    } catch (error: any) {
+      console.error('Error generating book summary:', error);
+      return 'Error generating summary';
     }
   }
 
   async generateChapterContent(chapterTitle: string, chapterSummary: string, bookContext: any, request: BookGenerationRequest): Promise<string> {
     try {
-      const response = await openai.chat.completions.create({
-        model: "gpt-4o",
-        messages: [
-          {
-            role: "system",
-            content: `You are a professional author writing in ${request.writingStyle} style. Write engaging chapter content in ${request.perspective} perspective, ${request.tense} tense, with a ${request.tone} tone. Target approximately ${request.wordsPerChapter} words.`
-          },
-          {
-            role: "user",
-            content: `Write a chapter titled "${chapterTitle}" with this summary: ${chapterSummary}. Book context: ${JSON.stringify(bookContext)}. Character development: ${request.characterDevelopment}. Plot complexity: ${request.plotComplexity}.`
-          }
-        ],
-        max_tokens: Math.min(4000, request.wordsPerChapter * 2)
-      });
+      const { client, provider, model } = await this.getUserAIClient({ 
+        foundingMember: true, 
+        openaiApiKey: process.env.OPENAI_API_KEY 
+      } as any);
+      
+      const response = await this.makeAICall(client, provider, model, [
+        {
+          role: "system",
+          content: `You are a professional author writing in ${request.writingStyle} style. Write engaging chapter content in ${request.perspective} perspective, ${request.tense} tense, with a ${request.tone} tone. Target approximately ${request.wordsPerChapter} words.`
+        },
+        {
+          role: "user",
+          content: `Write chapter titled "${chapterTitle}" for a ${request.genre} book. Chapter summary: ${chapterSummary}. Book context: ${JSON.stringify(bookContext)}. Character development focus: ${request.characterDevelopment || 'balanced'}. Plot complexity: ${request.plotComplexity || 'moderate'}.`
+        }
+      ], Math.min(4000, request.wordsPerChapter * 2));
 
-      return response.choices[0].message.content || '';
+      return response.content || '';
     } catch (error) {
-      console.error('Chapter generation error:', error);
-      throw new Error('Failed to generate chapter content');
+      console.error('Error generating chapter content:', error);
+      return 'Error generating chapter content';
     }
+  }
+
+  private buildBookOutlinePrompt(request: BookGenerationRequest): string {
+    return `You are a professional book outline generator. Create detailed chapter-by-chapter outlines for books. 
+    
+    Requirements:
+    - ${request.chapterCount} chapters
+    - ${request.genre} genre
+    - ${request.writingStyle} writing style
+    - ${request.tone} tone
+    - Target ${request.wordsPerChapter} words per chapter
+    
+    Respond with JSON in this format: 
+    { "outline": [{"chapter": 1, "title": "Chapter Title", "summary": "Chapter summary", "keyEvents": ["event1", "event2"]}] }`;
+  }
+
+  private buildChapterPrompt(request: BookGenerationRequest, outline: any, chapter: any, chapterNumber: number): string {
+    return `You are a professional author writing in ${request.writingStyle} style. 
+    
+    Write engaging chapter content with:
+    - ${request.perspective} perspective
+    - ${request.tense} tense  
+    - ${request.tone} tone
+    - Target approximately ${request.wordsPerChapter} words
+    - Character development: ${request.characterDevelopment || 'balanced'}
+    - Plot complexity: ${request.plotComplexity || 'moderate'}
+    
+    This is Chapter ${chapterNumber} of ${request.chapterCount} total chapters.`;
   }
 
   private buildContentSystemPrompt(request: ContentGenerationRequest): string {
