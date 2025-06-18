@@ -6933,6 +6933,141 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Enhanced Payment Management Routes
+  app.post('/api/payment/upgrade-subscription', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { planId, billingCycle } = req.body;
+      
+      await paymentService.upgradeSubscription(userId, planId, billingCycle);
+      res.json({ message: 'Subscription upgraded successfully' });
+    } catch (error: any) {
+      console.error('Error upgrading subscription:', error);
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.post('/api/payment/downgrade-subscription', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { planId, billingCycle } = req.body;
+      
+      await paymentService.downgradeSubscription(userId, planId, billingCycle);
+      res.json({ message: 'Subscription downgrade scheduled' });
+    } catch (error: any) {
+      console.error('Error downgrading subscription:', error);
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.post('/api/payment/cancel-subscription', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { reason } = req.body;
+      
+      await paymentService.cancelSubscription(userId, reason);
+      res.json({ message: 'Subscription cancelled successfully' });
+    } catch (error: any) {
+      console.error('Error cancelling subscription:', error);
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.get('/api/payment/methods', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const paymentMethods = await paymentService.getPaymentMethods(userId);
+      res.json(paymentMethods);
+    } catch (error: any) {
+      console.error('Error fetching payment methods:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post('/api/payment/add-method', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { paymentMethodId } = req.body;
+      
+      await paymentService.addPaymentMethod(userId, paymentMethodId);
+      res.json({ message: 'Payment method added successfully' });
+    } catch (error: any) {
+      console.error('Error adding payment method:', error);
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.post('/api/payment/set-default-method', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { paymentMethodId } = req.body;
+      
+      await paymentService.setDefaultPaymentMethod(userId, paymentMethodId);
+      res.json({ message: 'Default payment method updated' });
+    } catch (error: any) {
+      console.error('Error setting default payment method:', error);
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.delete('/api/payment/methods/:paymentMethodId', isAuthenticated, async (req: any, res) => {
+    try {
+      const { paymentMethodId } = req.params;
+      
+      await paymentService.removePaymentMethod(paymentMethodId);
+      res.json({ message: 'Payment method removed successfully' });
+    } catch (error: any) {
+      console.error('Error removing payment method:', error);
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.get('/api/payment/billing-history', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const billingHistory = await paymentService.getBillingHistory(userId);
+      res.json(billingHistory);
+    } catch (error: any) {
+      console.error('Error fetching billing history:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get('/api/payment/usage-overages', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const overages = await paymentService.calculateUsageOverages(userId);
+      res.json(overages);
+    } catch (error: any) {
+      console.error('Error calculating usage overages:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post('/api/payment/validate-promo', isAuthenticated, async (req: any, res) => {
+    try {
+      const { code } = req.body;
+      const validation = await paymentService.validatePromoCode(code);
+      res.json(validation);
+    } catch (error: any) {
+      console.error('Error validating promo code:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post('/api/payment/apply-promo', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { code } = req.body;
+      
+      await paymentService.applyPromoCode(userId, code);
+      res.json({ message: 'Promo code applied successfully' });
+    } catch (error: any) {
+      console.error('Error applying promo code:', error);
+      res.status(400).json({ message: error.message });
+    }
+  });
+
   // Stripe subscription payment routes
   app.post('/api/stripe/create-subscription', isAuthenticated, async (req: any, res) => {
     try {
