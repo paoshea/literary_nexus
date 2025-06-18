@@ -472,46 +472,34 @@ export default function PaymentManagement() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <CardTitle className="flex items-center gap-2">
-                  <CreditCard className="h-5 w-5" />
-                  Payment Methods
-                </CardTitle>
-                <Button onClick={() => setShowAddPaymentMethod(true)}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Payment Method
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
                 {paymentMethods.length === 0 ? (
                   <p className="text-gray-600">No payment methods added</p>
                 ) : (
-                  paymentMethods.map((method) => (
-                    <div key={method.id} className="flex items-center justify-between p-4 border rounded-lg">
+                  paymentMethods.map((method: PaymentMethod) => (
+                    <div key={method.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 border rounded-lg gap-3 sm:gap-0">
                       <div className="flex items-center gap-3">
                         <CreditCard className="h-5 w-5 text-gray-400" />
                         <div>
-                          <p className="font-medium">
+                          <p className="font-medium text-sm sm:text-base">
                             {formatCardBrand(method.card?.brand || '')} ending in {method.card?.last4}
                           </p>
-                          <p className="text-sm text-gray-600">
+                          <p className="text-xs sm:text-sm text-gray-600">
                             Expires {method.card?.expMonth}/{method.card?.expYear}
                           </p>
                         </div>
                         {method.isDefault && (
-                          <Badge>Default</Badge>
+                          <Badge className="text-xs">Default</Badge>
                         )}
                       </div>
                       
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 self-end sm:self-auto">
                         {!method.isDefault && (
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={() => setDefaultPaymentMutation.mutate(method.id)}
                             disabled={setDefaultPaymentMutation.isPending}
+                            className="text-xs sm:text-sm"
                           >
                             Set Default
                           </Button>
@@ -521,8 +509,9 @@ export default function PaymentManagement() {
                           size="sm"
                           onClick={() => removePaymentMutation.mutate(method.id)}
                           disabled={removePaymentMutation.isPending || method.isDefault}
+                          className="p-2"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-3 w-3 sm:h-4 sm:w-4" />
                         </Button>
                       </div>
                     </div>
@@ -543,16 +532,76 @@ export default function PaymentManagement() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {billingHistory.length === 0 ? (
-                  <p className="text-gray-600">No billing history available</p>
-                ) : (
-                  billingHistory.map((invoice) => (
-                    <div key={invoice.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div>
-                        <p className="font-medium">{invoice.description}</p>
-                        <p className="text-sm text-gray-600">{new Date(invoice.date).toLocaleDateString()}</p>
+              <div className="space-y-4 sm:space-y-0">
+                {/* Mobile view */}
+                <div className="block sm:hidden space-y-3">
+                  {billingHistory?.map((invoice: BillingHistory) => (
+                    <div key={invoice.id} className="p-4 border rounded-lg space-y-2">
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <p className="font-medium text-sm">{invoice.description}</p>
+                          <p className="text-xs text-gray-600">{new Date(invoice.date).toLocaleDateString()}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-semibold">${invoice.amount}</p>
+                          <Badge className={`text-xs ${invoice.status === 'paid' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                            {invoice.status}
+                          </Badge>
+                        </div>
                       </div>
+                      {invoice.invoiceUrl && (
+                        <Button variant="outline" size="sm" className="w-full mt-2">
+                          <Download className="h-3 w-3 mr-2" />
+                          Download
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop view */}
+                <div className="hidden sm:block">
+                  {billingHistory.length === 0 ? (
+                    <p className="text-gray-600">No billing history available</p>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full">
+                        <thead>
+                          <tr className="border-b">
+                            <th className="text-left p-2">Date</th>
+                            <th className="text-left p-2">Description</th>
+                            <th className="text-left p-2">Amount</th>
+                            <th className="text-left p-2">Status</th>
+                            <th className="text-left p-2">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {billingHistory.map((invoice: BillingHistory) => (
+                            <tr key={invoice.id} className="border-b">
+                              <td className="p-2">{new Date(invoice.date).toLocaleDateString()}</td>
+                              <td className="p-2">{invoice.description}</td>
+                              <td className="p-2">${invoice.amount}</td>
+                              <td className="p-2">
+                                <Badge className={invoice.status === 'paid' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
+                                  {invoice.status}
+                                </Badge>
+                              </td>
+                              <td className="p-2">
+                                {invoice.invoiceUrl && (
+                                  <Button variant="outline" size="sm">
+                                    <Download className="h-4 w-4 mr-2" />
+                                    Download
+                                  </Button>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </div>
                       
                       <div className="flex items-center gap-3">
                         <p className="font-semibold">${invoice.amount.toFixed(2)}</p>
@@ -579,7 +628,7 @@ export default function PaymentManagement() {
         <TabsContent value="usage">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+              <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
                 <TrendingUp className="h-5 w-5" />
                 Usage & Overages
               </CardTitle>
@@ -587,23 +636,23 @@ export default function PaymentManagement() {
             <CardContent>
               <div className="space-y-4">
                 {usageOverages.length === 0 ? (
-                  <div className="flex items-center gap-2 text-green-600">
+                  <div className="flex items-center gap-2 text-green-600 p-4 bg-green-50 rounded-lg">
                     <Check className="h-4 w-4" />
-                    <p>You're within your plan limits</p>
+                    <p className="text-sm sm:text-base">You're within your plan limits</p>
                   </div>
                 ) : (
                   usageOverages.map((overage, index) => (
-                    <Alert key={index}>
+                    <Alert key={index} className="border-orange-200 bg-orange-50">
                       <AlertTriangle className="h-4 w-4" />
                       <AlertDescription>
-                        <div className="flex justify-between items-center">
+                        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 sm:gap-0">
                           <div>
-                            <p className="font-medium">{overage.resourceType} Overage</p>
-                            <p className="text-sm">
+                            <p className="font-medium text-sm sm:text-base">{overage.resourceType} Overage</p>
+                            <p className="text-xs sm:text-sm text-gray-600">
                               Used {overage.usage} / {overage.limit} (Overage: {overage.overage})
                             </p>
                           </div>
-                          <p className="font-bold text-red-600">
+                          <p className="font-bold text-red-600 text-sm sm:text-base">
                             +${overage.cost.toFixed(2)}
                           </p>
                         </div>
@@ -617,6 +666,48 @@ export default function PaymentManagement() {
         </TabsContent>
 
         {/* Promo Codes */}
+        <TabsContent value="promo">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+                <DollarSign className="h-5 w-5" />
+                Promo Codes
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="flex flex-col sm:flex-row gap-3 sm:gap-2">
+                  <Input
+                    placeholder="Enter promo code"
+                    value={promoCode}
+                    onChange={(e) => setPromoCode(e.target.value)}
+                    className="flex-1"
+                  />
+                  <Button 
+                    onClick={() => validatePromoMutation.mutate(promoCode)}
+                    disabled={!promoCode || validatePromoMutation.isPending}
+                    className="w-full sm:w-auto"
+                  >
+                    {validatePromoMutation.isPending ? 'Validating...' : 'Apply Code'}
+                  </Button>
+                </div>
+                
+                <div className="text-sm text-gray-600 bg-blue-50 p-3 rounded-lg">
+                  <p className="font-medium mb-1">How to use promo codes:</p>
+                  <ul className="space-y-1 text-xs sm:text-sm">
+                    <li>• Enter your promo code above and click "Apply Code"</li>
+                    <li>• Valid codes will be automatically applied to your next billing cycle</li>
+                    <li>• Check your subscription details to see active discounts</li>
+                  </ul>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
         <TabsContent value="promo">
           <Card>
             <CardHeader>
