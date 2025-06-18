@@ -258,6 +258,8 @@ function Router() {
         <Route path="/revenue-analytics" component={AnalyticsDashboard} />
         <Route path="/collaboration-analytics" component={AnalyticsDashboard} />
         <Route path="/preferences" component={Settings} />
+        <Route path="/profile" component={ProfileSettings} />
+        <Route path="/profile-settings" component={ProfileSettings} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
