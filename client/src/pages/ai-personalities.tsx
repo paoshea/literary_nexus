@@ -778,7 +778,7 @@ export default function AIPersonalities() {
                     </Button>
                   </CardContent>
                 </Card>
-              }
+              )}
             </div>
           </TabsContent>
         </Tabs>
