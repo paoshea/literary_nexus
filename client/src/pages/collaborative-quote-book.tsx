@@ -145,20 +145,28 @@ const getThemeColors = (theme: string) => {
   return THEME_COLORS[normalizedTheme as keyof typeof THEME_COLORS] || THEME_COLORS['Life'];
 };
 
-// Form schemas
+// Enhanced form schemas - consolidated from enhanced variant
 const quoteFormSchema = z.object({
-  quoteText: z.string().min(10, 'Quote must be at least 10 characters'),
-  author: z.string().min(2, 'Author name is required'),
+  quoteText: z.string().min(10, 'Quote must be at least 10 characters').max(500, 'Quote cannot exceed 500 characters'),
+  author: z.string().min(2, 'Author name is required').max(100, 'Author name too long'),
   source: z.string().optional(),
-  reflection: z.string().optional(),
+  reflection: z.string().max(1000, 'Reflection cannot exceed 1000 characters').optional(),
   theme: z.string().min(1, 'Please select a theme'),
-  tags: z.array(z.string()).default([])
+  tags: z.array(z.string()).default([]).refine(tags => tags.length <= 10, 'Maximum 10 tags allowed')
 });
 
 const collaboratorInviteSchema = z.object({
   email: z.string().email('Valid email required'),
   role: z.enum(['editor', 'contributor', 'viewer']),
-  message: z.string().optional()
+  message: z.string().max(500, 'Message cannot exceed 500 characters').optional()
+});
+
+const quoteBookSettingsSchema = z.object({
+  title: z.string().min(1, 'Title is required').max(100, 'Title too long'),
+  description: z.string().max(500, 'Description too long').optional(),
+  isPublic: z.boolean().default(false),
+  allowComments: z.boolean().default(true),
+  requireApproval: z.boolean().default(false)
 });
 
 interface QuoteEntry {
@@ -1604,16 +1612,17 @@ export default function CollaborativeQuoteBookWorking() {
                 </Button>
               </div>
               
-              <p className="text-xs text-muted-foreground text-center">
-                Will be added to "{selectedBook?.title}"
-              </p>
-            </div>
+                <p className="text-xs text-muted-foreground text-center">
+                  Will be added to "{selectedBook?.title}"
+                </p>
+              </div>
+            </ScrollArea>
           </DialogContent>
         </Dialog>
 
-        {/* Edit Quote Dialog */}
+        {/* Edit Quote Dialog with ScrollArea enhancement */}
         <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
-          <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogContent className="sm:max-w-lg max-h-[90vh]">
             <DialogHeader>
               <DialogTitle>Edit Quote</DialogTitle>
               <DialogDescription>
@@ -1621,8 +1630,9 @@ export default function CollaborativeQuoteBookWorking() {
               </DialogDescription>
             </DialogHeader>
 
-            <Form {...editQuoteForm}>
-              <form onSubmit={editQuoteForm.handleSubmit((data) => editQuoteMutation.mutate(data))} className="space-y-4 pb-4">
+            <ScrollArea className="max-h-[70vh] pr-4">
+              <Form {...editQuoteForm}>
+                <form onSubmit={editQuoteForm.handleSubmit((data) => editQuoteMutation.mutate(data))} className="space-y-4 pb-4">
                 <FormField
                   control={editQuoteForm.control}
                   name="quoteText"
