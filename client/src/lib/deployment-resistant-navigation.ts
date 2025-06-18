@@ -42,6 +42,7 @@ export const DEPLOYMENT_RESISTANT_NAVIGATION: NavigationSection[] = [
       { name: "Create & Edit Books", href: "/author-books", description: "Write and manage your books" },
       { name: "New Book", href: "/new-book", description: "Start writing a new book" },
       { name: "AI Writing Assistant", href: "/ai-assistant", description: "AI-powered help" },
+      { name: "Media Tools", href: "/multimedia-tools", description: "Professional media processing" },
       { name: "Writing Goals", href: "/writing-goals", description: "Set and track goals" },
       { name: "Writing Challenges", href: "/writing-challenges", description: "Join challenges" },
       { name: "Quote Books", href: "/quote-books", description: "Curate meaningful quotes" }
