@@ -130,7 +130,7 @@ export function EnhancedMessaging({ initialUserId, initialBookId }: EnhancedMess
   });
 
   // Build thread list from messages
-  const messageThreads: MessageThread[] = userMessages.reduce((threads: MessageThread[], message: Message) => {
+  const messageThreads: MessageThread[] = (userMessages as Message[]).reduce((threads: MessageThread[], message: Message) => {
     const otherUserId = message.senderId === user?.id ? message.receiverId : message.senderId;
     const otherUser = message.senderId === user?.id ? message.receiver : message.sender;
     

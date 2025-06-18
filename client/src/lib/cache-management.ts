@@ -173,7 +173,7 @@ export function getCacheStats(): {
   return {
     totalQueries: queries.length,
     staleCacheEntries: queries.filter(q => q.isStale()).length,
-    activeFetches: queries.filter(q => q.isFetching()).length,
+    activeFetches: queries.filter(q => q.state.fetchStatus === 'fetching').length,
   };
 }
 
@@ -192,7 +192,7 @@ export function logCacheStats(): void {
         key: query.queryKey,
         state: query.state.status,
         stale: query.isStale(),
-        fetching: query.isFetching(),
+        fetching: query.state.fetchStatus === 'fetching',
         lastUpdated: query.state.dataUpdatedAt,
       });
     });

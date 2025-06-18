@@ -132,7 +132,7 @@ export function MessageThread({ recipientId, bookId, recipientName }: MessageThr
                       </span>
                       <span className="text-xs opacity-70 flex items-center">
                         <Clock className="w-3 h-3 mr-1" />
-                        {formatTime(message.createdAt!)}
+                        {formatTime(message.createdAt!.toString())}
                       </span>
                     </div>
                     

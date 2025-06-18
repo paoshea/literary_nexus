@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
+import { Navbar } from "@/components/navbar";
 import { MessageCircle, Bot, User, Crown, BookOpen } from "lucide-react";
 
 export default function Chat() {

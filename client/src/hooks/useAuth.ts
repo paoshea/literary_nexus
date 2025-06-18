@@ -29,12 +29,10 @@ export function useAuth() {
     refetchOnMount: true // Always check auth on mount
   });
 
-  const isAuthenticated = !!user && !error;
-  console.log('🔑 useAuth result:', { user: !!user, isLoading, error: !!error, isAuthenticated });
-
   return {
-    user,
+    user: data,
     isLoading,
-    isAuthenticated,
+    error,
+    isAuthenticated: !!data,
   };
 }
