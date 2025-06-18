@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare, ChevronDown, ChevronUp, Eye, UserCheck, Brain, Mail } from "lucide-react";
+import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare, ChevronDown, ChevronUp, Eye, UserCheck, Brain, Mail, Bell } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 interface FoundingMemberLimits {
@@ -19,14 +19,15 @@ interface FoundingMemberLimits {
   totalLimit: number;
 }
 
-// TestZone Component
-function TestZone() {
+// Enhanced TestZone Component with Notification Testing
+function TestZoneWithNotifications() {
   const [subscriptionResults, setSubscriptionResults] = useState<any>(null);
   const [databaseResults, setDatabaseResults] = useState<any>(null);
   const [apiResults, setApiResults] = useState<any>(null);
   const [realTimeResults, setRealTimeResults] = useState<any>(null);
   const [predictiveResults, setPredictiveResults] = useState<any>(null);
   const [emailResults, setEmailResults] = useState<any>(null);
+  const [notificationResults, setNotificationResults] = useState<any>(null);
   const [loading, setLoading] = useState<string | null>(null);
   const { toast } = useToast();
 
@@ -1344,7 +1345,7 @@ export default function PlatformSettings() {
           </TabsContent>
 
           <TabsContent value="test-zone">
-            <TestZone />
+            <TestZoneWithNotifications />
           </TabsContent>
         </Tabs>
       </div>
