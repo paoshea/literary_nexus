@@ -986,6 +986,128 @@ export const writingMoodEntries = pgTable("writing_mood_entries", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Real-time collaborative documents
+export const collaborativeDocuments = pgTable("collaborative_documents", {
+  id: serial("id").primaryKey(),
+  title: varchar("title").notNull(),
+  content: text("content").default(""),
+  ownerId: varchar("owner_id").notNull().references(() => users.id),
+  bookId: integer("book_id").references(() => books.id),
+  chapterId: integer("chapter_id").references(() => chapters.id),
+  documentType: varchar("document_type").default("chapter"), // 'chapter', 'outline', 'notes', 'draft'
+  isPublic: boolean("is_public").default(false),
+  allowComments: boolean("allow_comments").default(true),
+  allowSuggestions: boolean("allow_suggestions").default(true),
+  version: integer("version").default(1),
+  lastEditedBy: varchar("last_edited_by").references(() => users.id),
+  lastEditedAt: timestamp("last_edited_at").defaultNow(),
+  roomId: varchar("room_id").unique().notNull(), // WebSocket room identifier
+  activeCollaborators: jsonb("active_collaborators").default([]), // Array of user IDs currently editing
+  editHistory: jsonb("edit_history").default([]), // Array of edit operations
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Document collaborators and permissions
+export const documentCollaborators = pgTable("document_collaborators", {
+  id: serial("id").primaryKey(),
+  documentId: integer("document_id").notNull().references(() => collaborativeDocuments.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  role: varchar("role").default("editor"), // 'owner', 'editor', 'viewer', 'commenter'
+  permissions: jsonb("permissions").default({
+    canEdit: true,
+    canComment: true,
+    canSuggest: true,
+    canShare: false
+  }),
+  invitedBy: varchar("invited_by").references(() => users.id),
+  invitedAt: timestamp("invited_at").defaultNow(),
+  lastActiveAt: timestamp("last_active_at").defaultNow(),
+  isOnline: boolean("is_online").default(false),
+  cursorPosition: integer("cursor_position").default(0),
+  selectedText: jsonb("selected_text").default({}), // { start: number, end: number }
+}, (table) => [
+  unique().on(table.documentId, table.userId)
+]);
+
+// Real-time document edits and operations
+export const documentEdits = pgTable("document_edits", {
+  id: serial("id").primaryKey(),
+  documentId: integer("document_id").notNull().references(() => collaborativeDocuments.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  operation: varchar("operation").notNull(), // 'insert', 'delete', 'replace', 'format'
+  position: integer("position").notNull(),
+  content: text("content"),
+  length: integer("length").default(0),
+  previousContent: text("previous_content"),
+  timestamp: timestamp("timestamp").defaultNow(),
+  version: integer("version").notNull(),
+  isReverted: boolean("is_reverted").default(false),
+  revertedBy: varchar("reverted_by").references(() => users.id),
+  revertedAt: timestamp("reverted_at"),
+});
+
+// Document comments and suggestions
+export const documentComments = pgTable("document_comments", {
+  id: serial("id").primaryKey(),
+  documentId: integer("document_id").notNull().references(() => collaborativeDocuments.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  content: text("content").notNull(),
+  commentType: varchar("comment_type").default("comment"), // 'comment', 'suggestion', 'question'
+  position: integer("position").notNull(), // Character position in document
+  selectedText: text("selected_text"), // Text that was selected when commenting
+  parentCommentId: integer("parent_comment_id").references(() => documentComments.id),
+  isResolved: boolean("is_resolved").default(false),
+  resolvedBy: varchar("resolved_by").references(() => users.id),
+  resolvedAt: timestamp("resolved_at"),
+  reactions: jsonb("reactions").default({}), // { emoji: { count: number, users: string[] } }
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Live reading sessions for synchronized reading
+export const liveReadingSessions = pgTable("live_reading_sessions", {
+  id: serial("id").primaryKey(),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  hostId: varchar("host_id").notNull().references(() => users.id),
+  bookId: integer("book_id").references(() => books.id),
+  chapterId: integer("chapter_id").references(() => chapters.id),
+  scheduledTime: timestamp("scheduled_time").notNull(),
+  actualStartTime: timestamp("actual_start_time"),
+  actualEndTime: timestamp("actual_end_time"),
+  duration: integer("duration").default(60), // minutes
+  status: varchar("status").default("scheduled"), // 'scheduled', 'live', 'ended', 'cancelled'
+  currentPage: integer("current_page").default(1),
+  totalPages: integer("total_pages"),
+  readingSpeed: integer("reading_speed").default(200), // words per minute
+  allowParticipantControl: boolean("allow_participant_control").default(false),
+  maxParticipants: integer("max_participants").default(100),
+  isPublic: boolean("is_public").default(true),
+  roomId: varchar("room_id").unique().notNull(),
+  participantCount: integer("participant_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Live reading session participants
+export const readingSessionParticipants = pgTable("reading_session_participants", {
+  id: serial("id").primaryKey(),
+  sessionId: integer("session_id").notNull().references(() => liveReadingSessions.id),
+  userId: varchar("user_id").references(() => users.id),
+  displayName: varchar("display_name").notNull(),
+  role: varchar("role").default("participant"), // 'host', 'moderator', 'participant'
+  currentPage: integer("current_page").default(1),
+  readingProgress: integer("reading_progress").default(0), // percentage
+  joinedAt: timestamp("joined_at").defaultNow(),
+  leftAt: timestamp("left_at"),
+  isOnline: boolean("is_online").default(true),
+  connectionId: varchar("connection_id"),
+  lastSeen: timestamp("last_seen").defaultNow(),
+}, (table) => [
+  unique().on(table.sessionId, table.userId)
+]);
+
 // Motivational milestone tracking
 export const motivationMilestones = pgTable("motivation_milestones", {
   id: serial("id").primaryKey(),
