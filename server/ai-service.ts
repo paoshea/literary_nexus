@@ -117,28 +117,64 @@ class AIService {
   }
 
   private async getUserAIClient(user: User): Promise<{ client: OpenAI | Anthropic; provider: string; model: string }> {
-    // Use user's API keys if available and they're a founding member
-    if (user.isFoundingAuthor && user.openaiApiKey && user.openaiApiKey.startsWith('sk-')) {
-      const userOpenAI = new OpenAI({ apiKey: user.openaiApiKey });
-      return { client: userOpenAI, provider: 'openai', model: 'gpt-4o' };
+    const preferredProvider = user.preferredAiProvider || 'openai';
+    
+    // Check if user has valid (non-test) API keys
+    const hasValidOpenAI = user.openaiApiKey && 
+                          user.openaiApiKey !== 'sk-test-key' && 
+                          user.openaiApiKey.startsWith('sk-') && 
+                          user.openaiApiKey.length > 20;
+                          
+    const hasValidAnthropic = user.anthropicApiKey && 
+                             user.anthropicApiKey !== 'ant-test-key' && 
+                             user.anthropicApiKey.startsWith('sk-ant-') && 
+                             user.anthropicApiKey.length > 20;
+    
+    // First priority: User's configured API keys (excluding test keys)
+    if (preferredProvider === 'openai' && hasValidOpenAI) {
+      return {
+        client: new OpenAI({ apiKey: user.openaiApiKey }),
+        provider: 'openai',
+        model: 'gpt-4o'
+      };
     }
     
-    if (user.isFoundingAuthor && user.anthropicApiKey && user.anthropicApiKey.startsWith('sk-ant-')) {
-      const userAnthropic = new Anthropic({ apiKey: user.anthropicApiKey });
-      return { client: userAnthropic, provider: 'anthropic', model: 'claude-3-7-sonnet-20250219' };
+    if (preferredProvider === 'anthropic' && hasValidAnthropic) {
+      return {
+        client: new Anthropic({ apiKey: user.anthropicApiKey }),
+        provider: 'anthropic',
+        model: 'claude-3-5-sonnet-20241022'
+      };
     }
-
-    // Fall back to system keys for founding members
+    
+    // Second priority: Try the non-preferred provider if it has valid keys
+    if (preferredProvider === 'openai' && hasValidAnthropic) {
+      return {
+        client: new Anthropic({ apiKey: user.anthropicApiKey }),
+        provider: 'anthropic',
+        model: 'claude-3-5-sonnet-20241022'
+      };
+    }
+    
+    if (preferredProvider === 'anthropic' && hasValidOpenAI) {
+      return {
+        client: new OpenAI({ apiKey: user.openaiApiKey }),
+        provider: 'openai',
+        model: 'gpt-4o'
+      };
+    }
+    
+    // Third priority: Environment variables (system fallback) - for founding members
     if (user.isFoundingAuthor) {
       if (this.openaiClient) {
         return { client: this.openaiClient, provider: 'openai', model: 'gpt-4o' };
       }
       if (this.anthropicClient) {
-        return { client: this.anthropicClient, provider: 'anthropic', model: 'claude-3-7-sonnet-20250219' };
+        return { client: this.anthropicClient, provider: 'anthropic', model: 'claude-3-5-sonnet-20241022' };
       }
     }
-
-    throw new Error('AI services are only available to founding members with valid API keys');
+    
+    throw new Error('Please configure valid OpenAI or Anthropic API keys in your Profile Settings to use AI features');
   }
 
   async generateBook(user: User, request: BookGenerationRequest): Promise<BookGenerationResponse> {
@@ -417,7 +453,7 @@ class AIService {
           engagement: qualityData.engagement || 7.5
         },
         metadata: {
-          aiModel: "gpt-4o",
+          aiModel: model,
           tokensUsed: totalTokensUsed,
           cost: estimatedCost,
           processingTime: Date.now() // Would be calculated from start time
