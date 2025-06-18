@@ -280,36 +280,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // Configure passport for email/password authentication
+  // Local authentication strategy (email/password)
   passport.use(new LocalStrategy({
     usernameField: 'email',
     passwordField: 'password'
   }, async (email, password, done) => {
     try {
+      console.log('Attempting authentication for:', email);
       const user = await storage.validateUser(email, password);
       if (user) {
+        console.log('Authentication successful for user:', user.id);
         return done(null, user);
       } else {
+        console.log('Authentication failed - invalid credentials');
         return done(null, false, { message: 'Invalid email or password' });
       }
     } catch (error) {
-      return done(error);
-    }
-  }));
-
-  // Local authentication strategy
-  passport.use(new LocalStrategy({
-    usernameField: 'email',
-    passwordField: 'password'
-  }, async (email, password, done) => {
-    try {
-      const user = await storage.validateUser(email, password);
-      if (user) {
-        return done(null, user);
-      } else {
-        return done(null, false, { message: 'Invalid email or password' });
-      }
-    } catch (error) {
+      console.error('Authentication error:', error);
       return done(error);
     }
   }));
