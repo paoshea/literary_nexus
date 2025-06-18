@@ -1485,11 +1485,12 @@ export default function CollaborativeQuoteBookWorking() {
 
         {/* Add Quote Dialog */}
         <Dialog open={showAddQuote} onOpenChange={setShowAddQuote}>
-          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogContent className="max-w-md max-h-[90vh]">
             <DialogHeader>
               <DialogTitle>Add New Quote</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4 pb-4">
+            <ScrollArea className="max-h-[70vh] pr-4">
+              <div className="space-y-4 pb-4">
               <div>
                 <label className="text-sm font-medium">Quote Text *</label>
                 <Textarea
@@ -1587,7 +1588,7 @@ export default function CollaborativeQuoteBookWorking() {
                     Share your thoughts about why this quote resonates with you. As a founding member, we'll generate a thoughtful reflection if you leave this blank.
                   </p>
                 )}
-              </div>
+                </div>
 
                 <div className="flex gap-2 pt-2">
                   <Button 

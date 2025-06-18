@@ -481,7 +481,6 @@ export default function UnifiedMotivationDashboard() {
                   </CardContent>
                 </Card>
               ) : null}
-              )}
             </TabsContent>
 
             {/* Goals Tab */}

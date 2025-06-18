@@ -18,6 +18,7 @@ import Landing from "@/pages/landing";
 import Home from "@/pages/home";
 import AuthorDashboard from "@/pages/author-dashboard";
 import ReaderDashboard from "@/pages/reader-dashboard";
+import UnifiedMotivationDashboard from "@/pages/unified-motivation-dashboard";
 import PublisherDashboard from "@/pages/publisher-dashboard";
 import EnhancedPublisherDashboard from "@/pages/enhanced-publisher-dashboard";
 import BookVerification from "@/pages/book-verification";
@@ -244,10 +245,10 @@ function Router() {
         <Route path="/workflow-automation" component={WorkflowAutomation} />
         <Route path="/ai-personalities" component={AIPersonalities} />
         <Route path="/founding-members" component={FoundingMembersShowcase} />
-        <Route path="/reading-motivation-dashboard" component={lazy(() => import('@/pages/unified-motivation-dashboard'))} />
-        <Route path="/writing-motivation-dashboard" component={lazy(() => import('@/pages/unified-motivation-dashboard'))} />
-        <Route path="/writer-motivation-dashboard" component={lazy(() => import('@/pages/unified-motivation-dashboard'))} />
-        <Route path="/motivation-dashboard" component={lazy(() => import('@/pages/unified-motivation-dashboard'))} />
+        <Route path="/reading-motivation-dashboard" component={UnifiedMotivationDashboard} />
+        <Route path="/writing-motivation-dashboard" component={UnifiedMotivationDashboard} />
+        <Route path="/writer-motivation-dashboard" component={UnifiedMotivationDashboard} />
+        <Route path="/motivation-dashboard" component={UnifiedMotivationDashboard} />
         <Route path="/organizations" component={PublisherDashboard} />
         <Route path="/revenue-analytics" component={AnalyticsDashboard} />
         <Route path="/collaboration-analytics" component={AnalyticsDashboard} />
