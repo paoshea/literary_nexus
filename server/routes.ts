@@ -11429,8 +11429,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: targetUserId,
         type,
         title,
-        message,
-        data: data || {}
+        content: message,
+        metadata: data || {},
+        isRead: false
       });
 
       // Send real-time notification
@@ -11442,6 +11443,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         timestamp: new Date(),
         messageId: Math.random().toString(36)
       });
+
+      // Send email notification if enabled for the target user
+      try {
+        const targetUser = await storage.getUser(targetUserId);
+        if (targetUser && targetUser.emailNotifications) {
+          const { notificationService } = await import('./notification-service');
+          
+          // Create contextual event for email notification
+          const eventData = {
+            type: type,
+            title: title,
+            content: message,
+            userId: targetUserId,
+            userEmail: targetUser.email,
+            userName: `${targetUser.firstName || ''} ${targetUser.lastName || ''}`.trim() || targetUser.email,
+            timestamp: new Date(),
+            actionUrl: req.body.actionUrl || null,
+            metadata: data || {}
+          };
+
+          await notificationService.notifyPlatformEvent(eventData);
+        }
+      } catch (emailError) {
+        console.error('Error sending email notification:', emailError);
+        // Don't fail the notification creation if email fails
+      }
 
       res.json(notification);
     } catch (error) {

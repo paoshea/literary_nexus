@@ -6151,13 +6151,13 @@ export class DatabaseStorage implements IStorage {
 
   async createNotification(notificationData: any): Promise<any> {
     const [notification] = await db
-      .insert(realtimeNotifications)
+      .insert(notifications)
       .values({
         userId: notificationData.userId,
         type: notificationData.type,
         title: notificationData.title,
-        message: notificationData.message,
-        data: notificationData.data || {},
+        content: notificationData.content || notificationData.message,
+        metadata: notificationData.metadata || notificationData.data || {},
         isRead: false,
       })
       .returning();
