@@ -6675,12 +6675,18 @@ export class DatabaseStorage implements IStorage {
   }
   // Referral System Operations
   async createReferralCode(codeData: UpsertReferralCode): Promise<ReferralCode> {
-    const [code] = await db.insert(referralCodes).values(codeData).returning();
+    const [code] = await db.insert(referralCodes).values({
+      code: codeData.code,
+      referrer_id: codeData.founderId,
+      usage_count: codeData.usageCount || 0,
+      max_uses: codeData.maxUses || 100,
+      is_active: codeData.isActive ?? true
+    }).returning();
     return code;
   }
 
   async getReferralCode(founderId: string): Promise<ReferralCode | undefined> {
-    const [code] = await db.select().from(referralCodes).where(eq(referralCodes.founderId, founderId));
+    const [code] = await db.select().from(referralCodes).where(eq(referralCodes.referrer_id, founderId));
     return code;
   }
 
@@ -6692,8 +6698,8 @@ export class DatabaseStorage implements IStorage {
   async updateReferralCodeUsage(codeId: number): Promise<void> {
     await db.update(referralCodes)
       .set({ 
-        currentUses: sql`${referralCodes.currentUses} + 1`,
-        updatedAt: new Date()
+        usage_count: sql`${referralCodes.usage_count} + 1`,
+        updated_at: new Date()
       })
       .where(eq(referralCodes.id, codeId));
   }
