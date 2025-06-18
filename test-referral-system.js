@@ -1,11 +1,9 @@
-#!/usr/bin/env node
-
 /**
  * Comprehensive Referral System Test Suite
  * Tests the complete Phase 1 Core Referrals System implementation
  */
 
-const fs = require('fs');
+import fs from 'fs';
 
 async function testReferralSystem() {
   console.log('🚀 Starting Comprehensive Referral System Test...\n');

@@ -6675,19 +6675,20 @@ export class DatabaseStorage implements IStorage {
   }
   // Referral System Operations
   async createReferralCode(codeData: UpsertReferralCode): Promise<ReferralCode> {
-    const [code] = await db.insert(referralCodes).values({
-      code: codeData.code,
-      referrer_id: codeData.founderId,
-      usage_count: codeData.usageCount || 0,
-      max_uses: codeData.maxUses || 100,
-      is_active: codeData.isActive ?? true
-    }).returning();
-    return code;
+    // Use raw SQL for now due to schema mismatch
+    const result = await db.execute(sql`
+      INSERT INTO referral_codes (code, founder_id, usage_count, max_uses, is_active)
+      VALUES (${codeData.code}, ${codeData.founderId}, ${codeData.usageCount || 0}, ${codeData.maxUses || 100}, ${codeData.isActive ?? true})
+      RETURNING *
+    `);
+    return result.rows[0] as ReferralCode;
   }
 
   async getReferralCode(founderId: string): Promise<ReferralCode | undefined> {
-    const [code] = await db.select().from(referralCodes).where(eq(referralCodes.referrer_id, founderId));
-    return code;
+    const result = await db.execute(sql`
+      SELECT * FROM referral_codes WHERE founder_id = ${founderId} LIMIT 1
+    `);
+    return result.rows[0] as ReferralCode | undefined;
   }
 
   async getReferralCodeByCode(code: string): Promise<ReferralCode | undefined> {
@@ -6696,12 +6697,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateReferralCodeUsage(codeId: number): Promise<void> {
-    await db.update(referralCodes)
-      .set({ 
-        usage_count: sql`${referralCodes.usage_count} + 1`,
-        updated_at: new Date()
-      })
-      .where(eq(referralCodes.id, codeId));
+    await db.execute(sql`
+      UPDATE referral_codes 
+      SET usage_count = usage_count + 1, updated_at = NOW()
+      WHERE id = ${codeId}
+    `);
   }
 
   async createReferralInvitation(invitationData: UpsertReferralInvitation): Promise<ReferralInvitation> {
