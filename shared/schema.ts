@@ -53,6 +53,8 @@ export const users = pgTable("users", {
   isFoundingReader: boolean("is_founding_reader").default(false),
   foundingMemberNumber: integer("founding_member_number"),
   lifetimeMembership: boolean("lifetime_membership").default(false),
+  // Notification Settings
+  emailNotifications: boolean("email_notifications").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

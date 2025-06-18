@@ -1,5 +1,6 @@
 import { storage } from './storage';
 import { InsertNotification } from '@shared/schema';
+import { emailService } from './email-service';
 
 export class NotificationService {
   private static readonly PLATFORM_OWNER_EMAIL = 'philip.a.oshea@gmail.com';
@@ -14,6 +15,62 @@ export class NotificationService {
     } catch (error) {
       console.error('Error fetching platform owner:', error);
       return null;
+    }
+  }
+
+  /**
+   * Send email notification if user has email notifications enabled
+   */
+  private async sendEmailNotification(userId: string, title: string, content: string, actionUrl?: string): Promise<void> {
+    try {
+      const user = await storage.getUser(userId);
+      if (!user?.email) {
+        console.warn('User email not found, skipping email notification');
+        return;
+      }
+
+      // Check if user has email notifications enabled (default to true for Platform Owner)
+      const emailNotificationsEnabled = user.id === await this.getPlatformOwnerId() 
+        ? (user.emailNotifications !== false) // Default true for Platform Owner
+        : (user.emailNotifications === true);
+
+      if (!emailNotificationsEnabled) {
+        console.log('Email notifications disabled for user, skipping email');
+        return;
+      }
+
+      const emailHtml = `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <div style="background: #1e40af; color: white; padding: 20px; text-align: center;">
+            <h1 style="margin: 0;">BookBridge Platform</h1>
+          </div>
+          <div style="padding: 30px; background: #f8fafc;">
+            <h2 style="color: #1e293b; margin-top: 0;">${title}</h2>
+            <p style="color: #475569; line-height: 1.6; margin-bottom: 25px;">${content}</p>
+            ${actionUrl ? `
+              <div style="text-align: center; margin: 30px 0;">
+                <a href="${actionUrl}" style="background: #1e40af; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;">View in Platform</a>
+              </div>
+            ` : ''}
+            <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 30px 0;">
+            <p style="color: #64748b; font-size: 14px; margin: 0;">
+              You received this notification because you have email notifications enabled in your BookBridge settings.
+              <br>
+              <a href="/account/settings" style="color: #1e40af;">Manage notification preferences</a>
+            </p>
+          </div>
+        </div>
+      `;
+
+      await emailService.sendEmail({
+        to: user.email,
+        subject: `BookBridge: ${title}`,
+        html: emailHtml
+      });
+
+      console.log(`Email notification sent to ${user.email}: ${title}`);
+    } catch (error) {
+      console.error('Failed to send email notification:', error);
     }
   }
 
@@ -65,6 +122,10 @@ export class NotificationService {
       };
 
       await storage.createNotification(notification);
+      
+      // Send email notification if enabled
+      await this.sendEmailNotification(platformOwnerId, title, content, '/platform-owner-analytics');
+      
       console.log(`📧 Platform owner notified of new user signup: ${newUser.email}`);
     } catch (error) {
       console.error('Error sending new user signup notification:', error);
