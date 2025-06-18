@@ -142,6 +142,7 @@ class AIService {
   }
 
   async generateBook(user: User, request: BookGenerationRequest): Promise<BookGenerationResponse> {
+    const startTime = Date.now();
     try {
       const { client, provider, model } = await this.getUserAIClient(user);
       
@@ -159,70 +160,66 @@ class AIService {
 
       const titleData = JSON.parse(titleResponse.content || '{"title": "Untitled Book"}');
 
+      // Generate detailed outline
+      const outlineResponse = await this.makeAICall(client, provider, model, [
+        {
+          role: "system",
+          content: this.buildBookOutlinePrompt(request)
+        },
+        {
+          role: "user", 
+          content: `Create a detailed ${request.chapterCount}-chapter outline for "${titleData.title}"`
+        }
+      ], 1000);
 
-      // Generate book outline
-      const outlineResponse = await openai.chat.completions.create({
-        model: "gpt-4o",
-        messages: [
+      const outline = JSON.parse(outlineResponse.content || '{}');
+      // Generate chapters based on outline
+      const chapters = [];
+      for (let i = 0; i < request.chapterCount; i++) {
+        const chapter = outline.outline?.[i] || { title: `Chapter ${i + 1}`, summary: `Chapter ${i + 1} content` };
+        
+        const chapterResponse = await this.makeAICall(client, provider, model, [
           {
             role: "system",
-            content: `You are a professional book outline generator. Create detailed chapter-by-chapter outlines for books. Respond with JSON in this format: { "outline": [{"chapter": 1, "title": "Chapter Title", "summary": "Chapter summary", "keyEvents": ["event1", "event2"]}] }`
+            content: this.buildChapterPrompt(request, outline, chapter, i + 1)
           },
           {
             role: "user",
-            content: `Create a ${request.chapterCount}-chapter outline for a ${request.genre} book titled "${titleData.title}". Prompt: ${request.prompt}. Target ${request.wordsPerChapter} words per chapter. Writing style: ${request.writingStyle}, Tone: ${request.tone}, Perspective: ${request.perspective}, Tense: ${request.tense}.`
+            content: `Write Chapter ${i + 1}: "${chapter.title}"`
           }
-        ],
-        response_format: { type: "json_object" },
-        max_tokens: 2000
-      });
+        ], Math.min(4000, request.wordsPerChapter * 2));
 
-      const outlineData = JSON.parse(outlineResponse.choices[0].message.content || '{"outline": []}');
+        const chapterContent = chapterResponse.content || `Chapter ${i + 1} content here...`;
+        
+        chapters.push({
+          id: i + 1,
+          title: chapter.title,
+          content: chapterContent,
+          wordCount: chapterContent.split(' ').length,
+          status: "completed" as const,
+          tokenCount: chapterResponse.tokensUsed,
+          cost: chapterResponse.cost
+        });
+      }
 
-      // Generate first chapter content to demonstrate real generation
-      const firstChapterResponse = await openai.chat.completions.create({
-        model: "gpt-4o",
-        messages: [
-          {
-            role: "system",
-            content: `You are a professional author writing in ${request.writingStyle} style. Write engaging chapter content in ${request.perspective} perspective, ${request.tense} tense, with a ${request.tone} tone. Target approximately ${request.wordsPerChapter} words.`
-          },
-          {
-            role: "user",
-            content: `Write Chapter 1 titled "${outlineData.outline[0]?.title || 'Chapter 1'}" for the ${request.genre} book "${titleData.title}". Chapter summary: ${outlineData.outline[0]?.summary || request.prompt}. Character development focus: ${request.characterDevelopment || 'balanced'}. Plot complexity: ${request.plotComplexity || 'moderate'}.`
-          }
-        ],
-        max_tokens: Math.min(4000, request.wordsPerChapter * 2) // Approximate token count
-      });
-
-      const firstChapterContent = firstChapterResponse.choices[0].message.content || '';
+      // Calculate total tokens and estimated cost
+      const totalTokensUsed = titleResponse.tokensUsed + 
+                             outlineResponse.tokensUsed + 
+                             chapters.reduce((sum, ch) => sum + (ch.tokenCount || 0), 0);
       
-      // Calculate costs and stats
-      const totalTokensUsed = (titleResponse.usage?.total_tokens || 0) + 
-                            (outlineResponse.usage?.total_tokens || 0) + 
-                            (firstChapterResponse.usage?.total_tokens || 0);
-      
-      const estimatedCost = totalTokensUsed * 0.00003; // Approximate GPT-4o pricing
-
+      const estimatedCost = titleResponse.cost + outlineResponse.cost + 
+                           chapters.reduce((sum, ch) => sum + (ch.cost || 0), 0);
       const bookId = `book_${Date.now()}_${Math.random().toString(36).substring(7)}`;
-      
-      const chapters = outlineData.outline.map((chapterOutline: any, index: number) => ({
-        id: index + 1,
-        title: chapterOutline.title || `Chapter ${index + 1}`,
-        content: index === 0 ? firstChapterContent : '', // Only first chapter generated initially
-        wordCount: index === 0 ? firstChapterContent.split(' ').length : 0,
-        status: index === 0 ? "completed" as const : "pending" as const
-      }));
 
       return {
         id: bookId,
         title: titleData.title,
-        status: "generating",
-        progress: Math.round((1 / request.chapterCount) * 100), // First chapter completed
-        estimatedTimeRemaining: (request.chapterCount - 1) * 3, // 3 minutes per remaining chapter
-        currentChapter: 1,
+        status: "completed",
+        progress: 100,
+        estimatedTimeRemaining: 0,
+        currentChapter: request.chapterCount,
         totalChapters: request.chapterCount,
-        wordCount: firstChapterContent.split(' ').length,
+        wordCount: chapters.reduce((sum, ch) => sum + ch.wordCount, 0),
         targetWordCount: request.chapterCount * request.wordsPerChapter,
         chapters,
         metadata: {
@@ -235,10 +232,10 @@ class AIService {
           generationVersion: "1.0"
         },
         generationStats: {
-          timeElapsed: 0,
+          timeElapsed: Date.now() - startTime,
           tokensUsed: totalTokensUsed,
           cost: estimatedCost,
-          averageChapterTime: 0,
+          averageChapterTime: Math.round((Date.now() - startTime) / request.chapterCount),
           qualityScore: 8.5 // Could be calculated based on content analysis
         },
         createdAt: new Date().toISOString(),
@@ -394,9 +391,7 @@ class AIService {
       const { client, provider, model } = await this.getUserAIClient(user);
       
       const response = await this.makeAICall(client, provider, model, [
-        model: "gpt-4o",
-        messages: [
-          {
+        {
             role: "system",
             content: "You are a professional book summary writer. Create compelling, concise summaries that capture the essence of a book while being engaging for potential readers."
           },
