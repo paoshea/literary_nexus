@@ -2520,6 +2520,136 @@ export const insertPublishedStoryViewSchema = createInsertSchema(publishedStoryV
 export type UpsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
+// Referral System Tables
+export const referralCodes = pgTable("referral_codes", {
+  id: serial("id").primaryKey(),
+  founderId: varchar("founder_id").notNull().references(() => users.id),
+  code: varchar("code", { length: 20 }).notNull().unique(),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  expiresAt: timestamp("expires_at"), // null for never expires
+  maxUses: integer("max_uses"), // null for unlimited
+  currentUses: integer("current_uses").default(0),
+  metadata: jsonb("metadata"), // Additional tracking data
+});
+
+export const referralInvitations = pgTable("referral_invitations", {
+  id: serial("id").primaryKey(),
+  founderId: varchar("founder_id").notNull().references(() => users.id),
+  referralCodeId: integer("referral_code_id").references(() => referralCodes.id),
+  invitedEmail: varchar("invited_email").notNull(),
+  personalMessage: text("personal_message"),
+  status: varchar("status").default("sent"), // sent, opened, clicked, registered, converted
+  sentAt: timestamp("sent_at").defaultNow(),
+  openedAt: timestamp("opened_at"),
+  clickedAt: timestamp("clicked_at"),
+  registeredAt: timestamp("registered_at"),
+  convertedAt: timestamp("converted_at"),
+  metadata: jsonb("metadata"),
+});
+
+export const referralConversions = pgTable("referral_conversions", {
+  id: serial("id").primaryKey(),
+  founderId: varchar("founder_id").notNull().references(() => users.id),
+  referredUserId: varchar("referred_user_id").notNull().references(() => users.id),
+  invitationId: integer("invitation_id").references(() => referralInvitations.id),
+  conversionType: varchar("conversion_type").notNull(), // signup, subscription, upgrade
+  subscriptionTier: varchar("subscription_tier"), // free, premium, max
+  revenueValue: decimal("revenue_value", { precision: 10, scale: 2 }),
+  commissionRate: decimal("commission_rate", { precision: 5, scale: 4 }), // e.g., 0.0500 for 5%
+  commissionAmount: decimal("commission_amount", { precision: 10, scale: 2 }),
+  conversionDate: timestamp("conversion_date").defaultNow(),
+  metadata: jsonb("metadata"),
+});
+
+export const founderPoints = pgTable("founder_points", {
+  id: serial("id").primaryKey(),
+  founderId: varchar("founder_id").notNull().references(() => users.id),
+  actionType: varchar("action_type").notNull(), // invitation_sent, signup, conversion, retention
+  pointsEarned: integer("points_earned").notNull(),
+  referenceId: integer("reference_id"), // Links to invitation, conversion, etc.
+  referenceType: varchar("reference_type"), // invitation, conversion, milestone
+  description: text("description"),
+  earnedAt: timestamp("earned_at").defaultNow(),
+  metadata: jsonb("metadata"),
+});
+
+export const founderAnalytics = pgTable("founder_analytics", {
+  id: serial("id").primaryKey(),
+  founderId: varchar("founder_id").notNull().references(() => users.id),
+  metricType: varchar("metric_type").notNull(), // daily_invites, monthly_conversions, total_revenue
+  metricValue: decimal("metric_value", { precision: 15, scale: 2 }).notNull(),
+  calculationPeriod: varchar("calculation_period").notNull(), // daily, weekly, monthly, all_time
+  calculatedAt: timestamp("calculated_at").defaultNow(),
+  metadata: jsonb("metadata"),
+});
+
+export const referralRewards = pgTable("referral_rewards", {
+  id: serial("id").primaryKey(),
+  founderId: varchar("founder_id").notNull().references(() => users.id),
+  rewardType: varchar("reward_type").notNull(), // points, commission, badge, tier_upgrade
+  rewardValue: decimal("reward_value", { precision: 10, scale: 2 }),
+  pointsCost: integer("points_cost"),
+  status: varchar("status").default("pending"), // pending, approved, redeemed, expired
+  requestedAt: timestamp("requested_at").defaultNow(),
+  approvedAt: timestamp("approved_at"),
+  redeemedAt: timestamp("redeemed_at"),
+  expiresAt: timestamp("expires_at"),
+  metadata: jsonb("metadata"),
+});
+
+// Referral System Types
+export type ReferralCode = typeof referralCodes.$inferSelect;
+export type UpsertReferralCode = typeof referralCodes.$inferInsert;
+
+export type ReferralInvitation = typeof referralInvitations.$inferSelect;
+export type UpsertReferralInvitation = typeof referralInvitations.$inferInsert;
+
+export type ReferralConversion = typeof referralConversions.$inferSelect;
+export type UpsertReferralConversion = typeof referralConversions.$inferInsert;
+
+export type FounderPoints = typeof founderPoints.$inferSelect;
+export type UpsertFounderPoints = typeof founderPoints.$inferInsert;
+
+export type FounderAnalytics = typeof founderAnalytics.$inferSelect;
+export type UpsertFounderAnalytics = typeof founderAnalytics.$inferInsert;
+
+export type ReferralReward = typeof referralRewards.$inferSelect;
+export type UpsertReferralReward = typeof referralRewards.$inferInsert;
+
+// Referral System Zod Schemas
+export const insertReferralCodeSchema = createInsertSchema(referralCodes).omit({
+  id: true,
+  createdAt: true,
+  currentUses: true,
+});
+
+export const insertReferralInvitationSchema = createInsertSchema(referralInvitations).omit({
+  id: true,
+  sentAt: true,
+  openedAt: true,
+  clickedAt: true,
+  registeredAt: true,
+  convertedAt: true,
+});
+
+export const insertReferralConversionSchema = createInsertSchema(referralConversions).omit({
+  id: true,
+  conversionDate: true,
+});
+
+export const insertFounderPointsSchema = createInsertSchema(founderPoints).omit({
+  id: true,
+  earnedAt: true,
+});
+
+export const insertReferralRewardSchema = createInsertSchema(referralRewards).omit({
+  id: true,
+  requestedAt: true,
+  approvedAt: true,
+  redeemedAt: true,
+});
+
 // Password reset token types
 export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
 export type InsertPasswordResetToken = typeof passwordResetTokens.$inferInsert;

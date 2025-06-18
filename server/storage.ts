@@ -77,6 +77,12 @@ import {
   contentPerformanceScores,
   marketTrendAnalysis,
   predictionValidations,
+  referralCodes,
+  referralInvitations,
+  referralConversions,
+  founderPoints,
+  founderAnalytics,
+  referralRewards,
   type User,
   type UpsertUser,
   type PhotoStory,
@@ -154,6 +160,18 @@ import {
   type InsertQAQuestion,
   type QARecording,
   type InsertQARecording,
+  type ReferralCode,
+  type UpsertReferralCode,
+  type ReferralInvitation,
+  type UpsertReferralInvitation,
+  type ReferralConversion,
+  type UpsertReferralConversion,
+  type FounderPoints,
+  type UpsertFounderPoints,
+  type FounderAnalytics,
+  type UpsertFounderAnalytics,
+  type ReferralReward,
+  type UpsertReferralReward,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, asc, and, or, like, sql, count, inArray, gte, lte, sum, avg, isNotNull, ne, gt } from "drizzle-orm";
@@ -545,6 +563,37 @@ export interface IStorage {
   getHistoricalRevenueData(months: number): Promise<any[]>;
   getPlatformMetrics(): Promise<any>;
   getUserBehaviorData(userId: string, days: number): Promise<any>;
+
+  // Referral System Operations
+  createReferralCode(codeData: UpsertReferralCode): Promise<ReferralCode>;
+  getReferralCode(founderId: string): Promise<ReferralCode | undefined>;
+  getReferralCodeByCode(code: string): Promise<ReferralCode | undefined>;
+  updateReferralCodeUsage(codeId: number): Promise<void>;
+  
+  createReferralInvitation(invitationData: UpsertReferralInvitation): Promise<ReferralInvitation>;
+  getReferralInvitations(founderId: string): Promise<ReferralInvitation[]>;
+  updateInvitationStatus(invitationId: number, status: string, timestamp?: Date): Promise<void>;
+  
+  createReferralConversion(conversionData: UpsertReferralConversion): Promise<ReferralConversion>;
+  getReferralConversions(founderId: string): Promise<ReferralConversion[]>;
+  getFounderConversions(founderId: string, period?: string): Promise<any[]>;
+  
+  addFounderPoints(pointsData: UpsertFounderPoints): Promise<FounderPoints>;
+  getFounderPoints(founderId: string): Promise<number>;
+  getFounderPointsHistory(founderId: string): Promise<FounderPoints[]>;
+  
+  createFounderAnalytics(analyticsData: UpsertFounderAnalytics): Promise<FounderAnalytics>;
+  getFounderAnalytics(founderId: string, metricType?: string, period?: string): Promise<FounderAnalytics[]>;
+  updateFounderAnalytics(founderId: string, metrics: any): Promise<void>;
+  
+  createReferralReward(rewardData: UpsertReferralReward): Promise<ReferralReward>;
+  getFounderRewards(founderId: string): Promise<ReferralReward[]>;
+  updateRewardStatus(rewardId: number, status: string): Promise<void>;
+  
+  // Platform Owner Analytics for Referrals
+  getAllFoundersPerformance(): Promise<any[]>;
+  getFounderReferredUsers(founderId: string): Promise<any[]>;
+  getFounderUsageStats(founderId: string): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -6623,6 +6672,258 @@ export class DatabaseStorage implements IStorage {
     }
     
     return { message: 'Widget data loaded successfully' };
+  }
+  // Referral System Operations
+  async createReferralCode(codeData: UpsertReferralCode): Promise<ReferralCode> {
+    const [code] = await db.insert(referralCodes).values(codeData).returning();
+    return code;
+  }
+
+  async getReferralCode(founderId: string): Promise<ReferralCode | undefined> {
+    const [code] = await db.select().from(referralCodes).where(eq(referralCodes.founderId, founderId));
+    return code;
+  }
+
+  async getReferralCodeByCode(code: string): Promise<ReferralCode | undefined> {
+    const [referralCode] = await db.select().from(referralCodes).where(eq(referralCodes.code, code));
+    return referralCode;
+  }
+
+  async updateReferralCodeUsage(codeId: number): Promise<void> {
+    await db.update(referralCodes)
+      .set({ 
+        usageCount: sql`${referralCodes.usageCount} + 1`,
+        updatedAt: new Date()
+      })
+      .where(eq(referralCodes.id, codeId));
+  }
+
+  async createReferralInvitation(invitationData: UpsertReferralInvitation): Promise<ReferralInvitation> {
+    const [invitation] = await db.insert(referralInvitations).values(invitationData).returning();
+    return invitation;
+  }
+
+  async getReferralInvitations(founderId: string): Promise<ReferralInvitation[]> {
+    return await db.select().from(referralInvitations)
+      .where(eq(referralInvitations.founderId, founderId))
+      .orderBy(desc(referralInvitations.createdAt));
+  }
+
+  async updateInvitationStatus(invitationId: number, status: string, timestamp?: Date): Promise<void> {
+    const updateData: any = { status, updatedAt: new Date() };
+    if (status === 'clicked' && timestamp) updateData.clickedAt = timestamp;
+    if (status === 'registered' && timestamp) updateData.registeredAt = timestamp;
+    
+    await db.update(referralInvitations)
+      .set(updateData)
+      .where(eq(referralInvitations.id, invitationId));
+  }
+
+  async createReferralConversion(conversionData: UpsertReferralConversion): Promise<ReferralConversion> {
+    const [conversion] = await db.insert(referralConversions).values(conversionData).returning();
+    return conversion;
+  }
+
+  async getReferralConversions(founderId: string): Promise<ReferralConversion[]> {
+    return await db.select().from(referralConversions)
+      .where(eq(referralConversions.founderId, founderId))
+      .orderBy(desc(referralConversions.conversionDate));
+  }
+
+  async getFounderConversions(founderId: string, period?: string): Promise<any[]> {
+    let query = db.select({
+      id: referralConversions.id,
+      conversionType: referralConversions.conversionType,
+      conversionValue: referralConversions.conversionValue,
+      conversionDate: referralConversions.conversionDate,
+      referredUserId: referralConversions.referredUserId,
+      metadata: referralConversions.metadata
+    }).from(referralConversions)
+      .where(eq(referralConversions.founderId, founderId));
+
+    if (period) {
+      const now = new Date();
+      let startDate: Date;
+      
+      switch (period) {
+        case 'week':
+          startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+          break;
+        case 'month':
+          startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+          break;
+        case 'quarter':
+          startDate = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+          break;
+        default:
+          startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      }
+      
+      query = query.where(and(
+        eq(referralConversions.founderId, founderId),
+        gte(referralConversions.conversionDate, startDate)
+      ));
+    }
+
+    return await query.orderBy(desc(referralConversions.conversionDate));
+  }
+
+  async addFounderPoints(pointsData: UpsertFounderPoints): Promise<FounderPoints> {
+    const [points] = await db.insert(founderPoints).values(pointsData).returning();
+    return points;
+  }
+
+  async getFounderPoints(founderId: string): Promise<number> {
+    const result = await db.select({ total: sum(founderPoints.points) })
+      .from(founderPoints)
+      .where(eq(founderPoints.founderId, founderId));
+    
+    return result[0]?.total || 0;
+  }
+
+  async getFounderPointsHistory(founderId: string): Promise<FounderPoints[]> {
+    return await db.select().from(founderPoints)
+      .where(eq(founderPoints.founderId, founderId))
+      .orderBy(desc(founderPoints.createdAt));
+  }
+
+  async createFounderAnalytics(analyticsData: UpsertFounderAnalytics): Promise<FounderAnalytics> {
+    const [analytics] = await db.insert(founderAnalytics).values(analyticsData).returning();
+    return analytics;
+  }
+
+  async getFounderAnalytics(founderId: string, metricType?: string, period?: string): Promise<FounderAnalytics[]> {
+    let query = db.select().from(founderAnalytics)
+      .where(eq(founderAnalytics.founderId, founderId));
+
+    if (metricType) {
+      query = query.where(and(
+        eq(founderAnalytics.founderId, founderId),
+        eq(founderAnalytics.metricType, metricType)
+      ));
+    }
+
+    if (period) {
+      const now = new Date();
+      let startDate: Date;
+      
+      switch (period) {
+        case 'week':
+          startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+          break;
+        case 'month':
+          startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+          break;
+        case 'quarter':
+          startDate = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+          break;
+        default:
+          startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      }
+      
+      query = query.where(and(
+        eq(founderAnalytics.founderId, founderId),
+        gte(founderAnalytics.recordedAt, startDate)
+      ));
+    }
+
+    return await query.orderBy(desc(founderAnalytics.recordedAt));
+  }
+
+  async updateFounderAnalytics(founderId: string, metrics: any): Promise<void> {
+    // Create new analytics records for each metric
+    const promises = Object.entries(metrics).map(([metricType, metricValue]) => 
+      this.createFounderAnalytics({
+        founderId,
+        metricType,
+        metricValue: metricValue as number,
+        recordedAt: new Date()
+      })
+    );
+    
+    await Promise.all(promises);
+  }
+
+  async createReferralReward(rewardData: UpsertReferralReward): Promise<ReferralReward> {
+    const [reward] = await db.insert(referralRewards).values(rewardData).returning();
+    return reward;
+  }
+
+  async getFounderRewards(founderId: string): Promise<ReferralReward[]> {
+    return await db.select().from(referralRewards)
+      .where(eq(referralRewards.founderId, founderId))
+      .orderBy(desc(referralRewards.earnedAt));
+  }
+
+  async updateRewardStatus(rewardId: number, status: string): Promise<void> {
+    await db.update(referralRewards)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(referralRewards.id, rewardId));
+  }
+
+  async getAllFoundersPerformance(): Promise<any[]> {
+    const founderStats = await db.select({
+      founderId: referralCodes.founderId,
+      totalReferrals: referralCodes.usageCount,
+      totalPoints: sql<number>`COALESCE(SUM(${founderPoints.points}), 0)`,
+      totalConversions: sql<number>`COUNT(${referralConversions.id})`,
+      totalRewards: sql<number>`COUNT(${referralRewards.id})`,
+      lastActivity: sql<Date>`MAX(GREATEST(${referralCodes.updatedAt}, ${founderPoints.createdAt}, ${referralConversions.conversionDate}))`
+    })
+    .from(referralCodes)
+    .leftJoin(founderPoints, eq(referralCodes.founderId, founderPoints.founderId))
+    .leftJoin(referralConversions, eq(referralCodes.founderId, referralConversions.founderId))
+    .leftJoin(referralRewards, eq(referralCodes.founderId, referralRewards.founderId))
+    .groupBy(referralCodes.founderId);
+
+    return founderStats;
+  }
+
+  async getFounderReferredUsers(founderId: string): Promise<any[]> {
+    const referredUsers = await db.select({
+      userId: referralConversions.referredUserId,
+      conversionDate: referralConversions.conversionDate,
+      conversionType: referralConversions.conversionType,
+      conversionValue: referralConversions.conversionValue,
+      userEmail: users.email,
+      userName: sql<string>`CONCAT(${users.firstName}, ' ', ${users.lastName})`,
+      userTier: users.subscriptionTier,
+      userJoinDate: users.createdAt
+    })
+    .from(referralConversions)
+    .leftJoin(users, eq(referralConversions.referredUserId, users.id))
+    .where(eq(referralConversions.founderId, founderId))
+    .orderBy(desc(referralConversions.conversionDate));
+
+    return referredUsers;
+  }
+
+  async getFounderUsageStats(founderId: string): Promise<any> {
+    const [stats] = await db.select({
+      totalInvitations: sql<number>`COUNT(${referralInvitations.id})`,
+      clickedInvitations: sql<number>`COUNT(CASE WHEN ${referralInvitations.status} = 'clicked' THEN 1 END)`,
+      registeredUsers: sql<number>`COUNT(CASE WHEN ${referralInvitations.status} = 'registered' THEN 1 END)`,
+      conversionRate: sql<number>`CASE WHEN COUNT(${referralInvitations.id}) > 0 THEN (COUNT(CASE WHEN ${referralInvitations.status} = 'registered' THEN 1 END) * 100.0 / COUNT(${referralInvitations.id})) ELSE 0 END`,
+      totalPoints: sql<number>`COALESCE(SUM(${founderPoints.points}), 0)`,
+      totalRewards: sql<number>`COUNT(${referralRewards.id})`,
+      pendingRewards: sql<number>`COUNT(CASE WHEN ${referralRewards.status} = 'pending' THEN 1 END)`,
+      paidRewards: sql<number>`COUNT(CASE WHEN ${referralRewards.status} = 'paid' THEN 1 END)`
+    })
+    .from(referralInvitations)
+    .leftJoin(founderPoints, eq(referralInvitations.founderId, founderPoints.founderId))
+    .leftJoin(referralRewards, eq(referralInvitations.founderId, referralRewards.founderId))
+    .where(eq(referralInvitations.founderId, founderId));
+
+    return stats || {
+      totalInvitations: 0,
+      clickedInvitations: 0,
+      registeredUsers: 0,
+      conversionRate: 0,
+      totalPoints: 0,
+      totalRewards: 0,
+      pendingRewards: 0,
+      paidRewards: 0
+    };
   }
 }
 
