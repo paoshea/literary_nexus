@@ -463,6 +463,112 @@ function TestZoneWithNotifications() {
     }
   };
 
+  const runPaymentTests = async () => {
+    setLoading('payments');
+    try {
+      const results = {
+        subscriptionPlans: null,
+        paymentMethods: null,
+        billingHistory: null,
+        usageOverages: null,
+        promoCodeValidation: null,
+        testsPassed: 0,
+        totalTests: 5
+      };
+
+      // Test 1: Get Subscription Plans
+      try {
+        const plansResponse = await apiRequest('GET', '/api/payment/plans');
+        const plansData = await plansResponse.json();
+        results.subscriptionPlans = {
+          status: 'success',
+          planCount: plansData.length || 0,
+          message: `Found ${plansData.length || 0} subscription plans`
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.subscriptionPlans = { status: 'error', message: 'Failed to fetch subscription plans' };
+      }
+
+      // Test 2: Get Payment Methods
+      try {
+        const methodsResponse = await apiRequest('GET', '/api/payment/methods');
+        const methodsData = await methodsResponse.json();
+        results.paymentMethods = {
+          status: 'success',
+          methodCount: methodsData.length || 0,
+          message: `Found ${methodsData.length || 0} payment methods`
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.paymentMethods = { status: 'error', message: 'Failed to fetch payment methods' };
+      }
+
+      // Test 3: Get Billing History
+      try {
+        const historyResponse = await apiRequest('GET', '/api/payment/billing-history');
+        const historyData = await historyResponse.json();
+        results.billingHistory = {
+          status: 'success',
+          invoiceCount: historyData.length || 0,
+          message: `Found ${historyData.length || 0} billing records`
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.billingHistory = { status: 'error', message: 'Failed to fetch billing history' };
+      }
+
+      // Test 4: Check Usage Overages
+      try {
+        const overageResponse = await apiRequest('GET', '/api/payment/usage-overages');
+        const overageData = await overageResponse.json();
+        results.usageOverages = {
+          status: 'success',
+          overageCount: overageData.length || 0,
+          totalCost: overageData.reduce((sum: number, item: any) => sum + (item.cost || 0), 0),
+          message: `Found ${overageData.length || 0} usage overages`
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.usageOverages = { status: 'error', message: 'Failed to check usage overages' };
+      }
+
+      // Test 5: Validate Promo Code
+      try {
+        const promoResponse = await apiRequest('POST', '/api/payment/validate-promo', {
+          code: 'TEST_PROMO_CODE'
+        });
+        const promoData = await promoResponse.json();
+        results.promoCodeValidation = {
+          status: 'success',
+          isValid: promoData.valid || false,
+          discount: promoData.discountPercent || promoData.discountAmount || 0,
+          message: `Promo code validation ${promoData.valid ? 'successful' : 'failed'}`
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.promoCodeValidation = { status: 'error', message: 'Failed to validate promo code' };
+      }
+
+      setPaymentResults(results);
+      
+      toast({
+        title: "Payment System Tests Complete",
+        description: `${results.testsPassed}/${results.totalTests} payment features tested successfully`,
+        variant: results.testsPassed === results.totalTests ? "default" : "destructive",
+      });
+    } catch (error) {
+      console.error('Payment testing error:', error);
+      toast({
+        title: "Payment Testing Failed",
+        description: "Failed to complete payment system testing",
+        variant: "destructive",
+      });
+    } finally {
+      setTimeout(() => setLoading(null), 3000);
+    }
+  };
+
   const runNotificationTests = async () => {
     setLoading('notifications');
     try {
@@ -617,6 +723,153 @@ function TestZoneWithNotifications() {
                   </CardContent>
                 </Card>
               )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="payments">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <DollarSign className="h-5 w-5" />
+                Payment System Testing
+              </CardTitle>
+              <CardDescription>
+                Test comprehensive payment management system including billing, subscriptions, and usage tracking
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Button 
+                onClick={runPaymentTests}
+                disabled={loading === 'payments'}
+                className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base w-full sm:w-auto"
+              >
+                {loading === 'payments' ? (
+                  <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                ) : (
+                  <DollarSign className="h-4 w-4" />
+                )}
+                <span className="truncate">Run Payment System Tests</span>
+              </Button>
+              
+              {paymentResults && (
+                <Card className="bg-muted/50">
+                  <CardContent className="pt-4">
+                    <h4 className="font-medium mb-2">Payment System Test Results</h4>
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <div className={`w-2 h-2 rounded-full ${paymentResults.testsPassed === paymentResults.totalTests ? 'bg-green-500' : 'bg-red-500'}`} />
+                        <span className="font-medium">Tests Passed: {paymentResults.testsPassed}/{paymentResults.totalTests}</span>
+                      </div>
+                      
+                      <div className="grid gap-2">
+                        {paymentResults.subscriptionPlans && (
+                          <div className="flex justify-between items-center p-2 bg-gray-50 dark:bg-gray-800 rounded">
+                            <span className="text-sm">Subscription Plans</span>
+                            <div className="flex items-center gap-2">
+                              <div className={`w-1.5 h-1.5 rounded-full ${paymentResults.subscriptionPlans.status === 'success' ? 'bg-green-500' : 'bg-red-500'}`} />
+                              <span className="text-xs">{paymentResults.subscriptionPlans.message}</span>
+                            </div>
+                          </div>
+                        )}
+                        
+                        {paymentResults.paymentMethods && (
+                          <div className="flex justify-between items-center p-2 bg-gray-50 dark:bg-gray-800 rounded">
+                            <span className="text-sm">Payment Methods</span>
+                            <div className="flex items-center gap-2">
+                              <div className={`w-1.5 h-1.5 rounded-full ${paymentResults.paymentMethods.status === 'success' ? 'bg-green-500' : 'bg-red-500'}`} />
+                              <span className="text-xs">{paymentResults.paymentMethods.message}</span>
+                            </div>
+                          </div>
+                        )}
+                        
+                        {paymentResults.billingHistory && (
+                          <div className="flex justify-between items-center p-2 bg-gray-50 dark:bg-gray-800 rounded">
+                            <span className="text-sm">Billing History</span>
+                            <div className="flex items-center gap-2">
+                              <div className={`w-1.5 h-1.5 rounded-full ${paymentResults.billingHistory.status === 'success' ? 'bg-green-500' : 'bg-red-500'}`} />
+                              <span className="text-xs">{paymentResults.billingHistory.message}</span>
+                            </div>
+                          </div>
+                        )}
+                        
+                        {paymentResults.usageOverages && (
+                          <div className="flex justify-between items-center p-2 bg-gray-50 dark:bg-gray-800 rounded">
+                            <span className="text-sm">Usage Overages</span>
+                            <div className="flex items-center gap-2">
+                              <div className={`w-1.5 h-1.5 rounded-full ${paymentResults.usageOverages.status === 'success' ? 'bg-green-500' : 'bg-red-500'}`} />
+                              <span className="text-xs">{paymentResults.usageOverages.message}</span>
+                            </div>
+                          </div>
+                        )}
+                        
+                        {paymentResults.promoCodeValidation && (
+                          <div className="flex justify-between items-center p-2 bg-gray-50 dark:bg-gray-800 rounded">
+                            <span className="text-sm">Promo Code Validation</span>
+                            <div className="flex items-center gap-2">
+                              <div className={`w-1.5 h-1.5 rounded-full ${paymentResults.promoCodeValidation.status === 'success' ? 'bg-green-500' : 'bg-red-500'}`} />
+                              <span className="text-xs">{paymentResults.promoCodeValidation.message}</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              <Card className="bg-muted/50">
+                <CardContent className="pt-4">
+                  <h4 className="font-medium mb-2">Payment Features Overview</h4>
+                  <div className="space-y-2 text-xs sm:text-sm">
+                    <div className="grid gap-2">
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Subscription Plan Management</span>
+                        <span className="text-green-600 text-xs font-medium">Active</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Payment Method Storage</span>
+                        <span className="text-green-600 text-xs font-medium">Active</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Billing History Tracking</span>
+                        <span className="text-green-600 text-xs font-medium">Active</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Usage Overage Monitoring</span>
+                        <span className="text-green-600 text-xs font-medium">Active</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Promotional Code System</span>
+                        <span className="text-green-600 text-xs font-medium">Active</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Automated Email Notifications</span>
+                        <span className="text-blue-600 text-xs font-medium">Enhanced</span>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-2">
+                <Button 
+                  variant="outline"
+                  onClick={() => window.open('/payment-management', '_blank')}
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
+                >
+                  <DollarSign className="h-4 w-4" />
+                  <span className="truncate">Open Payment Management</span>
+                </Button>
+                <Button 
+                  variant="outline"
+                  onClick={() => window.open('/billing', '_blank')}
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
+                >
+                  <CreditCard className="h-4 w-4" />
+                  <span className="truncate">Open Billing Portal</span>
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

@@ -98,6 +98,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
     icon: User,
     items: [
       { href: "/profile", label: "Profile", description: "Account settings" },
+      { href: "/payment-management", label: "Payment Management", description: "Billing & subscriptions" },
       { href: "/platform-settings", label: "Platform Settings", description: "Admin controls" },
       { href: "/founding-members", label: "Founding Members", description: "Member management" },
       { href: "/notifications", label: "Notifications", description: "Activity updates" }
