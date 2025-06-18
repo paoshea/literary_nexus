@@ -60,7 +60,7 @@ import EnhancedMessaging from "@/pages/enhanced-messaging";
 import PlatformSettings from "@/pages/platform-settings";
 import PlatformOwnerAnalytics from "@/pages/platform-owner-analytics";
 import FoundingMembersPage from "@/pages/founding-members";
-import FeaturingNowNew from "@/pages/featuring-now-new";
+import FeaturingNow from "@/pages/featuring-now";
 import ComingSoon from "@/pages/coming-soon";
 import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import SelfPublishingMarketplace from "@/pages/self-publishing-marketplace";
@@ -68,14 +68,14 @@ import ReaderMotivationSimple from "@/pages/reader-motivation-simple";
 import WriterDashboardSimple from "@/pages/writer-dashboard-simple";
 import PhotoBooks from "@/pages/photo-books";
 import PhotoBooksDemo from "@/pages/photo-books-demo";
-import PhotoStoryCreation from "@/pages/photo-story-creation-new";
+import PhotoStoryCreation from "@/pages/photo-story-creation";
 import PhotoStoryGallery from "@/pages/photo-story-gallery";
 import MultimediaTools from "@/pages/multimedia-tools";
 import PhotoCollaboration from "@/pages/photo-collaboration";
 import JournalSharing from "@/pages/journal-sharing";
 import PhotoStorySharing from "@/pages/photo-story-sharing";
 import BlogAnalytics from "@/pages/blog-analytics";
-import JournalLibrary from "@/pages/journal-library-new";
+import JournalLibrary from "@/pages/journal-library";
 import CollaborativeQuoteBook from "@/pages/collaborative-quote-book";
 
 import SharedQuoteBook from "@/pages/shared-quote-book";
@@ -173,7 +173,7 @@ function Router() {
         <Route path="/book-editor" component={BookEditor} />
         <Route path="/book/:bookId/view" component={BookViewer} />
         <Route path="/profile" component={Profile} />
-        <Route path="/featuring-now" component={FeaturingNowNew} />
+        <Route path="/featuring-now" component={FeaturingNow} />
         <Route path="/coming-soon" component={ComingSoon} />
         <Route path="/onboarding-showcase" component={OnboardingShowcase} />
         <Route path="/settings" component={Settings} />
