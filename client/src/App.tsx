@@ -98,6 +98,7 @@ import ReadingStats from "@/pages/reading-stats";
 import AIWritingAssistant from "@/pages/ai-writing-assistant";
 import AuthorAnalytics from "@/pages/author-analytics";
 import WritingGoals from "@/pages/writing-goals";
+import ReferralDashboard from "@/pages/referral-dashboard";
 import WritingChallenges from "@/pages/writing-challenges";
 import CollaborationHub from "@/pages/collaboration-hub";
 import LearningCenter from "@/pages/learning-center";
@@ -190,6 +191,7 @@ function Router() {
         <Route path="/platform-settings" component={PlatformSettings} />
         <Route path="/platform-owner-analytics" component={PlatformOwnerAnalytics} />
         <Route path="/founding-members" component={FoundingMembersPage} />
+        <Route path="/referral-dashboard" component={ReferralDashboard} />
         <Route path="/reader-gamification" component={ReaderGamification} />
         <Route path="/author-gamification" component={AuthorGamification} />
         <Route path="/chat" component={Chat} />
