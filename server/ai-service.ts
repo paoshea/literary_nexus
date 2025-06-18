@@ -1,8 +1,10 @@
 import OpenAI from "openai";
+import Anthropic from "@anthropic-ai/sdk";
 import { type User } from "@shared/schema";
+import { storage } from "./storage";
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+// the newest Anthropic model is "claude-3-7-sonnet-20250219" which was released February 24, 2025
 
 export interface BookGenerationRequest {
   prompt: string;
@@ -98,26 +100,65 @@ export interface ContentGenerationResponse {
 }
 
 class AIService {
+  private openaiClient: OpenAI | null = null;
+  private anthropicClient: Anthropic | null = null;
+
+  constructor() {
+    this.initializeClients();
+  }
+
+  private initializeClients() {
+    if (process.env.OPENAI_API_KEY) {
+      this.openaiClient = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+    }
+    if (process.env.ANTHROPIC_API_KEY) {
+      this.anthropicClient = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+    }
+  }
+
+  private async getUserAIClient(user: User): Promise<{ client: OpenAI | Anthropic; provider: string; model: string }> {
+    // Use user's API keys if available and they're a founding member
+    if (user.isFoundingAuthor && user.openaiApiKey && user.openaiApiKey.startsWith('sk-')) {
+      const userOpenAI = new OpenAI({ apiKey: user.openaiApiKey });
+      return { client: userOpenAI, provider: 'openai', model: 'gpt-4o' };
+    }
+    
+    if (user.isFoundingAuthor && user.anthropicApiKey && user.anthropicApiKey.startsWith('sk-ant-')) {
+      const userAnthropic = new Anthropic({ apiKey: user.anthropicApiKey });
+      return { client: userAnthropic, provider: 'anthropic', model: 'claude-3-7-sonnet-20250219' };
+    }
+
+    // Fall back to system keys for founding members
+    if (user.isFoundingAuthor) {
+      if (this.openaiClient) {
+        return { client: this.openaiClient, provider: 'openai', model: 'gpt-4o' };
+      }
+      if (this.anthropicClient) {
+        return { client: this.anthropicClient, provider: 'anthropic', model: 'claude-3-7-sonnet-20250219' };
+      }
+    }
+
+    throw new Error('AI services are only available to founding members with valid API keys');
+  }
+
   async generateBook(user: User, request: BookGenerationRequest): Promise<BookGenerationResponse> {
     try {
+      const { client, provider, model } = await this.getUserAIClient(user);
+      
       // Generate book title first
-      const titleResponse = await openai.chat.completions.create({
-        model: "gpt-4o",
-        messages: [
-          {
-            role: "system",
-            content: `You are a creative book title generator. Create compelling, marketable book titles based on the given parameters. Respond with JSON in this format: { "title": "Generated Title", "subtitle": "Optional Subtitle" }`
-          },
-          {
-            role: "user",
-            content: `Generate a ${request.genre} book title for: ${request.prompt}. Target audience: ${request.targetAudience}. Writing style: ${request.writingStyle}. Tone: ${request.tone}.`
-          }
-        ],
-        response_format: { type: "json_object" },
-        max_tokens: 200
-      });
+      const titleResponse = await this.makeAICall(client, provider, model, [
+        {
+          role: "system",
+          content: `You are a creative book title generator. Create compelling, marketable book titles based on the given parameters. Respond with JSON in this format: { "title": "Generated Title", "subtitle": "Optional Subtitle" }`
+        },
+        {
+          role: "user",
+          content: `Generate a ${request.genre} book title for: ${request.prompt}. Target audience: ${request.targetAudience}. Writing style: ${request.writingStyle}. Tone: ${request.tone}.`
+        }
+      ], 200);
 
-      const titleData = JSON.parse(titleResponse.choices[0].message.content || '{"title": "Untitled Book"}');
+      const titleData = JSON.parse(titleResponse.content || '{"title": "Untitled Book"}');
+
 
       // Generate book outline
       const outlineResponse = await openai.chat.completions.create({
@@ -210,6 +251,73 @@ class AIService {
     }
   }
 
+  private async makeAICall(
+    client: OpenAI | Anthropic, 
+    provider: string, 
+    model: string, 
+    messages: Array<{role: string; content: string}>, 
+    maxTokens: number = 1000
+  ): Promise<{content: string; tokensUsed: number; cost: number}> {
+    const startTime = Date.now();
+    
+    if (provider === 'openai' && client instanceof OpenAI) {
+      const response = await client.chat.completions.create({
+        model,
+        messages: messages as any,
+        max_tokens: maxTokens,
+        response_format: { type: "json_object" }
+      });
+      
+      const tokensUsed = response.usage?.total_tokens || 0;
+      const cost = this.calculateOpenAICost(model, response.usage?.prompt_tokens || 0, response.usage?.completion_tokens || 0);
+      
+      return {
+        content: response.choices[0].message.content || '',
+        tokensUsed,
+        cost
+      };
+    } else if (provider === 'anthropic' && client instanceof Anthropic) {
+      const response = await client.messages.create({
+        model,
+        max_tokens: maxTokens,
+        messages: messages.filter(m => m.role !== 'system') as any,
+        system: messages.find(m => m.role === 'system')?.content
+      });
+      
+      const tokensUsed = response.usage.input_tokens + response.usage.output_tokens;
+      const cost = this.calculateAnthropicCost(model, response.usage.input_tokens, response.usage.output_tokens);
+      
+      return {
+        content: response.content[0].type === 'text' ? response.content[0].text : '',
+        tokensUsed,
+        cost
+      };
+    }
+    
+    throw new Error('Invalid AI client configuration');
+  }
+
+  private calculateOpenAICost(model: string, promptTokens: number, completionTokens: number): number {
+    const rates = {
+      'gpt-4o': { input: 0.005, output: 0.015 },
+      'gpt-4o-mini': { input: 0.00015, output: 0.0006 },
+      'gpt-4': { input: 0.03, output: 0.06 }
+    };
+    
+    const rate = rates[model as keyof typeof rates] || rates['gpt-4o'];
+    return (promptTokens * rate.input + completionTokens * rate.output) / 1000;
+  }
+
+  private calculateAnthropicCost(model: string, inputTokens: number, outputTokens: number): number {
+    const rates = {
+      'claude-3-7-sonnet-20250219': { input: 0.003, output: 0.015 },
+      'claude-3-haiku-20240307': { input: 0.00025, output: 0.00125 }
+    };
+    
+    const rate = rates[model as keyof typeof rates] || rates['claude-3-7-sonnet-20250219'];
+    return (inputTokens * rate.input + outputTokens * rate.output) / 1000;
+  }
+
   async generateContent(user: User, request: ContentGenerationRequest): Promise<ContentGenerationResponse> {
     try {
       const systemPrompt = this.buildContentSystemPrompt(request);
@@ -281,9 +389,11 @@ class AIService {
     }
   }
 
-  async generateBookSummary(bookTitle: string, bookContent: string): Promise<string> {
+  async generateBookSummary(user: User, bookTitle: string, bookContent: string): Promise<string> {
     try {
-      const response = await openai.chat.completions.create({
+      const { client, provider, model } = await this.getUserAIClient(user);
+      
+      const response = await this.makeAICall(client, provider, model, [
         model: "gpt-4o",
         messages: [
           {
