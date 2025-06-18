@@ -10145,13 +10145,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`Generating AI reflection for founding member: ${user.firstName} ${user.lastName} (${user.email})`);
       
-      // Generate AI reflection using the platform's API key
-      const reflection = await aiService.generateQuoteReflection(user, {
-        quoteText,
-        author,
-        theme: theme || 'inspiration',
-        source: source || ''
-      });
+      // Generate AI reflection using the consolidated AI service
+      const { aiService: consolidatedAiService } = await import('./ai-service');
+      
+      // Use a simple content generation request for quote reflection
+      const reflectionRequest = {
+        draftText: `Quote: "${quoteText}" by ${author}`,
+        expansionType: 'emotional',
+        styleOptions: { theme: theme || 'inspiration' },
+        targetLength: 'short',
+        genre: 'philosophical'
+      };
+      
+      const contentResult = await consolidatedAiService.generateContent(user, reflectionRequest);
+      const reflection = contentResult.generatedContent;
 
       res.json({ 
         reflection,
