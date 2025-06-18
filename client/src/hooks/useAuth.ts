@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import type { User } from "@shared/schema";
 
 export function useAuth() {
@@ -9,14 +10,6 @@ export function useAuth() {
       const deploymentVersion = "2025-06-17-v7-comprehensive-fix";
       const cacheBuster = Date.now();
       const response = await apiRequest("GET", `/api/auth/user?_t=${cacheBuster}&_v=${deploymentVersion}`);
-        credentials: "include",
-        cache: "no-cache",
-        headers: {
-          'Cache-Control': 'no-cache, no-store, must-revalidate',
-          'Pragma': 'no-cache',
-          'Expires': '0'
-        }
-      });
       
       if (response.status === 401) {
         return null;

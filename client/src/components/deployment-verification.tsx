@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
+import { apiRequest } from '@/lib/queryClient';
 
 /**
  * Deployment Verification Component
@@ -18,9 +19,6 @@ export function DeploymentVerification() {
     queryKey: ['/api/health'],
     queryFn: async () => {
       const response = await apiRequest("GET", '/api/health');
-        cache: 'no-cache',
-        headers: { 'Cache-Control': 'no-cache' }
-      });
       return response.ok ? { status: 'healthy' } : { status: 'unhealthy' };
     },
     retry: false,

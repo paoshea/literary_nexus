@@ -121,7 +121,7 @@ export function ForumInterface({ bookId, showBookSelection = false, hideHeader =
   // Get forum posts
   const { data: forumPosts = [], isLoading: postsLoading } = useQuery({
     queryKey: ["/api/forum/posts", bookId],
-    queryFn: () => {
+    queryFn: async () => {
       const url = bookId ? `/api/forum/posts?bookId=${bookId}` : "/api/forum/posts";
       const response = await apiRequest("GET", url);
       return response.json();

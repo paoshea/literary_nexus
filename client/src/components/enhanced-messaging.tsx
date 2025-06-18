@@ -90,7 +90,7 @@ export function EnhancedMessaging({ initialUserId, initialBookId }: EnhancedMess
   const { data: threadMessages = [], isLoading: threadLoading } = useQuery({
     queryKey: ["/api/messages/thread", selectedThread, selectedBookId],
     enabled: !!selectedThread,
-    queryFn: () => {
+    queryFn: async () => {
       const url = selectedBookId 
         ? `/api/messages/thread/${selectedThread}?bookId=${selectedBookId}`
         : `/api/messages/thread/${selectedThread}`;

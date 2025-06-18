@@ -18,7 +18,7 @@ export default function Chat() {
   const { data: recipient } = useQuery({
     queryKey: ["/api/user", userId],
     queryFn: () => 
-      fetch(`/api/user/${userId}`, { credentials: "include" })
+      apiRequest("GET", `/api/user/${userId}`)
         .then(res => res.ok ? res.json() : null),
     enabled: !!userId && userId !== user?.id,
   });
@@ -26,7 +26,7 @@ export default function Chat() {
   const { data: book } = useQuery({
     queryKey: ["/api/books", bookId],
     queryFn: () => 
-      fetch(`/api/books/${bookId}`, { credentials: "include" })
+      apiRequest("GET", `/api/books/${bookId}`)
         .then(res => res.ok ? res.json() : null),
     enabled: !!bookId,
   });

@@ -33,7 +33,7 @@ export async function submitQuote(
     console.log('📖 Target book ID:', options.bookId);
     
     // Fetch fresh book data to prevent race conditions
-    const freshBookResponse = await fetch(`/api/photo-stories/${options.bookId}`, {
+    const freshBookResponse = await apiRequest("GET", `/api/photo-stories/${options.bookId}`);
       credentials: 'include'
     });
     const freshBook = await freshBookResponse.json();
@@ -46,7 +46,7 @@ export async function submitQuote(
     if (!finalReflection && options.enableAIReflection && options.user?.isFoundingAuthor) {
       console.log('🤖 Generating AI reflection for founding member');
       try {
-        const aiResponse = await fetch('/api/ai/generate-quote-reflection', {
+        const aiResponse = await apiRequest("POST", '/api/ai/generate-quote-reflection', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
