@@ -1296,6 +1296,118 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Enhanced Notification System Routes
+  app.post('/api/user-analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const analytics = await storage.createUserAnalytics({
+        userId,
+        ...req.body
+      });
+      
+      // Trigger progress checks
+      const { enhancedNotificationService } = await import('./enhanced-notification-service');
+      await enhancedNotificationService.checkAuthorWritingProgress(userId);
+      await enhancedNotificationService.checkSalesMilestones(userId);
+      
+      res.json(analytics);
+    } catch (error) {
+      console.error('Analytics creation error:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get('/api/user-analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const { startDate, endDate } = req.query;
+      
+      const analytics = await storage.getUserAnalytics(
+        userId,
+        startDate ? new Date(startDate) : undefined,
+        endDate ? new Date(endDate) : undefined
+      );
+      
+      res.json(analytics);
+    } catch (error) {
+      console.error('Analytics fetch error:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post('/api/writing-goals', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const goal = await storage.createWritingGoal({
+        userId,
+        ...req.body
+      });
+      res.json(goal);
+    } catch (error) {
+      console.error('Writing goal creation error:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get('/api/writing-goals', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const goals = await storage.getUserWritingGoals(userId);
+      res.json(goals);
+    } catch (error) {
+      console.error('Writing goals fetch error:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.put('/api/writing-goals/:goalId', isAuthenticated, async (req: any, res) => {
+    try {
+      const { goalId } = req.params;
+      const updates = req.body;
+      const goal = await storage.updateWritingGoal(parseInt(goalId), updates);
+      res.json(goal);
+    } catch (error) {
+      console.error('Writing goal update error:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Initialize notification templates
+  app.post('/api/admin/init-notification-templates', isAuthenticated, async (req: any, res) => {
+    try {
+      // Only allow platform owners
+      if (!req.user.isPlatformAdmin) {
+        return res.status(403).json({ error: 'Unauthorized' });
+      }
+      
+      const { enhancedNotificationService } = await import('./enhanced-notification-service');
+      await enhancedNotificationService.initializeNotificationTemplates();
+      
+      res.json({ success: true, message: 'Notification templates initialized' });
+    } catch (error) {
+      console.error('Template initialization error:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Weekly progress summary trigger (for testing/manual trigger)
+  app.post('/api/admin/trigger-weekly-summary/:userId', isAuthenticated, async (req: any, res) => {
+    try {
+      if (!req.user.isPlatformAdmin) {
+        return res.status(403).json({ error: 'Unauthorized' });
+      }
+      
+      const { userId } = req.params;
+      const { enhancedNotificationService } = await import('./enhanced-notification-service');
+      await enhancedNotificationService.sendWeeklyProgressSummary(userId);
+      
+      res.json({ success: true, message: 'Weekly summary sent' });
+    } catch (error) {
+      console.error('Weekly summary error:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   // Test email notification endpoints (development only)
   app.post('/api/test/notification', async (req: any, res) => {
     try {
