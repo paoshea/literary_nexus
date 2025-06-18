@@ -179,6 +179,10 @@ export class NotificationService {
       };
 
       await storage.createNotification(notification);
+      
+      // Send email notification if enabled
+      await this.sendEmailNotification(platformOwnerId, title, content, '/community');
+      
       console.log(`📧 Platform owner notified of Family Book contribution by: ${contribution.userName}`);
     } catch (error) {
       console.error('Error sending Family Book contribution notification:', error);
@@ -215,6 +219,10 @@ export class NotificationService {
       };
 
       await storage.createNotification(notification);
+      
+      // Send email notification if enabled
+      await this.sendEmailNotification(platformOwnerId, event.title, event.content, event.actionUrl);
+      
       console.log(`📧 Platform owner notified of platform event: ${event.type}`);
     } catch (error) {
       console.error('Error sending platform event notification:', error);

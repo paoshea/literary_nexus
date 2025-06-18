@@ -1296,6 +1296,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update email notification settings
+  app.patch('/api/user/notification-settings', isAuthenticatedWithBypass, async (req: any, res) => {
+    try {
+      // Handle both OAuth and email/password sessions
+      let userId;
+      if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.user?.id) {
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const { emailNotifications } = req.body;
+      
+      if (typeof emailNotifications !== 'boolean') {
+        return res.status(400).json({ message: "emailNotifications must be a boolean" });
+      }
+
+      const updatedUser = await storage.updateUser(userId, { emailNotifications });
+      res.json({ 
+        success: true, 
+        emailNotifications: updatedUser.emailNotifications,
+        message: `Email notifications ${emailNotifications ? 'enabled' : 'disabled'}` 
+      });
+    } catch (error) {
+      console.error("Error updating notification settings:", error);
+      res.status(500).json({ message: "Failed to update notification settings" });
+    }
+  });
+
   app.patch('/api/messages/:id/read', isAuthenticated, async (req: any, res) => {
     try {
       const messageId = parseInt(req.params.id);

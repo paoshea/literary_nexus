@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -232,6 +232,30 @@ export default function SettingsPage() {
         title: "Settings Updated",
         description: "Your general settings have been saved.",
       });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Update Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Save email notification settings mutation
+  const saveEmailNotificationsMutation = useMutation({
+    mutationFn: async (emailNotifications: boolean) => {
+      const response = await apiRequest("PATCH", "/api/user/notification-settings", {
+        emailNotifications
+      });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Notification Settings Updated",
+        description: data.message,
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/auth/user'] });
     },
     onError: (error: Error) => {
       toast({
@@ -1040,7 +1064,10 @@ export default function SettingsPage() {
                   </div>
                   <Switch
                     checked={notificationSettings.emailNotifications}
-                    onCheckedChange={(checked) => setNotificationSettings(prev => ({ ...prev, emailNotifications: checked }))}
+                    onCheckedChange={(checked) => {
+                      setNotificationSettings(prev => ({ ...prev, emailNotifications: checked }));
+                      saveEmailNotificationsMutation.mutate(checked);
+                    }}
                   />
                 </div>
 
