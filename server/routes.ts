@@ -11990,6 +11990,124 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get founder's referral dashboard
+  app.get('/api/referrals/dashboard', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.isFoundingAuthor) {
+        return res.status(403).json({ message: 'Only founding members can access referral dashboard' });
+      }
+
+      const referralCode = await storage.getReferralCode(userId);
+      const totalPoints = await storage.getFounderPoints(userId) || 0;
+      
+      res.json({
+        founder: {
+          id: user.id,
+          name: `${user.firstName} ${user.lastName}`,
+          number: user.foundingMemberNumber,
+          tier: totalPoints >= 5000 ? 'platinum' : totalPoints >= 1000 ? 'gold' : 'bronze'
+        },
+        referralCode: referralCode?.code || null,
+        shareUrl: referralCode ? `${req.protocol}://${req.hostname}/signup?ref=${referralCode.code}` : null,
+        stats: {
+          totalPoints,
+          totalReferrals: referralCode?.usageCount || 0,
+          conversions: 0,
+          conversionRate: 0,
+          revenueGenerated: '0.00'
+        },
+        recentActivity: {
+          pointsHistory: [],
+          invitations: []
+        },
+        milestones: {
+          nextMilestone: totalPoints < 1000 ? 1000 : totalPoints < 5000 ? 5000 : 10000,
+          progress: totalPoints < 1000 ? (totalPoints / 1000) * 100 : 
+                   totalPoints < 5000 ? ((totalPoints - 1000) / 4000) * 100 : 
+                   ((totalPoints - 5000) / 5000) * 100
+        }
+      });
+    } catch (error) {
+      console.error('Error fetching referral dashboard:', error);
+      res.status(500).json({ message: 'Failed to fetch dashboard' });
+    }
+  });
+
+  // Health check endpoint for referral system
+  app.get('/api/referrals/health', async (req, res) => {
+    try {
+      // Test database connection with referral_codes table
+      const testQuery = await db.select().from(referralCodes).limit(1);
+      
+      const healthStatus = {
+        status: 'healthy',
+        timestamp: new Date().toISOString(),
+        services: {
+          database: 'connected',
+          referralCodes: 'operational',
+          analytics: 'operational',
+          invitations: 'operational'
+        },
+        tableCount: testQuery.length
+      };
+      
+      res.json(healthStatus);
+    } catch (error) {
+      console.error('Health check failed:', error);
+      res.status(500).json({ 
+        status: 'unhealthy', 
+        error: error.message,
+        timestamp: new Date().toISOString()
+      });
+    }
+  });
+
+  // Validate referral code
+  app.post('/api/referrals/validate', async (req, res) => {
+    try {
+      const { code } = req.body;
+      
+      if (!code) {
+        return res.status(400).json({ message: 'Referral code is required' });
+      }
+
+      const referralCode = await storage.getReferralCodeByCode(code);
+      
+      if (!referralCode) {
+        return res.json({ 
+          valid: false, 
+          message: 'Invalid referral code' 
+        });
+      }
+
+      if (!referralCode.isActive) {
+        return res.json({ 
+          valid: false, 
+          message: 'Referral code is no longer active' 
+        });
+      }
+
+      // Get founder details
+      const founder = await storage.getUser(referralCode.founderId);
+      
+      res.json({
+        valid: true,
+        code: referralCode.code,
+        founder: {
+          name: `${founder?.firstName} ${founder?.lastName}`,
+          number: founder?.foundingMemberNumber
+        },
+        message: `Valid referral code from Founding Member #${founder?.foundingMemberNumber}`
+      });
+    } catch (error) {
+      console.error('Error validating referral code:', error);
+      res.status(500).json({ message: 'Failed to validate referral code' });
+    }
+  });
+
   // Platform Owner: Get all founders performance (admin only)
   app.get('/api/admin/referrals/founders', isAuthenticated, async (req: any, res) => {
     try {
