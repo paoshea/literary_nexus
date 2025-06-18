@@ -26,8 +26,10 @@ export function MessageThread({ recipientId, bookId, recipientName }: MessageThr
 
   const { data: messages = [], isLoading } = useQuery({
     queryKey: ["/api/messages/thread", recipientId, bookId],
-    queryFn: () => 
-      fetch(`/api/messages/thread/${recipientId}${bookId ? `/${bookId}` : ""}`, {
+    queryFn: async () => {
+      const response = await apiRequest("GET", `/api/messages/thread/${recipientId}${bookId ? `/${bookId}` : ""}`);
+      return response.json();
+    }
         credentials: "include"
       }).then(res => res.json())
   });

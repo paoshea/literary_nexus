@@ -229,8 +229,8 @@ function Router() {
         <Route path="/shared/quote-book/:id" component={SharedQuoteBook} />
         <Route path="/group-collections" component={PhotoCollaboration} />
         <Route path="/multimedia-templates" component={PhotoStoryCreation} />
-        <Route path="/photo-story-gallery" component={PhotoBooks} />
-        <Route path="/multimedia-tools" component={PhotoStoryCreation} />
+        <Route path="/photo-story-gallery" component={PhotoStoryGallery} />
+        <Route path="/multimedia-tools" component={MultimediaTools} />
         <Route path="/mobile-reader" component={MobileReader} />
         <Route path="/offline-library" component={OfflineLibrary} />
         <Route path="/book-clubs" component={BookClubsPage} />
