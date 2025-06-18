@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { BookOpen, Search, Bell, User } from "lucide-react";
-import { DeploymentSafeMobileNav } from "@/components/deployment-safe-mobile-nav";
+import { MobileNavigation } from "@/components/mobile-navigation";
 
 export function SimpleHeader() {
 
@@ -37,7 +37,7 @@ export function SimpleHeader() {
           >
             <User className="h-4 w-4" />
           </a>
-          <DeploymentSafeMobileNav />
+          <MobileNavigation />
         </div>
       </div>
     </header>

@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/useAuth';
-import AuthorManagementDashboard from '@/components/publisher/author-management-dashboard-fixed';
+import AuthorManagementDashboard from '@/components/publisher/author-management-dashboard';
 import RevenueAnalyticsDashboard from '@/components/publisher/revenue-analytics-dashboard';
 import SubmissionWorkflowDashboard from '@/components/publisher/submission-workflow-dashboard';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
