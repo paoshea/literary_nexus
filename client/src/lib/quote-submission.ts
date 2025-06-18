@@ -34,8 +34,6 @@ export async function submitQuote(
     
     // Fetch fresh book data to prevent race conditions
     const freshBookResponse = await apiRequest("GET", `/api/photo-stories/${options.bookId}`);
-      credentials: 'include'
-    });
     const freshBook = await freshBookResponse.json();
     const existingQuotes = freshBook?.story_data?.quotes || freshBook?.storyData?.quotes || [];
     console.log('📝 Current quotes count:', existingQuotes.length);
@@ -47,10 +45,6 @@ export async function submitQuote(
       console.log('🤖 Generating AI reflection for founding member');
       try {
         const aiResponse = await apiRequest("POST", '/api/ai/generate-quote-reflection', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
           credentials: 'include',
           body: JSON.stringify({
             quoteText: data.quoteText,

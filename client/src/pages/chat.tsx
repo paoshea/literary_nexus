@@ -1,7 +1,7 @@
 import { useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { EnhancedMessaging } from "@/components/enhanced-messaging";
-import { AIChat } from "@/components/ai-chat";
+import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -17,17 +17,19 @@ export default function Chat() {
 
   const { data: recipient } = useQuery({
     queryKey: ["/api/user", userId],
-    queryFn: () => 
-      apiRequest("GET", `/api/user/${userId}`)
-        .then(res => res.ok ? res.json() : null),
+    queryFn: async () => {
+      const response = await apiRequest("GET", `/api/user/${userId}`);
+      return response.ok ? response.json() : null;
+    },
     enabled: !!userId && userId !== user?.id,
   });
 
   const { data: book } = useQuery({
     queryKey: ["/api/books", bookId],
-    queryFn: () => 
-      apiRequest("GET", `/api/books/${bookId}`)
-        .then(res => res.ok ? res.json() : null),
+    queryFn: async () => {
+      const response = await apiRequest("GET", `/api/books/${bookId}`);
+      return response.ok ? response.json() : null;
+    },
     enabled: !!bookId,
   });
 
