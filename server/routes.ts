@@ -3375,12 +3375,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Payment System Test Endpoints
   app.get('/api/payment/test-payment-intent', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      // Extract user ID from authenticated user object
+      const userId = req.user?.id || 'unknown';
       const testAmount = 2999; // $29.99 in cents
       const paymentIntent = await stripe.paymentIntents.create({
         amount: testAmount,
         currency: 'usd',
-        metadata: { test: 'true', userId: userId || 'unknown' }
+        metadata: { test: 'true', userId: userId }
       });
 
       res.json({
@@ -3403,8 +3404,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/payment/test-subscription-creation', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
-      const user = await storage.getUserById(userId);
+      const userId = req.user?.id;
+      const user = userId ? await storage.getUserById(userId) : null;
       
       if (!user) {
         return res.status(404).json({
@@ -3513,8 +3514,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/payment/test-billing-management', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
-      const user = await storage.getUserById(userId);
+      const userId = req.user?.id;
+      const user = userId ? await storage.getUserById(userId) : null;
 
       if (!user) {
         return res.status(404).json({
@@ -3605,8 +3606,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/payment/subscription', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
-      const user = await storage.getUserById(userId);
+      const userId = req.user?.id;
+      const user = userId ? await storage.getUserById(userId) : null;
 
       if (!user) {
         return res.status(404).json({ message: 'User not found' });
@@ -3663,8 +3664,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/payment/methods', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
-      const user = await storage.getUserById(userId);
+      // Extract user ID from authenticated user object
+      const userId = req.user?.id;
+      
+      if (!userId) {
+        console.log('Payment methods - User object structure:', req.user);
+        return res.status(400).json({ message: 'User ID not found' });
+      }
 
       // Return sample payment methods for testing
       const paymentMethods = [
