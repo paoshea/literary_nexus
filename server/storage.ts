@@ -195,6 +195,14 @@ export interface IStorage {
   markPasswordResetTokenUsed(token: string): Promise<void>;
   updateUserPassword(userId: string, hashedPassword: string): Promise<User>;
   
+  // Profile Settings operations
+  updateUserProfile(userId: string, profileData: { firstName?: string; lastName?: string; email?: string; bio?: string }): Promise<User>;
+  updateUserNotifications(userId: string, notificationSettings: any): Promise<User>;
+  updateUserPreferences(userId: string, preferences: any): Promise<User>;
+  updateUserApiKeys(userId: string, apiKeys: any): Promise<User>;
+  updateUserProfileImage(userId: string, file: any): Promise<string>;
+  deleteUserAccount(userId: string): Promise<void>;
+  
   // Organization operations
   createOrganization(organization: InsertOrganization): Promise<Organization>;
   getOrganization(id: number): Promise<Organization | undefined>;
@@ -1509,6 +1517,119 @@ export class DatabaseStorage implements IStorage {
       ));
     
     return result[0]?.count || 0;
+  }
+
+  // Profile Settings operations
+  async updateUserProfile(userId: string, profileData: { firstName?: string; lastName?: string; email?: string; bio?: string }): Promise<User> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({
+        ...profileData,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return updatedUser;
+  }
+
+  async updateUserPassword(userId: string, currentPassword: string, newPassword: string): Promise<boolean> {
+    // Get current user
+    const user = await this.getUser(userId);
+    if (!user || !user.password) {
+      return false;
+    }
+
+    // Verify current password
+    const isCurrentPasswordValid = await bcrypt.compare(currentPassword, user.password);
+    if (!isCurrentPasswordValid) {
+      return false;
+    }
+
+    // Hash new password
+    const hashedPassword = await bcrypt.hash(newPassword, 12);
+
+    // Update password
+    await db
+      .update(users)
+      .set({
+        password: hashedPassword,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId));
+
+    return true;
+  }
+
+  async updateUserNotifications(userId: string, notificationSettings: any): Promise<User> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({
+        emailNotifications: notificationSettings.emailNotifications,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return updatedUser;
+  }
+
+  async updateUserPreferences(userId: string, preferences: any): Promise<User> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({
+        preferredAiProvider: preferences.preferredAiProvider,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return updatedUser;
+  }
+
+  async updateUserApiKeys(userId: string, apiKeys: any): Promise<User> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({
+        openaiApiKey: apiKeys.openaiApiKey,
+        anthropicApiKey: apiKeys.anthropicApiKey,
+        deepseekApiKey: apiKeys.deepseekApiKey,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return updatedUser;
+  }
+
+  async updateUserProfileImage(userId: string, file: any): Promise<string> {
+    // Generate a unique filename
+    const timestamp = Date.now();
+    const extension = file.originalname.split('.').pop();
+    const filename = `profile_${userId}_${timestamp}.${extension}`;
+    const profileImageUrl = `/uploads/profiles/${filename}`;
+
+    // Update user with new profile image URL
+    await db
+      .update(users)
+      .set({
+        profileImageUrl,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId));
+
+    return profileImageUrl;
+  }
+
+  async deleteUserAccount(userId: string): Promise<void> {
+    // This is a soft delete - we mark the user as deleted but keep the record
+    await db
+      .update(users)
+      .set({
+        email: `deleted_${userId}@deleted.com`,
+        firstName: 'Deleted',
+        lastName: 'User',
+        password: null,
+        profileImageUrl: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId));
   }
 
   // Submission workflow operations

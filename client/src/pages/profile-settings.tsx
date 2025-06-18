@@ -128,17 +128,17 @@ export default function ProfileSettings() {
 
       notificationForm.reset({
         emailNotifications: userSettings.emailNotifications ?? true,
-        pushNotifications: userSettings.pushNotifications ?? false,
-        marketingEmails: userSettings.marketingEmails ?? false,
-        weeklyDigest: userSettings.weeklyDigest ?? true,
-        newFeatures: userSettings.newFeatures ?? true,
+        pushNotifications: false, // Not implemented yet
+        marketingEmails: false, // Not implemented yet
+        weeklyDigest: true, // Not implemented yet
+        newFeatures: true, // Not implemented yet
       });
 
       preferencesForm.reset({
         preferredAiProvider: userSettings.preferredAiProvider || "openai",
-        themePreference: userSettings.themePreference || "light",
-        language: userSettings.language || "en",
-        timezone: userSettings.timezone || "UTC",
+        themePreference: "light", // Not implemented yet
+        language: "en", // Not implemented yet
+        timezone: "UTC", // Not implemented yet
       });
 
       apiKeysForm.reset({
