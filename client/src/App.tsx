@@ -97,7 +97,13 @@ import AuthorAnalytics from "@/pages/author-analytics";
 import WritingGoals from "@/pages/writing-goals";
 import WritingChallenges from "@/pages/writing-challenges";
 import CollaborationHub from "@/pages/collaboration-hub";
+import LearningCenter from "@/pages/learning-center";
+import WorkflowAutomation from "@/pages/workflow-automation";
+import AIPersonalities from "@/pages/ai-personalities";
 import CreateBook from "@/pages/create-book";
+import LearningCenter from "@/pages/learning-center";
+import WorkflowAutomation from "@/pages/workflow-automation";
+import AIPersonalities from "@/pages/ai-personalities";
 import FoundingMembersShowcase from "@/pages/founding-members-showcase";
 import PredictiveAnalytics from "@/pages/predictive-analytics";
 import CustomReportingDashboard from "@/pages/custom-reporting-dashboard";
@@ -237,6 +243,9 @@ function Router() {
         <Route path="/writing-goals" component={WritingGoals} />
         <Route path="/writing-challenges" component={WritingChallenges} />
         <Route path="/collaboration-hub" component={CollaborationHub} />
+        <Route path="/learning-center" component={LearningCenter} />
+        <Route path="/workflow-automation" component={WorkflowAutomation} />
+        <Route path="/ai-personalities" component={AIPersonalities} />
         <Route path="/founding-members" component={FoundingMembersShowcase} />
         <Route path="/organizations" component={PublisherDashboard} />
         <Route path="/revenue-analytics" component={AnalyticsDashboard} />
