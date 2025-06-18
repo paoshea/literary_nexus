@@ -8,7 +8,7 @@ import { subscriptionBackend } from "./subscription-backend";
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import { z } from "zod";
-import { insertBookSchema, insertBookOwnershipSchema, insertMessageSchema, insertForumPostSchema, insertForumReplySchema, insertReadingProgressSchema } from "@shared/schema";
+import { insertBookSchema, insertBookOwnershipSchema, insertMessageSchema, insertForumPostSchema, insertForumReplySchema, insertReadingProgressSchema, referralCodes } from "@shared/schema";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -28,7 +28,7 @@ import { simplePredictiveAnalyticsService } from "./predictive-analytics-service
 import Stripe from "stripe";
 import { sql, eq, gte, lte, desc, and, or, isNull } from "drizzle-orm";
 import { db } from "./db";
-import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema } from "@shared/schema";
+import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, referralCodes } from "@shared/schema";
 import QRCode from "qrcode";
 
 if (!process.env.STRIPE_SECRET_KEY) {
