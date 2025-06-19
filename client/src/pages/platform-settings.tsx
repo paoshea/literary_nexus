@@ -2353,20 +2353,40 @@ function TestTags() {
           break;
 
         case 'addTagToContent':
-          const addResponse = await fetch('/api/content/book/1/tags', {
+          // First create a unique test tag for content association
+          const testTagResponse = await fetch('/api/tags', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tagId: 1 })
+            body: JSON.stringify({
+              name: `Content Test Tag ${Date.now()}`,
+              description: 'Test tag for content association',
+              category: 'test',
+              color: '#6366f1'
+            })
           });
-          if (addResponse.ok) {
-            const data = await addResponse.json();
-            result = {
-              status: 'pass',
-              loading: false,
-              message: `Added tag ${data.tagId} to content successfully`
-            };
+          
+          if (testTagResponse.ok) {
+            const testTag = await testTagResponse.json();
+            
+            // Now add this new tag to content
+            const addResponse = await fetch('/api/content/book/1/tags', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ tagId: testTag.id })
+            });
+            
+            if (addResponse.ok) {
+              const data = await addResponse.json();
+              result = {
+                status: 'pass',
+                loading: false,
+                message: `Added tag ${testTag.name} to content successfully`
+              };
+            } else {
+              throw new Error(`HTTP ${addResponse.status}`);
+            }
           } else {
-            throw new Error(`HTTP ${addResponse.status}`);
+            throw new Error(`Failed to create test tag: HTTP ${testTagResponse.status}`);
           }
           break;
 
