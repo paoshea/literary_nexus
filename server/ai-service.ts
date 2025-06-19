@@ -509,7 +509,7 @@ class AIService {
       const generatedContent = response.choices[0].message.content || '';
       
       // Generate quality analysis
-      const qualityResponse = await openai.chat.completions.create({
+      const qualityResponse = await openaiClient.chat.completions.create({
         model: "gpt-4o",
         messages: [
           {
