@@ -152,7 +152,7 @@ class AIService {
     // First priority: User's configured API keys (excluding test keys)
     if (preferredProvider === 'openai' && hasValidOpenAI) {
       return {
-        client: new OpenAI({ apiKey: user.openaiApiKey }),
+        client: new OpenAI({ apiKey: user.openaiApiKey! }),
         provider: 'openai',
         model: 'gpt-4o'
       };
@@ -160,7 +160,7 @@ class AIService {
     
     if (preferredProvider === 'anthropic' && hasValidAnthropic) {
       return {
-        client: new Anthropic({ apiKey: user.anthropicApiKey }),
+        client: new Anthropic({ apiKey: user.anthropicApiKey! }),
         provider: 'anthropic',
         model: 'claude-3-5-sonnet-20241022'
       };
@@ -169,7 +169,7 @@ class AIService {
     if (preferredProvider === 'deepseek' && hasValidDeepSeek) {
       return {
         client: new OpenAI({ 
-          apiKey: user.deepseekApiKey,
+          apiKey: user.deepseekApiKey!,
           baseURL: 'https://api.deepseek.com'
         }),
         provider: 'deepseek',
@@ -180,7 +180,7 @@ class AIService {
     // Second priority: Try other providers if preferred one fails
     if (hasValidOpenAI && preferredProvider !== 'openai') {
       return {
-        client: new OpenAI({ apiKey: user.openaiApiKey }),
+        client: new OpenAI({ apiKey: user.openaiApiKey! }),
         provider: 'openai',
         model: 'gpt-4o'
       };
@@ -188,7 +188,7 @@ class AIService {
     
     if (hasValidAnthropic && preferredProvider !== 'anthropic') {
       return {
-        client: new Anthropic({ apiKey: user.anthropicApiKey }),
+        client: new Anthropic({ apiKey: user.anthropicApiKey! }),
         provider: 'anthropic',
         model: 'claude-3-5-sonnet-20241022'
       };
@@ -197,7 +197,7 @@ class AIService {
     if (hasValidDeepSeek && preferredProvider !== 'deepseek') {
       return {
         client: new OpenAI({ 
-          apiKey: user.deepseekApiKey,
+          apiKey: user.deepseekApiKey!,
           baseURL: 'https://api.deepseek.com'
         }),
         provider: 'deepseek',

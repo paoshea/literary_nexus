@@ -10120,6 +10120,96 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Test API Keys Endpoint
+  app.post('/api/test-openai-keys', isAuthenticated, async (req: any, res) => {
+    const user = req.user;
+    
+    if (!user.isPlatformAdmin) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+
+    const testResults = {
+      keys: [],
+      workingKey: null,
+      errors: []
+    };
+
+    // Test all potential API keys
+    const keysToTest = [
+      { name: 'OPENAI_API_KEY', value: process.env.OPENAI_API_KEY },
+      { name: 'OPEN_API_KEY', value: process.env.OPEN_API_KEY },
+      { name: 'ANTHROPIC_API_KEY', value: process.env.ANTHROPIC_API_KEY }
+    ];
+
+    for (const keyInfo of keysToTest) {
+      if (!keyInfo.value) {
+        testResults.keys.push({
+          name: keyInfo.name,
+          status: 'missing',
+          preview: 'Not set'
+        });
+        continue;
+      }
+
+      try {
+        let client;
+        let testPrompt = 'Test: Hello';
+        
+        if (keyInfo.name.includes('ANTHROPIC')) {
+          const Anthropic = (await import('@anthropic-ai/sdk')).default;
+          client = new Anthropic({ apiKey: keyInfo.value });
+          const response = await client.messages.create({
+            model: 'claude-3-5-sonnet-20241022',
+            max_tokens: 10,
+            messages: [{ role: 'user', content: testPrompt }]
+          });
+          
+          testResults.keys.push({
+            name: keyInfo.name,
+            status: 'working',
+            preview: keyInfo.value.substring(0, 12) + '...',
+            response: response.content[0].text?.substring(0, 50)
+          });
+          
+          if (!testResults.workingKey) {
+            testResults.workingKey = keyInfo.name;
+          }
+        } else {
+          const OpenAI = (await import('openai')).default;
+          client = new OpenAI({ apiKey: keyInfo.value });
+          
+          const response = await client.chat.completions.create({
+            model: 'gpt-3.5-turbo',
+            messages: [{ role: 'user', content: testPrompt }],
+            max_tokens: 10
+          });
+          
+          testResults.keys.push({
+            name: keyInfo.name,
+            status: 'working',
+            preview: keyInfo.value.substring(0, 12) + '...',
+            response: response.choices[0].message.content?.substring(0, 50)
+          });
+          
+          if (!testResults.workingKey) {
+            testResults.workingKey = keyInfo.name;
+          }
+        }
+        
+      } catch (error: any) {
+        testResults.keys.push({
+          name: keyInfo.name,
+          status: 'failed',
+          preview: keyInfo.value.substring(0, 12) + '...',
+          error: error.message?.substring(0, 100)
+        });
+        testResults.errors.push(`${keyInfo.name}: ${error.message}`);
+      }
+    }
+
+    res.json(testResults);
+  });
+
   // AI Quote Reflection Generation Endpoint for Founding Members
   app.post('/api/ai/generate-quote-reflection', isAuthenticated, async (req: any, res) => {
     try {
