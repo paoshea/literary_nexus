@@ -83,18 +83,23 @@ export default function EnhancedPredictiveAnalytics() {
   // Enhanced prediction mutation
   const enhancedPredictionMutation = useMutation({
     mutationFn: async (params: { type: string; timeframe: string }) => {
-      return apiRequest('/api/predictive-analytics/generate', {
+      console.log('Generating prediction with params:', params);
+      const response = await apiRequest('/api/predictive-analytics/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(params)
       });
+      console.log('Prediction response received:', response);
+      return response;
     },
     onSuccess: (data) => {
+      console.log('Setting enhanced prediction data:', data);
       setEnhancedPrediction(data);
-      toast({ title: "Enhanced prediction generated", description: "ML-powered forecast completed successfully." });
+      toast({ title: "Forecast Generated", description: "AI-powered prediction completed successfully with comprehensive insights." });
     },
-    onError: () => {
-      toast({ title: "Prediction failed", description: "Failed to generate enhanced prediction.", variant: "destructive" });
+    onError: (error) => {
+      console.error('Prediction generation error:', error);
+      toast({ title: "Generation Failed", description: "Unable to generate prediction. Please try again.", variant: "destructive" });
     }
   });
 
@@ -256,6 +261,13 @@ export default function EnhancedPredictiveAnalytics() {
             <Database className="w-4 h-4 mr-2" />
             Seed Comprehensive
           </Button>
+          
+          {enhancedPrediction && (
+            <PredictionExport 
+              predictionData={enhancedPrediction}
+              disabled={enhancedPredictionMutation.isPending}
+            />
+          )}
         </div>
       </div>
 
@@ -292,19 +304,21 @@ export default function EnhancedPredictiveAnalytics() {
           )}
 
           {!enhancedPrediction && !enhancedPredictionMutation.isPending && (
-            <Card className="text-center py-12">
+            <Card className="text-center py-12 border-dashed">
               <CardContent>
-                <Brain className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
-                <h3 className="text-lg font-semibold mb-2">No Predictions Available</h3>
+                <Brain className="w-16 h-16 mx-auto mb-4 text-primary animate-pulse" />
+                <h3 className="text-lg font-semibold mb-2">Ready to Generate Forecast</h3>
                 <p className="text-muted-foreground mb-6">
-                  Generate your first AI-powered forecast to see predictions
+                  Click below to generate AI-powered predictions using machine learning models
                 </p>
                 <Button
                   onClick={() => enhancedPredictionMutation.mutate({ type: selectedMetric, timeframe: selectedTimeframe })}
                   disabled={analyticsLoading || enhancedPredictionMutation.isPending}
                   size="lg"
+                  className="bg-primary hover:bg-primary/90"
                 >
-                  {enhancedPredictionMutation.isPending ? 'Generating...' : 'Generate Forecast'}
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  Generate AI Forecast
                 </Button>
               </CardContent>
             </Card>
@@ -324,7 +338,9 @@ export default function EnhancedPredictiveAnalytics() {
                   <CardContent>
                     <div className="space-y-3">
                       <div className="text-2xl font-bold text-blue-600">
+                        {selectedMetric === 'revenue' ? '$' : ''}
                         {enhancedPrediction.prediction?.value?.toLocaleString() || 'N/A'}
+                        {selectedMetric === 'users' ? ' users' : selectedMetric === 'revenue' ? '' : ` ${selectedMetric}`}
                       </div>
                       <div className="flex items-center space-x-2">
                         <TrendingUp className="w-4 h-4 text-blue-600" />
