@@ -2207,6 +2207,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get tag suggestions for content (must come before /api/tags/:id)
+  app.get('/api/tags/suggestions', isAuthenticated, async (req: any, res) => {
+    try {
+      const { contentType = 'book', contentText, existingTags } = req.query;
+      const existingTagIds = existingTags ? existingTags.split(',').map((id: string) => parseInt(id)) : [];
+      
+      const suggestions = await storage.getTagSuggestions(contentType, contentText, existingTagIds);
+      res.json({ suggestions });
+    } catch (error) {
+      console.error('Error getting tag suggestions:', error);
+      res.status(500).json({ error: 'Failed to get tag suggestions' });
+    }
+  });
+
   // Get specific tag
   app.get('/api/tags/:id', isAuthenticated, async (req: any, res) => {
     try {
@@ -2284,20 +2298,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error removing tag from content:', error);
       res.status(500).json({ error: 'Failed to remove tag from content' });
-    }
-  });
-
-  // Get tag suggestions for content
-  app.get('/api/tags/suggestions', isAuthenticated, async (req: any, res) => {
-    try {
-      const { contentType = 'book', contentText, existingTags } = req.query;
-      const existingTagIds = existingTags ? existingTags.split(',').map((id: string) => parseInt(id)) : [];
-      
-      const suggestions = await storage.getTagSuggestions(contentType, contentText, existingTagIds);
-      res.json({ suggestions });
-    } catch (error) {
-      console.error('Error getting tag suggestions:', error);
-      res.status(500).json({ error: 'Failed to get tag suggestions' });
     }
   });
 
