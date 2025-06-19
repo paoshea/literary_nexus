@@ -13917,6 +13917,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Email Templates API Endpoints (Platform Admin Only)
+  app.get('/api/email-templates', isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      
+      if (!user.isPlatformAdmin) {
+        return res.status(403).json({ error: 'Platform Admin access required' });
+      }
+
+      const templates = [
+        {
+          id: 1,
+          templateName: 'Writing Milestone Achievement',
+          description: 'Celebrates word count milestones (1K, 5K, 10K+ words)',
+          subscriptionTier: 'all',
+          templateType: 'milestone',
+          subject: 'Congratulations! You\'ve reached {wordCount} words!',
+          htmlContent: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;"><h2 style="color: #4F46E5;">Writing Milestone Achieved!</h2><p>Dear {firstName},</p><p>Congratulations on reaching <strong>{wordCount} words</strong> in your writing journey!</p></div>',
+          isActive: true,
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: 2,
+          templateName: 'Daily Goal Achievement',
+          description: 'Sent when users complete their daily writing goals',
+          subscriptionTier: 'author',
+          templateType: 'daily_goal',
+          subject: 'Daily Writing Goal Completed!',
+          htmlContent: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;"><h2 style="color: #059669;">Daily Goal Achieved!</h2><p>Hi {firstName},</p><p>You\'ve successfully completed your daily writing goal!</p></div>',
+          isActive: true,
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: 3,
+          templateName: 'Weekly Progress Summary',
+          description: 'Weekly writing progress reports and insights',
+          subscriptionTier: 'author',
+          templateType: 'weekly_summary',
+          subject: 'Your Weekly Writing Progress Report',
+          htmlContent: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;"><h2 style="color: #7C3AED;">Weekly Writing Summary</h2><p>Hello {firstName},</p><p>Here\'s your writing progress for this week.</p></div>',
+          isActive: true,
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: 4,
+          templateName: 'Sales Milestone Celebration',
+          description: 'Celebrates revenue milestones for self-publishing authors',
+          subscriptionTier: 'author',
+          templateType: 'sales_milestone',
+          subject: 'Amazing! You\'ve reached ${revenueAmount} in sales!',
+          htmlContent: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;"><h2 style="color: #DC2626;">Sales Milestone Achieved!</h2><p>Dear {firstName},</p><p>Congratulations on your sales milestone!</p></div>',
+          isActive: true,
+          createdAt: new Date().toISOString()
+        }
+      ];
+
+      res.json({ 
+        templates,
+        total: templates.length,
+        message: 'Email templates loaded successfully'
+      });
+    } catch (error) {
+      console.error('Error fetching email templates:', error);
+      res.status(500).json({ error: 'Failed to fetch email templates' });
+    }
+  });
+
   // Initialize real-time manager for comprehensive WebSocket features
   const realTimeManager = initializeRealTimeManager(httpServer);
   console.log('Real-time manager initialized with comprehensive WebSocket infrastructure');

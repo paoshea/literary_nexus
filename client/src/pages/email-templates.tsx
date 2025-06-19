@@ -105,9 +105,9 @@ export default function EmailTemplates() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto py-8 px-4">
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      <div className="container mx-auto py-4 sm:py-8 px-4">
+        <div className="flex items-center justify-center h-32 sm:h-64">
+          <div className="animate-spin w-6 h-6 sm:w-8 sm:h-8 border-4 border-primary border-t-transparent rounded-full" />
         </div>
       </div>
     );
