@@ -143,20 +143,16 @@ export async function setupAuth(app: Express) {
   passport.serializeUser((user: Express.User, cb) => {
     // Store user ID for more reliable session management
     const userId = (user as any).id || (user as any).claims?.sub;
-    console.log('Serializing user ID:', userId);
     cb(null, { id: userId, user: user });
   });
   
   passport.deserializeUser(async (sessionData: any, cb) => {
     try {
-      console.log('Deserializing session data:', sessionData);
-      
       // Handle new serialized format with ID
       if (sessionData && sessionData.id) {
         try {
           const dbUser = await storage.getUserById(sessionData.id);
           if (dbUser) {
-            console.log('Successfully deserialized user from ID:', sessionData.id);
             return cb(null, dbUser);
           }
         } catch (dbError) {
@@ -166,7 +162,6 @@ export async function setupAuth(app: Express) {
       
       // Fallback to legacy format
       if (!sessionData || typeof sessionData !== 'object') {
-        console.log('Invalid session data during deserialization');
         return cb(null, false);
       }
       
