@@ -11,7 +11,11 @@ import {
   type NotificationTemplate,
   type UserAnalytics,
   type WritingGoal,
-  type User
+  type User,
+  type InsertUserAnalytics,
+  type InsertNotificationTemplate,
+  type InsertNotificationDelivery,
+  type InsertWritingGoal
 } from '@shared/schema';
 import { eq, and, gte, lte, desc, sum, count } from 'drizzle-orm';
 

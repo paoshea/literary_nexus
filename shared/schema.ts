@@ -3731,4 +3731,69 @@ export type InsertReadingAchievement = z.infer<typeof insertReadingAchievementSc
 export type InsertBookReadingProgress = z.infer<typeof insertBookReadingProgressSchema>;
 export type InsertReadingBookmark = z.infer<typeof insertReadingBookmarkSchema>;
 
+// Enhanced Notification System Tables
+export const notificationTemplates = pgTable("notification_templates", {
+  id: serial("id").primaryKey(),
+  templateKey: varchar("template_key", { length: 100 }).notNull().unique(),
+  templateName: varchar("template_name", { length: 200 }).notNull(),
+  subscriptionTier: varchar("subscription_tier", { length: 50 }).notNull(),
+  category: varchar("category", { length: 50 }).notNull(),
+  triggerType: varchar("trigger_type", { length: 50 }).notNull(),
+  emailSubject: text("email_subject"),
+  emailBody: text("email_body"),
+  inAppTitle: varchar("in_app_title", { length: 200 }),
+  inAppContent: text("in_app_content"),
+  actionUrl: varchar("action_url", { length: 500 }),
+  personalizationTokens: jsonb("personalization_tokens"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const userAnalytics = pgTable("user_analytics", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id", { length: 50 }).notNull(),
+  date: date("date").notNull(),
+  wordsWritten: integer("words_written").default(0),
+  chaptersCompleted: integer("chapters_completed").default(0),
+  readingTime: integer("reading_time").default(0),
+  booksCompleted: integer("books_completed").default(0),
+  commentsReceived: integer("comments_received").default(0),
+  averageRating: decimal("average_rating", { precision: 3, scale: 2 }),
+  readerRetention: decimal("reader_retention", { precision: 5, scale: 2 }),
+  revenue: decimal("revenue", { precision: 10, scale: 2 }).default("0"),
+  salesCount: integer("sales_count").default(0),
+  engagementScore: decimal("engagement_score", { precision: 5, scale: 2 }),
+  metadata: json("metadata"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const notificationDelivery = pgTable("notification_delivery", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id", { length: 50 }).notNull(),
+  templateKey: varchar("template_key", { length: 100 }).notNull(),
+  deliveryMethod: varchar("delivery_method", { length: 20 }).notNull(), // email, in_app, push
+  status: varchar("status", { length: 20 }).notNull().default("pending"), // pending, sent, failed, read
+  personalizedData: jsonb("personalized_data"),
+  sentAt: timestamp("sent_at"),
+  readAt: timestamp("read_at"),
+  errorMessage: text("error_message"),
+  metadata: json("metadata"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Schema exports for Enhanced Notification System
+export const insertNotificationTemplateSchema = createInsertSchema(notificationTemplates);
+export const insertUserAnalyticsSchema = createInsertSchema(userAnalytics);
+export const insertNotificationDeliverySchema = createInsertSchema(notificationDelivery);
+
+export type NotificationTemplate = typeof notificationTemplates.$inferSelect;
+export type UserAnalytics = typeof userAnalytics.$inferSelect;
+export type NotificationDelivery = typeof notificationDelivery.$inferSelect;
+
+export type InsertNotificationTemplate = z.infer<typeof insertNotificationTemplateSchema>;
+export type InsertUserAnalytics = z.infer<typeof insertUserAnalyticsSchema>;
+export type InsertNotificationDelivery = z.infer<typeof insertNotificationDeliverySchema>;
+
 

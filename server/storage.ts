@@ -602,6 +602,22 @@ export interface IStorage {
   getAllFoundersPerformance(): Promise<any[]>;
   getFounderReferredUsers(founderId: string): Promise<any[]>;
   getFounderUsageStats(founderId: string): Promise<any>;
+
+  // Enhanced Notification System Operations
+  createUserAnalytics(analytics: InsertUserAnalytics): Promise<UserAnalytics>;
+  getUserAnalytics(userId: string, startDate?: Date, endDate?: Date): Promise<UserAnalytics[]>;
+  updateUserAnalytics(userId: string, date: Date, updates: Partial<InsertUserAnalytics>): Promise<UserAnalytics>;
+  
+  createNotificationTemplate(template: InsertNotificationTemplate): Promise<NotificationTemplate>;
+  getNotificationTemplate(templateKey: string): Promise<NotificationTemplate | undefined>;
+  updateNotificationTemplate(templateKey: string, updates: Partial<InsertNotificationTemplate>): Promise<NotificationTemplate>;
+  
+  createNotificationDelivery(delivery: InsertNotificationDelivery): Promise<NotificationDelivery>;
+  getNotificationDeliveries(userId: string, status?: string): Promise<NotificationDelivery[]>;
+  updateNotificationDeliveryStatus(id: number, status: string, metadata?: any): Promise<NotificationDelivery>;
+  
+  getUserWritingGoals(userId: string): Promise<WritingGoal[]>;
+  updateWritingGoal(goalId: number, updates: Partial<InsertWritingGoal>): Promise<WritingGoal>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -7062,6 +7078,240 @@ export class DatabaseStorage implements IStorage {
       pendingRewards: 0,
       paidRewards: 0
     };
+  }
+
+  // Enhanced Notification System Operations Implementation
+  async createUserAnalytics(analytics: InsertUserAnalytics): Promise<UserAnalytics> {
+    try {
+      const [newAnalytics] = await db
+        .insert(userAnalytics)
+        .values(analytics)
+        .onConflictDoUpdate({
+          target: [userAnalytics.userId, userAnalytics.date],
+          set: {
+            wordsWritten: analytics.wordsWritten,
+            chaptersCompleted: analytics.chaptersCompleted,
+            readingTime: analytics.readingTime,
+            booksCompleted: analytics.booksCompleted,
+            commentsReceived: analytics.commentsReceived,
+            averageRating: analytics.averageRating,
+            readerRetention: analytics.readerRetention,
+            revenue: analytics.revenue,
+            salesCount: analytics.salesCount,
+            engagementScore: analytics.engagementScore,
+            metadata: analytics.metadata,
+            updatedAt: new Date()
+          }
+        })
+        .returning();
+      
+      return newAnalytics;
+    } catch (error) {
+      console.error('Error creating user analytics:', error);
+      throw error;
+    }
+  }
+
+  async getUserAnalytics(userId: string, startDate?: Date, endDate?: Date): Promise<UserAnalytics[]> {
+    try {
+      let query = db.select().from(userAnalytics).where(eq(userAnalytics.userId, userId));
+      
+      if (startDate && endDate) {
+        query = query.where(
+          and(
+            eq(userAnalytics.userId, userId),
+            gte(userAnalytics.date, startDate.toISOString().split('T')[0]),
+            lte(userAnalytics.date, endDate.toISOString().split('T')[0])
+          )
+        );
+      }
+      
+      const analytics = await query.orderBy(desc(userAnalytics.date));
+      return analytics;
+    } catch (error) {
+      console.error('Error fetching user analytics:', error);
+      return [];
+    }
+  }
+
+  async updateUserAnalytics(userId: string, date: Date, updates: Partial<InsertUserAnalytics>): Promise<UserAnalytics> {
+    try {
+      const [updatedAnalytics] = await db
+        .update(userAnalytics)
+        .set({
+          ...updates,
+          updatedAt: new Date()
+        })
+        .where(
+          and(
+            eq(userAnalytics.userId, userId),
+            eq(userAnalytics.date, date.toISOString().split('T')[0])
+          )
+        )
+        .returning();
+      
+      return updatedAnalytics;
+    } catch (error) {
+      console.error('Error updating user analytics:', error);
+      throw error;
+    }
+  }
+
+  async createNotificationTemplate(template: InsertNotificationTemplate): Promise<NotificationTemplate> {
+    try {
+      const [newTemplate] = await db
+        .insert(notificationTemplates)
+        .values(template)
+        .onConflictDoUpdate({
+          target: notificationTemplates.templateKey,
+          set: {
+            templateName: template.templateName,
+            subscriptionTier: template.subscriptionTier,
+            category: template.category,
+            triggerType: template.triggerType,
+            emailSubject: template.emailSubject,
+            emailBody: template.emailBody,
+            inAppTitle: template.inAppTitle,
+            inAppContent: template.inAppContent,
+            actionUrl: template.actionUrl,
+            personalizationTokens: template.personalizationTokens,
+            isActive: template.isActive,
+            updatedAt: new Date()
+          }
+        })
+        .returning();
+      
+      return newTemplate;
+    } catch (error) {
+      console.error('Error creating notification template:', error);
+      throw error;
+    }
+  }
+
+  async getNotificationTemplate(templateKey: string): Promise<NotificationTemplate | undefined> {
+    try {
+      const [template] = await db
+        .select()
+        .from(notificationTemplates)
+        .where(eq(notificationTemplates.templateKey, templateKey));
+      
+      return template;
+    } catch (error) {
+      console.error('Error fetching notification template:', error);
+      return undefined;
+    }
+  }
+
+  async updateNotificationTemplate(templateKey: string, updates: Partial<InsertNotificationTemplate>): Promise<NotificationTemplate> {
+    try {
+      const [updatedTemplate] = await db
+        .update(notificationTemplates)
+        .set({
+          ...updates,
+          updatedAt: new Date()
+        })
+        .where(eq(notificationTemplates.templateKey, templateKey))
+        .returning();
+      
+      return updatedTemplate;
+    } catch (error) {
+      console.error('Error updating notification template:', error);
+      throw error;
+    }
+  }
+
+  async createNotificationDelivery(delivery: InsertNotificationDelivery): Promise<NotificationDelivery> {
+    try {
+      const [newDelivery] = await db
+        .insert(notificationDelivery)
+        .values(delivery)
+        .returning();
+      
+      return newDelivery;
+    } catch (error) {
+      console.error('Error creating notification delivery:', error);
+      throw error;
+    }
+  }
+
+  async getNotificationDeliveries(userId: string, status?: string): Promise<NotificationDelivery[]> {
+    try {
+      let query = db.select().from(notificationDelivery).where(eq(notificationDelivery.userId, userId));
+      
+      if (status) {
+        query = query.where(
+          and(
+            eq(notificationDelivery.userId, userId),
+            eq(notificationDelivery.status, status)
+          )
+        );
+      }
+      
+      const deliveries = await query.orderBy(desc(notificationDelivery.createdAt));
+      return deliveries;
+    } catch (error) {
+      console.error('Error fetching notification deliveries:', error);
+      return [];
+    }
+  }
+
+  async updateNotificationDeliveryStatus(id: number, status: string, metadata?: any): Promise<NotificationDelivery> {
+    try {
+      const updates: any = {
+        status,
+        metadata
+      };
+      
+      if (status === 'sent') {
+        updates.sentAt = new Date();
+      } else if (status === 'read') {
+        updates.readAt = new Date();
+      }
+      
+      const [updatedDelivery] = await db
+        .update(notificationDelivery)
+        .set(updates)
+        .where(eq(notificationDelivery.id, id))
+        .returning();
+      
+      return updatedDelivery;
+    } catch (error) {
+      console.error('Error updating notification delivery status:', error);
+      throw error;
+    }
+  }
+
+  async getUserWritingGoals(userId: string): Promise<WritingGoal[]> {
+    try {
+      const goals = await db
+        .select()
+        .from(writingGoals)
+        .where(eq(writingGoals.userId, userId))
+        .orderBy(desc(writingGoals.createdAt));
+      
+      return goals;
+    } catch (error) {
+      console.error('Error fetching user writing goals:', error);
+      return [];
+    }
+  }
+
+  async updateWritingGoal(goalId: number, updates: Partial<InsertWritingGoal>): Promise<WritingGoal> {
+    try {
+      const [updatedGoal] = await db
+        .update(writingGoals)
+        .set({
+          ...updates,
+          updatedAt: new Date()
+        })
+        .where(eq(writingGoals.id, goalId))
+        .returning();
+      
+      return updatedGoal;
+    } catch (error) {
+      console.error('Error updating writing goal:', error);
+      throw error;
+    }
   }
 }
 
