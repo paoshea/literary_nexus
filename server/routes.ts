@@ -12380,18 +12380,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Set up periodic analytics broadcasts
   setInterval(async () => {
-    for (const [userId, clients] of analyticsClients.entries()) {
+    for (const [userId, clients] of Array.from(analyticsClients.entries())) {
       if (clients.size > 0) {
         // Determine user role and send appropriate analytics
         try {
           const user = await storage.getUser(userId);
           if (user) {
             if (user.platformRole === 'platform_owner') {
-              clients.forEach(ws => sendPlatformOwnerAnalytics(ws, userId));
+              clients.forEach((ws: any) => sendPlatformOwnerAnalytics(ws, userId));
             } else if (user.isAuthor) {
-              clients.forEach(ws => sendAuthorAnalytics(ws, userId));
+              clients.forEach((ws: any) => sendAuthorAnalytics(ws, userId));
             } else {
-              clients.forEach(ws => sendReaderAnalytics(ws, userId));
+              clients.forEach((ws: any) => sendReaderAnalytics(ws, userId));
             }
           }
         } catch (error) {
