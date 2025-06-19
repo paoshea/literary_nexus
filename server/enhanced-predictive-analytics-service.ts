@@ -287,48 +287,35 @@ class EnhancedPredictiveAnalyticsService {
       const startDate = new Date();
       startDate.setFullYear(endDate.getFullYear() - 2);
 
-      // Query actual platform data from database
-      const [realUserData, realBookData, realChapterData] = await Promise.all([
-        // Get actual user registration data
-        db.select({
-          id: users.id,
-          email: users.email,
-          tier: users.tier,
-          createdAt: users.createdAt
-        }).from(users)
-        .where(gte(users.createdAt, startDate))
-        .orderBy(users.createdAt),
+      // Query actual platform data from database using raw SQL for reliability
+      const realUserData = await db.execute(sql`
+        SELECT id, email, subscription_tier as tier, created_at as "createdAt"
+        FROM users 
+        WHERE created_at >= ${startDate}
+        ORDER BY created_at
+      `);
 
-        // Get actual book creation data
-        db.select({
-          id: books.id,
-          title: books.title,
-          userId: books.userId,
-          createdAt: books.createdAt,
-          updatedAt: books.updatedAt
-        }).from(books)
-        .where(gte(books.createdAt, startDate))
-        .orderBy(books.createdAt),
+      const realBookData = await db.execute(sql`
+        SELECT id, title, user_id as "userId", created_at as "createdAt", updated_at as "updatedAt"
+        FROM books 
+        WHERE created_at >= ${startDate}
+        ORDER BY created_at
+      `);
 
-        // Get actual chapter/content data
-        db.select({
-          id: chapters.id,
-          bookId: chapters.bookId,
-          title: chapters.title,
-          content: chapters.content,
-          createdAt: chapters.createdAt
-        }).from(chapters)
-        .where(gte(chapters.createdAt, startDate))
-        .orderBy(chapters.createdAt)
-      ]);
+      const realChapterData = await db.execute(sql`
+        SELECT id, book_id as "bookId", title, content, created_at as "createdAt"
+        FROM chapters 
+        WHERE created_at >= ${startDate}
+        ORDER BY created_at
+      `);
 
-      console.log(`Found ${realUserData.length} real users, ${realBookData.length} real books, ${realChapterData.length} real chapters`);
+      console.log(`Found ${realUserData.rows?.length || 0} real users, ${realBookData.rows?.length || 0} real books, ${realChapterData.rows?.length || 0} real chapters`);
 
       // Process real data into time series format
-      const userGrowthData = this.processRealUserGrowth(realUserData, startDate, endDate);
-      const revenueData = this.processRealRevenue(realUserData, startDate, endDate);
-      const contentData = this.processRealContent(realBookData, realChapterData, startDate, endDate);
-      const engagementData = this.processRealEngagement(realUserData, realBookData, startDate, endDate);
+      const userGrowthData = this.processRealUserGrowth(realUserData.rows || [], startDate, endDate);
+      const revenueData = this.processRealRevenue(realUserData.rows || [], startDate, endDate);
+      const contentData = this.processRealContent(realBookData.rows || [], realChapterData.rows || [], startDate, endDate);
+      const engagementData = this.processRealEngagement(realUserData.rows || [], realBookData.rows || [], startDate, endDate);
 
       console.log(`Processed into ${userGrowthData.length} user growth periods, ${revenueData.length} revenue periods`);
       
@@ -340,15 +327,19 @@ class EnhancedPredictiveAnalyticsService {
         timeRange: { startDate, endDate },
         dataPoints: userGrowthData.length,
         realDataSource: true,
-        actualUsers: realUserData.length,
-        actualBooks: realBookData.length,
-        actualChapters: realChapterData.length
+        actualUsers: realUserData.rows?.length || 0,
+        actualBooks: realBookData.rows?.length || 0,
+        actualChapters: realChapterData.rows?.length || 0
       };
 
     } catch (error) {
       console.error('Database query failed, using fallback realistic data:', error);
       
       // Fallback to generated data only if database fails
+      const endDate = new Date();
+      const startDate = new Date();
+      startDate.setFullYear(endDate.getFullYear() - 2);
+      
       const userGrowthData = this.generateRealisticUserGrowth(startDate, endDate);
       const revenueData = this.generateRealisticRevenue(startDate, endDate);
       const contentData = this.generateRealisticContent(startDate, endDate);
@@ -749,7 +740,11 @@ class EnhancedPredictiveAnalyticsService {
 As an expert data scientist and ML engineer, analyze this comprehensive platform data and generate advanced predictions:
 
 Training Data Summary:
-- User Growth: ${trainingData.userGrowth?.length || 0} data points over ${trainingData.timeSpan?.startDate?.toDateString() || 'N/A'} to ${trainingData.timeSpan?.endDate?.toDateString() || 'N/A'}
+- Data Source: ${trainingData.realDataSource ? 'ACTUAL PLATFORM DATABASE' : 'FALLBACK SAMPLE DATA'}
+- Real Platform Users: ${trainingData.actualUsers || 'N/A'}
+- Real Platform Books: ${trainingData.actualBooks || 'N/A'}  
+- Real Platform Chapters: ${trainingData.actualChapters || 'N/A'}
+- User Growth: ${trainingData.userGrowth?.length || 0} data points over ${trainingData.timeRange?.startDate?.toDateString() || 'N/A'} to ${trainingData.timeRange?.endDate?.toDateString() || 'N/A'}
 - Revenue Data: ${trainingData.revenue?.length || 0} weekly revenue snapshots
 - Content Creation: ${trainingData.content?.length || 0} content creation periods
 - Engagement Metrics: ${trainingData.engagement?.length || 0} engagement measurement periods
