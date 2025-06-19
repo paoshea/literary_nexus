@@ -1,0 +1,797 @@
+import { useState, useEffect } from 'react';
+import { useAuth } from '@/hooks/useAuth';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Progress } from '@/components/ui/progress';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Separator } from '@/components/ui/separator';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useToast } from '@/hooks/use-toast';
+import { apiRequest } from '@/lib/queryClient';
+import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { 
+  TrendingUp, 
+  TrendingDown, 
+  BarChart3, 
+  LineChart as LineChartIcon, 
+  Brain,
+  Target,
+  Zap,
+  AlertTriangle,
+  CheckCircle,
+  Clock,
+  DollarSign,
+  Users,
+  Activity,
+  ArrowUpRight,
+  ArrowDownRight,
+  Minus,
+  Cpu,
+  Database,
+  TrendingUpIcon,
+  Shield,
+  Award,
+  Sparkles,
+  Layers,
+  GitBranch
+} from 'lucide-react';
+
+const CHART_COLORS = ['#3B82F6', '#EF4444', '#10B981', '#F59E0B', '#8B5CF6'];
+
+export default function EnhancedPredictiveAnalytics() {
+  const { user, isAuthenticated, isLoading } = useAuth();
+  const [selectedMetric, setSelectedMetric] = useState('revenue');
+  const [selectedTimeframe, setSelectedTimeframe] = useState('3months');
+  const [selectedModel, setSelectedModel] = useState('enhanced');
+  const [enhancedPrediction, setEnhancedPrediction] = useState<any>(null);
+  const [modelPerformance, setModelPerformance] = useState<any>(null);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Fetch predictive analytics data
+  const { data: analyticsData, isLoading: analyticsLoading } = useQuery({
+    queryKey: ['/api/predictive-analytics', selectedTimeframe, selectedMetric],
+    enabled: isAuthenticated,
+  });
+
+  // Fetch model performance data
+  const { data: performanceData, isLoading: performanceLoading } = useQuery({
+    queryKey: ['/api/predictive-analytics/performance'],
+    enabled: isAuthenticated,
+  });
+
+  // Fetch validation data
+  const { data: validationData, isLoading: validationLoading } = useQuery({
+    queryKey: ['/api/predictive-analytics/validation'],
+    enabled: isAuthenticated,
+  });
+
+  // Enhanced prediction mutation
+  const enhancedPredictionMutation = useMutation({
+    mutationFn: async (params: { type: string; timeframe: string }) => {
+      return apiRequest('/api/predictive-analytics/enhanced', {
+        method: 'POST',
+        body: params
+      });
+    },
+    onSuccess: (data) => {
+      setEnhancedPrediction(data);
+      toast({ title: "Enhanced prediction generated", description: "ML-powered forecast completed successfully." });
+    },
+    onError: () => {
+      toast({ title: "Prediction failed", description: "Failed to generate enhanced prediction.", variant: "destructive" });
+    }
+  });
+
+  // Load enhanced prediction on component mount
+  useEffect(() => {
+    if (isAuthenticated && selectedModel === 'enhanced') {
+      enhancedPredictionMutation.mutate({
+        type: selectedMetric,
+        timeframe: selectedTimeframe
+      });
+    }
+  }, [selectedMetric, selectedTimeframe, selectedModel, isAuthenticated]);
+
+  // Update performance data
+  useEffect(() => {
+    if (performanceData) {
+      setModelPerformance(performanceData);
+    }
+  }, [performanceData]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <Brain className="w-8 h-8 mx-auto mb-4 animate-pulse text-primary" />
+          <p>Loading Enhanced Predictive Analytics...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Card className="w-full max-w-md">
+          <CardContent className="pt-6 text-center">
+            <AlertTriangle className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+            <h3 className="text-lg font-semibold mb-2">Authentication Required</h3>
+            <p className="text-muted-foreground">Please log in to access predictive analytics.</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto px-4 py-6 space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold">Enhanced Predictive Analytics</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">
+            AI-powered machine learning forecasting with comprehensive validation
+          </p>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <Select value={selectedModel} onValueChange={setSelectedModel}>
+            <SelectTrigger className="w-full sm:w-auto">
+              <SelectValue placeholder="Select model" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="enhanced">Enhanced ML</SelectItem>
+              <SelectItem value="simple">Simple Analytics</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={selectedMetric} onValueChange={setSelectedMetric}>
+            <SelectTrigger className="w-full sm:w-auto">
+              <SelectValue placeholder="Select metric" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="revenue">Revenue Forecast</SelectItem>
+              <SelectItem value="users">User Growth</SelectItem>
+              <SelectItem value="engagement">Engagement Metrics</SelectItem>
+              <SelectItem value="churn">Churn Prediction</SelectItem>
+              <SelectItem value="ltv">Customer LTV</SelectItem>
+            </SelectContent>
+          </Select>
+          
+          <Select value={selectedTimeframe} onValueChange={setSelectedTimeframe}>
+            <SelectTrigger className="w-full sm:w-auto">
+              <SelectValue placeholder="Select timeframe" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="1week">1 Week</SelectItem>
+              <SelectItem value="1month">1 Month</SelectItem>
+              <SelectItem value="3months">3 Months</SelectItem>
+              <SelectItem value="6months">6 Months</SelectItem>
+              <SelectItem value="1year">1 Year</SelectItem>
+            </SelectContent>
+          </Select>
+          
+          <Button 
+            onClick={() => {
+              if (selectedModel === 'enhanced') {
+                enhancedPredictionMutation.mutate({ type: selectedMetric, timeframe: selectedTimeframe });
+              } else {
+                queryClient.invalidateQueries({ queryKey: ['/api/predictive-analytics'] });
+              }
+            }}
+            disabled={analyticsLoading || enhancedPredictionMutation.isPending}
+          >
+            <Brain className="w-4 h-4 mr-2" />
+            {enhancedPredictionMutation.isPending ? 'Generating...' : 'Generate Forecast'}
+          </Button>
+        </div>
+      </div>
+
+      <Tabs defaultValue="predictions" className="space-y-4 sm:space-y-6">
+        <TabsList className="grid w-full grid-cols-5 h-11 sm:h-10">
+          <TabsTrigger value="predictions" className="text-xs sm:text-sm">
+            Predictions
+          </TabsTrigger>
+          <TabsTrigger value="ml-insights" className="text-xs sm:text-sm">
+            ML Insights
+          </TabsTrigger>
+          <TabsTrigger value="validation" className="text-xs sm:text-sm">
+            Validation
+          </TabsTrigger>
+          <TabsTrigger value="models" className="text-xs sm:text-sm">
+            Models
+          </TabsTrigger>
+          <TabsTrigger value="trends" className="text-xs sm:text-sm">
+            Trends
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="predictions" className="space-y-4 sm:space-y-6">
+          {selectedModel === 'enhanced' && enhancedPrediction ? (
+            <div className="space-y-6">
+              {/* Enhanced Prediction Overview */}
+              <div className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-4">
+                <Card>
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-lg">ML Prediction</CardTitle>
+                      <Sparkles className="w-5 h-5 text-blue-600" />
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      <div className="text-2xl font-bold text-blue-600">
+                        {enhancedPrediction.prediction?.value?.toLocaleString() || 'N/A'}
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <TrendingUp className="w-4 h-4 text-blue-600" />
+                        <span className="text-sm text-muted-foreground">
+                          {enhancedPrediction.prediction?.seasonality?.trend} trend
+                        </span>
+                      </div>
+                      <Progress value={(enhancedPrediction.confidence?.overall || 0) * 100} className="w-full" />
+                      <div className="text-xs text-muted-foreground">
+                        {Math.round((enhancedPrediction.confidence?.overall || 0) * 100)}% confidence
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-lg">Historical Accuracy</CardTitle>
+                      <Award className="w-5 h-5 text-green-600" />
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      <div className="text-2xl font-bold text-green-600">
+                        {Math.round((enhancedPrediction.historicalValidation?.averageAccuracy || 0) * 100)}%
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <CheckCircle className="w-4 h-4 text-green-600" />
+                        <span className="text-sm text-muted-foreground">
+                          Avg accuracy
+                        </span>
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        Based on {enhancedPrediction.historicalValidation?.validationHistory?.length || 0} predictions
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-lg">Model Reliability</CardTitle>
+                      <Shield className="w-5 h-5 text-purple-600" />
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      <div className="text-2xl font-bold text-purple-600">
+                        {Math.round((enhancedPrediction.historicalValidation?.modelReliability || 0) * 100)}%
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <Cpu className="w-4 h-4 text-purple-600" />
+                        <span className="text-sm text-muted-foreground">
+                          Model strength
+                        </span>
+                      </div>
+                      <Progress value={(enhancedPrediction.historicalValidation?.modelReliability || 0) * 100} className="w-full" />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-lg">Data Quality</CardTitle>
+                      <Database className="w-5 h-5 text-orange-600" />
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      <div className="text-2xl font-bold text-orange-600">
+                        {Math.round((enhancedPrediction.confidence?.dataQuality || 0) * 100)}%
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <Activity className="w-4 h-4 text-orange-600" />
+                        <span className="text-sm text-muted-foreground">
+                          Training data
+                        </span>
+                      </div>
+                      <Progress value={(enhancedPrediction.confidence?.dataQuality || 0) * 100} className="w-full" />
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Prediction Factors */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Key Prediction Factors</CardTitle>
+                  <CardDescription>
+                    Machine learning factors influencing the prediction
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {enhancedPrediction.prediction?.factors?.map((factor: any, index: number) => (
+                      <div key={index} className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className={`w-3 h-3 rounded-full ${factor.impact > 0 ? 'bg-green-500' : factor.impact < 0 ? 'bg-red-500' : 'bg-gray-500'}`} />
+                          <span className="font-medium">{factor.name}</span>
+                        </div>
+                        <div className="flex items-center space-x-4">
+                          <div className="text-sm text-muted-foreground">
+                            Impact: {factor.impact > 0 ? '+' : ''}{Math.round(factor.impact * 100)}%
+                          </div>
+                          <Progress value={factor.importance * 100} className="w-20" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Seasonality Analysis */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Seasonality & Trend Analysis</CardTitle>
+                  <CardDescription>
+                    Advanced pattern recognition and seasonal adjustments
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div>
+                      <h4 className="font-medium mb-3">Seasonal Factors</h4>
+                      <div className="space-y-3">
+                        {enhancedPrediction.prediction?.seasonality?.seasonalFactors?.map((factor: any, index: number) => (
+                          <div key={index} className="flex items-center justify-between">
+                            <span className="text-sm">{factor.period}</span>
+                            <div className="flex items-center space-x-2">
+                              <span className={`text-sm ${factor.multiplier > 1 ? 'text-green-600' : 'text-red-600'}`}>
+                                {factor.multiplier > 1 ? '+' : ''}{Math.round((factor.multiplier - 1) * 100)}%
+                              </span>
+                              {factor.multiplier > 1 ? 
+                                <ArrowUpRight className="w-4 h-4 text-green-600" /> : 
+                                <ArrowDownRight className="w-4 h-4 text-red-600" />
+                              }
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <h4 className="font-medium mb-3">Trend Properties</h4>
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm">Trend Direction</span>
+                          <Badge variant={enhancedPrediction.prediction?.seasonality?.trend === 'increasing' ? 'default' : 'secondary'}>
+                            {enhancedPrediction.prediction?.seasonality?.trend}
+                          </Badge>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm">Cyclical Pattern</span>
+                          <Badge variant={enhancedPrediction.prediction?.seasonality?.cyclical ? 'default' : 'outline'}>
+                            {enhancedPrediction.prediction?.seasonality?.cyclical ? 'Yes' : 'No'}
+                          </Badge>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          ) : analyticsData ? (
+            <div className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {/* Simple Analytics Fallback */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-lg">Revenue Forecast</CardTitle>
+                    <DollarSign className="w-5 h-5 text-green-600" />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    <div className="text-2xl font-bold text-green-600">
+                      ${analyticsData.predictions?.revenue?.toLocaleString() || '0'}
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <TrendingUp className="w-4 h-4 text-green-600" />
+                      <span className="text-sm text-muted-foreground">
+                        +{analyticsData.growth?.revenue || 0}% projected growth
+                      </span>
+                    </div>
+                    <Progress value={analyticsData.confidence?.revenue || 0} className="w-full" />
+                    <div className="text-xs text-muted-foreground">
+                      {analyticsData.confidence?.revenue || 0}% confidence
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          ) : (
+            <Card>
+              <CardContent className="py-8 text-center">
+                <Brain className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                <h3 className="text-lg font-semibold mb-2">No Predictions Available</h3>
+                <p className="text-muted-foreground mb-4">
+                  Generate your first AI-powered forecast to see predictions
+                </p>
+                <Button onClick={() => {
+                  if (selectedModel === 'enhanced') {
+                    enhancedPredictionMutation.mutate({ type: selectedMetric, timeframe: selectedTimeframe });
+                  } else {
+                    queryClient.invalidateQueries({ queryKey: ['/api/predictive-analytics'] });
+                  }
+                }}>
+                  <Brain className="w-4 h-4 mr-2" />
+                  Generate Forecast
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="ml-insights" className="space-y-4 sm:space-y-6">
+          {enhancedPrediction?.businessInsights ? (
+            <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <TrendingUpIcon className="w-5 h-5 mr-2 text-green-600" />
+                    Key Drivers
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {enhancedPrediction.businessInsights.keyDrivers?.map((driver: string, index: number) => (
+                      <div key={index} className="flex items-center space-x-3">
+                        <CheckCircle className="w-4 h-4 text-green-600" />
+                        <span className="text-sm">{driver}</span>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <AlertTriangle className="w-5 h-5 mr-2 text-orange-600" />
+                    Risk Factors
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {enhancedPrediction.businessInsights.riskFactors?.map((risk: string, index: number) => (
+                      <div key={index} className="flex items-center space-x-3">
+                        <AlertTriangle className="w-4 h-4 text-orange-600" />
+                        <span className="text-sm">{risk}</span>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <Target className="w-5 h-5 mr-2 text-blue-600" />
+                    Opportunities
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {enhancedPrediction.businessInsights.opportunities?.map((opportunity: string, index: number) => (
+                      <div key={index} className="flex items-center space-x-3">
+                        <Target className="w-4 h-4 text-blue-600" />
+                        <span className="text-sm">{opportunity}</span>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <Zap className="w-5 h-5 mr-2 text-purple-600" />
+                    Recommendations
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {enhancedPrediction.businessInsights.actionableRecommendations?.map((rec: string, index: number) => (
+                      <div key={index} className="flex items-center space-x-3">
+                        <Zap className="w-4 h-4 text-purple-600" />
+                        <span className="text-sm">{rec}</span>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          ) : (
+            <Card>
+              <CardContent className="py-8 text-center">
+                <Brain className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                <h3 className="text-lg font-semibold mb-2">No ML Insights Available</h3>
+                <p className="text-muted-foreground">
+                  Generate an enhanced prediction to see AI-powered business insights
+                </p>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="validation" className="space-y-4 sm:space-y-6">
+          <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Prediction Accuracy History</CardTitle>
+                <CardDescription>
+                  Historical validation of model predictions
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {enhancedPrediction?.historicalValidation?.validationHistory ? (
+                  <div className="h-64">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={enhancedPrediction.historicalValidation.validationHistory.slice(-10)}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis 
+                          dataKey="date" 
+                          tickFormatter={(date) => new Date(date).toLocaleDateString()}
+                        />
+                        <YAxis />
+                        <Tooltip 
+                          labelFormatter={(date) => new Date(date).toLocaleDateString()}
+                          formatter={(value: any, name: string) => [
+                            name === 'accuracy' ? `${Math.round(value * 100)}%` : value,
+                            name === 'accuracy' ? 'Accuracy' : name
+                          ]}
+                        />
+                        <Line 
+                          type="monotone" 
+                          dataKey="accuracy" 
+                          stroke="#3B82F6" 
+                          strokeWidth={2}
+                          dot={{ fill: '#3B82F6' }}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                ) : (
+                  <div className="py-8 text-center text-muted-foreground">
+                    No validation history available
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Validation Summary</CardTitle>
+                <CardDescription>
+                  Overall model performance metrics
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {validationData ? (
+                  <div className="space-y-4">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm font-medium">Predictions Updated</span>
+                      <Badge variant="outline">{validationData.updated}</Badge>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm font-medium">Average Accuracy</span>
+                      <Badge variant="default">
+                        {Math.round(validationData.accuracy * 100)}%
+                      </Badge>
+                    </div>
+                    <Progress value={validationData.accuracy * 100} className="w-full" />
+                  </div>
+                ) : (
+                  <div className="py-8 text-center text-muted-foreground">
+                    {validationLoading ? "Loading validation data..." : "No validation data available"}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="models" className="space-y-4 sm:space-y-6">
+          {modelPerformance ? (
+            <div className="space-y-6">
+              {/* Model Performance Overview */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Ensemble Model Performance</CardTitle>
+                  <CardDescription>
+                    Combined performance of all ML models
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid gap-4 md:grid-cols-4">
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-blue-600">
+                        {Math.round(modelPerformance.ensemble.averageAccuracy * 100)}%
+                      </div>
+                      <div className="text-sm text-muted-foreground">Average Accuracy</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-green-600">
+                        {Math.round(modelPerformance.ensemble.weightedAccuracy * 100)}%
+                      </div>
+                      <div className="text-sm text-muted-foreground">Weighted Accuracy</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-purple-600">
+                        {Math.round(modelPerformance.ensemble.consensusStrength * 100)}%
+                      </div>
+                      <div className="text-sm text-muted-foreground">Consensus Strength</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-orange-600">
+                        {Math.round(modelPerformance.ensemble.disagreementRate * 100)}%
+                      </div>
+                      <div className="text-sm text-muted-foreground">Disagreement Rate</div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Individual Model Performance */}
+              <div className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {modelPerformance.models.map((model: any, index: number) => (
+                  <Card key={index}>
+                    <CardHeader>
+                      <CardTitle className="text-lg">{model.name}</CardTitle>
+                      <CardDescription>Version {model.version}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <div className="text-sm text-muted-foreground">Accuracy</div>
+                            <div className="text-lg font-semibold">
+                              {Math.round(model.accuracy * 100)}%
+                            </div>
+                          </div>
+                          <div>
+                            <div className="text-sm text-muted-foreground">F1 Score</div>
+                            <div className="text-lg font-semibold">
+                              {Math.round(model.f1Score * 100)}%
+                            </div>
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-sm text-muted-foreground mb-2">Performance</div>
+                          <Progress value={model.accuracy * 100} className="w-full" />
+                        </div>
+                        <div>
+                          <div className="text-sm text-muted-foreground">Training Data</div>
+                          <div className="text-sm">{model.dataPoints.toLocaleString()} samples</div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <Card>
+              <CardContent className="py-8 text-center">
+                <Cpu className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                <h3 className="text-lg font-semibold mb-2">Loading Model Performance</h3>
+                <p className="text-muted-foreground">
+                  {performanceLoading ? "Gathering model metrics..." : "No performance data available"}
+                </p>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="trends" className="space-y-4 sm:space-y-6">
+          {enhancedPrediction?.trendAnalysis ? (
+            <div className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <GitBranch className="w-5 h-5 mr-2 text-blue-600" />
+                    Short Term Trend
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm">Direction</span>
+                      <Badge variant="outline">{enhancedPrediction.trendAnalysis.shortTerm.trend}</Badge>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm">Strength</span>
+                      <span className="text-sm font-medium">
+                        {Math.round(enhancedPrediction.trendAnalysis.shortTerm.strength * 100)}%
+                      </span>
+                    </div>
+                    <Progress value={enhancedPrediction.trendAnalysis.shortTerm.strength * 100} className="w-full" />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <Layers className="w-5 h-5 mr-2 text-green-600" />
+                    Medium Term Trend
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm">Direction</span>
+                      <Badge variant="outline">{enhancedPrediction.trendAnalysis.mediumTerm.trend}</Badge>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm">Strength</span>
+                      <span className="text-sm font-medium">
+                        {Math.round(enhancedPrediction.trendAnalysis.mediumTerm.strength * 100)}%
+                      </span>
+                    </div>
+                    <Progress value={enhancedPrediction.trendAnalysis.mediumTerm.strength * 100} className="w-full" />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <TrendingUpIcon className="w-5 h-5 mr-2 text-purple-600" />
+                    Long Term Trend
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm">Direction</span>
+                      <Badge variant="outline">{enhancedPrediction.trendAnalysis.longTerm.trend}</Badge>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm">Strength</span>
+                      <span className="text-sm font-medium">
+                        {Math.round(enhancedPrediction.trendAnalysis.longTerm.strength * 100)}%
+                      </span>
+                    </div>
+                    <Progress value={enhancedPrediction.trendAnalysis.longTerm.strength * 100} className="w-full" />
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          ) : (
+            <Card>
+              <CardContent className="py-8 text-center">
+                <LineChartIcon className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                <h3 className="text-lg font-semibold mb-2">No Trend Analysis Available</h3>
+                <p className="text-muted-foreground">
+                  Generate an enhanced prediction to see detailed trend analysis
+                </p>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
