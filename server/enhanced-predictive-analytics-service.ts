@@ -420,16 +420,16 @@ class EnhancedPredictiveAnalyticsService {
 As an expert data scientist and ML engineer, analyze this comprehensive platform data and generate advanced predictions:
 
 Training Data Summary:
-- User Growth: ${trainingData.userGrowth.length} data points over ${trainingData.timeSpan?.startDate?.toDateString() || 'N/A'} to ${trainingData.timeSpan?.endDate?.toDateString() || 'N/A'}
-- Revenue Data: ${trainingData.revenue.length} weekly revenue snapshots
-- Content Creation: ${trainingData.content.length} content creation periods
-- Engagement Metrics: ${trainingData.engagement.length} engagement measurement periods
+- User Growth: ${trainingData.userGrowth?.length || 0} data points over ${trainingData.timeSpan?.startDate?.toDateString() || 'N/A'} to ${trainingData.timeSpan?.endDate?.toDateString() || 'N/A'}
+- Revenue Data: ${trainingData.revenue?.length || 0} weekly revenue snapshots
+- Content Creation: ${trainingData.content?.length || 0} content creation periods
+- Engagement Metrics: ${trainingData.engagement?.length || 0} engagement measurement periods
 
 Recent Trends (Last 8 weeks):
-${JSON.stringify(trainingData.userGrowth.slice(-8), null, 2)}
+${JSON.stringify(trainingData.userGrowth?.slice(-8) || [], null, 2)}
 
 Revenue Trends (Last 8 weeks):
-${JSON.stringify(trainingData.revenue.slice(-8), null, 2)}
+${JSON.stringify(trainingData.revenue?.slice(-8) || [], null, 2)}
 
 TASK: Generate ML-powered prediction for ${type} over ${timeframe} timeframe.
 
