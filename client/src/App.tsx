@@ -112,6 +112,7 @@ import ProfileSettings from "@/pages/profile-settings";
 import PaymentManagement from "@/pages/payment-management";
 import AITestingZone from "@/pages/ai-testing-zone";
 import ApiKeyTesting from "@/pages/api-key-testing";
+import TierNotificationSettings from "@/pages/TierNotificationSettings";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
