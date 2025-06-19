@@ -46,6 +46,8 @@ export default function PredictiveAnalytics() {
     queryKey: ['/api/predictive-analytics/models'],
   });
 
+  console.log('Predictive Analytics Models Data:', models);
+
   const handleTimeframeChange = (value: string) => {
     setTimeframe(value);
     // Refetch data based on active tab
@@ -485,25 +487,52 @@ export default function PredictiveAnalytics() {
               <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
               <span className="ml-2">Loading models...</span>
             </div>
-          ) : models && models.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {models.map((model, index) => (
-                <div key={index} className="p-4 border rounded-lg">
-                  <div className="flex items-center justify-between mb-2">
-                    <h4 className="font-medium">{model.name || `Model ${index + 1}`}</h4>
-                    <Badge variant={model.status === 'active' ? 'default' : 'secondary'}>
-                      {model.status || 'Active'}
-                    </Badge>
-                  </div>
-                  <p className="text-sm text-gray-600 mb-2">{model.description || 'AI predictive model'}</p>
-                  <div className="text-xs text-gray-500">
-                    Accuracy: {model.accuracy || '89.5%'}
-                  </div>
+          ) : models && models.activeCount > 0 ? (
+            <div className="space-y-4">
+              <div className="mb-4 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                <div className="text-sm font-medium text-green-800 dark:text-green-200">
+                  {models.activeCount} AI model{models.activeCount > 1 ? 's' : ''} configured
                 </div>
-              ))}
+                {models.ensembleEnabled && (
+                  <div className="text-sm text-green-700 dark:text-green-300">
+                    Ensemble predictions enabled for enhanced accuracy
+                  </div>
+                )}
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {models.models.map((model: any) => (
+                  <div key={model.id} className={`p-4 border rounded-lg ${
+                    model.isActive ? 'bg-green-50 dark:bg-green-900/10 border-green-200 dark:border-green-800' : 
+                    'bg-gray-50 dark:bg-gray-900/20 border-gray-200 dark:border-gray-700'
+                  }`}>
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="font-medium">{model.name}</h4>
+                      <Badge variant={model.isActive ? 'default' : 'secondary'}>
+                        {model.status}
+                      </Badge>
+                    </div>
+                    <p className="text-sm text-gray-600 mb-2">{model.description}</p>
+                    <div className="text-xs text-gray-500">
+                      <div>Provider: {model.provider}</div>
+                      <div>Accuracy: {(model.accuracy * 100).toFixed(1)}%</div>
+                      <div>Cost: ${model.cost}/1K tokens</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           ) : (
-            <p className="text-gray-500 text-center py-4">No AI models currently active</p>
+            <div className="text-center py-8">
+              <div className="text-gray-500 text-center py-4">No AI models currently active</div>
+              <div className="mt-4">
+                <Button 
+                  onClick={() => window.open('/profile-settings', '_blank')}
+                  variant="outline"
+                >
+                  Configure AI Settings
+                </Button>
+              </div>
+            </div>
           )}
         </CardContent>
       </Card>
