@@ -1628,7 +1628,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(goal);
     } catch (error) {
       console.error('Writing goal update error:', error);
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 
@@ -2485,7 +2485,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const sampleSettings = {
         id: 1,
-        user_id: req.user?.id || req.user?.id,
+        user_id: req.user?.id,
         font_size: 16,
         font_family: "system-ui",
         line_height: 1.6,
