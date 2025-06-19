@@ -45,7 +45,8 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/photo-stories", label: "Photo Story Books", description: "Multimedia content with collaboration" },
       { href: "/author-gamification", label: "Author Achievements", description: "Writing progress" },
       { href: "/ai-assistant", label: "AI Assistant", description: "Writing help" },
-      { href: "/writing-analytics", label: "Writing Analytics", description: "Author insights" }
+      { href: "/writing-analytics", label: "Writing Analytics", description: "Author insights" },
+      { href: "/email-templates", label: "Email Templates", description: "Notification templates" }
     ]
   },
   {
