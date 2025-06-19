@@ -10210,6 +10210,144 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(testResults);
   });
 
+  // Test all AI providers endpoint
+  app.get('/api/test-ai-providers', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = req.user;
+      
+      if (!user.isPlatformAdmin) {
+        return res.status(403).json({ error: 'Admin access required' });
+      }
+
+      const keys: any[] = [];
+      let workingKey: string | null = null;
+      const errors: string[] = [];
+
+      // Test OpenAI environment keys
+      const openaiKeys = [
+        { name: "OPENAI_API_KEY", key: process.env.OPENAI_API_KEY },
+        { name: "OPEN_API_KEY", key: process.env.OPEN_API_KEY }
+      ];
+
+      for (const { name, key } of openaiKeys) {
+        if (!key || key === 'sk-test-key' || key.length < 20) {
+          keys.push({
+            name: `OpenAI (${name})`,
+            status: 'missing',
+            preview: 'No API key configured'
+          });
+          continue;
+        }
+
+        try {
+          const OpenAI = (await import('openai')).default;
+          const openai = new OpenAI({ apiKey: key });
+          const response = await openai.chat.completions.create({
+            model: 'gpt-4o',
+            messages: [{ role: 'user', content: 'Test message for API validation. Respond with: API_WORKING' }],
+            max_tokens: 10
+          });
+
+          keys.push({
+            name: `OpenAI (${name})`,
+            status: 'working',
+            preview: key.substring(0, 7) + '...',
+            response: response.choices[0].message.content
+          });
+          
+          if (!workingKey) workingKey = name;
+        } catch (error: any) {
+          keys.push({
+            name: `OpenAI (${name})`,
+            status: 'failed',
+            preview: key.substring(0, 7) + '...',
+            error: error.message
+          });
+          errors.push(`OpenAI ${name}: ${error.message}`);
+        }
+      }
+
+      // Test Anthropic
+      if (process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY !== 'ant-test-key') {
+        try {
+          const Anthropic = (await import('@anthropic-ai/sdk')).default;
+          const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+          const response = await anthropic.messages.create({
+            model: 'claude-3-5-sonnet-20241022',
+            max_tokens: 10,
+            messages: [{ role: 'user', content: 'Test message for API validation. Respond with: API_WORKING' }]
+          });
+
+          keys.push({
+            name: 'Anthropic (ANTHROPIC_API_KEY)',
+            status: 'working',
+            preview: process.env.ANTHROPIC_API_KEY.substring(0, 7) + '...',
+            response: response.content[0].type === 'text' ? response.content[0].text : ''
+          });
+          
+          if (!workingKey) workingKey = 'ANTHROPIC_API_KEY';
+        } catch (error: any) {
+          keys.push({
+            name: 'Anthropic (ANTHROPIC_API_KEY)',
+            status: 'failed',
+            preview: process.env.ANTHROPIC_API_KEY.substring(0, 7) + '...',
+            error: error.message
+          });
+          errors.push(`Anthropic: ${error.message}`);
+        }
+      } else {
+        keys.push({
+          name: 'Anthropic (ANTHROPIC_API_KEY)',
+          status: 'missing',
+          preview: 'No API key configured'
+        });
+      }
+
+      // Test DeepSeek
+      if (process.env.DEEPSEEK_API_KEY && process.env.DEEPSEEK_API_KEY !== 'deepseek-test-key') {
+        try {
+          const OpenAI = (await import('openai')).default;
+          const deepseek = new OpenAI({ 
+            apiKey: process.env.DEEPSEEK_API_KEY,
+            baseURL: 'https://api.deepseek.com'
+          });
+          const response = await deepseek.chat.completions.create({
+            model: 'deepseek-chat',
+            messages: [{ role: 'user', content: 'Test message for API validation. Respond with: API_WORKING' }],
+            max_tokens: 10
+          });
+
+          keys.push({
+            name: 'DeepSeek (DEEPSEEK_API_KEY)',
+            status: 'working',
+            preview: process.env.DEEPSEEK_API_KEY.substring(0, 7) + '...',
+            response: response.choices[0].message.content
+          });
+          
+          if (!workingKey) workingKey = 'DEEPSEEK_API_KEY';
+        } catch (error: any) {
+          keys.push({
+            name: 'DeepSeek (DEEPSEEK_API_KEY)',
+            status: 'failed',
+            preview: process.env.DEEPSEEK_API_KEY.substring(0, 7) + '...',
+            error: error.message
+          });
+          errors.push(`DeepSeek: ${error.message}`);
+        }
+      } else {
+        keys.push({
+          name: 'DeepSeek (DEEPSEEK_API_KEY)',
+          status: 'missing',
+          preview: 'No API key configured'
+        });
+      }
+
+      res.json({ keys, workingKey, errors });
+    } catch (error: any) {
+      res.status(500).json({ message: "Failed to test AI providers: " + error.message });
+    }
+  });
+
   // AI Quote Reflection Generation Endpoint for Founding Members
   app.post('/api/ai/generate-quote-reflection', isAuthenticated, async (req: any, res) => {
     try {

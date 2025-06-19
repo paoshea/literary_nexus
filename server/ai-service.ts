@@ -282,7 +282,7 @@ class AIService {
           role: "user",
           content: `Generate a ${request.genre} book title for: ${request.prompt}. Target audience: ${request.targetAudience}. Writing style: ${request.writingStyle}. Tone: ${request.tone}.`
         }
-      ], 200);
+      ], 200, true);
 
       const titleData = JSON.parse(titleResponse.content || '{"title": "Untitled Book"}');
 
@@ -296,7 +296,7 @@ class AIService {
           role: "user", 
           content: `Create a detailed ${request.chapterCount}-chapter outline for "${titleData.title}"`
         }
-      ], 1000);
+      ], 1000, true);
 
       const outline = JSON.parse(outlineResponse.content || '{}');
       // Generate chapters based on outline
@@ -313,7 +313,7 @@ class AIService {
             role: "user",
             content: `Write Chapter ${i + 1}: "${chapter.title}"`
           }
-        ], Math.min(4000, request.wordsPerChapter * 2));
+        ], Math.min(4000, request.wordsPerChapter * 2), false);
 
         const chapterContent = chapterResponse.content || `Chapter ${i + 1} content here...`;
         
@@ -379,16 +379,25 @@ class AIService {
     provider: string, 
     model: string, 
     messages: Array<{role: string; content: string}>, 
-    maxTokens: number = 1000
+    maxTokens: number = 1000,
+    useJsonFormat: boolean = false
   ): Promise<{content: string; tokensUsed: number; cost: number}> {
     const startTime = Date.now();
     
     if (provider === 'openai' && client instanceof OpenAI) {
+      // For OpenAI with JSON format, ensure "json" is mentioned in the prompt
+      if (useJsonFormat && messages.length > 0) {
+        const lastMessage = messages[messages.length - 1];
+        if (!lastMessage.content.toLowerCase().includes('json')) {
+          lastMessage.content += '\n\nIMPORTANT: Respond with valid JSON format only.';
+        }
+      }
+
       const response = await client.chat.completions.create({
         model,
         messages: messages as any,
         max_tokens: maxTokens,
-        response_format: { type: "json_object" }
+        ...(useJsonFormat && { response_format: { type: "json_object" } })
       });
       
       const tokensUsed = response.usage?.total_tokens || 0;
