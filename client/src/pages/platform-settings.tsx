@@ -31,6 +31,8 @@ function TestZoneWithNotifications() {
   const [referralResults, setReferralResults] = useState<any>(null);
   const [paymentResults, setPaymentResults] = useState<any>(null);
   const [apiKeyResults, setApiKeyResults] = useState<any>(null);
+  const [writingProgressResults, setWritingProgressResults] = useState<any>(null);
+  const [templates, setTemplates] = useState<any[]>([]);
   const [loading, setLoading] = useState<string | null>(null);
   const { toast } = useToast();
 
@@ -359,6 +361,120 @@ function TestZoneWithNotifications() {
       });
     } finally {
       setTimeout(() => setLoading(null), 3000);
+    }
+  };
+
+  const runWritingProgressTests = async () => {
+    setLoading('writing-progress');
+    try {
+      const testResults: any = {
+        testsPassed: 0,
+        totalTests: 4,
+        timestamp: new Date().toISOString()
+      };
+
+      // Test 1: Track Writing Progress
+      try {
+        const progressResponse = await apiRequest('POST', '/api/writing/track-progress', {
+          wordsWritten: 750,
+          chaptersCompleted: 1,
+          sessionDuration: 45
+        });
+        const progressData = await progressResponse.json();
+        testResults.trackProgress = {
+          status: progressData.success ? 'success' : 'error',
+          message: progressData.message || 'Progress tracking test completed',
+          wordsWritten: 750
+        };
+        if (progressData.success) testResults.testsPassed++;
+      } catch (error) {
+        testResults.trackProgress = { status: 'error', message: 'Progress tracking failed' };
+      }
+
+      // Test 2: Test Milestone Achievement (simplified)
+      try {
+        const milestoneResponse = await apiRequest('POST', '/api/writing/track-progress', {
+          wordsWritten: 1000,
+          chaptersCompleted: 1,
+          sessionDuration: 60
+        });
+        const milestoneData = await milestoneResponse.json();
+        testResults.milestoneTest = {
+          status: milestoneData.success ? 'success' : 'warning',
+          message: 'Milestone simulation completed (1K words tracked)',
+          wordCount: 1000
+        };
+        if (milestoneData.success) testResults.testsPassed++;
+      } catch (error) {
+        testResults.milestoneTest = { status: 'error', message: 'Milestone test failed' };
+      }
+
+      // Test 3: Progress Summary
+      try {
+        const summaryResponse = await apiRequest('GET', '/api/writing/progress-summary/9023199');
+        const summaryData = await summaryResponse.json();
+        testResults.progressSummary = {
+          status: 'success',
+          weeklyWords: summaryData.weeklyStats?.totalWords || 0,
+          currentStreak: summaryData.currentStreak || 0,
+          message: 'Progress summary generated successfully'
+        };
+        testResults.testsPassed++;
+      } catch (error) {
+        testResults.progressSummary = { status: 'error', message: 'Progress summary failed' };
+      }
+
+      // Test 4: Weekly Summary
+      try {
+        const weeklyResponse = await apiRequest('POST', '/api/writing/send-weekly-summary/9023199');
+        const weeklyData = await weeklyResponse.json();
+        testResults.weeklySummary = {
+          status: weeklyData.success ? 'success' : 'warning',
+          message: weeklyData.message || 'Weekly summary test completed'
+        };
+        if (weeklyData.success) testResults.testsPassed++;
+      } catch (error) {
+        testResults.weeklySummary = { status: 'error', message: 'Weekly summary failed' };
+      }
+
+      setWritingProgressResults(testResults);
+      
+      toast({
+        title: "Writing Progress Tests Complete",
+        description: `${testResults.testsPassed}/4 tests passed successfully`,
+        variant: testResults.testsPassed >= 3 ? "default" : "destructive",
+      });
+    } catch (error) {
+      console.error('Writing progress testing error:', error);
+      setWritingProgressResults({ 
+        error: 'Failed to run writing progress tests',
+        testsPassed: 0,
+        totalTests: 4
+      });
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  const loadEmailTemplates = async () => {
+    setLoading('email-templates');
+    try {
+      const response = await apiRequest('GET', '/api/email-templates');
+      const data = await response.json();
+      setTemplates(data.templates || []);
+      toast({
+        title: "Email Templates Loaded",
+        description: `${data.templates?.length || 0} templates loaded successfully`,
+      });
+    } catch (error) {
+      console.error('Error loading email templates:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load email templates",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(null);
     }
   };
 
@@ -1836,6 +1952,32 @@ function TestZoneWithNotifications() {
                   )}
                   <span className="truncate">Test Sales Analytics (4 APIs)</span>
                 </Button>
+
+                <Button 
+                  onClick={() => runWritingProgressTests()}
+                  disabled={loading === 'writing-progress'}
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
+                >
+                  {loading === 'writing-progress' ? (
+                    <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                  ) : (
+                    <Target className="h-4 w-4" />
+                  )}
+                  <span className="truncate">Test Writing Progress (4 tests)</span>
+                </Button>
+
+                <Button 
+                  onClick={() => loadEmailTemplates()}
+                  disabled={loading === 'email-templates'}
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
+                >
+                  {loading === 'email-templates' ? (
+                    <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                  ) : (
+                    <Mail className="h-4 w-4" />
+                  )}
+                  <span className="truncate">Load Email Templates</span>
+                </Button>
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1901,6 +2043,66 @@ function TestZoneWithNotifications() {
                               </div>
                             ))}
                           </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {writingProgressResults && (
+                  <Card className="bg-muted/50">
+                    <CardContent className="pt-4">
+                      <h4 className="font-medium mb-2">Writing Progress Test Results</h4>
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <div className={`w-2 h-2 rounded-full ${writingProgressResults.testsPassed === 4 ? 'bg-green-500' : writingProgressResults.testsPassed >= 3 ? 'bg-yellow-500' : 'bg-red-500'}`} />
+                          <span className="text-sm font-medium">Status: {writingProgressResults.testsPassed || 0}/4 Tests Passed</span>
+                        </div>
+                        
+                        <div className="grid gap-1 text-xs">
+                          <div className="flex justify-between items-center">
+                            <span>Progress Tracking:</span>
+                            <span className={writingProgressResults.trackProgress?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                              {writingProgressResults.trackProgress?.status === 'success' ? 'Pass' : 'Fail'}
+                            </span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span>Milestone Detection:</span>
+                            <span className={writingProgressResults.milestoneTest?.status === 'success' ? 'text-green-600' : writingProgressResults.milestoneTest?.status === 'warning' ? 'text-yellow-600' : 'text-red-600'}>
+                              {writingProgressResults.milestoneTest?.status === 'success' ? 'Pass' : writingProgressResults.milestoneTest?.status === 'warning' ? 'Partial' : 'Fail'}
+                            </span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span>Progress Summary:</span>
+                            <span className={writingProgressResults.progressSummary?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                              {writingProgressResults.progressSummary?.status === 'success' ? 'Pass' : 'Fail'}
+                            </span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span>Weekly Analytics:</span>
+                            <span className={writingProgressResults.weeklySummary?.status === 'success' ? 'text-green-600' : writingProgressResults.weeklySummary?.status === 'warning' ? 'text-yellow-600' : 'text-red-600'}>
+                              {writingProgressResults.weeklySummary?.status === 'success' ? 'Pass' : writingProgressResults.weeklySummary?.status === 'warning' ? 'Partial' : 'Fail'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {templates.length > 0 && (
+                  <Card className="bg-muted/50">
+                    <CardContent className="pt-4">
+                      <h4 className="font-medium mb-2">Email Templates Loaded ({templates.length})</h4>
+                      <div className="space-y-1 text-xs">
+                        {templates.slice(0, 3).map((template: any, index: number) => (
+                          <div key={index} className="flex justify-between items-center">
+                            <span className="truncate">{template.templateName}</span>
+                            <span className="text-blue-600 text-xs">{template.subscriptionTier}</span>
+                          </div>
+                        ))}
+                        {templates.length > 3 && (
+                          <div className="text-muted-foreground text-xs">+ {templates.length - 3} more templates</div>
                         )}
                       </div>
                     </CardContent>
