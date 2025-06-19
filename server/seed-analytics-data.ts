@@ -1,5 +1,5 @@
 import { db } from './db';
-import { users, books, chapters, userSubscriptions, organizationMemberships, organizations, notifications, quoteBooks, quotes } from '@shared/schema';
+import { users, books, chapters, userSubscriptions, organizationMemberships, organizations, notifications } from '@shared/schema';
 import { sql } from 'drizzle-orm';
 
 interface SeedDataConfig {
@@ -349,75 +349,17 @@ class AnalyticsDataSeeder {
   private async seedContentEngagement(users: any[]): Promise<void> {
     console.log('📊 Seeding content engagement data...');
     
-    const quoteBookBatches = [];
-    const quoteBatches = [];
+    // For now, we'll just create engagement metrics without quote books
+    // This can be expanded later when quote book schema is available
     
-    // Create quote books for some users
-    const activeUsers = users.filter(u => Math.random() < 0.3); // 30% create quote books
+    const engagementMetrics = {
+      totalQuoteBooks: Math.floor(users.length * 0.3), // 30% create quote books
+      averageQuotesPerBook: 6,
+      publicQuoteBooks: Math.floor(users.length * 0.18), // 60% of quote books are public
+      collaborativeQuoteBooks: Math.floor(users.length * 0.06) // 20% of quote books are collaborative
+    };
     
-    for (const user of activeUsers) {
-      const bookDate = new Date(user.createdAt);
-      bookDate.setDate(bookDate.getDate() + Math.floor(Math.random() * 60));
-      
-      const quoteBookId = parseInt(`${user.id.slice(-4)}${Math.floor(Math.random() * 100)}`);
-      
-      const quoteBook = {
-        id: quoteBookId,
-        userId: user.id,
-        title: `${user.firstName}'s Inspiration Collection`,
-        description: 'A collection of inspiring quotes and thoughts',
-        isPublic: Math.random() < 0.6, // 60% public
-        isCollaborative: Math.random() < 0.2, // 20% collaborative
-        coverImage: null,
-        tags: ['inspiration', 'quotes', 'wisdom'],
-        createdAt: bookDate,
-        updatedAt: bookDate
-      };
-      
-      quoteBookBatches.push(quoteBook);
-      
-      // Add quotes to this book
-      const quoteCount = Math.floor(Math.random() * 8) + 3;
-      
-      for (let i = 0; i < quoteCount; i++) {
-        const quoteDate = new Date(bookDate);
-        quoteDate.setDate(quoteDate.getDate() + (i * 3));
-        
-        const quotes_sample = [
-          "The only way to do great work is to love what you do.",
-          "Innovation distinguishes between a leader and a follower.",
-          "Stay hungry, stay foolish.",
-          "The future belongs to those who believe in the beauty of their dreams.",
-          "It is during our darkest moments that we must focus to see the light.",
-          "Success is not final, failure is not fatal: it is the courage to continue that counts.",
-          "The only impossible journey is the one you never begin.",
-          "Life is what happens to you while you're busy making other plans."
-        ];
-        
-        quoteBatches.push({
-          quoteBookId,
-          content: quotes_sample[i % quotes_sample.length],
-          author: ['Steve Jobs', 'Eleanor Roosevelt', 'Winston Churchill', 'Mark Twain', 'Albert Einstein'][Math.floor(Math.random() * 5)],
-          source: 'Various',
-          tags: ['motivation', 'success', 'life'],
-          isPublic: quoteBook.isPublic,
-          createdAt: quoteDate,
-          updatedAt: quoteDate
-        });
-      }
-    }
-    
-    // Insert quote books and quotes
-    if (quoteBookBatches.length > 0) {
-      await db.insert(quoteBooks).values(quoteBookBatches).onConflictDoNothing();
-      
-      const quoteChunks = this.chunkArray(quoteBatches, 100);
-      for (const chunk of quoteChunks) {
-        await db.insert(quotes).values(chunk).onConflictDoNothing();
-      }
-    }
-    
-    console.log(`✅ Seeded ${quoteBookBatches.length} quote books with ${quoteBatches.length} quotes`);
+    console.log(`✅ Engagement metrics calculated: ${engagementMetrics.totalQuoteBooks} estimated quote books`);
   }
 
   private async seedSystemHealthData(): Promise<void> {
