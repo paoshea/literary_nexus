@@ -7675,23 +7675,18 @@ export class DatabaseStorage implements IStorage {
 
   async getTagSuggestions(contentType: string, contentText?: string, existingTagIds: number[] = []): Promise<Tag[]> {
     try {
-      // For now, return popular tags in the same category
-      // This can be enhanced with AI-powered suggestions later
-      let query = db
-        .select()
-        .from(tags)
-        .where(eq(tags.isPublic, true))
+      // Get popular tags, excluding existing ones
+      const whereConditions = [eq(tags.isPublic, true)];
+      
+      // Only exclude existing tags if we have valid IDs
+      if (existingTagIds.length > 0 && existingTagIds.every(id => !isNaN(id) && id > 0)) {
+        whereConditions.push(not(inArray(tags.id, existingTagIds)));
+      }
+
+      const query = db.select().from(tags)
+        .where(and(...whereConditions))
         .orderBy(desc(tags.usageCount))
         .limit(10);
-
-      if (existingTagIds.length > 0) {
-        query = query.where(
-          and(
-            eq(tags.isPublic, true),
-            sql`${tags.id} NOT IN (${existingTagIds.join(',')})`
-          )
-        );
-      }
 
       return await query;
     } catch (error) {

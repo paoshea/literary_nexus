@@ -114,6 +114,7 @@ import AITestingZone from "@/pages/ai-testing-zone";
 import ApiKeyTesting from "@/pages/api-key-testing";
 import TierNotificationSettings from "@/pages/TierNotificationSettings";
 import EmailTemplates from "@/pages/email-templates";
+import TagManagement from "@/pages/tag-management";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
