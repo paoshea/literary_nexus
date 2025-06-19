@@ -303,6 +303,9 @@ export function NotificationToast() {
     const checkForNewNotifications = async () => {
       try {
         const response = await apiRequest("GET", '/api/notifications/unread-count');
+        if (!response.ok) {
+          return; // Silently exit if response is not ok
+        }
         const data = await response.json();
         const currentCount = parseInt(data.count) || 0;
         
