@@ -704,6 +704,11 @@ export default function EnhancedPredictiveAnalytics() {
                     </div>
                   ))}
                 </div>
+              ) : modelsLoading ? (
+                <div className="text-center py-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                  <p className="text-muted-foreground">Loading AI models...</p>
+                </div>
               ) : (
                 <div className="text-center py-8">
                   <Brain className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
@@ -717,6 +722,9 @@ export default function EnhancedPredictiveAnalytics() {
                   >
                     Configure AI Settings
                   </Button>
+                  <div className="mt-4 text-xs text-muted-foreground">
+                    Debug: Models data - {JSON.stringify(modelsData)}
+                  </div>
                 </div>
               )}
             </CardContent>
