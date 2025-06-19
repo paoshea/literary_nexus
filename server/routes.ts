@@ -2733,6 +2733,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Analytics Data Seeding Routes (Development Only)
+  app.post('/api/seed-analytics-data', isAuthenticated, async (req: any, res) => {
+    try {
+      // Only allow platform admins to seed data
+      if (!req.user?.isPlatformAdmin) {
+        return res.status(403).json({ message: 'Admin access required' });
+      }
+
+      await analyticsDataSeeder.seedComprehensiveData();
+      const revenueProjections = await analyticsDataSeeder.getRevenueProjections();
+      
+      res.json({ 
+        success: true, 
+        message: 'Analytics data seeded successfully',
+        revenueProjections: revenueProjections.slice(-6) // Last 6 months
+      });
+    } catch (error) {
+      console.error('Error seeding analytics data:', error);
+      res.status(500).json({ message: 'Failed to seed analytics data' });
+    }
+  });
+
+  app.delete('/api/seed-analytics-data', isAuthenticated, async (req: any, res) => {
+    try {
+      // Only allow platform admins to clean data
+      if (!req.user?.isPlatformAdmin) {
+        return res.status(403).json({ message: 'Admin access required' });
+      }
+
+      await analyticsDataSeeder.cleanSeedData();
+      res.json({ success: true, message: 'Seed data cleaned successfully' });
+    } catch (error) {
+      console.error('Error cleaning seed data:', error);
+      res.status(500).json({ message: 'Failed to clean seed data' });
+    }
+  });
+
+  // Platform Owner Analytics Data Endpoint
+  app.get('/api/platform-owner-analytics/comprehensive', isAuthenticated, async (req: any, res) => {
+    try {
+      if (!req.user?.isPlatformAdmin) {
+        return res.status(403).json({ message: 'Platform admin access required' });
+      }
+
+      const metrics = await analyticsDataSeeder.getPlatformOwnerMetrics();
+      res.json(metrics);
+    } catch (error) {
+      console.error('Error fetching platform owner metrics:', error);
+      res.status(500).json({ message: 'Failed to fetch platform metrics' });
+    }
+  });
+
   // Mobile Reading Experience Routes
   app.get('/api/mobile/settings', isAuthenticated, async (req, res) => {
     try {

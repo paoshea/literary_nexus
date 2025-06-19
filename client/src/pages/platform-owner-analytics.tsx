@@ -15,8 +15,9 @@ import {
   UserPlus, Shield, Activity, Database, AlertTriangle, CheckCircle,
   Clock, Download, Eye, Star, Heart, Share2
 } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
-import { RealTimeAnalyticsDashboard } from "@/components/real-time-analytics-dashboard";
+import { useQuery } from "@tanstack/react-query";
+import { Badge } from "@/components/ui/badge";
+import { Crown } from "lucide-react";
 
 interface PlatformMetrics {
   totalUsers: number;
@@ -44,10 +45,13 @@ interface RevenueData {
 export default function PlatformOwnerAnalytics() {
   const { user, isAuthenticated, isLoading } = useAuth();
   const { toast } = useToast();
-  const [metrics, setMetrics] = useState<PlatformMetrics | null>(null);
-  const [userGrowth, setUserGrowth] = useState<UserGrowthData[]>([]);
-  const [revenueData, setRevenueData] = useState<RevenueData[]>([]);
   const [adminEmail, setAdminEmail] = useState("");
+
+  // Comprehensive analytics data
+  const { data: comprehensiveData, isLoading: comprehensiveLoading } = useQuery({
+    queryKey: ['/api/platform-owner-analytics/comprehensive'],
+    enabled: isAuthenticated,
+  });
   const [loading, setLoading] = useState(false);
 
   // Check if user is platform owner (admin)
