@@ -13164,7 +13164,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ 
         success: true, 
         message: 'Author progress notifications working',
-        progress: progressData 
+        data: progressData 
       });
     } catch (error: any) {
       res.status(500).json({ success: false, message: error.message });
