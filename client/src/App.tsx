@@ -271,6 +271,7 @@ function Router() {
         <Route path="/ai-testing-zone" component={AITestingZone} />
         <Route path="/api-key-testing" component={ApiKeyTesting} />
         <Route path="/tier-notification-settings" component={TierNotificationSettings} />
+        <Route path="/email-templates" component={EmailTemplates} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
