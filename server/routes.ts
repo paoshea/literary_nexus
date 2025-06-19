@@ -7957,7 +7957,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create or update writing mood entry
   app.post('/api/writing/mood-entries', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user?.id as string;
+      const userId = (req.user as any)?.id as string;
       const { mood, energy, motivation, notes, date } = req.body;
       
       const moodData = {
@@ -8011,7 +8011,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get reading trends
   app.get('/api/reading/trends', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user?.id as string;
+      const userId = (req.user as any)?.id as string;
       const trends = await readingDashboardService.getReadingTrends(userId);
       res.json(trends);
     } catch (error) {
@@ -12129,10 +12129,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (data.type === 'authenticate') {
           userId = data.userId;
           
-          if (!analyticsClients.has(userId)) {
-            analyticsClients.set(userId, new Set());
+          if (!analyticsClients.has(userId as string)) {
+            analyticsClients.set(userId as string, new Set());
           }
-          analyticsClients.get(userId)!.add(ws);
+          analyticsClients.get(userId as string)!.add(ws);
           
           // Send initial analytics data
           ws.send(JSON.stringify({
@@ -13071,7 +13071,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Health check failed:', error);
       res.status(500).json({ 
         status: 'unhealthy', 
-        error: error.message,
+        error: error instanceof Error ? error.message : 'Unknown error',
         timestamp: new Date().toISOString()
       });
     }
