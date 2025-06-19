@@ -8113,7 +8113,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .where(
           and(
             eq(userAnalytics.userId, userId),
-            gte(userAnalytics.date, thirtyDaysAgo),
+            sql`${userAnalytics.date} >= ${thirtyDaysAgo.toISOString().split('T')[0]}`,
             sql`${userAnalytics.salesRevenue} > 0`
           )
         );
@@ -8129,7 +8129,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .where(
           and(
             eq(userAnalytics.userId, userId),
-            gte(userAnalytics.date, thirtyDaysAgo),
+            sql`${userAnalytics.date} >= ${thirtyDaysAgo.toISOString().split('T')[0]}`,
             sql`${userAnalytics.salesRevenue} > 0`
           )
         )

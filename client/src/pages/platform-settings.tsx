@@ -808,6 +808,77 @@ function TestZoneWithNotifications() {
     }
   };
 
+  const testSalesAnalytics = async () => {
+    setLoading('salesAnalytics');
+    
+    const testDetails: string[] = [];
+    let overallStatus = 'success';
+    
+    try {
+      // Test 1: Sales tracking endpoint
+      try {
+        await apiRequest('POST', '/api/sales/track-sale', {
+          bookId: '12',
+          saleAmount: 19.99,
+          platform: 'BookBridge',
+          currency: 'USD',
+          royaltyRate: 0.7
+        });
+        testDetails.push('✅ Sales tracking endpoint - Working');
+      } catch (error) {
+        testDetails.push('❌ Sales tracking endpoint - Failed');
+        overallStatus = 'error';
+      }
+      
+      // Test 2: Analytics endpoint
+      try {
+        await apiRequest('GET', `/api/sales/analytics/9023199`);
+        testDetails.push('✅ Sales analytics endpoint - Working');
+      } catch (error) {
+        testDetails.push('❌ Sales analytics endpoint - Failed');
+        overallStatus = 'error';
+      }
+      
+      // Test 3: Market intelligence
+      try {
+        await apiRequest('GET', `/api/sales/market-intelligence/9023199`);
+        testDetails.push('✅ Market intelligence endpoint - Working');
+      } catch (error) {
+        testDetails.push('❌ Market intelligence endpoint - Failed');
+        overallStatus = 'error';
+      }
+      
+      // Test 4: Weekly sales report
+      try {
+        await apiRequest('POST', `/api/sales/send-weekly-report/9023199`);
+        testDetails.push('✅ Weekly sales report endpoint - Working');
+      } catch (error) {
+        testDetails.push('❌ Weekly sales report endpoint - Failed');
+        overallStatus = 'error';
+      }
+      
+      setRealTimeResults({
+        status: overallStatus as 'success' | 'error',
+        message: overallStatus === 'success' ? 'All sales analytics endpoints operational' : 'Some sales analytics endpoints failed',
+        details: testDetails
+      });
+
+      toast({
+        title: "Sales Analytics Testing Complete",
+        description: `${testDetails.filter(d => d.includes('✅')).length}/4 endpoints operational`,
+        variant: overallStatus === 'success' ? "default" : "destructive",
+      });
+    } catch (error) {
+      setRealTimeResults({
+        status: 'error',
+        message: 'Sales analytics test suite failed',
+        details: [error instanceof Error ? error.message : 'Unknown error']
+      });
+    } finally {
+      setLoading(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="text-center">
