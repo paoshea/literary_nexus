@@ -255,6 +255,37 @@ export default function EnhancedPredictiveAnalytics() {
         </TabsList>
 
         <TabsContent value="predictions" className="space-y-4 sm:space-y-6">
+          {enhancedPredictionMutation.isPending && (
+            <Card className="text-center py-12">
+              <CardContent>
+                <Brain className="w-16 h-16 mx-auto mb-4 animate-pulse text-primary" />
+                <h3 className="text-lg font-semibold mb-2">Generating Prediction...</h3>
+                <p className="text-muted-foreground">
+                  AI models are analyzing data to create your forecast
+                </p>
+              </CardContent>
+            </Card>
+          )}
+
+          {!enhancedPrediction && !enhancedPredictionMutation.isPending && (
+            <Card className="text-center py-12">
+              <CardContent>
+                <Brain className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
+                <h3 className="text-lg font-semibold mb-2">No Predictions Available</h3>
+                <p className="text-muted-foreground mb-6">
+                  Generate your first AI-powered forecast to see predictions
+                </p>
+                <Button
+                  onClick={() => enhancedPredictionMutation.mutate({ type: selectedMetric, timeframe: selectedTimeframe })}
+                  disabled={analyticsLoading || enhancedPredictionMutation.isPending}
+                  size="lg"
+                >
+                  {enhancedPredictionMutation.isPending ? 'Generating...' : 'Generate Forecast'}
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
           {selectedModel === 'enhanced' && enhancedPrediction ? (
             <div className="space-y-6">
               {/* Enhanced Prediction Overview */}
