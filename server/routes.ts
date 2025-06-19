@@ -2485,7 +2485,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const sampleSettings = {
         id: 1,
-        user_id: req.user?.id,
+        user_id: (req.user as any)?.id,
         font_size: 16,
         font_family: "system-ui",
         line_height: 1.6,
@@ -5084,7 +5084,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...req.body,
         member_count: 1,
         created_at: new Date().toISOString(),
-        creator_id: req.user?.id || req.user?.id,
+        creator_id: (req.user as any)?.id,
         current_book: null,
         reading_schedule: null,
         status: "active",
@@ -5371,7 +5371,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Featuring Now API endpoints
   app.get('/api/community-stats', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user?.id || req.user?.id;
+      const userId = (req.user as any)?.id;
       const user = await storage.getUser(userId);
       
       // Check if user is a founding member for access to collaborative content
