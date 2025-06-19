@@ -3469,7 +3469,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
         subscriptionStatus.isActive = subscription.status === 'active';
         subscriptionStatus.nextBillingDate = (subscription as any).current_period_end ? 
-          new Date((subscription as any).current_period_end * 1000) as Date | null : null;
+          new Date((subscription as any).current_period_end * 1000) : null;
         subscriptionStatus.cancelAtPeriodEnd = subscription.cancel_at_period_end;
       }
 
@@ -12808,7 +12808,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         founderId,
         period: period || 'all_time',
         analytics: {
-          totalReferrals: referralCode?.usage_count || 0,
+          totalReferrals: referralCode?.currentUses || 0,
           conversions: 0,
           conversionRate: 0,
           totalPoints: totalPoints,
@@ -13052,7 +13052,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         shareUrl: referralCode ? `${req.protocol}://${req.hostname}/signup?ref=${referralCode.code}` : null,
         stats: {
           totalPoints,
-          totalReferrals: referralCode?.usageCount || 0,
+          totalReferrals: referralCode?.currentUses || 0,
           conversions: 0,
           conversionRate: 0,
           revenueGenerated: '0.00'
