@@ -3370,9 +3370,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
         
         if (subscription.status === 'active') {
+          const invoice = subscription.latest_invoice;
+          const clientSecret = typeof invoice === 'object' && invoice?.payment_intent && 
+            typeof invoice.payment_intent === 'object' ? 
+            invoice.payment_intent.client_secret : undefined;
+          
           return res.json({
             subscriptionId: subscription.id,
-            clientSecret: subscription.latest_invoice?.payment_intent?.client_secret,
+            clientSecret: clientSecret,
           });
         }
       }
@@ -3381,8 +3386,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let customerId = user.stripeCustomerId;
       if (!customerId) {
         const customer = await stripe.customers.create({
-          email: user.email,
-          name: `${user.firstName} ${user.lastName}`,
+          email: user.email || undefined,
+          name: `${user.firstName || ''} ${user.lastName || ''}`.trim() || undefined,
           metadata: {
             userId: userId,
             tier: tier
@@ -3406,9 +3411,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update user with subscription info
       await storage.updateUserSubscription(userId, tier, customerId, subscription.id);
 
+      const invoice = subscription.latest_invoice;
+      const clientSecret = typeof invoice === 'object' && invoice?.payment_intent && 
+        typeof invoice.payment_intent === 'object' ? 
+        invoice.payment_intent.client_secret : undefined;
+
       res.json({
         subscriptionId: subscription.id,
-        clientSecret: subscription.latest_invoice?.payment_intent?.client_secret,
+        clientSecret: clientSecret,
       });
     } catch (error: any) {
       console.error('Subscription creation error:', error);
@@ -3456,7 +3466,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (user.stripeSubscriptionId) {
         const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
         subscriptionStatus.isActive = subscription.status === 'active';
-        subscriptionStatus.nextBillingDate = new Date(subscription.current_period_end * 1000);
+        subscriptionStatus.nextBillingDate = subscription.current_period_end ? 
+          new Date(subscription.current_period_end * 1000) : null;
         subscriptionStatus.cancelAtPeriodEnd = subscription.cancel_at_period_end;
       }
 
@@ -3894,7 +3905,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         case 'customer.subscription.updated':
         case 'customer.subscription.deleted':
           const subscription = event.data.object;
-          const customerId = subscription.customer;
+          const customerId = typeof subscription.customer === 'string' ? 
+            subscription.customer : subscription.customer.id;
           
           // Find user by customer ID
           const user = await storage.getUserByStripeCustomerId(customerId);
