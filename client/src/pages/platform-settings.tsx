@@ -1272,51 +1272,7 @@ function TestZoneWithNotifications() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="realtime">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Zap className="h-5 w-5" />
-                Real-Time Features Testing
-              </CardTitle>
-              <CardDescription>
-                Test WebSocket connections, live analytics, and real-time notifications
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <Button 
-                onClick={runRealTimeTests}
-                disabled={loading === 'realtime'}
-                className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base w-full sm:w-auto"
-              >
-                {loading === 'realtime' ? (
-                  <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
-                ) : (
-                  <TestTube className="h-4 w-4" />
-                )}
-                <span className="truncate">Run Real-Time Tests</span>
-              </Button>
-              
-              {realTimeResults && (
-                <Card className="bg-muted/50">
-                  <CardContent className="pt-4">
-                    <h4 className="font-medium mb-2">Real-Time Test Results</h4>
-                    <div className="space-y-2">
-                      {realTimeResults.tests && Object.entries(realTimeResults.tests).map(([key, value]: [string, any], index: number) => (
-                        <div key={index} className={`p-2 rounded text-sm ${value.includes('PASS') ? 'bg-green-100 text-green-800' : value.includes('FAIL') ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'}`}>
-                          <span className="font-medium">{key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}:</span> {value}
-                        </div>
-                      ))}
-                      <p className="text-xs text-muted-foreground mt-2">
-                        Tested at: {realTimeResults.timestamp}
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
+
 
         <TabsContent value="features">
           <Card>
