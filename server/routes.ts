@@ -12774,9 +12774,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           founderId: userId,
           code,
           isActive: true,
-          usageCount: 0,
-          createdAt: new Date(),
-          updatedAt: new Date()
+          currentUses: 0
         });
       }
 
@@ -12848,9 +12846,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           founderId: userId,
           code,
           isActive: true,
-          usageCount: 0,
-          createdAt: new Date(),
-          updatedAt: new Date()
+          currentUses: 0
         });
       }
 
