@@ -8036,6 +8036,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Test milestone achievements (testing/admin)
+  app.post('/api/writing/test-milestone/:userId', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.params.userId;
+      const { wordCount } = req.body;
+      
+      // Only platform owners can trigger milestone tests for other users
+      if ((req.user as any).id !== userId && (req.user as any).platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: 'Access denied' });
+      }
+
+      // Simulate total word count for milestone testing
+      await enhancedNotificationService.checkWordCountMilestones(userId, wordCount || 1000);
+      res.json({ 
+        success: true, 
+        message: `Milestone check completed for ${wordCount || 1000} words`,
+        wordCount: wordCount || 1000
+      });
+    } catch (error) {
+      console.error('Error testing milestone:', error);
+      res.status(500).json({ error: 'Failed to test milestone' });
+    }
+  });
+
   // Self-Publishing Author Sales Analytics Endpoints
   app.post('/api/sales/track-sale', isAuthenticated, async (req, res) => {
     try {

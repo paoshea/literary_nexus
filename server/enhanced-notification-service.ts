@@ -95,6 +95,60 @@ class EnhancedNotificationService {
         }
       },
       {
+        templateKey: 'author_milestone_1k_words',
+        templateName: '1K Words Milestone Achievement',
+        subscriptionTier: 'author',
+        category: 'milestone',
+        triggerType: 'achievement',
+        emailSubject: '🎉 Milestone Achieved: 1,000 Words Written!',
+        emailBody: this.getAuthorMilestoneEmailTemplate('1K'),
+        inAppTitle: '1K Words Milestone!',
+        inAppContent: 'Congratulations! You\'ve reached the 1,000 words milestone. Keep up the great work!',
+        actionUrl: '/writing-dashboard',
+        personalizationTokens: {
+          milestone: 'string',
+          totalWords: 'number',
+          encouragement: 'string',
+          nextMilestone: 'string'
+        }
+      },
+      {
+        templateKey: 'author_milestone_5k_words',
+        templateName: '5K Words Milestone Achievement',
+        subscriptionTier: 'author',
+        category: 'milestone',
+        triggerType: 'achievement',
+        emailSubject: '🚀 Amazing Progress: 5,000 Words Milestone!',
+        emailBody: this.getAuthorMilestoneEmailTemplate('5K'),
+        inAppTitle: '5K Words Milestone!',
+        inAppContent: 'Outstanding! You\'ve written 5,000 words. Your dedication is paying off!',
+        actionUrl: '/writing-dashboard',
+        personalizationTokens: {
+          milestone: 'string',
+          totalWords: 'number',
+          encouragement: 'string',
+          nextMilestone: 'string'
+        }
+      },
+      {
+        templateKey: 'author_milestone_10k_words',
+        templateName: '10K Words Milestone Achievement',
+        subscriptionTier: 'author',
+        category: 'milestone',
+        triggerType: 'achievement',
+        emailSubject: '🏆 Incredible Achievement: 10,000 Words Milestone!',
+        emailBody: this.getAuthorMilestoneEmailTemplate('10K'),
+        inAppTitle: '10K Words Milestone!',
+        inAppContent: 'Extraordinary! You\'ve reached 10,000 words. You\'re well on your way to completing your masterpiece!',
+        actionUrl: '/writing-dashboard',
+        personalizationTokens: {
+          milestone: 'string',
+          totalWords: 'number',
+          encouragement: 'string',
+          nextMilestone: 'string'
+        }
+      },
+      {
         templateKey: 'author_reader_engagement_alert',
         templateName: 'Reader Engagement Alert',
         subscriptionTier: 'author',
@@ -216,6 +270,20 @@ class EnhancedNotificationService {
         )
       );
 
+    // Get total word count for milestone checking
+    const [totalStats] = await db
+      .select({
+        totalWords: sum(userAnalytics.wordsWritten),
+        totalChapters: sum(userAnalytics.chaptersCompleted)
+      })
+      .from(userAnalytics)
+      .where(eq(userAnalytics.userId, userId));
+
+    const totalWords = totalStats?.totalWords || 0;
+
+    // Check for milestone achievements
+    await this.checkWordCountMilestones(userId, totalWords);
+
     // Get active writing goals
     const activeGoals = await db
       .select()
@@ -240,6 +308,68 @@ class EnhancedNotificationService {
         }
       }
     }
+  }
+
+  /**
+   * Check for word count milestones and trigger celebrations
+   */
+  async checkWordCountMilestones(userId: string, totalWords: number): Promise<void> {
+    const milestones = [
+      { threshold: 1000, key: 'author_milestone_1k_words', name: '1K' },
+      { threshold: 5000, key: 'author_milestone_5k_words', name: '5K' },
+      { threshold: 10000, key: 'author_milestone_10k_words', name: '10K' },
+      { threshold: 25000, key: 'author_milestone_25k_words', name: '25K' },
+      { threshold: 50000, key: 'author_milestone_50k_words', name: '50K' },
+      { threshold: 100000, key: 'author_milestone_100k_words', name: '100K' }
+    ];
+
+    for (const milestone of milestones) {
+      if (totalWords >= milestone.threshold) {
+        // Check if we've already sent this milestone notification
+        const existingNotification = await db
+          .select()
+          .from(notificationDelivery)
+          .where(
+            and(
+              eq(notificationDelivery.userId, userId),
+              eq(notificationDelivery.templateKey, milestone.key)
+            )
+          )
+          .limit(1);
+
+        if (existingNotification.length === 0) {
+          const nextMilestone = milestones.find(m => m.threshold > totalWords);
+          
+          await this.triggerNotification({
+            userId,
+            templateKey: milestone.key,
+            personalizedData: {
+              milestone: milestone.name,
+              totalWords,
+              encouragement: this.getMilestoneEncouragement(milestone.name),
+              nextMilestone: nextMilestone ? `${nextMilestone.name} words` : 'Keep writing amazing content!'
+            }
+          });
+
+          console.log(`Triggered ${milestone.name} words milestone for user ${userId}`);
+        }
+      }
+    }
+  }
+
+  /**
+   * Get milestone-specific encouragement messages
+   */
+  private getMilestoneEncouragement(milestone: string): string {
+    const messages: Record<string, string> = {
+      '1K': 'You\'ve taken the first major step on your writing journey! Every great book starts with the first thousand words.',
+      '5K': 'You\'re building real momentum! Your story is taking shape and your dedication is showing.',
+      '10K': 'Outstanding progress! You\'ve written enough for a short story or several chapters. Keep the creative energy flowing!',
+      '25K': 'You\'re officially in novel territory! Your commitment to your craft is truly inspiring.',
+      '50K': 'Incredible achievement! You\'ve written a full-length novel. Your perseverance is remarkable.',
+      '100K': 'Legendary status achieved! You\'ve created an epic work. Your dedication to storytelling is extraordinary.'
+    };
+    return messages[milestone] || 'Amazing work on reaching this writing milestone!';
   }
 
   /**
@@ -270,17 +400,142 @@ class EnhancedNotificationService {
 
     const stats = weeklyStats[0];
     if (stats && (stats.totalWords > 0 || stats.totalChapters > 0)) {
+      const weeklyGoalProgress = await this.calculateWeeklyGoalProgress(userId);
+      const nextWeekGoal = await this.generateNextWeekGoal(userId, stats.totalWords || 0);
+      const writingStreak = await this.calculateWritingStreak(userId);
+      
       await this.triggerNotification({
         userId,
         templateKey: 'author_weekly_progress_summary',
         personalizedData: {
           wordsWritten: stats.totalWords || 0,
           chaptersCompleted: stats.totalChapters || 0,
-          weeklyGoalProgress: await this.calculateWeeklyGoalProgress(userId),
-          nextWeekGoal: await this.generateNextWeekGoal(userId, stats.totalWords || 0)
+          weeklyGoalProgress,
+          nextWeekGoal,
+          writingStreak,
+          averageDaily: Math.round((stats.totalWords || 0) / 7),
+          weeklyInsight: this.generateWeeklyInsight(stats.totalWords || 0, stats.totalChapters || 0)
         }
       });
     }
+  }
+
+  /**
+   * Generate personalized weekly insights
+   */
+  private generateWeeklyInsight(wordsWritten: number, chaptersCompleted: number): string {
+    if (wordsWritten >= 7000) {
+      return 'Exceptional productivity! You\'re averaging over 1,000 words per day - you\'re on track for remarkable achievements.';
+    } else if (wordsWritten >= 3500) {
+      return 'Great consistency! You\'re maintaining a solid writing pace that will lead to significant progress.';
+    } else if (wordsWritten >= 1750) {
+      return 'Good progress! Keep building your writing habit - every word brings you closer to your goals.';
+    } else {
+      return 'Every word counts! Consider setting small daily goals to build momentum for next week.';
+    }
+  }
+
+  /**
+   * Calculate writing streak in days
+   */
+  private async calculateWritingStreak(userId: string): Promise<number> {
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+    const recentAnalytics = await db
+      .select()
+      .from(userAnalytics)
+      .where(
+        and(
+          eq(userAnalytics.userId, userId),
+          gte(userAnalytics.date, thirtyDaysAgo)
+        )
+      )
+      .orderBy(desc(userAnalytics.date));
+
+    let streak = 0;
+    const today = new Date();
+    let currentDate = new Date(today);
+    currentDate.setHours(0, 0, 0, 0);
+
+    for (const analytics of recentAnalytics) {
+      const analyticsDate = new Date(analytics.date);
+      analyticsDate.setHours(0, 0, 0, 0);
+      
+      if (analyticsDate.getTime() === currentDate.getTime() && analytics.wordsWritten > 0) {
+        streak++;
+        currentDate.setDate(currentDate.getDate() - 1);
+      } else {
+        break;
+      }
+    }
+
+    return streak;
+  }
+
+  /**
+   * Calculate weekly goal progress percentage
+   */
+  private async calculateWeeklyGoalProgress(userId: string): Promise<number> {
+    const weekAgo = new Date();
+    weekAgo.setDate(weekAgo.getDate() - 7);
+
+    const [weeklyStats] = await db
+      .select({
+        totalWords: sum(userAnalytics.wordsWritten)
+      })
+      .from(userAnalytics)
+      .where(
+        and(
+          eq(userAnalytics.userId, userId),
+          gte(userAnalytics.date, weekAgo)
+        )
+      );
+
+    const wordsThisWeek = weeklyStats?.totalWords || 0;
+    const weeklyGoal = 7000; // Default weekly goal of 1000 words per day
+    
+    return Math.min(100, Math.round((wordsThisWeek / weeklyGoal) * 100));
+  }
+
+  /**
+   * Generate next week's recommended goal
+   */
+  private async generateNextWeekGoal(userId: string, thisWeekWords: number): Promise<string> {
+    if (thisWeekWords >= 7000) {
+      return 'Challenge yourself with 8,000+ words next week!';
+    } else if (thisWeekWords >= 3500) {
+      return 'Aim for 5,000-6,000 words to build on this week\'s progress.';
+    } else if (thisWeekWords >= 1750) {
+      return 'Set a goal of 3,000-4,000 words to maintain momentum.';
+    } else {
+      return 'Start with a modest goal of 1,500-2,000 words to build consistency.';
+    }
+  }
+
+  /**
+   * Get milestone email template
+   */
+  private getAuthorMilestoneEmailTemplate(milestone: string): string {
+    return `
+      <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 12px; overflow: hidden;">
+        <div style="padding: 40px 30px; text-align: center;">
+          <div style="font-size: 48px; margin-bottom: 20px;">🏆</div>
+          <h1 style="margin: 0 0 20px 0; font-size: 28px; font-weight: 700;">Milestone Achieved!</h1>
+          <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 8px; margin: 20px 0;">
+            <h2 style="margin: 0 0 10px 0; font-size: 24px; color: #FFD700;">${milestone} Words Written!</h2>
+            <p style="margin: 0; font-size: 18px; opacity: 0.9;">{{totalWords}} total words and counting</p>
+          </div>
+          <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 8px; margin: 20px 0;">
+            <p style="margin: 0 0 15px 0; font-size: 16px; line-height: 1.6;">{{encouragement}}</p>
+            <p style="margin: 0; font-size: 14px; opacity: 0.8;">Next milestone: {{nextMilestone}}</p>
+          </div>
+          <div style="margin-top: 30px;">
+            <a href="{{actionUrl}}" style="display: inline-block; background: #FFD700; color: #333; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 16px;">View Progress Dashboard</a>
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   /**
