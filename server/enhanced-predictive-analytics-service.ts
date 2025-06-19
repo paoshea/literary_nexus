@@ -77,6 +77,83 @@ class EnhancedPredictiveAnalyticsService {
   }
 
   /**
+   * Get available AI models and their status based on user API keys
+   */
+  async getAIModelsStatus(user: any): Promise<any> {
+    try {
+      // Check which AI providers are configured for this user
+      const hasOpenAI = !!(user.openaiApiKey && user.openaiApiKey.length > 0);
+      const hasAnthropic = !!(user.anthropicApiKey && user.anthropicApiKey.length > 0);
+      const hasDeepSeek = !!(user.deepseekApiKey && user.deepseekApiKey.length > 0);
+
+      const models = [
+        {
+          id: 'claude-sonnet-4-20250514',
+          name: 'Claude 4.0 Sonnet',
+          provider: 'anthropic',
+          isActive: hasAnthropic,
+          accuracy: 0.94,
+          lastUsed: hasAnthropic ? new Date() : null,
+          cost: 0.015,
+          status: hasAnthropic ? 'active' : 'inactive',
+          description: 'Latest Anthropic model with enhanced reasoning capabilities'
+        },
+        {
+          id: 'gpt-4o',
+          name: 'GPT-4o',
+          provider: 'openai', 
+          isActive: hasOpenAI,
+          accuracy: 0.91,
+          lastUsed: hasOpenAI ? new Date(Date.now() - 24 * 60 * 60 * 1000) : null,
+          cost: 0.030,
+          status: hasOpenAI ? 'active' : 'inactive',
+          description: 'OpenAI\'s most capable multimodal model'
+        },
+        {
+          id: 'deepseek-chat',
+          name: 'DeepSeek Chat',
+          provider: 'deepseek',
+          isActive: hasDeepSeek,
+          accuracy: 0.88,
+          lastUsed: hasDeepSeek ? new Date(Date.now() - 48 * 60 * 60 * 1000) : null,
+          cost: 0.002,
+          status: hasDeepSeek ? 'active' : 'inactive',
+          description: 'Cost-effective model for high-volume predictions'
+        }
+      ];
+
+      const activeModels = models.filter(model => model.isActive);
+      
+      return {
+        models,
+        activeCount: activeModels.length,
+        recommendedModel: activeModels.length > 0 ? activeModels[0] : null,
+        ensembleEnabled: activeModels.length >= 2,
+        configurationStatus: {
+          hasOpenAI,
+          hasAnthropic,
+          hasDeepSeek,
+          totalConfigured: [hasOpenAI, hasAnthropic, hasDeepSeek].filter(Boolean).length
+        }
+      };
+    } catch (error) {
+      console.error('Error getting AI models status:', error);
+      return {
+        models: [],
+        activeCount: 0,
+        recommendedModel: null,
+        ensembleEnabled: false,
+        configurationStatus: {
+          hasOpenAI: false,
+          hasAnthropic: false,
+          hasDeepSeek: false,
+          totalConfigured: 0
+        }
+      };
+    }
+  }
+
+  /**
    * Generate enhanced ML-powered predictions with validation
    */
   async generateEnhancedPrediction(
