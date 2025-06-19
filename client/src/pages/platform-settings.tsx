@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare, ChevronDown, ChevronUp, Eye, UserCheck, Brain, Mail, Bell, Share2, Target, Award, Code, DollarSign, Store } from "lucide-react";
+import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare, ChevronDown, ChevronUp, Eye, UserCheck, Brain, Mail, Bell, Share2, Target, Award, Code, DollarSign, Store, Key, CheckCircle, XCircle, AlertCircle, Loader2 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 interface FoundingMemberLimits {
@@ -30,6 +30,7 @@ function TestZoneWithNotifications() {
   const [notificationResults, setNotificationResults] = useState<any>(null);
   const [referralResults, setReferralResults] = useState<any>(null);
   const [paymentResults, setPaymentResults] = useState<any>(null);
+  const [apiKeyResults, setApiKeyResults] = useState<any>(null);
   const [loading, setLoading] = useState<string | null>(null);
   const { toast } = useToast();
 
@@ -672,6 +673,10 @@ function TestZoneWithNotifications() {
           <TabsTrigger value="payments" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
             <DollarSign className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
             <span className="text-center leading-tight sm:leading-normal">Payments</span>
+          </TabsTrigger>
+          <TabsTrigger value="api" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
+            <Key className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
+            <span className="text-center leading-tight sm:leading-normal">API</span>
           </TabsTrigger>
         </TabsList>
 
