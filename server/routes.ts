@@ -2858,7 +2858,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Direct quote addition error:', error);
       res.status(500).json({ 
         success: false, 
-        error: error.message || 'Failed to add quote' 
+        error: error instanceof Error ? error.message : 'Failed to add quote' 
       });
     }
   });
@@ -3037,7 +3037,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(story);
     } catch (error) {
       console.error('💥 Error updating photo story:', error);
-      console.error('Error stack:', error.stack);
+      console.error('Error stack:', error instanceof Error ? error.stack : 'No stack trace');
       res.status(500).json({ message: 'Failed to update photo story' });
     }
   });
