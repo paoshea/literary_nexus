@@ -2514,7 +2514,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const updatedSettings = {
         id: 1,
-        user_id: req.user?.id || req.user?.id,
+        user_id: (req.user as any)?.id,
         ...req.body,
         updated_at: new Date().toISOString()
       };
