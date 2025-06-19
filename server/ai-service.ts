@@ -615,8 +615,10 @@ class AIService {
     - ${request.tone} tone
     - Target ${request.wordsPerChapter} words per chapter
     
-    Respond with JSON in this format: 
-    { "outline": [{"chapter": 1, "title": "Chapter Title", "summary": "Chapter summary", "keyEvents": ["event1", "event2"]}] }`;
+    Respond with valid JSON in this exact format: 
+    { "outline": [{"chapter": 1, "title": "Chapter Title", "summary": "Chapter summary", "keyEvents": ["event1", "event2"]}] }
+    
+    IMPORTANT: Your response must be valid JSON format only.`;
   }
 
   private buildChapterPrompt(request: BookGenerationRequest, outline: any, chapter: any, chapterNumber: number): string {

@@ -50,6 +50,30 @@ export default function ApiKeyTesting() {
     }
   };
 
+  const testAllProviders = async () => {
+    setTesting(true);
+    try {
+      const response = await apiRequest('GET', '/api/test-ai-providers');
+      const data = await response.json();
+      setResults(data);
+      
+      const workingKeys = data.keys.filter((k: ApiKeyResult) => k.status === 'working').length;
+      toast({
+        title: "All Providers Test Complete",
+        description: `Found ${workingKeys} working provider${workingKeys !== 1 ? 's' : ''} (OpenAI, Anthropic, DeepSeek)`,
+        variant: workingKeys > 0 ? "default" : "destructive"
+      });
+    } catch (error) {
+      toast({
+        title: "Test Failed",
+        description: "Failed to test AI providers. Admin access required.",
+        variant: "destructive"
+      });
+    } finally {
+      setTesting(false);
+    }
+  };
+
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'working':
@@ -96,20 +120,37 @@ export default function ApiKeyTesting() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <Button 
-            onClick={testApiKeys} 
-            disabled={testing}
-            className="w-full"
-          >
-            {testing ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Testing API Keys...
-              </>
-            ) : (
-              'Test All API Keys'
-            )}
-          </Button>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Button 
+              onClick={testApiKeys} 
+              disabled={testing}
+              variant="outline"
+            >
+              {testing ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Testing...
+                </>
+              ) : (
+                "Test OpenAI Keys"
+              )}
+            </Button>
+            
+            <Button 
+              onClick={testAllProviders} 
+              disabled={testing}
+              className="bg-blue-600 hover:bg-blue-700"
+            >
+              {testing ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Testing...
+                </>
+              ) : (
+                "Test All Providers"
+              )}
+            </Button>
+          </div>
 
           {results && (
             <div className="space-y-4">
