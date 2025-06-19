@@ -1081,10 +1081,6 @@ function TestZoneWithNotifications() {
                   </CardContent>
                 </Card>
               )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
               {/* Referral System API Testing */}
               <div className="space-y-4 border-t pt-6">
                 <div className="flex items-center gap-2">
@@ -1190,8 +1186,6 @@ function TestZoneWithNotifications() {
             </CardContent>
           </Card>
         </TabsContent>
-
-
 
         <TabsContent value="email">
           <Card>
