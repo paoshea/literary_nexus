@@ -111,6 +111,7 @@ import CustomReportingDashboard from "@/pages/custom-reporting-dashboard";
 import ProfileSettings from "@/pages/profile-settings";
 import PaymentManagement from "@/pages/payment-management";
 import AITestingZone from "@/pages/ai-testing-zone";
+import ApiKeyTesting from "@/pages/api-key-testing";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -266,6 +267,7 @@ function Router() {
         <Route path="/billing" component={PaymentManagement} />
         <Route path="/subscription" component={PaymentManagement} />
         <Route path="/ai-testing-zone" component={AITestingZone} />
+        <Route path="/api-key-testing" component={ApiKeyTesting} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
