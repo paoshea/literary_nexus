@@ -303,6 +303,22 @@ export interface IStorage {
   updateEmailTemplate(templateId: number, templateData: any): Promise<any>;
   createEmailTemplate(templateData: any): Promise<any>;
 
+  // Unified Tagging System operations
+  createTag(tagData: InsertTag): Promise<Tag>;
+  getTag(tagId: number): Promise<Tag | undefined>;
+  updateTag(tagId: number, updates: Partial<InsertTag>): Promise<Tag>;
+  deleteTag(tagId: number): Promise<void>;
+  getAllTags(filters?: { category?: string; isPublic?: boolean; limit?: number; offset?: number }): Promise<Tag[]>;
+  searchTags(query: string, limit?: number): Promise<Tag[]>;
+  getTagsByContent(contentType: string, contentId: number): Promise<Tag[]>;
+  addTagToContent(tagId: number, contentType: string, contentId: number, taggedById?: string): Promise<ContentTag>;
+  removeTagFromContent(tagId: number, contentType: string, contentId: number): Promise<void>;
+  getTagSuggestions(contentType: string, contentText?: string, existingTagIds?: number[]): Promise<Tag[]>;
+  getTagAnalytics(tagId: number, timeRange?: string): Promise<TagAnalytics[]>;
+  incrementTagUsage(tagId: number): Promise<void>;
+  createTagRelationship(relationshipData: InsertTagRelationship): Promise<TagRelationship>;
+  getTagRelationships(tagId: number): Promise<TagRelationship[]>;
+
   // Subscription management operations
   createSubscriptionPlan(plan: InsertSubscriptionPlan): Promise<SubscriptionPlan>;
   getSubscriptionPlans(type?: string): Promise<SubscriptionPlan[]>;
@@ -7415,6 +7431,343 @@ export class DatabaseStorage implements IStorage {
     this.emailTemplatesCache.push(newTemplate);
     console.log(`Created new email template ${newId}:`, templateData.templateName);
     return newTemplate;
+  }
+
+  // Unified Tagging System Implementation
+  async createTag(tagData: InsertTag): Promise<Tag> {
+    try {
+      // Generate slug from name
+      const slug = tagData.name.toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+
+      const [tag] = await db
+        .insert(tags)
+        .values({
+          ...tagData,
+          slug: tagData.slug || slug,
+        })
+        .returning();
+
+      console.log(`Created tag: ${tag.name} (${tag.id})`);
+      return tag;
+    } catch (error) {
+      console.error('Error creating tag:', error);
+      throw error;
+    }
+  }
+
+  async getTag(tagId: number): Promise<Tag | undefined> {
+    try {
+      const [tag] = await db
+        .select()
+        .from(tags)
+        .where(eq(tags.id, tagId))
+        .limit(1);
+
+      return tag;
+    } catch (error) {
+      console.error('Error fetching tag:', error);
+      return undefined;
+    }
+  }
+
+  async updateTag(tagId: number, updates: Partial<InsertTag>): Promise<Tag> {
+    try {
+      const [tag] = await db
+        .update(tags)
+        .set({
+          ...updates,
+          updatedAt: new Date(),
+        })
+        .where(eq(tags.id, tagId))
+        .returning();
+
+      return tag;
+    } catch (error) {
+      console.error('Error updating tag:', error);
+      throw error;
+    }
+  }
+
+  async deleteTag(tagId: number): Promise<void> {
+    try {
+      // First, remove all content associations
+      await db
+        .delete(contentTags)
+        .where(eq(contentTags.tagId, tagId));
+
+      // Remove tag relationships
+      await db
+        .delete(tagRelationships)
+        .where(or(
+          eq(tagRelationships.sourceTagId, tagId),
+          eq(tagRelationships.targetTagId, tagId)
+        ));
+
+      // Finally, delete the tag
+      await db
+        .delete(tags)
+        .where(eq(tags.id, tagId));
+
+      console.log(`Deleted tag: ${tagId}`);
+    } catch (error) {
+      console.error('Error deleting tag:', error);
+      throw error;
+    }
+  }
+
+  async getAllTags(filters?: { category?: string; isPublic?: boolean; limit?: number; offset?: number }): Promise<Tag[]> {
+    try {
+      let query = db.select().from(tags);
+      
+      const conditions = [];
+      if (filters?.category) {
+        conditions.push(eq(tags.category, filters.category));
+      }
+      if (filters?.isPublic !== undefined) {
+        conditions.push(eq(tags.isPublic, filters.isPublic));
+      }
+
+      if (conditions.length > 0) {
+        query = query.where(and(...conditions));
+      }
+
+      query = query.orderBy(desc(tags.usageCount), tags.name);
+
+      if (filters?.limit) {
+        query = query.limit(filters.limit);
+      }
+      if (filters?.offset) {
+        query = query.offset(filters.offset);
+      }
+
+      return await query;
+    } catch (error) {
+      console.error('Error fetching tags:', error);
+      return [];
+    }
+  }
+
+  async searchTags(query: string, limit = 10): Promise<Tag[]> {
+    try {
+      const searchTerm = `%${query.toLowerCase()}%`;
+      
+      const results = await db
+        .select()
+        .from(tags)
+        .where(
+          and(
+            eq(tags.isPublic, true),
+            or(
+              sql`LOWER(${tags.name}) LIKE ${searchTerm}`,
+              sql`LOWER(${tags.description}) LIKE ${searchTerm}`
+            )
+          )
+        )
+        .orderBy(desc(tags.usageCount), tags.name)
+        .limit(limit);
+
+      return results;
+    } catch (error) {
+      console.error('Error searching tags:', error);
+      return [];
+    }
+  }
+
+  async getTagsByContent(contentType: string, contentId: number): Promise<Tag[]> {
+    try {
+      const results = await db
+        .select({
+          id: tags.id,
+          name: tags.name,
+          slug: tags.slug,
+          description: tags.description,
+          category: tags.category,
+          color: tags.color,
+          icon: tags.icon,
+          usageCount: tags.usageCount,
+          isSystemTag: tags.isSystemTag,
+          isPublic: tags.isPublic,
+          createdById: tags.createdById,
+          parentTagId: tags.parentTagId,
+          metadata: tags.metadata,
+          createdAt: tags.createdAt,
+          updatedAt: tags.updatedAt,
+        })
+        .from(contentTags)
+        .innerJoin(tags, eq(contentTags.tagId, tags.id))
+        .where(
+          and(
+            eq(contentTags.contentType, contentType),
+            eq(contentTags.contentId, contentId)
+          )
+        )
+        .orderBy(tags.name);
+
+      return results;
+    } catch (error) {
+      console.error('Error fetching content tags:', error);
+      return [];
+    }
+  }
+
+  async addTagToContent(tagId: number, contentType: string, contentId: number, taggedById?: string): Promise<ContentTag> {
+    try {
+      const [contentTag] = await db
+        .insert(contentTags)
+        .values({
+          tagId,
+          contentType,
+          contentId,
+          taggedById,
+        })
+        .returning();
+
+      // Increment tag usage count
+      await this.incrementTagUsage(tagId);
+
+      return contentTag;
+    } catch (error) {
+      console.error('Error adding tag to content:', error);
+      throw error;
+    }
+  }
+
+  async removeTagFromContent(tagId: number, contentType: string, contentId: number): Promise<void> {
+    try {
+      await db
+        .delete(contentTags)
+        .where(
+          and(
+            eq(contentTags.tagId, tagId),
+            eq(contentTags.contentType, contentType),
+            eq(contentTags.contentId, contentId)
+          )
+        );
+
+      // Decrement tag usage count
+      await db
+        .update(tags)
+        .set({
+          usageCount: sql`GREATEST(${tags.usageCount} - 1, 0)`,
+          updatedAt: new Date(),
+        })
+        .where(eq(tags.id, tagId));
+
+    } catch (error) {
+      console.error('Error removing tag from content:', error);
+      throw error;
+    }
+  }
+
+  async getTagSuggestions(contentType: string, contentText?: string, existingTagIds: number[] = []): Promise<Tag[]> {
+    try {
+      // For now, return popular tags in the same category
+      // This can be enhanced with AI-powered suggestions later
+      let query = db
+        .select()
+        .from(tags)
+        .where(eq(tags.isPublic, true))
+        .orderBy(desc(tags.usageCount))
+        .limit(10);
+
+      if (existingTagIds.length > 0) {
+        query = query.where(
+          and(
+            eq(tags.isPublic, true),
+            sql`${tags.id} NOT IN (${existingTagIds.join(',')})`
+          )
+        );
+      }
+
+      return await query;
+    } catch (error) {
+      console.error('Error getting tag suggestions:', error);
+      return [];
+    }
+  }
+
+  async getTagAnalytics(tagId: number, timeRange = '30d'): Promise<TagAnalytics[]> {
+    try {
+      let dateCondition;
+      const now = new Date();
+      
+      switch (timeRange) {
+        case '7d':
+          dateCondition = sql`${tagAnalytics.periodDate} >= ${new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)}`;
+          break;
+        case '90d':
+          dateCondition = sql`${tagAnalytics.periodDate} >= ${new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000)}`;
+          break;
+        default: // 30d
+          dateCondition = sql`${tagAnalytics.periodDate} >= ${new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)}`;
+      }
+
+      const results = await db
+        .select()
+        .from(tagAnalytics)
+        .where(
+          and(
+            eq(tagAnalytics.tagId, tagId),
+            dateCondition
+          )
+        )
+        .orderBy(tagAnalytics.periodDate);
+
+      return results;
+    } catch (error) {
+      console.error('Error fetching tag analytics:', error);
+      return [];
+    }
+  }
+
+  async incrementTagUsage(tagId: number): Promise<void> {
+    try {
+      await db
+        .update(tags)
+        .set({
+          usageCount: sql`${tags.usageCount} + 1`,
+          updatedAt: new Date(),
+        })
+        .where(eq(tags.id, tagId));
+    } catch (error) {
+      console.error('Error incrementing tag usage:', error);
+    }
+  }
+
+  async createTagRelationship(relationshipData: InsertTagRelationship): Promise<TagRelationship> {
+    try {
+      const [relationship] = await db
+        .insert(tagRelationships)
+        .values(relationshipData)
+        .returning();
+
+      return relationship;
+    } catch (error) {
+      console.error('Error creating tag relationship:', error);
+      throw error;
+    }
+  }
+
+  async getTagRelationships(tagId: number): Promise<TagRelationship[]> {
+    try {
+      const results = await db
+        .select()
+        .from(tagRelationships)
+        .where(
+          or(
+            eq(tagRelationships.sourceTagId, tagId),
+            eq(tagRelationships.targetTagId, tagId)
+          )
+        )
+        .orderBy(desc(tagRelationships.strength));
+
+      return results;
+    } catch (error) {
+      console.error('Error fetching tag relationships:', error);
+      return [];
+    }
   }
 }
 

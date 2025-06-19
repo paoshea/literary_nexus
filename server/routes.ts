@@ -2163,34 +2163,213 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Content Organization Routes
-  app.get('/api/content/tags', isAuthenticated, async (req, res) => {
+  // Unified Tagging System API Routes
+  
+  // Get all tags with filtering
+  app.get('/api/tags', isAuthenticated, async (req: any, res) => {
     try {
-      // Return sample tags data structure for demo
-      const sampleTags = [
-        { id: 1, name: "Fiction", description: "Fictional stories and novels", color: "#3B82F6", category: "genre", usage_count: 45, created_at: new Date().toISOString() },
-        { id: 2, name: "Self-Help", description: "Personal development and improvement", color: "#10B981", category: "genre", usage_count: 32, created_at: new Date().toISOString() },
-        { id: 3, name: "Romance", description: "Love stories and romantic themes", color: "#F59E0B", category: "theme", usage_count: 28, created_at: new Date().toISOString() },
-        { id: 4, name: "Young Adult", description: "Books for teenage readers", color: "#8B5CF6", category: "audience", usage_count: 21, created_at: new Date().toISOString() },
-        { id: 5, name: "Mystery", description: "Suspense and detective stories", color: "#EF4444", category: "genre", usage_count: 19, created_at: new Date().toISOString() },
-        { id: 6, name: "Educational", description: "Learning and instructional content", color: "#06B6D4", category: "format", usage_count: 15, created_at: new Date().toISOString() }
-      ];
-      res.json(sampleTags);
+      const { category, isPublic, limit = 50, offset = 0, search } = req.query;
+      
+      let tags;
+      if (search) {
+        tags = await storage.searchTags(search, parseInt(limit));
+      } else {
+        const filters = {
+          category: category || undefined,
+          isPublic: isPublic !== undefined ? isPublic === 'true' : undefined,
+          limit: parseInt(limit),
+          offset: parseInt(offset),
+        };
+        tags = await storage.getAllTags(filters);
+      }
+      
+      res.json({ tags, total: tags.length });
     } catch (error) {
       console.error('Error fetching tags:', error);
       res.status(500).json({ error: 'Failed to fetch tags' });
     }
   });
 
-  app.post('/api/content/tags', isAuthenticated, async (req, res) => {
+  // Create new tag
+  app.post('/api/tags', isAuthenticated, async (req: any, res) => {
     try {
-      const newTag = {
-        id: Date.now(),
+      const userId = req.user.id;
+      const tagData = {
         ...req.body,
-        usage_count: 0,
-        created_at: new Date().toISOString()
+        createdById: userId,
       };
-      res.json(newTag);
+      
+      const tag = await storage.createTag(tagData);
+      res.status(201).json(tag);
+    } catch (error) {
+      console.error('Error creating tag:', error);
+      res.status(500).json({ error: 'Failed to create tag' });
+    }
+  });
+
+  // Get specific tag
+  app.get('/api/tags/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const tagId = parseInt(req.params.id);
+      const tag = await storage.getTag(tagId);
+      
+      if (!tag) {
+        return res.status(404).json({ error: 'Tag not found' });
+      }
+      
+      res.json(tag);
+    } catch (error) {
+      console.error('Error fetching tag:', error);
+      res.status(500).json({ error: 'Failed to fetch tag' });
+    }
+  });
+
+  // Update tag
+  app.put('/api/tags/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const tagId = parseInt(req.params.id);
+      const tag = await storage.updateTag(tagId, req.body);
+      res.json(tag);
+    } catch (error) {
+      console.error('Error updating tag:', error);
+      res.status(500).json({ error: 'Failed to update tag' });
+    }
+  });
+
+  // Delete tag
+  app.delete('/api/tags/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const tagId = parseInt(req.params.id);
+      await storage.deleteTag(tagId);
+      res.json({ message: 'Tag deleted successfully' });
+    } catch (error) {
+      console.error('Error deleting tag:', error);
+      res.status(500).json({ error: 'Failed to delete tag' });
+    }
+  });
+
+  // Get tags for specific content
+  app.get('/api/content/:type/:id/tags', isAuthenticated, async (req: any, res) => {
+    try {
+      const { type, id } = req.params;
+      const tags = await storage.getTagsByContent(type, parseInt(id));
+      res.json({ tags });
+    } catch (error) {
+      console.error('Error fetching content tags:', error);
+      res.status(500).json({ error: 'Failed to fetch content tags' });
+    }
+  });
+
+  // Add tag to content
+  app.post('/api/content/:type/:id/tags', isAuthenticated, async (req: any, res) => {
+    try {
+      const { type, id } = req.params;
+      const { tagId } = req.body;
+      const userId = req.user.id;
+      
+      const contentTag = await storage.addTagToContent(tagId, type, parseInt(id), userId);
+      res.status(201).json(contentTag);
+    } catch (error) {
+      console.error('Error adding tag to content:', error);
+      res.status(500).json({ error: 'Failed to add tag to content' });
+    }
+  });
+
+  // Remove tag from content
+  app.delete('/api/content/:type/:id/tags/:tagId', isAuthenticated, async (req: any, res) => {
+    try {
+      const { type, id, tagId } = req.params;
+      await storage.removeTagFromContent(parseInt(tagId), type, parseInt(id));
+      res.json({ message: 'Tag removed from content successfully' });
+    } catch (error) {
+      console.error('Error removing tag from content:', error);
+      res.status(500).json({ error: 'Failed to remove tag from content' });
+    }
+  });
+
+  // Get tag suggestions for content
+  app.get('/api/tags/suggestions', isAuthenticated, async (req: any, res) => {
+    try {
+      const { contentType, contentText, existingTags } = req.query;
+      const existingTagIds = existingTags ? existingTags.split(',').map((id: string) => parseInt(id)) : [];
+      
+      const suggestions = await storage.getTagSuggestions(contentType, contentText, existingTagIds);
+      res.json({ suggestions });
+    } catch (error) {
+      console.error('Error getting tag suggestions:', error);
+      res.status(500).json({ error: 'Failed to get tag suggestions' });
+    }
+  });
+
+  // Get tag analytics
+  app.get('/api/tags/:id/analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const tagId = parseInt(req.params.id);
+      const { timeRange = '30d' } = req.query;
+      
+      const analytics = await storage.getTagAnalytics(tagId, timeRange);
+      res.json({ analytics });
+    } catch (error) {
+      console.error('Error fetching tag analytics:', error);
+      res.status(500).json({ error: 'Failed to fetch tag analytics' });
+    }
+  });
+
+  // Create tag relationship
+  app.post('/api/tags/:id/relationships', isAuthenticated, async (req: any, res) => {
+    try {
+      const sourceTagId = parseInt(req.params.id);
+      const { targetTagId, relationshipType, strength } = req.body;
+      const userId = req.user.id;
+      
+      const relationship = await storage.createTagRelationship({
+        sourceTagId,
+        targetTagId,
+        relationshipType,
+        strength,
+        createdById: userId,
+      });
+      
+      res.status(201).json(relationship);
+    } catch (error) {
+      console.error('Error creating tag relationship:', error);
+      res.status(500).json({ error: 'Failed to create tag relationship' });
+    }
+  });
+
+  // Get tag relationships
+  app.get('/api/tags/:id/relationships', isAuthenticated, async (req: any, res) => {
+    try {
+      const tagId = parseInt(req.params.id);
+      const relationships = await storage.getTagRelationships(tagId);
+      res.json({ relationships });
+    } catch (error) {
+      console.error('Error fetching tag relationships:', error);
+      res.status(500).json({ error: 'Failed to fetch tag relationships' });
+    }
+  });
+
+  // Legacy content organization routes (for backward compatibility)
+  app.get('/api/content/tags', isAuthenticated, async (req: any, res) => {
+    try {
+      const tags = await storage.getAllTags({ limit: 50 });
+      res.json(tags);
+    } catch (error) {
+      console.error('Error fetching tags:', error);
+      res.status(500).json({ error: 'Failed to fetch tags' });
+    }
+  });
+
+  app.post('/api/content/tags', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const tagData = {
+        ...req.body,
+        createdById: userId,
+      };
+      
+      const tag = await storage.createTag(tagData);
+      res.status(201).json(tag);
     } catch (error) {
       console.error('Error creating tag:', error);
       res.status(500).json({ error: 'Failed to create tag' });
