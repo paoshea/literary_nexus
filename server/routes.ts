@@ -2290,10 +2290,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get tag suggestions for content
   app.get('/api/tags/suggestions', isAuthenticated, async (req: any, res) => {
     try {
-      const { contentType, contentText, existingTags } = req.query;
+      const { contentType = 'book', contentText, existingTags } = req.query;
       const existingTagIds = existingTags ? existingTags.split(',').map((id: string) => parseInt(id)) : [];
       
-      const suggestions = await storage.getTagSuggestions(contentType || 'book', contentText, existingTagIds);
+      const suggestions = await storage.getTagSuggestions(contentType, contentText, existingTagIds);
       res.json({ suggestions });
     } catch (error) {
       console.error('Error getting tag suggestions:', error);
