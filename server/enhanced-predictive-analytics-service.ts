@@ -158,7 +158,8 @@ class EnhancedPredictiveAnalyticsService {
    */
   async generateEnhancedPrediction(
     type: 'revenue' | 'users' | 'engagement' | 'churn' | 'ltv',
-    timeframe: '1week' | '1month' | '3months' | '6months' | '1year'
+    timeframe: '1week' | '1month' | '3months' | '6months' | '1year',
+    user?: any
   ): Promise<EnhancedPrediction> {
     console.log(`Starting enhanced prediction generation for ${type} over ${timeframe}`);
     
@@ -185,7 +186,7 @@ class EnhancedPredictiveAnalyticsService {
         mlPrediction, 
         trendAnalysis, 
         trainingData,
-        undefined // User context will be passed from route handler
+        user
       );
       
       // Step 6: Calculate comprehensive confidence scores

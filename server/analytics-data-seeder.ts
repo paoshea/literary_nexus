@@ -1,5 +1,6 @@
 import { db } from './db';
-import { users, books, chapters, sql } from '../shared/schema';
+import { users, books, chapters } from '../shared/schema';
+import { sql } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 
 export class AnalyticsDataSeeder {
