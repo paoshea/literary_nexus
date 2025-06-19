@@ -83,9 +83,10 @@ export default function EnhancedPredictiveAnalytics() {
   // Enhanced prediction mutation
   const enhancedPredictionMutation = useMutation({
     mutationFn: async (params: { type: string; timeframe: string }) => {
-      return apiRequest('/api/predictive-analytics/enhanced', {
+      return apiRequest('/api/predictive-analytics/generate', {
         method: 'POST',
-        body: params
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params)
       });
     },
     onSuccess: (data) => {
