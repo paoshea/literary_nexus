@@ -113,6 +113,7 @@ import PaymentManagement from "@/pages/payment-management";
 import AITestingZone from "@/pages/ai-testing-zone";
 import ApiKeyTesting from "@/pages/api-key-testing";
 import TierNotificationSettings from "@/pages/TierNotificationSettings";
+import EmailTemplates from "@/pages/email-templates";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
