@@ -29,7 +29,8 @@ import { paymentService } from './payment-management-service';
 import Stripe from "stripe";
 import { sql, eq, gte, lte, desc, and, or, isNull } from "drizzle-orm";
 import { db } from "./db";
-import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema } from "@shared/schema";
+import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals } from "@shared/schema";
+import { enhancedNotificationService } from "./enhanced-notification-service";
 import QRCode from "qrcode";
 
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -7983,7 +7984,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.params.userId;
       
-      // Verify user can access this data
+      // Verify user can access this data  
       if ((req.user as any).id !== userId && (req.user as any).platformRole !== 'platform_owner') {
         return res.status(403).json({ error: 'Access denied' });
       }
