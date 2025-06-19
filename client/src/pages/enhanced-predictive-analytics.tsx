@@ -306,7 +306,7 @@ export default function EnhancedPredictiveAnalytics() {
               disabled={enhancedPredictionMutation.isPending}
             >
               <Download className="w-4 h-4 mr-2" />
-              Export Prediction 
+              Export Prediction
             </Button>
           )}
         </div>
