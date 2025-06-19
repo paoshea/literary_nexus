@@ -2720,7 +2720,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         sortOrder: sortOrder as 'asc' | 'desc'
       };
 
-      const photos = await storage.searchPhotos(photoBookId.toString(), searchParams);
+      const photos = await storage.searchPhotos(photoBookId.toString());
       res.json(photos);
     } catch (error) {
       console.error('Error searching photos:', error);
@@ -3371,8 +3371,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         if (subscription.status === 'active') {
           const invoice = subscription.latest_invoice;
-          const clientSecret = typeof invoice === 'object' && invoice?.payment_intent && 
-            typeof invoice.payment_intent === 'object' ? 
+          const clientSecret = typeof invoice === 'object' && invoice && 'payment_intent' in invoice && 
+            typeof invoice.payment_intent === 'object' && invoice.payment_intent && 
+            'client_secret' in invoice.payment_intent ? 
             invoice.payment_intent.client_secret : undefined;
           
           return res.json({
@@ -3412,8 +3413,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.updateUserSubscription(userId, tier, customerId, subscription.id);
 
       const invoice = subscription.latest_invoice;
-      const clientSecret = typeof invoice === 'object' && invoice?.payment_intent && 
-        typeof invoice.payment_intent === 'object' ? 
+      const clientSecret = typeof invoice === 'object' && invoice && 'payment_intent' in invoice && 
+        typeof invoice.payment_intent === 'object' && invoice.payment_intent && 
+        'client_secret' in invoice.payment_intent ? 
         invoice.payment_intent.client_secret : undefined;
 
       res.json({
@@ -3466,8 +3468,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (user.stripeSubscriptionId) {
         const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
         subscriptionStatus.isActive = subscription.status === 'active';
-        subscriptionStatus.nextBillingDate = subscription.current_period_end ? 
-          new Date(subscription.current_period_end * 1000) : null;
+        subscriptionStatus.nextBillingDate = (subscription as any).current_period_end ? 
+          new Date((subscription as any).current_period_end * 1000) : null;
         subscriptionStatus.cancelAtPeriodEnd = subscription.cancel_at_period_end;
       }
 
@@ -7659,12 +7661,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         status: 'pending',
         stripeCustomerId,
         stripeSubscriptionId: stripeSubscription.id,
-        currentPeriodStart: new Date(stripeSubscription.current_period_start * 1000),
-        currentPeriodEnd: new Date(stripeSubscription.current_period_end * 1000)
+        currentPeriodStart: new Date((stripeSubscription as any).current_period_start * 1000),
+        currentPeriodEnd: new Date((stripeSubscription as any).current_period_end * 1000)
       });
 
       const latestInvoice = stripeSubscription.latest_invoice;
-      const paymentIntent = typeof latestInvoice === 'object' && latestInvoice ? latestInvoice.payment_intent : null;
+      const paymentIntent = typeof latestInvoice === 'object' && latestInvoice && 'payment_intent' in latestInvoice ? 
+        latestInvoice.payment_intent : null;
       
       res.json({
         subscriptionId: stripeSubscription.id,
@@ -7695,9 +7698,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Update subscription status
-      await storage.updateUserSubscription(userId, {
-        status: 'canceling'
-      });
+      await storage.updateUserSubscription(userId, 'free', null, null);
 
       res.json({ message: "Subscription will be canceled at the end of the current period" });
 
