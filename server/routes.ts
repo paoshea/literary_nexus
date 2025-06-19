@@ -12952,7 +12952,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error('Error generating comprehensive analytics data:', error);
-      res.status(500).json({ message: 'Failed to generate comprehensive data', error: error.message });
+      console.error('Comprehensive data generation error details:', error);
+      res.status(500).json({ 
+        message: 'Failed to generate comprehensive data', 
+        error: error.message,
+        details: 'Check server logs for full error information'
+      });
     }
   });
 
