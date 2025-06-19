@@ -362,6 +362,43 @@ function TestZoneWithNotifications() {
     }
   };
 
+  const runApiKeyTests = async () => {
+    setLoading('api');
+    try {
+      const response = await apiRequest('GET', '/api/test-ai-providers');
+      const data = await response.json();
+      setApiKeyResults(data);
+      
+      const workingKeys = data.keys?.filter((k: any) => k.status === 'working').length || 0;
+      toast({
+        title: "API Key Tests Complete",
+        description: `Found ${workingKeys} working provider${workingKeys !== 1 ? 's' : ''} (OpenAI, Anthropic, DeepSeek)`,
+        variant: workingKeys > 0 ? "default" : "destructive"
+      });
+    } catch (error) {
+      toast({
+        title: "API Key Tests Failed",
+        description: "Failed to test AI providers. Admin access required.",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'working':
+        return <CheckCircle className="h-4 w-4 text-green-500" />;
+      case 'failed':
+        return <XCircle className="h-4 w-4 text-red-500" />;
+      case 'missing':
+        return <AlertCircle className="h-4 w-4 text-yellow-500" />;
+      default:
+        return <AlertCircle className="h-4 w-4 text-gray-500" />;
+    }
+  };
+
   const runReferralTests = async () => {
     setLoading('referrals');
     try {
@@ -643,8 +680,8 @@ function TestZoneWithNotifications() {
             <span className="text-center leading-tight sm:leading-normal">Database</span>
           </TabsTrigger>
           <TabsTrigger value="api" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
-            <Globe className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
-            <span className="text-center leading-tight sm:leading-normal">API</span>
+            <Key className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
+            <span className="text-center leading-tight sm:leading-normal">API Keys</span>
           </TabsTrigger>
           <TabsTrigger value="email" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
             <Mail className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
@@ -674,10 +711,7 @@ function TestZoneWithNotifications() {
             <DollarSign className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
             <span className="text-center leading-tight sm:leading-normal">Payments</span>
           </TabsTrigger>
-          <TabsTrigger value="api" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
-            <Key className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
-            <span className="text-center leading-tight sm:leading-normal">API</span>
-          </TabsTrigger>
+
         </TabsList>
 
         <TabsContent value="subscription">
@@ -933,55 +967,123 @@ function TestZoneWithNotifications() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Globe className="h-5 w-5" />
-                API Endpoints Testing
+                <Key className="h-5 w-5" />
+                AI Provider API Key Testing
               </CardTitle>
               <CardDescription>
-                Test all platform API endpoints and service availability
+                Test OpenAI, Anthropic, and DeepSeek API key configuration and functionality
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
-              {/* General API Testing */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold">General API Endpoints</h3>
-                <Button 
-                  onClick={runApiTests}
-                  disabled={loading === 'api'}
-                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base w-full sm:w-auto"
-                >
-                  {loading === 'api' ? (
-                    <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
-                  ) : (
-                    <TestTube className="h-4 w-4" />
-                  )}
-                  <span className="truncate">Run API Tests</span>
-                </Button>
-                
-                {apiResults && (
-                  <Card className="bg-muted/50">
-                    <CardContent className="pt-4">
-                      <h4 className="font-medium mb-2">API Test Results</h4>
-                      <div className="space-y-2">
-                        {apiResults.tests?.map((test: any, index: number) => (
-                          <div key={index} className={`p-2 rounded text-sm ${test.status === 'PASS' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                            <div className="flex justify-between items-center">
-                              <span className="font-medium">{test.name}</span>
-                              <span className="text-xs">{test.status}</span>
-                            </div>
-                            <div className="text-xs opacity-75">
-                              {test.path} {test.statusCode && `(${test.statusCode})`}
-                              {test.error && ` - ${test.error}`}
+            <CardContent className="space-y-4">
+              <Button 
+                onClick={runApiKeyTests}
+                disabled={loading === 'api'}
+                className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base w-full sm:w-auto"
+              >
+                {loading === 'api' ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Key className="h-4 w-4" />
+                )}
+                <span className="truncate">Test AI Provider Keys</span>
+              </Button>
+              
+              {apiKeyResults && (
+                <Card className="bg-muted/50">
+                  <CardContent className="pt-4">
+                    <h4 className="font-medium mb-2">AI Provider Test Results</h4>
+                    <div className="space-y-3">
+                      {apiKeyResults.keys?.map((provider: any, index: number) => (
+                        <div key={index} className="flex items-center justify-between p-3 bg-white dark:bg-gray-800 rounded-lg border">
+                          <div className="flex items-center gap-3">
+                            {getStatusIcon(provider.status)}
+                            <div>
+                              <p className="font-medium text-sm">{provider.provider}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {provider.status === 'working' ? 'Connected and operational' :
+                                 provider.status === 'missing' ? 'API key not configured' :
+                                 'Connection failed'}
+                              </p>
                             </div>
                           </div>
-                        ))}
-                        <p className="text-xs text-muted-foreground mt-2">
-                          Tested at: {apiResults.timestamp}
-                        </p>
-                      </div>
-                    </CardContent>
-                  </Card>
+                          <div className="text-right">
+                            <span className={`text-xs px-2 py-1 rounded-full ${
+                              provider.status === 'working' ? 'bg-green-100 text-green-800' :
+                              provider.status === 'missing' ? 'bg-yellow-100 text-yellow-800' :
+                              'bg-red-100 text-red-800'
+                            }`}>
+                              {provider.status === 'working' ? 'Working' :
+                               provider.status === 'missing' ? 'Missing' :
+                               'Failed'}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                      
+                      {apiKeyResults.summary && (
+                        <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                          <h5 className="font-medium text-sm text-blue-900 dark:text-blue-100 mb-1">
+                            Summary
+                          </h5>
+                          <p className="text-xs text-blue-700 dark:text-blue-300">
+                            {apiKeyResults.summary.workingProviders} of {apiKeyResults.summary.totalProviders} providers operational
+                          </p>
+                          {apiKeyResults.summary.recommendation && (
+                            <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                              {apiKeyResults.summary.recommendation}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="realtime">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Zap className="h-5 w-5" />
+                Real-Time Features Testing
+              </CardTitle>
+              <CardDescription>
+                Test WebSocket connections, live collaboration, and real-time notifications
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Button 
+                onClick={runRealTimeTests}
+                disabled={loading === 'realtime'}
+                className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base w-full sm:w-auto"
+              >
+                {loading === 'realtime' ? (
+                  <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                ) : (
+                  <Zap className="h-4 w-4" />
                 )}
-              </div>
+                <span className="truncate">Run Real-Time Tests</span>
+              </Button>
+              
+              {realTimeResults && (
+                <Card className="bg-muted/50">
+                  <CardContent className="pt-4">
+                    <h4 className="font-medium mb-2">Real-Time Test Results</h4>
+                    <div className="space-y-2">
+                      <div className={`p-2 rounded text-sm ${realTimeResults.status === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                        <span className="font-medium">WebSocket Connection:</span> {realTimeResults.status}
+                        {realTimeResults.message && <div className="text-xs mt-1">{realTimeResults.message}</div>}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
 
               {/* Referral System API Testing */}
               <div className="space-y-4 border-t pt-6">
