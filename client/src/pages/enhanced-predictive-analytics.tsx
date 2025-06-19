@@ -125,10 +125,14 @@ export default function EnhancedPredictiveAnalytics() {
   useEffect(() => {
     if (isAuthenticated && selectedModel === 'enhanced' && !enhancedPrediction && !enhancedPredictionMutation.isPending) {
       console.log('Auto-generating prediction:', { selectedMetric, selectedTimeframe });
-      enhancedPredictionMutation.mutate({
-        type: selectedMetric,
-        timeframe: selectedTimeframe
-      });
+      const timer = setTimeout(() => {
+        enhancedPredictionMutation.mutate({
+          type: selectedMetric,
+          timeframe: selectedTimeframe
+        });
+      }, 1000); // Delay to ensure all data is loaded
+      
+      return () => clearTimeout(timer);
     }
   }, [selectedMetric, selectedTimeframe, selectedModel, isAuthenticated]);
 
@@ -229,9 +233,28 @@ export default function EnhancedPredictiveAnalytics() {
             onClick={() => seedDataMutation.mutate()}
             disabled={seedDataMutation.isPending}
             variant="outline"
+            size="sm"
           >
             <Database className="w-4 h-4 mr-2" />
             {seedDataMutation.isPending ? 'Seeding...' : 'Seed Test Data'}
+          </Button>
+          
+          <Button 
+            onClick={() => {
+              fetch('/api/predictive-analytics/seed-comprehensive', {
+                method: 'POST',
+                credentials: 'include'
+              }).then(res => res.json()).then(data => {
+                toast({ title: "Success", description: "Comprehensive analytics data seeded successfully" });
+              }).catch(err => {
+                toast({ title: "Error", description: "Failed to seed comprehensive data", variant: "destructive" });
+              });
+            }}
+            variant="outline"
+            size="sm"
+          >
+            <Database className="w-4 h-4 mr-2" />
+            Seed Comprehensive
           </Button>
         </div>
       </div>

@@ -12885,7 +12885,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = (req.user as any)?.id;
       const { type = 'revenue', timeframe = '3months' } = req.body;
       
-      const prediction = await enhancedPredictiveAnalyticsService.generateEnhancedPrediction(type, timeframe);
+      // Get user with API keys for AI integration
+      const userWithKeys = await storage.getUserById(userId);
+      
+      const prediction = await enhancedPredictiveAnalyticsService.generateEnhancedPrediction(type, timeframe, userWithKeys);
       res.json(prediction);
     } catch (error) {
       console.error('Error generating specific prediction:', error);
