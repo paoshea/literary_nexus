@@ -791,13 +791,14 @@ function TestZoneWithNotifications() {
       setNotificationResults(results);
       
       toast({
-        title: "Enhanced Notification System Tests Complete",
-        description: `${results.testsPassed}/${results.totalTests} tests passed successfully`,
+        title: "Enhanced Notification System Tests Complete", 
+        description: `${results.testsPassed}/11 tests passed successfully`,
         variant: results.testsPassed >= 9 ? "default" : "destructive",
       });
     } catch (error: any) {
       console.error('Enhanced notification testing error:', error);
       setNotificationResults({ 
+        testsPassed: 0,
         status: 'error', 
         message: 'Notification test failed', 
         error: error.message 
