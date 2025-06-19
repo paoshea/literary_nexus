@@ -6308,7 +6308,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const now = new Date();
       const sevenDaysAgo = new Date(now.getTime() - (7 * 24 * 60 * 60 * 1000));
       
-      const recentEntries = moodEntries.filter(entry => 
+      const recentEntries = moodEntries.filter((entry: any) => 
         new Date(entry.createdAt || new Date()) >= sevenDaysAgo
       );
 
@@ -6317,7 +6317,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         date.setDate(date.getDate() - (6 - i));
         const dateStr = date.toISOString().split('T')[0];
         
-        const entry = recentEntries.find(e => {
+        const entry = recentEntries.find((e: any) => {
           const entryDate = e.date || e.createdAt?.toISOString().split('T')[0];
           return entryDate === dateStr;
         });
@@ -6332,8 +6332,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       // Calculate totals and averages from all mood entries
-      const totalWords = moodEntries.reduce((sum, entry) => sum + (entry.motivation * 100), 0);
-      const totalTime = moodEntries.reduce((sum, entry) => sum + (entry.energy * 30), 0);
+      const totalWords = moodEntries.reduce((sum: any, entry: any) => sum + (entry.motivation * 100), 0);
+      const totalTime = moodEntries.reduce((sum: any, entry: any) => sum + (entry.energy * 30), 0);
       const totalSessions = moodEntries.length;
       const avgWordsPerSession = totalSessions > 0 ? Math.round(totalWords / totalSessions) : 0;
 
@@ -6342,7 +6342,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let longestStreak = 0;
       let tempStreak = 0;
       
-      const sortedEntries = moodEntries.sort((a, b) => 
+      const sortedEntries = moodEntries.sort((a: any, b: any) => 
         new Date(b.date || b.createdAt || 0).getTime() - new Date(a.date || a.createdAt || 0).getTime()
       );
 
@@ -13082,7 +13082,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Test notification settings validation
   app.post('/api/notifications/test/tier-settings', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.id);
+      const user = await storage.getUser((req.user as any).id);
       const settings = {
         tier: user?.subscriptionTier || 'free',
         emailNotifications: user?.emailNotifications || false,
