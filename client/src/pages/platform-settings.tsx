@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare, ChevronDown, ChevronUp, Eye, UserCheck, Brain, Mail, Bell, Share2, Target, Award, Code, DollarSign, Store, Key, CheckCircle, XCircle, AlertCircle, Loader2, PenTool } from "lucide-react";
+import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare, ChevronDown, ChevronUp, Eye, UserCheck, Brain, Mail, Bell, Share2, Target, Award, Code, DollarSign, Store, Key, CheckCircle, XCircle, AlertCircle, Loader2, PenTool, Plus } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 interface FoundingMemberLimits {
@@ -459,7 +459,19 @@ function TestZoneWithNotifications() {
   const loadEmailTemplates = async () => {
     setLoading('email-templates');
     try {
-      const response = await apiRequest('GET', '/api/email-templates');
+      // Email templates API returns JSON data, not HTML
+      const response = await fetch('/api/email-templates', {
+        credentials: 'include',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      
       const data = await response.json();
       setTemplates(data.templates || []);
       toast({
@@ -1966,18 +1978,7 @@ function TestZoneWithNotifications() {
                   <span className="truncate">Test Writing Progress (4 tests)</span>
                 </Button>
 
-                <Button 
-                  onClick={() => loadEmailTemplates()}
-                  disabled={loading === 'email-templates'}
-                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
-                >
-                  {loading === 'email-templates' ? (
-                    <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
-                  ) : (
-                    <Mail className="h-4 w-4" />
-                  )}
-                  <span className="truncate">Load Email Templates</span>
-                </Button>
+
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2090,24 +2091,7 @@ function TestZoneWithNotifications() {
                   </Card>
                 )}
 
-                {templates.length > 0 && (
-                  <Card className="bg-muted/50">
-                    <CardContent className="pt-4">
-                      <h4 className="font-medium mb-2">Email Templates Loaded ({templates.length})</h4>
-                      <div className="space-y-1 text-xs">
-                        {templates.slice(0, 3).map((template: any, index: number) => (
-                          <div key={index} className="flex justify-between items-center">
-                            <span className="truncate">{template.templateName}</span>
-                            <span className="text-blue-600 text-xs">{template.subscriptionTier}</span>
-                          </div>
-                        ))}
-                        {templates.length > 3 && (
-                          <div className="text-muted-foreground text-xs">+ {templates.length - 3} more templates</div>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
+
               </div>
 
               <Card className="bg-muted/50">
@@ -2171,6 +2155,84 @@ function TestZoneWithNotifications() {
                   Includes personalized content generation and intelligent delivery optimization.
                 </p>
               </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="templates">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Mail className="h-5 w-5" />
+                Email Templates Management
+              </CardTitle>
+              <CardDescription>
+                Configure and customize notification email templates for different subscription tiers
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex gap-4 mb-6">
+                <Button 
+                  onClick={() => loadEmailTemplates()}
+                  disabled={loading === 'email-templates'}
+                  className="flex items-center gap-2"
+                >
+                  {loading === 'email-templates' ? (
+                    <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                  ) : (
+                    <Mail className="h-4 w-4" />
+                  )}
+                  Load Templates
+                </Button>
+                <Button variant="outline" disabled>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Create Template
+                </Button>
+              </div>
+
+              {templates.length > 0 && (
+                <div className="grid gap-4">
+                  <h3 className="text-lg font-semibold">Active Email Templates ({templates.length})</h3>
+                  <div className="grid gap-3">
+                    {templates.map((template: any, index: number) => (
+                      <Card key={index} className="p-4">
+                        <div className="flex justify-between items-start">
+                          <div className="space-y-1">
+                            <h4 className="font-medium">{template.templateName}</h4>
+                            <p className="text-sm text-muted-foreground">{template.description}</p>
+                            <div className="flex gap-2 text-xs">
+                              <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded">
+                                {template.subscriptionTier}
+                              </span>
+                              <span className="px-2 py-1 bg-green-100 text-green-800 rounded">
+                                {template.templateType}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button variant="outline" size="sm" disabled>
+                              Edit
+                            </Button>
+                            <Button variant="outline" size="sm" disabled>
+                              Preview
+                            </Button>
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {templates.length === 0 && (
+                <Card className="p-8 text-center">
+                  <Mail className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">No Templates Loaded</h3>
+                  <p className="text-muted-foreground mb-4">
+                    Click "Load Templates" to view the default Author Tier notification templates
+                  </p>
+                </Card>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

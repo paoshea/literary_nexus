@@ -7928,15 +7928,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
           )
         );
 
-      const activeGoals = await db
-        .select()
-        .from(writingGoals)
-        .where(
-          and(
-            eq(writingGoals.userId, userId),
-            eq(writingGoals.status, 'active')
-          )
-        );
+      // Safely get goals without potential column issues
+      let activeGoals = [];
+      try {
+        activeGoals = await db
+          .select()
+          .from(writingGoals)
+          .where(
+            and(
+              eq(writingGoals.userId, userId),
+              eq(writingGoals.status, 'active')
+            )
+          );
+      } catch (goalError) {
+        console.log('Goals query failed, continuing with empty goals array');
+        activeGoals = [];
+      }
 
       // Calculate writing streak manually for progress summary
       const today = new Date();
