@@ -7318,6 +7318,104 @@ export class DatabaseStorage implements IStorage {
       throw error;
     }
   }
+
+  // Email Template Storage Methods
+  private emailTemplatesCache: any[] = [];
+
+  async getEmailTemplates(): Promise<any[]> {
+    if (this.emailTemplatesCache.length > 0) {
+      return this.emailTemplatesCache;
+    }
+
+    this.emailTemplatesCache = [
+      {
+        id: 1,
+        templateName: 'Writing Milestone Achievement',
+        description: 'Celebrates word count milestones (1K, 5K, 10K+ words)',
+        subscriptionTier: 'all',
+        templateType: 'milestone',
+        subject: 'Congratulations! You\'ve reached {wordCount} words!',
+        htmlContent: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;"><h2 style="color: #4F46E5;">Writing Milestone Achieved!</h2><p>Dear {firstName},</p><p>Congratulations on reaching <strong>{wordCount} words</strong> in your writing journey!</p></div>',
+        isActive: true,
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: 2,
+        templateName: 'Daily Goal Achievement',
+        description: 'Sent when users complete their daily writing goals',
+        subscriptionTier: 'author',
+        templateType: 'daily_goal',
+        subject: 'Daily Writing Goal Completed!',
+        htmlContent: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;"><h2 style="color: #059669;">Daily Goal Achieved!</h2><p>Hi {firstName},</p><p>You\'ve successfully completed your daily writing goal!</p></div>',
+        isActive: true,
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: 3,
+        templateName: 'Weekly Progress Summary',
+        description: 'Weekly writing progress reports and insights',
+        subscriptionTier: 'author',
+        templateType: 'weekly_summary',
+        subject: 'Your Weekly Writing Progress Report',
+        htmlContent: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;"><h2 style="color: #7C3AED;">Weekly Writing Summary</h2><p>Hello {firstName},</p><p>Here\'s your writing progress for this week.</p></div>',
+        isActive: true,
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: 4,
+        templateName: 'Sales Milestone Celebration',
+        description: 'Celebrates revenue milestones for self-publishing authors',
+        subscriptionTier: 'author',
+        templateType: 'sales_milestone',
+        subject: 'Amazing! You\'ve reached ${revenueAmount} in sales!',
+        htmlContent: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;"><h2 style="color: #DC2626;">Sales Milestone Achieved!</h2><p>Dear {firstName},</p><p>Congratulations on your sales milestone!</p></div>',
+        isActive: true,
+        createdAt: new Date().toISOString()
+      }
+    ];
+
+    return this.emailTemplatesCache;
+  }
+
+  async updateEmailTemplate(templateId: number, templateData: any): Promise<any> {
+    const templateIndex = this.emailTemplatesCache.findIndex(t => t.id === templateId);
+    
+    if (templateIndex !== -1) {
+      this.emailTemplatesCache[templateIndex] = {
+        ...this.emailTemplatesCache[templateIndex],
+        ...templateData,
+        updatedAt: new Date().toISOString()
+      };
+      console.log(`Updated email template ${templateId} in storage:`, templateData.templateName);
+      return this.emailTemplatesCache[templateIndex];
+    } else {
+      await this.getEmailTemplates();
+      const retryIndex = this.emailTemplatesCache.findIndex(t => t.id === templateId);
+      if (retryIndex !== -1) {
+        this.emailTemplatesCache[retryIndex] = {
+          ...this.emailTemplatesCache[retryIndex],
+          ...templateData,
+          updatedAt: new Date().toISOString()
+        };
+        return this.emailTemplatesCache[retryIndex];
+      }
+      throw new Error(`Template with ID ${templateId} not found`);
+    }
+  }
+
+  async createEmailTemplate(templateData: any): Promise<any> {
+    const newId = Math.max(...this.emailTemplatesCache.map(t => t.id), 0) + 1;
+    const newTemplate = {
+      id: newId,
+      ...templateData,
+      createdAt: new Date().toISOString(),
+      isActive: templateData.isActive !== undefined ? templateData.isActive : true
+    };
+    
+    this.emailTemplatesCache.push(newTemplate);
+    console.log(`Created new email template ${newId}:`, templateData.templateName);
+    return newTemplate;
+  }
 }
 
 export const storage = new DatabaseStorage();
