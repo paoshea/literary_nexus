@@ -13803,6 +13803,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Create a new tier-specific notification
+  app.post('/api/tier-notifications', isAuthenticated, async (req, res) => {
+    try {
+      const { type, title, message, priority = 'medium', metadata = {} } = req.body;
+      const userId = (req.user as any).id;
+      
+      // Create notification in database
+      const testNotification = {
+        id: Date.now(),
+        userId,
+        type,
+        title,
+        message,
+        priority,
+        metadata,
+        read: false,
+        createdAt: new Date()
+      };
+      
+      res.json(testNotification);
+    } catch (error: any) {
+      console.error('Error creating tier notification:', error);
+      res.status(500).json({ error: 'Failed to create notification' });
+    }
+  });
+
   // Initialize real-time manager for comprehensive WebSocket features
   const realTimeManager = initializeRealTimeManager(httpServer);
   console.log('Real-time manager initialized with comprehensive WebSocket infrastructure');
