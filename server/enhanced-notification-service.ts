@@ -515,13 +515,13 @@ class EnhancedNotificationService {
 
     const monthlyStats = await db
       .select({
-        totalRevenue: sum(userAnalytics.salesRevenue)
+        totalRevenue: sum(userAnalytics.revenue)
       })
       .from(userAnalytics)
       .where(
         and(
           eq(userAnalytics.userId, userId),
-          gte(userAnalytics.date, monthStart)
+          sql`${userAnalytics.date} >= ${monthStart.toISOString().split('T')[0]}`
         )
       );
 
@@ -565,7 +565,7 @@ class EnhancedNotificationService {
       .where(
         and(
           eq(userAnalytics.userId, userId),
-          sql`DATE(${userAnalytics.date}) = DATE(${today})`
+          sql`${userAnalytics.date} = ${today.toISOString().split('T')[0]}`
         )
       )
       .limit(1);
@@ -573,27 +573,27 @@ class EnhancedNotificationService {
     if (todaysSales.length > 0) {
       const sales = todaysSales[0];
       
-      if ((sales.booksSold || 0) === 1) {
+      if ((sales.salesCount || 0) === 1) {
         await this.triggerNotification({
           userId,
           templateKey: 'self_publisher_daily_sale_notification',
           personalizedData: {
             firstName: user.firstName || 'Author',
-            saleAmount: sales.salesRevenue || 0,
-            booksSold: sales.booksSold || 0,
+            saleAmount: sales.revenue || 0,
+            booksSold: sales.salesCount || 0,
             baseUrl: process.env.BASE_URL || 'https://bookbridge.app'
           }
         });
       }
 
-      if ((sales.booksSold || 0) >= 5 && (sales.booksSold || 0) % 5 === 0) {
+      if ((sales.salesCount || 0) >= 5 && (sales.salesCount || 0) % 5 === 0) {
         await this.triggerNotification({
           userId,
           templateKey: 'self_publisher_daily_sales_milestone',
           personalizedData: {
-            booksSold: sales.booksSold || 0,
-            dailyRevenue: sales.salesRevenue || 0,
-            milestone: `${sales.booksSold} books`,
+            booksSold: sales.salesCount || 0,
+            dailyRevenue: sales.revenue || 0,
+            milestone: `${sales.salesCount} books`,
             baseUrl: process.env.BASE_URL || 'https://bookbridge.app'
           }
         });
@@ -615,16 +615,16 @@ class EnhancedNotificationService {
 
     const weeklyStats = await db
       .select({
-        totalRevenue: sum(userAnalytics.salesRevenue),
-        totalBooksSold: sum(userAnalytics.booksSold),
+        totalRevenue: sum(userAnalytics.revenue),
+        totalBooksSold: sum(userAnalytics.salesCount),
         activeDays: count(userAnalytics.id)
       })
       .from(userAnalytics)
       .where(
         and(
           eq(userAnalytics.userId, userId),
-          gte(userAnalytics.date, weekAgo),
-          sql`${userAnalytics.salesRevenue} > 0`
+          sql`${userAnalytics.date} >= ${weekAgo.toISOString().split('T')[0]}`,
+          sql`${userAnalytics.revenue} > 0`
         )
       );
 

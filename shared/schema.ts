@@ -3764,6 +3764,8 @@ export const userAnalytics = pgTable("user_analytics", {
   readerRetention: decimal("reader_retention", { precision: 5, scale: 2 }),
   revenue: decimal("revenue", { precision: 10, scale: 2 }).default("0"),
   salesCount: integer("sales_count").default(0),
+  salesRevenue: decimal("sales_revenue", { precision: 10, scale: 2 }).default("0"),
+  booksSold: integer("books_sold").default(0),
   engagementScore: decimal("engagement_score", { precision: 5, scale: 2 }),
   metadata: jsonb("metadata"),
   createdAt: timestamp("created_at").defaultNow(),

@@ -7939,7 +7939,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
           )
         );
 
-      const currentStreak = await enhancedNotificationService.calculateWritingStreak(userId);
+      // Calculate writing streak manually for progress summary
+      const today = new Date();
+      const dailyAnalytics = await db
+        .select()
+        .from(userAnalytics)
+        .where(eq(userAnalytics.userId, userId))
+        .orderBy(desc(userAnalytics.date))
+        .limit(30);
+      
+      let currentStreak = 0;
+      const sortedDays = dailyAnalytics.reverse();
+      for (let i = sortedDays.length - 1; i >= 0; i--) {
+        if ((sortedDays[i].wordsWritten || 0) > 0) {
+          currentStreak++;
+        } else {
+          break;
+        }
+      }
 
       res.json({
         weeklyStats: weeklyStats[0] || { totalWords: 0, totalChapters: 0, activeDays: 0 },
@@ -8163,7 +8180,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           title: sql`metadata->>'title'`
         })
         .from(books)
-        .where(eq(books.userId, userId))
+        .where(eq(books.author, userId))
         .limit(10);
 
       // Generate market intelligence based on user's genres
