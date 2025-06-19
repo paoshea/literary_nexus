@@ -14,10 +14,12 @@ import { Switch } from '@/components/ui/switch';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { DashboardWidgetRenderer } from '@/components/dashboard-widget-renderer';
 import { 
   BarChart3, 
-  LineChart, 
-  PieChart, 
+  LineChart as LineChartIcon, 
+  PieChart as PieChartIcon, 
   Users, 
   TrendingUp, 
   Calendar, 
@@ -823,11 +825,13 @@ export default function CustomReportingDashboard() {
                       </div>
                     </CardHeader>
                     <CardContent>
-                      <div className="h-48 sm:h-64 flex items-center justify-center bg-muted rounded-lg">
-                        <div className="text-center">
-                          <div className="text-sm text-muted-foreground">Widget Preview</div>
-                        </div>
-                      </div>
+                      <DashboardWidgetRenderer
+                        widget={widget}
+                        data={widgetData[widget.id] || []}
+                        onRefresh={() => refreshWidget(widget)}
+                        isRefreshing={fetchWidgetDataMutation.isPending}
+                        lastUpdated={lastRefresh}
+                      />
                     </CardContent>
                   </Card>
                 ))}
