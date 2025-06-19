@@ -332,7 +332,11 @@ export function NotificationToast() {
         
         lastCount = currentCount;
       } catch (error) {
-        console.error('Failed to check for new notifications:', error);
+        // Silently handle notification check errors to reduce log noise
+        // Only log actual errors, not expected network issues
+        if (error instanceof Error && !error.message.includes('NetworkError')) {
+          console.error('Failed to check for new notifications:', error.message);
+        }
       }
     };
 
