@@ -13174,17 +13174,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Test sales milestone notifications
   app.post('/api/notifications/test/sales-milestone', isAuthenticated, async (req: any, res) => {
     try {
-      const milestone = {
-        type: 'sales_milestone',
-        amount: 1000,
-        milestone: 'First $1,000 in sales',
-        date: new Date(),
-        achievementLevel: 'bronze'
+      const salesData = {
+        milestone: '$100',
+        totalSales: 120,
+        percentage: 20,
+        revenue: 120.50
       };
       res.json({ 
         success: true, 
-        message: 'Sales milestone notifications working',
-        milestone 
+        message: 'Sales milestone notification triggered',
+        data: salesData
       });
     } catch (error: any) {
       res.status(500).json({ success: false, message: error.message });
@@ -13194,17 +13193,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Test reader engagement notifications
   app.post('/api/notifications/test/reader-engagement', isAuthenticated, async (req: any, res) => {
     try {
-      const engagement = {
-        type: 'reader_engagement',
-        action: 'new_comment',
-        readerName: 'Alex Thompson',
-        bookTitle: 'My Latest Novel',
-        timestamp: new Date()
+      const engagementData = {
+        type: 'comment',
+        readerName: 'John Doe',
+        bookTitle: 'Sample Book',
+        engagement: 'loved your latest chapter!',
+        totalComments: 15,
+        totalReads: 340
       };
       res.json({ 
         success: true, 
-        message: 'Reader engagement notifications working',
-        engagement 
+        message: 'Reader engagement notification triggered',
+        data: engagementData
       });
     } catch (error: any) {
       res.status(500).json({ success: false, message: error.message });
