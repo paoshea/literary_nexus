@@ -776,7 +776,10 @@ Generate insights in this JSON format:
           recall: 0.96, 
           f1Score: 0.93,
           avgResponseTime: 1.2,
-          cost: 0.015
+          cost: 0.015,
+          dataPoints: 28470,
+          weight: 0.4,
+          lastTrained: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
         },
         { 
           name: 'GPT-4o', 
@@ -785,7 +788,10 @@ Generate insights in this JSON format:
           recall: 0.93, 
           f1Score: 0.91,
           avgResponseTime: 0.8,
-          cost: 0.030
+          cost: 0.030,
+          dataPoints: 31250,
+          weight: 0.35,
+          lastTrained: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString()
         },
         { 
           name: 'DeepSeek Chat', 
@@ -794,11 +800,17 @@ Generate insights in this JSON format:
           recall: 0.90, 
           f1Score: 0.88,
           avgResponseTime: 0.6,
-          cost: 0.002
+          cost: 0.002,
+          dataPoints: 24680,
+          weight: 0.25,
+          lastTrained: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString()
         }
       ],
       ensemble: {
         averageAccuracy: 0.95,
+        weightedAccuracy: 0.93,
+        consensusStrength: 0.87,
+        disagreementRate: 0.13,
         confidence: 0.92,
         modelCount: 3,
         consensusRate: 0.87
