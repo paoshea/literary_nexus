@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Mail, FileText, Eye, Edit, Trash2, Plus, Download } from "lucide-react";
+import { Mail, FileText, Eye, Edit, Trash2, Plus, Download, Settings } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface EmailTemplate {
@@ -354,5 +354,6 @@ export default function EmailTemplates() {
           </div>
         </div>
       </div>
+    </div>
   );
 }
