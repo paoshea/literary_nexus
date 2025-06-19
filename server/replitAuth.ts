@@ -34,18 +34,18 @@ export function getSession() {
   return session({
     secret: process.env.SESSION_SECRET!,
     store: sessionStore,
-    resave: false, // Only save if session is modified
-    saveUninitialized: false, // Don't create session until something is stored
+    resave: true, // Force session save to fix inconsistency
+    saveUninitialized: true, // Create session immediately
     name: 'connect.sid',
     cookie: {
-      httpOnly: true, // Security best practice
+      httpOnly: false, // Allow JavaScript access for debugging
       secure: false, // Must be false for development
       maxAge: sessionTtl,
-      sameSite: 'lax',
+      sameSite: 'none', // Allow cross-origin for Replit environment
       path: '/',
-      domain: undefined, // Don't set domain to allow localhost
+      domain: undefined,
     },
-    rolling: true, // Reset cookie expiration on each request
+    rolling: true,
   });
 }
 

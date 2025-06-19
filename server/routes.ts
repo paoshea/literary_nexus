@@ -678,12 +678,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Skip debug logging to reduce console noise
       
-      // Check authentication status
+      // Enhanced authentication check with session restoration
       if (!req.isAuthenticated() || !req.user) {
-        // Try to restore from session if available
+        // Try multiple session restoration methods
         if (req.session?.passport?.user) {
           req.user = req.session.passport.user;
+        } else if (req.session?.user) {
+          req.user = req.session.user;
         } else {
+          // Log session state for debugging
+          console.log('Auth failed - Session state:', {
+            sessionId: req.session?.id,
+            hasPassport: !!req.session?.passport,
+            cookies: req.headers.cookie?.substring(0, 50)
+          });
           return res.status(401).json({ message: "Unauthorized" });
         }
       }
