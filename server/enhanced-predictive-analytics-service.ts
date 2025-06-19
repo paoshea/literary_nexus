@@ -760,6 +760,45 @@ class EnhancedPredictiveAnalyticsService {
   }
 
   /**
+   * Calculate statistical fallback when AI is unavailable
+   */
+  private calculateStatisticalFallback(trainingData: any, type: string, timeframe: string): MLModelPrediction {
+    const fallbackValue = this.calculateFallbackPrediction(trainingData, type, timeframe);
+    
+    return {
+      value: fallbackValue,
+      confidence: this.calculateConfidence(trainingData, type),
+      factors: this.analyzePredictionFactors(trainingData, type, 0.05, 0.03),
+      seasonality: this.analyzeSeasonality(trainingData, type)
+    };
+  }
+
+  /**
+   * Calculate fallback prediction when AI fails
+   */
+  private calculateFallbackPrediction(trainingData: any, type: string, timeframe: string): number {
+    console.log(`Calculating fallback prediction for ${type} with timeframe ${timeframe}`);
+    
+    switch (type) {
+      case 'revenue':
+        return this.calculateRevenueProjection(trainingData.revenue, timeframe);
+      case 'users':
+        const userProjection = this.calculateUserProjection(trainingData.userGrowth, timeframe);
+        console.log(`User projection calculated: ${userProjection}`);
+        return userProjection;
+      case 'engagement':
+        return this.calculateEngagementProjection(trainingData.engagement, timeframe);
+      case 'churn':
+        return this.calculateChurnProjection(trainingData.engagement, timeframe);
+      case 'ltv':
+        return this.calculateRevenueProjection(trainingData.revenue, timeframe) / 
+               this.calculateUserProjection(trainingData.userGrowth, timeframe);
+      default:
+        return 1000;
+    }
+  }
+
+  /**
    * Apply machine learning models with ensemble methods using real AI analysis
    */
   private async applyMLModels(
@@ -812,25 +851,30 @@ Provide prediction in this exact JSON format:
   }
 }`;
 
-    const response = await this.anthropicClient.messages.create({
-      model: 'claude-sonnet-4-20250514',
-      max_tokens: 2000,
-      messages: [{ role: 'user', content: prompt }]
-    });
-
     try {
-      const predictionText = response.content[0].type === 'text' ? response.content[0].text : '';
-      const jsonMatch = predictionText.match(/\{[\s\S]*\}/);
-      
-      if (jsonMatch) {
-        return JSON.parse(jsonMatch[0]);
-      }
-    } catch (error) {
-      console.error('Error parsing ML prediction:', error);
-    }
+      const response = await this.anthropicClient.messages.create({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 2000,
+        messages: [{ role: 'user', content: prompt }]
+      });
 
-    // Fallback calculation using statistical methods
-    return this.calculateStatisticalFallback(trainingData, type, timeframe);
+      try {
+        const predictionText = response.content[0].type === 'text' ? response.content[0].text : '';
+        const jsonMatch = predictionText.match(/\{[\s\S]*\}/);
+        
+        if (jsonMatch) {
+          return JSON.parse(jsonMatch[0]);
+        }
+      } catch (error) {
+        console.error('Error parsing ML prediction:', error);
+      }
+
+      // Fallback calculation using statistical methods
+      return this.calculateStatisticalFallback(trainingData, type, timeframe);
+    } catch (anthropicError) {
+      console.error('Anthropic API error:', anthropicError);
+      return this.calculateStatisticalFallback(trainingData, type, timeframe);
+    }
   }
 
   /**

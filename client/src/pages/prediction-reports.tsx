@@ -93,7 +93,12 @@ export default function PredictionReports() {
         const errorText = await response.text().catch(() => 'Unknown error');
         console.error('Error response:', errorText);
         setSelectedReport(null);
-        alert(`Failed to generate ${type} report: ${response.status} ${response.statusText}. Please try again.`);
+        
+        if (response.status === 401) {
+          alert(`Authentication required. Please refresh the page and try again.`);
+        } else {
+          alert(`Failed to generate ${type} report: ${response.status} ${response.statusText}. Please try again.`);
+        }
       }
     } catch (error) {
       console.error('Error generating report:', error);
