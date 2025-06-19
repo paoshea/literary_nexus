@@ -11,6 +11,7 @@ import {
   boolean,
   unique,
   foreignKey,
+  date,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
@@ -3764,7 +3765,7 @@ export const userAnalytics = pgTable("user_analytics", {
   revenue: decimal("revenue", { precision: 10, scale: 2 }).default("0"),
   salesCount: integer("sales_count").default(0),
   engagementScore: decimal("engagement_score", { precision: 5, scale: 2 }),
-  metadata: json("metadata"),
+  metadata: jsonb("metadata"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -3779,7 +3780,7 @@ export const notificationDelivery = pgTable("notification_delivery", {
   sentAt: timestamp("sent_at"),
   readAt: timestamp("read_at"),
   errorMessage: text("error_message"),
-  metadata: json("metadata"),
+  metadata: jsonb("metadata"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

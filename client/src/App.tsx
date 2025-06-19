@@ -268,6 +268,7 @@ function Router() {
         <Route path="/subscription" component={PaymentManagement} />
         <Route path="/ai-testing-zone" component={AITestingZone} />
         <Route path="/api-key-testing" component={ApiKeyTesting} />
+        <Route path="/tier-notification-settings" component={TierNotificationSettings} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>

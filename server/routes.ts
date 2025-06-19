@@ -142,6 +142,117 @@ async function checkAndCreateFoundingMemberNotification(user: any) {
   }
 }
 
+// Helper functions for notification preferences and analytics
+function getDefaultNotificationPreferences(userTier: string, platformRole?: string) {
+  const basePreferences = [
+    {
+      category: 'system',
+      email: true,
+      inApp: true,
+      push: false,
+      description: 'System updates and security notifications'
+    }
+  ];
+
+  if (['author', 'self_publisher', 'publisher'].includes(userTier)) {
+    basePreferences.push(
+      {
+        category: 'writing_progress',
+        email: true,
+        inApp: true,
+        push: true,
+        description: 'Daily writing goals, streaks, and achievement notifications'
+      },
+      {
+        category: 'reader_engagement',
+        email: true,
+        inApp: true,
+        push: false,
+        description: 'Comments, ratings, and reader interaction alerts'
+      }
+    );
+  }
+
+  if (['self_publisher', 'publisher'].includes(userTier)) {
+    basePreferences.push({
+      category: 'sales_analytics',
+      email: true,
+      inApp: true,
+      push: true,
+      description: 'Revenue milestones, sales reports, and market insights'
+    });
+  }
+
+  if (platformRole === 'platform_owner') {
+    basePreferences.push({
+      category: 'business_intelligence',
+      email: true,
+      inApp: true,
+      push: false,
+      description: 'Platform metrics, user growth, and performance insights'
+    });
+  }
+
+  return basePreferences;
+}
+
+function getTierFeatures(userTier: string, platformRole?: string) {
+  return [
+    {
+      name: 'Daily Writing Progress',
+      description: 'Track words written, chapters completed, and writing streaks',
+      enabled: ['author', 'self_publisher', 'publisher'].includes(userTier),
+      category: 'Author Tier'
+    },
+    {
+      name: 'Reader Engagement Alerts',
+      description: 'Notifications for comments, ratings, and reader interactions',
+      enabled: ['author', 'self_publisher', 'publisher'].includes(userTier),
+      category: 'Author Tier'
+    },
+    {
+      name: 'Sales Analytics Dashboard',
+      description: 'Revenue tracking, sales milestones, and market insights',
+      enabled: ['self_publisher', 'publisher'].includes(userTier),
+      category: 'Publisher Tier'
+    },
+    {
+      name: 'Platform Business Intelligence',
+      description: 'User growth metrics, feature usage, and platform performance',
+      enabled: platformRole === 'platform_owner',
+      category: 'Platform Owner'
+    }
+  ];
+}
+
+function generateTierAnalytics(userTier?: string, platformRole?: string) {
+  return {
+    writingProgress: {
+      wordsWritten: 2450,
+      chaptersCompleted: 3,
+      currentStreak: 7,
+      weeklyGoal: 10000,
+      goalProgress: 75
+    },
+    salesAnalytics: {
+      revenue: 1250.50,
+      salesCount: 42,
+      conversionRate: 3.2,
+      readerEngagement: 85
+    },
+    platformInsights: {
+      activeUsers: 1247,
+      newRegistrations: 89,
+      revenueGrowth: 12.5,
+      featureUsage: {
+        'AI Writing Assistant': 78,
+        'Collaborative Editing': 65,
+        'Analytics Dashboard': 45
+      }
+    }
+  };
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Create HTTP server
   const httpServer = createServer(app);
@@ -1448,7 +1559,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Enhanced Notification System Routes
   app.post('/api/user-analytics', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.id;
+      const userId = req.user.claims.sub;
       const analytics = await storage.createUserAnalytics({
         userId,
         ...req.body
@@ -1460,7 +1571,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await enhancedNotificationService.checkSalesMilestones(userId);
       
       res.json(analytics);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Analytics creation error:', error);
       res.status(500).json({ error: error.message });
     }
@@ -1500,10 +1611,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/writing-goals', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.id;
+      const userId = req.user.claims.sub;
       const goals = await storage.getUserWritingGoals(userId);
       res.json(goals);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Writing goals fetch error:', error);
       res.status(500).json({ error: error.message });
     }
