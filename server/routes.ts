@@ -5627,6 +5627,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Enhanced analytics data for platform owner
       const analyticsData = {
+        overview: {
+          totalUsers: metrics.totalUsers,
+          revenue: 19200,
+          activeUsers: metrics.activeUsers,
+          foundingMembers: metrics.foundingMembers,
+          adminUsers: metrics.adminUsers
+        },
         metrics,
         userGrowth: [
           { date: '2025-01-01', users: 14230, authors: 5120, readers: 9110 },
@@ -5644,6 +5651,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           { month: 'May', revenue: 18500, subscriptions: 13100, marketplace: 5400 },
           { month: 'Jun', revenue: 19200, subscriptions: 13800, marketplace: 5400 }
         ],
+        contentStats: {
+          totalBooks: metrics.totalBooks,
+          totalChapters: 3847,
+          publishedThisMonth: 124,
+          averageRating: 4.2
+        },
         systemHealth: {
           uptime: 99.8,
           responseTime: 245,
