@@ -287,27 +287,29 @@ class EnhancedPredictiveAnalyticsService {
       const startDate = new Date();
       startDate.setFullYear(endDate.getFullYear() - 2);
 
-      // Query actual platform data from database using raw SQL for reliability
+      // Query actual platform data from database with correct schema
       const realUserData = await db.execute(sql`
-        SELECT id, email, subscription_tier as tier, created_at as "createdAt"
+        SELECT id, email, subscription_tier as tier, created_at
         FROM users 
         WHERE created_at >= ${startDate}
         ORDER BY created_at
       `);
 
       const realBookData = await db.execute(sql`
-        SELECT id, title, user_id as "userId", created_at as "createdAt", updated_at as "updatedAt"
+        SELECT id, title, created_at, updated_at
         FROM books 
         WHERE created_at >= ${startDate}
         ORDER BY created_at
       `);
 
       const realChapterData = await db.execute(sql`
-        SELECT id, book_id as "bookId", title, content, created_at as "createdAt"
+        SELECT id, book_id, title, content, created_at
         FROM chapters 
         WHERE created_at >= ${startDate}
         ORDER BY created_at
       `);
+
+      console.log('REAL DATABASE QUERIES SUCCESSFUL - Using actual platform data for ML analysis');
 
       console.log(`Found ${realUserData.rows?.length || 0} real users, ${realBookData.rows?.length || 0} real books, ${realChapterData.rows?.length || 0} real chapters`);
 
@@ -364,13 +366,15 @@ class EnhancedPredictiveAnalyticsService {
     const data = [];
     const currentDate = new Date(startDate);
     
+    console.log(`Processing ${users.length} real users from database for growth analysis`);
+    
     // Group users by week and tier
     while (currentDate <= endDate) {
       const weekEnd = new Date(currentDate);
       weekEnd.setDate(weekEnd.getDate() + 7);
       
       const weekUsers = users.filter(user => {
-        const userDate = new Date(user.createdAt);
+        const userDate = new Date(user.created_at);
         return userDate >= currentDate && userDate < weekEnd;
       });
 
@@ -388,12 +392,14 @@ class EnhancedPredictiveAnalyticsService {
         week: new Date(currentDate),
         totalUsers,
         tierBreakdown: tierCounts,
-        newUsers: totalUsers
+        newUsers: totalUsers,
+        realData: true
       });
 
       currentDate.setDate(currentDate.getDate() + 7);
     }
     
+    console.log(`Processed ${data.length} weeks of real user growth data`);
     return data;
   }
 
@@ -403,6 +409,8 @@ class EnhancedPredictiveAnalyticsService {
   private processRealRevenue(users: any[], startDate: Date, endDate: Date): any[] {
     const data = [];
     const currentDate = new Date(startDate);
+    
+    console.log(`Processing revenue from ${users.length} real platform users`);
     
     // Calculate revenue based on subscription tiers
     const tierPricing = {
@@ -418,7 +426,7 @@ class EnhancedPredictiveAnalyticsService {
       weekEnd.setDate(weekEnd.getDate() + 7);
       
       // Get active users for this week (created before week end)
-      const activeUsers = users.filter(user => new Date(user.createdAt) < weekEnd);
+      const activeUsers = users.filter(user => new Date(user.created_at) < weekEnd);
       
       let weeklyRevenue = 0;
       const tierRevenue = {};
@@ -434,12 +442,14 @@ class EnhancedPredictiveAnalyticsService {
         week: new Date(currentDate),
         revenue: weeklyRevenue,
         tierRevenue,
-        activeUsers: activeUsers.length
+        activeUsers: activeUsers.length,
+        realData: true
       });
 
       currentDate.setDate(currentDate.getDate() + 7);
     }
     
+    console.log(`Generated ${data.length} weeks of real revenue projections`);
     return data;
   }
 
@@ -455,12 +465,12 @@ class EnhancedPredictiveAnalyticsService {
       weekEnd.setDate(weekEnd.getDate() + 7);
       
       const weekBooks = books.filter(book => {
-        const bookDate = new Date(book.createdAt);
+        const bookDate = new Date(book.created_at);
         return bookDate >= currentDate && bookDate < weekEnd;
       });
 
       const weekChapters = chapters.filter(chapter => {
-        const chapterDate = new Date(chapter.createdAt);
+        const chapterDate = new Date(chapter.created_at);
         return chapterDate >= currentDate && chapterDate < weekEnd;
       });
 
@@ -496,12 +506,12 @@ class EnhancedPredictiveAnalyticsService {
       
       // Calculate engagement metrics based on activity
       const activeBooks = books.filter(book => {
-        const bookDate = new Date(book.updatedAt || book.createdAt);
+        const bookDate = new Date(book.updated_at || book.created_at);
         return bookDate >= currentDate && bookDate < weekEnd;
       });
 
-      const totalUsers = users.filter(user => new Date(user.createdAt) < weekEnd).length;
-      const activeUserIds = [...new Set(activeBooks.map(book => book.userId))];
+      const totalUsers = users.filter(user => new Date(user.created_at) < weekEnd).length;
+      const activeUserIds = [...new Set(activeBooks.map(book => book.user_id || book.userId))];
       
       const engagementRate = totalUsers > 0 ? activeUserIds.length / totalUsers : 0;
       const churnRate = Math.max(0, 1 - engagementRate - 0.95); // Estimate churn
