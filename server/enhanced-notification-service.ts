@@ -326,14 +326,14 @@ class EnhancedNotificationService {
 
     for (const milestone of milestones) {
       if (totalWords >= milestone.threshold) {
-        // Check if we've already sent this milestone notification
+        // Check if we've already sent this milestone notification via notifications table
         const existingNotification = await db
           .select()
-          .from(notificationDelivery)
+          .from(notifications)
           .where(
             and(
-              eq(notificationDelivery.userId, userId),
-              eq(notificationDelivery.templateKey, milestone.key)
+              eq(notifications.userId, userId),
+              eq(notifications.type, milestone.key)
             )
           )
           .limit(1);

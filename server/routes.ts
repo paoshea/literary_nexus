@@ -8055,7 +8055,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           message: `Milestone check completed for ${wordCount || 1000} words`,
           wordCount: wordCount || 1000
         });
-      } catch (milestoneError) {
+      } catch (milestoneError: any) {
         console.error('Milestone check error:', milestoneError);
         res.json({ 
           success: false, 
