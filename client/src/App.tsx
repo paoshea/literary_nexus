@@ -107,6 +107,7 @@ import AIPersonalities from "@/pages/ai-personalities";
 import CreateBook from "@/pages/create-book";
 import FoundingMembersShowcase from "@/pages/founding-members-showcase";
 import PredictiveAnalytics from "@/pages/predictive-analytics";
+import EnhancedPredictiveAnalytics from "@/pages/enhanced-predictive-analytics";
 import CustomReportingDashboard from "@/pages/custom-reporting-dashboard";
 import ProfileSettings from "@/pages/profile-settings";
 import PaymentManagement from "@/pages/payment-management";
