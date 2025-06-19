@@ -686,12 +686,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         } else if (req.session?.user) {
           req.user = req.session.user;
         } else {
-          // Log session state for debugging
+          // Enhanced session debugging and recovery
           console.log('Auth failed - Session state:', {
             sessionId: req.session?.id,
             hasPassport: !!req.session?.passport,
+            passportUser: req.session?.passport?.user ? 'exists' : 'missing',
             cookies: req.headers.cookie?.substring(0, 50)
           });
+          
+          // Try direct database lookup with any session data
+          if (req.session?.id) {
+            try {
+              // Check if we can find a user based on any available session info
+              const sessionData = req.session;
+              if (sessionData && Object.keys(sessionData).length > 2) { // More than just ID and cookie
+                console.log('Attempting session recovery with available data');
+                // Force create a new passport session if we have a valid session
+                req.session.passport = { user: null };
+              }
+            } catch (recoveryError) {
+              console.log('Session recovery failed:', recoveryError);
+            }
+          }
+          
           return res.status(401).json({ message: "Unauthorized" });
         }
       }

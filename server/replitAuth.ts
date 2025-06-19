@@ -141,21 +141,36 @@ export async function setupAuth(app: Express) {
   }
 
   passport.serializeUser((user: Express.User, cb) => {
-    console.log('Serializing user:', user);
-    cb(null, user);
+    // Store user ID for more reliable session management
+    const userId = (user as any).id || (user as any).claims?.sub;
+    console.log('Serializing user ID:', userId);
+    cb(null, { id: userId, user: user });
   });
   
-  passport.deserializeUser(async (user: Express.User, cb) => {
+  passport.deserializeUser(async (sessionData: any, cb) => {
     try {
-      console.log('Deserializing user:', user);
+      console.log('Deserializing session data:', sessionData);
       
-      // Ensure user object has the required properties
-      if (!user || typeof user !== 'object') {
-        console.log('Invalid user object during deserialization');
+      // Handle new serialized format with ID
+      if (sessionData && sessionData.id) {
+        try {
+          const dbUser = await storage.getUserById(sessionData.id);
+          if (dbUser) {
+            console.log('Successfully deserialized user from ID:', sessionData.id);
+            return cb(null, dbUser);
+          }
+        } catch (dbError) {
+          console.log('Database error during ID-based deserialization:', dbError);
+        }
+      }
+      
+      // Fallback to legacy format
+      if (!sessionData || typeof sessionData !== 'object') {
+        console.log('Invalid session data during deserialization');
         return cb(null, false);
       }
       
-      const userObj = user as any;
+      const userObj = sessionData.user || sessionData;
       
       // Handle OAuth users (with claims structure)
       if (userObj.claims && userObj.claims.sub) {
