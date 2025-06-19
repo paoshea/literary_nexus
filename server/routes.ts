@@ -10284,11 +10284,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
             messages: [{ role: 'user', content: testPrompt }]
           });
           
-          testResults.keys.push({
+          (testResults.keys as any[]).push({
             name: keyInfo.name,
             status: 'working',
             preview: keyInfo.value.substring(0, 12) + '...',
-            response: response.content[0].text?.substring(0, 50)
+            response: (response as any).content?.[0]?.text?.substring(0, 50)
           });
           
           if (!testResults.workingKey) {
@@ -10304,7 +10304,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             max_tokens: 10
           });
           
-          testResults.keys.push({
+          (testResults.keys as any[]).push({
             name: keyInfo.name,
             status: 'working',
             preview: keyInfo.value.substring(0, 12) + '...',
@@ -10317,13 +10317,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
         
       } catch (error: any) {
-        testResults.keys.push({
+        (testResults.keys as any[]).push({
           name: keyInfo.name,
           status: 'failed',
           preview: keyInfo.value.substring(0, 12) + '...',
           error: error.message?.substring(0, 100)
         });
-        testResults.errors.push(`${keyInfo.name}: ${error.message}`);
+        (testResults.errors as any[]).push(`${keyInfo.name}: ${error.message}`);
       }
     }
 
@@ -11399,9 +11399,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Calculate organization statistics  
-      const authors = await storage.getOrganizationAuthors(user.primaryOrganizationId);
-      const books = await storage.getOrganizationBooks(user.primaryOrganizationId);
-      const organization = await storage.getOrganization(user.primaryOrganizationId.toString());
+      const authors = await storage.getOrganizationAuthors(user.primaryOrganizationId.toString());
+      const books = await storage.getOrganizationBooks(user.primaryOrganizationId.toString());
       
       console.log('📊 Stats calculated:', { authors: authors.length, books: books.length });
 
@@ -11410,11 +11409,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         activeAuthors: authors.filter((a: any) => a.status === 'active').length,
         totalBooks: books.length,
         totalReaders: books.reduce((sum: number, book: any) => sum + (book.readers || 0), 0),
-        monthlyRevenue: revenue.monthlyRevenue || 0,
-        yearlyRevenue: revenue.yearlyRevenue || 0,
+        monthlyRevenue: 0,
+        yearlyRevenue: 0,
         averageRating: books.length > 0 ? books.reduce((sum: number, book: any) => sum + (book.rating || 0), 0) / books.length : 0,
         totalDownloads: books.reduce((sum: number, book: any) => sum + (book.downloads || 0), 0),
-        revenueGrowth: revenue.growth || 0,
+        revenueGrowth: 0,
         authorGrowth: 15.2 // Placeholder calculation
       };
 
@@ -11435,7 +11434,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: 'No organization found' });
       }
 
-      const authors = await storage.getOrganizationAuthors(user.primaryOrganizationId);
+      const authors = await storage.getOrganizationAuthors(user.primaryOrganizationId.toString());
       
       // Transform data for frontend
       const transformedAuthors = authors.map((author: any) => ({
@@ -11680,7 +11679,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: 'No organization found' });
       }
 
-      await storage.removeAuthorFromOrganization(user.primaryOrganizationId, authorId);
+      await storage.removeAuthorFromOrganization(user.primaryOrganizationId.toString(), authorId);
       
       res.json({ message: 'Author removed from organization successfully' });
     } catch (error) {
