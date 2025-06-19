@@ -2240,6 +2240,10 @@ function TestZoneWithNotifications() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        <TabsContent value="tags">
+          <TestTags />
+        </TabsContent>
       </Tabs>
     </div>
   );
