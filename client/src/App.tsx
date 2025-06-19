@@ -108,6 +108,7 @@ import CreateBook from "@/pages/create-book";
 import FoundingMembersShowcase from "@/pages/founding-members-showcase";
 import PredictiveAnalytics from "@/pages/predictive-analytics";
 import EnhancedPredictiveAnalytics from "@/pages/enhanced-predictive-analytics";
+import PredictionReports from "@/pages/prediction-reports";
 import CustomReportingDashboard from "@/pages/custom-reporting-dashboard";
 import ProfileSettings from "@/pages/profile-settings";
 import PaymentManagement from "@/pages/payment-management";
@@ -221,6 +222,7 @@ function Router() {
         <Route path="/analytics" component={AnalyticsDashboard} />
         <Route path="/real-time-analytics" component={RealTimeAnalytics} />
         <Route path="/predictive-analytics" component={EnhancedPredictiveAnalytics} />
+        <Route path="/prediction-reports" component={PredictionReports} />
         <Route path="/data-export-center" component={DataExportCenter} />
         <Route path="/custom-reporting-dashboard" component={CustomReportingDashboard} />
         <Route path="/marketplace" component={SelfPublishingMarketplace} />

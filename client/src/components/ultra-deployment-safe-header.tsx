@@ -95,6 +95,7 @@ export function UltraDeploymentSafeHeader() {
       label: "Analytics",
       items: [
         { path: "/predictive-analytics", label: "Predictive Analytics", desc: "AI-powered forecasting" },
+        { path: "/prediction-reports", label: "Reports", desc: "Detailed prediction analytics" },
         { path: "/reading-stats", label: "Reading Stats", desc: "Personal analytics" },
         { path: "/author-analytics", label: "Author Analytics", desc: "Writing insights" },
         { path: "/data-export-center", label: "Data Export Center", desc: "Export analytics and reports" },
@@ -156,6 +157,7 @@ export function UltraDeploymentSafeHeader() {
     { path: "/submissions", label: "Submissions", desc: "Manuscript submissions" },
     // Analytics Section (5 items)
     { path: "/reading-stats", label: "Reading Stats", desc: "Personal analytics" },
+    { path: "/prediction-reports", label: "Reports", desc: "Detailed prediction analytics" },
     { path: "/author-analytics", label: "Author Analytics", desc: "Writing insights" },
     { path: "/collaboration-analytics", label: "Collaboration Analytics", desc: "Team metrics" },
     { path: "/data-export-center", label: "Data Export Center", desc: "Advanced export tools" },
