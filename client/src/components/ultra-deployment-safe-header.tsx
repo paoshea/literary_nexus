@@ -128,6 +128,7 @@ export function UltraDeploymentSafeHeader() {
         { path: "/profile", label: "Profile", desc: "Account settings" },
         { path: "/payment-management", label: "Payment Management", desc: "Billing & subscriptions" },
         { path: "/platform-settings", label: "Platform Settings", desc: "Admin controls" },
+        { path: "/tag-management", label: "Tag Management", desc: "Manage platform-wide content tags" },
         { path: "/founding-members", label: "Founding Members", desc: "Member management" },
         { path: "/notifications", label: "Notifications", desc: "Activity updates" },
         { path: "/email-templates", label: "Email Templates", desc: "Notification template management" }
