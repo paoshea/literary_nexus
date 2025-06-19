@@ -549,15 +549,38 @@ class EnhancedPredictiveAnalyticsService {
    * Calculate user projection using growth analysis
    */
   private calculateUserProjection(userData: any[], timeframe: string): number {
-    if (!userData || userData.length === 0) return 15000;
+    console.log('calculateUserProjection called with:', { 
+      userDataLength: userData?.length || 0, 
+      timeframe,
+      sampleData: userData?.slice(-2) || []
+    });
+    
+    if (!userData || userData.length === 0) {
+      console.log('No user data available, returning fallback value');
+      return timeframe === '1month' ? 25 : timeframe === '3months' ? 180 : 350;
+    }
     
     const recent = userData.slice(-4);
-    const avgUsers = recent.reduce((sum, d) => sum + (d.totalUsers || 0), 0) / recent.length;
-    const growth = recent.length > 1 ?
-      (recent[recent.length - 1].totalUsers - recent[0].totalUsers) / recent[0].totalUsers : 0.03;
+    console.log('Recent user data:', recent);
     
-    const multiplier = timeframe === '3months' ? 1.3 : timeframe === '6months' ? 1.6 : 1.1;
-    return avgUsers * (1 + growth) * multiplier;
+    const avgUsers = recent.reduce((sum, d) => sum + (d.totalUsers || d.newUsers || 0), 0) / recent.length;
+    const growth = recent.length > 1 ?
+      (recent[recent.length - 1].totalUsers - recent[0].totalUsers) / Math.max(1, recent[0].totalUsers) : 0.03;
+    
+    console.log('User calculations:', { avgUsers, growth });
+    
+    const timeMultipliers = {
+      '1month': 0.25,
+      '3months': 1.3, 
+      '6months': 1.6,
+      '1year': 2.8
+    };
+    
+    const multiplier = timeMultipliers[timeframe] || 1.1;
+    const projection = Math.max(1, avgUsers * (1 + growth) * multiplier);
+    
+    console.log('Final user projection:', projection);
+    return Math.round(projection);
   }
 
   /**

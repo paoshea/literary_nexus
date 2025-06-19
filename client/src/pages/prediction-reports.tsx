@@ -89,9 +89,11 @@ export default function PredictionReports() {
         console.log('Setting report data:', reportData);
         setSelectedReport(reportData);
       } else {
-        console.error('Failed to generate report:', response.status);
+        console.error('Failed to generate report:', response.status, response.statusText);
+        const errorText = await response.text().catch(() => 'Unknown error');
+        console.error('Error response:', errorText);
         setSelectedReport(null);
-        alert(`Failed to generate ${type} report. Please try again.`);
+        alert(`Failed to generate ${type} report: ${response.status} ${response.statusText}. Please try again.`);
       }
     } catch (error) {
       console.error('Error generating report:', error);
