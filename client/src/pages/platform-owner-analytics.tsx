@@ -280,7 +280,7 @@ export default function PlatformOwnerAnalytics() {
                 <Star className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">{metrics?.foundingMembers}</div>
+                <div className="text-lg sm:text-2xl font-bold">{comprehensiveData?.overview?.foundingMembers || '0'}</div>
                 <p className="text-xs text-muted-foreground">Special community members</p>
               </CardContent>
             </Card>
@@ -291,7 +291,7 @@ export default function PlatformOwnerAnalytics() {
                 <Shield className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">{metrics?.adminUsers}</div>
+                <div className="text-lg sm:text-2xl font-bold">{comprehensiveData?.overview?.adminUsers || '0'}</div>
                 <p className="text-xs text-muted-foreground">Platform administrators</p>
               </CardContent>
             </Card>
