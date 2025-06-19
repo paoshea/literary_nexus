@@ -6,6 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Mail, FileText, Eye, Edit, Trash2, Plus, Download, Settings } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 
 interface EmailTemplate {
   id: number;
@@ -26,6 +30,8 @@ export default function EmailTemplates() {
   const [loading, setLoading] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<EmailTemplate | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'preview'>('list');
+  const [editingTemplate, setEditingTemplate] = useState<EmailTemplate | null>(null);
+  const [showEditDialog, setShowEditDialog] = useState(false);
 
   // Check if user is Platform Admin - only Platform Admins can manage notification templates
   const hasAccess = user?.isPlatformAdmin;
@@ -99,8 +105,58 @@ export default function EmailTemplates() {
     
     toast({
       title: "Template Exported",
-      description: `${template.templateName} has been exported successfully`,
+      description: `${template.templateName} has been exported successfully to Downloads folder`,
     });
+  };
+
+  const editTemplate = (template: EmailTemplate) => {
+    setEditingTemplate({ ...template });
+    setShowEditDialog(true);
+  };
+
+  const saveEditedTemplate = async () => {
+    if (!editingTemplate) return;
+    
+    try {
+      const response = await fetch(`/api/email-templates/${editingTemplate.id}`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          templateName: editingTemplate.templateName,
+          subject: editingTemplate.subject,
+          htmlContent: editingTemplate.htmlContent,
+          description: editingTemplate.description,
+          templateType: editingTemplate.templateType,
+          subscriptionTier: editingTemplate.subscriptionTier,
+          isActive: editingTemplate.isActive
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      
+      // Refresh templates list
+      await loadTemplates();
+      setShowEditDialog(false);
+      setEditingTemplate(null);
+      
+      toast({
+        title: "Template Updated",
+        description: `${editingTemplate.templateName} has been updated successfully`,
+      });
+    } catch (error) {
+      console.error('Error updating template:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update email template",
+        variant: "destructive",
+      });
+    }
   };
 
   if (isLoading) {
@@ -274,6 +330,7 @@ export default function EmailTemplates() {
                                 <Button 
                                   variant="outline" 
                                   size="sm"
+                                  onClick={() => editTemplate(template)}
                                   className="flex items-center justify-center gap-2 w-full sm:w-auto"
                                 >
                                   <Edit className="h-4 w-4" />
@@ -354,6 +411,110 @@ export default function EmailTemplates() {
           </div>
         </div>
       </div>
+
+      {/* Edit Template Dialog */}
+      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Email Template</DialogTitle>
+            <DialogDescription>
+              Modify the email template content, subject, and settings
+            </DialogDescription>
+          </DialogHeader>
+          
+          {editingTemplate && (
+            <div className="space-y-6 p-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="templateName">Template Name</Label>
+                  <Input
+                    id="templateName"
+                    value={editingTemplate.templateName}
+                    onChange={(e) => setEditingTemplate(prev => prev ? { ...prev, templateName: e.target.value } : null)}
+                    placeholder="Enter template name"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="templateType">Template Type</Label>
+                  <Input
+                    id="templateType"
+                    value={editingTemplate.templateType}
+                    onChange={(e) => setEditingTemplate(prev => prev ? { ...prev, templateType: e.target.value } : null)}
+                    placeholder="e.g., milestone, daily_goal, weekly_summary"
+                  />
+                </div>
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="subject">Email Subject</Label>
+                <Input
+                  id="subject"
+                  value={editingTemplate.subject}
+                  onChange={(e) => setEditingTemplate(prev => prev ? { ...prev, subject: e.target.value } : null)}
+                  placeholder="Enter email subject line"
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="description">Description</Label>
+                <Textarea
+                  id="description"
+                  value={editingTemplate.description}
+                  onChange={(e) => setEditingTemplate(prev => prev ? { ...prev, description: e.target.value } : null)}
+                  placeholder="Describe what this template is used for"
+                  rows={2}
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="htmlContent">HTML Content</Label>
+                <Textarea
+                  id="htmlContent"
+                  value={editingTemplate.htmlContent}
+                  onChange={(e) => setEditingTemplate(prev => prev ? { ...prev, htmlContent: e.target.value } : null)}
+                  placeholder="Enter HTML email content"
+                  rows={12}
+                  className="font-mono text-sm"
+                />
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="subscriptionTier">Subscription Tier</Label>
+                  <Input
+                    id="subscriptionTier"
+                    value={editingTemplate.subscriptionTier}
+                    onChange={(e) => setEditingTemplate(prev => prev ? { ...prev, subscriptionTier: e.target.value } : null)}
+                    placeholder="e.g., free, author, publisher"
+                  />
+                </div>
+                <div className="flex items-center space-x-2 pt-8">
+                  <input
+                    type="checkbox"
+                    id="isActive"
+                    checked={editingTemplate.isActive}
+                    onChange={(e) => setEditingTemplate(prev => prev ? { ...prev, isActive: e.target.checked } : null)}
+                    className="rounded"
+                  />
+                  <Label htmlFor="isActive">Template is active</Label>
+                </div>
+              </div>
+              
+              <div className="flex justify-end gap-4 pt-4 border-t">
+                <Button 
+                  variant="outline" 
+                  onClick={() => setShowEditDialog(false)}
+                >
+                  Cancel
+                </Button>
+                <Button onClick={saveEditedTemplate}>
+                  Save Changes
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
