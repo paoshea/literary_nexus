@@ -176,6 +176,14 @@ import {
   type UpsertFounderAnalytics,
   type ReferralReward,
   type UpsertReferralReward,
+  type Tag,
+  type TagRelationship,
+  type ContentTag,
+  type TagAnalytics,
+  type InsertTag,
+  type InsertTagRelationship,
+  type InsertContentTag,
+  type InsertTagAnalytics,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, asc, and, or, like, sql, count, inArray, gte, lte, sum, avg, isNotNull, ne, gt } from "drizzle-orm";
