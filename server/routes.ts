@@ -7846,6 +7846,179 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Writing Progress Tracking Endpoints for Author Tier Notifications
+  app.post('/api/writing/track-progress', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const { wordsWritten, chaptersCompleted, sessionDuration } = req.body;
+
+      // Record today's writing progress
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      // Update or create today's analytics
+      const existingAnalytics = await db
+        .select()
+        .from(userAnalytics)
+        .where(
+          and(
+            eq(userAnalytics.userId, userId),
+            eq(userAnalytics.date, today)
+          )
+        )
+        .limit(1);
+
+      if (existingAnalytics.length > 0) {
+        await db
+          .update(userAnalytics)
+          .set({
+            wordsWritten: existingAnalytics[0].wordsWritten + wordsWritten,
+            chaptersCompleted: existingAnalytics[0].chaptersCompleted + (chaptersCompleted || 0),
+            sessionDuration: existingAnalytics[0].sessionDuration + (sessionDuration || 0),
+            updatedAt: new Date()
+          })
+          .where(eq(userAnalytics.id, existingAnalytics[0].id));
+      } else {
+        await db
+          .insert(userAnalytics)
+          .values({
+            userId,
+            date: today,
+            wordsWritten,
+            chaptersCompleted: chaptersCompleted || 0,
+            sessionDuration: sessionDuration || 0
+          });
+      }
+
+      // Check for achievements and send notifications
+      await enhancedNotificationService.checkDailyWritingGoals(userId);
+      await enhancedNotificationService.checkWordCountMilestones(userId, wordsWritten);
+
+      res.json({ success: true, message: 'Progress tracked successfully' });
+    } catch (error) {
+      console.error('Error tracking writing progress:', error);
+      res.status(500).json({ error: 'Failed to track progress' });
+    }
+  });
+
+  app.get('/api/writing/progress-summary/:userId', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.params.userId;
+      
+      // Verify user can access this data
+      if (req.user.id !== userId && req.user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: 'Access denied' });
+      }
+
+      const weekAgo = new Date();
+      weekAgo.setDate(weekAgo.getDate() - 7);
+
+      const weeklyStats = await db
+        .select({
+          totalWords: sum(userAnalytics.wordsWritten),
+          totalChapters: sum(userAnalytics.chaptersCompleted),
+          activeDays: count(userAnalytics.id),
+          averageDaily: sum(userAnalytics.wordsWritten)
+        })
+        .from(userAnalytics)
+        .where(
+          and(
+            eq(userAnalytics.userId, userId),
+            gte(userAnalytics.date, weekAgo)
+          )
+        );
+
+      const activeGoals = await db
+        .select()
+        .from(writingGoals)
+        .where(
+          and(
+            eq(writingGoals.userId, userId),
+            eq(writingGoals.status, 'active')
+          )
+        );
+
+      const currentStreak = await enhancedNotificationService.calculateWritingStreak(userId);
+
+      res.json({
+        weeklyStats: weeklyStats[0] || { totalWords: 0, totalChapters: 0, activeDays: 0 },
+        activeGoals,
+        currentStreak,
+        summary: 'Progress summary generated successfully'
+      });
+    } catch (error) {
+      console.error('Error generating progress summary:', error);
+      res.status(500).json({ error: 'Failed to generate summary' });
+    }
+  });
+
+  app.post('/api/writing/goals', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const { title, description, type, targetValue, targetDate, priority, category } = req.body;
+
+      const newGoal = await db
+        .insert(writingGoals)
+        .values({
+          userId,
+          title,
+          description,
+          type,
+          targetValue,
+          targetDate: targetDate ? new Date(targetDate) : null,
+          priority: priority || 'medium',
+          category: category || 'general',
+          status: 'active'
+        })
+        .returning();
+
+      res.json(newGoal[0]);
+    } catch (error) {
+      console.error('Error creating writing goal:', error);
+      res.status(500).json({ error: 'Failed to create goal' });
+    }
+  });
+
+  app.get('/api/writing/goals/:userId', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.params.userId;
+      
+      // Verify user can access this data
+      if ((req.user as any).id !== userId && (req.user as any).platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: 'Access denied' });
+      }
+
+      const goals = await db
+        .select()
+        .from(writingGoals)
+        .where(eq(writingGoals.userId, userId))
+        .orderBy(desc(writingGoals.createdAt));
+
+      res.json(goals);
+    } catch (error) {
+      console.error('Error fetching writing goals:', error);
+      res.status(500).json({ error: 'Failed to fetch goals' });
+    }
+  });
+
+  // Manual trigger for weekly progress summaries (testing/admin)
+  app.post('/api/writing/send-weekly-summary/:userId', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.params.userId;
+      
+      // Only platform owners can trigger summaries for other users
+      if ((req.user as any).id !== userId && (req.user as any).platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: 'Access denied' });
+      }
+
+      await enhancedNotificationService.sendWeeklyProgressSummary(userId);
+      res.json({ success: true, message: 'Weekly summary sent successfully' });
+    } catch (error) {
+      console.error('Error sending weekly summary:', error);
+      res.status(500).json({ error: 'Failed to send weekly summary' });
+    }
+  });
+
   // Record reading mood
   app.post('/api/reading/mood', isAuthenticated, async (req, res) => {
     try {
