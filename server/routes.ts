@@ -12811,6 +12811,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post('/api/predictive-analytics/enhanced', isAuthenticated, async (req: any, res) => {
+    try {
+      const { type, timeframe, parameters } = req.body;
+      const prediction = await enhancedPredictiveAnalyticsService.generateEnhancedPrediction(type, timeframe);
+      res.json(prediction);
+    } catch (error) {
+      console.error('Error generating enhanced prediction:', error);
+      res.status(500).json({ 
+        message: 'Failed to generate enhanced prediction', 
+        error: error.message 
+      });
+    }
+  });
+
+  app.get('/api/predictive-analytics/models', isAuthenticated, async (req, res) => {
+    try {
+      const models = await enhancedPredictiveAnalyticsService.getActiveModels();
+      res.json(models);
+    } catch (error) {
+      console.error('Error fetching AI models:', error);
+      res.status(500).json({ message: 'Failed to fetch AI models' });
+    }
+  });
+
+  app.get('/api/predictive-analytics/validation', isAuthenticated, async (req, res) => {
+    try {
+      const validationData = await enhancedPredictiveAnalyticsService.getValidationMetrics();
+      res.json(validationData);
+    } catch (error) {
+      console.error('Error fetching validation data:', error);
+      res.status(500).json({ message: 'Failed to fetch validation data' });
+    }
+  });
+
+  app.get('/api/predictive-analytics/performance', isAuthenticated, async (req, res) => {
+    try {
+      const performanceData = await enhancedPredictiveAnalyticsService.getModelPerformance();
+      res.json(performanceData);
+    } catch (error) {
+      console.error('Error fetching performance data:', error);
+      res.status(500).json({ message: 'Failed to fetch performance data' });
+    }
+  });
+
+  app.get('/api/predictive-analytics', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      const predictions = await enhancedPredictiveAnalyticsService.generatePredictions(userId);
+      res.json(predictions);
+    } catch (error) {
+      console.error('Error generating predictions:', error);
+      res.status(500).json({ message: 'Failed to generate predictions' });
+    }
+  });
+
   app.get('/api/predictive-analytics/models', isAuthenticated, async (req: any, res) => {
     try {
       // Get the full user object with API keys from database
