@@ -85,6 +85,7 @@ const NAVIGATION_SECTIONS = [
       { href: '/profile', label: 'Profile', icon: User, description: 'Account settings and preferences' },
       { href: '/platform-settings', label: 'Platform Settings', icon: Settings, description: 'Platform configuration' },
       { href: '/platform-owner-analytics', label: 'Platform Analytics', icon: BarChart3, description: 'Platform-wide analytics' },
+      { href: '/api-key-testing', label: 'API Key Testing', icon: Activity, description: 'Test AI provider API keys and quotas' },
       { href: '/founding-members', label: 'Founding Members', icon: Crown, description: 'Founding member management' }
     ]
   }
