@@ -45,8 +45,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/photo-stories", label: "Photo Story Books", description: "Multimedia content with collaboration" },
       { href: "/author-gamification", label: "Author Achievements", description: "Writing progress" },
       { href: "/ai-assistant", label: "AI Assistant", description: "Writing help" },
-      { href: "/writing-analytics", label: "Writing Analytics", description: "Author insights" },
-      { href: "/email-templates", label: "Email Templates", description: "Notification templates" }
+      { href: "/writing-analytics", label: "Writing Analytics", description: "Author insights" }
     ]
   },
   {
@@ -102,7 +101,8 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/payment-management", label: "Payment Management", description: "Billing & subscriptions" },
       { href: "/platform-settings", label: "Platform Settings", description: "Admin controls" },
       { href: "/founding-members", label: "Founding Members", description: "Member management" },
-      { href: "/notifications", label: "Notifications", description: "Activity updates" }
+      { href: "/notifications", label: "Notifications", description: "Activity updates" },
+      { href: "/email-templates", label: "Email Templates", description: "Notification template management" }
     ]
   }
 ];

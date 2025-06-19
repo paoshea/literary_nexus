@@ -78,8 +78,7 @@ export function UltraDeploymentSafeHeader() {
         { path: "/multimedia-tools", label: "Media Tools", desc: "Professional media processing" },
         { path: "/author-gamification", label: "Author Achievements", desc: "Writing progress" },
         { path: "/ai-assistant", label: "AI Assistant", desc: "Writing help" },
-        { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights" },
-        { path: "/email-templates", label: "Email Templates", desc: "Notification templates" }
+        { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights" }
       ]
     },
     {
@@ -130,7 +129,8 @@ export function UltraDeploymentSafeHeader() {
         { path: "/payment-management", label: "Payment Management", desc: "Billing & subscriptions" },
         { path: "/platform-settings", label: "Platform Settings", desc: "Admin controls" },
         { path: "/founding-members", label: "Founding Members", desc: "Member management" },
-        { path: "/notifications", label: "Notifications", desc: "Activity updates" }
+        { path: "/notifications", label: "Notifications", desc: "Activity updates" },
+        { path: "/email-templates", label: "Email Templates", desc: "Notification template management" }
       ]
     }
   ];
@@ -149,7 +149,6 @@ export function UltraDeploymentSafeHeader() {
     { path: "/author-gamification", label: "Author Achievements", desc: "Writing progress" },
     { path: "/ai-assistant", label: "AI Assistant", desc: "Writing help" },
     { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights" },
-    { path: "/email-templates", label: "Email Templates", desc: "Notification templates" },
     // Publishing Section (3 items)
     { path: "/self-publishing-marketplace", label: "Marketplace", desc: "Publish and sell" },
     { path: "/publisher-organizations", label: "Organizations", desc: "Publisher management" },
@@ -174,7 +173,8 @@ export function UltraDeploymentSafeHeader() {
     { path: "/platform-settings", label: "Platform Settings", desc: "Admin controls" },
     { path: "/platform-owner-analytics", label: "Platform Analytics", desc: "System overview" },
     { path: "/founding-members", label: "Founding Members", desc: "Member management" },
-    { path: "/notifications", label: "Notifications", desc: "Activity updates" }
+    { path: "/notifications", label: "Notifications", desc: "Activity updates" },
+    { path: "/email-templates", label: "Email Templates", desc: "Notification template management" }
   ];
 
   return (
