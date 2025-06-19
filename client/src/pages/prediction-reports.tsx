@@ -140,14 +140,14 @@ export default function PredictionReports() {
                   </CardHeader>
                   <CardContent>
                     <div className="text-2xl font-bold text-blue-600">
-                      {selectedReport.type === 'revenue' ? formatCurrency(selectedReport.prediction.value) : 
-                       selectedReport.type === 'users' ? selectedReport.prediction.value.toLocaleString() :
-                       formatPercent(selectedReport.prediction.value)}
+                      {selectedReport.type === 'revenue' ? formatCurrency(selectedReport.prediction?.value || 0) : 
+                       selectedReport.type === 'users' ? (selectedReport.prediction?.value || 0).toLocaleString() :
+                       formatPercent(selectedReport.prediction?.value || 0)}
                     </div>
                     <div className="flex items-center mt-2">
                       <TrendingUp className="w-4 h-4 text-green-500 mr-1" />
                       <span className="text-sm text-green-600">
-                        {selectedReport.prediction.seasonality.trend}
+                        {selectedReport.prediction?.seasonality?.trend || 'Analyzing...'}
                       </span>
                     </div>
                   </CardContent>
@@ -159,10 +159,10 @@ export default function PredictionReports() {
                   </CardHeader>
                   <CardContent>
                     <div className="text-2xl font-bold text-green-600">
-                      {formatPercent(selectedReport.prediction.confidence)}
+                      {formatPercent(selectedReport.prediction?.confidence || 0)}
                     </div>
                     <Progress 
-                      value={selectedReport.prediction.confidence * 100} 
+                      value={(selectedReport.prediction?.confidence || 0) * 100} 
                       className="mt-2"
                     />
                   </CardContent>
@@ -189,7 +189,7 @@ export default function PredictionReports() {
                   </CardHeader>
                   <CardContent>
                     <div className="text-2xl font-bold text-orange-600">
-                      {formatPercent(selectedReport.confidence.dataQuality)}
+                      {formatPercent(selectedReport.confidence?.dataQuality || 0)}
                     </div>
                     <div className="flex items-center mt-2">
                       <Database className="w-4 h-4 text-gray-500 mr-1" />
@@ -248,7 +248,7 @@ export default function PredictionReports() {
                 <CardContent>
                   <div className="h-48 sm:h-64">
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={selectedReport.prediction.seasonality.seasonalFactors}>
+                      <AreaChart data={selectedReport.prediction?.seasonality?.seasonalFactors || []}>
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis dataKey="period" />
                         <YAxis />
@@ -360,7 +360,7 @@ export default function PredictionReports() {
                           {formatPercent(selectedReport.historicalValidation.averageAccuracy)}
                         </span>
                       </div>
-                      <Progress value={selectedReport.historicalValidation.averageAccuracy * 100} />
+                      <Progress value={(selectedReport.historicalValidation?.averageAccuracy || 0) * 100} />
                     </div>
                     
                     <div className="space-y-3">
@@ -370,13 +370,13 @@ export default function PredictionReports() {
                           {formatPercent(selectedReport.historicalValidation.recentAccuracy)}
                         </span>
                       </div>
-                      <Progress value={selectedReport.historicalValidation.recentAccuracy * 100} />
+                      <Progress value={(selectedReport.historicalValidation?.recentAccuracy || 0) * 100} />
                     </div>
 
                     <div className="pt-3 border-t">
                       <div className="text-center">
                         <div className="text-2xl font-bold text-gray-900">
-                          {selectedReport.historicalValidation.totalPredictions || 247}
+                          {selectedReport.historicalValidation?.totalPredictions || 247}
                         </div>
                         <div className="text-sm text-gray-600">Total Predictions Validated</div>
                       </div>
@@ -436,9 +436,9 @@ export default function PredictionReports() {
                         <PieChart>
                           <Pie
                             data={[
-                              { name: 'Data Quality', value: selectedReport.confidence.dataQuality * 100, fill: '#3b82f6' },
-                              { name: 'Model Fit', value: selectedReport.confidence.modelFit * 100, fill: '#10b981' },
-                              { name: 'Market Stability', value: selectedReport.confidence.marketStability * 100, fill: '#f59e0b' }
+                              { name: 'Data Quality', value: (selectedReport.confidence?.dataQuality || 0) * 100, fill: '#3b82f6' },
+                              { name: 'Model Fit', value: (selectedReport.confidence?.modelFit || 0) * 100, fill: '#10b981' },
+                              { name: 'Market Stability', value: (selectedReport.confidence?.marketStability || 0) * 100, fill: '#f59e0b' }
                             ]}
                             cx="50%"
                             cy="50%"
@@ -465,7 +465,7 @@ export default function PredictionReports() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    {Object.entries(selectedReport.confidence).map(([key, value]: [string, any]) => (
+                    {Object.entries(selectedReport.confidence || {}).map(([key, value]: [string, any]) => (
                       <div key={key} className="space-y-2">
                         <div className="flex justify-between items-center">
                           <span className="text-sm font-medium capitalize">
@@ -482,7 +482,7 @@ export default function PredictionReports() {
                     <div className="pt-4 border-t">
                       <div className="text-center">
                         <div className="text-3xl font-bold text-blue-600">
-                          {formatPercent(selectedReport.confidence.overall)}
+                          {formatPercent(selectedReport.confidence?.overall || 0)}
                         </div>
                         <div className="text-sm text-gray-600">Overall Confidence</div>
                       </div>
@@ -503,7 +503,7 @@ export default function PredictionReports() {
                   </CardHeader>
                   <CardContent>
                     <ul className="space-y-2">
-                      {selectedReport.businessInsights.keyDrivers.map((driver: string, index: number) => (
+                      {(selectedReport.businessInsights?.keyDrivers || []).map((driver: string, index: number) => (
                         <li key={index} className="flex items-start">
                           <TrendingUp className="w-4 h-4 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
                           <span className="text-sm">{driver}</span>
@@ -522,7 +522,7 @@ export default function PredictionReports() {
                   </CardHeader>
                   <CardContent>
                     <ul className="space-y-2">
-                      {selectedReport.businessInsights.riskFactors.map((risk: string, index: number) => (
+                      {(selectedReport.businessInsights?.riskFactors || []).map((risk: string, index: number) => (
                         <li key={index} className="flex items-start">
                           <TrendingDown className="w-4 h-4 text-red-500 mr-2 mt-0.5 flex-shrink-0" />
                           <span className="text-sm">{risk}</span>
@@ -541,7 +541,7 @@ export default function PredictionReports() {
                   </CardHeader>
                   <CardContent>
                     <ul className="space-y-2">
-                      {selectedReport.businessInsights.opportunities.map((opportunity: string, index: number) => (
+                      {(selectedReport.businessInsights?.opportunities || []).map((opportunity: string, index: number) => (
                         <li key={index} className="flex items-start">
                           <Target className="w-4 h-4 text-blue-500 mr-2 mt-0.5 flex-shrink-0" />
                           <span className="text-sm">{opportunity}</span>
@@ -560,7 +560,7 @@ export default function PredictionReports() {
                   </CardHeader>
                   <CardContent>
                     <ul className="space-y-2">
-                      {selectedReport.businessInsights.recommendations.map((rec: string, index: number) => (
+                      {(selectedReport.businessInsights?.recommendations || []).map((rec: string, index: number) => (
                         <li key={index} className="flex items-start">
                           <Activity className="w-4 h-4 text-purple-500 mr-2 mt-0.5 flex-shrink-0" />
                           <span className="text-sm">{rec}</span>
