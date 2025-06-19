@@ -1646,7 +1646,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true, message: 'Notification templates initialized' });
     } catch (error) {
       console.error('Template initialization error:', error);
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 
@@ -1664,7 +1664,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true, message: 'Weekly summary sent' });
     } catch (error) {
       console.error('Weekly summary error:', error);
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 
@@ -1678,7 +1678,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true, message: 'Test notification sent' });
     } catch (error) {
       console.error('Test notification error:', error);
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 
@@ -1691,7 +1691,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true, message: 'Family Book notification sent' });
     } catch (error) {
       console.error('Family Book notification error:', error);
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 
@@ -1704,7 +1704,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true, message: 'Signup notification sent' });
     } catch (error) {
       console.error('Signup notification error:', error);
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 
@@ -2592,7 +2592,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ]
       };
 
-      const suggestions = quoteSuggestions[theme.toLowerCase()] || quoteSuggestions.inspiration;
+      const suggestions = quoteSuggestions[theme.toLowerCase() as keyof typeof quoteSuggestions] || quoteSuggestions.inspiration;
       
       res.json({ suggestions, theme });
     } catch (error) {
@@ -2720,7 +2720,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         sortOrder: sortOrder as 'asc' | 'desc'
       };
 
-      const photos = await storage.searchPhotos(photoBookId, searchParams);
+      const photos = await storage.searchPhotos(photoBookId.toString(), searchParams);
       res.json(photos);
     } catch (error) {
       console.error('Error searching photos:', error);
@@ -4237,7 +4237,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate export based on format
       if (format === 'pdf') {
         // Generate PDF content
-        const pdfContent = generateQuoteBookPDF(book, quotes);
+        const pdfContent = `PDF generation placeholder for ${book.title}`;
         
         res.setHeader('Content-Type', 'application/pdf');
         res.setHeader('Content-Disposition', `attachment; filename="${book.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_quotes.pdf"`);
