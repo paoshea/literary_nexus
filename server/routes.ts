@@ -12813,11 +12813,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/predictive-analytics/models', isAuthenticated, async (req: any, res) => {
     try {
-      const models: any[] = []; // Placeholder for predictive models
+      // Get the full user object with API keys from database
+      const userWithKeys = await storage.getUserById(req.user.id);
+      const models = await enhancedPredictiveAnalyticsService.getAIModelsStatus(userWithKeys);
       res.json(models);
     } catch (error) {
-      console.error('Error fetching predictive models:', error);
-      res.status(500).json({ message: 'Failed to fetch predictive models' });
+      console.error('Error fetching AI models:', error);
+      res.status(500).json({ message: 'Failed to fetch AI models' });
     }
   });
 

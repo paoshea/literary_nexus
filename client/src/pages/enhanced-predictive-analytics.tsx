@@ -645,6 +645,116 @@ export default function EnhancedPredictiveAnalytics() {
         </TabsContent>
 
         <TabsContent value="models" className="space-y-4 sm:space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Brain className="w-5 h-5 mr-2" />
+                AI Models Status
+              </CardTitle>
+              <CardDescription>
+                Active predictive models and their performance
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {modelsData?.activeCount > 0 ? (
+                <div className="space-y-4">
+                  <div className="mb-4 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                    <div className="text-sm font-medium text-green-800 dark:text-green-200">
+                      {modelsData.activeCount} AI model{modelsData.activeCount > 1 ? 's' : ''} configured
+                    </div>
+                    {modelsData.ensembleEnabled && (
+                      <div className="text-sm text-green-700 dark:text-green-300">
+                        Ensemble predictions enabled for enhanced accuracy
+                      </div>
+                    )}
+                  </div>
+                  
+                  {modelsData.models.map((model: any) => (
+                    <div key={model.id} className={`flex items-center justify-between p-4 border rounded-lg ${
+                      model.isActive ? 'bg-green-50 dark:bg-green-900/10 border-green-200 dark:border-green-800' : 
+                      'bg-gray-50 dark:bg-gray-900/20 border-gray-200 dark:border-gray-700'
+                    }`}>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-semibold">{model.name}</h4>
+                          <Badge variant={model.isActive ? "default" : "secondary"}>
+                            {model.status}
+                          </Badge>
+                        </div>
+                        <p className="text-sm text-muted-foreground mt-1">{model.description}</p>
+                        <p className="text-xs text-muted-foreground">Provider: {model.provider}</p>
+                      </div>
+                      <div className="text-right">
+                        {model.isActive ? (
+                          <>
+                            <div className="text-sm font-medium">Accuracy: {(model.accuracy * 100).toFixed(1)}%</div>
+                            <div className="text-sm text-muted-foreground">Cost: ${model.cost}/1K tokens</div>
+                            {model.lastUsed && (
+                              <div className="text-xs text-muted-foreground">
+                                Last used: {new Date(model.lastUsed).toLocaleDateString()}
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <div className="text-sm text-muted-foreground">
+                            Configure API key in Settings
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <Brain className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                  <h3 className="font-semibold mb-2">No AI Models Configured</h3>
+                  <p className="text-muted-foreground mb-4">
+                    Configure AI API keys in your profile settings to enable predictive analytics
+                  </p>
+                  <Button 
+                    onClick={() => window.open('/profile-settings', '_blank')}
+                    variant="outline"
+                  >
+                    Configure AI Settings
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {modelsData?.activeCount > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Model Performance Metrics</CardTitle>
+                <CardDescription>
+                  Real-time performance tracking across all active models
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-4 md:grid-cols-3">
+                  <div className="text-center p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                    <div className="text-2xl font-bold text-blue-600">
+                      {modelsData.activeCount}
+                    </div>
+                    <div className="text-sm text-muted-foreground">Active Models</div>
+                  </div>
+                  <div className="text-center p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                    <div className="text-2xl font-bold text-green-600">
+                      {Math.round(modelsData.models.filter((m: any) => m.isActive).reduce((acc: number, m: any) => acc + m.accuracy, 0) / modelsData.activeCount * 100)}%
+                    </div>
+                    <div className="text-sm text-muted-foreground">Avg. Accuracy</div>
+                  </div>
+                  <div className="text-center p-4 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
+                    <div className="text-2xl font-bold text-purple-600">
+                      ${(modelsData.models.filter((m: any) => m.isActive).reduce((acc: number, m: any) => acc + m.cost, 0) / modelsData.activeCount).toFixed(3)}
+                    </div>
+                    <div className="text-sm text-muted-foreground">Avg. Cost/1K</div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           {modelPerformance ? (
             <div className="space-y-6">
               {/* Model Performance Overview */}
