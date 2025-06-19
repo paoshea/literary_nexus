@@ -500,6 +500,189 @@ class EnhancedNotificationService {
     return Math.round((Number(wordsWritten) / goal) * 100);
   }
 
+  /**
+   * Check revenue milestones for self-publishing authors
+   */
+  async checkRevenueMilestones(userId: string, newRevenue: number): Promise<void> {
+    const user = await storage.getUser(userId);
+    if (!user || !['self_publisher', 'publisher'].includes(user.subscriptionTier)) {
+      return;
+    }
+
+    const monthStart = new Date();
+    monthStart.setDate(1);
+    monthStart.setHours(0, 0, 0, 0);
+
+    const monthlyStats = await db
+      .select({
+        totalRevenue: sum(userAnalytics.salesRevenue)
+      })
+      .from(userAnalytics)
+      .where(
+        and(
+          eq(userAnalytics.userId, userId),
+          gte(userAnalytics.date, monthStart)
+        )
+      );
+
+    const totalMonthlyRevenue = monthlyStats[0]?.totalRevenue || 0;
+    const milestones = [100, 500, 1000, 2500, 5000, 10000];
+
+    for (const milestone of milestones) {
+      const previousTotal = totalMonthlyRevenue - newRevenue;
+      if (previousTotal < milestone && totalMonthlyRevenue >= milestone) {
+        await this.triggerNotification({
+          userId,
+          templateKey: 'self_publisher_revenue_milestone',
+          personalizedData: {
+            firstName: user.firstName || 'Author',
+            milestone,
+            totalRevenue: totalMonthlyRevenue,
+            nextMilestone: milestones.find(m => m > milestone) || 25000,
+            achievement: this.getRevenueMilestoneAchievement(milestone),
+            baseUrl: process.env.BASE_URL || 'https://bookbridge.app'
+          }
+        });
+      }
+    }
+  }
+
+  /**
+   * Check daily sales goals for self-publishing authors
+   */
+  async checkDailySalesGoals(userId: string): Promise<void> {
+    const user = await storage.getUser(userId);
+    if (!user || !['self_publisher', 'publisher'].includes(user.subscriptionTier)) {
+      return;
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const todaysSales = await db
+      .select()
+      .from(userAnalytics)
+      .where(
+        and(
+          eq(userAnalytics.userId, userId),
+          sql`DATE(${userAnalytics.date}) = DATE(${today})`
+        )
+      )
+      .limit(1);
+
+    if (todaysSales.length > 0) {
+      const sales = todaysSales[0];
+      
+      if ((sales.booksSold || 0) === 1) {
+        await this.triggerNotification({
+          userId,
+          templateKey: 'self_publisher_daily_sale_notification',
+          personalizedData: {
+            firstName: user.firstName || 'Author',
+            saleAmount: sales.salesRevenue || 0,
+            booksSold: sales.booksSold || 0,
+            baseUrl: process.env.BASE_URL || 'https://bookbridge.app'
+          }
+        });
+      }
+
+      if ((sales.booksSold || 0) >= 5 && (sales.booksSold || 0) % 5 === 0) {
+        await this.triggerNotification({
+          userId,
+          templateKey: 'self_publisher_daily_sales_milestone',
+          personalizedData: {
+            booksSold: sales.booksSold || 0,
+            dailyRevenue: sales.salesRevenue || 0,
+            milestone: `${sales.booksSold} books`,
+            baseUrl: process.env.BASE_URL || 'https://bookbridge.app'
+          }
+        });
+      }
+    }
+  }
+
+  /**
+   * Send weekly sales report for self-publishing authors
+   */
+  async sendWeeklySalesReport(userId: string): Promise<void> {
+    const user = await storage.getUser(userId);
+    if (!user || !['self_publisher', 'publisher'].includes(user.subscriptionTier)) {
+      return;
+    }
+
+    const weekAgo = new Date();
+    weekAgo.setDate(weekAgo.getDate() - 7);
+
+    const weeklyStats = await db
+      .select({
+        totalRevenue: sum(userAnalytics.salesRevenue),
+        totalBooksSold: sum(userAnalytics.booksSold),
+        activeDays: count(userAnalytics.id)
+      })
+      .from(userAnalytics)
+      .where(
+        and(
+          eq(userAnalytics.userId, userId),
+          gte(userAnalytics.date, weekAgo),
+          sql`${userAnalytics.salesRevenue} > 0`
+        )
+      );
+
+    const stats = weeklyStats[0];
+    if (stats && (stats.totalRevenue > 0 || stats.totalBooksSold > 0)) {
+      await this.triggerNotification({
+        userId,
+        templateKey: 'self_publisher_weekly_sales_report',
+        personalizedData: {
+          firstName: user.firstName || 'Author',
+          weeklyRevenue: stats.totalRevenue || 0,
+          booksSold: stats.totalBooksSold || 0,
+          activeSalesDays: stats.activeDays || 0,
+          weeklyInsights: await this.generateWeeklySalesInsights(userId, stats),
+          baseUrl: process.env.BASE_URL || 'https://bookbridge.app'
+        }
+      });
+    }
+  }
+
+  private getRevenueMilestoneAchievement(milestone: number): string {
+    const achievements = {
+      100: "First Century - You've earned your first $100!",
+      500: "Strong Foundation - Building sustainable income!",
+      1000: "Four Figures - You've reached $1,000 monthly!",
+      2500: "Growing Business - Significant revenue stream!",
+      5000: "Successful Author - $5,000 monthly achievement!",
+      10000: "Professional Publisher - Five-figure monthly income!"
+    };
+    return achievements[milestone] || "Outstanding revenue milestone reached!";
+  }
+
+  private async generateWeeklySalesInsights(userId: string, stats: any): Promise<string[]> {
+    const insights = [];
+    const averageDailyRevenue = (stats.totalRevenue || 0) / 7;
+    const conversionRate = (stats.totalBooksSold || 0) / (stats.activeDays || 1);
+
+    if (averageDailyRevenue > 50) {
+      insights.push("Excellent daily revenue average - you're building strong momentum!");
+    } else if (averageDailyRevenue > 20) {
+      insights.push("Good daily revenue trend - consider increasing marketing efforts.");
+    } else {
+      insights.push("Focus on marketing and reader engagement to boost daily sales.");
+    }
+
+    if (conversionRate > 3) {
+      insights.push("Strong sales conversion - your books are resonating with readers!");
+    } else {
+      insights.push("Consider optimizing book descriptions and pricing for better conversion.");
+    }
+
+    if ((stats.activeDays || 0) >= 5) {
+      insights.push("Consistent sales activity throughout the week shows market traction.");
+    }
+
+    return insights;
+  }
+
   private async generateNextWeekGoal(userId: string, currentWeekWords: number): Promise<string> {
     const avgWeekly = currentWeekWords;
     const suggested = Math.round(avgWeekly * 1.1); // 10% increase
