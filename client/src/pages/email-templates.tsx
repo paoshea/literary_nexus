@@ -27,8 +27,8 @@ export default function EmailTemplates() {
   const [selectedTemplate, setSelectedTemplate] = useState<EmailTemplate | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'preview'>('list');
 
-  // Check if user has access
-  const hasAccess = user?.isPlatformAdmin || user?.subscriptionTier === 'author' || user?.subscriptionTier === 'max';
+  // Check if user is Platform Admin - only Platform Admins can manage notification templates
+  const hasAccess = user?.isPlatformAdmin;
 
   useEffect(() => {
     if (isAuthenticated && hasAccess) {
