@@ -144,182 +144,215 @@ export default function EmailTemplates() {
   }
 
   return (
-    <div className="container mx-auto py-8 px-4">
-      <div className="max-w-6xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <Mail className="h-8 w-8" />
-            Email Templates
-          </h1>
-          <p className="text-muted-foreground mt-2">
-            Manage and customize notification email templates for different subscription tiers
-          </p>
-        </div>
-
-        <Tabs value={viewMode} onValueChange={(value: any) => setViewMode(value)} className="w-full">
-          <div className="flex justify-between items-center mb-6">
-            <TabsList>
-              <TabsTrigger value="list" className="flex items-center gap-2">
-                <FileText className="h-4 w-4" />
-                Template List
-              </TabsTrigger>
-              <TabsTrigger value="preview" className="flex items-center gap-2">
-                <Eye className="h-4 w-4" />
-                Preview
-              </TabsTrigger>
-            </TabsList>
-            
-            <div className="flex gap-2">
-              <Button onClick={loadTemplates} disabled={loading} variant="outline">
-                {loading ? (
-                  <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
-                ) : (
-                  <Mail className="h-4 w-4" />
-                )}
-                Reload Templates
-              </Button>
-              <Button variant="default" className="flex items-center gap-2">
-                <Plus className="h-4 w-4" />
-                Create New
-              </Button>
-            </div>
-          </div>
-
-          <TabsContent value="list">
-            <div className="grid gap-4">
-              {templates.length === 0 ? (
-                <Card className="p-8 text-center">
-                  <Mail className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">No Templates Found</h3>
-                  <p className="text-muted-foreground mb-4">
-                    No email templates are currently available. Click "Reload Templates" to fetch default templates.
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
+      <div className="container mx-auto py-4 sm:py-8 px-4">
+        <div className="max-w-6xl mx-auto">
+          <div className="bg-white dark:bg-gray-900 shadow-sm border border-gray-200 dark:border-gray-700 rounded-lg">
+            <div className="p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700">
+              <div className="bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-lg p-3 sm:p-4 mb-4 sm:mb-6">
+                <div className="flex items-center gap-2 text-blue-800 dark:text-blue-200">
+                  <Settings className="h-4 w-4 sm:h-5 sm:w-5" />
+                  <span className="font-medium text-sm sm:text-base">Platform Admin Controls</span>
+                </div>
+                <p className="text-blue-700 dark:text-blue-300 text-xs sm:text-sm mt-1">
+                  Customize notification templates sent to users across all subscription tiers
+                </p>
+              </div>
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
+                <div>
+                  <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+                    <Mail className="h-6 w-6 sm:h-8 sm:w-8" />
+                    <span>Notification Email Templates</span>
+                  </h1>
+                  <p className="text-gray-600 dark:text-gray-400 mt-2 text-sm sm:text-base">
+                    Manage base notification templates for all platform notification types
                   </p>
-                </Card>
-              ) : (
-                templates.map((template) => (
-                  <Card key={template.id} className="hover:shadow-lg transition-shadow">
-                    <CardHeader>
-                      <div className="flex justify-between items-start">
-                        <div className="space-y-2">
-                          <CardTitle className="flex items-center gap-2">
-                            <Mail className="h-5 w-5" />
-                            {template.templateName}
-                          </CardTitle>
-                          <CardDescription>{template.description}</CardDescription>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Badge className={getTemplateTypeColor(template.templateType)}>
-                            {template.templateType.replace('_', ' ').toUpperCase()}
-                          </Badge>
-                          {template.isActive && (
-                            <Badge variant="secondary">Active</Badge>
-                          )}
-                        </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                          <div>
-                            <span className="font-medium">Subject:</span>
-                            <p className="text-muted-foreground">{template.subject}</p>
-                          </div>
-                          <div>
-                            <span className="font-medium">Subscription Tier:</span>
-                            <p className="text-muted-foreground">{template.subscriptionTier}</p>
-                          </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 sm:p-6">
+              <Tabs value={viewMode} onValueChange={(value: any) => setViewMode(value)} className="w-full">
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-4 sm:mb-6">
+                  <TabsList className="w-full sm:w-auto">
+                    <TabsTrigger value="list" className="flex items-center gap-2 flex-1 sm:flex-initial">
+                      <FileText className="h-4 w-4" />
+                      <span className="hidden sm:inline">Template List</span>
+                      <span className="sm:hidden">List</span>
+                    </TabsTrigger>
+                    <TabsTrigger value="preview" className="flex items-center gap-2 flex-1 sm:flex-initial">
+                      <Eye className="h-4 w-4" />
+                      <span className="hidden sm:inline">Preview</span>
+                      <span className="sm:hidden">Preview</span>
+                    </TabsTrigger>
+                  </TabsList>
+                  
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <Button 
+                      onClick={loadTemplates} 
+                      disabled={loading} 
+                      variant="outline"
+                      size="sm"
+                      className="w-full sm:w-auto"
+                    >
+                      {loading ? (
+                        <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                      ) : (
+                        <Mail className="h-4 w-4" />
+                      )}
+                      <span className="ml-2">Reload</span>
+                    </Button>
+                    <Button 
+                      variant="default" 
+                      size="sm"
+                      className="flex items-center gap-2 w-full sm:w-auto"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Create New
+                    </Button>
+                  </div>
+                </div>
+
+                <TabsContent value="list">
+                  <div className="grid gap-4 sm:gap-6">
+                    {templates.length === 0 ? (
+                      <Card className="p-6 sm:p-8 text-center">
+                        <Mail className="h-10 w-10 sm:h-12 sm:w-12 mx-auto text-muted-foreground mb-4" />
+                        <h3 className="text-lg font-semibold mb-2">No Templates Found</h3>
+                        <p className="text-muted-foreground mb-4 text-sm sm:text-base">
+                          No email templates are currently available. Click "Reload" to fetch default templates.
+                        </p>
+                      </Card>
+                    ) : (
+                      templates.map((template) => (
+                        <Card key={template.id} className="hover:shadow-lg transition-shadow">
+                          <CardHeader className="p-4 sm:p-6">
+                            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3 sm:gap-4">
+                              <div className="space-y-2 flex-1">
+                                <CardTitle className="flex items-start gap-2 text-lg sm:text-xl">
+                                  <Mail className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0 mt-1" />
+                                  <span className="break-words">{template.templateName}</span>
+                                </CardTitle>
+                                <CardDescription className="text-sm break-words">{template.description}</CardDescription>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end">
+                                <Badge className={`${getTemplateTypeColor(template.templateType)} text-xs`}>
+                                  {template.templateType.replace('_', ' ').toUpperCase()}
+                                </Badge>
+                                {template.isActive && (
+                                  <Badge variant="secondary" className="text-xs">Active</Badge>
+                                )}
+                              </div>
+                            </div>
+                          </CardHeader>
+                          <CardContent className="p-4 sm:p-6 pt-0 sm:pt-0">
+                            <div className="space-y-4">
+                              <div className="grid grid-cols-1 gap-3 text-sm">
+                                <div>
+                                  <span className="font-medium text-gray-900 dark:text-gray-100">Subject:</span>
+                                  <p className="text-muted-foreground mt-1 break-words">{template.subject}</p>
+                                </div>
+                                <div>
+                                  <span className="font-medium text-gray-900 dark:text-gray-100">Subscription Tier:</span>
+                                  <p className="text-muted-foreground mt-1 capitalize">{template.subscriptionTier}</p>
+                                </div>
+                              </div>
+                              
+                              <div className="flex flex-col sm:flex-row gap-2">
+                                <Button 
+                                  variant="outline" 
+                                  size="sm"
+                                  onClick={() => {
+                                    setSelectedTemplate(template);
+                                    setViewMode('preview');
+                                  }}
+                                  className="flex items-center justify-center gap-2 w-full sm:w-auto"
+                                >
+                                  <Eye className="h-4 w-4" />
+                                  Preview
+                                </Button>
+                                <Button 
+                                  variant="outline" 
+                                  size="sm"
+                                  className="flex items-center justify-center gap-2 w-full sm:w-auto"
+                                >
+                                  <Edit className="h-4 w-4" />
+                                  Edit
+                                </Button>
+                                <Button 
+                                  variant="outline" 
+                                  size="sm"
+                                  onClick={() => exportTemplate(template)}
+                                  className="flex items-center justify-center gap-2 w-full sm:w-auto"
+                                >
+                                  <Download className="h-4 w-4" />
+                                  Export
+                                </Button>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))
+                    )}
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="preview">
+                  {selectedTemplate ? (
+                    <Card>
+                      <CardHeader className="p-4 sm:p-6">
+                        <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+                          <Eye className="h-4 w-4 sm:h-5 sm:w-5" />
+                          <span className="break-words">Template Preview: {selectedTemplate.templateName}</span>
+                        </CardTitle>
+                        <CardDescription className="text-sm">
+                          Preview how this email template will appear to recipients
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent className="p-4 sm:p-6 pt-0 sm:pt-0 space-y-4 sm:space-y-6">
+                        <div className="border rounded-lg p-3 sm:p-4 bg-muted/20">
+                          <div className="text-xs sm:text-sm text-muted-foreground mb-2">Email Subject:</div>
+                          <div className="font-medium text-base sm:text-lg break-words">{selectedTemplate.subject}</div>
                         </div>
                         
-                        <div className="flex gap-2">
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => {
-                              setSelectedTemplate(template);
-                              setViewMode('preview');
-                            }}
-                            className="flex items-center gap-2"
-                          >
-                            <Eye className="h-4 w-4" />
-                            Preview
-                          </Button>
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            className="flex items-center gap-2"
-                          >
-                            <Edit className="h-4 w-4" />
-                            Edit
-                          </Button>
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => exportTemplate(template)}
-                            className="flex items-center gap-2"
-                          >
-                            <Download className="h-4 w-4" />
-                            Export
-                          </Button>
+                        <div className="border rounded-lg p-4 sm:p-6 bg-white dark:bg-gray-900">
+                          <div className="text-xs sm:text-sm text-muted-foreground mb-4">Email Content:</div>
+                          <div 
+                            className="prose dark:prose-invert max-w-none text-sm sm:text-base"
+                            dangerouslySetInnerHTML={{ __html: selectedTemplate.htmlContent }}
+                          />
                         </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))
-              )}
+                        
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 text-xs sm:text-sm text-muted-foreground">
+                          <div>
+                            <span className="font-medium">Type:</span>
+                            <div className="break-words">{selectedTemplate.templateType}</div>
+                          </div>
+                          <div>
+                            <span className="font-medium">Tier:</span>
+                            <div className="capitalize">{selectedTemplate.subscriptionTier}</div>
+                          </div>
+                          <div>
+                            <span className="font-medium">Status:</span>
+                            <div>{selectedTemplate.isActive ? 'Active' : 'Inactive'}</div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ) : (
+                    <Card className="p-6 sm:p-8 text-center">
+                      <Eye className="h-10 w-10 sm:h-12 sm:w-12 mx-auto text-muted-foreground mb-4" />
+                      <h3 className="text-lg font-semibold mb-2">No Template Selected</h3>
+                      <p className="text-muted-foreground text-sm sm:text-base">
+                        Select a template from the list to preview its content.
+                      </p>
+                    </Card>
+                  )}
+                </TabsContent>
+              </Tabs>
             </div>
-          </TabsContent>
-
-          <TabsContent value="preview">
-            {selectedTemplate ? (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Eye className="h-5 w-5" />
-                    Template Preview: {selectedTemplate.templateName}
-                  </CardTitle>
-                  <CardDescription>
-                    Preview how this email template will appear to recipients
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="border rounded-lg p-4 bg-muted/20">
-                    <div className="text-sm text-muted-foreground mb-2">Email Subject:</div>
-                    <div className="font-medium text-lg">{selectedTemplate.subject}</div>
-                  </div>
-                  
-                  <div className="border rounded-lg p-6 bg-white dark:bg-gray-900">
-                    <div className="text-sm text-muted-foreground mb-4">Email Content:</div>
-                    <div 
-                      className="prose dark:prose-invert max-w-none"
-                      dangerouslySetInnerHTML={{ __html: selectedTemplate.htmlContent }}
-                    />
-                  </div>
-                  
-                  <div className="flex gap-4 text-sm text-muted-foreground">
-                    <div>
-                      <span className="font-medium">Type:</span> {selectedTemplate.templateType}
-                    </div>
-                    <div>
-                      <span className="font-medium">Tier:</span> {selectedTemplate.subscriptionTier}
-                    </div>
-                    <div>
-                      <span className="font-medium">Status:</span> {selectedTemplate.isActive ? 'Active' : 'Inactive'}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ) : (
-              <Card className="p-8 text-center">
-                <Eye className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                <h3 className="text-lg font-semibold mb-2">No Template Selected</h3>
-                <p className="text-muted-foreground">
-                  Select a template from the list to preview its content.
-                </p>
-              </Card>
-            )}
-          </TabsContent>
-        </Tabs>
+          </div>
+        </div>
       </div>
-    </div>
   );
 }
