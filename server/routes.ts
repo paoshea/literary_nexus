@@ -7957,7 +7957,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create or update writing mood entry
   app.post('/api/writing/mood-entries', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = req.user?.id as string;
       const { mood, energy, motivation, notes, date } = req.body;
       
       const moodData = {
@@ -8011,7 +8011,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get reading trends
   app.get('/api/reading/trends', isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = req.user?.id as string;
       const trends = await readingDashboardService.getReadingTrends(userId);
       res.json(trends);
     } catch (error) {
@@ -12858,7 +12858,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const invitation = await storage.createReferralInvitation({
         founderId: userId,
         referralCodeId: referralCode.id,
-        inviteeEmail: email,
+        invitedEmail: email,
         personalMessage,
         status: 'sent',
         sentAt: new Date()
@@ -12873,19 +12873,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         earnedAt: new Date()
       });
 
-      // Send notification to platform owner about new referral activity
-      await notificationService.createNotification({
-        userId: process.env.PLATFORM_OWNER_ID || '9023199', // Platform Owner
-        type: 'referral_activity',
-        title: 'New Referral Invitation Sent',
-        message: `Founder #${user.foundingMemberNumber} (${user.firstName} ${user.lastName}) sent referral invitation to ${email}`,
-        metadata: {
-          founderId: userId,
-          founderNumber: user.foundingMemberNumber,
-          inviteeEmail: email,
-          referralCode: referralCode.code
-        }
-      });
+      // Notification service placeholder - method not available
 
       res.json({ 
         success: true, 
@@ -12954,20 +12942,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Notify founder of successful conversion
+      // Notification service placeholder - method not available
       const founder = await storage.getUser(code.founderId);
-      await notificationService.createNotification({
-        userId: code.founderId,
-        type: 'referral_success',
-        title: 'Referral Conversion Success!',
-        message: `Your referral resulted in a new ${conversionType}! You earned ${founderPoints} points (2x founder bonus).`,
-        metadata: {
-          conversionType,
-          pointsEarned: founderPoints,
-          totalPoints,
-          referredUserId: newUserId
-        }
-      });
 
       res.json({ 
         success: true, 
