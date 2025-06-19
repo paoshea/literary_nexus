@@ -1734,65 +1734,82 @@ function TestZoneWithNotifications() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <Button 
-                onClick={runNotificationTests}
-                disabled={loading === 'notifications'}
-                className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base w-full sm:w-auto"
-              >
-                {loading === 'notifications' ? (
-                  <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
-                ) : (
-                  <Bell className="h-4 w-4" />
-                )}
-                <span className="truncate">Run Enhanced Notification Tests</span>
-              </Button>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Button 
+                  onClick={runNotificationTests}
+                  disabled={loading === 'notifications'}
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
+                >
+                  {loading === 'notifications' ? (
+                    <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                  ) : (
+                    <Bell className="h-4 w-4" />
+                  )}
+                  <span className="truncate">Test Notifications (11 modules)</span>
+                </Button>
+
+                <Button 
+                  onClick={testSalesAnalytics}
+                  disabled={loading === 'salesAnalytics'}
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
+                >
+                  {loading === 'salesAnalytics' ? (
+                    <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                  ) : (
+                    <DollarSign className="h-4 w-4" />
+                  )}
+                  <span className="truncate">Test Sales Analytics (4 APIs)</span>
+                </Button>
+              </div>
               
-              {notificationResults && (
-                <Card className="bg-muted/50">
-                  <CardContent className="pt-4">
-                    <h4 className="font-medium mb-2">Enhanced Notification Test Results</h4>
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-2">
-                        <div className={`w-2 h-2 rounded-full ${notificationResults.status === 'success' ? 'bg-green-500' : 'bg-red-500'}`} />
-                        <span className="font-medium">Status: {notificationResults.status}</span>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {notificationResults && (
+                  <Card className="bg-muted/50">
+                    <CardContent className="pt-4">
+                      <h4 className="font-medium mb-2">Notification Test Results</h4>
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <div className={`w-2 h-2 rounded-full ${notificationResults.status === 'success' ? 'bg-green-500' : 'bg-red-500'}`} />
+                          <span className="text-sm font-medium">Status: {notificationResults.status}</span>
+                        </div>
+                        {notificationResults.summary && (
+                          <div className="text-sm text-gray-600 dark:text-gray-400">
+                            {notificationResults.summary.successfulTests}/{notificationResults.summary.totalTests} tests passed
+                          </div>
+                        )}
                       </div>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">{notificationResults.message}</p>
-                      
-                      {notificationResults.summary && (
-                        <div className="grid grid-cols-3 gap-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                          <div className="text-center">
-                            <div className="font-semibold text-lg">{notificationResults.summary.totalTests}</div>
-                            <div className="text-xs text-gray-600 dark:text-gray-400">Total Tests</div>
-                          </div>
-                          <div className="text-center">
-                            <div className="font-semibold text-lg text-green-600">{notificationResults.summary.successfulTests}</div>
-                            <div className="text-xs text-gray-600 dark:text-gray-400">Successful</div>
-                          </div>
-                          <div className="text-center">
-                            <div className="font-semibold text-lg text-red-600">{notificationResults.summary.failedTests}</div>
-                            <div className="text-xs text-gray-600 dark:text-gray-400">Failed</div>
-                          </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {realTimeResults && (
+                  <Card className="bg-muted/50">
+                    <CardContent className="pt-4">
+                      <h4 className="font-medium mb-2">Sales Analytics Test Results</h4>
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <div className={`w-2 h-2 rounded-full ${realTimeResults.status === 'success' ? 'bg-green-500' : 'bg-red-500'}`} />
+                          <span className="text-sm font-medium">Status: {realTimeResults.status}</span>
                         </div>
-                      )}
-                      
-                      {notificationResults.tests && (
-                        <div className="space-y-2">
-                          <div className="font-medium text-sm">Test Details:</div>
-                          {Object.entries(notificationResults.tests).map(([testType, result]: [string, any]) => (
-                            <div key={testType} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded">
-                              <span className="text-sm capitalize">{testType.replace(/([A-Z])/g, ' $1')}</span>
-                              <div className="flex items-center gap-2">
-                                <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
-                                <span className="text-xs text-green-600">Success</span>
+                        {realTimeResults.details && (
+                          <div className="text-sm text-gray-600 dark:text-gray-400">
+                            {realTimeResults.details.filter((d: string) => d.includes('✅')).length}/4 endpoints operational
+                          </div>
+                        )}
+                        {realTimeResults.details && (
+                          <div className="space-y-1 text-xs">
+                            {realTimeResults.details.map((detail: string, index: number) => (
+                              <div key={index} className={detail.includes('✅') ? 'text-green-600' : 'text-red-600'}>
+                                {detail}
                               </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
 
               <Card className="bg-muted/50">
                 <CardContent className="pt-4">

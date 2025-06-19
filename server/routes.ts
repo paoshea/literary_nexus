@@ -8184,7 +8184,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Generate market intelligence based on user's genres
       const marketData = {
-        genreTrends: userBooks.map(book => ({
+        genreTrends: userBooks.map((book: any) => ({
           genre: book.genre || 'General Fiction',
           trendDirection: Math.random() > 0.5 ? 'up' : 'down',
           percentageChange: Math.floor(Math.random() * 30) + 5,
@@ -11763,7 +11763,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Calculate organization statistics  
       const authors = await storage.getOrganizationAuthors(user.primaryOrganizationId.toString());
-      const books = await storage.getOrganizationBooks(user.primaryOrganizationId.toString());
+      const books = await storage.getOrganizationBooks(Number(user.primaryOrganizationId));
       
       console.log('📊 Stats calculated:', { authors: authors.length, books: books.length });
 
