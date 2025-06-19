@@ -10259,12 +10259,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Skip OPEN_API_KEY - exclude from testing
-      keys.push({
-        name: 'OpenAI (OPEN_API_KEY)',
-        status: 'missing',
-        preview: 'Excluded from testing'
-      });
+      // OPEN_API_KEY completely excluded from results - not displayed
 
       // Test Anthropic
       if (process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY !== 'ant-test-key') {
