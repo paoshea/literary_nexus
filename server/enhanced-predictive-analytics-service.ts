@@ -797,6 +797,12 @@ Generate insights in this JSON format:
           cost: 0.002
         }
       ],
+      ensemble: {
+        averageAccuracy: 0.95,
+        confidence: 0.92,
+        modelCount: 3,
+        consensusRate: 0.87
+      },
       ensembleAccuracy: 0.95,
       performanceHistory: performanceData.reverse(),
       lastUpdated: new Date().toISOString(),
