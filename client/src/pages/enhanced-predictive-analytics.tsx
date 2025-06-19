@@ -63,6 +63,11 @@ export default function EnhancedPredictiveAnalytics() {
     enabled: isAuthenticated,
   });
 
+  // Debug logging
+  console.log('Enhanced Predictive Analytics - Models Data:', modelsData);
+  console.log('Enhanced Predictive Analytics - Models Loading:', modelsLoading);
+  console.log('Enhanced Predictive Analytics - Is Authenticated:', isAuthenticated);
+
   // Fetch model performance data
   const { data: performanceData, isLoading: performanceLoading } = useQuery({
     queryKey: ['/api/predictive-analytics/performance'],
@@ -662,7 +667,12 @@ export default function EnhancedPredictiveAnalytics() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {modelsData?.activeCount > 0 ? (
+              {modelsLoading ? (
+                <div className="text-center py-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                  <p className="text-muted-foreground">Loading AI models...</p>
+                </div>
+              ) : modelsData?.activeCount > 0 ? (
                 <div className="space-y-4">
                   <div className="mb-4 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
                     <div className="text-sm font-medium text-green-800 dark:text-green-200">
@@ -710,11 +720,6 @@ export default function EnhancedPredictiveAnalytics() {
                     </div>
                   ))}
                 </div>
-              ) : modelsLoading ? (
-                <div className="text-center py-8">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                  <p className="text-muted-foreground">Loading AI models...</p>
-                </div>
               ) : (
                 <div className="text-center py-8">
                   <Brain className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
@@ -728,6 +733,9 @@ export default function EnhancedPredictiveAnalytics() {
                   >
                     Configure AI Settings
                   </Button>
+                  <div className="mt-4 text-xs text-muted-foreground">
+                    Debug: activeCount={modelsData?.activeCount}, models={modelsData?.models?.length}
+                  </div>
                 </div>
               )}
             </CardContent>

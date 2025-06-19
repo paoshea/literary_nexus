@@ -236,7 +236,7 @@ export default function PlatformOwnerAnalytics() {
                 <Users className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">{mockData.overview.totalUsers.toLocaleString()}</div>
+                <div className="text-lg sm:text-2xl font-bold">{comprehensiveData?.overview?.totalUsers?.toLocaleString() || '0'}</div>
                 <p className="text-xs text-muted-foreground">+12.5% from last month</p>
               </CardContent>
             </Card>
@@ -247,7 +247,7 @@ export default function PlatformOwnerAnalytics() {
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">${mockData.overview.revenue.toLocaleString()}</div>
+                <div className="text-lg sm:text-2xl font-bold">${comprehensiveData?.overview?.revenue?.toLocaleString() || '0'}</div>
                 <p className="text-xs text-muted-foreground">+18.2% from last month</p>
               </CardContent>
             </Card>
@@ -258,7 +258,7 @@ export default function PlatformOwnerAnalytics() {
                 <Activity className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">{mockData.overview.activeUsers.toLocaleString()}</div>
+                <div className="text-lg sm:text-2xl font-bold">{comprehensiveData?.overview?.activeUsers?.toLocaleString() || '0'}</div>
                 <p className="text-xs text-muted-foreground">+8.1% from last month</p>
               </CardContent>
             </Card>
@@ -269,7 +269,7 @@ export default function PlatformOwnerAnalytics() {
                 <BookOpen className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">{mockData.contentStats.totalBooks.toLocaleString()}</div>
+                <div className="text-lg sm:text-2xl font-bold">{comprehensiveData?.contentStats?.totalBooks?.toLocaleString() || '0'}</div>
                 <p className="text-xs text-muted-foreground">+24 new this week</p>
               </CardContent>
             </Card>
@@ -406,7 +406,7 @@ export default function PlatformOwnerAnalytics() {
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={mockData.revenueData}>
+                <BarChart data={comprehensiveData?.revenueData || []}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="month" tick={{ fontSize: 12 }} />
                   <YAxis tick={{ fontSize: 12 }} />
