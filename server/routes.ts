@@ -28,6 +28,7 @@ import { simplePredictiveAnalyticsService } from "./predictive-analytics-service
 import { enhancedPredictiveAnalyticsService } from "./enhanced-predictive-analytics-service";
 import { paymentService } from './payment-management-service';
 import { dashboardDataService } from './dashboard-data-service';
+import { analyticsDataSeeder } from './seed-analytics-data';
 import Stripe from "stripe";
 import { sql, eq, gte, lte, desc, and, or, isNull, sum, count } from "drizzle-orm";
 import { db } from "./db";

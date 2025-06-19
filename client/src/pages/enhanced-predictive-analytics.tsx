@@ -86,6 +86,29 @@ export default function EnhancedPredictiveAnalytics() {
     }
   });
 
+  // Seed data mutation
+  const seedDataMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest('/api/seed-analytics-data', {
+        method: 'POST'
+      });
+    },
+    onSuccess: (data) => {
+      toast({ 
+        title: "Analytics data seeded", 
+        description: `Successfully seeded comprehensive analytics data. Generated ${data.revenueProjections?.length || 0} months of historical data.` 
+      });
+      // Refresh predictions after seeding
+      if (selectedModel === 'enhanced') {
+        enhancedPredictionMutation.mutate({ type: selectedMetric, timeframe: selectedTimeframe });
+      }
+      queryClient.invalidateQueries({ queryKey: ['/api/predictive-analytics'] });
+    },
+    onError: () => {
+      toast({ title: "Seeding failed", description: "Failed to seed analytics data.", variant: "destructive" });
+    }
+  });
+
   // Load enhanced prediction on component mount
   useEffect(() => {
     if (isAuthenticated && selectedModel === 'enhanced') {
@@ -187,6 +210,15 @@ export default function EnhancedPredictiveAnalytics() {
           >
             <Brain className="w-4 h-4 mr-2" />
             {enhancedPredictionMutation.isPending ? 'Generating...' : 'Generate Forecast'}
+          </Button>
+          
+          <Button 
+            onClick={() => seedDataMutation.mutate()}
+            disabled={seedDataMutation.isPending}
+            variant="outline"
+          >
+            <Database className="w-4 h-4 mr-2" />
+            {seedDataMutation.isPending ? 'Seeding...' : 'Seed Test Data'}
           </Button>
         </div>
       </div>
