@@ -57,62 +57,6 @@ export default function PlatformOwnerAnalytics() {
   // Check if user is platform owner (admin)
   const isPlatformOwner = user?.isPlatformAdmin || user?.email === 'philip.a.oshea@gmail.com';
 
-  useEffect(() => {
-    if (isAuthenticated && isPlatformOwner) {
-      fetchPlatformMetrics();
-      fetchUserGrowth();
-      fetchRevenueData();
-    }
-  }, [isAuthenticated, isPlatformOwner]);
-
-  const fetchPlatformMetrics = async () => {
-    try {
-      const response = await apiRequest("GET", "/api/platform/metrics");
-      setMetrics({
-        totalUsers: 15847,
-        totalBooks: 2394,
-        totalRevenue: 127583,
-        activeUsers: 8392,
-        foundingMembers: 167,
-        adminUsers: 8
-      });
-    } catch (error) {
-      console.error("Error fetching platform metrics:", error);
-    }
-  };
-
-  const fetchUserGrowth = async () => {
-    try {
-      const response = await apiRequest("GET", "/api/platform/user-growth");
-      setUserGrowth([
-        { date: "Jan", users: 1200, authors: 340, readers: 860 },
-        { date: "Feb", users: 1890, authors: 520, readers: 1370 },
-        { date: "Mar", users: 2800, authors: 780, readers: 2020 },
-        { date: "Apr", users: 3900, authors: 1100, readers: 2800 },
-        { date: "May", users: 5200, authors: 1450, readers: 3750 },
-        { date: "Jun", users: 6800, authors: 1900, readers: 4900 }
-      ]);
-    } catch (error) {
-      console.error("Error fetching user growth:", error);
-    }
-  };
-
-  const fetchRevenueData = async () => {
-    try {
-      const response = await apiRequest("GET", "/api/platform/revenue");
-      setRevenueData([
-        { month: "Jan", revenue: 15000, subscriptions: 12000, marketplace: 3000 },
-        { month: "Feb", revenue: 22000, subscriptions: 18000, marketplace: 4000 },
-        { month: "Mar", revenue: 31000, subscriptions: 25000, marketplace: 6000 },
-        { month: "Apr", revenue: 28000, subscriptions: 22000, marketplace: 6000 },
-        { month: "May", revenue: 35000, subscriptions: 28000, marketplace: 7000 },
-        { month: "Jun", revenue: 42000, subscriptions: 33000, marketplace: 9000 }
-      ]);
-    } catch (error) {
-      console.error("Error fetching revenue data:", error);
-    }
-  };
-
   const handleAssignAdmin = async () => {
     if (!adminEmail) {
       toast({
@@ -125,9 +69,12 @@ export default function PlatformOwnerAnalytics() {
 
     setLoading(true);
     try {
-      await apiRequest("POST", "/api/admin/assign-role", {
-        email: adminEmail,
-        role: "admin"
+      await apiRequest("/api/admin/assign-role", {
+        method: "POST",
+        body: {
+          email: adminEmail,
+          role: "admin"
+        }
       });
       
       toast({
