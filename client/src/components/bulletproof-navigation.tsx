@@ -53,6 +53,7 @@ const NAVIGATION_SECTIONS = [
     icon: BarChart3,
     items: [
       { href: '/reading-stats', label: 'Reading Stats & Achievements', icon: Activity, description: 'Personal reading analytics and gamification' },
+      { href: '/prediction-reports', label: 'Reports', icon: FileText, description: 'Detailed prediction analytics and methodology' },
       { href: '/author-analytics', label: 'Author Analytics', icon: TrendingUp, description: 'Writing performance metrics' },
       { href: '/collaboration-analytics', label: 'Collaboration Analytics', icon: Users, description: 'Community engagement metrics' }
     ]

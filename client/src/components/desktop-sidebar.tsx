@@ -11,7 +11,8 @@ import {
   Compass, 
   User,
   ChevronRight,
-  Home
+  Home,
+  FileText
 } from "lucide-react";
 
 // Identical navigation structure to mobile menu for consistency
