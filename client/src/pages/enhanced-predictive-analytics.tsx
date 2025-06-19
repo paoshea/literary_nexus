@@ -57,6 +57,12 @@ export default function EnhancedPredictiveAnalytics() {
     enabled: isAuthenticated,
   });
 
+  // Fetch AI models data
+  const { data: modelsData, isLoading: modelsLoading } = useQuery({
+    queryKey: ['/api/predictive-analytics/models'],
+    enabled: isAuthenticated,
+  });
+
   // Fetch model performance data
   const { data: performanceData, isLoading: performanceLoading } = useQuery({
     queryKey: ['/api/predictive-analytics/performance'],
@@ -722,9 +728,6 @@ export default function EnhancedPredictiveAnalytics() {
                   >
                     Configure AI Settings
                   </Button>
-                  <div className="mt-4 text-xs text-muted-foreground">
-                    Debug: Models data - {JSON.stringify(modelsData)}
-                  </div>
                 </div>
               )}
             </CardContent>
