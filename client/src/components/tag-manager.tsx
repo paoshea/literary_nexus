@@ -95,10 +95,15 @@ export function TagManager({
       if (!response.ok) throw new Error('Failed to create tag');
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (newTag) => {
       queryClient.invalidateQueries({ queryKey: ['/api/tags'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/tags/suggestions'] });
       setIsCreateDialogOpen(false);
       setNewTag({ name: '', description: '', category: '', color: '#6366f1' });
+      // Auto-add the newly created tag to current content if entityId exists
+      if (entityId && newTag?.id) {
+        addTagMutation.mutate(newTag.id);
+      }
     }
   });
 

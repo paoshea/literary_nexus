@@ -272,7 +272,7 @@ function Router() {
         <Route path="/api-key-testing" component={ApiKeyTesting} />
         <Route path="/tier-notification-settings" component={TierNotificationSettings} />
         <Route path="/email-templates" component={EmailTemplates} />
-        <Route path="/tag-management" component={lazy(() => import('./pages/tag-management'))} />
+        <Route path="/tag-management" component={TagManagement} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>

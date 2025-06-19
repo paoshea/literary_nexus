@@ -2293,7 +2293,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { contentType, contentText, existingTags } = req.query;
       const existingTagIds = existingTags ? existingTags.split(',').map((id: string) => parseInt(id)) : [];
       
-      const suggestions = await storage.getTagSuggestions(contentType, contentText, existingTagIds);
+      const suggestions = await storage.getTagSuggestions(contentType || 'book', contentText, existingTagIds);
       res.json({ suggestions });
     } catch (error) {
       console.error('Error getting tag suggestions:', error);

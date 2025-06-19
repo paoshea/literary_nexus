@@ -40,6 +40,27 @@ const TAG_CATEGORIES = [
 ];
 
 export default function TagManagement() {
+  // Check if user is platform owner
+  const { data: user } = useQuery({ queryKey: ['/api/auth/user'] });
+  const isPlatformOwner = user?.platformRole === 'platform_owner';
+  
+  if (!isPlatformOwner) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <div className="text-center space-y-4">
+              <TagIcon className="h-16 w-16 text-muted-foreground mx-auto" />
+              <h2 className="text-xl font-semibold">Access Restricted</h2>
+              <p className="text-muted-foreground max-w-md">
+                Tag Management is only available to Platform Owners. Contact your administrator for access to tag management features.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
