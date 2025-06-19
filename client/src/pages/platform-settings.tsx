@@ -1796,32 +1796,52 @@ function TestZoneWithNotifications() {
 
               <Card className="bg-muted/50">
                 <CardContent className="pt-4">
-                  <h4 className="font-medium mb-2">Notification Test Scenarios</h4>
+                  <h4 className="font-medium mb-2">Enhanced Notification Test Scenarios (11 Modules)</h4>
                   <div className="space-y-2 text-xs sm:text-sm">
                     <div className="grid gap-2">
                       <div className="flex justify-between items-center">
-                        <span className="truncate pr-2">✓ Author Writing Progress Notifications</span>
+                        <span className="truncate pr-2">✓ Tier Notification Settings Validation</span>
+                        <span className="text-blue-600 text-xs font-medium">Core System</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Notification Settings Update Testing</span>
+                        <span className="text-blue-600 text-xs font-medium">Core System</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Test Notification Creation</span>
+                        <span className="text-purple-600 text-xs font-medium">Enhanced System</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Legacy System Compatibility</span>
+                        <span className="text-orange-600 text-xs font-medium">Backward Compatible</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Author Progress Notifications</span>
                         <span className="text-purple-600 text-xs font-medium">Author Tier</span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="truncate pr-2">✓ Weekly Progress Summary Reports</span>
-                        <span className="text-purple-600 text-xs font-medium">Author Tier</span>
+                        <span className="truncate pr-2">✓ Sales Milestone Notifications</span>
+                        <span className="text-purple-600 text-xs font-medium">Publisher Tier</span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="truncate pr-2">✓ Sales Milestone Achievements</span>
-                        <span className="text-purple-600 text-xs font-medium">Self-Publisher Tier</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="truncate pr-2">✓ Reader Engagement Alerts</span>
+                        <span className="truncate pr-2">✓ Reader Engagement Notifications</span>
                         <span className="text-purple-600 text-xs font-medium">Reader Tier</span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="truncate pr-2">✓ Email & In-App Delivery</span>
-                        <span className="text-green-600 text-xs font-medium">Ready</span>
+                        <span className="truncate pr-2">✓ Notification Delivery Tracking</span>
+                        <span className="text-green-600 text-xs font-medium">Analytics</span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="truncate pr-2">✓ Tier-Specific Templates</span>
-                        <span className="text-green-600 text-xs font-medium">Ready</span>
+                        <span className="truncate pr-2">✓ Email Integration Testing</span>
+                        <span className="text-green-600 text-xs font-medium">Email System</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Real-time Notification Delivery</span>
+                        <span className="text-green-600 text-xs font-medium">Live System</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Notification Analytics & Reporting</span>
+                        <span className="text-green-600 text-xs font-medium">Analytics</span>
                       </div>
                     </div>
                   </div>
