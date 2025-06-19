@@ -1060,6 +1060,10 @@ function TestZoneWithNotifications() {
             <span className="text-center leading-tight sm:leading-normal">Notifications</span>
           </TabsTrigger>
           <TabsTrigger value="tags" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
+            <TagIcon className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
+            <span className="text-center leading-tight sm:leading-normal">Tags</span>
+          </TabsTrigger>
+          <TabsTrigger value="tags" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
             <Tag className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
             <span className="text-center leading-tight sm:leading-normal">Tags</span>
           </TabsTrigger>
@@ -2840,50 +2844,7 @@ export default function PlatformSettings() {
           </TabsContent>
 
           <TabsContent value="test-zone">
-            <Tabs value={activeTab} onValueChange={setActiveTab} defaultValue="subscription" className="space-y-6">
-              <TabsList className="grid w-full grid-cols-2 lg:grid-cols-8">
-                <TabsTrigger value="subscription">Subscription</TabsTrigger>
-                <TabsTrigger value="notifications">Notifications</TabsTrigger>
-                <TabsTrigger value="predictive">Predictive</TabsTrigger>
-                <TabsTrigger value="email">Email</TabsTrigger>
-                <TabsTrigger value="referrals">Referrals</TabsTrigger>
-                <TabsTrigger value="api-keys">API Keys</TabsTrigger>
-                <TabsTrigger value="writing-progress">Writing Progress</TabsTrigger>
-                <TabsTrigger value="tags">Tags</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="subscription">
-                <TestZoneWithNotifications />
-              </TabsContent>
-
-              <TabsContent value="notifications">
-                <TestZoneWithNotifications />
-              </TabsContent>
-
-              <TabsContent value="predictive">
-                <TestZoneWithNotifications />
-              </TabsContent>
-
-              <TabsContent value="email">
-                <TestZoneWithNotifications />
-              </TabsContent>
-
-              <TabsContent value="referrals">
-                <TestZoneWithNotifications />
-              </TabsContent>
-
-              <TabsContent value="api-keys">
-                <TestZoneWithNotifications />
-              </TabsContent>
-
-              <TabsContent value="writing-progress">
-                <TestZoneWithNotifications />
-              </TabsContent>
-
-              <TabsContent value="tags">
-                <TestTags />
-              </TabsContent>
-            </Tabs>
+            <TestZoneWithNotifications />
           </TabsContent>
         </Tabs>
       </div>
