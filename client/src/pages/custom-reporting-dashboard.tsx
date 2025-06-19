@@ -97,13 +97,27 @@ const DATA_SOURCES = [
 
 const WIDGET_TYPES = [
   { value: 'bar', label: 'Bar Chart', icon: BarChart3 },
-  { value: 'line', label: 'Line Chart', icon: LineChart },
-  { value: 'pie', label: 'Pie Chart', icon: PieChart },
+  { value: 'line', label: 'Line Chart', icon: LineChartIcon },
+  { value: 'pie', label: 'Pie Chart', icon: PieChartIcon },
   { value: 'area', label: 'Area Chart', icon: TrendingUp },
   { value: 'radial', label: 'Radial Chart', icon: Target },
   { value: 'scatter', label: 'Scatter Plot', icon: Database },
   { value: 'metric', label: 'Metric Card', icon: Users },
   { value: 'table', label: 'Data Table', icon: Layout }
+];
+
+const TIME_RANGES = [
+  { value: '1d', label: 'Last 24 Hours' },
+  { value: '7d', label: 'Last 7 Days' },
+  { value: '30d', label: 'Last 30 Days' },
+  { value: '90d', label: 'Last 90 Days' },
+  { value: '6m', label: 'Last 6 Months' },
+  { value: '1y', label: 'Last Year' }
+];
+
+const CHART_COLORS = [
+  '#3B82F6', '#EF4444', '#10B981', '#F59E0B', '#8B5CF6',
+  '#EC4899', '#06B6D4', '#84CC16', '#F97316', '#6366F1'
 ];
 
 export default function CustomReportingDashboard() {
@@ -113,8 +127,14 @@ export default function CustomReportingDashboard() {
   const [selectedWidget, setSelectedWidget] = useState<DashboardWidget | null>(null);
   const [showWidgetEditor, setShowWidgetEditor] = useState(false);
   const [showBrandingEditor, setShowBrandingEditor] = useState(false);
+  const [showFiltersDialog, setShowFiltersDialog] = useState(false);
   const [dashboardName, setDashboardName] = useState('');
   const [dashboardDescription, setDashboardDescription] = useState('');
+  const [globalTimeRange, setGlobalTimeRange] = useState('30d');
+  const [autoRefresh, setAutoRefresh] = useState(false);
+  const [refreshInterval, setRefreshInterval] = useState(30);
+  const [widgetData, setWidgetData] = useState<Record<string, any>>({});
+  const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -123,6 +143,124 @@ export default function CustomReportingDashboard() {
     queryKey: ['/api/custom-dashboards'],
     enabled: isAuthenticated,
   });
+
+  // Auto-refresh mechanism
+  useEffect(() => {
+    if (!autoRefresh || !selectedDashboard) return;
+
+    const interval = setInterval(() => {
+      refreshAllWidgets();
+    }, refreshInterval * 1000);
+
+    return () => clearInterval(interval);
+  }, [autoRefresh, refreshInterval, selectedDashboard]);
+
+  // Load widget data when dashboard is selected
+  useEffect(() => {
+    if (selectedDashboard?.widgets) {
+      loadAllWidgetData();
+    }
+  }, [selectedDashboard, globalTimeRange]);
+
+  // Mutation for fetching widget data
+  const fetchWidgetDataMutation = useMutation({
+    mutationFn: async (params: { dataSource: string; timeRange: string; filters?: any }) => {
+      return apiRequest('/api/dashboard/widget-data', {
+        method: 'POST',
+        body: params
+      });
+    }
+  });
+
+  // Mutation for dashboard export
+  const exportDashboardMutation = useMutation({
+    mutationFn: async (params: { dashboardId: string; format: string }) => {
+      const response = await fetch('/api/dashboard/export', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params)
+      });
+      
+      if (!response.ok) throw new Error('Export failed');
+      
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `dashboard-${params.dashboardId}.${params.format}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    },
+    onSuccess: () => {
+      toast({ title: "Export completed", description: "Dashboard data has been exported successfully." });
+    },
+    onError: () => {
+      toast({ title: "Export failed", description: "Failed to export dashboard data.", variant: "destructive" });
+    }
+  });
+
+  // Load data for all widgets
+  const loadAllWidgetData = async () => {
+    if (!selectedDashboard?.widgets) return;
+
+    const newWidgetData: Record<string, any> = {};
+    
+    for (const widget of selectedDashboard.widgets) {
+      try {
+        const response = await fetchWidgetDataMutation.mutateAsync({
+          dataSource: widget.configuration?.dataSource || widget.dataSource || 'platform_analytics',
+          timeRange: widget.configuration?.timeRange || globalTimeRange,
+          filters: widget.configuration?.filters
+        });
+        
+        newWidgetData[widget.id] = response.data;
+      } catch (error) {
+        console.error(`Error loading data for widget ${widget.id}:`, error);
+        newWidgetData[widget.id] = [];
+      }
+    }
+    
+    setWidgetData(newWidgetData);
+    setLastRefresh(new Date());
+  };
+
+  // Refresh all widgets
+  const refreshAllWidgets = () => {
+    loadAllWidgetData();
+    toast({ title: "Data refreshed", description: "All widget data has been updated." });
+  };
+
+  // Refresh single widget
+  const refreshWidget = async (widget: DashboardWidget) => {
+    try {
+      const response = await fetchWidgetDataMutation.mutateAsync({
+        dataSource: widget.configuration?.dataSource || widget.dataSource || 'platform_analytics',
+        timeRange: widget.configuration?.timeRange || globalTimeRange,
+        filters: widget.configuration?.filters
+      });
+      
+      setWidgetData(prev => ({
+        ...prev,
+        [widget.id]: response.data
+      }));
+      
+      toast({ title: "Widget refreshed", description: `${widget.title} data has been updated.` });
+    } catch (error) {
+      toast({ title: "Refresh failed", description: "Failed to refresh widget data.", variant: "destructive" });
+    }
+  };
+
+  // Export dashboard
+  const handleExport = (format: 'json' | 'csv' | 'pdf') => {
+    if (!selectedDashboard) return;
+    
+    exportDashboardMutation.mutate({
+      dashboardId: selectedDashboard.id,
+      format
+    });
+  };
 
   // Fetch shared dashboards
   const { data: sharedDashboards = [], isLoading: sharedLoading } = useQuery({
@@ -379,6 +517,39 @@ export default function CustomReportingDashboard() {
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
+          {selectedDashboard && (
+            <>
+              <Select value={globalTimeRange} onValueChange={setGlobalTimeRange}>
+                <SelectTrigger className="w-full sm:w-auto">
+                  <Calendar className="w-4 h-4 mr-2" />
+                  <SelectValue placeholder="Time Range" />
+                </SelectTrigger>
+                <SelectContent>
+                  {TIME_RANGES.map(range => (
+                    <SelectItem key={range.value} value={range.value}>
+                      {range.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              
+              <Button onClick={() => setShowFiltersDialog(true)} variant="outline">
+                <Filter className="w-4 h-4 mr-2" />
+                Filters
+              </Button>
+              
+              <Button onClick={refreshAllWidgets} variant="outline" disabled={fetchWidgetDataMutation.isPending}>
+                <RefreshCw className={`w-4 h-4 mr-2 ${fetchWidgetDataMutation.isPending ? 'animate-spin' : ''}`} />
+                Refresh
+              </Button>
+              
+              <Button onClick={() => handleExport('json')} variant="outline">
+                <Download className="w-4 h-4 mr-2" />
+                Export
+              </Button>
+            </>
+          )}
+          
           <Button 
             onClick={() => setShowBrandingEditor(true)}
             variant="outline"

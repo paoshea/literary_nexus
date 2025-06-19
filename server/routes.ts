@@ -2576,6 +2576,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Dashboard widget data endpoint
+  app.post('/api/dashboard/widget-data', isAuthenticated, async (req: any, res) => {
+    try {
+      const { dataSource, timeRange, filters, aggregation, groupBy } = req.body;
+      
+      const data = await dashboardDataService.getWidgetData({
+        dataSource,
+        timeRange: timeRange || '30d',
+        filters,
+        aggregation,
+        groupBy
+      });
+      
+      res.json(data);
+    } catch (error) {
+      console.error('Error fetching widget data:', error);
+      res.status(500).json({ message: 'Failed to fetch widget data' });
+    }
+  });
+
+  // Dashboard export endpoint
+  app.post('/api/dashboard/export', isAuthenticated, async (req: any, res) => {
+    try {
+      const { dashboardId, format } = req.body;
+      
+      if (!dashboardId || !format) {
+        return res.status(400).json({ message: 'Dashboard ID and format are required' });
+      }
+
+      const exportData = await dashboardDataService.exportDashboardData(dashboardId, format);
+      
+      // Set appropriate headers based on format
+      switch (format) {
+        case 'json':
+          res.setHeader('Content-Type', 'application/json');
+          res.setHeader('Content-Disposition', `attachment; filename="dashboard-${dashboardId}.json"`);
+          break;
+        case 'csv':
+          res.setHeader('Content-Type', 'text/csv');
+          res.setHeader('Content-Disposition', `attachment; filename="dashboard-${dashboardId}.csv"`);
+          break;
+        case 'pdf':
+          res.setHeader('Content-Type', 'application/pdf');
+          res.setHeader('Content-Disposition', `attachment; filename="dashboard-${dashboardId}.pdf"`);
+          break;
+      }
+      
+      res.send(exportData);
+    } catch (error) {
+      console.error('Error exporting dashboard:', error);
+      res.status(500).json({ message: 'Failed to export dashboard' });
+    }
+  });
+
+  // Dashboard data refresh endpoint
+  app.post('/api/dashboard/refresh', isAuthenticated, async (req: any, res) => {
+    try {
+      const { widgetId, dataSource, timeRange } = req.body;
+      
+      const data = await dashboardDataService.getWidgetData({
+        dataSource,
+        timeRange: timeRange || '30d'
+      });
+      
+      res.json({
+        widgetId,
+        data: data.data,
+        lastUpdated: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error('Error refreshing dashboard data:', error);
+      res.status(500).json({ message: 'Failed to refresh data' });
+    }
+  });
+
   app.put('/api/custom-dashboards/:id', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
