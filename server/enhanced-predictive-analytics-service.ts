@@ -296,7 +296,7 @@ class EnhancedPredictiveAnalyticsService {
       `);
 
       const realBookData = await db.execute(sql`
-        SELECT id, title, created_at, updated_at
+        SELECT id, title, created_at
         FROM books 
         WHERE created_at >= ${startDate}
         ORDER BY created_at
@@ -506,7 +506,7 @@ class EnhancedPredictiveAnalyticsService {
       
       // Calculate engagement metrics based on activity
       const activeBooks = books.filter(book => {
-        const bookDate = new Date(book.updated_at || book.created_at);
+        const bookDate = new Date(book.created_at);
         return bookDate >= currentDate && bookDate < weekEnd;
       });
 
