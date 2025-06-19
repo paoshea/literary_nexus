@@ -123,7 +123,8 @@ export default function EnhancedPredictiveAnalytics() {
 
   // Load enhanced prediction on component mount
   useEffect(() => {
-    if (isAuthenticated && selectedModel === 'enhanced' && !enhancedPrediction) {
+    if (isAuthenticated && selectedModel === 'enhanced' && !enhancedPrediction && !enhancedPredictionMutation.isPending) {
+      console.log('Auto-generating prediction:', { selectedMetric, selectedTimeframe });
       enhancedPredictionMutation.mutate({
         type: selectedMetric,
         timeframe: selectedTimeframe
