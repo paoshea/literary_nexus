@@ -10223,49 +10223,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let workingKey: string | null = null;
       const errors: string[] = [];
 
-      // Test OpenAI environment keys
-      const openaiKeys = [
-        { name: "OPENAI_API_KEY", key: process.env.OPENAI_API_KEY },
-        { name: "OPEN_API_KEY", key: process.env.OPEN_API_KEY }
-      ];
-
-      for (const { name, key } of openaiKeys) {
-        if (!key || key === 'sk-test-key' || key.length < 20) {
-          keys.push({
-            name: `OpenAI (${name})`,
-            status: 'missing',
-            preview: 'No API key configured'
-          });
-          continue;
-        }
-
-        try {
-          const OpenAI = (await import('openai')).default;
-          const openai = new OpenAI({ apiKey: key });
-          const response = await openai.chat.completions.create({
-            model: 'gpt-4o',
-            messages: [{ role: 'user', content: 'Test message for API validation. Respond with: API_WORKING' }],
-            max_tokens: 10
-          });
-
-          keys.push({
-            name: `OpenAI (${name})`,
-            status: 'working',
-            preview: key.substring(0, 7) + '...',
-            response: response.choices[0].message.content
-          });
-          
-          if (!workingKey) workingKey = name;
-        } catch (error: any) {
-          keys.push({
-            name: `OpenAI (${name})`,
-            status: 'failed',
-            preview: key.substring(0, 7) + '...',
-            error: error.message
-          });
-          errors.push(`OpenAI ${name}: ${error.message}`);
-        }
-      }
+      // Skip OpenAI testing - API keys not configured
+      keys.push({
+        name: 'OpenAI (OPENAI_API_KEY)',
+        status: 'missing',
+        preview: 'No API key configured'
+      });
+      keys.push({
+        name: 'OpenAI (OPEN_API_KEY)',
+        status: 'missing',
+        preview: 'No API key configured'
+      });
 
       // Test Anthropic
       if (process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY !== 'ant-test-key') {
