@@ -12879,20 +12879,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Generate specific prediction endpoint
+  // Generate specific prediction endpoint with enhanced error handling
   app.post('/api/predictive-analytics/generate', isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as any)?.id;
       const { type = 'revenue', timeframe = '3months' } = req.body;
       
+      console.log(`Generating prediction for user ${userId}: ${type} over ${timeframe}`);
+      
       // Get user with API keys for AI integration
       const userWithKeys = await storage.getUserById(userId);
       
       const prediction = await enhancedPredictiveAnalyticsService.generateEnhancedPrediction(type, timeframe, userWithKeys);
+      
+      // Validate prediction structure before sending
+      if (!prediction || !prediction.type || !prediction.prediction) {
+        console.error('Invalid prediction structure generated:', prediction);
+        return res.status(500).json({ 
+          message: 'Invalid prediction data generated',
+          details: 'Prediction structure validation failed'
+        });
+      }
+      
+      console.log(`Prediction generated successfully for ${type}: ${prediction.prediction.value}`);
       res.json(prediction);
     } catch (error) {
       console.error('Error generating specific prediction:', error);
-      res.status(500).json({ message: 'Failed to generate prediction' });
+      res.status(500).json({ 
+        message: 'Failed to generate prediction',
+        error: error.message,
+        details: 'Server-side prediction generation error'
+      });
     }
   });
 

@@ -93,13 +93,19 @@ export default function EnhancedPredictiveAnalytics() {
       return response;
     },
     onSuccess: (data) => {
-      console.log('Setting enhanced prediction data:', data);
-      setEnhancedPrediction(data);
-      toast({ title: "Forecast Generated", description: "AI-powered prediction completed successfully with comprehensive insights." });
+      console.log('Prediction response received:', data);
+      if (data && data.type && data.prediction) {
+        setEnhancedPrediction(data);
+        toast({ title: "Forecast Generated", description: "AI-powered prediction completed successfully with comprehensive insights." });
+      } else {
+        console.error('Invalid prediction data structure:', data);
+        toast({ title: "Generation Failed", description: "Received invalid prediction data. Please try again.", variant: "destructive" });
+      }
     },
     onError: (error) => {
       console.error('Prediction generation error:', error);
-      toast({ title: "Generation Failed", description: "Unable to generate prediction. Please try again.", variant: "destructive" });
+      const errorMessage = error?.message || error?.toString() || "Unknown error occurred";
+      toast({ title: "Generation Failed", description: `Unable to generate prediction: ${errorMessage}`, variant: "destructive" });
     }
   });
 
