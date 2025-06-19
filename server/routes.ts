@@ -8058,21 +8058,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .limit(1);
 
       if (existingDailySales.length > 0) {
+        const currentRevenue = parseFloat(existingDailySales[0].salesRevenue?.toString() || '0');
+        const newRevenue = Math.round((currentRevenue + royaltyAmount) * 100) / 100; // Round to 2 decimal places
+        
         await db
           .update(userAnalytics)
           .set({
-            salesRevenue: (existingDailySales[0].salesRevenue || 0) + royaltyAmount,
+            salesRevenue: newRevenue.toString(),
             booksSold: (existingDailySales[0].booksSold || 0) + 1,
             updatedAt: new Date()
           })
           .where(eq(userAnalytics.id, existingDailySales[0].id));
       } else {
+        const roundedRoyalty = Math.round(royaltyAmount * 100) / 100; // Round to 2 decimal places
+        
         await db
           .insert(userAnalytics)
           .values({
             userId,
-            date: today,
-            salesRevenue: royaltyAmount,
+            date: today.toISOString().split('T')[0],
+            salesRevenue: roundedRoyalty.toString(),
             booksSold: 1,
             wordsWritten: 0,
             chaptersCompleted: 0,
@@ -8175,8 +8180,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get user's book genres for targeted intelligence
       const userBooks = await db
         .select({
-          genre: sql`metadata->>'genre'`,
-          title: sql`metadata->>'title'`
+          genre: books.genre,
+          title: books.title
         })
         .from(books)
         .where(eq(books.author, userId))
