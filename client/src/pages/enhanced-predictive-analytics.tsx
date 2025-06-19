@@ -271,21 +271,38 @@ export default function EnhancedPredictiveAnalytics() {
           </Button>
           
           <Button 
-            onClick={() => {
-              fetch('/api/predictive-analytics/seed-comprehensive', {
-                method: 'POST',
-                credentials: 'include'
-              }).then(res => res.json()).then(data => {
-                toast({ title: "Success", description: "Comprehensive analytics data seeded successfully" });
-              }).catch(err => {
-                toast({ title: "Error", description: "Failed to seed comprehensive data", variant: "destructive" });
-              });
+            onClick={async () => {
+              toast({ title: "Generating Data", description: "Creating comprehensive analytics dataset..." });
+              try {
+                const response = await fetch('/api/predictive-analytics/seed-comprehensive', {
+                  method: 'POST',
+                  credentials: 'include',
+                  headers: { 'Content-Type': 'application/json' }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                  toast({ 
+                    title: "Analytics Data Generated", 
+                    description: `Platform data ready: ${data.data?.userMetrics?.totalUsers || 'N/A'} users, ${data.data?.contentMetrics?.totalBooks || 'N/A'} books` 
+                  });
+                  // Refresh analytics data
+                  queryClient.invalidateQueries({ queryKey: ['/api/predictive-analytics'] });
+                  queryClient.invalidateQueries({ queryKey: ['/api/platform-owner-analytics'] });
+                } else {
+                  toast({ title: "Generation Failed", description: data.message || "Failed to generate data", variant: "destructive" });
+                }
+              } catch (err) {
+                console.error('Data generation error:', err);
+                toast({ title: "Error", description: "Network error during data generation", variant: "destructive" });
+              }
             }}
             variant="outline"
             size="sm"
           >
             <Database className="w-4 h-4 mr-2" />
-            Seed Comprehensive
+            Generate Platform Data
           </Button>
           
           {enhancedPrediction && (

@@ -1,4 +1,4 @@
-import { db } from './storage';
+import { db } from './db';
 import { users, books, chapters } from '../shared/schema';
 import { sql } from 'drizzle-orm';
 
