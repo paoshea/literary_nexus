@@ -36,7 +36,10 @@ import {
   Award,
   Sparkles,
   Layers,
-  GitBranch
+  GitBranch,
+  Download,
+  FileText,
+  Code
 } from 'lucide-react';
 
 const CHART_COLORS = ['#3B82F6', '#EF4444', '#10B981', '#F59E0B', '#8B5CF6'];
@@ -286,10 +289,25 @@ export default function EnhancedPredictiveAnalytics() {
           </Button>
           
           {enhancedPrediction && (
-            <PredictionExport 
-              predictionData={enhancedPrediction}
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => {
+                const jsonData = JSON.stringify(enhancedPrediction, null, 2);
+                const blob = new Blob([jsonData], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `prediction-${enhancedPrediction.type}-${new Date().toISOString().split('T')[0]}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                toast({ title: "Export Complete", description: "Prediction data exported successfully" });
+              }}
               disabled={enhancedPredictionMutation.isPending}
-            />
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Export Prediction 
+            </Button>
           )}
         </div>
       </div>
