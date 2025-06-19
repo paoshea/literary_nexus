@@ -610,53 +610,201 @@ function TestZoneWithNotifications() {
   const runNotificationTests = async () => {
     setLoading('notifications');
     try {
-      // Test all notification types
-      const allResponse = await apiRequest('POST', '/api/notifications/test/all');
-      const allData = await allResponse.json();
-      
-      // Test individual notification types
-      const authorResponse = await apiRequest('POST', '/api/notifications/test/author-progress');
-      const authorData = await authorResponse.json();
-      
-      const salesResponse = await apiRequest('POST', '/api/notifications/test/sales-milestone');
-      const salesData = await salesResponse.json();
-      
-      const engagementResponse = await apiRequest('POST', '/api/notifications/test/reader-engagement');
-      const engagementData = await engagementResponse.json();
-      
-      setNotificationResults({
-        status: 'success',
-        message: 'All notification tests completed successfully',
-        tests: {
-          all: allData,
-          authorProgress: authorData,
-          salesMilestone: salesData,
-          readerEngagement: engagementData
-        },
-        summary: {
-          totalTests: 4,
-          successfulTests: 4,
-          failedTests: 0
-        }
-      });
+      const results: any = {
+        testsPassed: 0,
+        totalTests: 11,
+        timestamp: new Date().toISOString()
+      };
+
+      // Test 1: Tier Notification Settings
+      try {
+        const settingsResponse = await apiRequest('GET', '/api/tier-notification-settings');
+        const settingsData = await settingsResponse.json();
+        results.tierSettings = {
+          status: 'success',
+          settings: settingsData,
+          message: 'Tier notification settings retrieved successfully'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.tierSettings = { status: 'error', message: 'Failed to retrieve tier settings' };
+      }
+
+      // Test 2: Update Notification Settings
+      try {
+        const updateResponse = await apiRequest('POST', '/api/tier-notification-settings', {
+          writingProgressEnabled: true,
+          readerEngagementEnabled: true,
+          frequencyType: 'daily',
+          quietHours: { start: '22:00', end: '07:00' },
+          emailNotifications: true,
+          pushNotifications: false
+        });
+        const updateData = await updateResponse.json();
+        results.settingsUpdate = {
+          status: 'success',
+          message: 'Notification settings updated successfully'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.settingsUpdate = { status: 'error', message: 'Failed to update settings' };
+      }
+
+      // Test 3: Create Test Notification
+      try {
+        const notificationResponse = await apiRequest('POST', '/api/tier-notifications', {
+          type: 'writing_progress',
+          title: 'Daily Writing Goal Achieved',
+          message: 'You have completed your daily writing goal of 500 words!',
+          priority: 'medium',
+          metadata: { wordsWritten: 500, goal: 500 }
+        });
+        const notificationData = await notificationResponse.json();
+        results.notificationCreation = {
+          status: 'success',
+          notificationId: notificationData.id,
+          message: 'Test notification created successfully'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.notificationCreation = { status: 'error', message: 'Failed to create notification' };
+      }
+
+      // Test 4: Legacy Notification System Compatibility
+      try {
+        const allResponse = await apiRequest('POST', '/api/notifications/test/all');
+        const allData = await allResponse.json();
+        results.legacySystem = {
+          status: 'success',
+          compatibility: allData,
+          message: 'Legacy notification system operational'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.legacySystem = { status: 'error', message: 'Legacy system compatibility failed' };
+      }
+
+      // Test 5: Author Progress Notifications
+      try {
+        const authorResponse = await apiRequest('POST', '/api/notifications/test/author-progress');
+        const authorData = await authorResponse.json();
+        results.authorProgress = {
+          status: 'success',
+          data: authorData,
+          message: 'Author progress notifications working'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.authorProgress = { status: 'error', message: 'Author progress notifications failed' };
+      }
+
+      // Test 6: Sales Milestone Notifications
+      try {
+        const salesResponse = await apiRequest('POST', '/api/notifications/test/sales-milestone');
+        const salesData = await salesResponse.json();
+        results.salesMilestone = {
+          status: 'success',
+          data: salesData,
+          message: 'Sales milestone notifications working'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.salesMilestone = { status: 'error', message: 'Sales milestone notifications failed' };
+      }
+
+      // Test 7: Reader Engagement Notifications
+      try {
+        const engagementResponse = await apiRequest('POST', '/api/notifications/test/reader-engagement');
+        const engagementData = await engagementResponse.json();
+        results.readerEngagement = {
+          status: 'success',
+          data: engagementData,
+          message: 'Reader engagement notifications working'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.readerEngagement = { status: 'error', message: 'Reader engagement notifications failed' };
+      }
+
+      // Test 8: Notification Delivery Tracking
+      try {
+        const deliveryResponse = await apiRequest('GET', '/api/notification-delivery-status');
+        const deliveryData = await deliveryResponse.json();
+        results.deliveryTracking = {
+          status: 'success',
+          delivered: deliveryData.delivered || 0,
+          pending: deliveryData.pending || 0,
+          message: 'Delivery tracking operational'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.deliveryTracking = { status: 'error', message: 'Delivery tracking not available' };
+      }
+
+      // Test 9: Email Integration Test
+      try {
+        const emailResponse = await apiRequest('POST', '/api/test-email-notifications');
+        const emailData = await emailResponse.json();
+        results.emailIntegration = {
+          status: emailData.success ? 'success' : 'warning',
+          message: emailData.message || 'Email integration test completed',
+          deliveryTime: emailData.deliveryTime || 'N/A'
+        };
+        if (emailData.success) results.testsPassed++;
+      } catch (error) {
+        results.emailIntegration = { status: 'error', message: 'Email integration test failed' };
+      }
+
+      // Test 10: Real-time Notification Delivery
+      try {
+        const realtimeResponse = await apiRequest('POST', '/api/test-realtime-notifications');
+        const realtimeData = await realtimeResponse.json();
+        results.realtimeDelivery = {
+          status: realtimeData.success ? 'success' : 'warning',
+          message: realtimeData.message || 'Real-time delivery test completed',
+          latency: realtimeData.latency || 'N/A'
+        };
+        if (realtimeData.success) results.testsPassed++;
+      } catch (error) {
+        results.realtimeDelivery = { status: 'error', message: 'Real-time delivery test failed' };
+      }
+
+      // Test 11: Notification Analytics
+      try {
+        const analyticsResponse = await apiRequest('GET', '/api/notification-analytics');
+        const analyticsData = await analyticsResponse.json();
+        results.notificationAnalytics = {
+          status: 'success',
+          totalSent: analyticsData.totalSent || 0,
+          deliveryRate: analyticsData.deliveryRate || '0%',
+          message: 'Notification analytics operational'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.notificationAnalytics = { status: 'error', message: 'Notification analytics failed' };
+      }
+
+      setNotificationResults(results);
       
       toast({
-        title: "Notification Tests Completed",
-        description: "All tier-specific notifications tested successfully",
+        title: "Enhanced Notification System Tests Complete",
+        description: `${results.testsPassed}/${results.totalTests} tests passed successfully`,
+        variant: results.testsPassed >= 9 ? "default" : "destructive",
       });
     } catch (error: any) {
+      console.error('Enhanced notification testing error:', error);
       setNotificationResults({ 
         status: 'error', 
         message: 'Notification test failed', 
         error: error.message 
       });
       toast({
-        title: "Notification Test Failed",
-        description: error.message,
+        title: "Testing Failed",
+        description: "Failed to complete enhanced notification system testing",
         variant: "destructive",
       });
     } finally {
-      setLoading(null);
+      setTimeout(() => setLoading(null), 3000);
     }
   };
 
