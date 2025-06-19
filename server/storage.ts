@@ -298,6 +298,11 @@ export interface IStorage {
   getSubmissionsForReview(organizationId: number): Promise<Book[]>;
   getBookSubmissionHistory(bookId: number): Promise<any[]>;
 
+  // Email template operations
+  getEmailTemplates(): Promise<any[]>;
+  updateEmailTemplate(templateId: number, templateData: any): Promise<any>;
+  createEmailTemplate(templateData: any): Promise<any>;
+
   // Subscription management operations
   createSubscriptionPlan(plan: InsertSubscriptionPlan): Promise<SubscriptionPlan>;
   getSubscriptionPlans(type?: string): Promise<SubscriptionPlan[]>;
