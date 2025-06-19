@@ -84,13 +84,30 @@ export default function EnhancedPredictiveAnalytics() {
   const enhancedPredictionMutation = useMutation({
     mutationFn: async (params: { type: string; timeframe: string }) => {
       console.log('Generating prediction with params:', params);
-      const response = await apiRequest('/api/predictive-analytics/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(params)
-      });
-      console.log('Prediction response received:', response);
-      return response;
+      
+      try {
+        const response = await fetch('/api/predictive-analytics/generate', {
+          method: 'POST',
+          headers: { 
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          credentials: 'include',
+          body: JSON.stringify(params)
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({ message: 'Unknown error' }));
+          throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        console.log('Prediction response received:', data);
+        return data;
+      } catch (error) {
+        console.error('Request failed:', error);
+        throw error;
+      }
     },
     onSuccess: (data) => {
       console.log('Prediction response received:', data);
