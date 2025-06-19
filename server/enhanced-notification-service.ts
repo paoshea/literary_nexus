@@ -314,6 +314,7 @@ class EnhancedNotificationService {
    * Check for word count milestones and trigger celebrations
    */
   async checkWordCountMilestones(userId: string, totalWords: number): Promise<void> {
+    console.log(`Checking milestones for user ${userId} with ${totalWords} total words`);
     const milestones = [
       { threshold: 1000, key: 'author_milestone_1k_words', name: '1K' },
       { threshold: 5000, key: 'author_milestone_5k_words', name: '5K' },

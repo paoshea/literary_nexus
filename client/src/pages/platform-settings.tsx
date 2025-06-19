@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare, ChevronDown, ChevronUp, Eye, UserCheck, Brain, Mail, Bell, Share2, Target, Award, Code, DollarSign, Store, Key, CheckCircle, XCircle, AlertCircle, Loader2 } from "lucide-react";
+import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare, ChevronDown, ChevronUp, Eye, UserCheck, Brain, Mail, Bell, Share2, Target, Award, Code, DollarSign, Store, Key, CheckCircle, XCircle, AlertCircle, Loader2, PenTool } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 interface FoundingMemberLimits {

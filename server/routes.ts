@@ -8048,12 +8048,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Simulate total word count for milestone testing
-      await enhancedNotificationService.checkWordCountMilestones(userId, wordCount || 1000);
-      res.json({ 
-        success: true, 
-        message: `Milestone check completed for ${wordCount || 1000} words`,
-        wordCount: wordCount || 1000
-      });
+      try {
+        await enhancedNotificationService.checkWordCountMilestones(userId, wordCount || 1000);
+        res.json({ 
+          success: true, 
+          message: `Milestone check completed for ${wordCount || 1000} words`,
+          wordCount: wordCount || 1000
+        });
+      } catch (milestoneError) {
+        console.error('Milestone check error:', milestoneError);
+        res.json({ 
+          success: false, 
+          message: `Milestone check failed: ${milestoneError.message}`,
+          wordCount: wordCount || 1000
+        });
+      }
     } catch (error) {
       console.error('Error testing milestone:', error);
       res.status(500).json({ error: 'Failed to test milestone' });
