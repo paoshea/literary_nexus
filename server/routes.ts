@@ -676,23 +676,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth routes
   app.get('/api/auth/user', async (req: any, res) => {
     try {
-      console.log('=== AUTH CHECK DEBUG ===');
-      console.log('Session ID:', req.session?.id);
-      console.log('Session exists:', !!req.session);
-      console.log('Is authenticated:', req.isAuthenticated());
-      console.log('User exists:', !!req.user);
-      console.log('Session passport:', req.session?.passport);
-      console.log('Cookies:', req.headers.cookie);
-      console.log('========================');
+      // Skip debug logging to reduce console noise
       
-      // Check if user session exists via passport session or direct session
-      if (!req.user && (!req.session.passport || !req.session.passport.user)) {
-        return res.status(401).json({ message: "Unauthorized" });
-      }
-      
-      // If no req.user but session has passport data, restore user from session
-      if (!req.user && req.session.passport && req.session.passport.user) {
-        req.user = req.session.passport.user;
+      // Check authentication status
+      if (!req.isAuthenticated() || !req.user) {
+        // Try to restore from session if available
+        if (req.session?.passport?.user) {
+          req.user = req.session.passport.user;
+        } else {
+          return res.status(401).json({ message: "Unauthorized" });
+        }
       }
 
       // For email/password authentication, user object is directly from database

@@ -229,12 +229,23 @@ export const isAuthenticatedWithBypass: RequestHandler = async (req, res, next) 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
   const user = req.user as any;
   
-  console.log('Auth middleware - Path:', req.path, 'Method:', req.method);
-  console.log('Auth middleware - req.isAuthenticated():', req.isAuthenticated());
-  console.log('Auth middleware - req.user:', user ? 'exists' : 'null');
+  // Reduce console logging noise
+  if (req.path !== '/api/notifications/unread-count') {
+    console.log('Auth middleware - Path:', req.path, 'Method:', req.method);
+    console.log('Auth middleware - req.isAuthenticated():', req.isAuthenticated());
+    console.log('Auth middleware - req.user:', user ? 'exists' : 'null');
+  }
 
   if (!req.isAuthenticated()) {
-    console.log('Auth middleware - User not authenticated');
+    // Try to restore authentication from session if passport data exists
+    if (req.session?.passport?.user) {
+      req.user = req.session.passport.user;
+      // Re-check authentication after restoration
+      if (req.user && (req.user.id || req.user.claims?.sub)) {
+        return next();
+      }
+    }
+    
     // For API requests, return JSON error instead of redirect
     if (req.path.startsWith('/api/') && req.path !== '/api/login' && req.path !== '/api/callback') {
       return res.status(401).json({ message: "Unauthorized" });
