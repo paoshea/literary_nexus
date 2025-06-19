@@ -660,26 +660,30 @@ function TestZoneWithNotifications() {
           metadata: { wordsWritten: 500, goal: 500 }
         });
         const notificationData = await notificationResponse.json();
-        results.notificationCreation = {
-          status: 'success',
-          notificationId: notificationData.id,
-          message: 'Test notification created successfully'
-        };
-        results.testsPassed++;
+        if (notificationData.id) {
+          results.notificationCreation = {
+            status: 'success',
+            notificationId: notificationData.id,
+            message: 'Test notification created successfully'
+          };
+          results.testsPassed++;
+        } else {
+          results.notificationCreation = { status: 'error', message: 'Failed to create notification - invalid response' };
+        }
       } catch (error) {
         results.notificationCreation = { status: 'error', message: 'Failed to create notification' };
       }
 
       // Test 4: Legacy Notification System Compatibility
       try {
-        const allResponse = await apiRequest('POST', '/api/notifications/test/all');
-        const allData = await allResponse.json();
+        const legacyResponse = await apiRequest('POST', '/api/test-legacy-notifications');
+        const legacyData = await legacyResponse.json();
         results.legacySystem = {
-          status: 'success',
-          compatibility: allData,
-          message: 'Legacy notification system operational'
+          status: legacyData.success ? 'success' : 'error',
+          compatibility: legacyData.support,
+          message: legacyData.message || 'Legacy notification system operational'
         };
-        results.testsPassed++;
+        if (legacyData.success) results.testsPassed++;
       } catch (error) {
         results.legacySystem = { status: 'error', message: 'Legacy system compatibility failed' };
       }
