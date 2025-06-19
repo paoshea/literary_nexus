@@ -221,16 +221,18 @@ export default function EnhancedPredictiveAnalytics() {
   return (
     <div className="container mx-auto px-4 py-6 space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Enhanced Predictive Analytics</h1>
-          <p className="text-sm sm:text-base text-muted-foreground">
+      <div className="flex flex-col gap-4">
+        <div className="text-center sm:text-left">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">Enhanced Predictive Analytics</h1>
+          <p className="text-xs sm:text-sm lg:text-base text-muted-foreground mt-1">
             AI-powered machine learning forecasting with comprehensive validation
           </p>
         </div>
-        <div className="flex flex-col sm:flex-row gap-2">
+        
+        {/* Controls - Mobile First Design */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
           <Select value={selectedModel} onValueChange={setSelectedModel}>
-            <SelectTrigger className="w-full sm:w-auto">
+            <SelectTrigger className="h-9 text-xs sm:text-sm">
               <SelectValue placeholder="Select model" />
             </SelectTrigger>
             <SelectContent>
@@ -240,7 +242,7 @@ export default function EnhancedPredictiveAnalytics() {
           </Select>
 
           <Select value={selectedMetric} onValueChange={setSelectedMetric}>
-            <SelectTrigger className="w-full sm:w-auto">
+            <SelectTrigger className="h-9 text-xs sm:text-sm">
               <SelectValue placeholder="Select metric" />
             </SelectTrigger>
             <SelectContent>
@@ -253,7 +255,7 @@ export default function EnhancedPredictiveAnalytics() {
           </Select>
           
           <Select value={selectedTimeframe} onValueChange={setSelectedTimeframe}>
-            <SelectTrigger className="w-full sm:w-auto">
+            <SelectTrigger className="h-9 text-xs sm:text-sm">
               <SelectValue placeholder="Select timeframe" />
             </SelectTrigger>
             <SelectContent>
@@ -266,6 +268,7 @@ export default function EnhancedPredictiveAnalytics() {
           </Select>
           
           <Button 
+            className="h-9 text-xs sm:text-sm"
             onClick={() => {
               if (selectedModel === 'enhanced') {
                 enhancedPredictionMutation.mutate({ type: selectedMetric, timeframe: selectedTimeframe });
@@ -280,71 +283,15 @@ export default function EnhancedPredictiveAnalytics() {
           </Button>
           
           <Button 
+            className="h-9 text-xs sm:text-sm"
             onClick={() => seedDataMutation.mutate()}
             disabled={seedDataMutation.isPending}
             variant="outline"
-            size="sm"
           >
-            <Database className="w-4 h-4 mr-2" />
-            {seedDataMutation.isPending ? 'Seeding...' : 'Seed Test Data'}
+            <Database className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+            <span className="hidden sm:inline">{seedDataMutation.isPending ? 'Seeding...' : 'Seed Test Data'}</span>
+            <span className="sm:hidden">{seedDataMutation.isPending ? 'Seeding...' : 'Seed'}</span>
           </Button>
-          
-          <Button 
-            onClick={async () => {
-              toast({ title: "Generating Data", description: "Creating comprehensive analytics dataset..." });
-              try {
-                const response = await fetch('/api/predictive-analytics/seed-comprehensive', {
-                  method: 'POST',
-                  credentials: 'include',
-                  headers: { 'Content-Type': 'application/json' }
-                });
-                
-                const data = await response.json();
-                
-                if (response.ok) {
-                  toast({ 
-                    title: "Analytics Data Generated", 
-                    description: `Platform data ready: ${data.data?.userMetrics?.totalUsers || 'N/A'} users, ${data.data?.contentMetrics?.totalBooks || 'N/A'} books` 
-                  });
-                  // Refresh analytics data
-                  queryClient.invalidateQueries({ queryKey: ['/api/predictive-analytics'] });
-                  queryClient.invalidateQueries({ queryKey: ['/api/platform-owner-analytics'] });
-                } else {
-                  toast({ title: "Generation Failed", description: data.message || "Failed to generate data", variant: "destructive" });
-                }
-              } catch (err) {
-                console.error('Data generation error:', err);
-                toast({ title: "Error", description: "Network error during data generation", variant: "destructive" });
-              }
-            }}
-            variant="outline"
-            size="sm"
-          >
-            <Database className="w-4 h-4 mr-2" />
-            Generate Platform Data
-          </Button>
-          
-          {enhancedPrediction && (
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={() => {
-                const jsonData = JSON.stringify(enhancedPrediction, null, 2);
-                const blob = new Blob([jsonData], { type: 'application/json' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `prediction-${enhancedPrediction.type}-${new Date().toISOString().split('T')[0]}.json`;
-                a.click();
-                URL.revokeObjectURL(url);
-                toast({ title: "Export Complete", description: "Prediction data exported successfully" });
-              }}
-              disabled={enhancedPredictionMutation.isPending}
-            >
-              <Download className="w-4 h-4 mr-2" />
-              Export Prediction
-            </Button>
-          )}
         </div>
       </div>
 
