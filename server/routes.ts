@@ -25,6 +25,7 @@ import { readingDashboardService } from "./reading-dashboard-service-simple";
 import { notificationService } from "./notification-service";
 import { initializeRealTimeManager, getRealTimeManager } from "./realtime-manager";
 import { simplePredictiveAnalyticsService } from "./predictive-analytics-service-simple";
+import { enhancedPredictiveAnalyticsService } from "./enhanced-predictive-analytics-service";
 import { paymentService } from './payment-management-service';
 import { dashboardDataService } from './dashboard-data-service';
 import Stripe from "stripe";
