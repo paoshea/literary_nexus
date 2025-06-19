@@ -60,7 +60,7 @@ export default function ApiKeyTesting() {
       const workingKeys = data.keys.filter((k: ApiKeyResult) => k.status === 'working').length;
       toast({
         title: "All Providers Test Complete",
-        description: `Found ${workingKeys} working provider${workingKeys !== 1 ? 's' : ''} (Anthropic, DeepSeek)`,
+        description: `Found ${workingKeys} working provider${workingKeys !== 1 ? 's' : ''} (OpenAI, Anthropic, DeepSeek)`,
         variant: workingKeys > 0 ? "default" : "destructive"
       });
     } catch (error) {

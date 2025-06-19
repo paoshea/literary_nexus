@@ -10223,16 +10223,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let workingKey: string | null = null;
       const errors: string[] = [];
 
-      // Skip OpenAI testing - API keys not configured
-      keys.push({
-        name: 'OpenAI (OPENAI_API_KEY)',
-        status: 'missing',
-        preview: 'No API key configured'
-      });
+      // Test OpenAI OPENAI_API_KEY only
+      if (process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY !== 'sk-test-key' && process.env.OPENAI_API_KEY.length > 20) {
+        try {
+          const OpenAI = (await import('openai')).default;
+          const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+          const response = await openai.chat.completions.create({
+            model: 'gpt-4o',
+            messages: [{ role: 'user', content: 'Test message for API validation. Respond with: API_WORKING' }],
+            max_tokens: 10
+          });
+
+          keys.push({
+            name: 'OpenAI (OPENAI_API_KEY)',
+            status: 'working',
+            preview: process.env.OPENAI_API_KEY.substring(0, 7) + '...',
+            response: response.choices[0].message.content
+          });
+          
+          if (!workingKey) workingKey = 'OPENAI_API_KEY';
+        } catch (error: any) {
+          keys.push({
+            name: 'OpenAI (OPENAI_API_KEY)',
+            status: 'failed',
+            preview: process.env.OPENAI_API_KEY.substring(0, 7) + '...',
+            error: error.message
+          });
+          errors.push(`OpenAI OPENAI_API_KEY: ${error.message}`);
+        }
+      } else {
+        keys.push({
+          name: 'OpenAI (OPENAI_API_KEY)',
+          status: 'missing',
+          preview: 'No API key configured'
+        });
+      }
+
+      // Skip OPEN_API_KEY - exclude from testing
       keys.push({
         name: 'OpenAI (OPEN_API_KEY)',
         status: 'missing',
-        preview: 'No API key configured'
+        preview: 'Excluded from testing'
       });
 
       // Test Anthropic
