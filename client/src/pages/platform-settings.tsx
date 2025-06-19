@@ -1845,12 +1845,33 @@ function TestZoneWithNotifications() {
                       <h4 className="font-medium mb-2">Notification Test Results</h4>
                       <div className="space-y-2">
                         <div className="flex items-center gap-2">
-                          <div className={`w-2 h-2 rounded-full ${notificationResults.status === 'success' ? 'bg-green-500' : 'bg-red-500'}`} />
-                          <span className="text-sm font-medium">Status: {notificationResults.status}</span>
+                          <div className={`w-2 h-2 rounded-full ${
+                            notificationResults.testsPassed === 11 ? 'bg-green-500' : 
+                            notificationResults.testsPassed >= 8 ? 'bg-yellow-500' : 'bg-red-500'
+                          }`} />
+                          <span className="text-sm font-medium">
+                            Status: {notificationResults.testsPassed || 0}/11 Tests Passed
+                          </span>
                         </div>
-                        {notificationResults.summary && (
-                          <div className="text-sm text-gray-600 dark:text-gray-400">
-                            {notificationResults.summary.successfulTests}/{notificationResults.summary.totalTests} tests passed
+                        
+                        {notificationResults.testsPassed && (
+                          <div className="grid grid-cols-1 gap-1 mt-3 text-xs">
+                            {Object.entries(notificationResults).map(([key, value]) => {
+                              if (key === 'testsPassed' || key === 'totalTests' || key === 'timestamp') return null;
+                              const testResult = value as any;
+                              return (
+                                <div key={key} className="flex items-center justify-between p-1 border rounded">
+                                  <span className="font-medium truncate">
+                                    {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
+                                  </span>
+                                  <span className={`px-1 py-0.5 rounded text-xs font-medium ${
+                                    testResult?.status === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                                  }`}>
+                                    {testResult?.status === 'success' ? 'Pass' : 'Fail'}
+                                  </span>
+                                </div>
+                              );
+                            })}
                           </div>
                         )}
                       </div>
