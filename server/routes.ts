@@ -12893,6 +12893,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Seed comprehensive analytics data endpoint
+  app.post('/api/predictive-analytics/seed-comprehensive', isAuthenticated, async (req, res) => {
+    try {
+      const { analyticsDataSeeder } = await import('./analytics-data-seeder');
+      await analyticsDataSeeder.seedComprehensiveAnalyticsData();
+      res.json({ message: 'Comprehensive analytics data seeded successfully' });
+    } catch (error) {
+      console.error('Error seeding comprehensive analytics data:', error);
+      res.status(500).json({ message: 'Failed to seed analytics data' });
+    }
+  });
+
   app.get('/api/predictive-analytics/models', isAuthenticated, async (req: any, res) => {
     try {
       // Get the full user object with API keys from database
