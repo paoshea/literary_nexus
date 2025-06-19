@@ -181,18 +181,27 @@ export default function EnhancedPredictiveAnalyticsTest() {
                 </div>
               )}
 
-              <div className="flex gap-4 pt-4">
+              <div className="flex flex-wrap gap-4 pt-4">
                 <Button 
                   onClick={() => window.open('/enhanced-predictive-analytics', '_blank')}
                   variant="outline"
+                  size="sm"
                 >
-                  Open Full Analytics
+                  Enhanced Analytics
                 </Button>
                 <Button 
                   onClick={() => window.open('/platform-owner-analytics', '_blank')}
                   variant="outline"
+                  size="sm"
                 >
-                  Open Platform Analytics
+                  Platform Analytics
+                </Button>
+                <Button 
+                  onClick={() => queryClient.invalidateQueries({ queryKey: ['/api/platform-owner-analytics/comprehensive'] })}
+                  variant="outline"
+                  size="sm"
+                >
+                  Refresh Data
                 </Button>
               </div>
             </div>
