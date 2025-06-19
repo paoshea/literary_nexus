@@ -335,7 +335,7 @@ export default function TagManagement() {
                   <SelectValue placeholder="All categories" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All categories</SelectItem>
+                  <SelectItem value="all">All categories</SelectItem>
                   {TAG_CATEGORIES.map((category) => (
                     <SelectItem key={category.value} value={category.value}>
                       {category.label}
@@ -552,8 +552,8 @@ export default function TagManagement() {
               <div>
                 <Label htmlFor="edit-category">Category</Label>
                 <Select
-                  value={editingTag.category || ''}
-                  onValueChange={(value) => setEditingTag({ ...editingTag, category: value })}
+                  value={editingTag.category || 'none'}
+                  onValueChange={(value) => setEditingTag({ ...editingTag, category: value === 'none' ? '' : value })}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select category" />
