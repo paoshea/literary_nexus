@@ -26,6 +26,7 @@ import { notificationService } from "./notification-service";
 import { initializeRealTimeManager, getRealTimeManager } from "./realtime-manager";
 import { simplePredictiveAnalyticsService } from "./predictive-analytics-service-simple";
 import { paymentService } from './payment-management-service';
+import { dashboardDataService } from './dashboard-data-service';
 import Stripe from "stripe";
 import { sql, eq, gte, lte, desc, and, or, isNull, sum, count } from "drizzle-orm";
 import { db } from "./db";

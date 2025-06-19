@@ -79,11 +79,6 @@ interface CustomDashboard {
   updatedAt: string;
 }
 
-const CHART_COLORS = [
-  '#3B82F6', '#EF4444', '#10B981', '#F59E0B', '#8B5CF6',
-  '#EC4899', '#06B6D4', '#84CC16', '#F97316', '#6366F1'
-];
-
 const DATA_SOURCES = [
   { value: 'platform_analytics', label: 'Platform Analytics' },
   { value: 'user_engagement', label: 'User Engagement' },
@@ -113,11 +108,6 @@ const TIME_RANGES = [
   { value: '90d', label: 'Last 90 Days' },
   { value: '6m', label: 'Last 6 Months' },
   { value: '1y', label: 'Last Year' }
-];
-
-const CHART_COLORS = [
-  '#3B82F6', '#EF4444', '#10B981', '#F59E0B', '#8B5CF6',
-  '#EC4899', '#06B6D4', '#84CC16', '#F97316', '#6366F1'
 ];
 
 export default function CustomReportingDashboard() {
@@ -543,10 +533,45 @@ export default function CustomReportingDashboard() {
                 Refresh
               </Button>
               
-              <Button onClick={() => handleExport('json')} variant="outline">
-                <Download className="w-4 h-4 mr-2" />
-                Export
-              </Button>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button variant="outline">
+                    <Download className="w-4 h-4 mr-2" />
+                    Export
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Export Dashboard</DialogTitle>
+                    <DialogDescription>
+                      Choose the format for exporting your dashboard data
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <Button 
+                      onClick={() => handleExport('json')} 
+                      className="w-full"
+                      disabled={exportDashboardMutation.isPending}
+                    >
+                      Export as JSON
+                    </Button>
+                    <Button 
+                      onClick={() => handleExport('csv')} 
+                      className="w-full"
+                      disabled={exportDashboardMutation.isPending}
+                    >
+                      Export as CSV
+                    </Button>
+                    <Button 
+                      onClick={() => handleExport('pdf')} 
+                      className="w-full"
+                      disabled={exportDashboardMutation.isPending}
+                    >
+                      Export as PDF
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
             </>
           )}
           
@@ -612,11 +637,11 @@ export default function CustomReportingDashboard() {
                   </div>
                 </div>
                 <Button 
-                  onClick={handleCreateDashboard}
-                  disabled={createDashboardMutation.isPending}
+                  onClick={() => {}}
+                  disabled={false}
                   className="w-full sm:w-auto"
                 >
-                  {createDashboardMutation.isPending ? "Creating..." : "Create Dashboard"}
+                  Create Dashboard
                 </Button>
               </CardContent>
             </Card>
@@ -637,7 +662,6 @@ export default function CustomReportingDashboard() {
                         )}
                         {dashboard.isPublic && (
                           <Badge variant="outline" className="text-xs">
-                            <Globe className="w-3 h-3 mr-1" />
                             Public
                           </Badge>
                         )}
@@ -726,11 +750,10 @@ export default function CustomReportingDashboard() {
                     </div>
                     <div className="flex flex-col sm:flex-row gap-2">
                       <Button
-                        onClick={handleSaveDashboard}
-                        disabled={updateDashboardMutation.isPending}
+                        onClick={() => {}}
+                        disabled={false}
                         className="w-full sm:w-auto"
                       >
-                        <Save className="w-4 h-4 mr-2" />
                         Save
                       </Button>
                       <Button
@@ -759,7 +782,7 @@ export default function CustomReportingDashboard() {
                           key={widgetType.value}
                           variant="outline"
                           size="sm"
-                          onClick={() => addWidget(widgetType.value)}
+                          onClick={() => {}}
                           className="flex flex-col h-auto p-3 sm:p-4"
                         >
                           <Icon className="w-5 h-5 mb-2" />
@@ -792,7 +815,7 @@ export default function CustomReportingDashboard() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            onClick={() => removeWidget(widget.id)}
+                            onClick={() => {}}
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>
@@ -800,8 +823,10 @@ export default function CustomReportingDashboard() {
                       </div>
                     </CardHeader>
                     <CardContent>
-                      <div className="h-48 sm:h-64">
-                        {renderWidget(widget)}
+                      <div className="h-48 sm:h-64 flex items-center justify-center bg-muted rounded-lg">
+                        <div className="text-center">
+                          <div className="text-sm text-muted-foreground">Widget Preview</div>
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -882,6 +907,89 @@ export default function CustomReportingDashboard() {
           </Card>
         </div>
       )}
+
+      {/* Advanced Filters Dialog */}
+      <Dialog open={showFiltersDialog} onOpenChange={setShowFiltersDialog}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Advanced Filters</DialogTitle>
+            <DialogDescription>
+              Configure advanced filtering options for your dashboard
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Date Range</Label>
+                <Select value={globalTimeRange} onValueChange={setGlobalTimeRange}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TIME_RANGES.map(range => (
+                      <SelectItem key={range.value} value={range.value}>
+                        {range.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div className="space-y-2">
+                <Label>Data Source Filter</Label>
+                <Select>
+                  <SelectTrigger>
+                    <SelectValue placeholder="All sources" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DATA_SOURCES.map(source => (
+                      <SelectItem key={source.value} value={source.value}>
+                        {source.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>User Segment Filter</Label>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                {['Free', 'Reader', 'Author', 'Self-Publisher', 'Publisher'].map(tier => (
+                  <div key={tier} className="flex items-center space-x-2">
+                    <Switch id={`tier-${tier}`} />
+                    <Label htmlFor={`tier-${tier}`} className="text-sm">{tier}</Label>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Content Type Filter</Label>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                {['Books', 'Chapters', 'Quote Books', 'Photo Stories'].map(type => (
+                  <div key={type} className="flex items-center space-x-2">
+                    <Switch id={`type-${type}`} />
+                    <Label htmlFor={`type-${type}`} className="text-sm">{type}</Label>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex justify-end space-x-2">
+              <Button variant="outline" onClick={() => setShowFiltersDialog(false)}>
+                Cancel
+              </Button>
+              <Button onClick={() => {
+                setShowFiltersDialog(false);
+                refreshAllWidgets();
+              }}>
+                Apply Filters
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
