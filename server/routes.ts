@@ -12879,6 +12879,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Generate specific prediction endpoint
+  app.post('/api/predictive-analytics/generate', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      const { type = 'revenue', timeframe = '3months' } = req.body;
+      
+      const prediction = await enhancedPredictiveAnalyticsService.generateEnhancedPrediction(type, timeframe);
+      res.json(prediction);
+    } catch (error) {
+      console.error('Error generating specific prediction:', error);
+      res.status(500).json({ message: 'Failed to generate prediction' });
+    }
+  });
+
   app.get('/api/predictive-analytics/models', isAuthenticated, async (req: any, res) => {
     try {
       // Get the full user object with API keys from database
