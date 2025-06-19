@@ -7864,7 +7864,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .where(
           and(
             eq(userAnalytics.userId, userId),
-            eq(userAnalytics.date, today)
+            sql`${userAnalytics.date} = ${today.toISOString().split('T')[0]}`
           )
         )
         .limit(1);
@@ -7892,8 +7892,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Check for achievements and send notifications
-      await enhancedNotificationService.checkDailyWritingGoals(userId);
-      await enhancedNotificationService.checkWordCountMilestones(userId, wordsWritten);
+      await enhancedNotificationService.checkAuthorWritingProgress(userId);
 
       res.json({ success: true, message: 'Progress tracked successfully' });
     } catch (error) {
@@ -7907,7 +7906,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.params.userId;
       
       // Verify user can access this data
-      if (req.user.id !== userId && req.user.platformRole !== 'platform_owner') {
+      if (req.user && ((req.user as any).id !== userId && (req.user as any).platformRole !== 'platform_owner')) {
         return res.status(403).json({ error: 'Access denied' });
       }
 
@@ -7925,7 +7924,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .where(
           and(
             eq(userAnalytics.userId, userId),
-            gte(userAnalytics.date, weekAgo)
+            sql`${userAnalytics.date} >= ${weekAgo.toISOString().split('T')[0]}`
           )
         );
 
