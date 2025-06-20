@@ -119,6 +119,7 @@ import EmailTemplates from "@/pages/email-templates";
 import TagManagement from "@/pages/tag-management";
 import AuthorWritingProgress from "@/pages/author-writing-progress";
 import AuthorNotificationSettings from "@/pages/author-notification-settings";
+import EnhancedRealTimeAnalytics from "@/pages/enhanced-real-time-analytics";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -281,6 +282,7 @@ function Router() {
         <Route path="/tag-management" component={TagManagement} />
         <Route path="/author-writing-progress" component={AuthorWritingProgress} />
         <Route path="/author-notification-settings" component={AuthorNotificationSettings} />
+        <Route path="/enhanced-real-time-analytics" component={EnhancedRealTimeAnalytics} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>

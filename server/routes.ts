@@ -13092,7 +13092,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Real-Time Analytics WebSocket Server
+  // Enhanced Real-Time Analytics WebSocket Server
+  const { realTimeAnalyticsEngine } = await import('./real-time-analytics-engine');
   const analyticsWss = new WebSocketServer({ server: httpServer, path: '/analytics-ws' });
   
   // Store connected analytics clients by user ID
@@ -13100,6 +13101,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   analyticsWss.on('connection', (ws, req) => {
     let userId: string | null = null;
+    let userTier: string | null = null;
+    let dashboardType: string | null = null;
     
     ws.on('message', (message) => {
       try {
@@ -13107,16 +13110,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         if (data.type === 'authenticate') {
           userId = data.userId;
+          userTier = data.subscriptionTier || 'free';
+          dashboardType = data.dashboardType || 'reader';
           
           if (!analyticsClients.has(userId as string)) {
             analyticsClients.set(userId as string, new Set());
           }
           analyticsClients.get(userId as string)!.add(ws);
           
-          // Send initial analytics data
+          // Subscribe to real-time analytics engine
+          realTimeAnalyticsEngine.subscribe(userId, dashboardType, userTier, ws);
+          
+          // Send connection confirmation
           ws.send(JSON.stringify({
             type: 'connected',
-            message: 'Real-time analytics connected'
+            message: 'Enhanced real-time analytics connected',
+            dashboardType,
+            subscriptionTier: userTier,
+            timestamp: new Date().toISOString()
           }));
         }
         
@@ -13142,13 +13153,136 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
     
     ws.on('close', () => {
-      if (userId && analyticsClients.has(userId)) {
-        analyticsClients.get(userId)!.delete(ws);
-        if (analyticsClients.get(userId)!.size === 0) {
-          analyticsClients.delete(userId);
+      if (userId) {
+        realTimeAnalyticsEngine.unsubscribe(userId, ws);
+        
+        if (analyticsClients.has(userId)) {
+          analyticsClients.get(userId)!.delete(ws);
+          if (analyticsClients.get(userId)!.size === 0) {
+            analyticsClients.delete(userId);
+          }
         }
       }
     });
+
+    ws.on('error', (error) => {
+      console.error('Analytics WebSocket error:', error);
+      if (userId) {
+        realTimeAnalyticsEngine.unsubscribe(userId, ws);
+      }
+    });
+  });
+
+  // Enhanced Real-Time Analytics API Endpoints
+  
+  // Get current real-time metrics manually
+  app.get('/api/real-time-analytics/current', isAuthenticated, async (req: any, res) => {
+    try {
+      const currentMetrics = realTimeAnalyticsEngine.getCurrentMetrics();
+      if (!currentMetrics) {
+        return res.status(404).json({ error: 'No current metrics available' });
+      }
+
+      // Filter metrics based on user's subscription tier
+      const user = await storage.getUser(req.user.id);
+      if (!user) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+
+      const subscription = {
+        userId: user.id,
+        dashboardType: user.platformRole === 'platform_owner' ? 'platform-owner' as const : 
+                      user.subscriptionTier === 'publisher' ? 'publisher' as const :
+                      user.subscriptionTier === 'self_publisher' ? 'self-publisher' as const :
+                      user.subscriptionTier === 'author' ? 'author' as const : 'reader' as const,
+        subscriptionTier: user.subscriptionTier || 'free',
+        lastUpdate: new Date(),
+        isActive: true
+      };
+
+      // Apply tier-based filtering
+      let filteredMetrics = currentMetrics;
+      if (subscription.dashboardType !== 'platform-owner') {
+        // Filter sensitive data for non-platform owners
+        filteredMetrics = {
+          ...currentMetrics,
+          platform: subscription.subscriptionTier === 'publisher' ? {
+            ...currentMetrics.platform,
+            systemHealth: {
+              ...currentMetrics.platform.systemHealth,
+              errorRate: undefined as any
+            }
+          } : subscription.subscriptionTier === 'self_publisher' ? {
+            totalUsers: currentMetrics.platform.totalUsers,
+            totalBooks: currentMetrics.platform.totalBooks,
+            realtimeRevenue: currentMetrics.platform.realtimeRevenue,
+            userActivity: {
+              signupsToday: currentMetrics.platform.userActivity.signupsToday,
+              booksCreatedToday: currentMetrics.platform.userActivity.booksCreatedToday
+            }
+          } as any : subscription.subscriptionTier === 'author' ? {
+            totalBooks: currentMetrics.platform.totalBooks,
+            totalChapters: currentMetrics.platform.totalChapters,
+            userActivity: {
+              activeWritingSessions: currentMetrics.platform.userActivity.activeWritingSessions,
+              booksCreatedToday: currentMetrics.platform.userActivity.booksCreatedToday
+            }
+          } as any : {
+            totalBooks: currentMetrics.platform.totalBooks,
+            activeUsers: currentMetrics.platform.activeUsers
+          } as any
+        };
+      }
+
+      res.json({
+        success: true,
+        data: filteredMetrics,
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error('Error fetching current real-time metrics:', error);
+      res.status(500).json({ error: 'Failed to fetch real-time metrics' });
+    }
+  });
+
+  // Get analytics subscription status
+  app.get('/api/real-time-analytics/subscription-status', isAuthenticated, async (req: any, res) => {
+    try {
+      const subscriptionStatus = realTimeAnalyticsEngine.getSubscriptionStatus(req.user.id);
+      res.json({
+        success: true,
+        data: subscriptionStatus,
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error('Error fetching subscription status:', error);
+      res.status(500).json({ error: 'Failed to fetch subscription status' });
+    }
+  });
+
+  // Analytics engine health check
+  app.get('/api/real-time-analytics/health', isAuthenticated, async (req: any, res) => {
+    try {
+      const currentMetrics = realTimeAnalyticsEngine.getCurrentMetrics();
+      const isHealthy = !!currentMetrics && 
+                       new Date().getTime() - new Date(currentMetrics.timestamp).getTime() < 30000; // Within 30 seconds
+
+      res.json({
+        success: true,
+        status: isHealthy ? 'healthy' : 'degraded',
+        uptime: process.uptime(),
+        lastMetricsUpdate: currentMetrics?.timestamp || null,
+        activeConnections: realTimeAnalyticsEngine['getTotalConnections'](),
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error('Error checking analytics engine health:', error);
+      res.status(500).json({ 
+        success: false,
+        status: 'unhealthy',
+        error: 'Failed to check analytics engine health' 
+      });
+    }
   });
 
   // Real-time analytics data broadcasters
