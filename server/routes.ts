@@ -2212,6 +2212,74 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Tag Intelligence API Endpoints (must come before /api/tags/:id)
   
+  // Apply tag to content
+  app.post('/api/tags/apply', isAuthenticated, async (req: any, res) => {
+    try {
+      const { contentId, contentType, tag } = req.body;
+      
+      if (!contentId || !contentType || !tag) {
+        return res.status(400).json({ error: 'Missing required fields' });
+      }
+
+      // Create or get tag
+      let tagRecord = await db
+        .select()
+        .from(tags)
+        .where(eq(tags.name, tag.toLowerCase()))
+        .limit(1);
+
+      if (tagRecord.length === 0) {
+        const newTag = await db
+          .insert(tags)
+          .values({
+            name: tag.toLowerCase(),
+            category: 'topic',
+            description: `Auto-generated tag: ${tag}`
+          })
+          .returning();
+        tagRecord = newTag;
+      }
+
+      // Check if tag is already applied
+      const existingAssociation = await db
+        .select()
+        .from(contentTags)
+        .where(and(
+          eq(contentTags.contentId, parseInt(contentId)),
+          eq(contentTags.tagId, tagRecord[0].id)
+        ))
+        .limit(1);
+
+      if (existingAssociation.length > 0) {
+        return res.json({ 
+          success: true, 
+          message: 'Tag already applied',
+          tagId: tagRecord[0].id 
+        });
+      }
+
+      // Apply tag to content
+      await db
+        .insert(contentTags)
+        .values({
+          contentId: parseInt(contentId),
+          tagId: tagRecord[0].id,
+          createdAt: new Date()
+        });
+
+      res.json({ 
+        success: true, 
+        message: 'Tag applied successfully',
+        tagId: tagRecord[0].id 
+      });
+    } catch (error) {
+      console.error('Error applying tag:', error);
+      res.status(500).json({ error: 'Failed to apply tag' });
+    }
+  });
+
+  // Tag Intelligence API Endpoints (must come before /api/tags/:id)
+  
   // AI-powered tag suggestions
   app.post('/api/tags/ai-suggestions', isAuthenticated, async (req: any, res) => {
     try {
