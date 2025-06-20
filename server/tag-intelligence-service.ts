@@ -503,15 +503,10 @@ Format as JSON array:
 
     return validated.sort((a, b) => b.confidence - a.confidence);
   }
-        reasoning: 'Content type classification'
-      });
-    }
-
-    return fallbackSuggestions.slice(0, 5);
-  }
 
   private async getUserTagPreferences(userId: string): Promise<{
     preferredTags: string[];
+    recentTags: string[];
     categoryPreferences: Record<string, number>;
   }> {
     try {
