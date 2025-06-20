@@ -2224,36 +2224,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create or get tag using storage instead of direct db access
       let tagRecord;
       try {
-        tagRecord = await storage.searchTags(tag.toLowerCase(), { limit: 1 });
+        tagRecord = await storage.searchTags(tag.toLowerCase());
+        if (!tagRecord || tagRecord.length === 0) {
+          // Try to create new tag
+          try {
+            const newTag = await storage.createTag({
+              name: tag.toLowerCase(),
+              category: 'topic',
+              description: `Auto-generated tag: ${tag}`,
+              createdById: req.user.id
+            });
+            tagRecord = [newTag];
+          } catch (createError) {
+            // Tag might already exist, search again
+            tagRecord = await storage.searchTags(tag.toLowerCase());
+          }
+        }
       } catch (error) {
-        tagRecord = [];
+        console.error('Error searching tags:', error);
+        return res.status(500).json({ error: 'Failed to process tag' });
       }
 
-      if (tagRecord.length === 0) {
-        const newTag = await storage.createTag({
-          name: tag.toLowerCase(),
-            category: 'topic',
-            description: `Auto-generated tag: ${tag}`
-          })
-          .returning();
-        tagRecord = newTag;
+      if (!tagRecord || tagRecord.length === 0) {
+        return res.status(500).json({ error: 'Unable to create or find tag' });
       }
 
-      // Check if tag is already applied
-      const existingAssociation = await db
-        .select()
-        .from(contentTags)
-        .where(and(
-          eq(contentTags.contentId, parseInt(contentId)),
-          eq(contentTags.tagId, tagRecord[0].id)
-        ))
-        .limit(1);
+      const tagId = tagRecord[0].id;
 
-      if (existingAssociation.length > 0) {
-        return res.json({ 
+      // Apply tag to content using storage
+      try {
+        const contentTag = await storage.addTagToContent(
+          tagId,
+          contentType,
+          parseInt(contentId),
+          req.user.id
+        );
+
+        console.log(`✓ Tag "${tag}" successfully applied to ${contentType} (ID: ${contentId}) by user ${req.user.id}`);
+        res.json({ 
           success: true, 
-          message: 'Tag already applied',
-          tagId: tagRecord[0].id 
+          message: `Tag "${tag}" applied to ${contentType}`,
+          tagId,
+          contentTag 
         });
       }
 
