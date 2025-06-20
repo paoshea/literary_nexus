@@ -1,0 +1,410 @@
+import { db } from './db';
+import { 
+  userAnalytics, 
+  writingSessions,
+  userWritingStats,
+  writingGoals,
+  users,
+  type InsertUserAnalytics,
+  type InsertWritingSession,
+  type InsertUserWritingStats,
+  type InsertWritingGoal
+} from '@shared/schema';
+import { eq } from 'drizzle-orm';
+
+/**
+ * Comprehensive Writing Analytics Data Seeding Script
+ * Generates realistic historical writing data for meaningful analytics visualization
+ */
+
+interface WritingPattern {
+  baseWordsPerDay: number;
+  consistency: number; // 0-1, how consistent the writer is
+  weekendBoost: number; // multiplier for weekend writing
+  seasonality: number; // 0-1, how much seasonal variation
+  streakProne: boolean; // whether this writer tends to have streaks
+}
+
+interface DayEntry {
+  date: Date;
+  wordsWritten: number;
+  sessionsCount: number;
+  averageSessionLength: number;
+  chaptersCompleted: number;
+}
+
+class WritingAnalyticsSeeder {
+  
+  private readonly WRITING_PATTERNS: WritingPattern[] = [
+    {
+      baseWordsPerDay: 800,
+      consistency: 0.9,
+      weekendBoost: 1.5,
+      seasonality: 0.3,
+      streakProne: true
+    },
+    {
+      baseWordsPerDay: 1200,
+      consistency: 0.7,
+      weekendBoost: 0.8,
+      seasonality: 0.5,
+      streakProne: false
+    },
+    {
+      baseWordsPerDay: 500,
+      consistency: 0.6,
+      weekendBoost: 2.0,
+      seasonality: 0.2,
+      streakProne: true
+    }
+  ];
+
+  private readonly PROJECT_TYPES = [
+    'Novel Chapter 1', 'Short Story Draft', 'Blog Post', 'Research Notes',
+    'Character Development', 'Plot Outline', 'Poetry Collection', 'Memoir Chapter',
+    'Technical Article', 'Creative Writing Exercise', 'Journal Entry', 'Book Review'
+  ];
+
+  private readonly SESSION_TYPES = ['draft', 'edit', 'research', 'planning', 'review'];
+
+  /**
+   * Generate realistic writing data for a user over the past 120 days
+   */
+  async seedUserWritingData(userId: string): Promise<void> {
+    console.log(`Seeding writing analytics data for user ${userId}...`);
+    
+    // Select a random writing pattern for this user
+    const pattern = this.WRITING_PATTERNS[Math.floor(Math.random() * this.WRITING_PATTERNS.length)];
+    
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - 120); // 4 months of data
+    
+    const dailyEntries: DayEntry[] = [];
+    let currentStreak = 0;
+    let totalWords = 0;
+    let totalSessions = 0;
+    let totalChapters = 0;
+    
+    // Generate daily writing data
+    for (let day = 0; day < 120; day++) {
+      const currentDate = new Date(startDate);
+      currentDate.setDate(startDate.getDate() + day);
+      
+      const dayEntry = this.generateDayData(currentDate, pattern, currentStreak);
+      
+      if (dayEntry.wordsWritten > 0) {
+        currentStreak++;
+        dailyEntries.push(dayEntry);
+        totalWords += dayEntry.wordsWritten;
+        totalSessions += dayEntry.sessionsCount;
+        totalChapters += dayEntry.chaptersCompleted;
+      } else {
+        currentStreak = 0;
+      }
+    }
+
+    // Clear existing data for this user
+    await db.delete(userAnalytics).where(eq(userAnalytics.userId, userId));
+    await db.delete(writingSessions).where(eq(writingSessions.userId, userId));
+    await db.delete(userWritingStats).where(eq(userWritingStats.userId, userId));
+    await db.delete(writingGoals).where(eq(writingGoals.userId, userId));
+
+    // Insert user analytics entries
+    const analyticsEntries: InsertUserAnalytics[] = dailyEntries.map(entry => ({
+      userId,
+      date: entry.date,
+      wordsWritten: entry.wordsWritten,
+      chaptersCompleted: entry.chaptersCompleted,
+      sessionsCount: entry.sessionsCount,
+      averageSessionLength: entry.averageSessionLength,
+      readingTime: Math.round(Math.random() * 45 + 15), // 15-60 minutes
+      booksRead: entry.chaptersCompleted > 0 ? 1 : 0,
+      notificationsReceived: Math.floor(Math.random() * 3),
+      engagementScore: Math.round((entry.wordsWritten / 10) + (entry.sessionsCount * 5) + Math.random() * 20)
+    }));
+
+    if (analyticsEntries.length > 0) {
+      await db.insert(userAnalytics).values(analyticsEntries);
+    }
+
+    // Generate writing sessions
+    const sessions: InsertWritingSession[] = [];
+    let sessionId = 1;
+
+    for (const dayEntry of dailyEntries) {
+      for (let session = 0; session < dayEntry.sessionsCount; session++) {
+        const wordsPerSession = Math.round(dayEntry.wordsWritten / dayEntry.sessionsCount);
+        const sessionDuration = Math.round(dayEntry.averageSessionLength + (Math.random() - 0.5) * 20);
+        
+        sessions.push({
+          userId,
+          projectName: this.PROJECT_TYPES[Math.floor(Math.random() * this.PROJECT_TYPES.length)],
+          sessionType: this.SESSION_TYPES[Math.floor(Math.random() * this.SESSION_TYPES.length)] as any,
+          targetWordCount: Math.round(wordsPerSession * (1 + Math.random() * 0.3)),
+          actualWordCount: wordsPerSession,
+          durationMinutes: sessionDuration,
+          status: Math.random() > 0.1 ? 'completed' : 'paused',
+          notes: this.generateSessionNotes(),
+          createdAt: dayEntry.date,
+          updatedAt: dayEntry.date
+        });
+      }
+    }
+
+    if (sessions.length > 0) {
+      await db.insert(writingSessions).values(sessions);
+    }
+
+    // Calculate comprehensive user writing stats
+    const longestStreak = this.calculateLongestStreak(dailyEntries);
+    const averageSessionLength = dailyEntries.reduce((sum, entry) => sum + entry.averageSessionLength, 0) / dailyEntries.length;
+    const totalWritingTime = totalSessions * averageSessionLength;
+    
+    // Insert user writing stats
+    const userStats: InsertUserWritingStats = {
+      userId,
+      totalWritingTime: Math.round(totalWritingTime),
+      totalWordsWritten: totalWords,
+      totalSessions,
+      longestSession: Math.max(...dailyEntries.map(e => e.averageSessionLength)),
+      currentStreak,
+      longestStreak,
+      totalPoints: Math.round(totalWords * 0.1 + totalSessions * 10 + totalChapters * 50),
+      level: Math.min(Math.floor(totalWords / 5000) + 1, 20),
+      experiencePoints: Math.round(totalWords * 0.05),
+      achievementsUnlocked: this.generateAchievements(totalWords, currentStreak, longestStreak),
+      lastWritingDate: dailyEntries[dailyEntries.length - 1]?.date || new Date(),
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+
+    await db.insert(userWritingStats).values(userStats);
+
+    // Insert realistic writing goals
+    const goals: InsertWritingGoal[] = [
+      {
+        userId,
+        goalType: 'daily_words',
+        targetValue: pattern.baseWordsPerDay,
+        currentValue: Math.round(totalWords / dailyEntries.length),
+        targetDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
+        isCompleted: false,
+        description: 'Daily writing target',
+        createdAt: new Date(),
+        updatedAt: new Date()
+      },
+      {
+        userId,
+        goalType: 'weekly_sessions',
+        targetValue: 5,
+        currentValue: Math.round(totalSessions / 17), // ~17 weeks of data
+        targetDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 1 week from now
+        isCompleted: false,
+        description: 'Weekly writing sessions',
+        createdAt: new Date(),
+        updatedAt: new Date()
+      },
+      {
+        userId,
+        goalType: 'monthly_chapters',
+        targetValue: 4,
+        currentValue: Math.round(totalChapters / 4), // 4 months of data
+        targetDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
+        isCompleted: totalChapters >= 16,
+        description: 'Monthly chapter completion goal',
+        createdAt: new Date(),
+        updatedAt: new Date()
+      }
+    ];
+
+    await db.insert(writingGoals).values(goals);
+
+    console.log(`✅ Seeded writing data for user ${userId}:`);
+    console.log(`   📝 ${dailyEntries.length} writing days`);
+    console.log(`   📊 ${totalWords.toLocaleString()} total words`);
+    console.log(`   🎯 ${totalSessions} writing sessions`);
+    console.log(`   📚 ${totalChapters} chapters completed`);
+    console.log(`   🔥 ${currentStreak} day current streak`);
+    console.log(`   🏆 ${longestStreak} day longest streak`);
+  }
+
+  /**
+   * Generate writing data for a specific day based on patterns
+   */
+  private generateDayData(date: Date, pattern: WritingPattern, currentStreak: number): DayEntry {
+    const dayOfWeek = date.getDay();
+    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+    const dayOfYear = Math.floor((date.getTime() - new Date(date.getFullYear(), 0, 0).getTime()) / (1000 * 60 * 60 * 24));
+    
+    // Base probability of writing on this day
+    let writeProbability = pattern.consistency;
+    
+    // Weekend boost/penalty
+    if (isWeekend) {
+      writeProbability *= pattern.weekendBoost;
+    }
+    
+    // Seasonal variation (more writing in winter months)
+    const seasonalFactor = 1 + pattern.seasonality * Math.sin((dayOfYear / 365) * 2 * Math.PI + Math.PI);
+    writeProbability *= seasonalFactor;
+    
+    // Streak momentum
+    if (pattern.streakProne && currentStreak > 0) {
+      writeProbability *= (1 + Math.min(currentStreak * 0.05, 0.3));
+    }
+    
+    // Random variation
+    writeProbability *= (0.7 + Math.random() * 0.6);
+    
+    // Decide if writing happens this day
+    if (Math.random() > writeProbability) {
+      return {
+        date,
+        wordsWritten: 0,
+        sessionsCount: 0,
+        averageSessionLength: 0,
+        chaptersCompleted: 0
+      };
+    }
+    
+    // Calculate writing metrics for this day
+    const baseWords = pattern.baseWordsPerDay * seasonalFactor;
+    const wordVariation = baseWords * 0.4 * (Math.random() - 0.5);
+    const wordsWritten = Math.max(50, Math.round(baseWords + wordVariation));
+    
+    const sessionsCount = Math.max(1, Math.round(1 + Math.random() * 2)); // 1-3 sessions
+    const averageSessionLength = Math.round(30 + Math.random() * 60); // 30-90 minutes
+    
+    // Chapter completion (roughly every 2000-3000 words)
+    const chaptersCompleted = wordsWritten > 2000 && Math.random() > 0.6 ? 1 : 0;
+    
+    return {
+      date,
+      wordsWritten,
+      sessionsCount,
+      averageSessionLength,
+      chaptersCompleted
+    };
+  }
+
+  /**
+   * Calculate the longest writing streak from daily entries
+   */
+  private calculateLongestStreak(dailyEntries: DayEntry[]): number {
+    let longestStreak = 0;
+    let currentStreak = 0;
+    
+    // Sort entries by date
+    const sortedEntries = [...dailyEntries].sort((a, b) => a.date.getTime() - b.date.getTime());
+    
+    for (let i = 0; i < sortedEntries.length; i++) {
+      if (sortedEntries[i].wordsWritten > 0) {
+        currentStreak++;
+        longestStreak = Math.max(longestStreak, currentStreak);
+      } else {
+        currentStreak = 0;
+      }
+    }
+    
+    return longestStreak;
+  }
+
+  /**
+   * Generate realistic session notes
+   */
+  private generateSessionNotes(): string {
+    const notes = [
+      'Good flow today, characters coming together',
+      'Struggled with dialogue but made progress',
+      'Research heavy session, lots of worldbuilding',
+      'Edited previous chapter, improved pacing',
+      'New plot twist came to me mid-session',
+      'Character development breakthrough',
+      'Tough writing day but pushed through',
+      'Exceeded word count goal today',
+      'Great writing momentum, ideas flowing',
+      'Revised opening paragraph multiple times',
+      'Strong ending to this chapter',
+      'Need to research historical details tomorrow'
+    ];
+    
+    return Math.random() > 0.3 ? notes[Math.floor(Math.random() * notes.length)] : '';
+  }
+
+  /**
+   * Generate achievement IDs based on writing progress
+   */
+  private generateAchievements(totalWords: number, currentStreak: number, longestStreak: number): number[] {
+    const achievements: number[] = [];
+    
+    // Word count achievements
+    if (totalWords >= 1000) achievements.push(1);
+    if (totalWords >= 5000) achievements.push(2);
+    if (totalWords >= 10000) achievements.push(3);
+    if (totalWords >= 25000) achievements.push(4);
+    if (totalWords >= 50000) achievements.push(5);
+    
+    // Streak achievements
+    if (longestStreak >= 7) achievements.push(6);
+    if (longestStreak >= 14) achievements.push(7);
+    if (longestStreak >= 30) achievements.push(8);
+    
+    // Current streak achievement
+    if (currentStreak >= 5) achievements.push(9);
+    if (currentStreak >= 10) achievements.push(10);
+    
+    return achievements;
+  }
+
+  /**
+   * Seed data for all existing users
+   */
+  async seedAllUsers(): Promise<void> {
+    console.log('🌱 Starting comprehensive writing analytics seeding...');
+    
+    // Get all user IDs
+    const allUsers = await db.select({ id: users.id }).from(users);
+    
+    for (const user of allUsers) {
+      await this.seedUserWritingData(user.id);
+    }
+    
+    console.log(`🎉 Successfully seeded writing analytics for ${allUsers.length} users!`);
+    console.log('📈 Analytics dashboards now have meaningful historical data for trend visualization');
+  }
+
+  /**
+   * Seed data for a specific user
+   */
+  async seedSingleUser(userId: string): Promise<void> {
+    console.log(`🌱 Seeding writing analytics for user ${userId}...`);
+    await this.seedUserWritingData(userId);
+    console.log('✅ Single user seeding completed!');
+  }
+}
+
+// Export seeding functions
+export const writingAnalyticsSeeder = new WritingAnalyticsSeeder();
+
+// CLI interface for running seeding
+if (require.main === module) {
+  const args = process.argv.slice(2);
+  const command = args[0];
+  
+  if (command === 'all') {
+    writingAnalyticsSeeder.seedAllUsers()
+      .then(() => console.log('✅ All users seeded successfully'))
+      .catch((error) => console.error('❌ Seeding failed:', error))
+      .finally(() => process.exit(0));
+  } else if (command === 'user' && args[1]) {
+    writingAnalyticsSeeder.seedSingleUser(args[1])
+      .then(() => console.log(`✅ User ${args[1]} seeded successfully`))
+      .catch((error) => console.error('❌ Seeding failed:', error))
+      .finally(() => process.exit(0));
+  } else {
+    console.log('Usage:');
+    console.log('  npm run seed-writing all              # Seed all users');
+    console.log('  npm run seed-writing user <userId>    # Seed specific user');
+    process.exit(1);
+  }
+}
