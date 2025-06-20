@@ -64,7 +64,7 @@ class WritingAnalyticsSeeder {
     'Technical Article', 'Creative Writing Exercise', 'Journal Entry', 'Book Review'
   ];
 
-  private readonly SESSION_TYPES = ['draft', 'edit', 'research', 'planning', 'review'];
+  private readonly SESSION_TYPES = ['draft', 'edit', 'research', 'outline', 'review'];
 
   /**
    * Generate realistic writing data for a user over the past 120 days
@@ -141,7 +141,7 @@ class WritingAnalyticsSeeder {
           target_word_count: Math.round(wordsPerSession * (1 + Math.random() * 0.3)),
           actual_word_count: wordsPerSession,
           duration_minutes: sessionDuration,
-          status: Math.random() > 0.1 ? 'completed' : 'paused',
+          status: Math.random() > 0.1 ? 'completed' : 'active',
           notes: this.generateSessionNotes(),
           created_at: dayEntry.date,
           updated_at: dayEntry.date
