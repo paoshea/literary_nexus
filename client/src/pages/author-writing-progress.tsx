@@ -125,12 +125,12 @@ export default function AuthorWritingProgress() {
 
   if (analyticsLoading || goalsLoading) {
     return (
-      <div className="container mx-auto py-8">
-        <div className="animate-pulse space-y-6">
-          <div className="h-8 bg-gray-200 rounded w-1/3"></div>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="container mx-auto py-4 sm:py-8 px-4 sm:px-6">
+        <div className="animate-pulse space-y-4 sm:space-y-6">
+          <div className="h-6 sm:h-8 bg-gray-200 dark:bg-gray-700 rounded w-2/3 sm:w-1/3"></div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
             {[...Array(4)].map((_, i) => (
-              <div key={i} className="h-32 bg-gray-200 rounded"></div>
+              <div key={i} className="h-24 sm:h-32 bg-gray-200 dark:bg-gray-700 rounded"></div>
             ))}
           </div>
         </div>
@@ -139,21 +139,21 @@ export default function AuthorWritingProgress() {
   }
 
   return (
-    <div className="container mx-auto py-8 space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Writing Progress</h1>
-          <p className="text-muted-foreground">Track your writing journey and achieve your goals</p>
+    <div className="container mx-auto py-4 sm:py-8 px-4 sm:px-6 space-y-6 sm:space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="text-center sm:text-left">
+          <h1 className="text-2xl sm:text-3xl font-bold">Writing Progress</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">Track your writing journey and achieve your goals</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <Dialog open={showTrackProgress} onOpenChange={setShowTrackProgress}>
             <DialogTrigger asChild>
-              <Button>
+              <Button className="w-full sm:w-auto">
                 <PenTool className="h-4 w-4 mr-2" />
                 Track Progress
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-md">
+            <DialogContent className="max-w-md mx-4 max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Track Writing Progress</DialogTitle>
               </DialogHeader>
@@ -237,12 +237,12 @@ export default function AuthorWritingProgress() {
 
           <Dialog open={showSetGoal} onOpenChange={setShowSetGoal}>
             <DialogTrigger asChild>
-              <Button variant="outline">
+              <Button variant="outline" className="w-full sm:w-auto">
                 <Target className="h-4 w-4 mr-2" />
                 Set Goal
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-md">
+            <DialogContent className="max-w-md mx-4 max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Set Writing Goal</DialogTitle>
               </DialogHeader>
@@ -317,15 +317,15 @@ export default function AuthorWritingProgress() {
       </div>
 
       {/* Progress Overview Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Words</CardTitle>
             <PenTool className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{analytics?.totalWords?.toLocaleString() || 0}</div>
-            <p className="text-xs text-muted-foreground">
+          <CardContent className="pt-2">
+            <div className="text-xl sm:text-2xl font-bold">{analytics?.totalWords?.toLocaleString() || 0}</div>
+            <p className="text-xs text-muted-foreground mt-1">
               {analytics?.averageWordsPerDay || 0} per day average
             </p>
           </CardContent>
@@ -336,9 +336,9 @@ export default function AuthorWritingProgress() {
             <CardTitle className="text-sm font-medium">Current Streak</CardTitle>
             <Flame className="h-4 w-4 text-orange-500" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{analytics?.currentStreak || 0}</div>
-            <p className="text-xs text-muted-foreground">
+          <CardContent className="pt-2">
+            <div className="text-xl sm:text-2xl font-bold">{analytics?.currentStreak || 0}</div>
+            <p className="text-xs text-muted-foreground mt-1">
               Longest: {analytics?.longestStreak || 0} days
             </p>
           </CardContent>
@@ -349,9 +349,9 @@ export default function AuthorWritingProgress() {
             <CardTitle className="text-sm font-medium">Total Sessions</CardTitle>
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{analytics?.totalSessions || 0}</div>
-            <p className="text-xs text-muted-foreground">
+          <CardContent className="pt-2">
+            <div className="text-xl sm:text-2xl font-bold">{analytics?.totalSessions || 0}</div>
+            <p className="text-xs text-muted-foreground mt-1">
               {Math.round(analytics?.averageSessionLength || 0)} min average
             </p>
           </CardContent>
@@ -362,42 +362,42 @@ export default function AuthorWritingProgress() {
             <CardTitle className="text-sm font-medium">Chapters Complete</CardTitle>
             <BookOpen className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{analytics?.totalChapters || 0}</div>
-            <p className="text-xs text-muted-foreground">
+          <CardContent className="pt-2">
+            <div className="text-xl sm:text-2xl font-bold">{analytics?.totalChapters || 0}</div>
+            <p className="text-xs text-muted-foreground mt-1">
               {analytics?.writingDaysThisWeek || 0} writing days this week
             </p>
           </CardContent>
         </Card>
       </div>
 
-      <Tabs defaultValue="goals" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="goals">Active Goals</TabsTrigger>
-          <TabsTrigger value="milestones">Milestones</TabsTrigger>
-          <TabsTrigger value="testing">Testing</TabsTrigger>
+      <Tabs defaultValue="goals" className="space-y-4 sm:space-y-6">
+        <TabsList className="grid w-full grid-cols-3 h-9 sm:h-10">
+          <TabsTrigger value="goals" className="text-xs sm:text-sm">Active Goals</TabsTrigger>
+          <TabsTrigger value="milestones" className="text-xs sm:text-sm">Milestones</TabsTrigger>
+          <TabsTrigger value="testing" className="text-xs sm:text-sm">Testing</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="goals" className="space-y-6">
-          <div className="grid gap-6">
+        <TabsContent value="goals" className="space-y-4 sm:space-y-6">
+          <div className="grid gap-4 sm:gap-6">
             {goals?.length > 0 ? (
               goals.map((goal: any) => (
                 <Card key={goal.id}>
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="text-lg capitalize">
+                  <CardHeader className="pb-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                      <CardTitle className="text-base sm:text-lg capitalize">
                         {goal.goalType.replace('_', ' ')} Goal
                       </CardTitle>
-                      <Badge variant={goal.isActive ? 'default' : 'secondary'}>
+                      <Badge variant={goal.isActive ? 'default' : 'secondary'} className="w-fit">
                         {goal.isActive ? 'Active' : 'Inactive'}
                       </Badge>
                     </div>
                   </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div className="flex justify-between text-sm">
+                  <CardContent className="pt-0">
+                    <div className="space-y-3 sm:space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:justify-between gap-1 text-sm">
                         <span>Progress: {goal.currentProgress} / {goal.targetValue}</span>
-                        <span>{Math.round((goal.currentProgress / goal.targetValue) * 100)}%</span>
+                        <span className="font-medium">{Math.round((goal.currentProgress / goal.targetValue) * 100)}%</span>
                       </div>
                       <Progress 
                         value={(goal.currentProgress / goal.targetValue) * 100} 
@@ -414,13 +414,13 @@ export default function AuthorWritingProgress() {
               ))
             ) : (
               <Card>
-                <CardContent className="flex flex-col items-center justify-center py-8">
-                  <Target className="h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">No Goals Set</h3>
-                  <p className="text-muted-foreground text-center mb-4">
+                <CardContent className="flex flex-col items-center justify-center py-6 sm:py-8 px-4">
+                  <Target className="h-10 w-10 sm:h-12 sm:w-12 text-muted-foreground mb-3 sm:mb-4" />
+                  <h3 className="text-base sm:text-lg font-semibold mb-2 text-center">No Goals Set</h3>
+                  <p className="text-sm sm:text-base text-muted-foreground text-center mb-4 max-w-sm">
                     Set your first writing goal to start tracking your progress
                   </p>
-                  <Button onClick={() => setShowSetGoal(true)}>
+                  <Button onClick={() => setShowSetGoal(true)} className="w-full sm:w-auto">
                     <Plus className="h-4 w-4 mr-2" />
                     Set Your First Goal
                   </Button>
@@ -430,8 +430,8 @@ export default function AuthorWritingProgress() {
           </div>
         </TabsContent>
 
-        <TabsContent value="milestones" className="space-y-6">
-          <div className="grid gap-4">
+        <TabsContent value="milestones" className="space-y-4 sm:space-y-6">
+          <div className="grid gap-3 sm:gap-4">
             {[
               { threshold: 1000, title: 'First Thousand!', description: 'Written your first 1,000 words', achieved: (analytics?.totalWords || 0) >= 1000 },
               { threshold: 5000, title: 'Short Story Master', description: '5,000 words - complete short story length', achieved: (analytics?.totalWords || 0) >= 5000 },
@@ -440,23 +440,25 @@ export default function AuthorWritingProgress() {
               { threshold: 50000, title: 'NaNoWriMo Champion', description: '50,000 words - National Novel Writing Month goal', achieved: (analytics?.totalWords || 0) >= 50000 },
               { threshold: 100000, title: 'Century Milestone', description: '100,000 words - full-length novel', achieved: (analytics?.totalWords || 0) >= 100000 },
             ].map((milestone) => (
-              <Card key={milestone.threshold} className={milestone.achieved ? 'border-green-200 bg-green-50' : ''}>
-                <CardHeader className="flex flex-row items-center space-y-0 pb-2">
-                  <div className="flex items-center space-x-3">
-                    {milestone.achieved ? (
-                      <CheckCircle className="h-6 w-6 text-green-600" />
-                    ) : (
-                      <Award className="h-6 w-6 text-muted-foreground" />
-                    )}
-                    <div>
-                      <CardTitle className="text-lg">{milestone.title}</CardTitle>
-                      <p className="text-sm text-muted-foreground">{milestone.description}</p>
+              <Card key={milestone.threshold} className={milestone.achieved ? 'border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-950' : ''}>
+                <CardHeader className="pb-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+                    <div className="flex items-start sm:items-center space-x-3 flex-1">
+                      {milestone.achieved ? (
+                        <CheckCircle className="h-5 w-5 sm:h-6 sm:w-6 text-green-600 mt-0.5 sm:mt-0 flex-shrink-0" />
+                      ) : (
+                        <Award className="h-5 w-5 sm:h-6 sm:w-6 text-muted-foreground mt-0.5 sm:mt-0 flex-shrink-0" />
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <CardTitle className="text-base sm:text-lg leading-tight">{milestone.title}</CardTitle>
+                        <p className="text-xs sm:text-sm text-muted-foreground mt-1 break-words">{milestone.description}</p>
+                      </div>
                     </div>
-                  </div>
-                  <div className="ml-auto">
-                    <Badge variant={milestone.achieved ? 'default' : 'outline'}>
-                      {milestone.threshold.toLocaleString()} words
-                    </Badge>
+                    <div className="flex justify-end sm:justify-start">
+                      <Badge variant={milestone.achieved ? 'default' : 'outline'} className="text-xs">
+                        {milestone.threshold.toLocaleString()} words
+                      </Badge>
+                    </div>
                   </div>
                 </CardHeader>
               </Card>
@@ -464,11 +466,11 @@ export default function AuthorWritingProgress() {
           </div>
         </TabsContent>
 
-        <TabsContent value="testing" className="space-y-6">
+        <TabsContent value="testing" className="space-y-4 sm:space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle>Notification Testing</CardTitle>
-              <p className="text-sm text-muted-foreground">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base sm:text-lg">Notification Testing</CardTitle>
+              <p className="text-xs sm:text-sm text-muted-foreground">
                 Test the Author Tier Writing Progress Notifications system
               </p>
             </CardHeader>
@@ -476,26 +478,26 @@ export default function AuthorWritingProgress() {
               <Button 
                 onClick={() => triggerWeeklySummary.mutate()}
                 disabled={triggerWeeklySummary.isPending}
-                className="w-full"
+                className="w-full h-11"
               >
                 {triggerWeeklySummary.isPending ? 'Sending...' : 'Send Weekly Progress Summary'}
               </Button>
               
               {triggerWeeklySummary.isSuccess && (
-                <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
-                  <p className="text-green-800">Weekly summary sent successfully!</p>
+                <div className="p-3 sm:p-4 bg-green-50 border border-green-200 rounded-lg dark:bg-green-950 dark:border-green-800">
+                  <p className="text-sm text-green-800 dark:text-green-200">Weekly summary sent successfully!</p>
                 </div>
               )}
               
               {triggerWeeklySummary.isError && (
-                <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-                  <p className="text-red-800">Failed to send weekly summary. Please try again.</p>
+                <div className="p-3 sm:p-4 bg-red-50 border border-red-200 rounded-lg dark:bg-red-950 dark:border-red-800">
+                  <p className="text-sm text-red-800 dark:text-red-200">Failed to send weekly summary. Please try again.</p>
                 </div>
               )}
               
-              <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <h4 className="font-semibold text-blue-900 mb-2">Author Tier Benefits</h4>
-                <ul className="text-sm text-blue-800 space-y-1">
+              <div className="p-3 sm:p-4 bg-blue-50 border border-blue-200 rounded-lg dark:bg-blue-950 dark:border-blue-800">
+                <h4 className="font-semibold text-blue-900 dark:text-blue-200 mb-2">Author Tier Benefits</h4>
+                <ul className="text-xs sm:text-sm text-blue-800 dark:text-blue-300 space-y-1">
                   <li>• Daily writing goal notifications</li>
                   <li>• Milestone achievement celebrations</li>
                   <li>• Weekly progress summaries with insights</li>
