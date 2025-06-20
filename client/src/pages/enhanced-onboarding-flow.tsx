@@ -273,7 +273,7 @@ export default function EnhancedOnboardingFlow() {
   };
 
   const handleCompleteSetup = () => {
-    if (!selectedRole || !selectedTier) return;
+    if (!selectedRole || !selectedTier || setupRoleMutation.isPending || setupRoleMutation.isSuccess) return;
 
     const setupData = {
       role: selectedRole,
@@ -706,13 +706,18 @@ export default function EnhancedOnboardingFlow() {
                   <Button 
                     size="lg"
                     onClick={handleCompleteSetup}
-                    disabled={setupRoleMutation.isPending}
+                    disabled={setupRoleMutation.isPending || setupRoleMutation.isSuccess}
                     className="px-8"
                   >
                     {setupRoleMutation.isPending ? (
                       <>
                         <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
-                        Setting up...
+                        Setting up your account...
+                      </>
+                    ) : setupRoleMutation.isSuccess ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
+                        Redirecting...
                       </>
                     ) : (
                       <>
