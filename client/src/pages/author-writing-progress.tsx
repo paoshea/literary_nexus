@@ -1,0 +1,513 @@
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { 
+  Target, 
+  TrendingUp, 
+  Clock, 
+  BookOpen, 
+  Award, 
+  Calendar,
+  PenTool,
+  BarChart3,
+  Flame,
+  Plus,
+  CheckCircle,
+  Star
+} from 'lucide-react';
+
+const trackProgressSchema = z.object({
+  wordsWritten: z.number().min(0, 'Words written must be positive'),
+  chaptersCompleted: z.number().min(0, 'Chapters completed must be positive'),
+  sessionDuration: z.number().min(1, 'Session duration must be at least 1 minute'),
+  bookId: z.string().optional(),
+  chapterTitle: z.string().optional(),
+});
+
+const setGoalSchema = z.object({
+  goalType: z.enum(['daily_words', 'weekly_words', 'monthly_words', 'total_words', 'chapters']),
+  targetValue: z.number().min(1, 'Target value must be positive'),
+  deadline: z.string().optional(),
+});
+
+type TrackProgressForm = z.infer<typeof trackProgressSchema>;
+type SetGoalForm = z.infer<typeof setGoalSchema>;
+
+export default function AuthorWritingProgress() {
+  const [showTrackProgress, setShowTrackProgress] = useState(false);
+  const [showSetGoal, setShowSetGoal] = useState(false);
+  const queryClient = useQueryClient();
+
+  const { data: analytics, isLoading: analyticsLoading } = useQuery({
+    queryKey: ['/api/writing/analytics'],
+    queryFn: () => fetch('/api/writing/analytics').then(res => res.json())
+  });
+
+  const { data: goals, isLoading: goalsLoading } = useQuery({
+    queryKey: ['/api/writing/goals'],
+    queryFn: () => fetch('/api/writing/goals').then(res => res.json())
+  });
+
+  const trackProgressForm = useForm<TrackProgressForm>({
+    resolver: zodResolver(trackProgressSchema),
+    defaultValues: {
+      wordsWritten: 0,
+      chaptersCompleted: 0,
+      sessionDuration: 30,
+    }
+  });
+
+  const setGoalForm = useForm<SetGoalForm>({
+    resolver: zodResolver(setGoalSchema),
+    defaultValues: {
+      goalType: 'daily_words',
+      targetValue: 500,
+    }
+  });
+
+  const trackProgressMutation = useMutation({
+    mutationFn: (data: TrackProgressForm) =>
+      fetch('/api/writing/track-progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      }).then(res => res.json()),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/writing/analytics'] });
+      setShowTrackProgress(false);
+      trackProgressForm.reset();
+    },
+  });
+
+  const setGoalMutation = useMutation({
+    mutationFn: (data: SetGoalForm) =>
+      fetch('/api/writing/set-goal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      }).then(res => res.json()),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/writing/goals'] });
+      setShowSetGoal(false);
+      setGoalForm.reset();
+    },
+  });
+
+  const triggerWeeklySummary = useMutation({
+    mutationFn: () =>
+      fetch('/api/writing/send-weekly-summary/9023199', {
+        method: 'POST',
+      }).then(res => res.json()),
+  });
+
+  const onTrackProgress = (data: TrackProgressForm) => {
+    trackProgressMutation.mutate(data);
+  };
+
+  const onSetGoal = (data: SetGoalForm) => {
+    setGoalMutation.mutate({
+      ...data,
+      deadline: data.deadline ? new Date(data.deadline).toISOString() : undefined,
+    });
+  };
+
+  if (analyticsLoading || goalsLoading) {
+    return (
+      <div className="container mx-auto py-8">
+        <div className="animate-pulse space-y-6">
+          <div className="h-8 bg-gray-200 rounded w-1/3"></div>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            {[...Array(4)].map((_, i) => (
+              <div key={i} className="h-32 bg-gray-200 rounded"></div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto py-8 space-y-8">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Writing Progress</h1>
+          <p className="text-muted-foreground">Track your writing journey and achieve your goals</p>
+        </div>
+        <div className="flex gap-2">
+          <Dialog open={showTrackProgress} onOpenChange={setShowTrackProgress}>
+            <DialogTrigger asChild>
+              <Button>
+                <PenTool className="h-4 w-4 mr-2" />
+                Track Progress
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-md">
+              <DialogHeader>
+                <DialogTitle>Track Writing Progress</DialogTitle>
+              </DialogHeader>
+              <Form {...trackProgressForm}>
+                <form onSubmit={trackProgressForm.handleSubmit(onTrackProgress)} className="space-y-4">
+                  <FormField
+                    control={trackProgressForm.control}
+                    name="wordsWritten"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Words Written</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="number" 
+                            {...field} 
+                            onChange={e => field.onChange(Number(e.target.value))}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={trackProgressForm.control}
+                    name="chaptersCompleted"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Chapters Completed</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="number" 
+                            {...field} 
+                            onChange={e => field.onChange(Number(e.target.value))}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={trackProgressForm.control}
+                    name="sessionDuration"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Session Duration (minutes)</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="number" 
+                            {...field} 
+                            onChange={e => field.onChange(Number(e.target.value))}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={trackProgressForm.control}
+                    name="chapterTitle"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Chapter Title (Optional)</FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="Chapter 1: Introduction" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <Button 
+                    type="submit" 
+                    className="w-full" 
+                    disabled={trackProgressMutation.isPending}
+                  >
+                    {trackProgressMutation.isPending ? 'Tracking...' : 'Track Progress'}
+                  </Button>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
+
+          <Dialog open={showSetGoal} onOpenChange={setShowSetGoal}>
+            <DialogTrigger asChild>
+              <Button variant="outline">
+                <Target className="h-4 w-4 mr-2" />
+                Set Goal
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-md">
+              <DialogHeader>
+                <DialogTitle>Set Writing Goal</DialogTitle>
+              </DialogHeader>
+              <Form {...setGoalForm}>
+                <form onSubmit={setGoalForm.handleSubmit(onSetGoal)} className="space-y-4">
+                  <FormField
+                    control={setGoalForm.control}
+                    name="goalType"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Goal Type</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select goal type" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="daily_words">Daily Words</SelectItem>
+                            <SelectItem value="weekly_words">Weekly Words</SelectItem>
+                            <SelectItem value="monthly_words">Monthly Words</SelectItem>
+                            <SelectItem value="total_words">Total Words</SelectItem>
+                            <SelectItem value="chapters">Chapters</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={setGoalForm.control}
+                    name="targetValue"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Target Value</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="number" 
+                            {...field} 
+                            onChange={e => field.onChange(Number(e.target.value))}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={setGoalForm.control}
+                    name="deadline"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Deadline (Optional)</FormLabel>
+                        <FormControl>
+                          <Input type="date" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <Button 
+                    type="submit" 
+                    className="w-full" 
+                    disabled={setGoalMutation.isPending}
+                  >
+                    {setGoalMutation.isPending ? 'Setting...' : 'Set Goal'}
+                  </Button>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
+
+      {/* Progress Overview Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Words</CardTitle>
+            <PenTool className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{analytics?.totalWords?.toLocaleString() || 0}</div>
+            <p className="text-xs text-muted-foreground">
+              {analytics?.averageWordsPerDay || 0} per day average
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Current Streak</CardTitle>
+            <Flame className="h-4 w-4 text-orange-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{analytics?.currentStreak || 0}</div>
+            <p className="text-xs text-muted-foreground">
+              Longest: {analytics?.longestStreak || 0} days
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Sessions</CardTitle>
+            <Clock className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{analytics?.totalSessions || 0}</div>
+            <p className="text-xs text-muted-foreground">
+              {Math.round(analytics?.averageSessionLength || 0)} min average
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Chapters Complete</CardTitle>
+            <BookOpen className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{analytics?.totalChapters || 0}</div>
+            <p className="text-xs text-muted-foreground">
+              {analytics?.writingDaysThisWeek || 0} writing days this week
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Tabs defaultValue="goals" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="goals">Active Goals</TabsTrigger>
+          <TabsTrigger value="milestones">Milestones</TabsTrigger>
+          <TabsTrigger value="testing">Testing</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="goals" className="space-y-6">
+          <div className="grid gap-6">
+            {goals?.length > 0 ? (
+              goals.map((goal: any) => (
+                <Card key={goal.id}>
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-lg capitalize">
+                        {goal.goalType.replace('_', ' ')} Goal
+                      </CardTitle>
+                      <Badge variant={goal.isActive ? 'default' : 'secondary'}>
+                        {goal.isActive ? 'Active' : 'Inactive'}
+                      </Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      <div className="flex justify-between text-sm">
+                        <span>Progress: {goal.currentProgress} / {goal.targetValue}</span>
+                        <span>{Math.round((goal.currentProgress / goal.targetValue) * 100)}%</span>
+                      </div>
+                      <Progress 
+                        value={(goal.currentProgress / goal.targetValue) * 100} 
+                        className="h-2"
+                      />
+                      {goal.deadline && (
+                        <p className="text-sm text-muted-foreground">
+                          Deadline: {new Date(goal.deadline).toLocaleDateString()}
+                        </p>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            ) : (
+              <Card>
+                <CardContent className="flex flex-col items-center justify-center py-8">
+                  <Target className="h-12 w-12 text-muted-foreground mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">No Goals Set</h3>
+                  <p className="text-muted-foreground text-center mb-4">
+                    Set your first writing goal to start tracking your progress
+                  </p>
+                  <Button onClick={() => setShowSetGoal(true)}>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Set Your First Goal
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="milestones" className="space-y-6">
+          <div className="grid gap-4">
+            {[
+              { threshold: 1000, title: 'First Thousand!', description: 'Written your first 1,000 words', achieved: (analytics?.totalWords || 0) >= 1000 },
+              { threshold: 5000, title: 'Short Story Master', description: '5,000 words - complete short story length', achieved: (analytics?.totalWords || 0) >= 5000 },
+              { threshold: 10000, title: 'Novella Territory', description: '10,000 words - entering novella length', achieved: (analytics?.totalWords || 0) >= 10000 },
+              { threshold: 25000, title: 'Quarter Century', description: '25,000 words - a quarter of a novel', achieved: (analytics?.totalWords || 0) >= 25000 },
+              { threshold: 50000, title: 'NaNoWriMo Champion', description: '50,000 words - National Novel Writing Month goal', achieved: (analytics?.totalWords || 0) >= 50000 },
+              { threshold: 100000, title: 'Century Milestone', description: '100,000 words - full-length novel', achieved: (analytics?.totalWords || 0) >= 100000 },
+            ].map((milestone) => (
+              <Card key={milestone.threshold} className={milestone.achieved ? 'border-green-200 bg-green-50' : ''}>
+                <CardHeader className="flex flex-row items-center space-y-0 pb-2">
+                  <div className="flex items-center space-x-3">
+                    {milestone.achieved ? (
+                      <CheckCircle className="h-6 w-6 text-green-600" />
+                    ) : (
+                      <Award className="h-6 w-6 text-muted-foreground" />
+                    )}
+                    <div>
+                      <CardTitle className="text-lg">{milestone.title}</CardTitle>
+                      <p className="text-sm text-muted-foreground">{milestone.description}</p>
+                    </div>
+                  </div>
+                  <div className="ml-auto">
+                    <Badge variant={milestone.achieved ? 'default' : 'outline'}>
+                      {milestone.threshold.toLocaleString()} words
+                    </Badge>
+                  </div>
+                </CardHeader>
+              </Card>
+            ))}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="testing" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Notification Testing</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                Test the Author Tier Writing Progress Notifications system
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Button 
+                onClick={() => triggerWeeklySummary.mutate()}
+                disabled={triggerWeeklySummary.isPending}
+                className="w-full"
+              >
+                {triggerWeeklySummary.isPending ? 'Sending...' : 'Send Weekly Progress Summary'}
+              </Button>
+              
+              {triggerWeeklySummary.isSuccess && (
+                <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+                  <p className="text-green-800">Weekly summary sent successfully!</p>
+                </div>
+              )}
+              
+              {triggerWeeklySummary.isError && (
+                <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
+                  <p className="text-red-800">Failed to send weekly summary. Please try again.</p>
+                </div>
+              )}
+              
+              <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <h4 className="font-semibold text-blue-900 mb-2">Author Tier Benefits</h4>
+                <ul className="text-sm text-blue-800 space-y-1">
+                  <li>• Daily writing goal notifications</li>
+                  <li>• Milestone achievement celebrations</li>
+                  <li>• Weekly progress summaries with insights</li>
+                  <li>• Writing streak tracking</li>
+                  <li>• Personalized encouragement messages</li>
+                  <li>• Professional email templates</li>
+                </ul>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

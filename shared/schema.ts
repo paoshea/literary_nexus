@@ -2438,6 +2438,20 @@ export const insertLiveSessionSchema = createInsertSchema(liveSessions).omit({
 // Writing Motivation System Type Definitions
 export type WritingGoal = typeof writingGoals.$inferSelect;
 export type InsertWritingGoal = typeof writingGoals.$inferInsert;
+
+export const insertWritingGoalSchema = createInsertSchema(writingGoals).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertWritingProgressSessionSchema = createInsertSchema(writingProgressSessions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertWritingProgressSession = z.infer<typeof insertWritingProgressSessionSchema>;
+export type WritingProgressSession = typeof writingProgressSessions.$inferSelect;
 export type MotivationContent = typeof motivationContent.$inferSelect;
 export type InsertMotivationContent = typeof motivationContent.$inferInsert;
 export type UserMotivationHistory = typeof userMotivationHistory.$inferSelect;
@@ -2454,12 +2468,6 @@ export type MotivationMilestone = typeof motivationMilestones.$inferSelect;
 export type InsertMotivationMilestone = typeof motivationMilestones.$inferInsert;
 
 // Writing Motivation System Insert Schemas
-export const insertWritingGoalSchema = createInsertSchema(writingGoals).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
 export const insertMotivationContentSchema = createInsertSchema(motivationContent).omit({
   id: true,
   usageCount: true,

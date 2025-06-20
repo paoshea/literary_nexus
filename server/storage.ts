@@ -5067,18 +5067,85 @@ export class DatabaseStorage implements IStorage {
 
   async createWritingGoal(goalData: any): Promise<any> {
     try {
-      // Create new writing goal
-      return {
-        id: Date.now(),
-        ...goalData,
-        currentValue: 0,
-        progress: 0,
-        status: "active",
-        createdAt: new Date().toISOString()
-      };
+      const [goal] = await db.insert(writingGoals).values(goalData).returning();
+      return goal;
     } catch (error) {
       console.error('Error creating writing goal:', error);
       throw error;
+    }
+  }
+
+  async getUsersByTier(tiers: string[]): Promise<User[]> {
+    try {
+      const usersResult = await db
+        .select()
+        .from(users)
+        .where(sql`${users.subscriptionTier} IN (${sql.join(tiers.map(tier => sql`${tier}`), sql`, `)})`)
+        .orderBy(users.firstName);
+      return usersResult;
+    } catch (error) {
+      console.error('Error fetching users by tier:', error);
+      return [];
+    }
+  }
+
+  async getUserWritingGoals(userId: string): Promise<WritingGoal[]> {
+    try {
+      const goals = await db
+        .select()
+        .from(writingGoals)
+        .where(eq(writingGoals.userId, userId))
+        .orderBy(desc(writingGoals.createdAt));
+      return goals;
+    } catch (error) {
+      console.error('Error fetching user writing goals:', error);
+      return [];
+    }
+  }
+
+  async updateWritingGoal(goalId: number, updates: any): Promise<WritingGoal> {
+    try {
+      const [updatedGoal] = await db
+        .update(writingGoals)
+        .set({ ...updates, updatedAt: new Date() })
+        .where(eq(writingGoals.id, goalId))
+        .returning();
+      return updatedGoal;
+    } catch (error) {
+      console.error('Error updating writing goal:', error);
+      throw error;
+    }
+  }
+
+  async createWritingProgressSession(session: InsertWritingProgressSession): Promise<WritingProgressSession> {
+    try {
+      const [newSession] = await db.insert(writingProgressSessions).values(session).returning();
+      return newSession;
+    } catch (error) {
+      console.error('Error creating writing progress session:', error);
+      throw error;
+    }
+  }
+
+  async getWritingProgressSessions(userId: string, fromDate?: Date): Promise<WritingProgressSession[]> {
+    try {
+      const query = db
+        .select()
+        .from(writingProgressSessions)
+        .where(eq(writingProgressSessions.userId, userId));
+      
+      if (fromDate) {
+        query.where(and(
+          eq(writingProgressSessions.userId, userId),
+          gte(writingProgressSessions.sessionDate, fromDate)
+        ));
+      }
+      
+      const sessions = await query.orderBy(desc(writingProgressSessions.sessionDate));
+      return sessions;
+    } catch (error) {
+      console.error('Error fetching writing progress sessions:', error);
+      return [];
     }
   }
 
