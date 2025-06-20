@@ -173,6 +173,7 @@ export const FEATURE_TIER_REQUIREMENTS: Record<string, SubscriptionTier> = {
   
   // Analytics features
   '/predictive-analytics': 'publisher',
+  '/prediction-reports': 'self_publisher', // Basic access (Revenue only)
   '/author-analytics': 'author',
   '/collaboration-analytics': 'reader',
   

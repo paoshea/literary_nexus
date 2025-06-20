@@ -27,6 +27,16 @@ interface PredictionReport {
 export default function PredictionReports() {
   const [selectedReport, setSelectedReport] = useState<PredictionReport | null>(null);
 
+  // Fetch user info for tier checking
+  const { data: user } = useQuery({
+    queryKey: ['/api/auth/user'],
+    queryFn: async () => {
+      const response = await fetch('/api/auth/user', { credentials: 'include' });
+      if (!response.ok) throw new Error('Not authenticated');
+      return response.json();
+    }
+  });
+
   // Fetch recent prediction reports
   const { data: reports, isLoading } = useQuery({
     queryKey: ['/api/prediction-reports'],
@@ -38,6 +48,11 @@ export default function PredictionReports() {
       return response.json();
     }
   });
+
+  // Check user tier access
+  const userTier = user?.subscriptionTier || 'free';
+  const hasPublisherAccess = hasAccessToTier(userTier, 'publisher') || user?.isFoundingMember;
+  const hasSelfPublisherAccess = hasAccessToTier(userTier, 'self_publisher') || user?.isFoundingMember;
 
   // Generate detailed report
   const generateReport = async (type: string, timeframe: string) => {
@@ -143,35 +158,101 @@ export default function PredictionReports() {
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Prediction Reports</h1>
             <p className="text-gray-600">Detailed analytics and methodology behind ML predictions</p>
+            {!hasPublisherAccess && hasSelfPublisherAccess && (
+              <div className="mt-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                <div className="flex items-center gap-2">
+                  <Target className="w-4 h-4 text-blue-600" />
+                  <span className="text-sm font-medium text-blue-900">Self-Publisher Access</span>
+                </div>
+                <p className="text-xs text-blue-700 mt-1">
+                  You have access to Revenue predictions. Upgrade to Publisher tier for complete analytics.
+                </p>
+              </div>
+            )}
+            {!hasSelfPublisherAccess && (
+              <div className="mt-2 p-3 bg-orange-50 border border-orange-200 rounded-lg">
+                <div className="flex items-center gap-2">
+                  <Lock className="w-4 h-4 text-orange-600" />
+                  <span className="text-sm font-medium text-orange-900">Upgrade Required</span>
+                </div>
+                <p className="text-xs text-orange-700 mt-1">
+                  Reports section requires Self-Publisher tier or higher. Click any locked button to upgrade.
+                </p>
+              </div>
+            )}
           </div>
           
           <div className="flex flex-wrap gap-2">
-            <Button 
-              onClick={() => generateReport('revenue', '3months')}
-              className="h-9 text-sm bg-blue-600 hover:bg-blue-700 text-white"
-              disabled={selectedReport?.dataSource === 'Generating...'}
-            >
-              <DollarSign className="w-4 h-4 mr-2" />
-              {selectedReport?.type === 'revenue' && selectedReport?.dataSource === 'Generating...' ? 'Generating...' : 'Revenue Report'}
-            </Button>
-            <Button 
-              onClick={() => generateReport('users', '1month')}
-              variant="outline"
-              className="h-9 text-sm border-blue-600 text-blue-600 hover:bg-blue-50"
-              disabled={selectedReport?.dataSource === 'Generating...'}
-            >
-              <Users className="w-4 h-4 mr-2" />
-              {selectedReport?.type === 'users' && selectedReport?.dataSource === 'Generating...' ? 'Generating...' : 'User Growth Report'}
-            </Button>
-            <Button 
-              onClick={() => generateReport('engagement', '6months')}
-              variant="outline"
-              className="h-9 text-sm border-green-600 text-green-600 hover:bg-green-50"
-              disabled={selectedReport?.dataSource === 'Generating...'}
-            >
-              <Activity className="w-4 h-4 mr-2" />
-              {selectedReport?.type === 'engagement' && selectedReport?.dataSource === 'Generating...' ? 'Generating...' : 'Engagement Report'}
-            </Button>
+            {/* Revenue Report - Self-Publisher+ */}
+            {hasSelfPublisherAccess ? (
+              <Button 
+                onClick={() => generateReport('revenue', '3months')}
+                className="h-9 text-sm bg-blue-600 hover:bg-blue-700 text-white"
+                disabled={selectedReport?.dataSource === 'Generating...'}
+              >
+                <DollarSign className="w-4 h-4 mr-2" />
+                {selectedReport?.type === 'revenue' && selectedReport?.dataSource === 'Generating...' ? 'Generating...' : 'Revenue Report'}
+              </Button>
+            ) : (
+              <UpgradePrompt currentTier={userTier} requiredTier="self_publisher" featureName="Revenue Reports">
+                <Button 
+                  variant="outline"
+                  className="h-9 text-sm border-gray-300 text-gray-400 cursor-not-allowed"
+                  disabled
+                >
+                  <Lock className="w-4 h-4 mr-2" />
+                  Revenue Report
+                </Button>
+              </UpgradePrompt>
+            )}
+
+            {/* User Growth Report - Publisher Only */}
+            {hasPublisherAccess ? (
+              <Button 
+                onClick={() => generateReport('users', '1month')}
+                variant="outline"
+                className="h-9 text-sm border-blue-600 text-blue-600 hover:bg-blue-50"
+                disabled={selectedReport?.dataSource === 'Generating...'}
+              >
+                <Users className="w-4 h-4 mr-2" />
+                {selectedReport?.type === 'users' && selectedReport?.dataSource === 'Generating...' ? 'Generating...' : 'User Growth Report'}
+              </Button>
+            ) : (
+              <UpgradePrompt currentTier={userTier} requiredTier="publisher" featureName="User Growth Reports">
+                <Button 
+                  variant="outline"
+                  className="h-9 text-sm border-gray-300 text-gray-400 cursor-not-allowed"
+                  disabled
+                >
+                  <Lock className="w-4 h-4 mr-2" />
+                  User Growth Report
+                </Button>
+              </UpgradePrompt>
+            )}
+
+            {/* Engagement Report - Publisher Only */}
+            {hasPublisherAccess ? (
+              <Button 
+                onClick={() => generateReport('engagement', '6months')}
+                variant="outline"
+                className="h-9 text-sm border-green-600 text-green-600 hover:bg-green-50"
+                disabled={selectedReport?.dataSource === 'Generating...'}
+              >
+                <Activity className="w-4 h-4 mr-2" />
+                {selectedReport?.type === 'engagement' && selectedReport?.dataSource === 'Generating...' ? 'Generating...' : 'Engagement Report'}
+              </Button>
+            ) : (
+              <UpgradePrompt currentTier={userTier} requiredTier="publisher" featureName="Engagement Reports">
+                <Button 
+                  variant="outline"
+                  className="h-9 text-sm border-gray-300 text-gray-400 cursor-not-allowed"
+                  disabled
+                >
+                  <Lock className="w-4 h-4 mr-2" />
+                  Engagement Report
+                </Button>
+              </UpgradePrompt>
+            )}
           </div>
         </div>
 
