@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -8,8 +8,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { BookOpen, Mail, Lock } from "lucide-react";
+import { BookOpen, Mail, Lock, TestTube, Copy, User, Crown } from "lucide-react";
 import { Link } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
 
 const loginSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -18,9 +19,37 @@ const loginSchema = z.object({
 
 type LoginFormData = z.infer<typeof loginSchema>;
 
+// Test user credentials from ACO documentation
+const TEST_USERS = [
+  { tier: "Free", email: "test.free@bookbridge.demo", name: "Free User", icon: User, color: "text-gray-600" },
+  { tier: "Reader", email: "test.reader@bookbridge.demo", name: "Reader User", icon: BookOpen, color: "text-blue-600" },
+  { tier: "Author", email: "test.author@bookbridge.demo", name: "Author User", icon: Lock, color: "text-green-600" },
+  { tier: "Self-Publisher", email: "test.selfpublisher@bookbridge.demo", name: "SelfPub User", icon: Mail, color: "text-orange-600" },
+  { tier: "Publisher", email: "test.publisher@bookbridge.demo", name: "Publisher User", icon: Crown, color: "text-purple-600" },
+  { tier: "Founding Member", email: "test.founder@bookbridge.demo", name: "Founding Member", icon: Crown, color: "text-gold-600" }
+];
+
 export default function AuthLogin() {
   const [isLoading, setIsLoading] = useState(false);
+  const [isPlatformOwner, setIsPlatformOwner] = useState(false);
   const { toast } = useToast();
+  const { user } = useAuth();
+
+  // Check if current user is Platform Owner
+  useEffect(() => {
+    const checkPlatformOwner = async () => {
+      try {
+        const response = await apiRequest("GET", "/api/auth/user");
+        if (response.ok) {
+          const userData = await response.json();
+          setIsPlatformOwner(userData.email === 'philip.a.oshea@gmail.com');
+        }
+      } catch (error) {
+        // User not authenticated, which is expected on login page
+      }
+    };
+    checkPlatformOwner();
+  }, []);
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -66,6 +95,23 @@ export default function AuthLogin() {
 
   const handleOAuthLogin = () => {
     window.location.href = "/api/login";
+  };
+
+  const handleTestLogin = (email: string) => {
+    form.setValue("email", email);
+    form.setValue("password", "password123");
+    toast({
+      title: "Test Credentials Filled",
+      description: `Ready to login as ${email}`,
+    });
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({
+      title: "Copied to Clipboard",
+      description: text,
+    });
   };
 
   return (
@@ -199,7 +245,62 @@ export default function AuthLogin() {
           </CardContent>
         </Card>
 
-
+        {/* Platform Owner Only - Test Credentials Card */}
+        {isPlatformOwner && (
+          <Card className="border-yellow-200 bg-yellow-50 dark:bg-yellow-950/20">
+            <CardHeader>
+              <CardTitle className="text-center flex items-center justify-center space-x-2 text-yellow-800 dark:text-yellow-200">
+                <TestTube className="h-5 w-5" />
+                <span>Platform Owner Test Credentials</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-sm text-yellow-700 dark:text-yellow-300 text-center">
+                Click any tier to auto-fill login credentials. All test accounts use password: <code className="bg-yellow-200 dark:bg-yellow-800 px-1 rounded">password123</code>
+              </p>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {TEST_USERS.map((testUser) => {
+                  const IconComponent = testUser.icon;
+                  return (
+                    <div
+                      key={testUser.tier}
+                      className="border border-yellow-300 rounded-lg p-3 hover:bg-yellow-100 dark:hover:bg-yellow-900/30 cursor-pointer transition-colors"
+                      onClick={() => handleTestLogin(testUser.email)}
+                    >
+                      <div className="flex items-center space-x-3">
+                        <IconComponent className={`h-4 w-4 ${testUser.color}`} />
+                        <div className="flex-1 min-w-0">
+                          <div className="font-medium text-sm text-gray-900 dark:text-gray-100">
+                            {testUser.tier}
+                          </div>
+                          <div className="text-xs text-gray-600 dark:text-gray-400 truncate">
+                            {testUser.email}
+                          </div>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 w-6 p-0"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            copyToClipboard(testUser.email);
+                          }}
+                        >
+                          <Copy className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              
+              <div className="text-xs text-yellow-600 dark:text-yellow-400 text-center">
+                Test accounts for ACO tier-based navigation testing. Only visible to Platform Owner.
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Sign Up Link */}
         <div className="text-center">
