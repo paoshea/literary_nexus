@@ -8352,11 +8352,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: 'Access denied' });
       }
 
-      await enhancedNotificationService.sendWeeklyProgressSummary(userId);
+      const { writingProgressService } = await import('./writing-progress-service');
+      await writingProgressService.generateWeeklyProgressSummary(userId);
       res.json({ success: true, message: 'Weekly summary sent successfully' });
     } catch (error) {
       console.error('Error sending weekly summary:', error);
       res.status(500).json({ error: 'Failed to send weekly summary' });
+    }
+  });
+
+  // Generate weekly summaries for all eligible users (scheduled task)
+  app.post('/api/writing/send-all-weekly-summaries', isAuthenticated, async (req, res) => {
+    try {
+      // Only platform owners can trigger bulk summaries
+      if ((req.user as any).platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: 'Access denied' });
+      }
+
+      const { writingProgressService } = await import('./writing-progress-service');
+      const eligibleUsers = await storage.getUsersByTier(['author', 'self_publisher', 'publisher']);
+      
+      let summariesSent = 0;
+      for (const user of eligibleUsers) {
+        try {
+          await writingProgressService.generateWeeklyProgressSummary(user.id);
+          summariesSent++;
+        } catch (error) {
+          console.error(`Failed to send weekly summary to user ${user.id}:`, error);
+        }
+      }
+      
+      res.json({ 
+        success: true, 
+        message: `Weekly summaries sent to ${summariesSent} users`,
+        summariesSent 
+      });
+    } catch (error) {
+      console.error('Error sending bulk weekly summaries:', error);
+      res.status(500).json({ error: 'Failed to send bulk summaries' });
     }
   });
 
