@@ -21,7 +21,8 @@ import {
   Wifi,
   WifiOff,
   Battery,
-  RefreshCw
+  RefreshCw,
+  Sparkles
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
@@ -231,6 +232,7 @@ function MobileSidebar({ navigate, user }: { navigate: (path: string) => void; u
     { path: '/', icon: Home, label: 'Home' },
     { path: '/dashboard', icon: TrendingUp, label: 'Dashboard' },
     { path: '/author-books', icon: Book, label: 'My Books' },
+    { path: '/tag-recommendation-demo', icon: Sparkles, label: 'Tag Recommendations' },
     { path: '/analytics', icon: TrendingUp, label: 'Analytics' },
     { path: '/community', icon: Users, label: 'Community' },
     { path: '/messages', icon: MessageCircle, label: 'Messages' },
