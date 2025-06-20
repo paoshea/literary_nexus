@@ -70,17 +70,17 @@ export function UltraDeploymentSafeHeader() {
       ]
     },
     {
-      key: "writing",
-      label: "Writing",
+      key: "author",
+      label: "Author",
       items: [
         { path: "/author-books", label: "Create & Edit Books", desc: "Write and manage books" },
+        { path: "/tag-recommendations", label: "Tag Recommendations", desc: "Personalized tag discovery for your content" },
+        { path: "/author-writing-progress", label: "Writing Progress", desc: "Track goals, milestones & notifications" },
+        { path: "/author-notification-settings", label: "Notification Settings", desc: "Customize writing motivation alerts" },
         { path: "/new-book", label: "New Book", desc: "Start writing" },
         { path: "/quote-books", label: "Quote Collections", desc: "Personal quote books" },
         { path: "/photo-stories", label: "Photo Story Books", desc: "Multimedia content with collaboration" },
         { path: "/multimedia-tools", label: "Media Tools", desc: "Professional media processing" },
-        { path: "/author-writing-progress", label: "Writing Progress", desc: "Track goals, milestones & notifications" },
-        { path: "/author-notification-settings", label: "Notification Settings", desc: "Customize writing motivation alerts" },
-        { path: "/tag-recommendations", label: "Tag Recommendations", desc: "Personalized tag discovery for your content" },
         { path: "/author-gamification", label: "Author Achievements", desc: "Writing progress" },
         { path: "/ai-assistant", label: "AI Assistant", desc: "Writing help" },
         { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights" },
@@ -88,13 +88,26 @@ export function UltraDeploymentSafeHeader() {
       ]
     },
     {
+      key: "self-publishing",
+      label: "Self-Publishing",
+      items: [
+        { path: "/self-publishing-marketplace", label: "Marketplace", desc: "Publish and sell your books" },
+        { path: "/sales-analytics", label: "Sales Analytics", desc: "Track revenue and performance" },
+        { path: "/author-management", label: "Author Hub", desc: "Manage your publishing business" },
+        { path: "/publisher-dashboard", label: "Publisher Dashboard", desc: "Business analytics and insights" },
+        { path: "/submissions", label: "Submissions", desc: "Manuscript submissions" },
+        { path: "/docs/SELF_PUBLISHER.md", label: "Self-Publisher Guide", desc: "Complete self-publisher business documentation" }
+      ]
+    },
+    {
       key: "publishing",
       label: "Publishing",
       items: [
-        { path: "/self-publishing-marketplace", label: "Marketplace", desc: "Publish and sell" },
+        { path: "/organizational-command", label: "Organizational Command", desc: "Enterprise publishing management" },
+        { path: "/multi-author-coordination", label: "Multi-Author Coordination", desc: "Coordinate multiple authors and projects" },
+        { path: "/enterprise-analytics", label: "Enterprise Analytics", desc: "Advanced business intelligence" },
+        { path: "/publisher-marketplace", label: "Publisher Marketplace", desc: "Enterprise-level publishing operations" },
         { path: "/publisher-organizations", label: "Organizations", desc: "Publisher management" },
-        { path: "/submissions", label: "Submissions", desc: "Manuscript submissions" },
-        { path: "/docs/SELF_PUBLISHER.md", label: "Self-Publisher Guide", desc: "Complete self-publisher business documentation" },
         { path: "/docs/PUBLISHER.md", label: "Publisher Guide", desc: "Complete publisher organizational documentation" }
       ]
     },
@@ -106,7 +119,6 @@ export function UltraDeploymentSafeHeader() {
         { path: "/predictive-analytics", label: "Predictive Analytics", desc: "AI-powered forecasting" },
         { path: "/prediction-reports", label: "Reports", desc: "Detailed prediction analytics" },
         { path: "/reading-stats", label: "Reading Stats", desc: "Personal analytics" },
-        { path: "/author-analytics", label: "Author Analytics", desc: "Writing insights" },
         { path: "/data-export-center", label: "Data Export Center", desc: "Export analytics and reports" },
         { path: "/custom-reporting-dashboard", label: "Custom Reporting", desc: "Visual report builder" },
         { path: "/collaboration-analytics", label: "Collaboration Analytics", desc: "Team metrics" },
