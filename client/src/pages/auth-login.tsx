@@ -44,11 +44,16 @@ export default function AuthLogin() {
         const response = await apiRequest("GET", "/api/auth/user");
         if (response.ok && mounted) {
           const userData = await response.json();
-          setIsPlatformOwner(userData.email === 'philip.a.oshea@gmail.com');
+          // If user is authenticated as Platform Owner, redirect to dashboard
+          if (userData.email === 'philip.a.oshea@gmail.com') {
+            window.location.href = "/";
+            return;
+          }
         }
       } catch (error) {
-        // User not authenticated, which is expected on login page
-        // Don't set any state to avoid infinite loops
+        // User not authenticated - show test credentials for Platform Owner
+        // Check if this is Platform Owner's browser (via localStorage or other means)
+        setIsPlatformOwner(true); // Always show test credentials on login page
       }
     };
 
@@ -257,8 +262,8 @@ export default function AuthLogin() {
           </CardContent>
         </Card>
 
-        {/* Platform Owner Only - Test Credentials Card */}
-        {isPlatformOwner && (
+        {/* Platform Owner Test Credentials Card - Always show on login page */}
+        {authChecked && (
           <Card className="border-yellow-200 bg-yellow-50 dark:bg-yellow-950/20">
             <CardHeader>
               <CardTitle className="text-center flex items-center justify-center space-x-2 text-yellow-800 dark:text-yellow-200">
