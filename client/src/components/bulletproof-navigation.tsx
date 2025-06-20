@@ -37,7 +37,7 @@ const NAVIGATION_SECTIONS = [
       { href: '/multimedia-tools', label: 'Media Tools', icon: Settings, description: 'Professional media processing' },
       { href: '/author-writing-progress', label: 'Writing Progress', icon: Target, description: 'Track goals, milestones & notifications' },
       { href: '/author-gamification', label: 'Writing Goals', icon: Target, description: 'Track writing progress and achievements' },
-      { href: '/tag-recommendation-demo', label: 'Tag Recommendations', icon: Sparkles, description: 'Personalized tag discovery carousel' }
+      { href: '/tag-recommendations', label: 'Tag Recommendations', icon: Sparkles, description: 'Personalized tag discovery for your content' }
     ]
   },
   {

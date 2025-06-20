@@ -125,6 +125,7 @@ import AuthorWritingProgress from "@/pages/author-writing-progress";
 import AuthorNotificationSettings from "@/pages/author-notification-settings";
 import EnhancedRealTimeAnalytics from "@/pages/enhanced-real-time-analytics";
 import TagRecommendationDemo from "@/pages/tag-recommendation-demo";
+import TagRecommendations from "@/pages/tag-recommendations";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -289,6 +290,7 @@ function Router() {
         <Route path="/author-notification-settings" component={AuthorNotificationSettings} />
         <Route path="/enhanced-real-time-analytics" component={EnhancedRealTimeAnalytics} />
         <Route path="/tag-recommendation-demo" component={TagRecommendationDemo} />
+        <Route path="/tag-recommendations" component={TagRecommendations} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>

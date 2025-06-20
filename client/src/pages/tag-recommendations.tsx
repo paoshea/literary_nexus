@@ -1,0 +1,207 @@
+import React, { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import TagRecommendationCarousel from '@/components/tag-recommendation-carousel';
+import { useAuth } from '@/hooks/useAuth';
+import { Sparkles, BookOpen, FileText, Quote, Search } from 'lucide-react';
+
+export default function TagRecommendations() {
+  const { user } = useAuth();
+  const [selectedContent, setSelectedContent] = useState<{
+    id: string;
+    type: 'book' | 'chapter' | 'quote';
+    title: string;
+  } | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [appliedTags, setAppliedTags] = useState<string[]>([]);
+
+  // Mock content for selection - in real app this would come from user's actual content
+  const userContent = [
+    { id: '1', type: 'book' as const, title: 'My Adventure Novel' },
+    { id: '2', type: 'book' as const, title: 'Poetry Collection' },
+    { id: '3', type: 'chapter' as const, title: 'Chapter 5: The Journey Begins' },
+    { id: '4', type: 'quote' as const, title: 'Inspirational Quote Collection' },
+  ];
+
+  const filteredContent = userContent.filter(content =>
+    content.title.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const handleTagSelected = (tag: string) => {
+    if (!appliedTags.includes(tag)) {
+      setAppliedTags(prev => [...prev, tag]);
+    }
+  };
+
+  const removeTag = (tagToRemove: string) => {
+    setAppliedTags(prev => prev.filter(tag => tag !== tagToRemove));
+  };
+
+  const getContentIcon = (type: string) => {
+    switch (type) {
+      case 'book': return <BookOpen className="h-4 w-4" />;
+      case 'chapter': return <FileText className="h-4 w-4" />;
+      case 'quote': return <Quote className="h-4 w-4" />;
+      default: return <BookOpen className="h-4 w-4" />;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-8">
+          <div className="flex items-center justify-center mb-4">
+            <Sparkles className="h-8 w-8 text-blue-500 mr-3" />
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+              Tag Recommendations
+            </h1>
+          </div>
+          <p className="text-lg text-gray-600 dark:text-gray-300 max-w-3xl mx-auto">
+            Discover relevant tags for your content through AI-powered recommendations, 
+            trending suggestions, and personalized insights.
+          </p>
+        </div>
+
+        {/* Content Selection */}
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Search className="h-5 w-5 mr-2" />
+              Select Content to Tag
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <Label htmlFor="search">Search Your Content</Label>
+              <Input
+                id="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search books, chapters, quotes..."
+                className="max-w-md"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {filteredContent.map((content) => (
+                <Card
+                  key={content.id}
+                  className={`cursor-pointer transition-all duration-200 hover:shadow-md border-2 ${
+                    selectedContent?.id === content.id
+                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-950'
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}
+                  onClick={() => setSelectedContent(content)}
+                >
+                  <CardContent className="p-4">
+                    <div className="flex items-center space-x-3">
+                      <div className="flex-shrink-0">
+                        {getContentIcon(content.type)}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-gray-900 dark:text-white truncate">
+                          {content.title}
+                        </p>
+                        <p className="text-sm text-gray-500 capitalize">
+                          {content.type}
+                        </p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            {filteredContent.length === 0 && (
+              <div className="text-center py-8 text-gray-500">
+                No content found matching "{searchQuery}"
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Tag Recommendation Carousel */}
+        {selectedContent && (
+          <div className="mb-8">
+            <TagRecommendationCarousel
+              contentId={selectedContent.id}
+              contentType={selectedContent.type}
+              onTagSelected={handleTagSelected}
+              showAddButton={true}
+              maxVisible={4}
+            />
+          </div>
+        )}
+
+        {/* Applied Tags Display */}
+        {appliedTags.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center justify-between">
+                <span>Applied Tags ({appliedTags.length})</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setAppliedTags([])}
+                >
+                  Clear All
+                </Button>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap gap-3">
+                {appliedTags.map(tag => (
+                  <Badge
+                    key={tag}
+                    variant="secondary"
+                    className="px-3 py-2 text-sm bg-blue-100 text-blue-800 border border-blue-200 cursor-pointer hover:bg-blue-200"
+                    onClick={() => removeTag(tag)}
+                  >
+                    {tag}
+                    <span className="ml-2 text-blue-600">×</span>
+                  </Badge>
+                ))}
+              </div>
+              <div className="mt-4 flex justify-between items-center">
+                <p className="text-sm text-gray-500">
+                  Click on any tag to remove it from your selection.
+                </p>
+                <Button
+                  className="bg-blue-600 hover:bg-blue-700"
+                  onClick={() => {
+                    // In real app, this would save tags to the selected content
+                    console.log('Saving tags to content:', selectedContent, appliedTags);
+                  }}
+                >
+                  Save Tags to {selectedContent?.title}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Help Section */}
+        {!selectedContent && (
+          <Card className="bg-blue-50 dark:bg-blue-950 border-blue-200">
+            <CardContent className="p-6">
+              <div className="text-center">
+                <Sparkles className="h-12 w-12 text-blue-500 mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-blue-900 dark:text-blue-100 mb-2">
+                  Get Started with Tag Recommendations
+                </h3>
+                <p className="text-blue-700 dark:text-blue-200">
+                  Select any of your content above to see personalized tag recommendations 
+                  powered by AI analysis, trending tags, and your tagging history.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}

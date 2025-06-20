@@ -78,7 +78,7 @@ export function UltraDeploymentSafeHeader() {
         { path: "/multimedia-tools", label: "Media Tools", desc: "Professional media processing" },
         { path: "/author-writing-progress", label: "Writing Progress", desc: "Track goals, milestones & notifications" },
         { path: "/author-notification-settings", label: "Notification Settings", desc: "Customize writing motivation alerts" },
-        { path: "/tag-recommendation-demo", label: "Tag Recommendations", desc: "Personalized tag discovery carousel" },
+        { path: "/tag-recommendations", label: "Tag Recommendations", desc: "Personalized tag discovery for your content" },
         { path: "/author-gamification", label: "Author Achievements", desc: "Writing progress" },
         { path: "/ai-assistant", label: "AI Assistant", desc: "Writing help" },
         { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights" }
