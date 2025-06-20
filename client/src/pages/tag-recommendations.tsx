@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import TagRecommendationCarousel from '@/components/tag-recommendation-carousel';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { Sparkles, BookOpen, FileText, Quote, Search } from 'lucide-react';
 
@@ -18,6 +19,21 @@ export default function TagRecommendations() {
   } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [appliedTags, setAppliedTags] = useState<string[]>([]);
+
+  // Fetch recommendations when content is selected
+  const { data: recommendationsData, isLoading, error } = useQuery({
+    queryKey: ['/api/tags/recommendations', selectedContent?.id, selectedContent?.type],
+    enabled: !!selectedContent,
+    queryFn: async () => {
+      const response = await fetch(`/api/tags/recommendations?contentType=${selectedContent?.type}&contentId=${selectedContent?.id}`, {
+        credentials: 'include'
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch recommendations');
+      }
+      return response.json();
+    }
+  });
 
   // Mock content for selection - in real app this would come from user's actual content
   const userContent = [
@@ -124,17 +140,89 @@ export default function TagRecommendations() {
           </CardContent>
         </Card>
 
-        {/* Tag Recommendation Carousel */}
+        {/* Tag Recommendations Display */}
         {selectedContent && (
-          <div className="mb-8">
-            <TagRecommendationCarousel
-              contentId={selectedContent.id}
-              contentType={selectedContent.type}
-              onTagSelected={handleTagSelected}
-              showAddButton={true}
-              maxVisible={4}
-            />
-          </div>
+          <Card className="mb-8">
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Sparkles className="h-5 w-5 mr-2" />
+                Tag Recommendations for "{selectedContent.title}"
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {isLoading && (
+                <div className="text-center py-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto"></div>
+                  <p className="mt-2 text-gray-500">Loading recommendations...</p>
+                </div>
+              )}
+              
+              {error && (
+                <div className="text-center py-8 text-red-500">
+                  <p>Error loading recommendations. Please try again.</p>
+                </div>
+              )}
+              
+              {recommendationsData && (
+                <div className="space-y-4">
+                  {!recommendationsData.enhanced && recommendationsData.upgradeMessage && (
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                      <p className="text-blue-800 text-sm">
+                        <strong>Free Tier:</strong> {recommendationsData.upgradeMessage}
+                      </p>
+                    </div>
+                  )}
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {recommendationsData.recommendations?.map((rec: any, index: number) => (
+                      <div
+                        key={index}
+                        className="border rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer"
+                        onClick={() => handleTagSelected(rec.tag)}
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="font-medium text-gray-900 capitalize">
+                            {rec.tag}
+                          </span>
+                          <Badge variant="secondary" className="text-xs">
+                            {rec.source || 'trending'}
+                          </Badge>
+                        </div>
+                        <div className="space-y-2">
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div
+                              className="bg-blue-500 h-2 rounded-full"
+                              style={{ width: `${(rec.confidence || rec.score || 0.5) * 100}%` }}
+                            ></div>
+                          </div>
+                          <p className="text-sm text-gray-600">
+                            {rec.reasoning}
+                          </p>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="w-full"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleTagSelected(rec.tag);
+                            }}
+                          >
+                            Add Tag
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  {(!recommendationsData.recommendations || recommendationsData.recommendations.length === 0) && (
+                    <div className="text-center py-8 text-gray-500">
+                      <p>No recommendations available for this content.</p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         )}
 
         {/* Applied Tags Display */}
