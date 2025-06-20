@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
 import { RealTimeAnalyticsDashboard } from '@/components/real-time-analytics-dashboard';
-import { Activity, Users, BarChart3, TrendingUp } from 'lucide-react';
+import { EnhancedRealTimeDashboard } from '@/components/enhanced-real-time-dashboard';
+import { Activity, Users, BarChart3, TrendingUp, Zap, Globe, Server } from 'lucide-react';
 
 export default function RealTimeAnalytics() {
   const { user, isAuthenticated, isLoading } = useAuth();
@@ -50,17 +52,44 @@ export default function RealTimeAnalytics() {
         </p>
       </div>
 
-      {/* Feature Overview */}
+      {/* Enhanced Feature Overview */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Live Data Streaming</CardTitle>
-            <Activity className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Enhanced Live Streaming</CardTitle>
+            <Zap className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-xs text-muted-foreground">
-              Real-time WebSocket connections provide live metric updates every 5 seconds
+              AI-powered real-time analytics with ML processing pipeline and 5-second updates
             </div>
+            <Badge variant="outline" className="mt-2 text-xs">NEW: ML Integration</Badge>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Predictive Insights</CardTitle>
+            <Globe className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-xs text-muted-foreground">
+              Live forecasting using enhanced predictive analytics service with confidence scoring
+            </div>
+            <Badge variant="outline" className="mt-2 text-xs">AI-Powered</Badge>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">System Intelligence</CardTitle>
+            <Server className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-xs text-muted-foreground">
+              Real-time system health monitoring with performance optimization insights
+            </div>
+            <Badge variant="outline" className="mt-2 text-xs">Live Monitoring</Badge>
           </CardContent>
         </Card>
 
@@ -185,14 +214,14 @@ export default function RealTimeAnalytics() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <BarChart3 className="h-5 w-5" />
-                Author Real-Time Dashboard
+                Enhanced Author Real-Time Dashboard
               </CardTitle>
               <CardDescription>
-                Live reader engagement, writing progress, book performance, and real-time interactions
+                Real-time writing analytics with live engagement tracking, progress monitoring, and performance insights
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <RealTimeAnalyticsDashboard 
+              <EnhancedRealTimeDashboard 
                 dashboardType="author" 
                 className="w-full"
               />
@@ -205,14 +234,14 @@ export default function RealTimeAnalytics() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <BarChart3 className="h-5 w-5" />
-                Reader Real-Time Dashboard
+                Enhanced Reader Real-Time Dashboard
               </CardTitle>
               <CardDescription>
-                Live reading sessions, progress tracking, community activity, and personalized recommendations
+                Real-time reading analytics with live progress tracking, community engagement, and personalized insights
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <RealTimeAnalyticsDashboard 
+              <EnhancedRealTimeDashboard 
                 dashboardType="reader" 
                 className="w-full"
               />
