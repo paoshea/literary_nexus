@@ -65,7 +65,8 @@ export function UltraDeploymentSafeHeader() {
         { path: "/mobile-reader", label: "Mobile Reader", desc: "PWA reading experience" },
         { path: "/reader-gamification", label: "Reading Achievements", desc: "Goals and progress" },
         { path: "/book-clubs", label: "Book Clubs", desc: "Community reading" },
-        { path: "/tag-recommendations", label: "Tag Discovery", desc: "Find relevant tags for your content" }
+        { path: "/tag-recommendations", label: "Tag Discovery", desc: "Find relevant tags for your content" },
+        { path: "/docs/READER.md", label: "Reader Guide", desc: "Complete reader journey documentation" }
       ]
     },
     {
@@ -82,7 +83,8 @@ export function UltraDeploymentSafeHeader() {
         { path: "/tag-recommendations", label: "Tag Recommendations", desc: "Personalized tag discovery for your content" },
         { path: "/author-gamification", label: "Author Achievements", desc: "Writing progress" },
         { path: "/ai-assistant", label: "AI Assistant", desc: "Writing help" },
-        { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights" }
+        { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights" },
+        { path: "/docs/AUTHOR.md", label: "Author Guide", desc: "Complete author journey documentation" }
       ]
     },
     {
@@ -91,7 +93,9 @@ export function UltraDeploymentSafeHeader() {
       items: [
         { path: "/self-publishing-marketplace", label: "Marketplace", desc: "Publish and sell" },
         { path: "/publisher-organizations", label: "Organizations", desc: "Publisher management" },
-        { path: "/submissions", label: "Submissions", desc: "Manuscript submissions" }
+        { path: "/submissions", label: "Submissions", desc: "Manuscript submissions" },
+        { path: "/docs/SELF_PUBLISHER.md", label: "Self-Publisher Guide", desc: "Complete self-publisher business documentation" },
+        { path: "/docs/PUBLISHER.md", label: "Publisher Guide", desc: "Complete publisher organizational documentation" }
       ]
     },
     {
@@ -137,7 +141,11 @@ export function UltraDeploymentSafeHeader() {
         { path: "/tag-management", label: "Tag Management", desc: "Manage platform-wide content tags" },
         { path: "/founding-members", label: "Founding Members", desc: "Member management" },
         { path: "/notifications", label: "Notifications", desc: "Activity updates" },
-        { path: "/email-templates", label: "Email Templates", desc: "Notification template management" }
+        { path: "/email-templates", label: "Email Templates", desc: "Notification template management" },
+        { path: "/docs/READER.md", label: "Reader Guide", desc: "Complete reader journey documentation" },
+        { path: "/docs/AUTHOR.md", label: "Author Guide", desc: "Complete author journey documentation" },
+        { path: "/docs/SELF_PUBLISHER.md", label: "Self-Publisher Guide", desc: "Complete self-publisher business documentation" },
+        { path: "/docs/PUBLISHER.md", label: "Publisher Guide", desc: "Complete publisher organizational documentation" }
       ]
     }
   ];
