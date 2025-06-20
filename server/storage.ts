@@ -35,6 +35,8 @@ import {
   writingRewards,
   userWritingStats,
   writingSessionParticipants,
+  writingGoals,
+  writingProgressSessions,
   achievements,
   userAchievements,
   userPoints,
@@ -463,6 +465,10 @@ export interface IStorage {
   // Enhanced Reading Experience methods
   getReadingProgress(userId: string, bookId: number): Promise<any>;
   updateReadingProgress(userId: string, bookId: number, data: any): Promise<any>;
+  
+  // Writing progress methods
+  createWritingProgressSession(session: InsertWritingProgressSession): Promise<WritingProgressSession>;
+  getWritingProgressSessions(userId: string, fromDate?: Date): Promise<WritingProgressSession[]>;
   getBookAnnotations(userId: string, bookId: number): Promise<any[]>;
   createBookAnnotation(userId: string, data: any): Promise<any>;
   updateBookAnnotation(userId: string, annotationId: number, data: any): Promise<any>;

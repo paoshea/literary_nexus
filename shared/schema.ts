@@ -873,22 +873,27 @@ export const qaQuestions = pgTable("qa_questions", {
 export const writingGoals = pgTable("writing_goals", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull().references(() => users.id),
-  title: varchar("title").notNull(),
-  description: text("description"),
-  type: varchar("type").notNull(), // 'daily_words', 'weekly_sessions', 'monthly_streak', 'project_completion', 'habit_building'
-  targetValue: integer("target_value").notNull(), // words, sessions, days, etc.
+  goalType: varchar("goal_type").notNull(), // 'daily_words', 'weekly_words', 'monthly_words', 'total_words', 'chapters'
+  targetValue: integer("target_value").notNull(),
   currentProgress: integer("current_progress").default(0),
-  targetDate: timestamp("target_date"),
-  startDate: timestamp("start_date").defaultNow(),
-  completedAt: timestamp("completed_at"),
-  status: varchar("status").default("active"), // 'active', 'completed', 'paused', 'failed'
-  priority: varchar("priority").default("medium"), // 'low', 'medium', 'high'
-  category: varchar("category").default("general"), // 'general', 'project_specific', 'skill_building', 'habit'
-  reminderEnabled: boolean("reminder_enabled").default(true),
-  reminderTime: varchar("reminder_time"), // HH:MM format
-  rewardPoints: integer("reward_points").default(0),
+  deadline: timestamp("deadline"),
+  isActive: boolean("is_active").default(true),
+  metadata: jsonb("metadata"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Writing sessions for detailed progress tracking
+export const writingProgressSessions = pgTable("writing_progress_sessions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  sessionDate: timestamp("session_date").notNull(),
+  wordsWritten: integer("words_written").default(0),
+  sessionDuration: integer("session_duration").default(0), // in minutes
+  bookId: varchar("book_id"), // Optional reference to which book was worked on
+  chapterTitle: varchar("chapter_title"),
+  metadata: jsonb("metadata"), // Additional session context
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 // Daily Writing Motivation Quotes and Tips

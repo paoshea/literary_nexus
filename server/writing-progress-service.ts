@@ -3,12 +3,12 @@ import { storage } from './storage';
 import { 
   userAnalytics, 
   writingGoals,
-  writingSessions,
+  writingProgressSessions,
   notifications,
   users,
   type InsertUserAnalytics,
   type InsertWritingGoal,
-  type InsertWritingSession,
+  type InsertWritingProgressSession,
   type InsertNotification
 } from '@shared/schema';
 import { eq, and, gte, lte, desc, sum, count, avg } from 'drizzle-orm';
@@ -135,7 +135,7 @@ class WritingProgressService {
       tomorrow.setDate(tomorrow.getDate() + 1);
 
       // Record writing session
-      await db.insert(writingSessions).values({
+      await db.insert(writingProgressSessions).values({
         userId,
         sessionDate: new Date(),
         wordsWritten: data.wordsWritten,
