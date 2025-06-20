@@ -32,24 +32,36 @@ const TEST_USERS = [
 export default function AuthLogin() {
   const [isLoading, setIsLoading] = useState(false);
   const [isPlatformOwner, setIsPlatformOwner] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
   const { toast } = useToast();
-  const { user } = useAuth();
 
-  // Check if current user is Platform Owner
+  // Check if current user is Platform Owner - only run once
   useEffect(() => {
+    let mounted = true;
+    
     const checkPlatformOwner = async () => {
       try {
         const response = await apiRequest("GET", "/api/auth/user");
-        if (response.ok) {
+        if (response.ok && mounted) {
           const userData = await response.json();
           setIsPlatformOwner(userData.email === 'philip.a.oshea@gmail.com');
         }
       } catch (error) {
         // User not authenticated, which is expected on login page
+        // Don't set any state to avoid infinite loops
       }
     };
-    checkPlatformOwner();
-  }, []);
+
+    // Only check once
+    if (!authChecked) {
+      setAuthChecked(true);
+      checkPlatformOwner();
+    }
+
+    return () => {
+      mounted = false;
+    };
+  }, []); // Empty dependency array to run only once
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
