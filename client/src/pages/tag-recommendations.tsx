@@ -8,10 +8,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import TagRecommendationCarousel from '@/components/tag-recommendation-carousel';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/hooks/use-toast';
 import { Sparkles, BookOpen, FileText, Quote, Search } from 'lucide-react';
 
 export default function TagRecommendations() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [selectedContent, setSelectedContent] = useState<{
     id: string;
     type: 'book' | 'chapter' | 'quote';
@@ -19,6 +21,7 @@ export default function TagRecommendations() {
   } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [appliedTags, setAppliedTags] = useState<string[]>([]);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Fetch recommendations when content is selected
   const { data: recommendationsData, isLoading, error } = useQuery({
@@ -260,8 +263,22 @@ export default function TagRecommendations() {
                 </p>
                 <Button
                   className="bg-blue-600 hover:bg-blue-700"
+                  disabled={isSaving || appliedTags.length === 0}
                   onClick={async () => {
+                    if (appliedTags.length === 0) {
+                      toast({
+                        title: "No tags selected",
+                        description: "Please select tags to apply to your content.",
+                        variant: "destructive"
+                      });
+                      return;
+                    }
+
+                    setIsSaving(true);
                     console.log('Saving tags to content:', selectedContent, appliedTags);
+                    
+                    let successCount = 0;
+                    let errorCount = 0;
                     
                     // Apply each tag to the selected content
                     for (const tag of appliedTags) {
@@ -283,16 +300,37 @@ export default function TagRecommendations() {
                         
                         const result = await response.json();
                         console.log(`Tag "${tag}" applied successfully:`, result);
+                        successCount++;
                       } catch (error) {
                         console.error(`Error applying tag "${tag}":`, error);
+                        errorCount++;
                       }
+                    }
+                    
+                    setIsSaving(false);
+                    
+                    // Show success/error messages
+                    if (successCount > 0) {
+                      toast({
+                        title: "Tags applied successfully!",
+                        description: `Applied ${successCount} tag${successCount > 1 ? 's' : ''} to ${selectedContent?.title}`,
+                        variant: "default"
+                      });
+                    }
+                    
+                    if (errorCount > 0) {
+                      toast({
+                        title: "Some tags failed to apply",
+                        description: `${errorCount} tag${errorCount > 1 ? 's' : ''} could not be applied`,
+                        variant: "destructive"
+                      });
                     }
                     
                     // Clear applied tags after saving
                     setAppliedTags([]);
                   }}
                 >
-                  Save Tags to {selectedContent?.title}
+                  {isSaving ? 'Saving...' : `Save Tags to ${selectedContent?.title}`}
                 </Button>
               </div>
             </CardContent>
