@@ -1,9 +1,13 @@
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PenTool, BookOpen, Users, Eye, Heart, TrendingUp, Clock, Target } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PenTool, BookOpen, Users, Eye, Heart, TrendingUp, Clock, Target, RefreshCw } from "lucide-react";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, Bar } from "recharts";
+import { useState } from "react";
 
 const weeklyData = [
   { name: 'Mon', words: 450, time: 2.5 },
@@ -32,8 +36,23 @@ const analytics = {
 };
 
 export default function AuthorAnalytics() {
-  const { data: analyticsData, isLoading: analyticsLoading } = useRealAnalytics();
-  const { data: statsData, isLoading: statsLoading } = useWritingStats();
+  const [timeRange, setTimeRange] = useState('30d');
+  const [period, setPeriod] = useState('daily');
+  
+  const { data: analyticsData, isLoading: analyticsLoading, refetch: refetchAnalytics } = useQuery({
+    queryKey: ['/api/writing/analytics', timeRange, period],
+    queryFn: () => fetch(`/api/writing/analytics?timeRange=${timeRange}&period=${period}`).then(res => res.json())
+  });
+  
+  const { data: statsData, isLoading: statsLoading, refetch: refetchStats } = useQuery({
+    queryKey: ['/api/writing/stats'],
+    queryFn: () => fetch('/api/writing/stats').then(res => res.json())
+  });
+  
+  const handleSync = () => {
+    refetchAnalytics();
+    refetchStats();
+  };
   
   // Use real data or fallback to defaults
   const analytics = analyticsData || {
@@ -73,6 +92,49 @@ export default function AuthorAnalytics() {
 
   return (
     <div className="container mx-auto py-6 space-y-6">
+      
+      {/* Enhanced Dashboard Header with Filters */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Author Analytics</h1>
+          <p className="text-muted-foreground">Comprehensive insights into your writing progress and performance</p>
+        </div>
+        
+        <div className="flex flex-col sm:flex-row gap-2">
+          <Select value={timeRange} onValueChange={setTimeRange}>
+            <SelectTrigger className="w-[140px]">
+              <SelectValue placeholder="Time Range" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="7d">Last 7 Days</SelectItem>
+              <SelectItem value="30d">Last 30 Days</SelectItem>
+              <SelectItem value="90d">Last 90 Days</SelectItem>
+              <SelectItem value="1y">Last Year</SelectItem>
+            </SelectContent>
+          </Select>
+          
+          <Select value={period} onValueChange={setPeriod}>
+            <SelectTrigger className="w-[120px]">
+              <SelectValue placeholder="Period" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="daily">Daily</SelectItem>
+              <SelectItem value="weekly">Weekly</SelectItem>
+              <SelectItem value="monthly">Monthly</SelectItem>
+            </SelectContent>
+          </Select>
+          
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={handleSync}
+            disabled={analyticsLoading || statsLoading}
+          >
+            <RefreshCw className={`h-4 w-4 mr-2 ${analyticsLoading || statsLoading ? 'animate-spin' : ''}`} />
+            Sync
+          </Button>
+        </div>
+      </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <Card>
