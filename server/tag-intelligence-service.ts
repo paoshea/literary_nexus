@@ -468,11 +468,6 @@ Format as JSON array:
     if (themeTags.includes(tag)) return 'theme';
     if (styleTags.includes(tag)) return 'style';
     return 'topic';
-
-    } catch (error) {
-      console.warn('Failed to parse AI tag suggestions:', error);
-      return [];
-    }
   }
 
   private async validateAndScoreSuggestions(
@@ -508,9 +503,6 @@ Format as JSON array:
 
     return validated.sort((a, b) => b.confidence - a.confidence);
   }
-        tag: contentType,
-        confidence: 0.8,
-        category: 'topic',
         reasoning: 'Content type classification'
       });
     }
