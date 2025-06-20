@@ -8,6 +8,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { DeploymentVerification } from "@/components/deployment-verification";
 import { SafariCacheFix } from "@/components/safari-cache-fix";
+import { useMobileDetection } from "@/hooks/useMobileDetection";
+import { MobileAppShell } from "@/components/mobile/mobile-app-shell";
 
 import { PageLoadingState } from "@/components/loading-states";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -19,6 +21,7 @@ import Home from "@/pages/home";
 import AuthorDashboard from "@/pages/author-dashboard";
 import ReaderDashboard from "@/pages/reader-dashboard";
 import UnifiedMotivationDashboard from "@/pages/unified-motivation-dashboard";
+import { MobileDashboard, MobileBookLibrary, MobileAnalytics } from "@/components/mobile/mobile-optimized-pages";
 import PublisherDashboard from "@/pages/publisher-dashboard";
 import EnhancedPublisherDashboard from "@/pages/enhanced-publisher-dashboard";
 import BookVerification from "@/pages/book-verification";
