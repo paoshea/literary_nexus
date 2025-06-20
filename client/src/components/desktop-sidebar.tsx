@@ -66,6 +66,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Analytics",
     icon: TrendingUp,
     items: [
+      { href: "/real-time-analytics", label: "Real-Time Analytics", description: "AI-powered live analytics with ML insights" },
       { href: "/predictive-analytics", label: "Predictive Analytics", description: "AI-powered forecasting" },
       { href: "/prediction-reports", label: "Reports", description: "Detailed prediction analytics" },
       { href: "/reading-stats", label: "Reading Stats", description: "Personal analytics" },

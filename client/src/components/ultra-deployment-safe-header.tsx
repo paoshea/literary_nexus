@@ -96,6 +96,7 @@ export function UltraDeploymentSafeHeader() {
       key: "analytics",
       label: "Analytics",
       items: [
+        { path: "/real-time-analytics", label: "Real-Time Analytics", desc: "AI-powered live analytics with ML insights" },
         { path: "/predictive-analytics", label: "Predictive Analytics", desc: "AI-powered forecasting" },
         { path: "/prediction-reports", label: "Reports", desc: "Detailed prediction analytics" },
         { path: "/reading-stats", label: "Reading Stats", desc: "Personal analytics" },

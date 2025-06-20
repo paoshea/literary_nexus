@@ -223,7 +223,7 @@ function Router() {
         <Route path="/publisher-organizations" component={EnhancedPublisherDashboard} />
         <Route path="/self-publishing-marketplace" component={SelfPublishingMarketplace} />
         <Route path="/analytics" component={AnalyticsDashboard} />
-        <Route path="/real-time-analytics" component={RealTimeAnalytics} />
+        <Route path="/real-time-analytics" component={EnhancedRealTimeAnalytics} />
         <Route path="/predictive-analytics" component={EnhancedPredictiveAnalytics} />
         <Route path="/prediction-reports" component={PredictionReports} />
         <Route path="/data-export-center" component={DataExportCenter} />

@@ -82,12 +82,14 @@ class RealTimeAnalyticsEngine {
    * Start real-time metrics collection with 5-second intervals
    */
   private startMetricsCollection() {
-    // Initial metrics collection
-    this.collectMetrics();
+    // Initial metrics collection with delay to allow database to be ready
+    setTimeout(() => {
+      this.collectMetrics().catch(console.error);
+    }, 2000);
     
     // Set up periodic updates every 5 seconds
     this.updateInterval = setInterval(() => {
-      this.collectMetrics();
+      this.collectMetrics().catch(console.error);
     }, 5000);
   }
 
@@ -116,6 +118,18 @@ class RealTimeAnalyticsEngine {
         .from(books)
         .where(gte(books.createdAt, todayStart));
 
+      // Calculate active users (users with activity in last 24 hours)
+      let activeUsersResult = { count: 0 };
+      try {
+        [activeUsersResult] = await db
+          .select({ count: count() })
+          .from(userAnalytics)
+          .where(gte(userAnalytics.date, todayStart));
+      } catch (error) {
+        // Fallback: estimate based on total users
+        activeUsersResult = { count: Math.floor(totalUsersResult.count * 0.15) };
+      }
+
       // Active writing sessions (fallback calculation)
       let activeWritingSessions = { count: 0 };
       try {
@@ -134,18 +148,6 @@ class RealTimeAnalyticsEngine {
         .select({ count: count() })
         .from(notifications)
         .where(gte(notifications.createdAt, todayStart));
-
-      // Calculate active users (users with activity in last 24 hours)
-      let activeUsersResult = { count: 0 };
-      try {
-        [activeUsersResult] = await db
-          .select({ count: count() })
-          .from(userAnalytics)
-          .where(gte(userAnalytics.date, todayStart));
-      } catch (error) {
-        // Fallback: estimate based on total users
-        activeUsersResult = { count: Math.floor(totalUsersResult.count * 0.15) };
-      }
 
       // Get AI predictions using enhanced predictive service
       let predictions;
