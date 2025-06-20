@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell, Area, AreaChart } from 'recharts';
 import { TrendingUp, TrendingDown, Users, DollarSign, Activity, Target, Database, Brain, Clock, Shield, Lock } from 'lucide-react';
-import { hasAccessToTier, TIER_INFO } from '@/lib/subscription-utils';
+import { hasAccessToTier, TIER_INFO, getUserTier, hasAccess } from '@/lib/subscription-utils';
 import { UpgradePrompt } from '@/components/upgrade-prompt';
 
 interface PredictionReport {

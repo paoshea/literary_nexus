@@ -36,6 +36,51 @@ export const TIER_PRICES: Record<SubscriptionTier, string> = {
   platform_owner: 'Admin Access'
 };
 
+// Complete tier information for components
+export const TIER_INFO: Record<SubscriptionTier, {
+  name: string;
+  price: string;
+  level: number;
+  features: string[];
+}> = {
+  free: {
+    name: 'Free',
+    price: '$0/month',
+    level: 0,
+    features: ['Basic reading', 'Community forum', '1 quote book', 'Limited book access']
+  },
+  reader: {
+    name: 'Reader',
+    price: '$4.99/month',
+    level: 1,
+    features: ['Unlimited reading', 'Book clubs', 'Reading achievements', 'Mobile reader']
+  },
+  author: {
+    name: 'Author',
+    price: '$12.99/month',
+    level: 2,
+    features: ['Writing tools', 'AI assistant', 'Photo stories', 'Writing analytics']
+  },
+  self_publisher: {
+    name: 'Self-Publisher',
+    price: '$24.99/month',
+    level: 3,
+    features: ['Publishing marketplace', 'Sales analytics', 'Real-time data', 'Business tools']
+  },
+  publisher: {
+    name: 'Publisher',
+    price: '$49.99/month',
+    level: 4,
+    features: ['Enterprise tools', 'Team management', 'Advanced analytics', 'White-label options']
+  },
+  platform_owner: {
+    name: 'Platform Owner',
+    price: 'Admin Access',
+    level: 5,
+    features: ['Full platform access', 'Admin controls', 'All features unlocked']
+  }
+};
+
 // Feature access requirements
 export const FEATURE_ACCESS: Record<string, SubscriptionTier> = {
   // Home
@@ -149,4 +194,18 @@ export function getUpgradeInfo(featurePath: string): { tier: SubscriptionTier; n
 
 export function isLocked(user: User | null, featurePath: string): boolean {
   return !hasAccess(user, featurePath);
+}
+
+// Legacy function name for backward compatibility
+export function hasAccessToTier(user: User | null, requiredTier: SubscriptionTier): boolean {
+  const userTier = getUserTier(user);
+  return TIER_HIERARCHY[userTier] >= TIER_HIERARCHY[requiredTier];
+}
+
+// Get the next tier for upgrade prompts
+export function getNextTier(currentTier: SubscriptionTier): SubscriptionTier | null {
+  const currentLevel = TIER_HIERARCHY[currentTier];
+  const tierEntries = Object.entries(TIER_HIERARCHY);
+  const nextTierEntry = tierEntries.find(([_, level]) => level === currentLevel + 1);
+  return nextTierEntry ? nextTierEntry[0] as SubscriptionTier : null;
 }

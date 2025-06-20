@@ -22,7 +22,7 @@ import {
   ArrowRight,
   Star
 } from "lucide-react";
-import { TIER_INFO, type SubscriptionTier } from "@/lib/subscription-utils";
+import { TIER_INFO, TIER_NAMES, TIER_PRICES, type SubscriptionTier } from "@/lib/subscription-utils";
 import { Elements, useStripe, useElements, PaymentElement } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
 import { apiRequest } from "@/lib/queryClient";
