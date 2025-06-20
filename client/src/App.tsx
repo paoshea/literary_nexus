@@ -22,6 +22,7 @@ import AuthorDashboard from "@/pages/author-dashboard";
 import ReaderDashboard from "@/pages/reader-dashboard";
 import UnifiedMotivationDashboard from "@/pages/unified-motivation-dashboard";
 import { MobileDashboard, MobileBookLibrary, MobileAnalytics } from "@/components/mobile/mobile-optimized-pages";
+import TagIntelligenceDashboard from "@/pages/tag-intelligence-dashboard";
 import PublisherDashboard from "@/pages/publisher-dashboard";
 import EnhancedPublisherDashboard from "@/pages/enhanced-publisher-dashboard";
 import BookVerification from "@/pages/book-verification";
