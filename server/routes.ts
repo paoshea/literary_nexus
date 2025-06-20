@@ -2221,18 +2221,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: 'Missing required fields' });
       }
 
-      // Create or get tag
-      let tagRecord = await db
-        .select()
-        .from(tags)
-        .where(eq(tags.name, tag.toLowerCase()))
-        .limit(1);
+      // Create or get tag using storage instead of direct db access
+      let tagRecord;
+      try {
+        tagRecord = await storage.searchTags(tag.toLowerCase(), { limit: 1 });
+      } catch (error) {
+        tagRecord = [];
+      }
 
       if (tagRecord.length === 0) {
-        const newTag = await db
-          .insert(tags)
-          .values({
-            name: tag.toLowerCase(),
+        const newTag = await storage.createTag({
+          name: tag.toLowerCase(),
             category: 'topic',
             description: `Auto-generated tag: ${tag}`
           })
