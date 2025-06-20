@@ -15295,5 +15295,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const realTimeManager = initializeRealTimeManager(httpServer);
   console.log('Real-time manager initialized with comprehensive WebSocket infrastructure');
 
+  // Documentation endpoints - serve markdown files as raw text
+  app.get('/docs/READER.md', async (req, res) => {
+    try {
+      const fs = await import('fs/promises');
+      const path = await import('path');
+      const filePath = path.join(process.cwd(), 'docs', 'READER.md');
+      const content = await fs.readFile(filePath, 'utf-8');
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.send(content);
+    } catch (error) {
+      console.error('Error serving READER.md:', error);
+      res.status(404).json({ message: 'Documentation not found' });
+    }
+  });
+
+  app.get('/docs/AUTHOR.md', async (req, res) => {
+    try {
+      const fs = await import('fs/promises');
+      const path = await import('path');
+      const filePath = path.join(process.cwd(), 'docs', 'AUTHOR.md');
+      const content = await fs.readFile(filePath, 'utf-8');
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.send(content);
+    } catch (error) {
+      console.error('Error serving AUTHOR.md:', error);
+      res.status(404).json({ message: 'Documentation not found' });
+    }
+  });
+
+  app.get('/docs/SELF_PUBLISHER.md', async (req, res) => {
+    try {
+      const fs = await import('fs/promises');
+      const path = await import('path');
+      const filePath = path.join(process.cwd(), 'docs', 'SELF_PUBLISHER.md');
+      const content = await fs.readFile(filePath, 'utf-8');
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.send(content);
+    } catch (error) {
+      console.error('Error serving SELF_PUBLISHER.md:', error);
+      res.status(404).json({ message: 'Documentation not found' });
+    }
+  });
+
+  app.get('/docs/PUBLISHER.md', async (req, res) => {
+    try {
+      const fs = await import('fs/promises');
+      const path = await import('path');
+      const filePath = path.join(process.cwd(), 'docs', 'PUBLISHER.md');
+      const content = await fs.readFile(filePath, 'utf-8');
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.send(content);
+    } catch (error) {
+      console.error('Error serving PUBLISHER.md:', error);
+      res.status(404).json({ message: 'Documentation not found' });
+    }
+  });
+
   return httpServer;
 }

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useRoute } from 'wouter';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { ArrowLeft, BookOpen, Users, PenTool, Building2 } from 'lucide-react';
 import { Link } from 'wouter';
 
@@ -125,86 +126,135 @@ export function DocumentationViewer({ docPath }: DocumentationViewerProps) {
     );
   }
 
+  const renderMarkdownContent = (text: string) => {
+    const lines = text.split('\n');
+    let inCodeBlock = false;
+    let inList = false;
+    
+    return lines.map((line, index) => {
+      // Handle code blocks
+      if (line.startsWith('```')) {
+        inCodeBlock = !inCodeBlock;
+        return null; // Don't render the ``` lines
+      }
+      
+      if (inCodeBlock) {
+        return (
+          <pre key={index} className="bg-gray-100 dark:bg-gray-800 p-2 text-sm font-mono overflow-x-auto rounded">
+            <code>{line}</code>
+          </pre>
+        );
+      }
+      
+      // Handle headers
+      if (line.startsWith('# ')) {
+        return (
+          <h1 key={index} className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100 mt-8 mb-4 scroll-mt-20">
+            {line.substring(2)}
+          </h1>
+        );
+      }
+      
+      if (line.startsWith('## ')) {
+        return (
+          <h2 key={index} className="text-xl md:text-2xl font-semibold text-gray-800 dark:text-gray-200 mt-6 mb-3 scroll-mt-16">
+            {line.substring(3)}
+          </h2>
+        );
+      }
+      
+      if (line.startsWith('### ')) {
+        return (
+          <h3 key={index} className="text-lg md:text-xl font-medium text-gray-700 dark:text-gray-300 mt-4 mb-2 scroll-mt-12">
+            {line.substring(4)}
+          </h3>
+        );
+      }
+      
+      if (line.startsWith('#### ')) {
+        return (
+          <h4 key={index} className="text-base md:text-lg font-medium text-gray-600 dark:text-gray-400 mt-3 mb-2">
+            {line.substring(5)}
+          </h4>
+        );
+      }
+      
+      // Handle lists
+      if (line.startsWith('- ') || line.match(/^\d+\. /)) {
+        if (!inList) {
+          inList = true;
+        }
+        const content = line.startsWith('- ') ? line.substring(2) : line.replace(/^\d+\. /, '');
+        const processedContent = content
+          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+          .replace(/\*(.*?)\*/g, '<em>$1</em>')
+          .replace(/`(.*?)`/g, '<code class="bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded text-sm">$1</code>');
+        
+        return (
+          <li key={index} className="ml-4 md:ml-6 text-gray-700 dark:text-gray-300 mb-1 text-sm md:text-base" 
+              dangerouslySetInnerHTML={{ __html: processedContent }} />
+        );
+      } else {
+        inList = false;
+      }
+      
+      // Handle empty lines
+      if (line.trim() === '') {
+        return <div key={index} className="mb-2" />;
+      }
+      
+      // Handle regular paragraphs
+      const processedLine = line
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/`(.*?)`/g, '<code class="bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded text-sm">$1</code>')
+        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="text-blue-600 dark:text-blue-400 underline hover:text-blue-800 dark:hover:text-blue-300">$1</a>');
+      
+      return (
+        <p key={index} className="text-gray-700 dark:text-gray-300 mb-3 text-sm md:text-base leading-relaxed" 
+           dangerouslySetInnerHTML={{ __html: processedLine }} />
+      );
+    }).filter(Boolean);
+  };
+
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-4">
-      <div className="max-w-4xl mx-auto">
-        <Card className="mb-6">
-          <CardHeader>
-            <div className="flex items-center gap-3">
-              <Link href="/">
-                <Button variant="outline" size="sm">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back to Home
-                </Button>
-              </Link>
-              <div className="flex items-center gap-2">
-                <IconComponent className={`w-6 h-6 ${docInfo.color}`} />
-                <div>
-                  <CardTitle>{docInfo.title}</CardTitle>
-                  <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
-                    {docInfo.description}
-                  </p>
-                </div>
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      {/* Header - Fixed on mobile for easy navigation */}
+      <div className="sticky top-0 z-10 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 p-4">
+        <div className="max-w-4xl mx-auto">
+          <div className="flex items-center gap-3">
+            <Link href="/">
+              <Button variant="outline" size="sm" className="shrink-0">
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                <span className="hidden sm:inline">Back to Home</span>
+                <span className="sm:hidden">Back</span>
+              </Button>
+            </Link>
+            <div className="flex items-center gap-2 min-w-0">
+              <IconComponent className={`w-5 h-5 md:w-6 md:h-6 ${docInfo.color} shrink-0`} />
+              <div className="min-w-0">
+                <h1 className="text-lg md:text-xl font-semibold text-gray-900 dark:text-gray-100 truncate">
+                  {docInfo.title}
+                </h1>
+                <p className="text-xs md:text-sm text-gray-600 dark:text-gray-300 line-clamp-1">
+                  {docInfo.description}
+                </p>
               </div>
             </div>
-          </CardHeader>
-        </Card>
+          </div>
+        </div>
+      </div>
 
-        <Card>
-          <CardContent className="p-8">
-            <div 
-              className="prose prose-gray dark:prose-invert max-w-none"
-              dangerouslySetInnerHTML={{ 
-                __html: content
-                  .split('\n')
-                  .map(line => {
-                    // Convert markdown headers
-                    if (line.startsWith('# ')) {
-                      return `<h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100 mt-8 mb-4">${line.substring(2)}</h1>`;
-                    }
-                    if (line.startsWith('## ')) {
-                      return `<h2 class="text-2xl font-semibold text-gray-800 dark:text-gray-200 mt-6 mb-3">${line.substring(3)}</h2>`;
-                    }
-                    if (line.startsWith('### ')) {
-                      return `<h3 class="text-xl font-medium text-gray-700 dark:text-gray-300 mt-4 mb-2">${line.substring(4)}</h3>`;
-                    }
-                    if (line.startsWith('#### ')) {
-                      return `<h4 class="text-lg font-medium text-gray-600 dark:text-gray-400 mt-3 mb-2">${line.substring(5)}</h4>`;
-                    }
-                    
-                    // Convert markdown bold and italic
-                    line = line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-                    line = line.replace(/\*(.*?)\*/g, '<em>$1</em>');
-                    
-                    // Convert markdown links
-                    line = line.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="text-blue-600 dark:text-blue-400 underline">$1</a>');
-                    
-                    // Convert markdown lists
-                    if (line.startsWith('- ')) {
-                      return `<li class="ml-4 text-gray-700 dark:text-gray-300">${line.substring(2)}</li>`;
-                    }
-                    if (line.match(/^\d+\. /)) {
-                      return `<li class="ml-4 text-gray-700 dark:text-gray-300">${line.replace(/^\d+\. /, '')}</li>`;
-                    }
-                    
-                    // Convert code blocks
-                    if (line.startsWith('```')) {
-                      return line.includes('```') && line.length > 3 ? 
-                        `<pre class="bg-gray-100 dark:bg-gray-800 p-4 rounded-lg overflow-x-auto"><code>` : 
-                        `</code></pre>`;
-                    }
-                    
-                    // Regular paragraphs
-                    if (line.trim() === '') {
-                      return '<br>';
-                    }
-                    
-                    return `<p class="text-gray-700 dark:text-gray-300 mb-2">${line}</p>`;
-                  })
-                  .join('\n')
-              }}
-            />
-          </CardContent>
+      {/* Main Content */}
+      <div className="max-w-4xl mx-auto p-4">
+        <Card className="min-h-[calc(100vh-200px)]">
+          <ScrollArea className="h-[calc(100vh-200px)]">
+            <CardContent className="p-4 md:p-8">
+              <div className="prose prose-gray dark:prose-invert max-w-none">
+                {renderMarkdownContent(content)}
+              </div>
+            </CardContent>
+          </ScrollArea>
         </Card>
       </div>
     </div>
