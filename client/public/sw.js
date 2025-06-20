@@ -239,36 +239,32 @@ async function handleDynamicContent(request) {
 async function handleOfflineFallback(request) {
   const url = new URL(request.url);
   
-  // Check if we're actually offline by testing connectivity
+  // Don't intercept HTML requests during normal operation
+  if (request.headers.get('accept')?.includes('text/html')) {
+    // Let the browser handle HTML requests naturally when online
+    return undefined; // This allows the browser to handle the request normally
+  }
+  
+  // Only handle non-HTML requests or when actually offline
   const isActuallyOffline = await checkIfOffline();
   
-  if (request.headers.get('accept')?.includes('text/html')) {
-    if (isActuallyOffline) {
-      // Only return offline page if truly offline
+  if (isActuallyOffline) {
+    // Only return offline page if truly offline and it's an HTML request
+    if (request.headers.get('accept')?.includes('text/html')) {
       const offlineResponse = await caches.match('/offline.html');
       return offlineResponse || new Response('Offline', { 
         status: 503, 
         headers: { 'Content-Type': 'text/html' } 
       });
-    } else {
-      // If online but request failed during deployment, return a proper response
-      // instead of throwing for Safari compatibility
-      return new Response('Service temporarily unavailable', { 
-        status: 503, 
-        statusText: 'Service Unavailable',
-        headers: { 'Content-Type': 'text/plain' } 
-      });
     }
   }
   
-  return new Response('Service unavailable', { status: 503 });
+  return undefined; // Let browser handle normally
 }
 
 // Check if actually offline by testing connectivity
 async function checkIfOffline() {
   try {
-    // Try multiple methods to determine if we're truly offline
-    
     // First check navigator.onLine (basic browser connectivity check)
     if (!navigator.onLine) {
       return true;
@@ -276,7 +272,7 @@ async function checkIfOffline() {
     
     // Try to fetch a lightweight endpoint to test actual connectivity
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3000); // 3 second timeout
+    const timeoutId = setTimeout(() => controller.abort(), 2000); // 2 second timeout
     
     const response = await fetch('/api/health', {
       method: 'HEAD',
@@ -287,11 +283,12 @@ async function checkIfOffline() {
     clearTimeout(timeoutId);
     return !response.ok; // We're offline if the health check fails
   } catch (error) {
-    // Network error indicates we're likely offline
+    // Only return true for actual network errors, not deployment issues
     if (error.name === 'AbortError') {
-      console.log('Service Worker: Health check timed out, assuming offline');
+      console.log('Service Worker: Health check timed out, checking again');
+      return false; // Don't assume offline on timeout
     }
-    return true;
+    return navigator.onLine === false; // Only offline if browser says so
   }
 }
 
