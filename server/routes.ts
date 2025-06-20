@@ -898,11 +898,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Unauthorized" });
       }
 
-      const { role, isAuthor, platformRole } = req.body;
+      const { role, tier, isAuthor, platformRole } = req.body;
 
       const user = await storage.updateUserRole(userId, {
         isAuthor: isAuthor || false,
-        platformRole: platformRole || 'user'
+        platformRole: platformRole || 'user',
+        subscriptionTier: tier || 'free'
       });
 
       res.json({ success: true, user });

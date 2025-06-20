@@ -166,8 +166,8 @@ function Router() {
     );
   }
 
-  // Check if user needs onboarding (no role setup completed yet)
-  const needsOnboarding = !user?.subscriptionTier || user.subscriptionTier === 'free';
+  // Check if user needs onboarding (no subscription tier set yet)
+  const needsOnboarding = !user?.subscriptionTier;
   
   if (needsOnboarding) {
     return (

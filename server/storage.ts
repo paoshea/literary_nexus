@@ -202,7 +202,7 @@ export interface IStorage {
   updateUser(userId: string, userData: Partial<UpsertUser>): Promise<User>;
   validateUser(email: string, password: string): Promise<User | null>;
   updateUserSubscription(userId: string, tier: string, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User>;
-  updateUserRole(userId: string, roleData: { isAuthor?: boolean; platformRole?: string; isPlatformAdmin?: boolean }): Promise<User>;
+  updateUserRole(userId: string, roleData: { isAuthor?: boolean; platformRole?: string; isPlatformAdmin?: boolean; subscriptionTier?: string }): Promise<User>;
 
   // Password reset operations
   createPasswordResetToken(userId: string, token: string, expiresAt: Date): Promise<void>;
@@ -778,7 +778,7 @@ export class DatabaseStorage implements IStorage {
     return isValid ? user : null;
   }
 
-  async updateUserRole(userId: string, roleData: { isAuthor?: boolean; platformRole?: string; isPlatformAdmin?: boolean }): Promise<User> {
+  async updateUserRole(userId: string, roleData: { isAuthor?: boolean; platformRole?: string; isPlatformAdmin?: boolean; subscriptionTier?: string }): Promise<User> {
     const [user] = await db
       .update(users)
       .set({
