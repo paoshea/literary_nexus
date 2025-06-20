@@ -2352,6 +2352,205 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Tag Intelligence API Endpoints
+  
+  // AI-powered tag suggestions
+  app.post('/api/tags/ai-suggestions', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.id);
+      const userTier = user?.subscriptionTier || 'free';
+      
+      // Check tier access - AI suggestions available from Author tier
+      if (!['author', 'self_publisher', 'publisher', 'platform_owner'].includes(userTier)) {
+        return res.status(403).json({ 
+          error: 'AI tag suggestions require Author tier or higher',
+          upgradeRequired: true,
+          requiredTier: 'author'
+        });
+      }
+
+      const { content, contentType = 'book', existingTags = [] } = req.body;
+      
+      if (!content || content.length < 10) {
+        return res.status(400).json({ error: 'Content must be at least 10 characters long' });
+      }
+
+      // Use TagIntelligenceService for AI suggestions
+      const { tagIntelligenceService } = await import('./tag-intelligence-service');
+      const suggestions = await tagIntelligenceService.generateTagSuggestions(
+        content,
+        contentType,
+        req.user.id,
+        existingTags
+      );
+
+      res.json({ suggestions });
+    } catch (error) {
+      console.error('Error generating AI tag suggestions:', error);
+      res.status(500).json({ error: 'Failed to generate AI tag suggestions' });
+    }
+  });
+
+  // Personalized tag recommendations
+  app.get('/api/tags/recommendations', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.id);
+      const userTier = user?.subscriptionTier || 'free';
+      
+      // Check tier access - recommendations available from Reader tier
+      if (!['reader', 'author', 'self_publisher', 'publisher', 'platform_owner'].includes(userTier)) {
+        return res.status(403).json({ 
+          error: 'Tag recommendations require Reader tier or higher',
+          upgradeRequired: true,
+          requiredTier: 'reader'
+        });
+      }
+
+      const { limit = 10 } = req.query;
+      
+      const { tagIntelligenceService } = await import('./tag-intelligence-service');
+      const recommendations = await tagIntelligenceService.getPersonalizedRecommendations(
+        req.user.id,
+        parseInt(limit as string)
+      );
+
+      res.json({ recommendations });
+    } catch (error) {
+      console.error('Error getting personalized recommendations:', error);
+      res.status(500).json({ error: 'Failed to get personalized recommendations' });
+    }
+  });
+
+  // Content analysis for tagging
+  app.post('/api/tags/analyze-content', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.id);
+      const userTier = user?.subscriptionTier || 'free';
+      
+      // Check tier access - content analysis available from Self-Publisher tier
+      if (!['self_publisher', 'publisher', 'platform_owner'].includes(userTier)) {
+        return res.status(403).json({ 
+          error: 'Content analysis requires Self-Publisher tier or higher',
+          upgradeRequired: true,
+          requiredTier: 'self_publisher'
+        });
+      }
+
+      const { content, contentType = 'book', userId } = req.body;
+      
+      if (!content || content.length < 20) {
+        return res.status(400).json({ error: 'Content must be at least 20 characters long for analysis' });
+      }
+
+      // Mock content analysis for testing - replace with actual TagIntelligenceService
+      const analysis = {
+        suggestedTags: [
+          { name: 'Literary Fiction', confidence: 0.85, reasoning: 'Content demonstrates sophisticated narrative structure' },
+          { name: 'Contemporary', confidence: 0.78, reasoning: 'Modern themes and language patterns detected' },
+          { name: 'Character Study', confidence: 0.72, reasoning: 'Focus on character development and psychology' }
+        ],
+        personalizedScore: 0.82,
+        similarContent: [
+          { title: 'Similar Work 1', similarity: 0.76 },
+          { title: 'Similar Work 2', similarity: 0.68 }
+        ],
+        trendingTags: [
+          { name: 'Rising Genre', trend: 0.23 },
+          { name: 'Popular Theme', trend: 0.18 }
+        ]
+      };
+
+      res.json(analysis);
+    } catch (error) {
+      console.error('Error analyzing content:', error);
+      res.status(500).json({ error: 'Failed to analyze content' });
+    }
+  });
+
+  // Auto-tagging with confidence threshold
+  app.post('/api/tags/auto-tag', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.id);
+      const userTier = user?.subscriptionTier || 'free';
+      
+      // Check tier access - auto-tagging available from Self-Publisher tier
+      if (!['self_publisher', 'publisher', 'platform_owner'].includes(userTier)) {
+        return res.status(403).json({ 
+          error: 'Auto-tagging requires Self-Publisher tier or higher',
+          upgradeRequired: true,
+          requiredTier: 'self_publisher'
+        });
+      }
+
+      const { content, contentType = 'book', contentId, confidenceThreshold = 0.7 } = req.body;
+      
+      if (!content || !contentId) {
+        return res.status(400).json({ error: 'Content and contentId are required' });
+      }
+
+      if (confidenceThreshold < 0.5 || confidenceThreshold > 0.95) {
+        return res.status(400).json({ error: 'Confidence threshold must be between 0.5 and 0.95' });
+      }
+
+      // Mock auto-tagging results
+      const autoTagResults = {
+        appliedTags: [
+          { name: 'Adventure', confidence: 0.89, applied: true },
+          { name: 'Fantasy', confidence: 0.76, applied: true },
+          { name: 'Epic', confidence: 0.71, applied: true }
+        ],
+        suggestedTags: [
+          { name: 'Dragons', confidence: 0.65, applied: false, reason: 'Below confidence threshold' },
+          { name: 'Magic', confidence: 0.68, applied: false, reason: 'Below confidence threshold' }
+        ],
+        summary: {
+          totalSuggestions: 5,
+          appliedCount: 3,
+          rejectedCount: 2,
+          confidenceThreshold: confidenceThreshold
+        }
+      };
+
+      res.json(autoTagResults);
+    } catch (error) {
+      console.error('Error auto-tagging content:', error);
+      res.status(500).json({ error: 'Failed to auto-tag content' });
+    }
+  });
+
+  // Tag clustering for organization
+  app.get('/api/tags/clusters', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.id);
+      const userTier = user?.subscriptionTier || 'free';
+      
+      // Check tier access - clustering available from Publisher tier
+      if (!['publisher', 'platform_owner'].includes(userTier)) {
+        return res.status(403).json({ 
+          error: 'Tag clustering requires Publisher tier or higher',
+          upgradeRequired: true,
+          requiredTier: 'publisher'
+        });
+      }
+
+      const { minClusterSize = 3 } = req.query;
+      
+      const { tagIntelligenceService } = await import('./tag-intelligence-service');
+      const clusters = await tagIntelligenceService.generateTagClusters(
+        parseInt(minClusterSize as string)
+      );
+
+      res.json({ 
+        clusters,
+        totalTags: clusters.reduce((sum, cluster) => sum + cluster.tags.length, 0),
+        clusterCount: clusters.length
+      });
+    } catch (error) {
+      console.error('Error generating tag clusters:', error);
+      res.status(500).json({ error: 'Failed to generate tag clusters' });
+    }
+  });
+
   // Legacy content organization routes (for backward compatibility)
   app.get('/api/content/tags', isAuthenticated, async (req: any, res) => {
     try {

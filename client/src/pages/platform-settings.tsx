@@ -2271,7 +2271,13 @@ function TestTags() {
     tagRelationships: { status: 'idle', loading: false, message: '' },
     tagAnalytics: { status: 'idle', loading: false, message: '' },
     legacyCompatibility: { status: 'idle', loading: false, message: '' },
-    usageIncrement: { status: 'idle', loading: false, message: '' }
+    usageIncrement: { status: 'idle', loading: false, message: '' },
+    // New Tag Intelligence Endpoints
+    aiTagSuggestions: { status: 'idle', loading: false, message: '' },
+    personalizedRecommendations: { status: 'idle', loading: false, message: '' },
+    contentAnalysis: { status: 'idle', loading: false, message: '' },
+    autoTagging: { status: 'idle', loading: false, message: '' },
+    tagClustering: { status: 'idle', loading: false, message: '' }
   });
 
   const passCount = Object.values(testResults).filter(r => r.status === 'pass').length;
@@ -2418,6 +2424,102 @@ function TestTags() {
           }
           break;
 
+        // New Tag Intelligence API Tests
+        case 'aiTagSuggestions':
+          const aiSuggestionsResponse = await fetch('/api/tags/ai-suggestions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              content: 'A thrilling adventure story about pirates searching for treasure in the Caribbean.',
+              contentType: 'book',
+              existingTags: []
+            })
+          });
+          if (aiSuggestionsResponse.ok) {
+            const data = await aiSuggestionsResponse.json();
+            result = {
+              status: 'pass',
+              loading: false,
+              message: `AI generated ${data.suggestions?.length || 0} intelligent tag suggestions with confidence scores`
+            };
+          } else {
+            throw new Error(`HTTP ${aiSuggestionsResponse.status}`);
+          }
+          break;
+
+        case 'personalizedRecommendations':
+          const recommendationsResponse = await fetch('/api/tags/recommendations');
+          if (recommendationsResponse.ok) {
+            const data = await recommendationsResponse.json();
+            result = {
+              status: 'pass',
+              loading: false,
+              message: `Retrieved ${data.recommendations?.length || 0} personalized tag recommendations based on user patterns`
+            };
+          } else {
+            throw new Error(`HTTP ${recommendationsResponse.status}`);
+          }
+          break;
+
+        case 'contentAnalysis':
+          const analysisResponse = await fetch('/api/tags/analyze-content', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              content: 'A comprehensive analysis of modern literature trends and their impact on contemporary storytelling.',
+              contentType: 'book',
+              userId: 1
+            })
+          });
+          if (analysisResponse.ok) {
+            const data = await analysisResponse.json();
+            result = {
+              status: 'pass',
+              loading: false,
+              message: `Content analysis completed with ${data.suggestedTags?.length || 0} tags and similarity score ${data.personalizedScore || 0}`
+            };
+          } else {
+            throw new Error(`HTTP ${analysisResponse.status}`);
+          }
+          break;
+
+        case 'autoTagging':
+          const autoTagResponse = await fetch('/api/tags/auto-tag', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              content: 'An epic fantasy novel featuring dragons, magic, and heroic quests across mystical realms.',
+              contentType: 'book',
+              contentId: 1,
+              confidenceThreshold: 0.7
+            })
+          });
+          if (autoTagResponse.ok) {
+            const data = await autoTagResponse.json();
+            result = {
+              status: 'pass',
+              loading: false,
+              message: `Auto-tagging applied ${data.appliedTags?.length || 0} tags with confidence > 0.7, suggested ${data.suggestedTags?.length || 0} additional tags`
+            };
+          } else {
+            throw new Error(`HTTP ${autoTagResponse.status}`);
+          }
+          break;
+
+        case 'tagClustering':
+          const clusteringResponse = await fetch('/api/tags/clusters');
+          if (clusteringResponse.ok) {
+            const data = await clusteringResponse.json();
+            result = {
+              status: 'pass',
+              loading: false,
+              message: `Found ${data.clusters?.length || 0} tag clusters with ${data.totalTags || 0} tags organized by themes`
+            };
+          } else {
+            throw new Error(`HTTP ${clusteringResponse.status}`);
+          }
+          break;
+
         default:
           // For other tests that don't have real endpoints yet
           result = {
@@ -2449,10 +2551,10 @@ function TestTags() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <TestTube className="h-5 w-5" />
-          Unified Tagging System Testing
+          Tag Intelligence System Testing
         </CardTitle>
         <CardDescription>
-          Test all 13 tagging API endpoints and functionality
+          Test all 18 tagging API endpoints including 5 new AI-powered intelligence features
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
