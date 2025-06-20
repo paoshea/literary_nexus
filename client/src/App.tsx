@@ -126,6 +126,7 @@ import AuthorNotificationSettings from "@/pages/author-notification-settings";
 import EnhancedRealTimeAnalytics from "@/pages/enhanced-real-time-analytics";
 import TagRecommendationDemo from "@/pages/tag-recommendation-demo";
 import TagRecommendations from "@/pages/tag-recommendations";
+import { ReaderGuide, AuthorGuide, SelfPublisherGuide, PublisherGuide } from "@/pages/documentation-viewer";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -291,6 +292,10 @@ function Router() {
         <Route path="/enhanced-real-time-analytics" component={EnhancedRealTimeAnalytics} />
         <Route path="/tag-recommendation-demo" component={TagRecommendationDemo} />
         <Route path="/tag-recommendations" component={TagRecommendations} />
+        <Route path="/docs/READER.md" component={ReaderGuide} />
+        <Route path="/docs/AUTHOR.md" component={AuthorGuide} />
+        <Route path="/docs/SELF_PUBLISHER.md" component={SelfPublisherGuide} />
+        <Route path="/docs/PUBLISHER.md" component={PublisherGuide} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
