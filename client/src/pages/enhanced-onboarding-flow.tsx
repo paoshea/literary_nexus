@@ -226,13 +226,15 @@ export default function EnhancedOnboardingFlow() {
       });
       
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] }).then(() => {
+        // Navigate to appropriate dashboard based on role
         if (selectedRole === 'author') {
-          setLocation('/author-books');
+          setLocation('/author-dashboard');
         } else if (selectedRole === 'publisher') {
-          setLocation('/self-publishing-marketplace');
+          setLocation('/publisher-dashboard');
         } else if (selectedRole === 'reader') {
-          setLocation('/books');
+          setLocation('/reader-dashboard');
         } else {
+          // For free tier users, navigate to home
           setLocation('/');
         }
       });
