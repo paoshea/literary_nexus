@@ -2267,22 +2267,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           tagId,
           contentTag 
         });
+      } catch (applyError) {
+        console.error('Error applying tag to content:', applyError);
+        res.status(500).json({ error: 'Failed to apply tag to content' });
       }
-
-      // Apply tag to content
-      await db
-        .insert(contentTags)
-        .values({
-          contentId: parseInt(contentId),
-          tagId: tagRecord[0].id,
-          createdAt: new Date()
-        });
-
-      res.json({ 
-        success: true, 
-        message: 'Tag applied successfully',
-        tagId: tagRecord[0].id 
-      });
     } catch (error) {
       console.error('Error applying tag:', error);
       res.status(500).json({ error: 'Failed to apply tag' });
