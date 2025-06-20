@@ -279,6 +279,7 @@ function Router() {
         <Route path="/email-templates" component={EmailTemplates} />
         <Route path="/tag-management" component={TagManagement} />
         <Route path="/author-writing-progress" component={AuthorWritingProgress} />
+        <Route path="/author-notification-settings" component={lazy(() => import('./pages/author-notification-settings'))} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>

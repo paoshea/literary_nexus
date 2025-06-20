@@ -496,14 +496,24 @@ export default function AuthorWritingProgress() {
               )}
               
               <div className="p-3 sm:p-4 bg-blue-50 border border-blue-200 rounded-lg dark:bg-blue-950 dark:border-blue-800">
-                <h4 className="font-semibold text-blue-900 dark:text-blue-200 mb-2">Author Tier Benefits</h4>
+                <div className="flex items-center justify-between mb-2">
+                  <h4 className="font-semibold text-blue-900 dark:text-blue-200">Author Tier Benefits</h4>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => window.location.href = '/author-notification-settings'}
+                    className="text-xs"
+                  >
+                    Customize
+                  </Button>
+                </div>
                 <ul className="text-xs sm:text-sm text-blue-800 dark:text-blue-300 space-y-1">
-                  <li>• Daily writing goal notifications</li>
-                  <li>• Milestone achievement celebrations</li>
-                  <li>• Weekly progress summaries with insights</li>
-                  <li>• Writing streak tracking</li>
-                  <li>• Personalized encouragement messages</li>
-                  <li>• Professional email templates</li>
+                  <li>• Personalized notification frequency settings</li>
+                  <li>• Period-specific and cumulative analytics</li>
+                  <li>• Daily, weekly, monthly, and yearly reports</li>
+                  <li>• Customizable timing and content preferences</li>
+                  <li>• Advanced analytics detail levels</li>
+                  <li>• AI-powered insights and recommendations</li>
                 </ul>
               </div>
             </CardContent>

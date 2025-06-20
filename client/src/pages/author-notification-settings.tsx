@@ -1,0 +1,449 @@
+import { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
+import { useToast } from '@/hooks/use-toast';
+import { 
+  Clock, 
+  Calendar, 
+  Bell, 
+  Settings2, 
+  BarChart3, 
+  Target,
+  Award,
+  TrendingUp,
+  Save
+} from 'lucide-react';
+
+interface NotificationSettings {
+  id?: number;
+  userId: string;
+  endOfDayEnabled: boolean;
+  dailyStreakEnabled: boolean;
+  weeklyEnabled: boolean;
+  biWeeklyEnabled: boolean;
+  monthlyEnabled: boolean;
+  yearlyEnabled: boolean;
+  endOfDayTime: string;
+  weeklyDay: string;
+  monthlyDay: number;
+  includePeriodStats: boolean;
+  includeCumulativeStats: boolean;
+  includeMotivationalContent: boolean;
+  includeGoalProgress: boolean;
+  includeMilestoneProgress: boolean;
+  analyticsDetail: string;
+}
+
+export default function AuthorNotificationSettings() {
+  const [settings, setSettings] = useState<NotificationSettings | null>(null);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: settingsData, isLoading } = useQuery({
+    queryKey: ['/api/author/notification-settings'],
+    queryFn: () => fetch('/api/author/notification-settings').then(res => res.json())
+  });
+
+  const updateSettingsMutation = useMutation({
+    mutationFn: (newSettings: Partial<NotificationSettings>) =>
+      fetch('/api/author/notification-settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newSettings),
+      }).then(res => res.json()),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/author/notification-settings'] });
+      toast({
+        title: "Settings Updated",
+        description: "Your notification preferences have been saved successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Update Failed",
+        description: "Failed to update notification settings. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  useEffect(() => {
+    if (settingsData) {
+      setSettings(settingsData);
+    }
+  }, [settingsData]);
+
+  const handleSettingChange = (key: keyof NotificationSettings, value: any) => {
+    if (!settings) return;
+    const updatedSettings = { ...settings, [key]: value };
+    setSettings(updatedSettings);
+  };
+
+  const handleSave = () => {
+    if (!settings) return;
+    updateSettingsMutation.mutate(settings);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="container mx-auto py-4 sm:py-8 px-4 sm:px-6">
+        <div className="animate-pulse space-y-4">
+          <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3"></div>
+          <div className="space-y-4">
+            {[...Array(3)].map((_, i) => (
+              <div key={i} className="h-32 bg-gray-200 dark:bg-gray-700 rounded"></div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!settings) {
+    return (
+      <div className="container mx-auto py-4 sm:py-8 px-4 sm:px-6">
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-8">
+            <Settings2 className="h-12 w-12 text-muted-foreground mb-4" />
+            <h3 className="text-lg font-semibold mb-2">No Settings Found</h3>
+            <p className="text-muted-foreground text-center mb-4">
+              Your notification settings will be created automatically when you save your preferences.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto py-4 sm:py-8 px-4 sm:px-6 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold">Notification Settings</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">
+            Personalize your writing motivation and analytics notifications
+          </p>
+        </div>
+        <Button 
+          onClick={handleSave} 
+          disabled={updateSettingsMutation.isPending}
+          className="w-full sm:w-auto"
+        >
+          <Save className="h-4 w-4 mr-2" />
+          {updateSettingsMutation.isPending ? 'Saving...' : 'Save Settings'}
+        </Button>
+      </div>
+
+      <div className="grid gap-6">
+        {/* Notification Frequency */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Bell className="h-5 w-5" />
+              Notification Frequency
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Choose when you want to receive writing progress notifications
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-medium">End of Day Summary</Label>
+                  <p className="text-xs text-muted-foreground">Daily progress recap</p>
+                </div>
+                <Switch
+                  checked={settings.endOfDayEnabled}
+                  onCheckedChange={(checked) => handleSettingChange('endOfDayEnabled', checked)}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-medium">Daily Streak Count</Label>
+                  <p className="text-xs text-muted-foreground">Writing streak updates</p>
+                </div>
+                <Switch
+                  checked={settings.dailyStreakEnabled}
+                  onCheckedChange={(checked) => handleSettingChange('dailyStreakEnabled', checked)}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-medium">Weekly Reports</Label>
+                  <p className="text-xs text-muted-foreground">Comprehensive weekly analytics</p>
+                </div>
+                <Switch
+                  checked={settings.weeklyEnabled}
+                  onCheckedChange={(checked) => handleSettingChange('weeklyEnabled', checked)}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-medium">Bi-Weekly Reports</Label>
+                  <p className="text-xs text-muted-foreground">Every 2 weeks summary</p>
+                </div>
+                <Switch
+                  checked={settings.biWeeklyEnabled}
+                  onCheckedChange={(checked) => handleSettingChange('biWeeklyEnabled', checked)}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-medium">Monthly Reports</Label>
+                  <p className="text-xs text-muted-foreground">Monthly progress overview</p>
+                </div>
+                <Switch
+                  checked={settings.monthlyEnabled}
+                  onCheckedChange={(checked) => handleSettingChange('monthlyEnabled', checked)}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-medium">Yearly Reports</Label>
+                  <p className="text-xs text-muted-foreground">Annual writing achievements</p>
+                </div>
+                <Switch
+                  checked={settings.yearlyEnabled}
+                  onCheckedChange={(checked) => handleSettingChange('yearlyEnabled', checked)}
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Timing Preferences */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Clock className="h-5 w-5" />
+              Timing Preferences
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Customize when notifications are sent
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="endOfDayTime">End of Day Time</Label>
+                <Input
+                  id="endOfDayTime"
+                  type="time"
+                  value={settings.endOfDayTime}
+                  onChange={(e) => handleSettingChange('endOfDayTime', e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="weeklyDay">Weekly Report Day</Label>
+                <Select 
+                  value={settings.weeklyDay} 
+                  onValueChange={(value) => handleSettingChange('weeklyDay', value)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="sunday">Sunday</SelectItem>
+                    <SelectItem value="monday">Monday</SelectItem>
+                    <SelectItem value="tuesday">Tuesday</SelectItem>
+                    <SelectItem value="wednesday">Wednesday</SelectItem>
+                    <SelectItem value="thursday">Thursday</SelectItem>
+                    <SelectItem value="friday">Friday</SelectItem>
+                    <SelectItem value="saturday">Saturday</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="monthlyDay">Monthly Report Day</Label>
+                <Input
+                  id="monthlyDay"
+                  type="number"
+                  min="1"
+                  max="28"
+                  value={settings.monthlyDay}
+                  onChange={(e) => handleSettingChange('monthlyDay', parseInt(e.target.value))}
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Content Preferences */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BarChart3 className="h-5 w-5" />
+              Content Preferences
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Choose what information to include in your notifications
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-medium">Period Statistics</Label>
+                  <p className="text-xs text-muted-foreground">Current period progress</p>
+                </div>
+                <Switch
+                  checked={settings.includePeriodStats}
+                  onCheckedChange={(checked) => handleSettingChange('includePeriodStats', checked)}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-medium">Cumulative Statistics</Label>
+                  <p className="text-xs text-muted-foreground">All-time totals and averages</p>
+                </div>
+                <Switch
+                  checked={settings.includeCumulativeStats}
+                  onCheckedChange={(checked) => handleSettingChange('includeCumulativeStats', checked)}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-medium">Goal Progress</Label>
+                  <p className="text-xs text-muted-foreground">Writing goal updates</p>
+                </div>
+                <Switch
+                  checked={settings.includeGoalProgress}
+                  onCheckedChange={(checked) => handleSettingChange('includeGoalProgress', checked)}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-medium">Milestone Progress</Label>
+                  <p className="text-xs text-muted-foreground">Achievement tracking</p>
+                </div>
+                <Switch
+                  checked={settings.includeMilestoneProgress}
+                  onCheckedChange={(checked) => handleSettingChange('includeMilestoneProgress', checked)}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-medium">Motivational Content</Label>
+                  <p className="text-xs text-muted-foreground">Encouragement and tips</p>
+                </div>
+                <Switch
+                  checked={settings.includeMotivationalContent}
+                  onCheckedChange={(checked) => handleSettingChange('includeMotivationalContent', checked)}
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Analytics Detail Level */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="h-5 w-5" />
+              Analytics Detail Level
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Choose how detailed your analytics should be
+            </p>
+          </CardHeader>
+          <CardContent>
+            <Select 
+              value={settings.analyticsDetail} 
+              onValueChange={(value) => handleSettingChange('analyticsDetail', value)}
+            >
+              <SelectTrigger className="w-full sm:w-64">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="basic">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline">Basic</Badge>
+                    <span>Essential metrics only</span>
+                  </div>
+                </SelectItem>
+                <SelectItem value="detailed">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="default">Detailed</Badge>
+                    <span>Comprehensive insights</span>
+                  </div>
+                </SelectItem>
+                <SelectItem value="comprehensive">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="secondary">Comprehensive</Badge>
+                    <span>All available analytics</span>
+                  </div>
+                </SelectItem>
+              </SelectContent>
+            </Select>
+
+            <div className="mt-4 space-y-2">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Award className="h-4 w-4" />
+                <span>All levels include milestone celebrations and achievement tracking</span>
+              </div>
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Target className="h-4 w-4" />
+                <span>Detailed and Comprehensive include AI-powered insights and recommendations</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Preview */}
+        <Card className="border-dashed">
+          <CardHeader>
+            <CardTitle className="text-base">Preview</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Based on your current settings, you'll receive:
+            </p>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2 text-sm">
+              {settings.endOfDayEnabled && (
+                <div className="flex items-center gap-2">
+                  <Clock className="h-4 w-4 text-blue-500" />
+                  <span>Daily summary at {settings.endOfDayTime}</span>
+                </div>
+              )}
+              {settings.weeklyEnabled && (
+                <div className="flex items-center gap-2">
+                  <Calendar className="h-4 w-4 text-green-500" />
+                  <span>Weekly report every {settings.weeklyDay}</span>
+                </div>
+              )}
+              {settings.monthlyEnabled && (
+                <div className="flex items-center gap-2">
+                  <Calendar className="h-4 w-4 text-purple-500" />
+                  <span>Monthly report on day {settings.monthlyDay}</span>
+                </div>
+              )}
+              <div className="flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-orange-500" />
+                <span>{settings.analyticsDetail} analytics level</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

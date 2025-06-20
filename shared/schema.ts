@@ -896,6 +896,33 @@ export const writingProgressSessions = pgTable("writing_progress_sessions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Author notification preferences for personalized writing motivation
+export const authorNotificationSettings = pgTable("author_notification_settings", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id).unique(),
+  // Frequency settings
+  endOfDayEnabled: boolean("end_of_day_enabled").default(true),
+  dailyStreakEnabled: boolean("daily_streak_enabled").default(true),
+  weeklyEnabled: boolean("weekly_enabled").default(true),
+  biWeeklyEnabled: boolean("bi_weekly_enabled").default(false),
+  monthlyEnabled: boolean("monthly_enabled").default(true),
+  yearlyEnabled: boolean("yearly_enabled").default(true),
+  // Time preferences
+  endOfDayTime: varchar("end_of_day_time").default("18:00"), // HH:MM format
+  weeklyDay: varchar("weekly_day").default("sunday"), // day of week
+  monthlyDay: integer("monthly_day").default(1), // day of month
+  // Content preferences
+  includePeriodStats: boolean("include_period_stats").default(true),
+  includeCumulativeStats: boolean("include_cumulative_stats").default(true),
+  includeMotivationalContent: boolean("include_motivational_content").default(true),
+  includeGoalProgress: boolean("include_goal_progress").default(true),
+  includeMilestoneProgress: boolean("include_milestone_progress").default(true),
+  // Analytics depth
+  analyticsDetail: varchar("analytics_detail").default("detailed"), // 'basic', 'detailed', 'comprehensive'
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Daily Writing Motivation Quotes and Tips
 export const motivationContent = pgTable("motivation_content", {
   id: serial("id").primaryKey(),
@@ -2452,6 +2479,15 @@ export const insertWritingProgressSessionSchema = createInsertSchema(writingProg
 
 export type InsertWritingProgressSession = z.infer<typeof insertWritingProgressSessionSchema>;
 export type WritingProgressSession = typeof writingProgressSessions.$inferSelect;
+
+export const insertAuthorNotificationSettingsSchema = createInsertSchema(authorNotificationSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertAuthorNotificationSettings = z.infer<typeof insertAuthorNotificationSettingsSchema>;
+export type AuthorNotificationSettings = typeof authorNotificationSettings.$inferSelect;
 export type MotivationContent = typeof motivationContent.$inferSelect;
 export type InsertMotivationContent = typeof motivationContent.$inferInsert;
 export type UserMotivationHistory = typeof userMotivationHistory.$inferSelect;

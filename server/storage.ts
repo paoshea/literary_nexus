@@ -37,6 +37,7 @@ import {
   writingSessionParticipants,
   writingGoals,
   writingProgressSessions,
+  authorNotificationSettings,
   achievements,
   userAchievements,
   userPoints,
@@ -469,6 +470,11 @@ export interface IStorage {
   // Writing progress methods
   createWritingProgressSession(session: InsertWritingProgressSession): Promise<WritingProgressSession>;
   getWritingProgressSessions(userId: string, fromDate?: Date): Promise<WritingProgressSession[]>;
+  
+  // Author notification settings
+  getAuthorNotificationSettings(userId: string): Promise<AuthorNotificationSettings | null>;
+  createAuthorNotificationSettings(settings: InsertAuthorNotificationSettings): Promise<AuthorNotificationSettings>;
+  updateAuthorNotificationSettings(userId: string, updates: Partial<AuthorNotificationSettings>): Promise<AuthorNotificationSettings>;
   getBookAnnotations(userId: string, bookId: number): Promise<any[]>;
   createBookAnnotation(userId: string, data: any): Promise<any>;
   updateBookAnnotation(userId: string, annotationId: number, data: any): Promise<any>;
@@ -5146,6 +5152,53 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       console.error('Error fetching writing progress sessions:', error);
       return [];
+    }
+  }
+
+  async getAuthorNotificationSettings(userId: string): Promise<AuthorNotificationSettings | null> {
+    try {
+      const settings = await db
+        .select()
+        .from(authorNotificationSettings)
+        .where(eq(authorNotificationSettings.userId, userId))
+        .limit(1);
+      
+      return settings[0] || null;
+    } catch (error) {
+      console.error('Error fetching author notification settings:', error);
+      return null;
+    }
+  }
+
+  async createAuthorNotificationSettings(settings: InsertAuthorNotificationSettings): Promise<AuthorNotificationSettings> {
+    try {
+      const [newSettings] = await db
+        .insert(authorNotificationSettings)
+        .values(settings)
+        .returning();
+      return newSettings;
+    } catch (error) {
+      console.error('Error creating author notification settings:', error);
+      throw error;
+    }
+  }
+
+  async updateAuthorNotificationSettings(userId: string, updates: Partial<AuthorNotificationSettings>): Promise<AuthorNotificationSettings> {
+    try {
+      const [updatedSettings] = await db
+        .update(authorNotificationSettings)
+        .set({ ...updates, updatedAt: new Date() })
+        .where(eq(authorNotificationSettings.userId, userId))
+        .returning();
+      
+      if (!updatedSettings) {
+        throw new Error('No settings found to update');
+      }
+      
+      return updatedSettings;
+    } catch (error) {
+      console.error('Error updating author notification settings:', error);
+      throw error;
     }
   }
 
