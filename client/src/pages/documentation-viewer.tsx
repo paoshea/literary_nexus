@@ -140,16 +140,16 @@ export function DocumentationViewer({ docPath }: DocumentationViewerProps) {
       
       if (inCodeBlock) {
         return (
-          <pre key={index} className="bg-gray-100 dark:bg-gray-800 p-2 text-sm font-mono overflow-x-auto rounded">
-            <code>{line}</code>
+          <pre key={index} className="bg-gray-100 dark:bg-gray-800 p-3 text-xs md:text-sm font-mono overflow-x-auto rounded-lg border whitespace-pre-wrap break-all md:break-normal">
+            <code className="block">{line}</code>
           </pre>
         );
       }
       
-      // Handle headers with consistent dark text for visibility
+      // Handle headers with consistent dark text for visibility and mobile optimization
       if (line.startsWith('# ')) {
         return (
-          <h1 key={index} className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mt-8 mb-4 scroll-mt-20">
+          <h1 key={index} className="text-xl md:text-3xl font-bold text-gray-900 dark:text-white mt-6 md:mt-8 mb-3 md:mb-4 scroll-mt-20 break-words">
             {line.substring(2)}
           </h1>
         );
@@ -157,7 +157,7 @@ export function DocumentationViewer({ docPath }: DocumentationViewerProps) {
       
       if (line.startsWith('## ')) {
         return (
-          <h2 key={index} className="text-xl md:text-2xl font-semibold text-gray-900 dark:text-white mt-6 mb-3 scroll-mt-16">
+          <h2 key={index} className="text-lg md:text-2xl font-semibold text-gray-900 dark:text-white mt-5 md:mt-6 mb-2 md:mb-3 scroll-mt-16 break-words">
             {line.substring(3)}
           </h2>
         );
@@ -165,7 +165,7 @@ export function DocumentationViewer({ docPath }: DocumentationViewerProps) {
       
       if (line.startsWith('### ')) {
         return (
-          <h3 key={index} className="text-lg md:text-xl font-medium text-gray-900 dark:text-white mt-4 mb-2 scroll-mt-12">
+          <h3 key={index} className="text-base md:text-xl font-medium text-gray-900 dark:text-white mt-4 mb-2 scroll-mt-12 break-words">
             {line.substring(4)}
           </h3>
         );
@@ -173,7 +173,7 @@ export function DocumentationViewer({ docPath }: DocumentationViewerProps) {
       
       if (line.startsWith('#### ')) {
         return (
-          <h4 key={index} className="text-base md:text-lg font-medium text-gray-900 dark:text-white mt-3 mb-2">
+          <h4 key={index} className="text-sm md:text-lg font-medium text-gray-900 dark:text-white mt-3 mb-2 break-words">
             {line.substring(5)}
           </h4>
         );
@@ -188,10 +188,10 @@ export function DocumentationViewer({ docPath }: DocumentationViewerProps) {
         const processedContent = content
           .replace(/\*\*(.*?)\*\*/g, '<strong class="text-gray-900 dark:text-white">$1</strong>')
           .replace(/\*(.*?)\*/g, '<em class="text-gray-800 dark:text-gray-200">$1</em>')
-          .replace(/`(.*?)`/g, '<code class="bg-blue-50 dark:bg-gray-800 text-blue-900 dark:text-blue-200 px-1 py-0.5 rounded text-sm font-mono">$1</code>');
+          .replace(/`(.*?)`/g, '<code class="bg-blue-50 dark:bg-gray-800 text-blue-900 dark:text-blue-200 px-1 py-0.5 rounded text-xs md:text-sm font-mono whitespace-pre-wrap break-all md:break-normal">$1</code>');
         
         return (
-          <li key={index} className="ml-4 md:ml-6 text-gray-900 dark:text-gray-200 mb-1 text-sm md:text-base" 
+          <li key={index} className="ml-3 md:ml-6 text-gray-900 dark:text-gray-200 mb-2 text-sm md:text-base leading-relaxed" 
               dangerouslySetInnerHTML={{ __html: processedContent }} />
         );
       } else {
@@ -203,15 +203,15 @@ export function DocumentationViewer({ docPath }: DocumentationViewerProps) {
         return <div key={index} className="mb-2" />;
       }
       
-      // Handle regular paragraphs with high contrast colors
+      // Handle regular paragraphs with high contrast colors and mobile optimization
       const processedLine = line
         .replace(/\*\*(.*?)\*\*/g, '<strong class="text-gray-900 dark:text-white font-semibold">$1</strong>')
         .replace(/\*(.*?)\*/g, '<em class="text-gray-800 dark:text-gray-200">$1</em>')
-        .replace(/`(.*?)`/g, '<code class="bg-blue-50 dark:bg-gray-800 text-blue-900 dark:text-blue-200 px-1 py-0.5 rounded text-sm font-mono">$1</code>')
-        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="text-blue-600 dark:text-blue-400 underline hover:text-blue-800 dark:hover:text-blue-300 font-medium">$1</a>');
+        .replace(/`(.*?)`/g, '<code class="bg-blue-50 dark:bg-gray-800 text-blue-900 dark:text-blue-200 px-1 py-0.5 rounded text-xs md:text-sm font-mono whitespace-pre-wrap break-all md:break-normal">$1</code>')
+        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="text-blue-600 dark:text-blue-400 underline hover:text-blue-800 dark:hover:text-blue-300 font-medium break-words">$1</a>');
       
       return (
-        <p key={index} className="text-gray-900 dark:text-gray-200 mb-3 text-sm md:text-base leading-relaxed" 
+        <p key={index} className="text-gray-900 dark:text-gray-200 mb-4 text-sm md:text-base leading-relaxed break-words" 
            dangerouslySetInnerHTML={{ __html: processedLine }} />
       );
     }).filter(Boolean);
@@ -220,20 +220,20 @@ export function DocumentationViewer({ docPath }: DocumentationViewerProps) {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Header - Fixed on mobile for easy navigation */}
-      <div className="sticky top-0 z-10 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 p-4">
-        <div className="max-w-4xl mx-auto">
-          <div className="flex items-center gap-3">
+      <div className="sticky top-0 z-10 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 p-3 md:p-4">
+        <div className="max-w-full md:max-w-4xl mx-auto">
+          <div className="flex items-center gap-2 md:gap-3">
             <Link href="/">
               <Button variant="outline" size="sm" className="shrink-0">
-                <ArrowLeft className="w-4 h-4 mr-2" />
+                <ArrowLeft className="w-4 h-4 mr-1 md:mr-2" />
                 <span className="hidden sm:inline">Back to Home</span>
                 <span className="sm:hidden">Back</span>
               </Button>
             </Link>
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-2 min-w-0 overflow-hidden">
               <IconComponent className={`w-5 h-5 md:w-6 md:h-6 ${docInfo.color} shrink-0`} />
-              <div className="min-w-0">
-                <h1 className="text-lg md:text-xl font-semibold text-gray-900 dark:text-gray-100 truncate">
+              <div className="min-w-0 overflow-hidden">
+                <h1 className="text-base md:text-xl font-semibold text-gray-900 dark:text-gray-100 truncate">
                   {docInfo.title}
                 </h1>
                 <p className="text-xs md:text-sm text-gray-600 dark:text-gray-300 line-clamp-1">
@@ -245,17 +245,19 @@ export function DocumentationViewer({ docPath }: DocumentationViewerProps) {
         </div>
       </div>
 
-      {/* Main Content */}
-      <div className="max-w-4xl mx-auto p-4">
-        <Card className="min-h-[calc(100vh-200px)]">
-          <ScrollArea className="h-[calc(100vh-200px)]">
-            <CardContent className="p-4 md:p-8">
-              <div className="prose prose-gray dark:prose-invert max-w-none">
-                {renderMarkdownContent(content)}
+      {/* Main Content - Optimized for mobile scrolling */}
+      <div className="w-full md:max-w-4xl md:mx-auto">
+        <div className="min-h-[calc(100vh-120px)] bg-white dark:bg-gray-800 md:m-4 md:rounded-lg md:shadow-sm">
+          <div className="h-[calc(100vh-120px)] overflow-y-auto">
+            <div className="p-3 md:p-8">
+              <div className="prose prose-gray dark:prose-invert max-w-none overflow-x-auto">
+                <div className="min-w-0">
+                  {renderMarkdownContent(content)}
+                </div>
               </div>
-            </CardContent>
-          </ScrollArea>
-        </Card>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
