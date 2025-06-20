@@ -146,10 +146,10 @@ export function DocumentationViewer({ docPath }: DocumentationViewerProps) {
         );
       }
       
-      // Handle headers
+      // Handle headers with consistent dark text for visibility
       if (line.startsWith('# ')) {
         return (
-          <h1 key={index} className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100 mt-8 mb-4 scroll-mt-20">
+          <h1 key={index} className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mt-8 mb-4 scroll-mt-20">
             {line.substring(2)}
           </h1>
         );
@@ -157,7 +157,7 @@ export function DocumentationViewer({ docPath }: DocumentationViewerProps) {
       
       if (line.startsWith('## ')) {
         return (
-          <h2 key={index} className="text-xl md:text-2xl font-semibold text-gray-800 dark:text-gray-200 mt-6 mb-3 scroll-mt-16">
+          <h2 key={index} className="text-xl md:text-2xl font-semibold text-gray-900 dark:text-white mt-6 mb-3 scroll-mt-16">
             {line.substring(3)}
           </h2>
         );
@@ -165,7 +165,7 @@ export function DocumentationViewer({ docPath }: DocumentationViewerProps) {
       
       if (line.startsWith('### ')) {
         return (
-          <h3 key={index} className="text-lg md:text-xl font-medium text-gray-700 dark:text-gray-300 mt-4 mb-2 scroll-mt-12">
+          <h3 key={index} className="text-lg md:text-xl font-medium text-gray-900 dark:text-white mt-4 mb-2 scroll-mt-12">
             {line.substring(4)}
           </h3>
         );
@@ -173,7 +173,7 @@ export function DocumentationViewer({ docPath }: DocumentationViewerProps) {
       
       if (line.startsWith('#### ')) {
         return (
-          <h4 key={index} className="text-base md:text-lg font-medium text-gray-600 dark:text-gray-400 mt-3 mb-2">
+          <h4 key={index} className="text-base md:text-lg font-medium text-gray-900 dark:text-white mt-3 mb-2">
             {line.substring(5)}
           </h4>
         );
@@ -186,12 +186,12 @@ export function DocumentationViewer({ docPath }: DocumentationViewerProps) {
         }
         const content = line.startsWith('- ') ? line.substring(2) : line.replace(/^\d+\. /, '');
         const processedContent = content
-          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-          .replace(/\*(.*?)\*/g, '<em>$1</em>')
-          .replace(/`(.*?)`/g, '<code class="bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded text-sm">$1</code>');
+          .replace(/\*\*(.*?)\*\*/g, '<strong class="text-gray-900 dark:text-white">$1</strong>')
+          .replace(/\*(.*?)\*/g, '<em class="text-gray-800 dark:text-gray-200">$1</em>')
+          .replace(/`(.*?)`/g, '<code class="bg-blue-50 dark:bg-gray-800 text-blue-900 dark:text-blue-200 px-1 py-0.5 rounded text-sm font-mono">$1</code>');
         
         return (
-          <li key={index} className="ml-4 md:ml-6 text-gray-700 dark:text-gray-300 mb-1 text-sm md:text-base" 
+          <li key={index} className="ml-4 md:ml-6 text-gray-900 dark:text-gray-200 mb-1 text-sm md:text-base" 
               dangerouslySetInnerHTML={{ __html: processedContent }} />
         );
       } else {
@@ -203,15 +203,15 @@ export function DocumentationViewer({ docPath }: DocumentationViewerProps) {
         return <div key={index} className="mb-2" />;
       }
       
-      // Handle regular paragraphs
+      // Handle regular paragraphs with high contrast colors
       const processedLine = line
-        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-        .replace(/\*(.*?)\*/g, '<em>$1</em>')
-        .replace(/`(.*?)`/g, '<code class="bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded text-sm">$1</code>')
-        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="text-blue-600 dark:text-blue-400 underline hover:text-blue-800 dark:hover:text-blue-300">$1</a>');
+        .replace(/\*\*(.*?)\*\*/g, '<strong class="text-gray-900 dark:text-white font-semibold">$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em class="text-gray-800 dark:text-gray-200">$1</em>')
+        .replace(/`(.*?)`/g, '<code class="bg-blue-50 dark:bg-gray-800 text-blue-900 dark:text-blue-200 px-1 py-0.5 rounded text-sm font-mono">$1</code>')
+        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="text-blue-600 dark:text-blue-400 underline hover:text-blue-800 dark:hover:text-blue-300 font-medium">$1</a>');
       
       return (
-        <p key={index} className="text-gray-700 dark:text-gray-300 mb-3 text-sm md:text-base leading-relaxed" 
+        <p key={index} className="text-gray-900 dark:text-gray-200 mb-3 text-sm md:text-base leading-relaxed" 
            dangerouslySetInnerHTML={{ __html: processedLine }} />
       );
     }).filter(Boolean);

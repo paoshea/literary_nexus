@@ -141,11 +141,7 @@ export function UltraDeploymentSafeHeader() {
         { path: "/tag-management", label: "Tag Management", desc: "Manage platform-wide content tags" },
         { path: "/founding-members", label: "Founding Members", desc: "Member management" },
         { path: "/notifications", label: "Notifications", desc: "Activity updates" },
-        { path: "/email-templates", label: "Email Templates", desc: "Notification template management" },
-        { path: "/docs/READER.md", label: "Reader Guide", desc: "Complete reader journey documentation" },
-        { path: "/docs/AUTHOR.md", label: "Author Guide", desc: "Complete author journey documentation" },
-        { path: "/docs/SELF_PUBLISHER.md", label: "Self-Publisher Guide", desc: "Complete self-publisher business documentation" },
-        { path: "/docs/PUBLISHER.md", label: "Publisher Guide", desc: "Complete publisher organizational documentation" }
+        { path: "/email-templates", label: "Email Templates", desc: "Notification template management" }
       ]
     }
   ];
