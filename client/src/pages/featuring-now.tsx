@@ -14,7 +14,9 @@ import {
   Crown,
   Database,
   Activity,
-  Zap
+  Zap,
+  Tag,
+  Brain
 } from "lucide-react";
 
 export default function FeaturingNowNew() {
@@ -27,13 +29,13 @@ export default function FeaturingNowNew() {
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-7xl mx-auto">
           
-          {/* ENTERPRISE UPDATE CONFIRMATION */}
-          <div className="bg-green-500 text-white p-6 rounded-lg mb-8 text-center">
+          {/* NEW FEATURE ANNOUNCEMENT */}
+          <div className="bg-emerald-500 text-white p-6 rounded-lg mb-8 text-center">
             <h1 className="text-2xl font-bold mb-2">
-              🚀 ENTERPRISE FEATURES NOW LIVE
+              AI Tag Intelligence System Just Launched
             </h1>
             <p className="text-lg">
-              Custom Reporting Dashboard & Predictive Analytics Module are now available
+              Revolutionary AI-powered content tagging with smart suggestions, recommendations, and auto-organization
             </p>
           </div>
 
