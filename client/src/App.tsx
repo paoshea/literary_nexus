@@ -296,6 +296,16 @@ function Router() {
         <Route path="/docs/AUTHOR.md" component={AuthorGuide} />
         <Route path="/docs/SELF_PUBLISHER.md" component={SelfPublisherGuide} />
         <Route path="/docs/PUBLISHER.md" component={PublisherGuide} />
+        
+        {/* Missing routes from navigation restructure */}
+        <Route path="/sales-analytics" component={AnalyticsDashboard} />
+        <Route path="/author-management" component={PublisherDashboard} />
+        <Route path="/publisher-dashboard" component={EnhancedPublisherDashboard} />
+        <Route path="/organizational-command" component={EnhancedPublisherDashboard} />
+        <Route path="/multi-author-coordination" component={CollaborationHub} />
+        <Route path="/enterprise-analytics" component={PlatformOwnerAnalytics} />
+        <Route path="/publisher-marketplace" component={SelfPublishingMarketplace} />
+        
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
