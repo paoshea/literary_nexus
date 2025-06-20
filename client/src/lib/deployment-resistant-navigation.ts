@@ -30,7 +30,8 @@ export const DEPLOYMENT_RESISTANT_NAVIGATION: NavigationSection[] = [
       { name: "My Books", href: "/books", description: "Your reading library" },
       { name: "Reading Stats & Achievements", href: "/reading-stats", description: "Track your progress" },
       { name: "Book Clubs", href: "/book-clubs", description: "Join discussions" },
-      { name: "Mobile Reader", href: "/mobile-reader", description: "Read anywhere" }
+      { name: "Mobile Reader", href: "/mobile-reader", description: "Read anywhere" },
+      { name: "Tag Discovery", href: "/tag-recommendations", description: "Find relevant tags for content" }
     ]
   },
   {

@@ -231,8 +231,8 @@ function MobileSidebar({ navigate, user }: { navigate: (path: string) => void; u
   const sidebarItems = [
     { path: '/', icon: Home, label: 'Home' },
     { path: '/dashboard', icon: TrendingUp, label: 'Dashboard' },
-    { path: '/author-books', icon: Book, label: 'My Books' },
-    { path: '/tag-recommendations', icon: Sparkles, label: 'Tag Recommendations' },
+    { path: '/books', icon: Book, label: 'My Books' },
+    { path: '/tag-recommendations', icon: Sparkles, label: 'Tag Discovery' },
     { path: '/analytics', icon: TrendingUp, label: 'Analytics' },
     { path: '/community', icon: Users, label: 'Community' },
     { path: '/messages', icon: MessageCircle, label: 'Messages' },

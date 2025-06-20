@@ -25,7 +25,8 @@ const NAVIGATION_SECTIONS = [
     items: [
       { href: '/books', label: 'My Books', icon: BookOpen, description: 'Personal reading library' },
       { href: '/book-clubs', label: 'Book Clubs', icon: Users, description: 'Join reading communities' },
-      { href: '/mobile-reader', label: 'Mobile Reader', icon: BookMarked, description: 'Optimized reading experience' }
+      { href: '/mobile-reader', label: 'Mobile Reader', icon: BookMarked, description: 'Optimized reading experience' },
+      { href: '/tag-recommendations', label: 'Tag Discovery', icon: Sparkles, description: 'Find relevant tags for your content' }
     ]
   },
   {

@@ -49,6 +49,7 @@ export function setupTagApplyRoute(app: Express, storage: DatabaseStorage, isAut
         req.user.id
       );
 
+      console.log(`✓ Tag "${tag}" successfully applied to ${contentType} (ID: ${contentId}) by user ${req.user.id}`);
       res.json({ 
         success: true, 
         message: `Tag "${tag}" applied to ${contentType}`,

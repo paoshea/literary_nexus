@@ -64,7 +64,8 @@ export function UltraDeploymentSafeHeader() {
         { path: "/books", label: "Library & Reading", desc: "Your books and reading" },
         { path: "/mobile-reader", label: "Mobile Reader", desc: "PWA reading experience" },
         { path: "/reader-gamification", label: "Reading Achievements", desc: "Goals and progress" },
-        { path: "/book-clubs", label: "Book Clubs", desc: "Community reading" }
+        { path: "/book-clubs", label: "Book Clubs", desc: "Community reading" },
+        { path: "/tag-recommendations", label: "Tag Discovery", desc: "Find relevant tags for your content" }
       ]
     },
     {

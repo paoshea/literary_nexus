@@ -260,9 +260,36 @@ export default function TagRecommendations() {
                 </p>
                 <Button
                   className="bg-blue-600 hover:bg-blue-700"
-                  onClick={() => {
-                    // In real app, this would save tags to the selected content
+                  onClick={async () => {
                     console.log('Saving tags to content:', selectedContent, appliedTags);
+                    
+                    // Apply each tag to the selected content
+                    for (const tag of appliedTags) {
+                      try {
+                        const response = await fetch('/api/tags/apply', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          credentials: 'include',
+                          body: JSON.stringify({
+                            tag,
+                            contentId: selectedContent?.id,
+                            contentType: selectedContent?.type
+                          })
+                        });
+                        
+                        if (!response.ok) {
+                          throw new Error(`Failed to apply tag: ${tag}`);
+                        }
+                        
+                        const result = await response.json();
+                        console.log(`Tag "${tag}" applied successfully:`, result);
+                      } catch (error) {
+                        console.error(`Error applying tag "${tag}":`, error);
+                      }
+                    }
+                    
+                    // Clear applied tags after saving
+                    setAppliedTags([]);
                   }}
                 >
                   Save Tags to {selectedContent?.title}
