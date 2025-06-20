@@ -8393,6 +8393,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Author notification settings endpoints
+  app.get('/api/author/notification-settings', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      let settings = await storage.getAuthorNotificationSettings(userId);
+      
+      // Create default settings if none exist
+      if (!settings) {
+        const defaultSettings = {
+          userId,
+          endOfDayEnabled: true,
+          dailyStreakEnabled: true,
+          weeklyEnabled: true,
+          biWeeklyEnabled: false,
+          monthlyEnabled: true,
+          yearlyEnabled: true,
+          endOfDayTime: "18:00",
+          weeklyDay: "sunday",
+          monthlyDay: 1,
+          includePeriodStats: true,
+          includeCumulativeStats: true,
+          includeMotivationalContent: true,
+          includeGoalProgress: true,
+          includeMilestoneProgress: true,
+          analyticsDetail: "detailed"
+        };
+        settings = await storage.createAuthorNotificationSettings(defaultSettings);
+      }
+      
+      res.json(settings);
+    } catch (error) {
+      console.error('Error fetching author notification settings:', error);
+      res.status(500).json({ error: 'Failed to fetch notification settings' });
+    }
+  });
+
+  app.put('/api/author/notification-settings', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const updates = req.body;
+      
+      // Ensure user owns these settings
+      delete updates.id;
+      delete updates.userId;
+      delete updates.createdAt;
+      delete updates.updatedAt;
+      
+      const settings = await storage.updateAuthorNotificationSettings(userId, updates);
+      res.json(settings);
+    } catch (error) {
+      console.error('Error updating author notification settings:', error);
+      res.status(500).json({ error: 'Failed to update notification settings' });
+    }
+  });
+
   // Test milestone achievements (testing/admin)
   app.post('/api/writing/test-milestone/:userId', isAuthenticated, async (req, res) => {
     try {

@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, lazy } from "react";
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -118,6 +118,7 @@ import TierNotificationSettings from "@/pages/TierNotificationSettings";
 import EmailTemplates from "@/pages/email-templates";
 import TagManagement from "@/pages/tag-management";
 import AuthorWritingProgress from "@/pages/author-writing-progress";
+import AuthorNotificationSettings from "@/pages/author-notification-settings";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -279,7 +280,7 @@ function Router() {
         <Route path="/email-templates" component={EmailTemplates} />
         <Route path="/tag-management" component={TagManagement} />
         <Route path="/author-writing-progress" component={AuthorWritingProgress} />
-        <Route path="/author-notification-settings" component={lazy(() => import('./pages/author-notification-settings'))} />
+        <Route path="/author-notification-settings" component={AuthorNotificationSettings} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
