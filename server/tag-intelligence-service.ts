@@ -401,8 +401,73 @@ Format as JSON array:
             tag: (s.tag || s.name || '').toLowerCase().trim(),
             confidence: Math.min(Math.max(s.confidence || 0.7, 0), 1),
             category: s.category || 'topic',
-        reasoning: s.reasoning || 'AI-generated suggestion'
-      })).filter((s: TagSuggestion) => s.tag && s.tag.length > 1);
+            reasoning: s.reasoning || 'AI-generated suggestion'
+          })).filter((s: TagSuggestion) => s.tag && s.tag.length > 1);
+        }
+      }
+      
+      // Fallback: generate suggestions from content if no valid JSON
+      return this.generateFallbackSuggestions(aiResponse);
+
+    } catch (error) {
+      console.warn('Failed to parse AI tag suggestions:', error);
+      return this.generateFallbackSuggestions(aiResponse);
+    }
+  }
+
+  private generateFallbackSuggestions(content: string): TagSuggestion[] {
+    const suggestions: TagSuggestion[] = [];
+    const words = content.toLowerCase().split(/\s+/);
+    
+    const patterns = {
+      'artificial intelligence': ['ai', 'artificial', 'intelligence', 'machine', 'learning', 'neural'],
+      'technology': ['technology', 'tech', 'computer', 'digital', 'software'],
+      'science fiction': ['space', 'alien', 'future', 'robot', 'sci-fi', 'quantum'],
+      'mystery': ['mystery', 'detective', 'crime', 'investigation', 'clue'],
+      'adventure': ['adventure', 'journey', 'quest', 'exploration', 'discovery'],
+      'romance': ['love', 'romance', 'relationship', 'heart', 'passion'],
+      'thriller': ['thriller', 'suspense', 'danger', 'action', 'chase'],
+      'fantasy': ['magic', 'fantasy', 'wizard', 'dragon', 'mystical'],
+      'business': ['business', 'entrepreneur', 'strategy', 'management'],
+      'educational': ['guide', 'learn', 'tutorial', 'education', 'how-to']
+    };
+
+    for (const [tag, keywords] of Object.entries(patterns)) {
+      const matches = keywords.filter(keyword => 
+        words.some(word => word.includes(keyword) || keyword.includes(word))
+      );
+      
+      if (matches.length > 0) {
+        suggestions.push({
+          tag: tag,
+          confidence: Math.min(0.85, 0.4 + (matches.length * 0.15)),
+          category: this.categorizeTag(tag),
+          reasoning: `Content analysis detected: ${matches.slice(0, 3).join(', ')}`
+        });
+      }
+    }
+
+    if (content.length > 1000) {
+      suggestions.push({
+        tag: 'comprehensive',
+        confidence: 0.7,
+        category: 'style',
+        reasoning: 'Detailed content length detected'
+      });
+    }
+
+    return suggestions.slice(0, 6).sort((a, b) => b.confidence - a.confidence);
+  }
+
+  private categorizeTag(tag: string): 'genre' | 'theme' | 'style' | 'audience' | 'mood' | 'topic' {
+    const genreTags = ['science fiction', 'mystery', 'romance', 'fantasy', 'thriller', 'adventure'];
+    const themeTags = ['technology', 'artificial intelligence', 'business', 'educational'];
+    const styleTags = ['comprehensive', 'detailed', 'guide'];
+    
+    if (genreTags.includes(tag)) return 'genre';
+    if (themeTags.includes(tag)) return 'theme';
+    if (styleTags.includes(tag)) return 'style';
+    return 'topic';
 
     } catch (error) {
       console.warn('Failed to parse AI tag suggestions:', error);
@@ -443,41 +508,6 @@ Format as JSON array:
 
     return validated.sort((a, b) => b.confidence - a.confidence);
   }
-
-  private generateFallbackSuggestions(
-    content: string,
-    contentType: string,
-    existingTags: string[]
-  ): TagSuggestion[] {
-    const fallbackSuggestions: TagSuggestion[] = [];
-    const lowerContent = content.toLowerCase();
-
-    // Genre detection patterns
-    const genrePatterns = {
-      'mystery': ['detective', 'murder', 'mystery', 'crime', 'investigation'],
-      'romance': ['love', 'heart', 'romance', 'relationship', 'wedding'],
-      'fantasy': ['magic', 'dragon', 'wizard', 'fantasy', 'kingdom'],
-      'sci-fi': ['space', 'future', 'technology', 'robot', 'alien'],
-      'thriller': ['danger', 'chase', 'suspense', 'threat', 'escape']
-    };
-
-    // Check for genre patterns
-    for (const [genre, keywords] of Object.entries(genrePatterns)) {
-      if (keywords.some(keyword => lowerContent.includes(keyword))) {
-        if (!existingTags.includes(genre)) {
-          fallbackSuggestions.push({
-            tag: genre,
-            confidence: 0.6,
-            category: 'genre',
-            reasoning: `Content contains genre-related keywords`
-          });
-        }
-      }
-    }
-
-    // Add content type tag
-    if (!existingTags.includes(contentType)) {
-      fallbackSuggestions.push({
         tag: contentType,
         confidence: 0.8,
         category: 'topic',
