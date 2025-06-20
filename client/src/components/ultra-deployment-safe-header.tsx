@@ -83,7 +83,6 @@ export function UltraDeploymentSafeHeader() {
         { path: "/multimedia-tools", label: "Media Tools", desc: "Professional media processing" },
         { path: "/author-gamification", label: "Author Achievements", desc: "Writing progress" },
         { path: "/ai-assistant", label: "AI Assistant", desc: "Writing help" },
-        { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights" },
         { path: "/docs/AUTHOR.md", label: "Author Guide", desc: "Complete author journey documentation" }
       ]
     },
@@ -118,6 +117,7 @@ export function UltraDeploymentSafeHeader() {
         { path: "/real-time-analytics", label: "Real-Time Analytics", desc: "AI-powered live analytics with ML insights" },
         { path: "/predictive-analytics", label: "Predictive Analytics", desc: "AI-powered forecasting" },
         { path: "/prediction-reports", label: "Reports", desc: "Detailed prediction analytics" },
+        { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights" },
         { path: "/reading-stats", label: "Reading Stats", desc: "Personal analytics" },
         { path: "/data-export-center", label: "Data Export Center", desc: "Export analytics and reports" },
         { path: "/custom-reporting-dashboard", label: "Custom Reporting", desc: "Visual report builder" },
