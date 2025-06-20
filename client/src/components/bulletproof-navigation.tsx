@@ -35,6 +35,7 @@ const NAVIGATION_SECTIONS = [
     items: [
       { href: '/author-books', label: 'Create & Edit Books', icon: PenTool, description: 'Write and manage your books' },
       { href: '/multimedia-tools', label: 'Media Tools', icon: Settings, description: 'Professional media processing' },
+      { href: '/author-writing-progress', label: 'Writing Progress', icon: Target, description: 'Track goals, milestones & notifications' },
       { href: '/author-gamification', label: 'Writing Goals', icon: Target, description: 'Track writing progress and achievements' }
     ]
   },

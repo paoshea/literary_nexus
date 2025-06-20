@@ -76,6 +76,7 @@ export function UltraDeploymentSafeHeader() {
         { path: "/quote-books", label: "Quote Collections", desc: "Personal quote books" },
         { path: "/photo-stories", label: "Photo Story Books", desc: "Multimedia content with collaboration" },
         { path: "/multimedia-tools", label: "Media Tools", desc: "Professional media processing" },
+        { path: "/author-writing-progress", label: "Writing Progress", desc: "Track goals, milestones & notifications" },
         { path: "/author-gamification", label: "Author Achievements", desc: "Writing progress" },
         { path: "/ai-assistant", label: "AI Assistant", desc: "Writing help" },
         { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights" }
@@ -148,6 +149,7 @@ export function UltraDeploymentSafeHeader() {
     { path: "/author-books", label: "Create & Edit Books", desc: "Write and manage books" },
     { path: "/quote-books", label: "Quote Collections", desc: "Personal quote books" },
     { path: "/new-book", label: "New Book", desc: "Start writing" },
+    { path: "/author-writing-progress", label: "Writing Progress", desc: "Track goals, milestones & notifications" },
     { path: "/author-gamification", label: "Author Achievements", desc: "Writing progress" },
     { path: "/ai-assistant", label: "AI Assistant", desc: "Writing help" },
     { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights" },
