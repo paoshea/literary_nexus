@@ -6,11 +6,10 @@ import {
   writingGoals,
   users,
   type InsertUserAnalytics,
-  type InsertWritingSession,
   type InsertUserWritingStats,
   type InsertWritingGoal
 } from '@shared/schema';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 /**
  * Comprehensive Writing Analytics Data Seeding Script
@@ -127,9 +126,8 @@ class WritingAnalyticsSeeder {
       await db.insert(userAnalytics).values(analyticsEntries);
     }
 
-    // Generate writing sessions
-    const sessions: InsertWritingSession[] = [];
-    let sessionId = 1;
+    // Generate writing sessions using direct SQL to match actual table structure
+    const sessions = [];
 
     for (const dayEntry of dailyEntries) {
       for (let session = 0; session < dayEntry.sessionsCount; session++) {
@@ -137,22 +135,34 @@ class WritingAnalyticsSeeder {
         const sessionDuration = Math.round(dayEntry.averageSessionLength + (Math.random() - 0.5) * 20);
         
         sessions.push({
-          userId,
-          projectName: this.PROJECT_TYPES[Math.floor(Math.random() * this.PROJECT_TYPES.length)],
-          sessionType: this.SESSION_TYPES[Math.floor(Math.random() * this.SESSION_TYPES.length)] as any,
-          targetWordCount: Math.round(wordsPerSession * (1 + Math.random() * 0.3)),
-          actualWordCount: wordsPerSession,
-          durationMinutes: sessionDuration,
+          user_id: userId,
+          project_name: this.PROJECT_TYPES[Math.floor(Math.random() * this.PROJECT_TYPES.length)],
+          session_type: this.SESSION_TYPES[Math.floor(Math.random() * this.SESSION_TYPES.length)],
+          target_word_count: Math.round(wordsPerSession * (1 + Math.random() * 0.3)),
+          actual_word_count: wordsPerSession,
+          duration_minutes: sessionDuration,
           status: Math.random() > 0.1 ? 'completed' : 'paused',
           notes: this.generateSessionNotes(),
-          createdAt: dayEntry.date,
-          updatedAt: dayEntry.date
+          created_at: dayEntry.date,
+          updated_at: dayEntry.date
         });
       }
     }
 
+    // Insert sessions using raw SQL to match actual table structure
     if (sessions.length > 0) {
-      await db.insert(writingSessions).values(sessions);
+      for (const session of sessions) {
+        await db.execute(sql`
+          INSERT INTO writing_sessions (
+            user_id, project_name, session_type, target_word_count, 
+            actual_word_count, duration_minutes, status, notes, created_at, updated_at
+          ) VALUES (
+            ${session.user_id}, ${session.project_name}, ${session.session_type}, 
+            ${session.target_word_count}, ${session.actual_word_count}, ${session.duration_minutes}, 
+            ${session.status}, ${session.notes}, ${session.created_at}, ${session.updated_at}
+          )
+        `);
+      }
     }
 
     // Calculate comprehensive user writing stats
@@ -386,8 +396,8 @@ class WritingAnalyticsSeeder {
 // Export seeding functions
 export const writingAnalyticsSeeder = new WritingAnalyticsSeeder();
 
-// CLI interface for running seeding
-if (require.main === module) {
+// CLI interface for running seeding (ES module compatible)
+if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const command = args[0];
   
@@ -403,8 +413,8 @@ if (require.main === module) {
       .finally(() => process.exit(0));
   } else {
     console.log('Usage:');
-    console.log('  npm run seed-writing all              # Seed all users');
-    console.log('  npm run seed-writing user <userId>    # Seed specific user');
+    console.log('  tsx server/seed-writing-analytics.ts all              # Seed all users');
+    console.log('  tsx server/seed-writing-analytics.ts user <userId>    # Seed specific user');
     process.exit(1);
   }
 }

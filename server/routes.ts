@@ -3167,6 +3167,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Comprehensive writing analytics seeding endpoint
+  app.post("/api/seed-writing-analytics", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      // Import the comprehensive seeding function
+      const { writingAnalyticsSeeder } = await import("./seed-writing-analytics");
+      
+      // Seed comprehensive writing analytics data
+      await writingAnalyticsSeeder.seedSingleUser(userId);
+      
+      res.json({ 
+        success: true, 
+        message: "Comprehensive writing analytics data seeded successfully",
+        details: "4 months of realistic historical writing data generated for meaningful analytics visualization"
+      });
+    } catch (error) {
+      console.error("Error seeding writing analytics:", error);
+      res.status(500).json({ message: "Failed to seed writing analytics data" });
+    }
+  });
+
   // Photo Story CRUD routes
   app.post('/api/photo-stories', isAuthenticated, async (req: any, res) => {
     try {
