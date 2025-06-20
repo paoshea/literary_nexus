@@ -166,8 +166,8 @@ function Router() {
     );
   }
 
-  // Check if user needs onboarding (no role set yet)
-  const needsOnboarding = !user?.platformRole || (user.platformRole === 'user' && !user.isAuthor);
+  // Check if user needs onboarding (no role setup completed yet)
+  const needsOnboarding = !user?.subscriptionTier || user.subscriptionTier === 'free';
   
   if (needsOnboarding) {
     return (
