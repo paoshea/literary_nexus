@@ -35,38 +35,34 @@ export default function AuthLogin() {
   const [authChecked, setAuthChecked] = useState(false);
   const { toast } = useToast();
 
-  // Check if current user is Platform Owner - only run once
+  // Always show test credentials card on login page
   useEffect(() => {
     let mounted = true;
     
-    const checkPlatformOwner = async () => {
+    const checkAuth = async () => {
       try {
         const response = await apiRequest("GET", "/api/auth/user");
         if (response.ok && mounted) {
           const userData = await response.json();
-          // If user is authenticated as Platform Owner, redirect to dashboard
-          if (userData.email === 'philip.a.oshea@gmail.com') {
-            window.location.href = "/";
-            return;
-          }
+          // If user is authenticated, redirect to dashboard
+          window.location.href = "/";
+          return;
         }
       } catch (error) {
-        // User not authenticated - show test credentials for Platform Owner
-        // Check if this is Platform Owner's browser (via localStorage or other means)
-        setIsPlatformOwner(true); // Always show test credentials on login page
+        // User not authenticated - this is expected on login page
+        if (mounted) {
+          setIsPlatformOwner(true); // Always show test credentials
+          setAuthChecked(true);
+        }
       }
     };
 
-    // Only check once
-    if (!authChecked) {
-      setAuthChecked(true);
-      checkPlatformOwner();
-    }
+    checkAuth();
 
     return () => {
       mounted = false;
     };
-  }, []); // Empty dependency array to run only once
+  }, []);
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -263,7 +259,7 @@ export default function AuthLogin() {
         </Card>
 
         {/* Platform Owner Test Credentials Card - Always show on login page */}
-        {authChecked && (
+        {(authChecked && isPlatformOwner) && (
           <Card className="border-yellow-200 bg-yellow-50 dark:bg-yellow-950/20">
             <CardHeader>
               <CardTitle className="text-center flex items-center justify-center space-x-2 text-yellow-800 dark:text-yellow-200">
