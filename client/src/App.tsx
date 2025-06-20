@@ -117,6 +117,7 @@ import ApiKeyTesting from "@/pages/api-key-testing";
 import TierNotificationSettings from "@/pages/TierNotificationSettings";
 import EmailTemplates from "@/pages/email-templates";
 import TagManagement from "@/pages/tag-management";
+import AuthorWritingProgress from "@/pages/author-writing-progress";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
