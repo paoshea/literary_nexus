@@ -21,11 +21,20 @@ import {
   Smartphone,
   MessageSquare,
   Crown,
-  Target
+  Target,
+  Tag
 } from "lucide-react";
 import { Link } from "wouter";
 
 const featureHighlights = [
+  {
+    icon: Tag,
+    title: "AI Tag Intelligence System",
+    description: "Smart content tagging with AI suggestions, recommendations, and auto-organization",
+    tier: "Author+",
+    badge: "JUST LAUNCHED",
+    color: "emerald"
+  },
   {
     icon: Activity,
     title: "Real-Time Analytics Engine",
@@ -43,20 +52,12 @@ const featureHighlights = [
     color: "purple"
   },
   {
-    icon: Brain,
+    icon: Database,
     title: "Predictive Analytics Module",
     description: "AI-powered sales forecasting, reader behavior analysis, and market insights",
     tier: "Publisher",
     badge: "AI-Powered",
     color: "indigo"
-  },
-  {
-    icon: Database,
-    title: "Advanced Data Export System",
-    description: "Multi-format exports with automated scheduling and BI integration",
-    tier: "Self-Publisher+",
-    badge: "READY",
-    color: "green"
   },
   {
     icon: Smartphone,
@@ -300,6 +301,173 @@ export default function OnboardingShowcase() {
               <p className="text-sm text-gray-600 mt-4">
                 Create an account to see the full onboarding experience
               </p>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="tagging" className="mt-8">
+            <div className="space-y-8">
+              <div className="text-center">
+                <Badge className="mb-4 bg-emerald-100 text-emerald-800 hover:bg-emerald-200">
+                  Just Launched - June 2025
+                </Badge>
+                <h2 className="text-3xl font-bold mb-4">AI Tag Intelligence System</h2>
+                <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
+                  Revolutionary AI-powered content tagging with tier-based access controls and comprehensive testing infrastructure.
+                </p>
+              </div>
+
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <Card className="border-emerald-200 hover:shadow-lg transition-shadow">
+                  <CardHeader>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center">
+                        <Brain className="h-5 w-5 text-emerald-600" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-lg">AI Suggestions</CardTitle>
+                        <p className="text-sm text-gray-600">Author Tier+</p>
+                      </div>
+                    </div>
+                    <Badge variant="outline" className="w-fit">Claude 4.0 Powered</Badge>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-gray-700">Intelligent tag suggestions using advanced AI analysis of your content patterns and themes.</p>
+                    <div className="mt-4 text-sm text-gray-600">
+                      <p><strong>Access:</strong> Platform Settings → Test Zone → Tag Intelligence</p>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="border-blue-200 hover:shadow-lg transition-shadow">
+                  <CardHeader>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <Activity className="h-5 w-5 text-blue-600" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-lg">Personal Recommendations</CardTitle>
+                        <p className="text-sm text-gray-600">Reader Tier+</p>
+                      </div>
+                    </div>
+                    <Badge variant="outline" className="w-fit">Personalized</Badge>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-gray-700">Customized tag recommendations based on your reading patterns and content preferences.</p>
+                    <div className="mt-4 text-sm text-gray-600">
+                      <p><strong>Access:</strong> Platform Settings → Test Zone → Tag Intelligence</p>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="border-purple-200 hover:shadow-lg transition-shadow">
+                  <CardHeader>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <BarChart3 className="h-5 w-5 text-purple-600" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-lg">Content Analysis</CardTitle>
+                        <p className="text-sm text-gray-600">Self-Publisher Tier+</p>
+                      </div>
+                    </div>
+                    <Badge variant="outline" className="w-fit">Deep Analysis</Badge>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-gray-700">Comprehensive content analysis with semantic similarity detection and trending insights.</p>
+                    <div className="mt-4 text-sm text-gray-600">
+                      <p><strong>Access:</strong> Platform Settings → Test Zone → Tag Intelligence</p>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="border-orange-200 hover:shadow-lg transition-shadow">
+                  <CardHeader>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
+                        <Tag className="h-5 w-5 text-orange-600" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-lg">Auto-Tagging</CardTitle>
+                        <p className="text-sm text-gray-600">Self-Publisher Tier+</p>
+                      </div>
+                    </div>
+                    <Badge variant="outline" className="w-fit">Automated</Badge>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-gray-700">Automatic tag application with configurable confidence thresholds (0.5-0.95).</p>
+                    <div className="mt-4 text-sm text-gray-600">
+                      <p><strong>Access:</strong> Platform Settings → Test Zone → Tag Intelligence</p>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="border-indigo-200 hover:shadow-lg transition-shadow">
+                  <CardHeader>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center">
+                        <Database className="h-5 w-5 text-indigo-600" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-lg">Tag Clustering</CardTitle>
+                        <p className="text-sm text-gray-600">Publisher Tier+</p>
+                      </div>
+                    </div>
+                    <Badge variant="outline" className="w-fit">Organization</Badge>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-gray-700">Smart tag organization into thematic clusters for optimal content discovery.</p>
+                    <div className="mt-4 text-sm text-gray-600">
+                      <p><strong>Access:</strong> Platform Settings → Test Zone → Tag Intelligence</p>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="border-gray-200 hover:shadow-lg transition-shadow">
+                  <CardHeader>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
+                        <MessageSquare className="h-5 w-5 text-gray-600" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-lg">Testing Interface</CardTitle>
+                        <p className="text-sm text-gray-600">Platform Owner</p>
+                      </div>
+                    </div>
+                    <Badge variant="outline" className="w-fit">18 Tests</Badge>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-gray-700">Comprehensive testing zone with 18 total tag tests including all new AI features.</p>
+                    <div className="mt-4 text-sm text-gray-600">
+                      <p><strong>Access:</strong> Platform Settings → Test Zone → Tag Testing</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <div className="bg-gradient-to-r from-emerald-50 to-blue-50 rounded-xl p-6 border border-emerald-200">
+                <h3 className="text-xl font-semibold mb-4 text-center">How to Access Tag Intelligence Features</h3>
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div className="space-y-3">
+                    <h4 className="font-medium text-emerald-700">For Platform Owners</h4>
+                    <ol className="text-sm space-y-1 list-decimal list-inside">
+                      <li>Navigate to Platform Settings from Account menu</li>
+                      <li>Select "Test Zone" tab</li>
+                      <li>Choose "Tag Intelligence" section</li>
+                      <li>Test all 5 AI-powered endpoints</li>
+                    </ol>
+                  </div>
+                  <div className="space-y-3">
+                    <h4 className="font-medium text-blue-700">For Subscribers</h4>
+                    <ol className="text-sm space-y-1 list-decimal list-inside">
+                      <li>Features available based on subscription tier</li>
+                      <li>Reader Tier+: Personal recommendations</li>
+                      <li>Author Tier+: AI suggestions + recommendations</li>
+                      <li>Self-Publisher Tier+: Content analysis + auto-tagging</li>
+                      <li>Publisher Tier+: Tag clustering + all features</li>
+                    </ol>
+                  </div>
+                </div>
+              </div>
             </div>
           </TabsContent>
 
