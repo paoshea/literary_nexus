@@ -2,14 +2,20 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { BookOpen, Search, Bell, User, Menu, X, ChevronDown, ChevronRight } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { hasAccess, getUserTier, getUpgradeInfo } from "@/lib/subscription-utils";
+import { Lock } from "lucide-react";
 
 export function UltraDeploymentSafeHeader() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [forceRender, setForceRender] = useState(0);
   const [, setLocation] = useLocation(); // Proper wouter navigation
+  const { user } = useAuth();
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
+    home: true,
     reading: true,
-    writing: true,
+    author: true,
+    'self-publishing': true,
     publishing: true,
     analytics: true,
     community: true,
@@ -48,7 +54,7 @@ export function UltraDeploymentSafeHeader() {
     }));
   };
 
-  // STRUCTURED NAVIGATION SECTIONS - 2025-06-15 Update
+  // ACO-COMPLIANT NAVIGATION SECTIONS - Tier-based access control
   const navigationSections = [
     {
       key: "home",
@@ -62,10 +68,10 @@ export function UltraDeploymentSafeHeader() {
       label: "Reading",
       items: [
         { path: "/books", label: "Library & Reading", desc: "Your books and reading" },
-        { path: "/mobile-reader", label: "Mobile Reader", desc: "PWA reading experience" },
-        { path: "/reader-gamification", label: "Reading Achievements", desc: "Goals and progress" },
         { path: "/book-clubs", label: "Book Clubs", desc: "Community reading" },
         { path: "/tag-recommendations", label: "Tag Discovery", desc: "Find relevant tags for your content" },
+        { path: "/mobile-reader", label: "Mobile Reader", desc: "PWA reading experience" },
+        { path: "/reader-gamification", label: "Reading Achievements", desc: "Goals and progress" },
         { path: "/docs/READER.md", label: "Reader Guide", desc: "Complete reader journey documentation" }
       ]
     },
@@ -74,15 +80,15 @@ export function UltraDeploymentSafeHeader() {
       label: "Author",
       items: [
         { path: "/author-books", label: "Create & Edit Books", desc: "Write and manage books" },
-        { path: "/tag-recommendations", label: "Tag Recommendations", desc: "Personalized tag discovery for your content" },
+        { path: "/tag-recommendations", label: "Tag Recommendations", desc: "Personalized AI tag discovery" },
         { path: "/author-writing-progress", label: "Writing Progress", desc: "Track goals, milestones & notifications" },
         { path: "/author-notification-settings", label: "Notification Settings", desc: "Customize writing motivation alerts" },
-        { path: "/new-book", label: "New Book", desc: "Start writing" },
+        { path: "/new-book", label: "New Book", desc: "Start writing projects" },
         { path: "/quote-books", label: "Quote Collections", desc: "Personal quote books" },
-        { path: "/photo-stories", label: "Photo Story Books", desc: "Multimedia content with collaboration" },
+        { path: "/photo-stories", label: "Photo Story Books", desc: "Multimedia content creation" },
         { path: "/multimedia-tools", label: "Media Tools", desc: "Professional media processing" },
-        { path: "/author-gamification", label: "Author Achievements", desc: "Writing progress" },
-        { path: "/ai-assistant", label: "AI Assistant", desc: "Writing help" },
+        { path: "/author-gamification", label: "Author Achievements", desc: "Writing progress tracking" },
+        { path: "/ai-assistant", label: "AI Assistant", desc: "AI writing assistance" },
         { path: "/docs/AUTHOR.md", label: "Author Guide", desc: "Complete author journey documentation" }
       ]
     },
@@ -91,10 +97,10 @@ export function UltraDeploymentSafeHeader() {
       label: "Self-Publishing",
       items: [
         { path: "/self-publishing-marketplace", label: "Marketplace", desc: "Publish and sell your books" },
-        { path: "/sales-analytics", label: "Sales Analytics", desc: "Track revenue and performance" },
-        { path: "/author-management", label: "Author Hub", desc: "Manage your publishing business" },
+        { path: "/sales-analytics", label: "Sales Analytics", desc: "Revenue tracking and performance" },
+        { path: "/author-management", label: "Author Hub", desc: "Publishing business management" },
         { path: "/publisher-dashboard", label: "Publisher Dashboard", desc: "Business analytics and insights" },
-        { path: "/submissions", label: "Submissions", desc: "Manuscript submissions" },
+        { path: "/submissions", label: "Submissions", desc: "Manuscript submission system" },
         { path: "/docs/SELF_PUBLISHER.md", label: "Self-Publisher Guide", desc: "Complete self-publisher business documentation" }
       ]
     },
@@ -103,9 +109,9 @@ export function UltraDeploymentSafeHeader() {
       label: "Publishing",
       items: [
         { path: "/organizational-command", label: "Organizational Command", desc: "Enterprise publishing management" },
-        { path: "/multi-author-coordination", label: "Multi-Author Coordination", desc: "Coordinate multiple authors and projects" },
+        { path: "/multi-author-coordination", label: "Multi-Author Coordination", desc: "Multi-author project coordination" },
         { path: "/enterprise-analytics", label: "Enterprise Analytics", desc: "Advanced business intelligence" },
-        { path: "/publisher-marketplace", label: "Publisher Marketplace", desc: "Enterprise-level publishing operations" },
+        { path: "/publisher-marketplace", label: "Publisher Marketplace", desc: "Enterprise publishing operations" },
         { path: "/publisher-organizations", label: "Organizations", desc: "Publisher management" },
         { path: "/docs/PUBLISHER.md", label: "Publisher Guide", desc: "Complete publisher organizational documentation" }
       ]
@@ -114,11 +120,11 @@ export function UltraDeploymentSafeHeader() {
       key: "analytics",
       label: "Analytics",
       items: [
-        { path: "/real-time-analytics", label: "Real-Time Analytics", desc: "AI-powered live analytics with ML insights" },
+        { path: "/reading-stats", label: "Reading Stats", desc: "Personal reading analytics" },
+        { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights and writing metrics" },
+        { path: "/real-time-analytics", label: "Real-Time Analytics", desc: "Live business analytics" },
         { path: "/predictive-analytics", label: "Predictive Analytics", desc: "AI-powered forecasting" },
         { path: "/prediction-reports", label: "Reports", desc: "Detailed prediction analytics" },
-        { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights" },
-        { path: "/reading-stats", label: "Reading Stats", desc: "Personal analytics" },
         { path: "/data-export-center", label: "Data Export Center", desc: "Export analytics and reports" },
         { path: "/custom-reporting-dashboard", label: "Custom Reporting", desc: "Visual report builder" },
         { path: "/collaboration-analytics", label: "Collaboration Analytics", desc: "Team metrics" },
@@ -129,25 +135,25 @@ export function UltraDeploymentSafeHeader() {
       key: "community",
       label: "Community",
       items: [
-        { path: "/collaboration-hub", label: "Collaboration Hub", desc: "Work together" },
-        { path: "/community", label: "Collaborative Collections", desc: "Family Book access" },
         { path: "/community-forum", label: "Forum", desc: "Community discussions" },
-        { path: "/live-sessions", label: "Live Sessions", desc: "Real-time events" }
+        { path: "/collaboration-hub", label: "Collaboration Hub", desc: "Collaborative workspace" },
+        { path: "/community", label: "Collaborative Collections", desc: "Collaborative collections access" },
+        { path: "/live-sessions", label: "Live Sessions", desc: "Real-time community events" }
       ]
     },
     {
       key: "discover",
       label: "Discover",
       items: [
-        { path: "/featuring-now", label: "Featuring Now", desc: "Current highlights" },
-        { path: "/coming-soon", label: "Coming Soon", desc: "Future features" }
+        { path: "/featuring-now", label: "Featuring Now", desc: "Current platform highlights" },
+        { path: "/coming-soon", label: "Coming Soon", desc: "Future feature previews" }
       ]
     },
     {
       key: "account",
       label: "Account",
       items: [
-        { path: "/profile", label: "Profile", desc: "Account settings" },
+        { path: "/profile", label: "Profile", desc: "Profile management" },
         { path: "/payment-management", label: "Payment Management", desc: "Billing & subscriptions" },
         { path: "/platform-settings", label: "Platform Settings", desc: "Admin controls" },
         { path: "/tag-management", label: "Tag Management", desc: "Manage platform-wide content tags" },
@@ -308,25 +314,58 @@ export function UltraDeploymentSafeHeader() {
                   {/* Section Items */}
                   {expandedSections[section.key] && (
                     <div className="ml-4 space-y-1">
-                      {section.items.map((item, itemIndex) => (
-                        <button
-                          key={`${item.path}-${forceRender}-${itemIndex}`}
-                          onClick={() => {
-                            closeMobileMenu();
-                            setLocation(item.path);
-                          }}
-                          className="w-full text-left p-2 rounded-md hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors group"
-                          data-nav-item={item.path}
-                          data-cache-version="2025-06-15-v3"
-                        >
-                          <div className="text-sm text-gray-700 dark:text-gray-300 group-hover:text-gray-900 dark:group-hover:text-gray-100">
-                            {item.label}
-                          </div>
-                          <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                            {item.desc}
-                          </div>
-                        </button>
-                      ))}
+                      {section.items.map((item, itemIndex) => {
+                        const hasAccessToFeature = hasAccess(user, item.path);
+                        const upgradeInfo = getUpgradeInfo(item.path);
+                        const userTier = getUserTier(user);
+
+                        return (
+                          <button
+                            key={`${item.path}-${forceRender}-${itemIndex}`}
+                            onClick={() => {
+                              if (hasAccessToFeature) {
+                                closeMobileMenu();
+                                setLocation(item.path);
+                              } else if (upgradeInfo) {
+                                const message = `This feature requires ${upgradeInfo.name} subscription (${upgradeInfo.price}). Would you like to upgrade?`;
+                                if (confirm(message)) {
+                                  closeMobileMenu();
+                                  setLocation('/subscription');
+                                }
+                              }
+                            }}
+                            className={`w-full text-left p-2 rounded-md transition-colors group ${
+                              hasAccessToFeature 
+                                ? 'hover:bg-gray-50 dark:hover:bg-gray-800' 
+                                : 'opacity-50 cursor-not-allowed'
+                            }`}
+                            data-nav-item={item.path}
+                            data-cache-version="2025-06-15-v3"
+                            disabled={!hasAccessToFeature}
+                          >
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center space-x-2">
+                                {!hasAccessToFeature && <Lock className="w-3 h-3 text-gray-400" />}
+                                <div className={`text-sm ${
+                                  hasAccessToFeature 
+                                    ? 'text-gray-700 dark:text-gray-300 group-hover:text-gray-900 dark:group-hover:text-gray-100' 
+                                    : 'text-gray-400'
+                                }`}>
+                                  {item.label}
+                                </div>
+                              </div>
+                              {!hasAccessToFeature && upgradeInfo && (
+                                <span className="text-xs text-blue-600 font-medium">
+                                  {upgradeInfo.name}
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                              {item.desc}
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -350,9 +389,27 @@ export function UltraDeploymentSafeHeader() {
                 </button>
               </div>
               
-              {/* Force Safari to recognize new navigation structure */}
+              {/* User Tier Status */}
               <div className="text-xs text-gray-400 text-center py-2 border-t border-gray-200 dark:border-gray-700 mt-4">
-                {navigationSections.reduce((total, section) => total + section.items.length, 0)} features across {navigationSections.length} sections • v{forceRender}
+                <div className="mb-2">
+                  <span className="font-medium text-gray-600 dark:text-gray-300">
+                    Current Plan: {getUserTier(user).replace('_', ' ').toUpperCase()}
+                  </span>
+                </div>
+                {getUserTier(user) === 'free' && (
+                  <button
+                    onClick={() => {
+                      closeMobileMenu();
+                      setLocation('/subscription');
+                    }}
+                    className="text-blue-600 hover:text-blue-800 font-medium text-xs"
+                  >
+                    Upgrade to unlock more features →
+                  </button>
+                )}
+                <div className="mt-2 text-gray-400">
+                  {navigationSections.reduce((total, section) => total + section.items.length, 0)} features across {navigationSections.length} sections
+                </div>
               </div>
             </div>
           </div>

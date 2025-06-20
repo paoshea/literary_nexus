@@ -1,15 +1,13 @@
-/**
- * Subscription tier utility functions for feature access control
- */
-
-export type SubscriptionTier = 'free' | 'reader' | 'author' | 'self_publisher' | 'publisher';
-
-export interface TierInfo {
-  name: string;
-  price: number;
-  description: string;
-  features: string[];
+// Subscription tier utilities for ACO system
+export interface User {
+  id: string;
+  email: string;
+  subscriptionTier?: string;
+  isFoundingMember?: boolean;
+  lifetimeMembership?: boolean;
 }
+
+export type SubscriptionTier = 'free' | 'reader' | 'author' | 'self_publisher' | 'publisher' | 'platform_owner';
 
 export const TIER_HIERARCHY: Record<SubscriptionTier, number> = {
   free: 0,
@@ -17,208 +15,138 @@ export const TIER_HIERARCHY: Record<SubscriptionTier, number> = {
   author: 2,
   self_publisher: 3,
   publisher: 4,
+  platform_owner: 5
 };
 
-export const TIER_INFO: Record<SubscriptionTier, TierInfo> = {
-  free: {
-    name: 'Free',
-    price: 0,
-    description: 'Perfect for exploring the platform',
-    features: [
-      'Basic profile creation',
-      'Browse 10 books/month',
-      'Join up to 2 book clubs',
-      'Community Forum (read-only)',
-      '1 quote book (max 25 quotes)',
-      'Mobile reading (1 hour/day)',
-    ],
-  },
-  reader: {
-    name: 'Reader',
-    price: 4.99,
-    description: 'Enhanced reading experience',
-    features: [
-      'All Free features',
-      'Unlimited book browsing',
-      'Advanced reading interface',
-      'Reading progress tracking',
-      'Unlimited book clubs',
-      'Offline reading (5 books)',
-      'Collaborative quote books',
-    ],
-  },
-  author: {
-    name: 'Author',
-    price: 12.99,
-    description: 'For creative writers and content creators',
-    features: [
-      'All Reader features',
-      'Complete writing workspace',
-      'AI Writing Assistant (basic)',
-      'Unlimited books creation',
-      'Photo story creation',
-      'Writing session timer',
-      'Author achievement system',
-      'Content generation (500 words/month)',
-    ],
-  },
-  self_publisher: {
-    name: 'Self-Publisher',
-    price: 24.99,
-    description: 'For independent authors ready to publish',
-    features: [
-      'All Author features',
-      'Self-Publishing Marketplace',
-      'Unlimited book publishing',
-      'Advanced AI content generation (2,000 words/month)',
-      'Multi-AI provider access',
-      'Book sales analytics',
-      'Author verification badge',
-      'Marketing tools',
-      'Live reader sessions',
-    ],
-  },
-  publisher: {
-    name: 'Publisher',
-    price: 49.99,
-    description: 'For publishing organizations and teams',
-    features: [
-      'All Self-Publisher features',
-      'Organization management',
-      'White-label solutions',
-      'Advanced analytics dashboard',
-      'Team management (10 members)',
-      'Custom branding',
-      'API access',
-      'Dedicated account management',
-    ],
-  },
+export const TIER_NAMES: Record<SubscriptionTier, string> = {
+  free: 'Free',
+  reader: 'Reader',
+  author: 'Author',
+  self_publisher: 'Self-Publisher',
+  publisher: 'Publisher',
+  platform_owner: 'Platform Owner'
 };
 
-/**
- * Check if user has access to a specific tier
- */
-export function hasAccessToTier(userTier: SubscriptionTier, requiredTier: SubscriptionTier): boolean {
+export const TIER_PRICES: Record<SubscriptionTier, string> = {
+  free: '$0/month',
+  reader: '$4.99/month',
+  author: '$12.99/month',
+  self_publisher: '$24.99/month',
+  publisher: '$49.99/month',
+  platform_owner: 'Admin Access'
+};
+
+// Feature access requirements
+export const FEATURE_ACCESS: Record<string, SubscriptionTier> = {
+  // Home
+  '/': 'free',
+  
+  // Reading Section
+  '/books': 'free',
+  '/book-clubs': 'free', 
+  '/tag-recommendations': 'free',
+  '/mobile-reader': 'reader',
+  '/reader-gamification': 'reader',
+  '/docs/READER.md': 'free',
+  
+  // Author Section
+  '/author-books': 'author',
+  '/author-writing-progress': 'author',
+  '/author-notification-settings': 'author',
+  '/new-book': 'author',
+  '/quote-books': 'free', // Basic access, enhanced at author tier
+  '/photo-stories': 'author',
+  '/multimedia-tools': 'author',
+  '/author-gamification': 'author',
+  '/ai-assistant': 'author',
+  '/docs/AUTHOR.md': 'free',
+  
+  // Self-Publishing Section
+  '/self-publishing-marketplace': 'self_publisher',
+  '/sales-analytics': 'self_publisher',
+  '/author-management': 'self_publisher',
+  '/publisher-dashboard': 'self_publisher',
+  '/submissions': 'self_publisher',
+  '/docs/SELF_PUBLISHER.md': 'free',
+  
+  // Publishing Section
+  '/organizational-command': 'publisher',
+  '/multi-author-coordination': 'publisher',
+  '/enterprise-analytics': 'publisher',
+  '/publisher-marketplace': 'publisher',
+  '/publisher-organizations': 'publisher',
+  '/docs/PUBLISHER.md': 'free',
+  
+  // Analytics Section
+  '/reading-stats': 'reader',
+  '/writing-analytics': 'author',
+  '/real-time-analytics': 'self_publisher',
+  '/predictive-analytics': 'self_publisher',
+  '/prediction-reports': 'self_publisher',
+  '/data-export-center': 'self_publisher',
+  '/custom-reporting-dashboard': 'publisher',
+  '/collaboration-analytics': 'publisher',
+  '/platform-owner-analytics': 'platform_owner',
+  
+  // Community Section
+  '/community-forum': 'free',
+  '/collaboration-hub': 'reader',
+  '/community': 'reader',
+  '/live-sessions': 'reader',
+  
+  // Discover Section
+  '/featuring-now': 'free',
+  '/coming-soon': 'free',
+  
+  // Account Section
+  '/profile': 'free',
+  '/notifications': 'free',
+  '/email-templates': 'free',
+  '/platform-settings': 'platform_owner'
+};
+
+export function getUserTier(user: User | null): SubscriptionTier {
+  if (!user) return 'free';
+  
+  // Platform Owner check
+  if (user.email === 'philip.a.oshea@gmail.com') return 'platform_owner';
+  
+  // Founding Member override
+  if (user.isFoundingMember && user.lifetimeMembership) {
+    return 'publisher'; // Founding members get publisher-level access
+  }
+  
+  // Map subscription tier string to enum
+  switch (user.subscriptionTier) {
+    case 'platform_owner': return 'platform_owner';
+    case 'publisher': return 'publisher';
+    case 'self_publisher': return 'self_publisher';
+    case 'author': return 'author';
+    case 'reader': return 'reader';
+    default: return 'free';
+  }
+}
+
+export function hasAccess(user: User | null, featurePath: string): boolean {
+  const userTier = getUserTier(user);
+  const requiredTier = FEATURE_ACCESS[featurePath];
+  
+  if (!requiredTier) return true; // No restriction
+  
   return TIER_HIERARCHY[userTier] >= TIER_HIERARCHY[requiredTier];
 }
 
-/**
- * Check if user can access a specific feature
- */
-export function canAccessFeature(
-  userTier: SubscriptionTier,
-  requiredTier: SubscriptionTier,
-  isFoundingMember?: boolean,
-  lifetimeMembership?: boolean,
-  isPlatformOwner?: boolean,
-  path?: string
-): boolean {
-  // Platform Owner exclusive features (admin-only)
-  const platformOwnerOnlyFeatures = [
-    '/platform-settings',
-    '/platform-owner-analytics', 
-    '/founding-members'
-  ];
+export function getUpgradeInfo(featurePath: string): { tier: SubscriptionTier; name: string; price: string } | null {
+  const requiredTier = FEATURE_ACCESS[featurePath];
+  if (!requiredTier) return null;
   
-  // Platform Owner exclusive access
-  if (path && platformOwnerOnlyFeatures.includes(path)) {
-    return isPlatformOwner === true;
-  }
-  
-  // Founding members with lifetime membership have access to all non-admin features
-  if (isFoundingMember && lifetimeMembership) {
-    return true;
-  }
-  
-  return hasAccessToTier(userTier, requiredTier);
+  return {
+    tier: requiredTier,
+    name: TIER_NAMES[requiredTier],
+    price: TIER_PRICES[requiredTier]
+  };
 }
 
-/**
- * Get the next tier for upgrade prompts
- */
-export function getNextTier(currentTier: SubscriptionTier): SubscriptionTier | null {
-  const tierOrder: SubscriptionTier[] = ['free', 'reader', 'author', 'self_publisher', 'publisher'];
-  const currentIndex = tierOrder.indexOf(currentTier);
-  
-  if (currentIndex === -1 || currentIndex === tierOrder.length - 1) {
-    return null;
-  }
-  
-  return tierOrder[currentIndex + 1];
-}
-
-/**
- * Get tier required for specific navigation items
- */
-export const FEATURE_TIER_REQUIREMENTS: Record<string, SubscriptionTier> = {
-  // Reading features
-  '/books': 'free',
-  '/book-clubs': 'free',
-  '/mobile-reader': 'free',
-  '/offline-library': 'reader',
-  '/reading-analytics': 'reader',
-  
-  // Writing features
-  '/create-book': 'author',
-  '/author-books': 'author',
-  '/ai-assistant': 'author',
-  '/photo-stories': 'author',
-  '/session-timer': 'author',
-  '/quote-books': 'free', // Basic access
-  
-  // Publishing features
-  '/self-publishing-marketplace': 'self_publisher',
-  '/publisher-organizations': 'publisher',
-  '/marketplace-analytics': 'self_publisher',
-  
-  // Analytics features
-  '/predictive-analytics': 'publisher',
-  '/prediction-reports': 'self_publisher', // Basic access (Revenue only)
-  '/author-analytics': 'author',
-  '/collaboration-analytics': 'reader',
-  
-  // Community features
-  '/collaboration-hub': 'reader',
-  '/collaborative-collections': 'reader',
-  '/community-forum': 'free',
-  '/live-sessions': 'reader',
-  
-  // Account features
-  '/profile': 'free',
-  '/platform-settings': 'publisher', // Platform owner only
-  '/platform-owner-analytics': 'publisher', // Platform owner only
-  '/founding-members': 'publisher', // Platform owner only
-};
-
-/**
- * Check if a navigation item is locked for the user
- */
-export function isNavigationItemLocked(
-  path: string,
-  userTier: SubscriptionTier,
-  isFoundingMember?: boolean,
-  lifetimeMembership?: boolean,
-  isPlatformOwner?: boolean
-): boolean {
-  const requiredTier = FEATURE_TIER_REQUIREMENTS[path];
-  
-  if (!requiredTier) {
-    return false; // No restrictions for unknown paths
-  }
-  
-  return !canAccessFeature(userTier, requiredTier, isFoundingMember, lifetimeMembership, isPlatformOwner, path);
-}
-
-/**
- * Get upgrade message for locked features
- */
-export function getUpgradeMessage(path: string, userTier: SubscriptionTier): string {
-  const requiredTier = FEATURE_TIER_REQUIREMENTS[path];
-  
-  if (!requiredTier || hasAccessToTier(userTier, requiredTier)) {
-    return '';
-  }
-  
-  const tierInfo = TIER_INFO[requiredTier];
-  return `Upgrade to ${tierInfo.name} ($${tierInfo.price}/month) to access this feature`;
+export function isLocked(user: User | null, featurePath: string): boolean {
+  return !hasAccess(user, featurePath);
 }
