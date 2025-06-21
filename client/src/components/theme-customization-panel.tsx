@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 import { useEnhancedTheme } from './enhanced-theme-provider';
 import type { ThemeSettings } from './enhanced-theme-provider';
+import { ThemeStatusIndicator } from './theme-status-indicator';
 import { useAuth } from '@/hooks/useAuth';
 import { getUserTier, TIER_COLORS } from '@/lib/subscription-utils';
 import { Palette, Sun, Moon, Eye, Type, Zap, Clock, Star, Lock } from 'lucide-react';
@@ -318,9 +319,14 @@ export function ThemeCustomizationPanel() {
                 </div>
                 <Switch
                   checked={settings.timeAdaptive === 'time-adaptive'}
-                  onCheckedChange={(checked) => 
-                    updateSettings({ timeAdaptive: checked ? 'time-adaptive' : 'manual' })
-                  }
+                  onCheckedChange={(checked) => {
+                    console.log('Time adaptive changed to:', checked);
+                    updateSettings({ 
+                      timeAdaptive: checked ? 'time-adaptive' : 'manual',
+                      // If enabling time adaptive, reset to system to allow it to work
+                      ...(checked ? { baseTheme: 'system' } : {})
+                    });
+                  }}
                 />
               </div>
             </CardContent>
@@ -348,7 +354,12 @@ export function ThemeCustomizationPanel() {
 
       {/* Action Buttons */}
       <div className="flex justify-center gap-4">
-        <Button onClick={resetPreview} variant="outline" size="sm">
+        <Button 
+          onClick={resetPreview} 
+          variant="outline" 
+          size="sm"
+          className="border border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 shadow-sm"
+        >
           Reset Preview
         </Button>
         <Button 
@@ -369,18 +380,14 @@ export function ThemeCustomizationPanel() {
           }} 
           variant="default" 
           size="sm"
+          className="bg-blue-600 hover:bg-blue-700 text-white border border-blue-600 hover:border-blue-700 shadow-sm"
         >
           Apply Changes
         </Button>
       </div>
 
       {/* Status Indicator */}
-      <div className="text-center text-sm text-gray-600 dark:text-gray-400">
-        Current Theme: <span className="font-medium capitalize">{currentTheme.replace('-', ' ')}</span>
-        {settings.timeAdaptive === 'time-adaptive' && (
-          <span className="ml-2 text-blue-600">• Time Adaptive</span>
-        )}
-      </div>
+      <ThemeStatusIndicator />
     </div>
   );
 }
