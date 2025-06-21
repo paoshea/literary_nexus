@@ -1,0 +1,150 @@
+import { useEffect, useState } from 'react';
+import confetti from 'canvas-confetti';
+import { getUserTier, TIER_COLORS, TIER_ICONS, TIER_MESSAGES } from '@/lib/subscription-utils';
+import { useAuth } from '@/hooks/useAuth';
+
+interface TierCelebrationProps {
+  trigger?: boolean;
+}
+
+export function TierCelebration({ trigger = false }: TierCelebrationProps) {
+  const { user } = useAuth();
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    if (!trigger || !user) return;
+
+    const celebrationKey = `tier-celebration-${user.id}-${getUserTier(user)}`;
+    const hasSeenCelebration = localStorage.getItem(celebrationKey);
+
+    if (!hasSeenCelebration) {
+      setIsVisible(true);
+      localStorage.setItem(celebrationKey, 'true');
+      
+      // Trigger confetti effect
+      const currentTier = getUserTier(user);
+      const tierColors = TIER_COLORS[currentTier];
+      
+      // Create tier-specific confetti
+      const launchConfetti = () => {
+        const colors = [tierColors.primary, tierColors.accent, tierColors.light];
+        
+        confetti({
+          particleCount: 100,
+          spread: 70,
+          origin: { y: 0.6 },
+          colors: colors,
+          shapes: ['circle', 'square'],
+          scalar: 1.2,
+          gravity: 0.8,
+          ticks: 300
+        });
+
+        // Second burst after delay with tier-specific effects
+        setTimeout(() => {
+          confetti({
+            particleCount: 50,
+            spread: 90,
+            origin: { y: 0.7 },
+            colors: colors,
+            shapes: ['star'],
+            scalar: 0.8,
+            gravity: 1,
+            ticks: 200
+          });
+        }, 300);
+
+        // Third burst for premium tiers
+        if (['publisher', 'self_publisher', 'platform_owner'].includes(currentTier)) {
+          setTimeout(() => {
+            confetti({
+              particleCount: 75,
+              spread: 120,
+              origin: { y: 0.5 },
+              colors: colors,
+              shapes: ['circle', 'square', 'star'],
+              scalar: 1.5,
+              gravity: 0.6,
+              ticks: 400
+            });
+          }, 600);
+        }
+      };
+
+      launchConfetti();
+
+      // Auto-hide after 4 seconds
+      setTimeout(() => {
+        setIsVisible(false);
+      }, 4000);
+    }
+  }, [trigger, user]);
+
+  if (!isVisible || !user) return null;
+
+  const currentTier = getUserTier(user);
+  const isFoundingMember = (user?.isFoundingAuthor || user?.isFoundingReader) && user?.lifetimeMembership;
+  
+  if (isFoundingMember) {
+    return (
+      <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 animate-fade-in-up">
+        <div className="bg-white dark:bg-gray-800 rounded-xl p-8 text-center max-w-md mx-4 shadow-2xl border-2 border-purple-200 dark:border-purple-700">
+          <div className="text-6xl mb-4 animate-pulse-gold">🌟</div>
+          <h2 className="text-2xl font-bold text-purple-600 dark:text-purple-400 mb-2">
+            Welcome Back, Founding Member!
+          </h2>
+          <p className="text-purple-500 mb-4 font-medium">
+            Lifetime Publisher Access
+          </p>
+          <p className="text-gray-600 dark:text-gray-300 text-sm">
+            Thank you for being part of our founding community. You have lifetime access to all Publisher features!
+          </p>
+          <button
+            onClick={() => setIsVisible(false)}
+            className="mt-6 bg-gradient-to-r from-purple-500 to-purple-600 text-white px-6 py-2 rounded-lg hover:from-purple-600 hover:to-purple-700 transition-all"
+          >
+            Continue to Platform
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const tierColors = TIER_COLORS[currentTier];
+  const tierIcon = TIER_ICONS[currentTier];
+  const tierMessage = TIER_MESSAGES[currentTier];
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 animate-fade-in-up">
+      <div className={`bg-white dark:bg-gray-800 rounded-xl p-8 text-center max-w-md mx-4 shadow-2xl border-2 ${tierColors.borderClass}`}>
+        <div className="text-6xl mb-4 animate-tier-bounce">
+          {tierIcon}
+        </div>
+        <h2 className={`text-2xl font-bold ${tierColors.textClass} mb-2`}>
+          Welcome Back!
+        </h2>
+        <div className={`${tierColors.bgClass} ${tierColors.textClass} px-4 py-2 rounded-full text-sm font-medium mb-4`}>
+          {tierMessage.title}
+        </div>
+        <p className="text-gray-600 dark:text-gray-300 text-sm mb-4">
+          {tierMessage.appreciation}
+        </p>
+        <p className={`${tierColors.textClass} text-xs font-medium mb-6`}>
+          {tierMessage.subtitle}
+        </p>
+        <button
+          onClick={() => setIsVisible(false)}
+          className={`bg-gradient-to-r ${currentTier === 'free' ? 'from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700' :
+            currentTier === 'reader' ? 'from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700' :
+            currentTier === 'author' ? 'from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700' :
+            currentTier === 'self_publisher' ? 'from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700' :
+            currentTier === 'publisher' ? 'from-violet-500 to-violet-600 hover:from-violet-600 hover:to-violet-700' :
+            'from-red-500 to-red-600 hover:from-red-600 hover:to-red-700'
+          } text-white px-6 py-2 rounded-lg transition-all`}
+        >
+          Continue to Platform
+        </button>
+      </div>
+    </div>
+  );
+}

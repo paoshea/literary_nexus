@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { BookOpen, Search, Bell, User, Menu, X, ChevronDown, ChevronRight } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { hasAccess, getUserTier, getUpgradeInfo, TIER_NAMES } from "@/lib/subscription-utils";
+import { hasAccess, getUserTier, getUpgradeInfo, TIER_NAMES, TIER_COLORS, TIER_ICONS, TIER_MESSAGES } from "@/lib/subscription-utils";
 import { Lock } from "lucide-react";
 
 export function UltraDeploymentSafeHeader() {
@@ -389,35 +389,55 @@ export function UltraDeploymentSafeHeader() {
                 </button>
               </div>
               
-              {/* User Tier Status */}
-              <div className="text-xs text-gray-400 text-center py-2 border-t border-gray-200 dark:border-gray-700 mt-4">
-                <div className="mb-2">
-                  {(user?.isFoundingAuthor || user?.isFoundingReader) && user?.lifetimeMembership ? (
-                    <span className="font-medium text-purple-600 dark:text-purple-400">
-                      🌟 FOUNDING MEMBER (Lifetime Publisher Access)
-                    </span>
-                  ) : (
-                    <span className="font-medium text-gray-600 dark:text-gray-300">
-                      Current Plan: {getUserTier(user).replace('_', ' ').toUpperCase()}
-                    </span>
-                  )}
-                </div>
+              {/* Enhanced Tier Status with Colors and Messages */}
+              <div className="text-xs text-center py-3 border-t border-gray-200 dark:border-gray-700 mt-4">
+                {(user?.isFoundingAuthor || user?.isFoundingReader) && user?.lifetimeMembership ? (
+                  <div className="space-y-2">
+                    <div className="font-medium text-purple-600 dark:text-purple-400 flex items-center justify-center gap-2">
+                      <span className="text-lg">🌟</span>
+                      <span>FOUNDING MEMBER</span>
+                    </div>
+                    <div className="text-xs text-purple-500 bg-purple-50 dark:bg-purple-950/20 px-3 py-1 rounded-full">
+                      Lifetime Publisher Access
+                    </div>
+                    <div className="text-purple-600 font-medium text-xs">
+                      Thank you for being a founding member! 🚀
+                    </div>
+                  </div>
+                ) : (() => {
+                  const currentTier = getUserTier(user);
+                  const tierColors = TIER_COLORS[currentTier];
+                  const tierIcon = TIER_ICONS[currentTier];
+                  const tierMessage = TIER_MESSAGES[currentTier];
+                  
+                  return (
+                    <div className="space-y-2">
+                      <div className={`font-medium ${tierColors.textClass} flex items-center justify-center gap-2`}>
+                        <span className="text-lg">{tierIcon}</span>
+                        <span>{tierMessage.title}</span>
+                      </div>
+                      <div className={`text-xs ${tierColors.textClass} ${tierColors.bgClass} px-3 py-1 rounded-full`}>
+                        {tierMessage.subtitle}
+                      </div>
+                      <div className={`${tierColors.textClass} font-medium text-xs`}>
+                        {tierMessage.appreciation}
+                      </div>
+                    </div>
+                  );
+                })()}
+                
                 {getUserTier(user) === 'free' && !(user?.isFoundingAuthor || user?.isFoundingReader) && (
                   <button
                     onClick={() => {
                       closeMobileMenu();
                       setLocation('/subscription');
                     }}
-                    className="text-blue-600 hover:text-blue-800 font-medium text-xs"
+                    className="mt-2 text-blue-600 hover:text-blue-800 font-medium text-xs bg-blue-50 hover:bg-blue-100 px-3 py-1 rounded-full transition-colors"
                   >
                     Upgrade to unlock more features →
                   </button>
                 )}
-                {(user?.isFoundingAuthor || user?.isFoundingReader) && user?.lifetimeMembership && (
-                  <div className="text-purple-500 font-medium text-xs">
-                    Thank you for being a founding member! 🚀
-                  </div>
-                )}
+                
                 <div className="mt-2 text-gray-400">
                   {navigationSections.reduce((total, section) => total + section.items.length, 0)} features across {navigationSections.length} sections
                 </div>

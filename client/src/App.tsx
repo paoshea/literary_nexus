@@ -15,6 +15,7 @@ import { PageLoadingState } from "@/components/loading-states";
 import { ThemeProvider } from "@/components/theme-provider";
 import { DashboardRedirect } from "@/components/dashboard-redirect";
 import { AppLayout } from "@/components/app-layout";
+import { TierCelebration } from "@/components/tier-celebration";
 
 import Landing from "@/pages/landing";
 import Home from "@/pages/home";
@@ -180,6 +181,7 @@ function Router() {
 
   return (
     <AppLayout>
+      <TierCelebration trigger={!!user} />
       <Switch>
         <Route path="/" component={Home} />
         <Route path="/home" component={Home} />
