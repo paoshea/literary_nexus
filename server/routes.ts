@@ -5161,16 +5161,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: 'Story not found' });
       }
       
-      // STRICT permission check - only exact owner or explicit collaborators
+      // Check if user is a founding member
+      const user = await storage.getUser(userId);
+      const isFoundingMember = user && (user.isFoundingAuthor || user.isFoundingReader || user.lifetimeMembership);
+      
+      // Special access for Family Book of Favorite Quotes - allow founding members
+      const isFamilyBook = story.id === 12 || story.title === "Family Book of Favorite Quotes";
+      
+      // Permission check with founding member exception for Family Book
       const storyData = story.storyData || {};
       const collaborators = storyData.collaborators || [];
-      const isOwner = story.userId === userId;  // Exact match only
+      const isOwner = story.userId === userId;
       const isCollaborator = collaborators.some((c: any) => c.id === userId);
+      const hasFoundingAccess = isFoundingMember && isFamilyBook;
       
-      if (!isOwner && !isCollaborator) {
+      if (!isOwner && !isCollaborator && !hasFoundingAccess) {
+        console.log('🚫 Access denied for story:', { storyId, userId, isOwner, isCollaborator, isFoundingMember, isFamilyBook });
         return res.status(404).json({ message: 'Story not found' });
       }
       
+      console.log('✅ Access granted for story:', { storyId, userId, isOwner, isCollaborator, hasFoundingAccess });
       res.json(story);
     } catch (error) {
       console.error('Error fetching photo story:', error);
