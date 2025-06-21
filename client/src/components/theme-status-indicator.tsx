@@ -30,7 +30,12 @@ export function ThemeStatusIndicator() {
       </Badge>
       {settings.timeAdaptive === 'time-adaptive' && settings.baseTheme !== 'system' && (
         <div className="text-xs text-amber-600 dark:text-amber-400">
-          Time adaptive is enabled but overridden by manual theme selection
+          Manual theme selection overrides time-adaptive mode
+        </div>
+      )}
+      {settings.timeAdaptive === 'manual' && settings.baseTheme !== 'system' && (
+        <div className="text-xs text-green-600 dark:text-green-400">
+          Theme locked to your selection
         </div>
       )}
     </div>

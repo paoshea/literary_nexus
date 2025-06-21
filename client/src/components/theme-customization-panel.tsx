@@ -37,8 +37,12 @@ export function ThemeCustomizationPanel() {
       onClick={() => {
         if (hasAccess(theme.tier || 'free')) {
           console.log('Theme preview clicked:', theme.id);
-          // Set as base theme immediately
-          updateSettings({ baseTheme: theme.id as any });
+          // Set as base theme immediately and disable time-adaptive if it's enabled
+          updateSettings({ 
+            baseTheme: theme.id as any,
+            // Disable time-adaptive when user makes manual selection
+            timeAdaptive: 'manual'
+          });
           previewTheme(theme.id);
         }
       }}
@@ -175,7 +179,11 @@ export function ThemeCustomizationPanel() {
                   value={settings.baseTheme} 
                   onValueChange={(value) => {
                     console.log('Base theme changed to:', value);
-                    updateSettings({ baseTheme: value as any });
+                    updateSettings({ 
+                      baseTheme: value as any,
+                      // Disable time-adaptive when user makes manual selection (unless selecting system)
+                      ...(value !== 'system' ? { timeAdaptive: 'manual' } : {})
+                    });
                   }}
                 >
                   <SelectTrigger>
