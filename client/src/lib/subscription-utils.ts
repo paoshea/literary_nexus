@@ -3,7 +3,8 @@ export interface User {
   id: string;
   email: string;
   subscriptionTier?: string;
-  isFoundingMember?: boolean;
+  isFoundingAuthor?: boolean;
+  isFoundingReader?: boolean;
   lifetimeMembership?: boolean;
   foundingMemberNumber?: number;
 }
@@ -158,7 +159,7 @@ export function getUserTier(user: User | null): SubscriptionTier {
   if (user.email === 'philip.a.oshea@gmail.com') return 'platform_owner';
   
   // Founding Member override
-  if (user.isFoundingMember && user.lifetimeMembership) {
+  if ((user.isFoundingAuthor || user.isFoundingReader) && user.lifetimeMembership) {
     return 'publisher'; // Founding members get publisher-level access
   }
   

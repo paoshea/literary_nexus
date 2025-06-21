@@ -392,7 +392,7 @@ export function UltraDeploymentSafeHeader() {
               {/* User Tier Status */}
               <div className="text-xs text-gray-400 text-center py-2 border-t border-gray-200 dark:border-gray-700 mt-4">
                 <div className="mb-2">
-                  {user?.isFoundingMember && user?.lifetimeMembership ? (
+                  {(user?.isFoundingAuthor || user?.isFoundingReader) && user?.lifetimeMembership ? (
                     <span className="font-medium text-purple-600 dark:text-purple-400">
                       🌟 FOUNDING MEMBER (Lifetime Publisher Access)
                     </span>
@@ -402,7 +402,7 @@ export function UltraDeploymentSafeHeader() {
                     </span>
                   )}
                 </div>
-                {getUserTier(user) === 'free' && !user?.isFoundingMember && (
+                {getUserTier(user) === 'free' && !(user?.isFoundingAuthor || user?.isFoundingReader) && (
                   <button
                     onClick={() => {
                       closeMobileMenu();
@@ -413,7 +413,7 @@ export function UltraDeploymentSafeHeader() {
                     Upgrade to unlock more features →
                   </button>
                 )}
-                {user?.isFoundingMember && user?.lifetimeMembership && (
+                {(user?.isFoundingAuthor || user?.isFoundingReader) && user?.lifetimeMembership && (
                   <div className="text-purple-500 font-medium text-xs">
                     Thank you for being a founding member! 🚀
                   </div>
