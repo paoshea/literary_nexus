@@ -76,7 +76,6 @@ const THEME_OPTIONS: ThemeOption[] = [
 const EnhancedThemeContext = createContext<EnhancedThemeContextType | undefined>(undefined);
 
 export function EnhancedThemeProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
   const [settings, setSettings] = useState<ThemeSettings>({
     baseTheme: 'system',
     tierTheme: 'tier-personalized',
@@ -238,7 +237,25 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
 export const useEnhancedTheme = () => {
   const context = useContext(EnhancedThemeContext);
   if (!context) {
-    throw new Error('useEnhancedTheme must be used within EnhancedThemeProvider');
+    console.error('useEnhancedTheme hook called outside of EnhancedThemeProvider');
+    // Provide fallback values to prevent crashes
+    return {
+      currentTheme: THEME_DEFINITIONS[0],
+      settings: {
+        selectedTheme: 'light-classic',
+        enableTimeAdaptive: false,
+        enableTierPersonalization: true,
+        typography: { scale: 'comfortable', family: 'inter' },
+        animations: { level: 'standard', reduceMotion: false },
+        accessibility: { highContrast: false, colorIntensity: 'standard' },
+        advanced: { customCSS: '', enablePreview: true }
+      } as ThemeSettings,
+      updateTheme: () => {},
+      updateSettings: () => {},
+      previewTheme: () => {},
+      resetPreview: () => {},
+      getRecommendedThemes: () => []
+    };
   }
   return context;
 };

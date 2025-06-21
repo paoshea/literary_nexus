@@ -319,18 +319,20 @@ function Router() {
 
 function App() {
   return (
-    <ErrorBoundary>
-      <ThemeProvider>
-        <QueryClientProvider client={queryClient}>
-          <TooltipProvider>
-            <SafariCacheFix />
-            <DeploymentVerification />
-            <Router />
-            <Toaster />
-          </TooltipProvider>
-        </QueryClientProvider>
-      </ThemeProvider>
-    </ErrorBoundary>
+    <QueryClientProvider client={queryClient}>
+      <ErrorBoundary>
+        <ThemeProvider>
+          <EnhancedThemeProvider>
+            <TooltipProvider>
+              <SafariCacheFix />
+              <DeploymentVerification />
+              <Router />
+              <Toaster />
+            </TooltipProvider>
+          </EnhancedThemeProvider>
+        </ThemeProvider>
+      </ErrorBoundary>
+    </QueryClientProvider>
   );
 }
 
