@@ -12,7 +12,7 @@ import { FeaturedTemplateBadge } from "@/components/FeaturedTemplateBadge";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { 
   BookOpen, 
   Users, 
