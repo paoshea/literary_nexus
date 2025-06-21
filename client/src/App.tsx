@@ -17,6 +17,7 @@ import { EnhancedThemeProvider } from "@/components/enhanced-theme-provider";
 import { DashboardRedirect } from "@/components/dashboard-redirect";
 import { AppLayout } from "@/components/app-layout";
 import { TierCelebration } from "@/components/tier-celebration";
+import { useDeploymentSafeCelebrations } from "@/components/deployment-safe-celebrations";
 
 import Landing from "@/pages/landing";
 import Home from "@/pages/home";

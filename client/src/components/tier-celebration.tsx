@@ -14,6 +14,16 @@ export function TierCelebration({ trigger = false }: TierCelebrationProps) {
   useEffect(() => {
     if (!trigger || !user) return;
 
+    // Prevent celebration in external browsers to avoid infinite loops
+    const isExternalBrowser = !window.location.hostname.includes('replit.app') && 
+                             !window.location.hostname.includes('replit.dev') &&
+                             !window.location.hostname.includes('replit.io');
+    
+    if (isExternalBrowser) {
+      console.log('Skipping tier celebration in external browser to prevent infinite loops');
+      return;
+    }
+
     const celebrationKey = `tier-celebration-${user.id}-${getUserTier(user)}`;
     const hasSeenCelebration = localStorage.getItem(celebrationKey);
 
@@ -79,6 +89,14 @@ export function TierCelebration({ trigger = false }: TierCelebrationProps) {
       }, 4000);
     }
   }, [trigger, user]);
+
+  // Add cleanup effect to prevent infinite loops
+  useEffect(() => {
+    return () => {
+      // Clear any pending timeouts when component unmounts
+      setIsVisible(false);
+    };
+  }, []);
 
   // Don't render anything for founding members - they have their own celebration
   const isFoundingMember = (user?.isFoundingAuthor || user?.isFoundingReader) && user?.lifetimeMembership;

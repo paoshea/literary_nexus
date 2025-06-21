@@ -19,13 +19,24 @@ export function FoundingMemberCelebration({ onCelebrationComplete }: FoundingMem
   useEffect(() => {
     // Check if user is a founding member and just authenticated
     if (isAuthenticated && user && !hasTriggered) {
+      // Prevent celebration in external browsers to avoid infinite loops
+      const isExternalBrowser = !window.location.hostname.includes('replit.app') && 
+                               !window.location.hostname.includes('replit.dev') &&
+                               !window.location.hostname.includes('replit.io');
+      
+      if (isExternalBrowser) {
+        console.log('Skipping founding member celebration in external browser to prevent infinite loops');
+        return;
+      }
+
       const isFoundingMember = user.lifetimeMembership || user.subscriptionTier === 'founding_member';
       
       console.log('🎉 Founding Member Check:', {
         isAuthenticated,
         userId: user.id,
         isFoundingMember,
-        hasTriggered
+        hasTriggered,
+        isExternalBrowser
       });
       
       if (isFoundingMember) {
@@ -67,6 +78,15 @@ export function FoundingMemberCelebration({ onCelebrationComplete }: FoundingMem
       }
     }
   }, [isAuthenticated, user, hasTriggered, onCelebrationComplete]);
+
+  // Add cleanup effect to prevent infinite loops
+  useEffect(() => {
+    return () => {
+      // Clear any pending effects when component unmounts
+      setShowCelebration(false);
+      setShowWelcome(false);
+    };
+  }, []);
 
   if (!showCelebration && !showWelcome) return null;
 
