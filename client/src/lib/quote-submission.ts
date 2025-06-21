@@ -32,9 +32,25 @@ export async function submitQuote(
     console.log('🚀 Starting unified quote submission:', data);
     console.log('📖 Target book ID:', options.bookId);
     
+    // Validate book ID exists
+    if (!options.bookId || isNaN(options.bookId)) {
+      throw new Error('Invalid book ID provided');
+    }
+    
     // Fetch fresh book data to prevent race conditions
     const freshBookResponse = await apiRequest("GET", `/api/photo-stories/${options.bookId}`);
+    
+    if (!freshBookResponse.ok) {
+      throw new Error(`Book not found (ID: ${options.bookId}). Please refresh the page and try again.`);
+    }
+    
     const freshBook = await freshBookResponse.json();
+    
+    // Validate book data structure
+    if (!freshBook || !freshBook.id) {
+      throw new Error('Invalid book data received. Please refresh the page and try again.');
+    }
+    
     const existingQuotes = freshBook?.story_data?.quotes || freshBook?.storyData?.quotes || [];
     console.log('📝 Current quotes count:', existingQuotes.length);
     

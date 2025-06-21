@@ -72,19 +72,38 @@ export default function Home() {
     reflection: ""
   });
 
-  // Check if user is founding member
-  const isFoundingMember = user?.isFoundingAuthor || user?.isFoundingReader || user?.lifetimeMembership;
+  // Check if user is founding member with null safety
+  const isFoundingMember = Boolean(user?.isFoundingAuthor || user?.isFoundingReader || user?.lifetimeMembership || user?.foundingMemberNumber);
 
   // Fetch all accessible photo stories (including Family Book for founding members)
-  const { data: allStories } = useQuery({
+  const { data: allStories, isLoading: storiesLoading, error: storiesError } = useQuery({
     queryKey: ['/api/photo-stories'],
     enabled: Boolean(user),
+    staleTime: 30000, // 30 second cache for external browsers
+    retry: (failureCount, error) => {
+      // Don't retry on 401 errors, but retry on network errors
+      return failureCount < 3 && error.message !== 'Unauthorized';
+    }
   });
 
-  // Extract quote books from all stories - ensure safe access
-  const quoteBooks = (allStories && Array.isArray(allStories)) 
-    ? allStories.filter((story: any) => story?.template === 'quote_book') 
-    : [];
+  // Extract quote books from all stories - ensure safe access with better error handling
+  const quoteBooks = React.useMemo(() => {
+    if (!allStories || !Array.isArray(allStories)) {
+      console.log('⚠️ No stories data available or invalid format');
+      return [];
+    }
+    
+    const books = allStories.filter((story: any) => {
+      return story && 
+             typeof story === 'object' && 
+             story.template === 'quote_book' &&
+             story.id &&
+             story.title;
+    });
+    
+    console.log('📚 Available quote books:', books.length, books.map(b => ({ id: b.id, title: b.title })));
+    return books;
+  }, [allStories]);
 
   // Quick quote submission mutation using unified system
   const quickQuoteMutation = useMutation({
@@ -94,20 +113,40 @@ export default function Home() {
       
       // For founding members, always target the collaborative Family Book of Favorite Quotes
       if (isFoundingMember) {
-        // Always use the Family Book ID directly for founding members
-        targetBookId = 12;
-        console.log('📚 Founding member detected - routing to Family Book of Favorite Quotes (ID: 12)');
-        
-        // Verify the Family Book exists in accessible stories
+        // Find Family Book by title first, then fallback to ID 12
         const familyBook = quoteBooks?.find((book: any) => 
-          book.title === "Family Book of Favorite Quotes" || 
+          book.title === "Family Book of Favorite Quotes" ||
+          book.storyData?.settings?.isCollaborative === true ||
           book.id === 12
         );
         
         if (familyBook) {
-          console.log('✅ Family Book confirmed accessible with', familyBook.storyData?.quotes?.length || 0, 'existing quotes');
+          targetBookId = familyBook.id;
+          console.log('✅ Family Book found with ID:', targetBookId, 'and', familyBook.storyData?.quotes?.length || 0, 'existing quotes');
         } else {
-          console.log('⚠️ Family Book not found in accessible stories, but proceeding with known ID');
+          // If Family Book doesn't exist, create it
+          console.log('📝 Family Book not found, creating collaborative Family Book...');
+          try {
+            const newBook = await apiRequest('POST', '/api/photo-stories', {
+              body: JSON.stringify({
+                title: "Family Book of Favorite Quotes",
+                template: "quote_book",
+                storyData: {
+                  quotes: [],
+                  settings: {
+                    isCollaborative: true,
+                    description: "A collaborative collection of favorite quotes from our founding members."
+                  }
+                }
+              })
+            });
+            const newBookData = await newBook.json();
+            targetBookId = newBookData.id;
+            console.log('✅ Created new Family Book with ID:', targetBookId);
+          } catch (error) {
+            console.error('❌ Failed to create Family Book:', error);
+            throw new Error('Unable to access or create Family Book. Please try again.');
+          }
         }
       } else {
         // For non-founding members, use their own quote books
@@ -259,7 +298,7 @@ export default function Home() {
       <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
         <div className="max-w-7xl mx-auto px-4 py-4">
         {/* Quick Quote for Founding Members */}
-        {user && isFoundingMember && (
+        {user && isFoundingMember && !storiesLoading && (
           <div className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 mb-6">
             <div className="flex items-center justify-center gap-3 mb-3">
               <div className="w-8 h-8 bg-gradient-to-r from-amber-400 to-orange-500 rounded-full flex items-center justify-center">
@@ -389,9 +428,11 @@ export default function Home() {
                   </div>
                   
                   <p className="text-xs text-muted-foreground text-center">
-                    {quoteBooks && quoteBooks.length > 0 
-                      ? `Will be added to "${quoteBooks[0].title}"`
-                      : "Will create a new quote collection for you"
+                    {isFoundingMember 
+                      ? "Will be added to the Family Book of Favorite Quotes"
+                      : quoteBooks && quoteBooks.length > 0 
+                        ? `Will be added to "${quoteBooks[0].title}"`
+                        : "Will create a new quote collection for you"
                     }
                   </p>
                 </div>
