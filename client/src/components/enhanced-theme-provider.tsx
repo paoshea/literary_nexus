@@ -173,40 +173,65 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
     };
   }, [settings, previewingTheme]);
 
-  // Get theme CSS variables
+  // Get theme CSS variables with proper contrast ratios
   const getThemeVariables = (themeName: string) => {
     const themeVars: Record<string, string> = {};
     
     switch (themeName) {
       case 'light':
-        themeVars['--background'] = '#ffffff';
-        themeVars['--foreground'] = '#09090b';
-        themeVars['--primary'] = '#18181b';
-        themeVars['--primary-foreground'] = '#fafafa';
+        themeVars['--background'] = '0 0% 100%';           // #ffffff
+        themeVars['--foreground'] = '222.2 84% 4.9%';      // #09090b - high contrast
+        themeVars['--muted'] = '210 40% 96%';              // #f1f5f9
+        themeVars['--muted-foreground'] = '215.4 16.3% 46.9%'; // #64748b
+        themeVars['--card'] = '0 0% 100%';                 // #ffffff
+        themeVars['--card-foreground'] = '222.2 84% 4.9%'; // #09090b
+        themeVars['--border'] = '214.3 31.8% 91.4%';       // #e2e8f0
+        themeVars['--primary'] = '222.2 47.4% 11.2%';      // #18181b
+        themeVars['--primary-foreground'] = '210 40% 98%'; // #f8fafc
         break;
       case 'dark':
-        themeVars['--background'] = '#09090b';
-        themeVars['--foreground'] = '#fafafa';
-        themeVars['--primary'] = '#fafafa';
-        themeVars['--primary-foreground'] = '#09090b';
+        themeVars['--background'] = '222.2 84% 4.9%';      // #09090b
+        themeVars['--foreground'] = '210 40% 98%';         // #f8fafc - high contrast
+        themeVars['--muted'] = '217.2 32.6% 17.5%';        // #1e293b
+        themeVars['--muted-foreground'] = '215 20.2% 65.1%'; // #94a3b8
+        themeVars['--card'] = '222.2 84% 4.9%';            // #09090b
+        themeVars['--card-foreground'] = '210 40% 98%';    // #f8fafc
+        themeVars['--border'] = '217.2 32.6% 17.5%';       // #1e293b
+        themeVars['--primary'] = '210 40% 98%';            // #f8fafc
+        themeVars['--primary-foreground'] = '222.2 47.4% 11.2%'; // #18181b
         break;
       case 'warm':
-        themeVars['--background'] = '#fefbf3';
-        themeVars['--foreground'] = '#78350f';
-        themeVars['--primary'] = '#92400e';
-        themeVars['--primary-foreground'] = '#fefbf3';
+        themeVars['--background'] = '39 100% 97%';         // #fefbf3
+        themeVars['--foreground'] = '30 83% 25%';          // #78350f - strong contrast
+        themeVars['--muted'] = '33 100% 91%';              // #fef3cd
+        themeVars['--muted-foreground'] = '30 40% 45%';    // #92713a
+        themeVars['--card'] = '39 100% 97%';               // #fefbf3
+        themeVars['--card-foreground'] = '30 83% 25%';     // #78350f
+        themeVars['--border'] = '33 100% 86%';             // #fde68a
+        themeVars['--primary'] = '30 83% 35%';             // #a16207
+        themeVars['--primary-foreground'] = '39 100% 97%'; // #fefbf3
         break;
       case 'contrast':
-        themeVars['--background'] = '#000000';
-        themeVars['--foreground'] = '#ffffff';
-        themeVars['--primary'] = '#ffffff';
-        themeVars['--primary-foreground'] = '#000000';
+        themeVars['--background'] = '0 0% 0%';             // #000000
+        themeVars['--foreground'] = '0 0% 100%';           // #ffffff - maximum contrast
+        themeVars['--muted'] = '0 0% 15%';                 // #262626
+        themeVars['--muted-foreground'] = '0 0% 85%';      // #d9d9d9
+        themeVars['--card'] = '0 0% 0%';                   // #000000
+        themeVars['--card-foreground'] = '0 0% 100%';      // #ffffff
+        themeVars['--border'] = '0 0% 25%';                // #404040
+        themeVars['--primary'] = '0 0% 100%';              // #ffffff
+        themeVars['--primary-foreground'] = '0 0% 0%';     // #000000
         break;
       case 'blue-hour':
-        themeVars['--background'] = '#0f172a';
-        themeVars['--foreground'] = '#e2e8f0';
-        themeVars['--primary'] = '#3b82f6';
-        themeVars['--primary-foreground'] = '#f8fafc';
+        themeVars['--background'] = '222 47% 11%';         // #0f172a
+        themeVars['--foreground'] = '213 27% 84%';         // #cbd5e1 - good contrast
+        themeVars['--muted'] = '215 25% 20%';              // #334155
+        themeVars['--muted-foreground'] = '215 16% 58%';   // #8d99ae
+        themeVars['--card'] = '222 47% 11%';               // #0f172a
+        themeVars['--card-foreground'] = '213 27% 84%';    // #cbd5e1
+        themeVars['--border'] = '215 25% 20%';             // #334155
+        themeVars['--primary'] = '213 94% 68%';            // #60a5fa
+        themeVars['--primary-foreground'] = '222 47% 11%'; // #0f172a
         break;
     }
     
