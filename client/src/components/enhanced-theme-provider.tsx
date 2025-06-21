@@ -1,6 +1,4 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { getUserTier, TIER_COLORS, type SubscriptionTier } from '@/lib/subscription-utils';
-import { useAuth } from '@/hooks/useAuth';
 
 type BaseTheme = 'light' | 'dark' | 'warm' | 'contrast' | 'blue-hour' | 'system';
 type TierTheme = 'tier-personalized' | 'none';
@@ -18,6 +16,10 @@ export interface ThemeSettings {
 interface EnhancedThemeContextType {
   settings: ThemeSettings;
   updateSettings: (newSettings: Partial<ThemeSettings>) => void;
+  currentTheme: string;
+  availableThemes: ThemeOption[];
+  previewTheme: (themeId: string) => void;
+  resetPreview: () => void;
   currentTheme: string;
   availableThemes: ThemeOption[];
   previewTheme: (themeId: string) => void;
@@ -135,10 +137,7 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
     // Apply current theme
     root.classList.add(currentTheme);
     
-    // Apply tier-specific styling
-    if (settings.tierTheme === 'tier-personalized' && user) {
-      const userTier = getUserTier(user);
-      const tierColors = TIER_COLORS[userTier];
+    // Tier personalization will be handled by individual components that have access to user context
       
       if (tierColors) {
         root.style.setProperty('--tier-primary', tierColors.primary);
@@ -159,7 +158,7 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
     root.classList.remove('colors-subtle', 'colors-vibrant', 'colors-high-contrast');
     root.classList.add(`colors-${settings.colorIntensity}`);
     
-  }, [settings, user, previewingTheme]);
+  }, [settings, previewingTheme]);
 
   // Listen for system theme changes
   useEffect(() => {
@@ -196,16 +195,8 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
   };
 
   const getAvailableThemes = (): ThemeOption[] => {
-    if (!user) return THEME_OPTIONS.filter(theme => !theme.tier);
-    
-    const userTier = getUserTier(user);
-    const tierLevel = ['free', 'reader', 'author', 'self_publisher', 'publisher', 'platform_owner'].indexOf(userTier);
-    
-    return THEME_OPTIONS.filter(theme => {
-      if (!theme.tier) return true;
-      const requiredLevel = ['free', 'reader', 'author', 'self_publisher', 'publisher', 'platform_owner'].indexOf(theme.tier);
-      return tierLevel >= requiredLevel;
-    });
+    // Return all themes - tier filtering will be handled by ThemeCustomizationPanel
+    return THEME_OPTIONS;
   };
 
   const previewTheme = (themeId: string) => {
@@ -217,6 +208,8 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
   const resetPreview = () => {
     setPreviewingTheme(null);
   };
+
+
 
   const value: EnhancedThemeContextType = {
     settings,
