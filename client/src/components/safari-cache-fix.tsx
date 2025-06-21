@@ -22,14 +22,14 @@ export function SafariCacheFix() {
     
     console.log('Safari Cache Fix - Path:', currentPath, 'Auth:', isAuthenticated, 'User Role:', user?.platformRole);
 
-    // Handle authenticated platform owner Home page display issue
-    if (isAuthenticated && user?.platformRole === 'platform_owner') {
+    // Platform Owner specific cache handling disabled in external browsers
+    if (isAuthenticated && user?.platformRole === 'platform_owner' && !isExternalBrowser) {
       const lastFixTimestamp = localStorage.getItem(safariFixKey);
       const now = Date.now();
       
-      // Force complete refresh if more than 5 minutes since last fix
+      // Force complete refresh if more than 5 minutes since last fix (Replit only)
       if (!lastFixTimestamp || (now - parseInt(lastFixTimestamp)) > 300000) {
-        console.log('Safari platform owner - forcing complete cache clear');
+        console.log('Safari platform owner - forcing complete cache clear (Replit only)');
         
         // Clear all browser storage
         sessionStorage.clear();

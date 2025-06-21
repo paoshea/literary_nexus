@@ -64,8 +64,12 @@ export function TierCelebration({ trigger = false }: TierCelebrationProps) {
           });
         }, 300);
 
-        // Third burst for premium tiers
-        if (['publisher', 'self_publisher', 'platform_owner'].includes(currentTier)) {
+        // Third burst for premium tiers - disabled in external browsers to prevent infinite loops
+        const isExternalBrowser = !window.location.hostname.includes('replit.app') && 
+                                 !window.location.hostname.includes('replit.dev') &&
+                                 !window.location.hostname.includes('replit.io');
+        
+        if (['publisher', 'self_publisher', 'platform_owner'].includes(currentTier) && !isExternalBrowser) {
           setTimeout(() => {
             confetti({
               particleCount: 75,

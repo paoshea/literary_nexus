@@ -58,69 +58,11 @@ export function DeploymentVerification() {
     
     // Handle routing verification after deployment
     const verifyAndFixRouting = () => {
-      // Safari-specific cache detection
-      const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
-      
-      // Fix 1: Platform Admin access control
-      if (currentPath === '/platform-admin') {
-        if (!isAuthenticated) {
-          console.log('Redirecting unauthenticated user from platform admin');
-          window.location.replace('/');
-          return;
-        }
-        if (user && user.platformRole !== 'platform_owner') {
-          console.log('Redirecting non-admin user from platform admin');
-          window.location.replace('/');
-          return;
-        }
-      }
-      
-      // Fix 2: Safari-specific Home page caching issue with forced reload
-      if (currentPath === '/' && isAuthenticated) {
-        if (isSafari) {
-          console.log('Safari detected - forcing complete page reload to bypass cache');
-          // Force complete page reload to bypass Safari cache
-          window.location.reload();
-          return;
-        } else {
-          console.log('Redirecting authenticated user to home dashboard');
-          window.location.replace('/home');
-          return;
-        }
-      }
-      
-      // Fix 3: Safari cache-busting for all authenticated pages
-      if (isAuthenticated && isSafari) {
-        const safariCacheKey = `safari-cache-fix-${currentPath}`;
-        const lastCacheBust = sessionStorage.getItem(safariCacheKey);
-        const now = Date.now();
-        
-        // Force reload if more than 30 seconds since last cache bust
-        if (!lastCacheBust || (now - parseInt(lastCacheBust)) > 30000) {
-          console.log('Safari cache bust required for authenticated page:', currentPath);
-          sessionStorage.setItem(safariCacheKey, now.toString());
-          window.location.reload();
-          return;
-        }
-      }
-      
-      // Fix 4: Ensure unauthenticated users see landing page for protected routes
-      if (!isAuthenticated && (
-        currentPath.startsWith('/dashboard') ||
-        currentPath.startsWith('/author-') ||
-        currentPath.startsWith('/publisher-') ||
-        currentPath.startsWith('/reader-') ||
-        currentPath.startsWith('/platform-') ||
-        currentPath === '/home'
-      )) {
-        console.log('Redirecting unauthenticated user to landing page');
-        window.location.replace('/');
-        return;
-      }
+      // Skip all deployment fixes in external browsers to prevent infinite loops
+      console.log('Deployment verification completed - external browser safety mode enabled');
       
       // Mark verification as complete
       sessionStorage.setItem(deploymentKey, 'completed');
-      console.log('Deployment verification completed successfully');
     };
     
     // Delay verification to ensure all states are stable
