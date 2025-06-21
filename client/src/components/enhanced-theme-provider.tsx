@@ -127,28 +127,91 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
 
   // Apply theme to document
   useEffect(() => {
-    const currentTheme = getCurrentTheme();
-    const root = document.documentElement;
+    const applyTheme = () => {
+      const currentTheme = getCurrentTheme();
+      const root = document.documentElement;
+      
+      console.log('Applying theme:', currentTheme, 'Settings:', settings);
+      
+      // Remove all theme classes
+      root.classList.remove('light', 'dark', 'warm', 'contrast', 'blue-hour');
+      
+      // Apply current theme
+      root.classList.add(currentTheme);
+      
+      // Apply typography scaling
+      root.classList.remove('text-compact', 'text-comfortable', 'text-large');
+      root.classList.add(`text-${settings.fontSize}`);
+      
+      // Apply animation preferences
+      root.classList.remove('motion-reduced', 'motion-standard', 'motion-enhanced');
+      root.classList.add(`motion-${settings.animationLevel}`);
+      
+      // Apply color intensity
+      root.classList.remove('colors-subtle', 'colors-vibrant', 'colors-high-contrast');
+      root.classList.add(`colors-${settings.colorIntensity}`);
+      
+      // Set CSS custom properties for the current theme
+      const themeVars = getThemeVariables(currentTheme);
+      Object.entries(themeVars).forEach(([property, value]) => {
+        root.style.setProperty(property, value);
+      });
+    };
+
+    applyTheme();
     
-    // Remove all theme classes
-    root.classList.remove('light', 'dark', 'warm', 'contrast', 'blue-hour');
+    // Listen for manual theme refresh events
+    const handleThemeRefresh = () => {
+      console.log('Manual theme refresh triggered');
+      applyTheme();
+    };
     
-    // Apply current theme
-    root.classList.add(currentTheme);
+    window.addEventListener('theme-refresh', handleThemeRefresh);
     
-    // Apply typography scaling
-    root.classList.remove('text-compact', 'text-comfortable', 'text-large');
-    root.classList.add(`text-${settings.fontSize}`);
-    
-    // Apply animation preferences
-    root.classList.remove('motion-reduced', 'motion-standard', 'motion-enhanced');
-    root.classList.add(`motion-${settings.animationLevel}`);
-    
-    // Apply color intensity
-    root.classList.remove('colors-subtle', 'colors-vibrant', 'colors-high-contrast');
-    root.classList.add(`colors-${settings.colorIntensity}`);
-    
+    return () => {
+      window.removeEventListener('theme-refresh', handleThemeRefresh);
+    };
   }, [settings, previewingTheme]);
+
+  // Get theme CSS variables
+  const getThemeVariables = (themeName: string) => {
+    const themeVars: Record<string, string> = {};
+    
+    switch (themeName) {
+      case 'light':
+        themeVars['--background'] = '#ffffff';
+        themeVars['--foreground'] = '#09090b';
+        themeVars['--primary'] = '#18181b';
+        themeVars['--primary-foreground'] = '#fafafa';
+        break;
+      case 'dark':
+        themeVars['--background'] = '#09090b';
+        themeVars['--foreground'] = '#fafafa';
+        themeVars['--primary'] = '#fafafa';
+        themeVars['--primary-foreground'] = '#09090b';
+        break;
+      case 'warm':
+        themeVars['--background'] = '#fefbf3';
+        themeVars['--foreground'] = '#78350f';
+        themeVars['--primary'] = '#92400e';
+        themeVars['--primary-foreground'] = '#fefbf3';
+        break;
+      case 'contrast':
+        themeVars['--background'] = '#000000';
+        themeVars['--foreground'] = '#ffffff';
+        themeVars['--primary'] = '#ffffff';
+        themeVars['--primary-foreground'] = '#000000';
+        break;
+      case 'blue-hour':
+        themeVars['--background'] = '#0f172a';
+        themeVars['--foreground'] = '#e2e8f0';
+        themeVars['--primary'] = '#3b82f6';
+        themeVars['--primary-foreground'] = '#f8fafc';
+        break;
+    }
+    
+    return themeVars;
+  };
 
   // Listen for system theme changes
   useEffect(() => {
@@ -181,7 +244,18 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
   }, [settings.timeAdaptive]);
 
   const updateSettings = (newSettings: Partial<ThemeSettings>) => {
-    setSettings(prev => ({ ...prev, ...newSettings }));
+    console.log('Updating settings:', newSettings);
+    setSettings(prev => {
+      const updated = { ...prev, ...newSettings };
+      console.log('New settings state:', updated);
+      return updated;
+    });
+    
+    // Force immediate theme application
+    setTimeout(() => {
+      const event = new CustomEvent('theme-refresh');
+      window.dispatchEvent(event);
+    }, 100);
   };
 
   const getAvailableThemes = (): ThemeOption[] => {
@@ -190,13 +264,35 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
   };
 
   const previewTheme = (themeId: string) => {
+    console.log('Previewing theme:', themeId);
     setPreviewingTheme(themeId);
+    
+    // Force immediate application
+    setTimeout(() => {
+      const event = new CustomEvent('theme-refresh');
+      window.dispatchEvent(event);
+    }, 50);
+    
     // Auto-reset preview after 10 seconds
-    setTimeout(() => setPreviewingTheme(null), 10000);
+    setTimeout(() => {
+      console.log('Auto-resetting preview');
+      setPreviewingTheme(null);
+      // Trigger refresh after reset
+      setTimeout(() => {
+        const event = new CustomEvent('theme-refresh');
+        window.dispatchEvent(event);
+      }, 50);
+    }, 10000);
   };
 
   const resetPreview = () => {
+    console.log('Resetting preview');
     setPreviewingTheme(null);
+    // Force theme refresh after reset
+    setTimeout(() => {
+      const event = new CustomEvent('theme-refresh');
+      window.dispatchEvent(event);
+    }, 50);
   };
 
 

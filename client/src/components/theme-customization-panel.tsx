@@ -33,7 +33,14 @@ export function ThemeCustomizationPanel() {
       className={`relative h-20 rounded-lg overflow-hidden border-2 cursor-pointer transition-all ${
         currentTheme === theme.id ? 'border-blue-500 ring-2 ring-blue-200' : 'border-gray-200 hover:border-gray-300'
       } ${!hasAccess(theme.tier || 'free') ? 'cursor-not-allowed opacity-75' : ''}`}
-      onClick={() => hasAccess(theme.tier || 'free') && previewTheme(theme.id)}
+      onClick={() => {
+        if (hasAccess(theme.tier || 'free')) {
+          console.log('Theme preview clicked:', theme.id);
+          // Set as base theme immediately
+          updateSettings({ baseTheme: theme.id as any });
+          previewTheme(theme.id);
+        }
+      }}
     >
       <div className={`h-full w-full ${theme.preview}`}>
         <div className="p-2 h-full flex flex-col justify-between">
@@ -165,7 +172,10 @@ export function ThemeCustomizationPanel() {
                 <Label>Primary Theme</Label>
                 <Select 
                   value={settings.baseTheme} 
-                  onValueChange={(value) => updateSettings({ baseTheme: value as any })}
+                  onValueChange={(value) => {
+                    console.log('Base theme changed to:', value);
+                    updateSettings({ baseTheme: value as any });
+                  }}
                 >
                   <SelectTrigger>
                     <SelectValue />
@@ -343,9 +353,19 @@ export function ThemeCustomizationPanel() {
         </Button>
         <Button 
           onClick={() => {
-            // Force apply current settings
+            console.log('Manual apply changes clicked');
+            console.log('Current settings:', settings);
+            console.log('Current theme:', currentTheme);
+            
+            // Force re-save settings to localStorage
+            localStorage.setItem('enhanced-theme-settings', JSON.stringify(settings));
+            
+            // Force apply current settings immediately
             const event = new CustomEvent('theme-refresh');
             window.dispatchEvent(event);
+            
+            // Also trigger a settings update to force re-render
+            updateSettings({});
           }} 
           variant="default" 
           size="sm"
