@@ -20,7 +20,6 @@ interface EnhancedThemeContextType {
   availableThemes: ThemeOption[];
   previewTheme: (themeId: string) => void;
   resetPreview: () => void;
-  currentTheme: string;
   availableThemes: ThemeOption[];
   previewTheme: (themeId: string) => void;
   resetPreview: () => void;
@@ -136,15 +135,6 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
     
     // Apply current theme
     root.classList.add(currentTheme);
-    
-    // Tier personalization will be handled by individual components that have access to user context
-      
-      if (tierColors) {
-        root.style.setProperty('--tier-primary', tierColors.primary);
-        root.style.setProperty('--tier-accent', tierColors.accent);
-        root.style.setProperty('--tier-light', tierColors.light);
-      }
-    }
     
     // Apply typography scaling
     root.classList.remove('text-compact', 'text-comfortable', 'text-large');

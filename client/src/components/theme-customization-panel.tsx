@@ -6,7 +6,8 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-import { useEnhancedTheme, type ThemeSettings } from './enhanced-theme-provider';
+import { useEnhancedTheme } from './enhanced-theme-provider';
+import type { ThemeSettings } from './enhanced-theme-provider';
 import { useAuth } from '@/hooks/useAuth';
 import { getUserTier, TIER_COLORS } from '@/lib/subscription-utils';
 import { Palette, Sun, Moon, Eye, Type, Zap, Clock, Star, Lock } from 'lucide-react';
