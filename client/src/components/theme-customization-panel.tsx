@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Slider } from '@/components/ui/slider';
+
 import { useEnhancedTheme, type ThemeSettings } from './enhanced-theme-provider';
 import { useAuth } from '@/hooks/useAuth';
 import { getUserTier, TIER_COLORS } from '@/lib/subscription-utils';
