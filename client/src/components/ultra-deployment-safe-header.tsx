@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { BookOpen, Search, Bell, User, Menu, X, ChevronDown, ChevronRight } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { hasAccess, getUserTier, getUpgradeInfo } from "@/lib/subscription-utils";
+import { hasAccess, getUserTier, getUpgradeInfo, TIER_NAMES } from "@/lib/subscription-utils";
 import { Lock } from "lucide-react";
 
 export function UltraDeploymentSafeHeader() {
@@ -392,11 +392,17 @@ export function UltraDeploymentSafeHeader() {
               {/* User Tier Status */}
               <div className="text-xs text-gray-400 text-center py-2 border-t border-gray-200 dark:border-gray-700 mt-4">
                 <div className="mb-2">
-                  <span className="font-medium text-gray-600 dark:text-gray-300">
-                    Current Plan: {getUserTier(user).replace('_', ' ').toUpperCase()}
-                  </span>
+                  {user?.isFoundingMember && user?.lifetimeMembership ? (
+                    <span className="font-medium text-purple-600 dark:text-purple-400">
+                      🌟 FOUNDING MEMBER (Lifetime Publisher Access)
+                    </span>
+                  ) : (
+                    <span className="font-medium text-gray-600 dark:text-gray-300">
+                      Current Plan: {getUserTier(user).replace('_', ' ').toUpperCase()}
+                    </span>
+                  )}
                 </div>
-                {getUserTier(user) === 'free' && (
+                {getUserTier(user) === 'free' && !user?.isFoundingMember && (
                   <button
                     onClick={() => {
                       closeMobileMenu();
@@ -406,6 +412,11 @@ export function UltraDeploymentSafeHeader() {
                   >
                     Upgrade to unlock more features →
                   </button>
+                )}
+                {user?.isFoundingMember && user?.lifetimeMembership && (
+                  <div className="text-purple-500 font-medium text-xs">
+                    Thank you for being a founding member! 🚀
+                  </div>
                 )}
                 <div className="mt-2 text-gray-400">
                   {navigationSections.reduce((total, section) => total + section.items.length, 0)} features across {navigationSections.length} sections

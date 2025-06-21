@@ -5,6 +5,7 @@ export interface User {
   subscriptionTier?: string;
   isFoundingMember?: boolean;
   lifetimeMembership?: boolean;
+  foundingMemberNumber?: number;
 }
 
 export type SubscriptionTier = 'free' | 'reader' | 'author' | 'self_publisher' | 'publisher' | 'platform_owner';
