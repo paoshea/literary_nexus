@@ -32,8 +32,8 @@ export function ThemeCustomizationPanel() {
     <div 
       className={`relative h-20 rounded-lg overflow-hidden border-2 cursor-pointer transition-all ${
         currentTheme === theme.id ? 'border-blue-500 ring-2 ring-blue-200' : 'border-gray-200 hover:border-gray-300'
-      }`}
-      onClick={() => previewTheme(theme.id)}
+      } ${!hasAccess(theme.tier || 'free') ? 'cursor-not-allowed opacity-75' : ''}`}
+      onClick={() => hasAccess(theme.tier || 'free') && previewTheme(theme.id)}
     >
       <div className={`h-full w-full ${theme.preview}`}>
         <div className="p-2 h-full flex flex-col justify-between">
@@ -125,12 +125,27 @@ export function ThemeCustomizationPanel() {
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {availableThemes.map(theme => (
                   <div key={theme.id} className="space-y-2">
-                    <ThemePreview theme={theme} />
+                    <div className="relative">
+                      <ThemePreview theme={theme} />
+                      {!hasAccess(theme.tier || 'free') && (
+                        <div className="absolute inset-0 bg-black bg-opacity-50 rounded-lg flex items-center justify-center">
+                          <Lock className="w-6 h-6 text-white" />
+                        </div>
+                      )}
+                    </div>
                     <div>
-                      <p className="font-medium text-sm">{theme.name}</p>
+                      <p className="font-medium text-sm flex items-center gap-2">
+                        {theme.name}
+                        {theme.tier && !hasAccess(theme.tier) && (
+                          <Lock className="w-3 h-3 text-gray-400" />
+                        )}
+                      </p>
                       <p className="text-xs text-gray-600 dark:text-gray-400">{theme.description}</p>
                       {theme.tier && (
-                        <Badge variant="outline" className="text-xs mt-1">
+                        <Badge 
+                          variant={hasAccess(theme.tier) ? "outline" : "secondary"} 
+                          className={`text-xs mt-1 ${!hasAccess(theme.tier) ? 'opacity-50' : ''}`}
+                        >
                           {theme.tier.replace('_', ' ')} tier
                         </Badge>
                       )}
@@ -321,11 +336,30 @@ export function ThemeCustomizationPanel() {
         </div>
       )}
 
-      {/* Preview Reset */}
-      <div className="flex justify-center">
+      {/* Action Buttons */}
+      <div className="flex justify-center gap-4">
         <Button onClick={resetPreview} variant="outline" size="sm">
           Reset Preview
         </Button>
+        <Button 
+          onClick={() => {
+            // Force apply current settings
+            const event = new CustomEvent('theme-refresh');
+            window.dispatchEvent(event);
+          }} 
+          variant="default" 
+          size="sm"
+        >
+          Apply Changes
+        </Button>
+      </div>
+
+      {/* Status Indicator */}
+      <div className="text-center text-sm text-gray-600 dark:text-gray-400">
+        Current Theme: <span className="font-medium capitalize">{currentTheme.replace('-', ' ')}</span>
+        {settings.timeAdaptive === 'time-adaptive' && (
+          <span className="ml-2 text-blue-600">• Time Adaptive</span>
+        )}
       </div>
     </div>
   );

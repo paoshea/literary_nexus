@@ -1,14 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { ThemeCustomizationPanel } from '@/components/theme-customization-panel';
+import { ThemeTestPanel } from '@/components/theme-test-panel';
 import { useAuth } from '@/hooks/useAuth';
 import { getUserTier } from '@/lib/subscription-utils';
-import { Palette, Sparkles, Crown } from 'lucide-react';
+import { Palette, Sparkles, Crown, TestTube } from 'lucide-react';
 
 export default function ThemeSettings() {
   const { user } = useAuth();
   const userTier = user ? getUserTier(user) : 'free';
   const isFoundingMember = (user?.isFoundingAuthor || user?.isFoundingReader) && user?.lifetimeMembership;
+  const [showTesting, setShowTesting] = useState(false);
 
   return (
     <div className="container mx-auto p-6 max-w-6xl">
@@ -83,18 +86,32 @@ export default function ThemeSettings() {
                   </p>
                 </div>
               </div>
-              <div className="text-right">
-                <p className="text-sm font-medium text-purple-600 dark:text-purple-400">
-                  Theme Engine v2.0
-                </p>
-                <p className="text-xs text-gray-500">
-                  Advanced personalization
-                </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowTesting(!showTesting)}
+                  className="text-xs"
+                >
+                  <TestTube className="w-3 h-3 mr-1" />
+                  {showTesting ? 'Hide' : 'Show'} Testing
+                </Button>
+                <div className="text-right">
+                  <p className="text-sm font-medium text-purple-600 dark:text-purple-400">
+                    Theme Engine v2.0
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    Advanced personalization
+                  </p>
+                </div>
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
+
+      {/* Testing Panel (if enabled) */}
+      {showTesting && <ThemeTestPanel />}
 
       {/* Theme Customization Panel */}
       <ThemeCustomizationPanel />

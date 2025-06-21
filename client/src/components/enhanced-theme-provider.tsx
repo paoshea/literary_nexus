@@ -30,7 +30,7 @@ interface ThemeOption {
   name: string;
   description: string;
   preview: string;
-  tier?: SubscriptionTier;
+  tier?: string;
   category: 'core' | 'tier' | 'time' | 'accessibility';
 }
 
