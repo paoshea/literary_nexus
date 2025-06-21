@@ -1,0 +1,331 @@
+import React, { useState } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Slider } from '@/components/ui/slider';
+import { useEnhancedTheme, type ThemeSettings } from './enhanced-theme-provider';
+import { useAuth } from '@/hooks/useAuth';
+import { getUserTier, TIER_COLORS } from '@/lib/subscription-utils';
+import { Palette, Sun, Moon, Eye, Type, Zap, Clock, Star, Lock } from 'lucide-react';
+
+export function ThemeCustomizationPanel() {
+  const { settings, updateSettings, availableThemes, previewTheme, resetPreview, currentTheme } = useEnhancedTheme();
+  const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState<'themes' | 'personalization' | 'accessibility' | 'advanced'>('themes');
+
+  const userTier = user ? getUserTier(user) : 'free';
+  const tierColors = TIER_COLORS[userTier];
+  const isFoundingMember = (user?.isFoundingAuthor || user?.isFoundingReader) && user?.lifetimeMembership;
+
+  const hasAccess = (requiredTier: string) => {
+    const tiers = ['free', 'reader', 'author', 'self_publisher', 'publisher', 'platform_owner'];
+    const userLevel = tiers.indexOf(userTier);
+    const requiredLevel = tiers.indexOf(requiredTier);
+    return userLevel >= requiredLevel || isFoundingMember;
+  };
+
+  const ThemePreview = ({ theme }: { theme: any }) => (
+    <div 
+      className={`relative h-20 rounded-lg overflow-hidden border-2 cursor-pointer transition-all ${
+        currentTheme === theme.id ? 'border-blue-500 ring-2 ring-blue-200' : 'border-gray-200 hover:border-gray-300'
+      }`}
+      onClick={() => previewTheme(theme.id)}
+    >
+      <div className={`h-full w-full ${theme.preview}`}>
+        <div className="p-2 h-full flex flex-col justify-between">
+          <div className="flex justify-between items-start">
+            <div className="w-8 h-2 bg-current opacity-70 rounded"></div>
+            {theme.tier && !hasAccess(theme.tier) && (
+              <Lock className="w-3 h-3 text-gray-400" />
+            )}
+          </div>
+          <div className="space-y-1">
+            <div className="w-12 h-1 bg-current opacity-50 rounded"></div>
+            <div className="w-8 h-1 bg-current opacity-30 rounded"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold flex items-center gap-2">
+            <Palette className="w-6 h-6" />
+            Theme Customization
+          </h2>
+          <p className="text-gray-600 dark:text-gray-400">
+            Personalize your BookBridge experience with themes and customizations
+          </p>
+        </div>
+        {isFoundingMember && (
+          <Badge variant="secondary" className="bg-purple-100 text-purple-800 border-purple-200">
+            <Star className="w-3 h-3 mr-1" />
+            Founding Member Access
+          </Badge>
+        )}
+      </div>
+
+      {/* Tier Status */}
+      <Card className={`border-l-4 ${tierColors.borderClass}`}>
+        <CardContent className="p-4">
+          <div className="flex items-center gap-3">
+            <div className={`w-4 h-4 rounded-full ${tierColors.bgClass}`}></div>
+            <div>
+              <p className="font-medium">Current Tier: {userTier.replace('_', ' ').toUpperCase()}</p>
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                {availableThemes.length} themes available • Premium themes unlock at higher tiers
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Tab Navigation */}
+      <div className="flex space-x-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-lg">
+        {[
+          { id: 'themes', label: 'Themes', icon: Sun },
+          { id: 'personalization', label: 'Personal', icon: Palette },
+          { id: 'accessibility', label: 'Accessibility', icon: Eye },
+          { id: 'advanced', label: 'Advanced', icon: Zap }
+        ].map(tab => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id as any)}
+            className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-all ${
+              activeTab === tab.id
+                ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 shadow-sm'
+                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
+            }`}
+          >
+            <tab.icon className="w-4 h-4" />
+            <span className="hidden sm:inline">{tab.label}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Tab Content */}
+      {activeTab === 'themes' && (
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Available Themes</CardTitle>
+              <CardDescription>
+                Choose from our collection of carefully crafted themes
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                {availableThemes.map(theme => (
+                  <div key={theme.id} className="space-y-2">
+                    <ThemePreview theme={theme} />
+                    <div>
+                      <p className="font-medium text-sm">{theme.name}</p>
+                      <p className="text-xs text-gray-600 dark:text-gray-400">{theme.description}</p>
+                      {theme.tier && (
+                        <Badge variant="outline" className="text-xs mt-1">
+                          {theme.tier.replace('_', ' ')} tier
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Base Theme Selection</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label>Primary Theme</Label>
+                <Select 
+                  value={settings.baseTheme} 
+                  onValueChange={(value) => updateSettings({ baseTheme: value as any })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="system">System Preference</SelectItem>
+                    <SelectItem value="light">Light Classic</SelectItem>
+                    <SelectItem value="dark">Dark Premium</SelectItem>
+                    <SelectItem value="warm">Warm Reading</SelectItem>
+                    {hasAccess('reader') && <SelectItem value="contrast">High Contrast</SelectItem>}
+                    {hasAccess('author') && <SelectItem value="blue-hour">Blue Hour</SelectItem>}
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === 'personalization' && (
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Tier Personalization</CardTitle>
+              <CardDescription>
+                Customize your interface based on your subscription tier
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <Label>Tier-Personalized Colors</Label>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    Apply your tier colors throughout the interface
+                  </p>
+                </div>
+                <Switch
+                  checked={settings.tierTheme === 'tier-personalized'}
+                  onCheckedChange={(checked) => 
+                    updateSettings({ tierTheme: checked ? 'tier-personalized' : 'none' })
+                  }
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Visual Preferences</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-2">
+                <Label>Color Intensity</Label>
+                <Select 
+                  value={settings.colorIntensity} 
+                  onValueChange={(value) => updateSettings({ colorIntensity: value as any })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="subtle">Subtle</SelectItem>
+                    <SelectItem value="vibrant">Vibrant</SelectItem>
+                    <SelectItem value="high-contrast">High Contrast</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Animation Level</Label>
+                <Select 
+                  value={settings.animationLevel} 
+                  onValueChange={(value) => updateSettings({ animationLevel: value as any })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="reduced">Reduced Motion</SelectItem>
+                    <SelectItem value="standard">Standard</SelectItem>
+                    <SelectItem value="enhanced">Enhanced</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === 'accessibility' && (
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Typography & Reading</CardTitle>
+              <CardDescription>
+                Adjust text size and reading comfort settings
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label>Font Size</Label>
+                <Select 
+                  value={settings.fontSize} 
+                  onValueChange={(value) => updateSettings({ fontSize: value as any })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="compact">Compact</SelectItem>
+                    <SelectItem value="comfortable">Comfortable</SelectItem>
+                    <SelectItem value="large">Large Print</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === 'advanced' && (
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Time-Based Adaptation</CardTitle>
+              <CardDescription>
+                Automatically adjust themes based on time of day
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <Label className="flex items-center gap-2">
+                    <Clock className="w-4 h-4" />
+                    Adaptive Theming
+                  </Label>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    Morning bright, evening warm, night dark
+                  </p>
+                </div>
+                <Switch
+                  checked={settings.timeAdaptive === 'time-adaptive'}
+                  onCheckedChange={(checked) => 
+                    updateSettings({ timeAdaptive: checked ? 'time-adaptive' : 'manual' })
+                  }
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          {hasAccess('publisher') && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Professional Features</CardTitle>
+                <CardDescription>
+                  Advanced customization options for professional users
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button variant="outline" className="w-full">
+                  <Palette className="w-4 h-4 mr-2" />
+                  Custom Theme Builder
+                  <Badge className="ml-2">Publisher</Badge>
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+
+      {/* Preview Reset */}
+      <div className="flex justify-center">
+        <Button onClick={resetPreview} variant="outline" size="sm">
+          Reset Preview
+        </Button>
+      </div>
+    </div>
+  );
+}
