@@ -87,10 +87,15 @@ export function TierCelebration({ trigger = false }: TierCelebrationProps) {
   if (!isVisible || !user) return null;
 
   const currentTier = getUserTier(user);
-
   const tierColors = TIER_COLORS[currentTier];
   const tierIcon = TIER_ICONS[currentTier];
   const tierMessage = TIER_MESSAGES[currentTier];
+
+  // Safety check for tier data
+  if (!tierColors || !tierIcon || !tierMessage) {
+    console.error('Missing tier data for:', currentTier);
+    return null;
+  }
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 animate-fade-in-up">
@@ -112,13 +117,15 @@ export function TierCelebration({ trigger = false }: TierCelebrationProps) {
         </p>
         <button
           onClick={() => setIsVisible(false)}
-          className={`bg-gradient-to-r ${currentTier === 'free' ? 'from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700' :
+          className={`bg-gradient-to-r text-white px-6 py-2 rounded-lg transition-all ${
+            currentTier === 'free' ? 'from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700' :
             currentTier === 'reader' ? 'from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700' :
             currentTier === 'author' ? 'from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700' :
             currentTier === 'self_publisher' ? 'from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700' :
             currentTier === 'publisher' ? 'from-violet-500 to-violet-600 hover:from-violet-600 hover:to-violet-700' :
-            'from-red-500 to-red-600 hover:from-red-600 hover:to-red-700'
-          } text-white px-6 py-2 rounded-lg transition-all`}
+            currentTier === 'platform_owner' ? 'from-red-500 to-red-600 hover:from-red-600 hover:to-red-700' :
+            'from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700'
+          }`}
         >
           Continue to Platform
         </button>
