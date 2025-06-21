@@ -493,9 +493,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         console.log("User logged in successfully:", user.id);
         
-        // Don't return password in response
+        // Don't return password in response and ensure clean JSON structure
         const { password: _, ...userResponse } = user;
-        res.json({ message: "Login successful", user: userResponse });
+        
+        // Fix JSON bracket overlap issue for re-deployment compatibility
+        const cleanResponse = {
+          message: "Login successful",
+          user: {
+            id: userResponse.id,
+            email: userResponse.email,
+            firstName: userResponse.firstName,
+            lastName: userResponse.lastName,
+            isFoundingAuthor: userResponse.isFoundingAuthor,
+            isFoundingReader: userResponse.isFoundingReader,
+            foundingMemberNumber: userResponse.foundingMemberNumber,
+            lifetimeMembership: userResponse.lifetimeMembership,
+            platformRole: userResponse.platformRole || 'user'
+          }
+        };
+        
+        res.json(cleanResponse);
       });
     })(req, res, next);
   });
