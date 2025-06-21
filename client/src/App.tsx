@@ -17,7 +17,7 @@ import { EnhancedThemeProvider } from "@/components/enhanced-theme-provider";
 import { DashboardRedirect } from "@/components/dashboard-redirect";
 import { AppLayout } from "@/components/app-layout";
 import { TierCelebration } from "@/components/tier-celebration";
-import { useDeploymentSafeCelebrations } from "@/components/deployment-safe-celebrations";
+
 
 import Landing from "@/pages/landing";
 import Home from "@/pages/home";
@@ -184,7 +184,8 @@ function Router() {
 
   return (
     <AppLayout>
-      <TierCelebration trigger={!!user} />
+      {/* Tier celebration disabled in external browsers to prevent infinite loops */}
+      {window.location.hostname.includes('replit') && <TierCelebration trigger={!!user} />}
       <Switch>
         <Route path="/" component={Home} />
         <Route path="/home" component={Home} />

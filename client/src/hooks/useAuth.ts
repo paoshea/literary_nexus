@@ -3,13 +3,15 @@ import { apiRequest } from "@/lib/queryClient";
 import type { User } from "@shared/schema";
 
 export function useAuth() {
+  // Detect external browser to prevent infinite loop issues
+  const isExternalBrowser = !window.location.hostname.includes('replit.app') && 
+                           !window.location.hostname.includes('replit.dev') &&
+                           !window.location.hostname.includes('replit.io');
+
   const { data, isLoading, error } = useQuery<User>({
     queryKey: ["/api/auth/user"],
     queryFn: async () => {
-      // Add deployment version and timestamp for cache-busting
-      const deploymentVersion = "2025-06-17-v7-comprehensive-fix";
-      const cacheBuster = Date.now();
-      const response = await apiRequest("GET", `/api/auth/user?_t=${cacheBuster}&_v=${deploymentVersion}`);
+      const response = await apiRequest("GET", `/api/auth/user`);
       
       if (response.status === 401) {
         return null;
@@ -23,10 +25,10 @@ export function useAuth() {
       return userData;
     },
     retry: false,
-    staleTime: 0, // Always fresh after deployment
-    gcTime: 5 * 60 * 1000, // 5 minutes
-    refetchOnWindowFocus: true, // Check auth on window focus
-    refetchOnMount: true // Always check auth on mount
+    staleTime: isExternalBrowser ? 30000 : 0, // 30s cache in external browsers to prevent loops
+    gcTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: !isExternalBrowser, // Disable refetch on focus in external browsers
+    refetchOnMount: true
   });
 
   return {

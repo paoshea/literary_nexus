@@ -14,7 +14,12 @@ import { apiRequest } from '@/lib/queryClient';
 export function DeploymentVerification() {
   const { isAuthenticated, isLoading, user } = useAuth();
   
-  // Health check to verify server state
+  // Detect external browser and disable aggressive verification
+  const isExternalBrowser = !window.location.hostname.includes('replit.app') && 
+                           !window.location.hostname.includes('replit.dev') &&
+                           !window.location.hostname.includes('replit.io');
+
+  // Skip health check in external browsers to prevent loops
   const { data: healthCheck } = useQuery({
     queryKey: ['/api/health'],
     queryFn: async () => {
@@ -22,11 +27,18 @@ export function DeploymentVerification() {
       return response.ok ? { status: 'healthy' } : { status: 'unhealthy' };
     },
     retry: false,
-    refetchOnMount: true,
-    refetchOnWindowFocus: false
+    refetchOnMount: !isExternalBrowser,
+    refetchOnWindowFocus: false,
+    enabled: !isExternalBrowser // Completely disable in external browsers
   });
 
   useEffect(() => {
+    // Skip all deployment verification in external browsers
+    if (isExternalBrowser) {
+      console.log('Skipping deployment verification in external browser to prevent infinite loops');
+      return;
+    }
+
     const deploymentKey = "deployment-verification-2025-06-17-v1";
     
     // Skip if verification already completed for this session

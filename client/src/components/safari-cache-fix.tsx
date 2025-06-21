@@ -10,8 +10,12 @@ export function SafariCacheFix() {
 
   useEffect(() => {
     const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+    const isExternalBrowser = !window.location.hostname.includes('replit.app') && 
+                             !window.location.hostname.includes('replit.dev') &&
+                             !window.location.hostname.includes('replit.io');
     
-    if (!isSafari) return;
+    // Skip Safari fixes in external browsers to prevent infinite loops
+    if (!isSafari || isExternalBrowser) return;
 
     const safariFixKey = "safari-deployment-fix-2025-06-17-v2";
     const currentPath = window.location.pathname;
