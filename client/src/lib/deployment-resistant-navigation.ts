@@ -102,6 +102,7 @@ export const DEPLOYMENT_RESISTANT_NAVIGATION: NavigationSection[] = [
     defaultExpanded: true,
     items: [
       { name: "Profile", href: "/profile", description: "Account settings" },
+      { name: "Theme Customization", href: "/theme-settings", description: "Personalized themes and colors" },
       { name: "Platform Settings", href: "/platform-settings", description: "Admin controls" },
       { name: "Platform Analytics", href: "/platform-owner-analytics", description: "System insights" },
       { name: "Founding Members", href: "/founding-members", description: "Member management" },

@@ -154,6 +154,7 @@ export function UltraDeploymentSafeHeader() {
       label: "Account",
       items: [
         { path: "/profile", label: "Profile", desc: "Profile management" },
+        { path: "/theme-settings", label: "Theme Customization", desc: "Personalized themes and colors" },
         { path: "/payment-management", label: "Payment Management", desc: "Billing & subscriptions" },
         { path: "/platform-settings", label: "Platform Settings", desc: "Admin controls" },
         { path: "/tag-management", label: "Tag Management", desc: "Manage platform-wide content tags" },
