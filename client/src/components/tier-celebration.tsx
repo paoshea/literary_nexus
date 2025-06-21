@@ -80,35 +80,13 @@ export function TierCelebration({ trigger = false }: TierCelebrationProps) {
     }
   }, [trigger, user]);
 
+  // Don't render anything for founding members - they have their own celebration
+  const isFoundingMember = (user?.isFoundingAuthor || user?.isFoundingReader) && user?.lifetimeMembership;
+  if (isFoundingMember) return null;
+
   if (!isVisible || !user) return null;
 
   const currentTier = getUserTier(user);
-  const isFoundingMember = (user?.isFoundingAuthor || user?.isFoundingReader) && user?.lifetimeMembership;
-  
-  if (isFoundingMember) {
-    return (
-      <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 animate-fade-in-up">
-        <div className="bg-white dark:bg-gray-800 rounded-xl p-8 text-center max-w-md mx-4 shadow-2xl border-2 border-purple-200 dark:border-purple-700">
-          <div className="text-6xl mb-4 animate-pulse-gold">🌟</div>
-          <h2 className="text-2xl font-bold text-purple-600 dark:text-purple-400 mb-2">
-            Welcome Back, Founding Member!
-          </h2>
-          <p className="text-purple-500 mb-4 font-medium">
-            Lifetime Publisher Access
-          </p>
-          <p className="text-gray-600 dark:text-gray-300 text-sm">
-            Thank you for being part of our founding community. You have lifetime access to all Publisher features!
-          </p>
-          <button
-            onClick={() => setIsVisible(false)}
-            className="mt-6 bg-gradient-to-r from-purple-500 to-purple-600 text-white px-6 py-2 rounded-lg hover:from-purple-600 hover:to-purple-700 transition-all"
-          >
-            Continue to Platform
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   const tierColors = TIER_COLORS[currentTier];
   const tierIcon = TIER_ICONS[currentTier];
