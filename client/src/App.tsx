@@ -13,6 +13,7 @@ import { MobileAppShell } from "@/components/mobile/mobile-app-shell";
 
 import { PageLoadingState } from "@/components/loading-states";
 import { ThemeProvider } from "@/components/theme-provider";
+import { EnhancedThemeProvider } from "@/components/enhanced-theme-provider";
 import { DashboardRedirect } from "@/components/dashboard-redirect";
 import { AppLayout } from "@/components/app-layout";
 import { TierCelebration } from "@/components/tier-celebration";
@@ -116,6 +117,7 @@ import EnhancedPredictiveAnalytics from "@/pages/enhanced-predictive-analytics";
 import PredictionReports from "@/pages/prediction-reports";
 import CustomReportingDashboard from "@/pages/custom-reporting-dashboard";
 import ProfileSettings from "@/pages/profile-settings";
+import ThemeSettings from "@/pages/theme-settings";
 import PaymentManagement from "@/pages/payment-management";
 import AITestingZone from "@/pages/ai-testing-zone";
 import ApiKeyTesting from "@/pages/api-key-testing";

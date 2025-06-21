@@ -60,14 +60,16 @@ const THEME_OPTIONS: ThemeOption[] = [
     name: 'High Contrast',
     description: 'Accessibility-focused with strong contrast',
     preview: 'bg-black text-white',
-    category: 'accessibility'
+    category: 'accessibility',
+    tier: 'reader'
   },
   {
     id: 'blue-hour',
     name: 'Blue Hour',
     description: 'Deep blue tones for evening sessions',
     preview: 'bg-blue-950 text-blue-100',
-    category: 'core'
+    category: 'core',
+    tier: 'author'
   }
 ];
 
