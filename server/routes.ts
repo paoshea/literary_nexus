@@ -977,17 +977,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (req.user?.id) {
         // OAuth user
         userId = req.user.id;
-      
-      // Check book publishing limits before creating
-      const limitCheck = await UsageLimitService.checkBookPublishingLimit(userId);
-      if (!limitCheck.allowed) {
-        return res.status(403).json({ 
-          message: limitCheck.message,
-          limitType: 'book_publishing',
-          currentUsage: limitCheck.currentUsage,
-          limit: limitCheck.limit
-        });
-      }
       } else if (req.user?.id) {
         // Email/password user
         userId = req.user.id;
@@ -995,10 +984,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "User not authenticated" });
       }
       
+      // Get user details to check founding member status
       const user = await storage.getUser(userId);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
+      
+      // Check if user is a founding member (they get unlimited book publishing)
+      const isFoundingMember = user.isFoundingAuthor || user.isFoundingReader || user.lifetimeMembership;
+      
+      // Only check publishing limits for non-founding members
+      if (!isFoundingMember) {
+        const limitCheck = await UsageLimitService.checkBookPublishingLimit(userId);
+        if (!limitCheck.allowed) {
+          return res.status(403).json({ 
+            message: limitCheck.message,
+            limitType: 'book_publishing',
+            currentUsage: limitCheck.currentUsage,
+            limit: limitCheck.limit
+          });
+        }
+      } else {
+        console.log('🌟 Founding member detected - bypassing book publishing limits for user:', userId);
+      }
+
       
       // Generate a unique ISBN
       const isbn = `978-${Date.now()}-${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`;
@@ -1015,8 +1024,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validatedData = insertBookSchema.parse(bookData);
       const book = await storage.createBook(validatedData);
       
-      // Record the book publication in usage tracking
-      await UsageLimitService.recordBookPublication(userId);
+      // Record the book publication in usage tracking (only for non-founding members)
+      if (!isFoundingMember) {
+        await UsageLimitService.recordBookPublication(userId);
+      }
       
       res.json(book);
     } catch (error) {
