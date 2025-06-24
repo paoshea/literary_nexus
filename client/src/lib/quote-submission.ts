@@ -129,6 +129,14 @@ export async function submitQuote(
     };
     
     // Submit to API using proper fetch for authentication
+    console.log('📤 Submitting quote to book:', options.bookId);
+    console.log('💾 Request data:', {
+      bookId: options.bookId,
+      quotesCount: requestData.storyData.quotes.length,
+      hasUser: !!options.user,
+      userId: options.user?.id
+    });
+    
     const submitResponse = await fetch(`/api/photo-stories/${options.bookId}`, {
       method: 'PUT',
       headers: {
@@ -139,7 +147,14 @@ export async function submitQuote(
     });
     
     if (!submitResponse.ok) {
-      throw new Error(`Failed to submit quote: ${submitResponse.status}`);
+      const errorText = await submitResponse.text();
+      console.error('❌ Quote submission failed:', {
+        status: submitResponse.status,
+        statusText: submitResponse.statusText,
+        errorBody: errorText,
+        requestData: requestData
+      });
+      throw new Error(`Failed to submit quote: ${submitResponse.status} - ${errorText}`);
     }
     
     console.log('✅ Quote submitted successfully');
