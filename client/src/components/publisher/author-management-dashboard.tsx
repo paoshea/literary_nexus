@@ -119,8 +119,8 @@ export default function AuthorManagementDashboard() {
           bValue = b.averageRating;
           break;
         case 'readers':
-          aValue = a.readerCount;
-          bValue = b.readerCount;
+          aValue = a.readerCount || 0;
+          bValue = b.readerCount || 0;
           break;
         case 'joined':
           aValue = new Date(a.joinedAt).getTime();
@@ -381,7 +381,7 @@ export default function AuthorManagementDashboard() {
                       <TableCell>
                         <div className="flex items-center gap-1">
                           <Users className="h-4 w-4 text-muted-foreground" />
-                          {author.readerCount.toLocaleString()}
+                          {(author.readerCount || 0).toLocaleString()}
                         </div>
                       </TableCell>
                       <TableCell>

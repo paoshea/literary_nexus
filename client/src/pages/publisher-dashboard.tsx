@@ -230,7 +230,7 @@ export default function PublisherDashboard() {
       case 'books':
         return b.booksPublished - a.booksPublished;
       case 'readers':
-        return b.readerCount - a.readerCount;
+        return (b.readerCount || 0) - (a.readerCount || 0);
       case 'rating':
         return b.averageRating - a.averageRating;
       default:
@@ -570,7 +570,7 @@ export default function PublisherDashboard() {
                       </div>
                       <div className="text-right">
                         <p className="font-medium">{formatCurrency(author.monthlyRevenue)}</p>
-                        <p className="text-sm text-muted-foreground">{author.readerCount} readers</p>
+                        <p className="text-sm text-muted-foreground">{author.readerCount || 0} readers</p>
                       </div>
                     </div>
                   ))}
