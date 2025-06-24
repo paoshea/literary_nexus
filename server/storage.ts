@@ -187,6 +187,14 @@ import {
   type InsertTagRelationship,
   type InsertContentTag,
   type InsertTagAnalytics,
+  type BulletJournalEntry,
+  type BulletJournalGoal,
+  type GoalProgressUpdate,
+  type BulletJournalPrompt,
+  type InsertBulletJournalEntry,
+  type InsertBulletJournalGoal,
+  type InsertGoalProgressUpdate,
+  type InsertBulletJournalPrompt,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, asc, and, or, like, sql, count, inArray, gte, lte, sum, avg, isNotNull, ne, gt } from "drizzle-orm";
