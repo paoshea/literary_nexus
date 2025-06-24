@@ -2,6 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { InspirationalQuote } from "@/components/inspirational-quote";
 import { BookOpen, Clock, Target, TrendingUp, Calendar, Award } from "lucide-react";
 
 const readingStats = {
