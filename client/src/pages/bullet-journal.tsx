@@ -159,10 +159,15 @@ export default function BulletJournal() {
   const handleAddGoal = () => {
     if (!newGoal.title.trim()) return;
     
-    createGoalMutation.mutate({
+    const goalData = {
       ...newGoal,
-      category: 'personal'
-    });
+      category: 'personal',
+      targetValue: newGoal.targetValue || 1,
+      // Ensure targetDate is either null or a valid date string
+      targetDate: newGoal.targetDate ? newGoal.targetDate : null
+    };
+    
+    createGoalMutation.mutate(goalData);
   };
 
   const handleGeneratePrompt = () => {

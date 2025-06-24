@@ -7968,7 +7968,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createBulletJournalGoal(goal: InsertBulletJournalGoal): Promise<BulletJournalGoal[]> {
-    return await db.insert(bulletJournalGoals).values(goal).returning();
+    // Convert targetDate string to Date object if provided
+    const processedGoal = {
+      ...goal,
+      targetDate: goal.targetDate && typeof goal.targetDate === 'string' ? new Date(goal.targetDate) : goal.targetDate
+    };
+    return await db.insert(bulletJournalGoals).values(processedGoal).returning();
   }
 
   async getBulletJournalGoalsByUserId(userId: string): Promise<BulletJournalGoal[]> {
