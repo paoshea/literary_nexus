@@ -2908,6 +2908,66 @@ export const insertRealtimeNotificationSchema = createInsertSchema(realtimeNotif
   id: true,
   createdAt: true,
 });
+
+// Bullet Journal Tables
+export const bulletJournalEntries = pgTable("bullet_journal_entries", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  entryType: varchar("entry_type").notNull(), // 'task', 'event', 'note', 'priority'
+  content: text("content").notNull(),
+  tags: text("tags").array(), // Array of tags
+  entryDate: date("entry_date").notNull().defaultNow(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  isCompleted: boolean("is_completed").default(false),
+  migratedFrom: integer("migrated_from").references(() => bulletJournalEntries.id),
+});
+
+export const bulletJournalGoals = pgTable("bullet_journal_goals", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  title: varchar("title", { length: 255 }).notNull(),
+  description: text("description"),
+  category: varchar("category", { length: 50 }),
+  targetValue: integer("target_value"),
+  currentProgress: integer("current_progress").default(0),
+  targetDate: date("target_date"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  completedAt: timestamp("completed_at"),
+  isActive: boolean("is_active").default(true),
+});
+
+export const goalProgressUpdates = pgTable("goal_progress_updates", {
+  id: serial("id").primaryKey(),
+  goalId: integer("goal_id").notNull().references(() => bulletJournalGoals.id),
+  progressValue: integer("progress_value"),
+  updateNote: text("update_note"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const bulletJournalPrompts = pgTable("bullet_journal_prompts", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  promptText: text("prompt_text").notNull(),
+  keywords: text("keywords").array(),
+  category: varchar("category", { length: 50 }),
+  isFavorite: boolean("is_favorite").default(false),
+  usedCount: integer("used_count").default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Bullet Journal Schemas
+export const insertBulletJournalEntrySchema = createInsertSchema(bulletJournalEntries);
+export type InsertBulletJournalEntry = z.infer<typeof insertBulletJournalEntrySchema>;
+export type BulletJournalEntry = typeof bulletJournalEntries.$inferSelect;
+
+export const insertBulletJournalGoalSchema = createInsertSchema(bulletJournalGoals);
+export type InsertBulletJournalGoal = z.infer<typeof insertBulletJournalGoalSchema>;
+export type BulletJournalGoal = typeof bulletJournalGoals.$inferSelect;
+
+export const insertBulletJournalPromptSchema = createInsertSchema(bulletJournalPrompts);
+export type InsertBulletJournalPrompt = z.infer<typeof insertBulletJournalPromptSchema>;
+export type BulletJournalPrompt = typeof bulletJournalPrompts.$inferSelect;
 export type Organization = typeof organizations.$inferSelect;
 export type OrganizationMembership = typeof organizationMemberships.$inferSelect;
 // Duplicate types removed - definitions exist at line 1380-1387

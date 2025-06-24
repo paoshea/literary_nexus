@@ -1,0 +1,466 @@
+import { useState, useEffect } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Label } from "@/components/ui/label";
+import { useAuth } from "@/hooks/useAuth";
+import { getUserTier } from "@/lib/subscription-utils";
+import { 
+  BookOpen, 
+  Target, 
+  Sparkles, 
+  Plus, 
+  Calendar,
+  Tag,
+  TrendingUp,
+  Star,
+  Circle,
+  Minus,
+  Check,
+  BarChart3,
+  Wand2
+} from "lucide-react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+
+interface JournalEntry {
+  id: number;
+  entryType: 'task' | 'event' | 'note' | 'priority';
+  content: string;
+  tags: string[];
+  entryDate: string;
+  createdAt: string;
+  isCompleted: boolean;
+}
+
+interface Goal {
+  id: number;
+  title: string;
+  description: string;
+  category: string;
+  targetValue: number;
+  currentProgress: number;
+  targetDate: string;
+  isActive: boolean;
+}
+
+interface AIPrompt {
+  id: number;
+  promptText: string;
+  keywords: string[];
+  category: string;
+  isFavorite: boolean;
+}
+
+export default function BulletJournal() {
+  const { user } = useAuth();
+  const userTier = user ? getUserTier(user) : 'free';
+  const queryClient = useQueryClient();
+  
+  const [activeTab, setActiveTab] = useState('journal');
+  const [newEntry, setNewEntry] = useState('');
+  const [newEntryTags, setNewEntryTags] = useState('');
+  const [newGoal, setNewGoal] = useState({ title: '', description: '', targetValue: 0, targetDate: '' });
+  const [promptKeywords, setPromptKeywords] = useState('');
+
+  // Fetch journal entries
+  const { data: entries = [] } = useQuery({
+    queryKey: ['/api/bullet-journal/entries'],
+    enabled: !!user
+  });
+
+  // Fetch goals
+  const { data: goals = [] } = useQuery({
+    queryKey: ['/api/bullet-journal/goals'],
+    enabled: !!user
+  });
+
+  // Fetch AI prompts
+  const { data: prompts = [] } = useQuery({
+    queryKey: ['/api/bullet-journal/prompts'],
+    enabled: !!user
+  });
+
+  // Create journal entry mutation
+  const createEntryMutation = useMutation({
+    mutationFn: (data: any) => apiRequest('/api/bullet-journal/entries', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/entries'] });
+      setNewEntry('');
+      setNewEntryTags('');
+    }
+  });
+
+  // Create goal mutation
+  const createGoalMutation = useMutation({
+    mutationFn: (data: any) => apiRequest('/api/bullet-journal/goals', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/goals'] });
+      setNewGoal({ title: '', description: '', targetValue: 0, targetDate: '' });
+    }
+  });
+
+  // Generate AI prompt mutation
+  const generatePromptMutation = useMutation({
+    mutationFn: (keywords: string) => apiRequest('/api/bullet-journal/prompts/generate', {
+      method: 'POST',
+      body: JSON.stringify({ keywords })
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/prompts'] });
+      setPromptKeywords('');
+    }
+  });
+
+  const handleAddEntry = () => {
+    if (!newEntry.trim()) return;
+    
+    const tags = newEntryTags.split(',').map(tag => tag.trim()).filter(Boolean);
+    createEntryMutation.mutate({
+      entryType: 'note',
+      content: newEntry,
+      tags
+    });
+  };
+
+  const handleAddGoal = () => {
+    if (!newGoal.title.trim()) return;
+    
+    createGoalMutation.mutate({
+      ...newGoal,
+      category: 'personal'
+    });
+  };
+
+  const handleGeneratePrompt = () => {
+    if (!promptKeywords.trim()) return;
+    generatePromptMutation.mutate(promptKeywords);
+  };
+
+  const getEntryIcon = (type: string) => {
+    switch (type) {
+      case 'task': return <Circle className="w-4 h-4" />;
+      case 'event': return <Calendar className="w-4 h-4" />;
+      case 'priority': return <Star className="w-4 h-4" />;
+      default: return <Minus className="w-4 h-4" />;
+    }
+  };
+
+  const getTierLimits = () => {
+    switch (userTier) {
+      case 'free': return { goals: 3, promptsPerDay: 5 };
+      case 'reader': return { goals: 10, promptsPerDay: 25 };
+      default: return { goals: 999, promptsPerDay: 999 };
+    }
+  };
+
+  const limits = getTierLimits();
+
+  return (
+    <div className="container mx-auto py-6 space-y-6">
+      {/* Header */}
+      <div className="text-center mb-8">
+        <h1 className="text-3xl font-bold mb-2">Bullet Journal</h1>
+        <p className="text-muted-foreground">
+          Organize your thoughts, track your goals, and find inspiration
+        </p>
+      </div>
+
+      {/* Main Tabs */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="journal" className="flex items-center gap-2">
+            <BookOpen className="w-4 h-4" />
+            Journal
+          </TabsTrigger>
+          <TabsTrigger value="goals" className="flex items-center gap-2">
+            <Target className="w-4 h-4" />
+            Goals
+          </TabsTrigger>
+          <TabsTrigger value="prompts" className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4" />
+            AI Prompts
+          </TabsTrigger>
+        </TabsList>
+
+        {/* Journal Tab */}
+        <TabsContent value="journal" className="space-y-6">
+          {/* New Entry Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Plus className="w-5 h-5" />
+                New Journal Entry
+              </CardTitle>
+              <CardDescription>
+                What's on your mind?
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <Textarea
+                  placeholder="Start writing your thoughts, reflections, or tasks..."
+                  value={newEntry}
+                  onChange={(e) => setNewEntry(e.target.value)}
+                  className="min-h-[120px]"
+                />
+              </div>
+              <div>
+                <Label htmlFor="tags">Tags (comma-separated)</Label>
+                <Input
+                  id="tags"
+                  placeholder="e.g., work, reflection, gratitude"
+                  value={newEntryTags}
+                  onChange={(e) => setNewEntryTags(e.target.value)}
+                />
+              </div>
+              <Button 
+                onClick={handleAddEntry}
+                disabled={!newEntry.trim() || createEntryMutation.isPending}
+                className="w-full"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add Entry
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Journal Entries */}
+          <Card>
+            <CardHeader>
+              <CardTitle>My Journal</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {entries.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-8">
+                    No journal entries yet. Start writing your first entry above!
+                  </p>
+                ) : (
+                  entries.map((entry: JournalEntry) => (
+                    <div key={entry.id} className="border rounded-lg p-4 space-y-2">
+                      <div className="flex items-start gap-2">
+                        {getEntryIcon(entry.entryType)}
+                        <div className="flex-1">
+                          <p className="text-sm text-muted-foreground mb-1">
+                            {new Date(entry.createdAt).toLocaleDateString()} at{' '}
+                            {new Date(entry.createdAt).toLocaleTimeString([], { 
+                              hour: '2-digit', 
+                              minute: '2-digit' 
+                            })}
+                          </p>
+                          <p className="mb-2">{entry.content}</p>
+                          {entry.tags.length > 0 && (
+                            <div className="flex flex-wrap gap-1">
+                              {entry.tags.map((tag, index) => (
+                                <Badge key={index} variant="secondary" className="text-xs">
+                                  <Tag className="w-3 h-3 mr-1" />
+                                  {tag}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Goals Tab */}
+        <TabsContent value="goals" className="space-y-6">
+          {/* New Goal Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Target className="w-5 h-5" />
+                Set a New Goal
+              </CardTitle>
+              <CardDescription>
+                What do you want to achieve?
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <Input
+                  placeholder="e.g., Read 5 books this month"
+                  value={newGoal.title}
+                  onChange={(e) => setNewGoal({...newGoal, title: e.target.value})}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="target">Target Value</Label>
+                  <Input
+                    id="target"
+                    type="number"
+                    placeholder="5"
+                    value={newGoal.targetValue || ''}
+                    onChange={(e) => setNewGoal({...newGoal, targetValue: parseInt(e.target.value) || 0})}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="date">Target Date</Label>
+                  <Input
+                    id="date"
+                    type="date"
+                    value={newGoal.targetDate}
+                    onChange={(e) => setNewGoal({...newGoal, targetDate: e.target.value})}
+                  />
+                </div>
+              </div>
+              <Button 
+                onClick={handleAddGoal}
+                disabled={!newGoal.title.trim() || createGoalMutation.isPending || goals.length >= limits.goals}
+                className="w-full"
+              >
+                <Target className="w-4 h-4 mr-2" />
+                Add Goal
+              </Button>
+              {goals.length >= limits.goals && (
+                <p className="text-xs text-muted-foreground text-center">
+                  {userTier === 'free' ? 'Upgrade to Reader tier for more goals' : `Goal limit: ${limits.goals}`}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Goals List */}
+          <Card>
+            <CardHeader>
+              <CardTitle>My Goals</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {goals.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-8">
+                    No goals set yet. Create your first goal above!
+                  </p>
+                ) : (
+                  goals.map((goal: Goal) => {
+                    const progress = goal.targetValue > 0 ? (goal.currentProgress / goal.targetValue) * 100 : 0;
+                    return (
+                      <div key={goal.id} className="border rounded-lg p-4 space-y-3">
+                        <div>
+                          <h3 className="font-medium">{goal.title}</h3>
+                          <p className="text-sm text-muted-foreground">
+                            Set on: {new Date(goal.targetDate).toLocaleDateString()}
+                          </p>
+                        </div>
+                        <div className="space-y-2">
+                          <div className="flex justify-between text-sm">
+                            <span>{goal.currentProgress} / {goal.targetValue}</span>
+                            <span>{Math.round(progress)}%</span>
+                          </div>
+                          <Progress value={progress} className="h-2" />
+                        </div>
+                        <div className="flex gap-2">
+                          <Button size="sm" variant="outline">
+                            <TrendingUp className="w-3 h-3 mr-1" />
+                            Update Progress
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* AI Prompts Tab */}
+        <TabsContent value="prompts" className="space-y-6">
+          {/* AI Prompt Generator */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="w-5 h-5" />
+                AI Journal Prompt Generator
+              </CardTitle>
+              <CardDescription>
+                Enter keywords (e.g., "reflective writing", "anxiety", "creativity") to get a custom journal prompt.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <Label htmlFor="keywords">Keywords</Label>
+                <Input
+                  id="keywords"
+                  placeholder="Enter keywords..."
+                  value={promptKeywords}
+                  onChange={(e) => setPromptKeywords(e.target.value)}
+                />
+              </div>
+              <Button 
+                onClick={handleGeneratePrompt}
+                disabled={!promptKeywords.trim() || generatePromptMutation.isPending}
+                className="w-full"
+              >
+                <Wand2 className="w-4 h-4 mr-2" />
+                Generate Prompt
+              </Button>
+              <p className="text-xs text-muted-foreground text-center">
+                {userTier === 'free' ? `${limits.promptsPerDay} prompts per day` : 'Unlimited prompts'}
+              </p>
+            </CardContent>
+          </Card>
+
+          {/* Generated Prompts */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Generated Prompts</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {prompts.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-8">
+                    No prompts generated yet. Try generating your first prompt above!
+                  </p>
+                ) : (
+                  prompts.map((prompt: AIPrompt) => (
+                    <div key={prompt.id} className="border rounded-lg p-4 space-y-2">
+                      <p className="font-medium">{prompt.promptText}</p>
+                      {prompt.keywords.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {prompt.keywords.map((keyword, index) => (
+                            <Badge key={index} variant="outline" className="text-xs">
+                              {keyword}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                      <div className="flex gap-2">
+                        <Button size="sm" variant="outline">
+                          <BookOpen className="w-3 h-3 mr-1" />
+                          Use in Journal
+                        </Button>
+                        <Button size="sm" variant="outline">
+                          <Star className="w-3 h-3 mr-1" />
+                          Favorite
+                        </Button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

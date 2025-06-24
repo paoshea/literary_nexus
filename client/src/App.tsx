@@ -113,6 +113,7 @@ import WorkflowAutomation from "@/pages/workflow-automation";
 import AIPersonalities from "@/pages/ai-personalities";
 import CreateBook from "@/pages/create-book";
 import FoundingMembersShowcase from "@/pages/founding-members-showcase";
+import BulletJournal from "@/pages/bullet-journal";
 import PredictiveAnalytics from "@/pages/predictive-analytics";
 import EnhancedPredictiveAnalytics from "@/pages/enhanced-predictive-analytics";
 import PredictionReports from "@/pages/prediction-reports";
@@ -276,6 +277,7 @@ function Router() {
         <Route path="/learning-center" component={LearningCenter} />
         <Route path="/workflow-automation" component={WorkflowAutomation} />
         <Route path="/ai-personalities" component={AIPersonalities} />
+        <Route path="/bullet-journal" component={BulletJournal} />
         <Route path="/founding-members" component={FoundingMembersShowcase} />
         <Route path="/reading-motivation-dashboard" component={UnifiedMotivationDashboard} />
         <Route path="/writing-motivation-dashboard" component={UnifiedMotivationDashboard} />
