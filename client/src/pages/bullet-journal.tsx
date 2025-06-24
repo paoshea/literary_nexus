@@ -227,6 +227,41 @@ export default function BulletJournal() {
     onError: (error) => console.error('Prompt deletion failed:', error)
   });
 
+  // Toggle prompt favorite mutation
+  const togglePromptFavoriteMutation = useMutation({
+    mutationFn: (promptId: number) => {
+      console.log('Toggling prompt favorite:', promptId);
+      return apiRequest('PATCH', `/api/bullet-journal/prompts/${promptId}`, { 
+        isFavorite: true // Backend will toggle the current state
+      });
+    },
+    onSuccess: () => {
+      console.log('Prompt favorite toggled successfully');
+      queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/prompts'] });
+    },
+    onError: (error) => console.error('Prompt favorite toggle failed:', error)
+  });
+
+  // Use prompt in journal mutation (creates an entry)
+  const usePromptInJournalMutation = useMutation({
+    mutationFn: (promptText: string) => {
+      console.log('Using prompt in journal:', promptText);
+      return apiRequest('POST', '/api/bullet-journal/entries', {
+        entryType: 'reflection',
+        content: `Reflection Prompt: ${promptText}\n\n[Write your thoughts here...]`,
+        tags: ['reflection', 'nexus-one']
+      });
+    },
+    onSuccess: (data) => {
+      console.log('Prompt used in journal successfully:', data);
+      queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/entries'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/streak'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/achievements'] });
+      setActiveTab('journal'); // Switch to journal tab to show the new entry
+    },
+    onError: (error) => console.error('Using prompt in journal failed:', error)
+  });
+
   const handleAddEntry = () => {
     if (!newEntry.trim()) return;
     
@@ -677,11 +712,21 @@ export default function BulletJournal() {
                         </div>
                       )}
                       <div className="flex gap-2">
-                        <Button size="sm" variant="outline">
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => usePromptInJournalMutation.mutate(prompt.promptText)}
+                          disabled={usePromptInJournalMutation.isPending}
+                        >
                           <BookOpen className="w-3 h-3 mr-1" />
                           Use in Journal
                         </Button>
-                        <Button size="sm" variant="outline">
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => togglePromptFavoriteMutation.mutate(prompt.id)}
+                          disabled={togglePromptFavoriteMutation.isPending}
+                        >
                           <Star className={`w-3 h-3 mr-1 ${prompt.isFavorite ? 'fill-current text-yellow-500' : ''}`} />
                           {prompt.isFavorite ? 'Favorited' : 'Favorite'}
                         </Button>

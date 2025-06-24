@@ -15722,6 +15722,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch('/api/bullet-journal/prompts/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const promptId = parseInt(req.params.id);
+      const userId = req.user.id;
+      const updateData = req.body;
+      
+      // Verify prompt belongs to user before update
+      const prompts = await storage.getBulletJournalPromptsByUserId(userId);
+      const promptToUpdate = prompts.find(p => p.id === promptId);
+      
+      if (!promptToUpdate) {
+        return res.status(404).json({ error: 'Prompt not found or unauthorized' });
+      }
+      
+      // If toggling favorite, flip the current state
+      if ('isFavorite' in updateData) {
+        updateData.isFavorite = !promptToUpdate.isFavorite;
+      }
+      
+      const updatedPrompt = await storage.updateBulletJournalPrompt(promptId, updateData);
+      console.log(`Updated bullet journal prompt ${promptId} for user ${userId}`);
+      res.json(updatedPrompt[0]);
+    } catch (error) {
+      console.error('Error updating bullet journal prompt:', error);
+      res.status(500).json({ error: 'Failed to update prompt' });
+    }
+  });
+
   // Bullet Journal Gamification endpoints
   app.get("/api/bullet-journal/streak", isAuthenticated, async (req, res) => {
     try {
