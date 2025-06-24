@@ -78,7 +78,7 @@ export async function submitQuote(
     });
     
     if (!finalReflection && options.enableAIReflection && isFoundingMember) {
-      console.log('🤖 Generating AI reflection for founding member');
+      console.log('🤖 Generating Nexus One reflection for founding member');
       try {
         // Force authentication with fetch directly
         const aiResponse = await fetch('/api/ai/generate-quote-reflection', {

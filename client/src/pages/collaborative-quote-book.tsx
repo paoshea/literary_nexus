@@ -1537,7 +1537,7 @@ export default function CollaborativeQuoteBookWorking() {
                   {user?.isFoundingAuthor && (
                     <div className="flex items-center gap-1 px-2 py-1 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md">
                       <Bot className="w-3 h-3 text-blue-600 dark:text-blue-400" />
-                      <span className="text-xs text-blue-600 dark:text-blue-400">AI-generated if left blank</span>
+                      <span className="text-xs text-blue-600 dark:text-blue-400">Nexus One assisted if left blank</span>
                     </div>
                   )}
                 </div>
@@ -1549,7 +1549,7 @@ export default function CollaborativeQuoteBookWorking() {
                 />
                 {user?.isFoundingAuthor && (
                   <p className="text-xs text-muted-foreground mt-1">
-                    Share your thoughts about why this quote resonates with you. As a founding member, we'll generate a thoughtful reflection if you leave this blank.
+                    Share your thoughts about why this quote resonates with you. As a founding member, Nexus One will craft a thoughtful reflection if you leave this blank.
                   </p>
                 )}
                 </div>
