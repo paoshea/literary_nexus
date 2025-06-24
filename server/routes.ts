@@ -13730,6 +13730,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const { realTimeAnalyticsEngine } = await import('./real-time-analytics-engine');
   const analyticsWss = new WebSocketServer({ server: httpServer, path: '/analytics-ws' });
   
+  // Main WebSocket server for general use (including bullet journal real-time features)
+  const mainWss = new WebSocketServer({ server: httpServer, path: '/ws' });
+  
   // Store connected analytics clients by user ID
   const analyticsClients = new Map<string, Set<WebSocket>>();
   
@@ -13804,6 +13807,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (userId) {
         realTimeAnalyticsEngine.unsubscribe(userId, ws);
       }
+    });
+  });
+
+  // Main WebSocket connection handler
+  mainWss.on('connection', (ws, req) => {
+    console.log('Main WebSocket connection established');
+    
+    ws.on('message', (message) => {
+      try {
+        const data = JSON.parse(message.toString());
+        
+        if (data.type === 'ping') {
+          ws.send(JSON.stringify({ type: 'pong', timestamp: Date.now() }));
+        }
+        
+        // Handle bullet journal real-time updates
+        if (data.type === 'bullet-journal-update') {
+          // Broadcast to other connected clients if needed
+          mainWss.clients.forEach((client) => {
+            if (client !== ws && client.readyState === WebSocket.OPEN) {
+              client.send(JSON.stringify({
+                type: 'bullet-journal-notification',
+                data: data.payload
+              }));
+            }
+          });
+        }
+      } catch (error) {
+        console.error('Main WebSocket message error:', error);
+      }
+    });
+
+    ws.on('close', () => {
+      console.log('Main WebSocket connection closed');
+    });
+
+    ws.on('error', (error) => {
+      console.error('Main WebSocket error:', error);
     });
   });
 

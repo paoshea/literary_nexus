@@ -103,11 +103,7 @@ export default function BulletJournal() {
   const createEntryMutation = useMutation({
     mutationFn: (data: any) => {
       console.log('Creating entry:', data);
-      return apiRequest('/api/bullet-journal/entries', {
-        method: 'POST',
-        body: JSON.stringify(data),
-        headers: { 'Content-Type': 'application/json' }
-      });
+      return apiRequest('POST', '/api/bullet-journal/entries', data);
     },
     onSuccess: (data) => {
       console.log('Entry created successfully:', data);
@@ -124,11 +120,7 @@ export default function BulletJournal() {
   const createGoalMutation = useMutation({
     mutationFn: (data: any) => {
       console.log('Creating goal:', data);
-      return apiRequest('/api/bullet-journal/goals', {
-        method: 'POST',
-        body: JSON.stringify(data),
-        headers: { 'Content-Type': 'application/json' }
-      });
+      return apiRequest('POST', '/api/bullet-journal/goals', data);
     },
     onSuccess: (data) => {
       console.log('Goal created successfully:', data);
@@ -139,15 +131,11 @@ export default function BulletJournal() {
     onError: (error) => console.error('Goal creation failed:', error)
   });
 
-  // Generate AI prompt mutation
+  // Generate AI prompt mutation  
   const generatePromptMutation = useMutation({
     mutationFn: (keywords: string) => {
       console.log('Generating prompt:', keywords);
-      return apiRequest('/api/bullet-journal/prompts/generate', {
-        method: 'POST',
-        body: JSON.stringify({ keywords }),
-        headers: { 'Content-Type': 'application/json' }
-      });
+      return apiRequest('POST', '/api/bullet-journal/prompts/generate', { keywords });
     },
     onSuccess: (data) => {
       console.log('Prompt generated successfully:', data);

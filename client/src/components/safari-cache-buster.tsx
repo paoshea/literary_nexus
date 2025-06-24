@@ -32,11 +32,15 @@ export function SafariCacheBuster() {
       }
     });
     
-    // 3. Force Safari to recalculate viewport
+    // 3. Force Safari to recalculate viewport (avoid cache-bust key warning)
     const viewport = document.querySelector('meta[name="viewport"]');
     if (viewport) {
-      const currentContent = viewport.getAttribute('content');
-      viewport.setAttribute('content', currentContent + ', cache-bust=' + timestamp);
+      const currentContent = viewport.getAttribute('content') || '';
+      // Use deployment-version instead of cache-bust to avoid warnings
+      const newContent = currentContent.includes('deployment-version=') 
+        ? currentContent.replace(/deployment-version=\d+/, `deployment-version=${timestamp}`)
+        : currentContent + `, deployment-version=${timestamp}`;
+      viewport.setAttribute('content', newContent);
     }
     
     // 4. Storage-based cache invalidation
