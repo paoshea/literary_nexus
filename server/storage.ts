@@ -595,6 +595,25 @@ export interface IStorage {
   createNotification(notificationData: any): Promise<any>;
   markNotificationAsRead(notificationId: number, userId: string): Promise<any>;
 
+  // Bullet Journal Operations
+  createBulletJournalEntry(entry: InsertBulletJournalEntry): Promise<BulletJournalEntry[]>;
+  getBulletJournalEntriesByUserId(userId: string): Promise<BulletJournalEntry[]>;
+  updateBulletJournalEntry(id: number, entry: Partial<InsertBulletJournalEntry>): Promise<BulletJournalEntry[]>;
+  deleteBulletJournalEntry(id: number): Promise<void>;
+
+  createBulletJournalGoal(goal: InsertBulletJournalGoal): Promise<BulletJournalGoal[]>;
+  getBulletJournalGoalsByUserId(userId: string): Promise<BulletJournalGoal[]>;
+  updateBulletJournalGoal(id: number, goal: Partial<InsertBulletJournalGoal>): Promise<BulletJournalGoal[]>;
+  deleteBulletJournalGoal(id: number): Promise<void>;
+
+  createBulletJournalPrompt(prompt: InsertBulletJournalPrompt): Promise<BulletJournalPrompt[]>;
+  getBulletJournalPromptsByUserId(userId: string): Promise<BulletJournalPrompt[]>;
+  updateBulletJournalPrompt(id: number, prompt: Partial<InsertBulletJournalPrompt>): Promise<BulletJournalPrompt[]>;
+  deleteBulletJournalPrompt(id: number): Promise<void>;
+
+  getBulletJournalStreak(userId: string): Promise<{ currentStreak: number; totalEntries: number; totalPoints: number }>;
+  getBulletJournalAchievements(userId: string): Promise<any[]>;
+
   // Publisher Organization Management
   getOrganization(organizationId: string): Promise<Organization | undefined>;
   getOrganizationAuthors(organizationId: string): Promise<any[]>;
