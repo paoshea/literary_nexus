@@ -15451,5 +15451,118 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Bullet Journal API endpoints
+  app.post("/api/bullet-journal/entries", isAuthenticated, async (req, res) => {
+    try {
+      const { entryType, content, tags } = req.body;
+      const userId = req.user.id;
+
+      const entryData = {
+        userId,
+        entryType: entryType || 'note',
+        content,
+        tags: tags || [],
+        entryDate: new Date().toISOString().split('T')[0],
+        isCompleted: false
+      };
+
+      const newEntry = await storage.createBulletJournalEntry(entryData);
+      res.json(newEntry[0]);
+    } catch (error) {
+      console.error("Error creating bullet journal entry:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.get("/api/bullet-journal/entries", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.id;
+      const entries = await storage.getBulletJournalEntriesByUserId(userId);
+      res.json(entries);
+    } catch (error) {
+      console.error("Error fetching bullet journal entries:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.post("/api/bullet-journal/goals", isAuthenticated, async (req, res) => {
+    try {
+      const { title, description, category, targetValue, targetDate } = req.body;
+      const userId = req.user.id;
+
+      const goalData = {
+        userId,
+        title,
+        description: description || '',
+        category: category || 'personal',
+        targetValue: targetValue || 1,
+        currentProgress: 0,
+        targetDate: targetDate || null,
+        isActive: true
+      };
+
+      const newGoal = await storage.createBulletJournalGoal(goalData);
+      res.json(newGoal[0]);
+    } catch (error) {
+      console.error("Error creating bullet journal goal:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.get("/api/bullet-journal/goals", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.id;
+      const goals = await storage.getBulletJournalGoalsByUserId(userId);
+      res.json(goals);
+    } catch (error) {
+      console.error("Error fetching bullet journal goals:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.post("/api/bullet-journal/prompts/generate", isAuthenticated, async (req, res) => {
+    try {
+      const { keywords } = req.body;
+      const userId = req.user.id;
+
+      // Simple prompt generation without AI for now
+      const promptTemplates = [
+        `Reflect on how ${keywords} has influenced your perspective recently.`,
+        `What new insights about ${keywords} did you discover this week?`,
+        `Describe a moment when ${keywords} challenged your thinking.`,
+        `How has your relationship with ${keywords} evolved over time?`,
+        `What would you tell someone who is struggling with ${keywords}?`
+      ];
+
+      const randomPrompt = promptTemplates[Math.floor(Math.random() * promptTemplates.length)];
+
+      const promptData = {
+        userId,
+        promptText: randomPrompt,
+        keywords: keywords.split(',').map((k: string) => k.trim()),
+        category: 'generated',
+        isFavorite: false,
+        usedCount: 0
+      };
+
+      const newPrompt = await storage.createBulletJournalPrompt(promptData);
+      res.json(newPrompt[0]);
+    } catch (error) {
+      console.error("Error generating bullet journal prompt:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.get("/api/bullet-journal/prompts", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.id;
+      const prompts = await storage.getBulletJournalPromptsByUserId(userId);
+      res.json(prompts);
+    } catch (error) {
+      console.error("Error fetching bullet journal prompts:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
   return httpServer;
 }
