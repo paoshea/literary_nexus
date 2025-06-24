@@ -51,9 +51,15 @@ export default function Books() {
   const isPublisher = userRole === 'publisher';
   const isReader = userRole === 'reader';
 
-  // Fetch all books
+  // Fetch all books (including drafts)
   const { data: books = [], isLoading } = useQuery({
     queryKey: ['/api/books'],
+    enabled: isAuthenticated,
+  });
+
+  // Fetch user's own books (including drafts)
+  const { data: userOwnedBooks = [] } = useQuery({
+    queryKey: ['/api/author/books'],
     enabled: isAuthenticated,
   });
 
@@ -66,10 +72,13 @@ export default function Books() {
   // Fetch categories
   const categories = ["all", "Technology", "Fiction", "Science", "Business", "Education", "Health"];
 
+  // Combine all books (published + user's drafts)
+  const allBooks = [...books, ...userOwnedBooks];
+  
   // Filter books based on search and category
-  const filteredBooks = books.filter((book: Book) => {
+  const filteredBooks = allBooks.filter((book: Book) => {
     const matchesSearch = book.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         book.author.toLowerCase().includes(searchQuery.toLowerCase());
+                         (book.author || '').toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = selectedCategory === "all" || book.category === selectedCategory;
     return matchesSearch && matchesCategory;
   });
@@ -127,7 +136,9 @@ export default function Books() {
         <div className="flex items-start justify-between">
           <div className="flex-1">
             <CardTitle className="text-lg font-semibold line-clamp-2">{book.title}</CardTitle>
-            <CardDescription className="text-sm text-gray-600 mt-1">by {book.author}</CardDescription>
+            <CardDescription className="text-sm text-gray-600 mt-1">
+              by {book.author || book.authorName || 'Unknown Author'}
+            </CardDescription>
           </div>
           {book.coverImageUrl && (
             <img 
@@ -139,9 +150,11 @@ export default function Books() {
         </div>
         
         <div className="flex items-center gap-2 mt-2">
-          <Badge variant="secondary" className="text-xs">{book.category}</Badge>
-          <Badge variant="outline" className="text-xs">{book.publishedYear}</Badge>
+          <Badge variant="secondary" className="text-xs">{book.category || 'General'}</Badge>
+          {book.publishedYear && <Badge variant="outline" className="text-xs">{book.publishedYear}</Badge>}
           {book.status === 'published' && <Badge className="text-xs bg-green-100 text-green-800">Published</Badge>}
+          {book.status === 'draft' && <Badge variant="outline" className="text-xs text-orange-600 border-orange-300">Draft</Badge>}
+          {(!book.status || book.status === 'in_progress') && <Badge variant="outline" className="text-xs text-blue-600 border-blue-300">In Progress</Badge>}
         </div>
       </CardHeader>
       

@@ -562,7 +562,7 @@ export default function Home() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Link href="/book-generation">
+              <Link href="/create-book">
                 <Button variant="ghost" className="w-full">Start Creating</Button>
               </Link>
             </CardContent>
