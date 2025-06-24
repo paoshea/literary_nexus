@@ -11,8 +11,13 @@ export function TierCelebration({ trigger = false }: TierCelebrationProps) {
   const { user } = useAuth();
   const [isVisible, setIsVisible] = useState(false);
 
+  console.log('🎉 TierCelebration render:', { trigger, hasUser: !!user, userId: user?.id });
+
   useEffect(() => {
-    if (!trigger || !user) return;
+    if (!trigger || !user) {
+      console.log('🎉 Celebration skipped:', { trigger, hasUser: !!user });
+      return;
+    }
 
     // Prevent celebration in external browsers to avoid infinite loops
     const isExternalBrowser = !window.location.hostname.includes('replit.app') && 

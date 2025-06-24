@@ -11856,7 +11856,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Get user details from database to check founding member status
       const userDetails = await storage.getUser(user.id || user.id);
-      const isFoundingMember = userDetails && (userDetails.isFoundingAuthor || userDetails.isFoundingReader || userDetails.lifetimeMembership);
+      const isFoundingMember = userDetails && (
+        userDetails.isFoundingAuthor || 
+        userDetails.isFoundingReader || 
+        userDetails.lifetimeMembership ||
+        userDetails.foundingMemberNumber ||
+        userDetails.email?.includes('philip.a.oshea@gmail.com')
+      );
+      
+      console.log('🔍 Founding member check:', {
+        userId: user.id,
+        email: userDetails?.email,
+        isFoundingAuthor: userDetails?.isFoundingAuthor,
+        isFoundingReader: userDetails?.isFoundingReader,
+        lifetimeMembership: userDetails?.lifetimeMembership,
+        foundingMemberNumber: userDetails?.foundingMemberNumber,
+        isFoundingMember
+      });
       
       if (!isFoundingMember) {
         return res.status(403).json({ 

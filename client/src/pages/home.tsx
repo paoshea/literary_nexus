@@ -192,7 +192,7 @@ export default function Home() {
         {
           bookId: targetBookId,
           user,
-          enableAIReflection: true
+          enableAIReflection: !quoteData.reflection || quoteData.reflection.trim() === ''
         }
       );
       
