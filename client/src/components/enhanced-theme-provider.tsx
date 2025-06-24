@@ -276,11 +276,13 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
       return updated;
     });
     
-    // Force immediate theme application
-    setTimeout(() => {
-      const event = new CustomEvent('theme-refresh');
-      window.dispatchEvent(event);
-    }, 100);
+    // Gentle theme application without forced events
+    if (Object.keys(newSettings).length > 0) {
+      setTimeout(() => {
+        const event = new CustomEvent('theme-refresh');
+        window.dispatchEvent(event);
+      }, 50);
+    }
   };
 
   const getAvailableThemes = (): ThemeOption[] => {
@@ -292,32 +294,16 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
     console.log('Previewing theme:', themeId);
     setPreviewingTheme(themeId);
     
-    // Force immediate application
-    setTimeout(() => {
-      const event = new CustomEvent('theme-refresh');
-      window.dispatchEvent(event);
-    }, 50);
-    
-    // Auto-reset preview after 10 seconds
+    // Auto-reset preview after 8 seconds (shorter duration)
     setTimeout(() => {
       console.log('Auto-resetting preview');
       setPreviewingTheme(null);
-      // Trigger refresh after reset
-      setTimeout(() => {
-        const event = new CustomEvent('theme-refresh');
-        window.dispatchEvent(event);
-      }, 50);
-    }, 10000);
+    }, 8000);
   };
 
   const resetPreview = () => {
     console.log('Resetting preview');
     setPreviewingTheme(null);
-    // Force theme refresh after reset
-    setTimeout(() => {
-      const event = new CustomEvent('theme-refresh');
-      window.dispatchEvent(event);
-    }, 50);
   };
 
 

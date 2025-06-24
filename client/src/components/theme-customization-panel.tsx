@@ -391,14 +391,8 @@ export function ThemeCustomizationPanel() {
           onClick={() => {
             console.log('Reset Preview clicked');
             resetPreview();
-            // Show visual feedback
-            const btn = document.activeElement as HTMLButtonElement;
-            if (btn) {
-              btn.textContent = 'Reset Complete!';
-              setTimeout(() => {
-                btn.textContent = 'Reset Preview';
-              }, 1500);
-            }
+            // Simple visual feedback
+            console.log('Theme preview reset successfully');
           }} 
           variant="outline" 
           size="sm"
@@ -422,19 +416,8 @@ export function ThemeCustomizationPanel() {
             // Also trigger a settings update to force re-render
             updateSettings({});
             
-            // Show visual feedback
-            const btn = document.activeElement as HTMLButtonElement;
-            if (btn) {
-              const originalText = btn.textContent;
-              btn.textContent = 'Applied Successfully!';
-              btn.classList.add('bg-green-600', 'hover:bg-green-700', 'border-green-600');
-              btn.classList.remove('bg-blue-600', 'hover:bg-blue-700', 'border-blue-600');
-              setTimeout(() => {
-                btn.textContent = originalText;
-                btn.classList.remove('bg-green-600', 'hover:bg-green-700', 'border-green-600');
-                btn.classList.add('bg-blue-600', 'hover:bg-blue-700', 'border-blue-600');
-              }, 2000);
-            }
+            // Simple visual feedback without DOM manipulation
+            console.log('Theme settings applied successfully');
           }} 
           variant="default" 
           size="sm"
