@@ -11915,12 +11915,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate AI reflection using the consolidated AI service
       const { aiService: consolidatedAiService } = await import('./ai-service');
       
-      // Use a simple content generation request for quote reflection
+      // Use a simple content generation request for quote reflection with concise targeting
       const reflectionRequest = {
         draftText: `Quote: "${quoteText}" by ${author}`,
         expansionType: 'emotional',
         styleOptions: { theme: theme || 'inspiration' },
-        targetLength: 'short',
+        targetLength: 'brief',
+        targetWordCount: 35,
         genre: 'philosophical'
       };
       
@@ -11936,8 +11937,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error('Quote reflection generation failed:', error);
       
-      // Provide a meaningful fallback for founding members
-      const fallbackReflection = `This ${req.body.theme || 'inspirational'} quote from ${req.body.author} offers valuable insights for reflection and personal growth. As wisdom often does, it invites us to pause and consider deeper truths about our experiences and aspirations.`;
+      // Provide a concise meaningful fallback for founding members
+      const fallbackReflection = `This ${req.body.theme || 'inspirational'} quote from ${req.body.author} resonates with timeless wisdom that speaks to our shared human experience.`;
       
       res.json({ 
         reflection: fallbackReflection,

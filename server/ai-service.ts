@@ -647,6 +647,11 @@ class AIService {
   private buildContentSystemPrompt(request: ContentGenerationRequest): string {
     const basePrompt = "You are a professional writing assistant specializing in content expansion and improvement.";
     
+    // Special handling for quote reflections - detect by draftText pattern
+    if (request.draftText?.includes('Quote:') && request.expansionType === 'emotional') {
+      return `You are a thoughtful reader creating concise personal reflections on meaningful quotes. Write exactly 1-2 sentences expressing what the quote means to you personally. Be authentic and meaningful, avoiding generic phrases. Keep responses under 40 words total.`;
+    }
+    
     switch (request.expansionType) {
       case 'detailed':
         return `${basePrompt} Expand the given text with rich details, sensory descriptions, and deeper context while maintaining the original tone and style.`;
@@ -663,6 +668,7 @@ class AIService {
 
   private calculateMaxTokensForLength(targetLength: string): number {
     switch (targetLength) {
+      case 'brief': return 100;
       case 'short': return 500;
       case 'medium': return 1000;
       case 'long': return 2000;
