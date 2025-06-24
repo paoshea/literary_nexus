@@ -213,6 +213,20 @@ export default function BulletJournal() {
     onError: (error) => console.error('Prompt generation failed:', error)
   });
 
+  // Delete AI prompt mutation  
+  const deletePromptMutation = useMutation({
+    mutationFn: (promptId: number) => {
+      console.log('Deleting prompt:', promptId);
+      return apiRequest('DELETE', `/api/bullet-journal/prompts/${promptId}`);
+    },
+    onSuccess: () => {
+      console.log('Prompt deleted successfully');
+      queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/prompts'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/achievements'] });
+    },
+    onError: (error) => console.error('Prompt deletion failed:', error)
+  });
+
   const handleAddEntry = () => {
     if (!newEntry.trim()) return;
     
