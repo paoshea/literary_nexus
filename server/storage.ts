@@ -827,6 +827,20 @@ export class DatabaseStorage implements IStorage {
     return book;
   }
 
+  async getAllBooks(): Promise<any[]> {
+    try {
+      const allBooks = await db
+        .select()
+        .from(books)
+        .orderBy(desc(books.createdAt));
+      
+      return allBooks;
+    } catch (error) {
+      console.error('Error fetching all books:', error);
+      return [];
+    }
+  }
+
   async getBookByISBN(isbn: string): Promise<Book | undefined> {
     const [book] = await db.select().from(books).where(eq(books.isbn, isbn));
     return book;

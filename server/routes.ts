@@ -970,6 +970,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Book routes
+  app.get('/api/books', async (req, res) => {
+    try {
+      const books = await storage.getAllBooks();
+      res.json(books);
+    } catch (error) {
+      console.error("Error fetching books:", error);
+      res.status(500).json({ message: "Failed to fetch books" });
+    }
+  });
+
+  app.get('/api/user/books', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const userBooks = await storage.getUserReadingProgress(userId);
+      res.json(userBooks);
+    } catch (error) {
+      console.error("Error fetching user books:", error);
+      res.status(500).json({ message: "Failed to fetch user books" });
+    }
+  });
+
   app.post('/api/books', isAuthenticated, async (req: any, res) => {
     try {
       // Handle both OAuth and email/password sessions

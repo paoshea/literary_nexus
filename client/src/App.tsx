@@ -197,6 +197,7 @@ function Router() {
         <Route path="/verify-book" component={BookVerification} />
         <Route path="/book-editor/:bookId" component={BookEditor} />
         <Route path="/book-editor" component={BookEditor} />
+        <Route path="/create-book" component={CreateBook} />
         <Route path="/book/:bookId/view" component={BookViewer} />
         <Route path="/profile" component={ProfileSettings} />
         <Route path="/theme-settings" component={ThemeSettings} />
