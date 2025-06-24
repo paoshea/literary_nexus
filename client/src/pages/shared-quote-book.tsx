@@ -185,57 +185,17 @@ export default function SharedQuoteBook() {
         {sharedBook.quotes.length > 0 ? (
           <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {sharedBook.quotes.map((quote: SharedQuoteEntry) => (
-              <Card key={quote.id} className="hover:shadow-lg transition-shadow">
-                <CardContent className="pt-4 sm:pt-6 p-4 sm:p-6">
-                  <blockquote className="text-base sm:text-lg font-medium mb-3 sm:mb-4 leading-relaxed line-clamp-4">
-                    "{quote.quoteText}"
-                  </blockquote>
-                  
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-                    <p className="text-sm font-medium text-gray-700">
-                      — {quote.author}
-                    </p>
-                    <Badge variant="secondary" className="text-xs self-start">
-                      {quote.theme}
-                    </Badge>
-                  </div>
-
-                  {quote.source && (
-                    <p className="text-xs sm:text-sm text-gray-500 mb-3 line-clamp-2">
-                      Source: {quote.source}
-                    </p>
-                  )}
-
-                  {quote.reflection && (
-                    <div className="bg-gray-50 rounded-lg p-2 sm:p-3 mb-3 sm:mb-4">
-                      <p className="text-xs sm:text-sm text-gray-700 italic line-clamp-3">
-                        {quote.reflection}
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-center gap-2">
-                      <Avatar className="w-5 h-5 sm:w-6 sm:h-6">
-                        <AvatarImage src={quote.contributor.profileImageUrl} />
-                        <AvatarFallback className="text-xs">
-                          {quote.contributor.name.charAt(0)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span className="text-xs text-gray-500 truncate">
-                        {quote.contributor.name}
-                      </span>
-                    </div>
-                    
-                    <QuoteReactions
-                      storyId={parseInt(bookId || '0')}
-                      storyType="shared-quote-book"
-                      quoteIndex={sharedBook.quotes.indexOf(quote)}
-                      className="flex-shrink-0 justify-start sm:justify-end"
-                    />
-                  </div>
-                </CardContent>
-              </Card>
+              <ExpandableQuoteCard
+                key={quote.id}
+                quote={quote}
+              >
+                <QuoteReactions
+                  storyId={parseInt(bookId || '0')}
+                  storyType="shared-quote-book"
+                  quoteIndex={sharedBook.quotes.indexOf(quote)}
+                  className="flex-shrink-0 justify-start sm:justify-end"
+                />
+              </ExpandableQuoteCard>
             ))}
           </div>
         ) : (
