@@ -145,6 +145,32 @@ export default function BulletJournal() {
     onError: (error) => console.error('Entry creation failed:', error)
   });
 
+  const deleteEntryMutation = useMutation({
+    mutationFn: (entryId: number) => {
+      console.log('Deleting entry:', entryId);
+      return apiRequest('DELETE', `/api/bullet-journal/entries/${entryId}`);
+    },
+    onSuccess: () => {
+      console.log('Entry deleted successfully');
+      queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/entries'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/streak'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/achievements'] });
+    },
+    onError: (error) => console.error('Entry deletion failed:', error)
+  });
+
+  const toggleEntryFavoriteMutation = useMutation({
+    mutationFn: (data: { entryId: number; isFavorite: boolean }) => {
+      console.log('Toggling entry favorite:', data);
+      return apiRequest('PATCH', `/api/bullet-journal/entries/${data.entryId}`, { isFavorite: data.isFavorite });
+    },
+    onSuccess: () => {
+      console.log('Entry favorite toggled successfully');
+      queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/entries'] });
+    },
+    onError: (error) => console.error('Entry favorite toggle failed:', error)
+  });
+
   // Create goal mutation
   const createGoalMutation = useMutation({
     mutationFn: (data: any) => {
@@ -158,6 +184,19 @@ export default function BulletJournal() {
       setNewGoal({ title: '', description: '', targetValue: 0, targetDate: '' });
     },
     onError: (error) => console.error('Goal creation failed:', error)
+  });
+
+  const deleteGoalMutation = useMutation({
+    mutationFn: (goalId: number) => {
+      console.log('Deleting goal:', goalId);
+      return apiRequest('DELETE', `/api/bullet-journal/goals/${goalId}`);
+    },
+    onSuccess: () => {
+      console.log('Goal deleted successfully');
+      queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/goals'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/achievements'] });
+    },
+    onError: (error) => console.error('Goal deletion failed:', error)
   });
 
   // Generate AI prompt mutation  
@@ -226,12 +265,38 @@ export default function BulletJournal() {
 
   return (
     <div className="container mx-auto py-6 space-y-6">
-      {/* Header with Gamification */}
+      {/* Header */}
+      <div className="text-center space-y-4">
+        <h1 className="text-3xl font-bold">Bullet Journal</h1>
+        <p className="text-muted-foreground">Track your thoughts, goals, and inspiration</p>
+      </div>
+
+      {/* AI-Powered Thought for the Day */}
+      {thoughtOfTheDay && (
+        <Card className="max-w-2xl mx-auto bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950 dark:to-purple-950 border-blue-200 dark:border-blue-800">
+          <CardContent className="p-6">
+            <div className="flex items-start gap-3">
+              <div className="flex-shrink-0">
+                <div className="w-10 h-10 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 flex items-center justify-center">
+                  <Lightbulb className="w-5 h-5 text-white" />
+                </div>
+              </div>
+              <div className="flex-1">
+                <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-2 flex items-center gap-2">
+                  <Sun className="w-4 h-4 text-amber-500" />
+                  Thought for Today by Nexus One
+                </h3>
+                <p className="text-gray-700 dark:text-gray-300 italic leading-relaxed">
+                  "{thoughtOfTheDay}"
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Gamification Cards */}
       <div className="text-center mb-8">
-        <h1 className="text-3xl font-bold mb-2">Bullet Journal</h1>
-        <p className="text-muted-foreground mb-4">
-          Organize your thoughts, track your goals, and find inspiration
-        </p>
         
         {/* Gamification Stats */}
         <div className="flex justify-center gap-4 mb-6">
@@ -384,6 +449,28 @@ export default function BulletJournal() {
                               ))}
                             </div>
                           )}
+                          <div className="flex gap-2 mt-2">
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              onClick={() => toggleEntryFavoriteMutation.mutate({
+                                entryId: entry.id,
+                                isFavorite: !entry.isFavorite
+                              })}
+                            >
+                              <Heart className={`w-3 h-3 mr-1 ${entry.isFavorite ? 'fill-current text-red-500' : ''}`} />
+                              {entry.isFavorite ? 'Favorited' : 'Favorite'}
+                            </Button>
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              onClick={() => deleteEntryMutation.mutate(entry.id)}
+                              className="text-red-600 hover:text-red-700"
+                            >
+                              <Trash2 className="w-3 h-3 mr-1" />
+                              Delete
+                            </Button>
+                          </div>
                         </div>
                       </div>
                     </div>
