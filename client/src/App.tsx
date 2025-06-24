@@ -50,7 +50,7 @@ import Notifications from "@/pages/notifications";
 import LiveSessionsPage from "@/pages/live-sessions-page";
 import MessagingPage from "@/pages/messaging-page";
 import SubmissionWorkflowPage from "@/pages/submission-workflow-page";
-import ReadingAnalyticsPage from "@/pages/reading-analytics-page";
+
 import About from "@/pages/about";
 import Privacy from "@/pages/privacy";
 import Terms from "@/pages/terms";
@@ -73,6 +73,7 @@ import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import SelfPublishingMarketplace from "@/pages/self-publishing-marketplace";
 import ReaderMotivationSimple from "@/pages/reader-motivation-simple";
 import WriterDashboardSimple from "@/pages/writer-dashboard-simple";
+import WriterDashboard from "@/pages/writer-dashboard";
 import PhotoBooks from "@/pages/photo-books";
 import PhotoBooksDemo from "@/pages/photo-books-demo";
 import PhotoStoryCreation from "@/pages/photo-story-creation";
@@ -213,7 +214,7 @@ function Router() {
         <Route path="/messaging" component={MessagingPage} />
         <Route path="/enhanced-messaging" component={EnhancedMessaging} />
         <Route path="/submission-workflow" component={SubmissionWorkflowPage} />
-        <Route path="/reading-analytics" component={ReadingAnalyticsPage} />
+
         <Route path="/subscribe" component={Subscribe} />
         <Route path="/subscribe/success" component={Subscribe} />
         <Route path="/platform-settings" component={PlatformSettings} />
@@ -278,6 +279,7 @@ function Router() {
         <Route path="/workflow-automation" component={WorkflowAutomation} />
         <Route path="/ai-personalities" component={AIPersonalities} />
         <Route path="/bullet-journal" component={BulletJournal} />
+        <Route path="/writer-dashboard" component={WriterDashboard} />
         <Route path="/founding-members" component={FoundingMembersShowcase} />
         <Route path="/reading-motivation-dashboard" component={UnifiedMotivationDashboard} />
         <Route path="/writing-motivation-dashboard" component={UnifiedMotivationDashboard} />

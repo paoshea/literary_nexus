@@ -3,7 +3,10 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { InspirationalQuote } from "@/components/inspirational-quote";
-import { BookOpen, Clock, Target, TrendingUp, Calendar, Award } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/useAuth";
+import { format, formatDistanceToNow } from "date-fns";
+import { BookOpen, Clock, Target, TrendingUp, Calendar, Award, Eye } from "lucide-react";
 
 const readingStats = {
   booksRead: 12,
@@ -31,7 +34,36 @@ const achievements = [
 ];
 
 export default function ReadingStats() {
+  const { user } = useAuth();
   const goalProgress = (readingStats.booksRead / readingStats.readingGoal) * 100;
+
+  // Get user's current reading progress
+  const { data: readingProgress = [], isLoading: progressLoading } = useQuery({
+    queryKey: ["/api/reading-progress"],
+    enabled: !!user,
+  });
+
+  const getUserDisplayName = (user: any) => {
+    if (user.firstName || user.lastName) {
+      return `${user.firstName || ""} ${user.lastName || ""}`.trim();
+    }
+    return user.email.split("@")[0];
+  };
+
+  const getProgressColor = (percentage: number) => {
+    if (percentage >= 90) return "bg-green-500";
+    if (percentage >= 70) return "bg-blue-500";
+    if (percentage >= 50) return "bg-yellow-500";
+    if (percentage >= 25) return "bg-orange-500";
+    return "bg-gray-400";
+  };
+
+  const formatReadingTime = (minutes: number) => {
+    if (minutes < 60) return `${minutes}m`;
+    const hours = Math.floor(minutes / 60);
+    const remainingMinutes = minutes % 60;
+    return remainingMinutes > 0 ? `${hours}h ${remainingMinutes}m` : `${hours}h`;
+  };
 
   return (
     <div className="container mx-auto py-6 space-y-6">
@@ -88,8 +120,9 @@ export default function ReadingStats() {
       </div>
 
       <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="progress">Current Reading</TabsTrigger>
           <TabsTrigger value="achievements">Achievements</TabsTrigger>
           <TabsTrigger value="goals">Goals</TabsTrigger>
         </TabsList>
@@ -140,6 +173,76 @@ export default function ReadingStats() {
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+
+        <TabsContent value="progress" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Eye className="h-5 w-5 mr-2" />
+                Current Reading Progress
+              </CardTitle>
+              <CardDescription>Books you're currently reading</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {progressLoading ? (
+                <div className="space-y-3">
+                  {[1, 2, 3].map(i => (
+                    <div key={i} className="h-20 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
+                  ))}
+                </div>
+              ) : readingProgress.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <BookOpen className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <p>No books currently being read</p>
+                  <p className="text-sm">Start reading to track your progress here</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {readingProgress.map((progress: any) => (
+                    <div key={progress.id} className="border rounded-lg p-4 space-y-3">
+                      <div className="flex justify-between items-start">
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-semibold text-lg truncate">{progress.book.title}</h3>
+                          <p className="text-sm text-muted-foreground">
+                            by {getUserDisplayName(progress.book.author)}
+                          </p>
+                          {progress.book.description && (
+                            <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
+                              {progress.book.description}
+                            </p>
+                          )}
+                        </div>
+                        <Badge variant="outline" className="ml-2 shrink-0">
+                          {Math.round(progress.progressPercentage)}%
+                        </Badge>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <div className="flex justify-between items-center text-sm">
+                          <span>Chapter {progress.currentChapter} of {progress.totalChapters}</span>
+                          <span className="text-muted-foreground">
+                            {formatReadingTime(progress.timeSpentMinutes)} read
+                          </span>
+                        </div>
+                        <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                          <div 
+                            className={`h-2 rounded-full transition-all duration-300 ${getProgressColor(progress.progressPercentage)}`}
+                            style={{ width: `${progress.progressPercentage}%` }}
+                          />
+                        </div>
+                      </div>
+                      
+                      <div className="flex justify-between items-center text-xs text-muted-foreground">
+                        <span>Last read {formatDistanceToNow(new Date(progress.lastReadAt), { addSuffix: true })}</span>
+                        <span>{progress.progressPercentage < 100 ? 'In Progress' : 'Completed'}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="achievements" className="space-y-6">
