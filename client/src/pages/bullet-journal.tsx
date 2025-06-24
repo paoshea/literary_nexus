@@ -22,7 +22,10 @@ import {
   Minus,
   Check,
   BarChart3,
-  Wand2
+  Wand2,
+  Flame,
+  Trophy,
+  Zap
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -66,6 +69,17 @@ export default function BulletJournal() {
   const [newEntryTags, setNewEntryTags] = useState('');
   const [newGoal, setNewGoal] = useState({ title: '', description: '', targetValue: 0, targetDate: '' });
   const [promptKeywords, setPromptKeywords] = useState('');
+
+  // Gamification data
+  const { data: streakData } = useQuery({
+    queryKey: ['/api/bullet-journal/streak'],
+    enabled: !!user
+  });
+
+  const { data: achievements } = useQuery({
+    queryKey: ['/api/bullet-journal/achievements'],
+    enabled: !!user
+  });
 
   // Fetch journal entries
   const { data: entries = [] } = useQuery({
@@ -168,12 +182,51 @@ export default function BulletJournal() {
 
   return (
     <div className="container mx-auto py-6 space-y-6">
-      {/* Header */}
+      {/* Header with Gamification */}
       <div className="text-center mb-8">
         <h1 className="text-3xl font-bold mb-2">Bullet Journal</h1>
-        <p className="text-muted-foreground">
+        <p className="text-muted-foreground mb-4">
           Organize your thoughts, track your goals, and find inspiration
         </p>
+        
+        {/* Gamification Stats */}
+        <div className="flex justify-center gap-4 mb-6">
+          <Card className="w-32">
+            <CardContent className="p-3 text-center">
+              <div className="flex items-center justify-center mb-1">
+                <Flame className="w-4 h-4 text-orange-500 mr-1" />
+                <span className="text-2xl font-bold text-orange-500">
+                  {streakData?.currentStreak || 0}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">Day Streak</p>
+            </CardContent>
+          </Card>
+          
+          <Card className="w-32">
+            <CardContent className="p-3 text-center">
+              <div className="flex items-center justify-center mb-1">
+                <Trophy className="w-4 h-4 text-yellow-500 mr-1" />
+                <span className="text-2xl font-bold text-yellow-500">
+                  {achievements?.totalPoints || 0}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">Points</p>
+            </CardContent>
+          </Card>
+          
+          <Card className="w-32">
+            <CardContent className="p-3 text-center">
+              <div className="flex items-center justify-center mb-1">
+                <Zap className="w-4 h-4 text-blue-500 mr-1" />
+                <span className="text-2xl font-bold text-blue-500">
+                  {entries?.length || 0}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">Total Entries</p>
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
       {/* Main Tabs */}
@@ -223,6 +276,23 @@ export default function BulletJournal() {
                   value={newEntryTags}
                   onChange={(e) => setNewEntryTags(e.target.value)}
                 />
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {['gratitude', 'reflection', 'goals', 'work', 'personal', 'ideas', 'habits'].map((tag) => (
+                    <Badge 
+                      key={tag} 
+                      variant="outline" 
+                      className="cursor-pointer hover:bg-blue-50 text-xs"
+                      onClick={() => {
+                        const currentTags = newEntryTags.split(',').map(t => t.trim()).filter(Boolean);
+                        if (!currentTags.includes(tag)) {
+                          setNewEntryTags(currentTags.length > 0 ? `${newEntryTags}, ${tag}` : tag);
+                        }
+                      }}
+                    >
+                      {tag}
+                    </Badge>
+                  ))}
+                </div>
               </div>
               <Button 
                 onClick={handleAddEntry}

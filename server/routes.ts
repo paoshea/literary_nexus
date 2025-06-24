@@ -15564,5 +15564,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Bullet Journal Gamification endpoints
+  app.get("/api/bullet-journal/streak", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.id;
+      const streak = await storage.getBulletJournalStreak(userId);
+      res.json(streak);
+    } catch (error) {
+      console.error("Error fetching bullet journal streak:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.get("/api/bullet-journal/achievements", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.id;
+      const achievements = await storage.getBulletJournalAchievements(userId);
+      res.json(achievements);
+    } catch (error) {
+      console.error("Error fetching bullet journal achievements:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
   return httpServer;
 }

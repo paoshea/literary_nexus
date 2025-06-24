@@ -116,11 +116,14 @@ const DESKTOP_NAVIGATION_CONFIG = [
 export function DesktopSidebar() {
   const [location] = useLocation();
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [isCollapsed, setIsCollapsed] = useState(false);
 
   // Initialize with all sections expanded for full functionality
   useEffect(() => {
     try {
       const saved = localStorage.getItem('desktop-nav-state');
+      const collapsed = localStorage.getItem('sidebar-collapsed') === 'true';
+      setIsCollapsed(collapsed);
       if (saved) {
         setExpanded(new Set(JSON.parse(saved)));
       } else {
@@ -137,10 +140,11 @@ export function DesktopSidebar() {
   useEffect(() => {
     try {
       localStorage.setItem('desktop-nav-state', JSON.stringify(Array.from(expanded)));
+      localStorage.setItem('sidebar-collapsed', isCollapsed.toString());
     } catch {
       // Ignore storage errors
     }
-  }, [expanded]);
+  }, [expanded, isCollapsed]);
 
   const toggle = (sectionId: string) => {
     const newExpanded = new Set(expanded);
@@ -152,8 +156,25 @@ export function DesktopSidebar() {
     setExpanded(newExpanded);
   };
 
+  const toggleSidebar = () => {
+    setIsCollapsed(!isCollapsed);
+  };
+
   return (
-    <div className="hidden lg:block fixed left-0 top-16 w-80 h-[calc(100vh-4rem)] bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700">
+    <div className={`hidden lg:block fixed left-0 top-16 h-[calc(100vh-4rem)] bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700 transition-all duration-300 ${
+      isCollapsed ? 'w-16' : 'w-80'
+    }`}>
+      <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
+        {!isCollapsed && <span className="font-semibold text-gray-900 dark:text-gray-100">Navigation</span>}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={toggleSidebar}
+          className="h-8 w-8 p-0"
+        >
+          <ChevronRight className={`h-4 w-4 transition-transform duration-200 ${isCollapsed ? '' : 'rotate-180'}`} />
+        </Button>
+      </div>
       <ScrollArea className="h-full">
         <div className="p-4 space-y-1">
           {DESKTOP_NAVIGATION_CONFIG.map((section) => {
@@ -168,14 +189,15 @@ export function DesktopSidebar() {
                 <Link key={section.id} href={section.href}>
                   <Button
                     variant={isActive ? "secondary" : "ghost"}
-                    className={`w-full justify-start gap-3 h-12 px-4 rounded-lg transition-all duration-200 ${
+                    className={`w-full ${isCollapsed ? 'justify-center' : 'justify-start'} gap-3 h-12 px-4 rounded-lg transition-all duration-200 ${
                       isActive 
                         ? "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800" 
                         : "hover:bg-gray-50 dark:hover:bg-gray-900"
                     }`}
+                    title={isCollapsed ? section.title : undefined}
                   >
                     <IconComponent className={`h-5 w-5 ${isActive ? "text-blue-600 dark:text-blue-400" : ""}`} />
-                    <span className="font-medium">{section.title}</span>
+                    {!isCollapsed && <span className="font-medium">{section.title}</span>}
                   </Button>
                 </Link>
               );
@@ -186,16 +208,21 @@ export function DesktopSidebar() {
               <div key={section.id} className="space-y-1">
                 <Button
                   variant="ghost"
-                  onClick={() => toggle(section.id)}
-                  className="w-full justify-between h-12 px-4 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-900 transition-all duration-200"
+                  onClick={() => !isCollapsed && toggle(section.id)}
+                  className={`w-full ${isCollapsed ? 'justify-center' : 'justify-between'} h-12 px-4 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-900 transition-all duration-200`}
+                  title={isCollapsed ? section.title : undefined}
                 >
-                  <div className="flex items-center gap-3">
+                  <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-3'}`}>
                     <IconComponent className="h-5 w-5 text-gray-600 dark:text-gray-400" />
-                    <span className="font-medium">{section.title}</span>
-                    {itemCount > 0 && (
-                      <span className="text-xs bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 px-2 py-1 rounded-full">
-                        {itemCount}
-                      </span>
+                    {!isCollapsed && (
+                      <>
+                        <span className="font-medium">{section.title}</span>
+                        {itemCount > 0 && (
+                          <span className="text-xs bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 px-2 py-1 rounded-full">
+                            {itemCount}
+                          </span>
+                        )}
+                      </>
                     )}
                   </div>
                   <ChevronRight
