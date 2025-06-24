@@ -127,6 +127,13 @@ export function ReadingAnalytics({ userId }: ReadingAnalyticsProps) {
 
   return (
     <div className="space-y-6">
+      <div className="text-center mb-8">
+        <blockquote className="text-lg italic text-gray-700 dark:text-gray-300 mb-2">
+          "Books are the nearest thing to a time machine humans have ever made."
+        </blockquote>
+        <p className="text-sm text-gray-500 dark:text-gray-400">— Unknown</p>
+      </div>
+      
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Reading Analytics</h2>
