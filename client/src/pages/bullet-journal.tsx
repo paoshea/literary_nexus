@@ -376,6 +376,20 @@ export default function BulletJournal() {
           <Card className="w-32">
             <CardContent className="p-3 text-center">
               <div className="flex items-center justify-center mb-1">
+                <Star className="w-4 h-4 text-purple-500 mr-1" />
+                <span className="text-2xl font-bold text-purple-500">
+                  {(entries.filter((entry: any) => entry.isFavorite).length + 
+                    goals.filter((goal: any) => goal.isFavorite).length + 
+                    prompts.filter((prompt: any) => prompt.isFavorite).length) || 0}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">Favorites</p>
+            </CardContent>
+          </Card>
+          
+          <Card className="w-32">
+            <CardContent className="p-3 text-center">
+              <div className="flex items-center justify-center mb-1">
                 <Zap className="w-4 h-4 text-blue-500 mr-1" />
                 <span className="text-2xl font-bold text-blue-500">
                   {entries?.length || 0}
