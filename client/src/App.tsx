@@ -270,7 +270,6 @@ function Router() {
         <Route path="/book-clubs" component={BookClubsPage} />
         <Route path="/reading-stats" component={ReadingStats} />
         <Route path="/ai-assistant" component={AIWritingAssistant} />
-        <Route path="/author-analytics" component={AuthorAnalytics} />
         <Route path="/writing-analytics" component={AuthorAnalytics} />
         <Route path="/writing-goals" component={WritingGoals} />
         <Route path="/writing-challenges" component={WritingChallenges} />

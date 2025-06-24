@@ -37,7 +37,7 @@ export function MobileDashboard() {
   const [activeTab, setActiveTab] = useState('overview');
 
   const { data: dashboardData, isLoading } = useQuery({
-    queryKey: ['/api/author-analytics'],
+    queryKey: ['/api/writing/analytics'],
     refetchInterval: 30000
   });
 

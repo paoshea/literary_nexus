@@ -187,8 +187,8 @@ export function UltraDeploymentSafeHeader() {
     { path: "/submissions", label: "Submissions", desc: "Manuscript submissions" },
     // Analytics Section (5 items)
     { path: "/reading-stats", label: "Reading Stats", desc: "Personal analytics" },
+    { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights" },
     { path: "/prediction-reports", label: "Reports", desc: "Detailed prediction analytics" },
-    { path: "/author-analytics", label: "Author Analytics", desc: "Writing insights" },
     { path: "/collaboration-analytics", label: "Collaboration Analytics", desc: "Team metrics" },
     { path: "/data-export-center", label: "Data Export Center", desc: "Advanced export tools" },
     { path: "/platform-owner-analytics", label: "Platform Analytics", desc: "Admin dashboard" },
