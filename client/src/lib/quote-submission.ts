@@ -159,6 +159,8 @@ export async function submitQuote(
     
   } catch (error) {
     console.error('❌ Quote submission failed:', error);
+    console.error('Error stack:', error instanceof Error ? error.stack : 'No stack trace');
+    console.error('Submission data:', { data, options });
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Failed to submit quote'

@@ -198,6 +198,19 @@ export default function Home() {
       
       if (!result.success) {
         console.error('❌ Quick Quote submission failed:', result.error);
+        console.error('❌ Detailed error info:', {
+          error: result.error,
+          targetBookId: targetBookId,
+          user: user,
+          enableAIReflection: true,
+          quoteData: {
+            quoteText: quoteData.quoteText,
+            author: finalAuthor,
+            source: quoteData.source,
+            reflection: quoteData.reflection,
+            theme: quoteData.theme || 'inspiration'
+          }
+        });
         throw new Error(result.error || 'Failed to submit quick quote');
       }
       
