@@ -3700,6 +3700,105 @@ export type InsertRevenueTransaction = z.infer<typeof insertRevenueTransactionSc
 export type InsertPublishingAnalytics = z.infer<typeof insertPublishingAnalyticsSchema>;
 export type InsertReaderEngagement = z.infer<typeof insertReaderEngagementSchema>;
 
+// Bullet Journal Schema
+export const bulletJournalEntries = pgTable("bullet_journal_entries", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  entryType: varchar("entry_type").notNull().default("note"), // 'note', 'task', 'event', 'reflection'
+  content: text("content").notNull(),
+  tags: text("tags").array().default([]),
+  entryDate: varchar("entry_date").notNull(), // YYYY-MM-DD format
+  isCompleted: boolean("is_completed").default(false),
+  mood: varchar("mood"), // 'happy', 'sad', 'neutral', 'excited', 'stressed'
+  priority: varchar("priority").default("medium"), // 'low', 'medium', 'high', 'urgent'
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const bulletJournalGoals = pgTable("bullet_journal_goals", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  category: varchar("category").notNull().default("personal"), // 'personal', 'work', 'health', 'learning', 'creative'
+  targetValue: integer("target_value").default(1),
+  currentProgress: integer("current_progress").default(0),
+  targetDate: timestamp("target_date"),
+  isActive: boolean("is_active").default(true),
+  isCompleted: boolean("is_completed").default(false),
+  completedAt: timestamp("completed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const goalProgressUpdates = pgTable("goal_progress_updates", {
+  id: serial("id").primaryKey(),
+  goalId: integer("goal_id").references(() => bulletJournalGoals.id).notNull(),
+  progressValue: integer("progress_value").notNull(),
+  updateNote: text("update_note"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const bulletJournalPrompts = pgTable("bullet_journal_prompts", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  promptText: text("prompt_text").notNull(),
+  keywords: text("keywords").array().default([]),
+  category: varchar("category").notNull().default("generated"), // 'generated', 'favorite', 'custom'
+  isFavorite: boolean("is_favorite").default(false),
+  usedCount: integer("used_count").default(0),
+  lastUsed: timestamp("last_used"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Bullet Journal Relations
+export const bulletJournalEntriesRelations = relations(bulletJournalEntries, ({ one }) => ({
+  user: one(users, {
+    fields: [bulletJournalEntries.userId],
+    references: [users.id],
+  }),
+}));
+
+export const bulletJournalGoalsRelations = relations(bulletJournalGoals, ({ one, many }) => ({
+  user: one(users, {
+    fields: [bulletJournalGoals.userId],
+    references: [users.id],
+  }),
+  progressUpdates: many(goalProgressUpdates),
+}));
+
+export const goalProgressUpdatesRelations = relations(goalProgressUpdates, ({ one }) => ({
+  goal: one(bulletJournalGoals, {
+    fields: [goalProgressUpdates.goalId],
+    references: [bulletJournalGoals.id],
+  }),
+}));
+
+export const bulletJournalPromptsRelations = relations(bulletJournalPrompts, ({ one }) => ({
+  user: one(users, {
+    fields: [bulletJournalPrompts.userId],
+    references: [users.id],
+  }),
+}));
+
+// Bullet Journal Insert Schemas
+export const insertBulletJournalEntrySchema = createInsertSchema(bulletJournalEntries);
+export const insertBulletJournalGoalSchema = createInsertSchema(bulletJournalGoals);
+export const insertGoalProgressUpdateSchema = createInsertSchema(goalProgressUpdates);
+export const insertBulletJournalPromptSchema = createInsertSchema(bulletJournalPrompts);
+
+// Bullet Journal Types
+export type BulletJournalEntry = typeof bulletJournalEntries.$inferSelect;
+export type BulletJournalGoal = typeof bulletJournalGoals.$inferSelect;
+export type GoalProgressUpdate = typeof goalProgressUpdates.$inferSelect;
+export type BulletJournalPrompt = typeof bulletJournalPrompts.$inferSelect;
+
+export type InsertBulletJournalEntry = z.infer<typeof insertBulletJournalEntrySchema>;
+export type InsertBulletJournalGoal = z.infer<typeof insertBulletJournalGoalSchema>;
+export type InsertGoalProgressUpdate = z.infer<typeof insertGoalProgressUpdateSchema>;
+export type InsertBulletJournalPrompt = z.infer<typeof insertBulletJournalPromptSchema>;
+
 // Photo Books Relations
 export const photoBooksRelations = relations(photoBooks, ({ one, many }) => ({
   owner: one(users, {
