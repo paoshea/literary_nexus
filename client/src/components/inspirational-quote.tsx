@@ -46,11 +46,16 @@ const bookQuotes: Quote[] = [
     text: "The first draft of anything is shit.",
     author: "Ernest Hemingway",
     theme: "process"
+  },
+  {
+    text: "To write is to plant a voice in the soil of tomorrow, trusting it will bloom in a mind you've never met.",
+    author: "Unknown",
+    theme: "connection"
   }
 ];
 
 interface InspirationalQuoteProps {
-  theme?: "time" | "life" | "discovery" | "imagination" | "learning" | "authoring" | "writing" | "process";
+  theme?: "time" | "life" | "discovery" | "imagination" | "learning" | "authoring" | "writing" | "process" | "connection";
   className?: string;
   size?: "sm" | "md" | "lg";
 }
