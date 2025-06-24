@@ -11854,8 +11854,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const user = req.user;
       
-      // Check if user is a founding member
-      if (!user.isFoundingAuthor && !user.isFoundingReader && !user.lifetimeMembership) {
+      // Get user details from database to check founding member status
+      const userDetails = await storage.getUser(user.id || user.id);
+      const isFoundingMember = userDetails && (userDetails.isFoundingAuthor || userDetails.isFoundingReader || userDetails.lifetimeMembership);
+      
+      if (!isFoundingMember) {
         return res.status(403).json({ 
           error: 'This feature is only available to founding members',
           message: 'Quick Quote AI reflection generation is a founding member exclusive feature.'

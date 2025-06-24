@@ -57,7 +57,10 @@ export async function submitQuote(
     // Handle AI reflection generation for founding members
     let finalReflection = data.reflection || '';
     
-    if (!finalReflection && options.enableAIReflection && options.user?.isFoundingAuthor) {
+    // Check if user is any type of founding member
+    const isFoundingMember = options.user?.isFoundingAuthor || options.user?.isFoundingReader || options.user?.lifetimeMembership;
+    
+    if (!finalReflection && options.enableAIReflection && isFoundingMember) {
       console.log('🤖 Generating AI reflection for founding member');
       try {
         const aiResponse = await apiRequest("POST", '/api/ai/generate-quote-reflection', {
