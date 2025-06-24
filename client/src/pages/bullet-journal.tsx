@@ -346,7 +346,7 @@ export default function BulletJournal() {
                           </p>
                           <p className="mb-2">{entry.content}</p>
                           {entry.tags.length > 0 && (
-                            <div className="flex flex-wrap gap-1">
+                            <div className="flex flex-wrap gap-1 mb-2">
                               {entry.tags.map((tag, index) => (
                                 <Badge key={index} variant="secondary" className="text-xs">
                                   <Tag className="w-3 h-3 mr-1" />
@@ -444,6 +444,15 @@ export default function BulletJournal() {
                           <p className="text-sm text-muted-foreground">
                             Set on: {new Date(goal.targetDate).toLocaleDateString()}
                           </p>
+                          {goal.tags && goal.tags.length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-2">
+                              {goal.tags.map((tag, index) => (
+                                <Badge key={index} variant="secondary" className="text-xs">
+                                  {tag}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
                         </div>
                         <div className="space-y-2">
                           <div className="flex justify-between text-sm">
@@ -456,6 +465,15 @@ export default function BulletJournal() {
                           <Button size="sm" variant="outline">
                             <TrendingUp className="w-3 h-3 mr-1" />
                             Update Progress
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => deleteGoalMutation.mutate(goal.id)}
+                            className="text-red-600 hover:text-red-700"
+                          >
+                            <Trash2 className="w-3 h-3 mr-1" />
+                            Delete
                           </Button>
                         </div>
                       </div>
@@ -534,8 +552,17 @@ export default function BulletJournal() {
                           Use in Journal
                         </Button>
                         <Button size="sm" variant="outline">
-                          <Star className="w-3 h-3 mr-1" />
-                          Favorite
+                          <Star className={`w-3 h-3 mr-1 ${prompt.isFavorite ? 'fill-current text-yellow-500' : ''}`} />
+                          {prompt.isFavorite ? 'Favorited' : 'Favorite'}
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => deletePromptMutation.mutate(prompt.id)}
+                          className="text-red-600 hover:text-red-700"
+                        >
+                          <Trash2 className="w-3 h-3 mr-1" />
+                          Delete
                         </Button>
                       </div>
                     </div>
