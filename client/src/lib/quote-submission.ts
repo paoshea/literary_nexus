@@ -80,7 +80,12 @@ export async function submitQuote(
     if (!finalReflection && options.enableAIReflection && isFoundingMember) {
       console.log('🤖 Generating AI reflection for founding member');
       try {
-        const aiResponse = await apiRequest("POST", '/api/ai/generate-quote-reflection', {
+        // Force authentication with fetch directly
+        const aiResponse = await fetch('/api/ai/generate-quote-reflection', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
           credentials: 'include',
           body: JSON.stringify({
             quoteText: data.quoteText,
@@ -91,12 +96,14 @@ export async function submitQuote(
         });
         
         if (!aiResponse.ok) {
-          throw new Error(`AI reflection failed: ${aiResponse.status}`);
+          const errorText = await aiResponse.text();
+          console.error('❌ AI reflection failed:', aiResponse.status, errorText);
+          throw new Error(`AI reflection failed: ${aiResponse.status} - ${errorText}`);
         }
         
         const aiResult = await aiResponse.json();
         finalReflection = aiResult.reflection || '';
-        console.log('✨ AI-generated reflection:', finalReflection.substring(0, 100) + '...');
+        console.log('✨ AI-generated reflection received:', finalReflection.substring(0, 100) + '...');
       } catch (error) {
         console.log('⚠️ AI reflection error, proceeding without:', error);
       }

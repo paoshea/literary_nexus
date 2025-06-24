@@ -33,6 +33,7 @@ export function TierCelebration({ trigger = false }: TierCelebrationProps) {
     const hasSeenCelebration = localStorage.getItem(celebrationKey);
 
     if (!hasSeenCelebration) {
+      console.log('🎉 Showing tier celebration for', getUserTier(user));
       setIsVisible(true);
       localStorage.setItem(celebrationKey, 'true');
       
