@@ -80,6 +80,7 @@ export function UltraDeploymentSafeHeader() {
       label: "Author",
       items: [
         { path: "/author-books", label: "Create & Edit Books", desc: "Write and manage books" },
+        { path: "/bullet-journal", label: "Bullet Journal", desc: "Daily journal, goals, and AI prompts" },
         { path: "/tag-recommendations", label: "Tag Recommendations", desc: "Personalized AI tag discovery" },
         { path: "/author-writing-progress", label: "Writing Progress", desc: "Track goals, milestones & notifications" },
         { path: "/author-notification-settings", label: "Notification Settings", desc: "Customize writing motivation alerts" },

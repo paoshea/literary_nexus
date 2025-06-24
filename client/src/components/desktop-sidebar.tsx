@@ -41,6 +41,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
     icon: PenTool,
     items: [
       { href: "/author-books", label: "Create & Edit Books", description: "Write and manage books" },
+      { href: "/bullet-journal", label: "Bullet Journal", description: "Daily journal, goals, and AI prompts" },
       { href: "/new-book", label: "New Book", description: "Start writing" },
       { href: "/quote-books", label: "Quote Collections", description: "Personal quote books" },
       { href: "/photo-stories", label: "Photo Story Books", description: "Multimedia content with collaboration" },

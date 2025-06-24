@@ -12,6 +12,7 @@ export function DeploymentSafeHeader() {
     { href: "/", label: "Home", description: "Dashboard overview" },
     { href: "/books", label: "Reader Dashboard", description: "Your reading workspace" },
     { href: "/author-books", label: "Create & Edit Books", description: "Write and manage books" },
+    { href: "/bullet-journal", label: "Bullet Journal", description: "Daily journal, goals, and AI prompts" },
     { href: "/self-publishing-marketplace", label: "Marketplace", description: "Publish and sell" },
     { href: "/analytics", label: "Analytics", description: "Performance insights" },
     { href: "/community", label: "Community", description: "Collaborative features" },

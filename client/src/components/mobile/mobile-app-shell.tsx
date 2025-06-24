@@ -232,6 +232,7 @@ function MobileSidebar({ navigate, user }: { navigate: (path: string) => void; u
     { path: '/', icon: Home, label: 'Home' },
     { path: '/dashboard', icon: TrendingUp, label: 'Dashboard' },
     { path: '/books', icon: Book, label: 'My Books' },
+    { path: '/bullet-journal', icon: Target, label: 'Bullet Journal' },
     { path: '/tag-recommendations', icon: Sparkles, label: 'Tag Discovery' },
     { path: '/analytics', icon: TrendingUp, label: 'Analytics' },
     { path: '/community', icon: Users, label: 'Community' },
