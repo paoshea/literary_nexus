@@ -15526,6 +15526,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete('/api/bullet-journal/entries/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const entryId = parseInt(req.params.id);
+      const userId = req.user.id;
+      
+      // Verify entry belongs to user before deletion
+      const entries = await storage.getBulletJournalEntriesByUserId(userId);
+      const entryToDelete = entries.find(e => e.id === entryId);
+      
+      if (!entryToDelete) {
+        return res.status(404).json({ error: 'Entry not found or unauthorized' });
+      }
+      
+      await storage.deleteBulletJournalEntry(entryId);
+      console.log(`Deleted bullet journal entry ${entryId} for user ${userId}`);
+      res.json({ success: true, deletedId: entryId });
+    } catch (error) {
+      console.error('Error deleting bullet journal entry:', error);
+      res.status(500).json({ error: 'Failed to delete entry' });
+    }
+  });
+
+  app.patch('/api/bullet-journal/entries/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const entryId = parseInt(req.params.id);
+      const userId = req.user.id;
+      const updateData = req.body;
+      
+      // Verify entry belongs to user before update
+      const entries = await storage.getBulletJournalEntriesByUserId(userId);
+      const entryToUpdate = entries.find(e => e.id === entryId);
+      
+      if (!entryToUpdate) {
+        return res.status(404).json({ error: 'Entry not found or unauthorized' });
+      }
+      
+      const updatedEntry = await storage.updateBulletJournalEntry(entryId, updateData);
+      console.log(`Updated bullet journal entry ${entryId} for user ${userId}`);
+      res.json(updatedEntry[0]);
+    } catch (error) {
+      console.error('Error updating bullet journal entry:', error);
+      res.status(500).json({ error: 'Failed to update entry' });
+    }
+  });
+
   app.post("/api/bullet-journal/goals", isAuthenticated, async (req, res) => {
     try {
       const { title, description, category, targetValue, targetDate } = req.body;
@@ -15558,6 +15603,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching bullet journal goals:", error);
       res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.delete('/api/bullet-journal/goals/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const goalId = parseInt(req.params.id);
+      const userId = req.user.id;
+      
+      // Verify goal belongs to user before deletion
+      const goals = await storage.getBulletJournalGoalsByUserId(userId);
+      const goalToDelete = goals.find(g => g.id === goalId);
+      
+      if (!goalToDelete) {
+        return res.status(404).json({ error: 'Goal not found or unauthorized' });
+      }
+      
+      await storage.deleteBulletJournalGoal(goalId);
+      console.log(`Deleted bullet journal goal ${goalId} for user ${userId}`);
+      res.json({ success: true, deletedId: goalId });
+    } catch (error) {
+      console.error('Error deleting bullet journal goal:', error);
+      res.status(500).json({ error: 'Failed to delete goal' });
     }
   });
 
@@ -15630,6 +15697,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching bullet journal prompts:", error);
       res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.delete('/api/bullet-journal/prompts/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const promptId = parseInt(req.params.id);
+      const userId = req.user.id;
+      
+      // Verify prompt belongs to user before deletion
+      const prompts = await storage.getBulletJournalPromptsByUserId(userId);
+      const promptToDelete = prompts.find(p => p.id === promptId);
+      
+      if (!promptToDelete) {
+        return res.status(404).json({ error: 'Prompt not found or unauthorized' });
+      }
+      
+      await storage.deleteBulletJournalPrompt(promptId);
+      console.log(`Deleted bullet journal prompt ${promptId} for user ${userId}`);
+      res.json({ success: true, deletedId: promptId });
+    } catch (error) {
+      console.error('Error deleting bullet journal prompt:', error);
+      res.status(500).json({ error: 'Failed to delete prompt' });
     }
   });
 
