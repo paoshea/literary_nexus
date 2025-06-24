@@ -7928,6 +7928,144 @@ export class DatabaseStorage implements IStorage {
       return [];
     }
   }
+
+  // Bullet Journal Methods
+  async createBulletJournalEntry(entry: InsertBulletJournalEntry): Promise<BulletJournalEntry[]> {
+    return await db.insert(bulletJournalEntries).values(entry).returning();
+  }
+
+  async getBulletJournalEntriesByUserId(userId: string): Promise<BulletJournalEntry[]> {
+    return await db.select().from(bulletJournalEntries)
+      .where(eq(bulletJournalEntries.userId, userId))
+      .orderBy(desc(bulletJournalEntries.createdAt));
+  }
+
+  async updateBulletJournalEntry(id: number, entry: Partial<InsertBulletJournalEntry>): Promise<BulletJournalEntry[]> {
+    return await db.update(bulletJournalEntries).set(entry).where(eq(bulletJournalEntries.id, id)).returning();
+  }
+
+  async deleteBulletJournalEntry(id: number): Promise<void> {
+    await db.delete(bulletJournalEntries).where(eq(bulletJournalEntries.id, id));
+  }
+
+  async createBulletJournalGoal(goal: InsertBulletJournalGoal): Promise<BulletJournalGoal[]> {
+    return await db.insert(bulletJournalGoals).values(goal).returning();
+  }
+
+  async getBulletJournalGoalsByUserId(userId: string): Promise<BulletJournalGoal[]> {
+    return await db.select().from(bulletJournalGoals)
+      .where(eq(bulletJournalGoals.userId, userId))
+      .orderBy(desc(bulletJournalGoals.createdAt));
+  }
+
+  async updateBulletJournalGoal(id: number, goal: Partial<InsertBulletJournalGoal>): Promise<BulletJournalGoal[]> {
+    return await db.update(bulletJournalGoals).set(goal).where(eq(bulletJournalGoals.id, id)).returning();
+  }
+
+  async deleteBulletJournalGoal(id: number): Promise<void> {
+    await db.delete(bulletJournalGoals).where(eq(bulletJournalGoals.id, id));
+  }
+
+  async createBulletJournalPrompt(prompt: InsertBulletJournalPrompt): Promise<BulletJournalPrompt[]> {
+    return await db.insert(bulletJournalPrompts).values(prompt).returning();
+  }
+
+  async getBulletJournalPromptsByUserId(userId: string): Promise<BulletJournalPrompt[]> {
+    return await db.select().from(bulletJournalPrompts)
+      .where(eq(bulletJournalPrompts.userId, userId))
+      .orderBy(desc(bulletJournalPrompts.createdAt));
+  }
+
+  async updateBulletJournalPrompt(id: number, prompt: Partial<InsertBulletJournalPrompt>): Promise<BulletJournalPrompt[]> {
+    return await db.update(bulletJournalPrompts).set(prompt).where(eq(bulletJournalPrompts.id, id)).returning();
+  }
+
+  async deleteBulletJournalPrompt(id: number): Promise<void> {
+    await db.delete(bulletJournalPrompts).where(eq(bulletJournalPrompts.id, id));
+  }
+
+  async getBulletJournalStreak(userId: string): Promise<{ currentStreak: number; totalEntries: number; totalPoints: number }> {
+    const entries = await db.select().from(bulletJournalEntries)
+      .where(eq(bulletJournalEntries.userId, userId))
+      .orderBy(desc(bulletJournalEntries.entryDate));
+
+    const goals = await db.select().from(bulletJournalGoals)
+      .where(and(eq(bulletJournalGoals.userId, userId), eq(bulletJournalGoals.isCompleted, true)));
+
+    // Calculate streak
+    let currentStreak = 0;
+    const today = new Date().toISOString().split('T')[0];
+    const entryDates = [...new Set(entries.map(e => e.entryDate))].sort().reverse();
+
+    if (entryDates.length > 0) {
+      let checkDate = today;
+      for (const date of entryDates) {
+        if (date === checkDate || 
+            new Date(checkDate).getTime() - new Date(date).getTime() <= 24 * 60 * 60 * 1000) {
+          currentStreak++;
+          checkDate = new Date(new Date(date).getTime() - 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+        } else {
+          break;
+        }
+      }
+    }
+
+    // Calculate points (10 per entry, 50 per completed goal)
+    const totalPoints = (entries.length * 10) + (goals.length * 50);
+
+    return {
+      currentStreak,
+      totalEntries: entries.length,
+      totalPoints
+    };
+  }
+
+  async getBulletJournalAchievements(userId: string): Promise<any[]> {
+    const streak = await this.getBulletJournalStreak(userId);
+    const achievements = [];
+
+    if (streak.totalEntries >= 1) {
+      achievements.push({
+        id: 'first_entry',
+        title: 'First Entry',
+        description: 'Created your first bullet journal entry',
+        icon: 'Trophy',
+        earned: true
+      });
+    }
+
+    if (streak.currentStreak >= 3) {
+      achievements.push({
+        id: 'streak_3',
+        title: 'Consistent Writer',
+        description: 'Maintained a 3-day writing streak',
+        icon: 'Flame',
+        earned: true
+      });
+    }
+
+    if (streak.currentStreak >= 7) {
+      achievements.push({
+        id: 'streak_7',
+        title: 'Week Warrior',
+        description: 'Maintained a 7-day writing streak',
+        icon: 'Zap',
+        earned: true
+      });
+    }
+
+    if (streak.totalEntries >= 30) {
+      achievements.push({
+        id: 'entries_30',
+        title: 'Prolific Writer',
+        description: 'Created 30 bullet journal entries',
+        icon: 'BookOpen',
+        earned: true
+      });
+    }
+
+    return achievements;
+  }
 }
 
 export const storage = new DatabaseStorage();
