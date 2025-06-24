@@ -35,10 +35,7 @@ export default function ReadingStats() {
   return (
     <div className="container mx-auto py-6 space-y-6">
       <div className="text-center mb-8">
-        <blockquote className="text-lg italic text-gray-700 dark:text-gray-300 mb-2">
-          "Books are the nearest thing to a time machine humans have ever made."
-        </blockquote>
-        <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">— Unknown</p>
+        <InspirationalQuote theme="readers" className="mb-4" />
         <h1 className="text-3xl font-bold">Reading Statistics</h1>
         <p className="text-muted-foreground">Track your reading progress and achievements</p>
       </div>
