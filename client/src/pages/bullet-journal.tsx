@@ -101,39 +101,60 @@ export default function BulletJournal() {
 
   // Create journal entry mutation
   const createEntryMutation = useMutation({
-    mutationFn: (data: any) => apiRequest('/api/bullet-journal/entries', {
-      method: 'POST',
-      body: JSON.stringify(data)
-    }),
-    onSuccess: () => {
+    mutationFn: (data: any) => {
+      console.log('Creating entry:', data);
+      return apiRequest('/api/bullet-journal/entries', {
+        method: 'POST',
+        body: JSON.stringify(data),
+        headers: { 'Content-Type': 'application/json' }
+      });
+    },
+    onSuccess: (data) => {
+      console.log('Entry created successfully:', data);
       queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/entries'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/streak'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/achievements'] });
       setNewEntry('');
       setNewEntryTags('');
-    }
+    },
+    onError: (error) => console.error('Entry creation failed:', error)
   });
 
   // Create goal mutation
   const createGoalMutation = useMutation({
-    mutationFn: (data: any) => apiRequest('/api/bullet-journal/goals', {
-      method: 'POST',
-      body: JSON.stringify(data)
-    }),
-    onSuccess: () => {
+    mutationFn: (data: any) => {
+      console.log('Creating goal:', data);
+      return apiRequest('/api/bullet-journal/goals', {
+        method: 'POST',
+        body: JSON.stringify(data),
+        headers: { 'Content-Type': 'application/json' }
+      });
+    },
+    onSuccess: (data) => {
+      console.log('Goal created successfully:', data);
       queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/goals'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/achievements'] });
       setNewGoal({ title: '', description: '', targetValue: 0, targetDate: '' });
-    }
+    },
+    onError: (error) => console.error('Goal creation failed:', error)
   });
 
   // Generate AI prompt mutation
   const generatePromptMutation = useMutation({
-    mutationFn: (keywords: string) => apiRequest('/api/bullet-journal/prompts/generate', {
-      method: 'POST',
-      body: JSON.stringify({ keywords })
-    }),
-    onSuccess: () => {
+    mutationFn: (keywords: string) => {
+      console.log('Generating prompt:', keywords);
+      return apiRequest('/api/bullet-journal/prompts/generate', {
+        method: 'POST',
+        body: JSON.stringify({ keywords }),
+        headers: { 'Content-Type': 'application/json' }
+      });
+    },
+    onSuccess: (data) => {
+      console.log('Prompt generated successfully:', data);
       queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/prompts'] });
       setPromptKeywords('');
-    }
+    },
+    onError: (error) => console.error('Prompt generation failed:', error)
   });
 
   const handleAddEntry = () => {
