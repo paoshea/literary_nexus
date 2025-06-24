@@ -253,6 +253,16 @@ export function UltraDeploymentSafeHeader() {
             >
               <User className="h-4 w-4" />
             </button>
+            <button 
+              onClick={() => {
+                console.log('🚪 Logging out from header...');
+                window.location.href = "/api/logout";
+              }}
+              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-bold ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-red-100 hover:text-red-700 h-9 px-4 py-2 text-red-600 border-2 border-red-300 bg-red-50"
+              title="Sign Out"
+            >
+              🚪 SIGN OUT
+            </button>
             {/* Mobile Menu Toggle */}
             <button 
               onClick={(e) => {
