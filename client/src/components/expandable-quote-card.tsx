@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { useEnhancedTheme } from "@/components/enhanced-theme-provider";
 
 interface ExpandableQuoteCardProps {
   quote: {
@@ -36,6 +37,7 @@ export function ExpandableQuoteCard({
   children 
 }: ExpandableQuoteCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const { currentTheme, settings } = useEnhancedTheme();
   
   // Check if content needs expansion
   const quoteNeedsExpansion = quote.quoteText.length > 200;
@@ -49,6 +51,26 @@ export function ExpandableQuoteCard({
   };
 
   const colors = themeColors || defaultThemeColors;
+
+  // Dynamic Read More button styling based on theme
+  const getReadMoreButtonStyles = () => {
+    const baseStyles = "w-full mt-2 h-8 text-xs transition-all duration-200 font-medium border";
+    
+    // Theme-adaptive contrast styling
+    switch (currentTheme) {
+      case 'dark':
+        return `${baseStyles} text-blue-400 hover:text-blue-300 hover:bg-blue-950/50 border-blue-800/50 hover:border-blue-600`;
+      case 'warm':
+        return `${baseStyles} text-amber-700 hover:text-amber-800 hover:bg-amber-100/50 border-amber-300 hover:border-amber-500`;
+      case 'contrast':
+        return `${baseStyles} text-white bg-black hover:bg-gray-800 border-white hover:border-gray-300`;
+      case 'blue-hour':
+        return `${baseStyles} text-blue-200 hover:text-blue-100 hover:bg-blue-900/50 border-blue-700 hover:border-blue-500`;
+      default:
+        // Light theme and system default
+        return `${baseStyles} text-blue-600 hover:text-blue-700 hover:bg-blue-50 border-blue-200 hover:border-blue-400`;
+    }
+  };
 
   return (
     <Card 
@@ -120,7 +142,7 @@ export function ExpandableQuoteCard({
             variant="ghost"
             size="sm"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="w-full mt-2 h-8 text-xs text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+            className={getReadMoreButtonStyles()}
           >
             {isExpanded ? (
               <>

@@ -29,12 +29,20 @@ export function ThemeCustomizationPanel() {
     return userLevel >= requiredLevel || isFoundingMember;
   };
 
-  const ThemePreview = ({ theme }: { theme: any }) => (
+  const ThemePreview = ({ 
+    theme, 
+    onClick, 
+    className = '' 
+  }: { 
+    theme: any; 
+    onClick?: () => void; 
+    className?: string; 
+  }) => (
     <div 
-      className={`relative h-20 rounded-lg overflow-hidden border-2 cursor-pointer transition-all ${
+      className={`relative h-20 rounded-lg overflow-hidden border-2 transition-all ${
         currentTheme === theme.id ? 'border-blue-500 ring-2 ring-blue-200' : 'border-gray-200 hover:border-gray-300'
-      } ${!hasAccess(theme.tier || 'free') ? 'cursor-not-allowed opacity-75' : ''}`}
-      onClick={() => {
+      } ${className}`}
+      onClick={onClick || (() => {
         if (hasAccess(theme.tier || 'free')) {
           console.log('Theme preview clicked:', theme.id);
           // Set as base theme immediately and disable time-adaptive if it's enabled
@@ -45,7 +53,7 @@ export function ThemeCustomizationPanel() {
           });
           previewTheme(theme.id);
         }
-      }}
+      })}
     >
       <div className={`h-full w-full ${theme.preview}`}>
         <div className="p-2 h-full flex flex-col justify-between">
@@ -138,7 +146,16 @@ export function ThemeCustomizationPanel() {
                 {availableThemes.map(theme => (
                   <div key={theme.id} className="space-y-2">
                     <div className="relative">
-                      <ThemePreview theme={theme} />
+                      <ThemePreview 
+                        theme={theme} 
+                        onClick={() => {
+                          if (hasAccess(theme.tier || 'free')) {
+                            console.log('Theme preview clicked:', theme.id);
+                            previewTheme(theme.id);
+                          }
+                        }}
+                        className={hasAccess(theme.tier || 'free') ? 'cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all' : 'cursor-not-allowed opacity-50'}
+                      />
                       {!hasAccess(theme.tier || 'free') && (
                         <div className="absolute inset-0 bg-black bg-opacity-50 rounded-lg flex items-center justify-center">
                           <Lock className="w-6 h-6 text-white" />
@@ -349,7 +366,15 @@ export function ThemeCustomizationPanel() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Button variant="outline" className="w-full">
+                <Button 
+                  variant="outline" 
+                  className="w-full hover:bg-purple-50 hover:border-purple-300 transition-colors"
+                  onClick={() => {
+                    console.log('Custom Theme Builder clicked');
+                    // Future: Navigate to custom theme builder page
+                    alert('Custom Theme Builder coming soon for Publisher tier users!');
+                  }}
+                >
                   <Palette className="w-4 h-4 mr-2" />
                   Custom Theme Builder
                   <Badge className="ml-2">Publisher</Badge>
@@ -363,10 +388,21 @@ export function ThemeCustomizationPanel() {
       {/* Action Buttons */}
       <div className="flex justify-center gap-4">
         <Button 
-          onClick={resetPreview} 
+          onClick={() => {
+            console.log('Reset Preview clicked');
+            resetPreview();
+            // Show visual feedback
+            const btn = document.activeElement as HTMLButtonElement;
+            if (btn) {
+              btn.textContent = 'Reset Complete!';
+              setTimeout(() => {
+                btn.textContent = 'Reset Preview';
+              }, 1500);
+            }
+          }} 
           variant="outline" 
           size="sm"
-          className="border border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 shadow-sm"
+          className="border border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 shadow-sm transition-all"
         >
           Reset Preview
         </Button>
@@ -385,10 +421,24 @@ export function ThemeCustomizationPanel() {
             
             // Also trigger a settings update to force re-render
             updateSettings({});
+            
+            // Show visual feedback
+            const btn = document.activeElement as HTMLButtonElement;
+            if (btn) {
+              const originalText = btn.textContent;
+              btn.textContent = 'Applied Successfully!';
+              btn.classList.add('bg-green-600', 'hover:bg-green-700', 'border-green-600');
+              btn.classList.remove('bg-blue-600', 'hover:bg-blue-700', 'border-blue-600');
+              setTimeout(() => {
+                btn.textContent = originalText;
+                btn.classList.remove('bg-green-600', 'hover:bg-green-700', 'border-green-600');
+                btn.classList.add('bg-blue-600', 'hover:bg-blue-700', 'border-blue-600');
+              }, 2000);
+            }
           }} 
           variant="default" 
           size="sm"
-          className="bg-blue-600 hover:bg-blue-700 text-white border border-blue-600 hover:border-blue-700 shadow-sm"
+          className="bg-blue-600 hover:bg-blue-700 text-white border border-blue-600 hover:border-blue-700 shadow-sm transition-all"
         >
           Apply Changes
         </Button>
