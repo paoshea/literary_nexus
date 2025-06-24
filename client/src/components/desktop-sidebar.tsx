@@ -40,6 +40,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Writing", 
     icon: PenTool,
     items: [
+      { href: "/writer-dashboard", label: "Your Library & Writing Experience", description: "Writing dashboard and library overview" },
       { href: "/author-books", label: "Create & Edit Books", description: "Write and manage books" },
       { href: "/bullet-journal", label: "Bullet Journal", description: "Daily journal, goals, and AI prompts" },
       { href: "/new-book", label: "New Book", description: "Start writing" },
@@ -48,8 +49,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/author-writing-progress", label: "Writing Progress", description: "Track goals, milestones & notifications" },
       { href: "/author-notification-settings", label: "Notification Settings", description: "Customize writing motivation alerts" },
       { href: "/author-gamification", label: "Author Achievements", description: "Writing progress" },
-      { href: "/ai-assistant", label: "AI Assistant", description: "Writing help" },
-      { href: "/writing-analytics", label: "Writing Analytics", description: "Author insights" }
+      { href: "/ai-assistant", label: "AI Assistant", description: "Writing help" }
     ]
   },
   {
@@ -67,6 +67,8 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Analytics",
     icon: TrendingUp,
     items: [
+      { href: "/reading-analytics", label: "Reading Analytics", description: "Track reading patterns and habits" },
+      { href: "/writing-analytics", label: "Writing Analytics", description: "Track writing progress and insights" },
       { href: "/real-time-analytics", label: "Real-Time Analytics", description: "AI-powered live analytics with ML insights" },
       { href: "/predictive-analytics", label: "Predictive Analytics", description: "AI-powered forecasting" },
       { href: "/prediction-reports", label: "Reports", description: "Detailed prediction analytics" },

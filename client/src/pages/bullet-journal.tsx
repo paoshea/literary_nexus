@@ -164,7 +164,8 @@ export default function BulletJournal() {
       category: 'personal',
       targetValue: newGoal.targetValue || 1,
       // Ensure targetDate is either null or a valid date string
-      targetDate: newGoal.targetDate ? newGoal.targetDate : null
+      targetDate: newGoal.targetDate ? newGoal.targetDate : null,
+      tags: selectedGoalTags
     };
     
     createGoalMutation.mutate(goalData);
