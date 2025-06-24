@@ -215,10 +215,12 @@ export default function CommunitySection() {
                 </p>
               </div>
               {!isFoundingMember && (
-                <Button variant="outline" className="text-sm sm:text-base">
-                  <Star className="w-4 h-4 mr-2" />
-                  Explore Collections
-                </Button>
+                <Link href="/collaborative-quote-book">
+                  <Button variant="outline" className="text-sm sm:text-base">
+                    <Star className="w-4 h-4 mr-2" />
+                    Explore Collections
+                  </Button>
+                </Link>
               )}
             </div>
           </CardContent>

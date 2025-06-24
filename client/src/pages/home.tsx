@@ -688,10 +688,12 @@ export default function Home() {
                   Contribute to Family Book
                 </Link>
               </Button>
-              <Button variant="outline" className="border-white text-white hover:bg-white hover:text-purple-600">
-                <Star className="w-4 h-4 mr-2" />
-                Explore Collections
-              </Button>
+              <Link href="/community">
+                <Button variant="outline" className="border-white text-white hover:bg-white hover:text-purple-600">
+                  <Star className="w-4 h-4 mr-2" />
+                  Explore Collections
+                </Button>
+              </Link>
             </div>
           </CardContent>
         </Card>
