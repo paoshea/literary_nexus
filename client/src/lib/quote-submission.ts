@@ -60,6 +60,17 @@ export async function submitQuote(
     // Check if user is any type of founding member
     const isFoundingMember = options.user?.isFoundingAuthor || options.user?.isFoundingReader || options.user?.lifetimeMembership;
     
+    console.log('🔍 AI Reflection Check:', {
+      hasReflection: !!finalReflection,
+      enableAIReflection: options.enableAIReflection,
+      isFoundingMember: isFoundingMember,
+      userFlags: {
+        isFoundingAuthor: options.user?.isFoundingAuthor,
+        isFoundingReader: options.user?.isFoundingReader,
+        lifetimeMembership: options.user?.lifetimeMembership
+      }
+    });
+    
     if (!finalReflection && options.enableAIReflection && isFoundingMember) {
       console.log('🤖 Generating AI reflection for founding member');
       try {
@@ -73,9 +84,13 @@ export async function submitQuote(
           })
         });
         
+        if (!aiResponse.ok) {
+          throw new Error(`AI reflection failed: ${aiResponse.status}`);
+        }
+        
         const aiResult = await aiResponse.json();
         finalReflection = aiResult.reflection || '';
-        console.log('✨ AI-generated reflection:', finalReflection);
+        console.log('✨ AI-generated reflection:', finalReflection.substring(0, 100) + '...');
       } catch (error) {
         console.log('⚠️ AI reflection error, proceeding without:', error);
       }

@@ -11875,7 +11875,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      console.log(`Generating AI reflection for founding member: ${user.firstName} ${user.lastName} (${user.email})`);
+      console.log(`🤖 Generating AI reflection for founding member: ${userDetails.firstName} ${userDetails.lastName} (${userDetails.email})`);
+      console.log('📝 Request data:', { quoteText: req.body.quoteText, author: req.body.author, theme: req.body.theme });
       
       // Generate AI reflection using the consolidated AI service
       const { aiService: consolidatedAiService } = await import('./ai-service');
