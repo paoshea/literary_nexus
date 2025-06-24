@@ -630,7 +630,7 @@ export default function Home() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Link href="/quote-book">
+              <Link href="/quote-books">
                 <Button variant="ghost" className="w-full">Manage Quote Books</Button>
               </Link>
             </CardContent>
