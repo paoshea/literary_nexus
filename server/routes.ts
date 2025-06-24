@@ -15524,21 +15524,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { keywords } = req.body;
       const userId = req.user.id;
+      const user = await storage.getUser(userId);
 
-      // Simple prompt generation without AI for now
-      const promptTemplates = [
-        `Reflect on how ${keywords} has influenced your perspective recently.`,
-        `What new insights about ${keywords} did you discover this week?`,
-        `Describe a moment when ${keywords} challenged your thinking.`,
-        `How has your relationship with ${keywords} evolved over time?`,
-        `What would you tell someone who is struggling with ${keywords}?`
-      ];
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
 
-      const randomPrompt = promptTemplates[Math.floor(Math.random() * promptTemplates.length)];
+      let generatedPrompt;
+
+      try {
+        // Use AI service to generate personalized prompts with user's API key
+        const { aiService } = await import("./ai-service");
+        
+        const aiPrompt = `Create a thoughtful, introspective bullet journal prompt based on these keywords: ${keywords}. 
+        The prompt should encourage self-reflection, personal growth, and mindfulness. 
+        Make it engaging and thought-provoking, suitable for daily journaling. 
+        Keep it to 1-2 sentences and make it personal and actionable.`;
+
+        const aiResponse = await aiService.generateContent(user, {
+          draftText: aiPrompt,
+          expansionType: 'creative_writing',
+          styleOptions: { tone: 'reflective', style: 'personal' },
+          targetLength: 'short'
+        });
+
+        generatedPrompt = aiResponse.generatedContent || aiPrompt;
+      } catch (aiError) {
+        console.log("AI generation failed, using template:", aiError.message);
+        
+        // Fallback to templates if AI fails
+        const promptTemplates = [
+          `Reflect on how ${keywords} has influenced your perspective recently.`,
+          `What new insights about ${keywords} did you discover this week?`,
+          `Describe a moment when ${keywords} challenged your thinking.`,
+          `How has your relationship with ${keywords} evolved over time?`,
+          `What would you tell someone who is struggling with ${keywords}?`
+        ];
+        
+        generatedPrompt = promptTemplates[Math.floor(Math.random() * promptTemplates.length)];
+      }
 
       const promptData = {
         userId,
-        promptText: randomPrompt,
+        promptText: generatedPrompt,
         keywords: keywords.split(',').map((k: string) => k.trim()),
         category: 'generated',
         isFavorite: false,
