@@ -3734,15 +3734,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Photo Story CRUD routes
   app.post('/api/photo-stories', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.id || req.user.id;
-      const storyData = {
-        ...req.body,
+      const { title, description, template, storyData, hasPhotos } = req.body;
+      const userId = req.user.id;
+
+      console.log('📝 Creating photo story with request body:', {
+        title: title,
+        description: description,
+        template: template,
+        hasStoryData: !!storyData,
+        userId: userId
+      });
+
+      if (!title || title.trim() === '') {
+        return res.status(400).json({ message: 'Title is required for photo story creation' });
+      }
+
+      const photoStoryData = {
+        title: title.trim(),
+        description: description || null,
+        template: template || 'modern',
+        story_data: storyData || {},
+        hasPhotos: hasPhotos || false,
         userId,
         createdAt: new Date(),
         updatedAt: new Date()
       };
       
-      const story = await storage.createPhotoStory(storyData);
+      const story = await storage.createPhotoStory(photoStoryData);
       res.json(story);
     } catch (error) {
       console.error('Error creating photo story:', error);

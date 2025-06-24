@@ -127,20 +127,33 @@ export default function Home() {
           // If Family Book doesn't exist, create it
           console.log('📝 Family Book not found, creating collaborative Family Book...');
           try {
-            const newBook = await apiRequest('POST', '/api/photo-stories', {
+            const response = await fetch('/api/photo-stories', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              credentials: 'include',
               body: JSON.stringify({
                 title: "Family Book of Favorite Quotes",
+                description: "A collaborative collection of favorite quotes from founding members",
                 template: "quote_book",
                 storyData: {
                   quotes: [],
                   settings: {
                     isCollaborative: true,
-                    description: "A collaborative collection of favorite quotes from our founding members."
+                    theme: 'inspiration',
+                    aiEnabled: true,
+                    publicViewEnabled: true
                   }
                 }
               })
             });
-            const newBookData = await newBook.json();
+            
+            if (!response.ok) {
+              throw new Error(`Failed to create Family Book: ${response.status}`);
+            }
+            
+            const newBookData = await response.json();
             targetBookId = newBookData.id;
             console.log('✅ Created new Family Book with ID:', targetBookId);
           } catch (error) {
@@ -156,20 +169,33 @@ export default function Home() {
         } else {
           console.log('📝 Creating new quote book...');
           // Create a default quote book if none exists
-          const newBook = await apiRequest('POST', '/api/photo-stories', {
-            title: "My Quote Collection",
-            description: "A collection of meaningful quotes",
-            template: 'quote_book',
-            storyData: { 
-              quotes: [],
-              settings: {
-                theme: 'inspiration',
-                aiEnabled: true,
-                publicViewEnabled: false
+          const response = await fetch('/api/photo-stories', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            credentials: 'include',
+            body: JSON.stringify({
+              title: "My Quote Collection",
+              description: "A collection of meaningful quotes",
+              template: 'quote_book',
+              storyData: { 
+                quotes: [],
+                settings: {
+                  theme: 'inspiration',
+                  aiEnabled: true,
+                  publicViewEnabled: false
+                }
               }
-            }
+            })
           });
-          targetBookId = (newBook as any).id;
+          
+          if (!response.ok) {
+            throw new Error(`Failed to create quote book: ${response.status}`);
+          }
+          
+          const newBook = await response.json();
+          targetBookId = newBook.id;
           console.log('✅ New quote book created:', targetBookId);
         }
       }
