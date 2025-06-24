@@ -28,8 +28,8 @@ import {
   Zap,
   Trash2,
   Heart,
-  Lightbulb,
-  Sun
+  Sun,
+  Lightbulb
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
