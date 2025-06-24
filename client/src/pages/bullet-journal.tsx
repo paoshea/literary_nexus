@@ -25,7 +25,11 @@ import {
   Wand2,
   Flame,
   Trophy,
-  Zap
+  Zap,
+  Trash2,
+  Heart,
+  Lightbulb,
+  Sun
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -69,6 +73,7 @@ export default function BulletJournal() {
   const [newEntryTags, setNewEntryTags] = useState('');
   const [newGoal, setNewGoal] = useState({ title: '', description: '', targetValue: 0, targetDate: '' });
   const [promptKeywords, setPromptKeywords] = useState('');
+  const [thoughtOfTheDay, setThoughtOfTheDay] = useState('');
 
   // Gamification data
   const { data: streakData } = useQuery({
@@ -98,6 +103,30 @@ export default function BulletJournal() {
     queryKey: ['/api/bullet-journal/prompts'],
     enabled: !!user
   });
+
+  // Generate daily thought on component mount
+  useEffect(() => {
+    const generateDailyThought = async () => {
+      try {
+        const response = await apiRequest('/api/bullet-journal/daily-thought', 'POST', {});
+        setThoughtOfTheDay(response.thought);
+      } catch (error) {
+        // Fallback to inspirational quotes if AI fails
+        const fallbackThoughts = [
+          "Every small step forward is progress worth celebrating.",
+          "Your thoughts shape your reality - make them count.",
+          "Today is a blank page. What story will you write?",
+          "Growth happens outside your comfort zone.",
+          "Gratitude transforms what we have into enough."
+        ];
+        setThoughtOfTheDay(fallbackThoughts[Math.floor(Math.random() * fallbackThoughts.length)]);
+      }
+    };
+
+    if (user) {
+      generateDailyThought();
+    }
+  }, [user]);
 
   // Create journal entry mutation
   const createEntryMutation = useMutation({
