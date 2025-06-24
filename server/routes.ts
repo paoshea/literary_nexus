@@ -3753,7 +3753,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         title: title.trim(),
         description: description || null,
         template: template || 'modern',
-        story_data: storyData || {},
+        story_data: storyData || { quotes: [], settings: {} },
         hasPhotos: hasPhotos || false,
         userId,
         createdAt: new Date(),
