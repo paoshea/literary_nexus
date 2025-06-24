@@ -19,6 +19,7 @@ import {
   ArrowLeft
 } from "lucide-react";
 import { Link } from "wouter";
+import { ExpandableQuoteCard } from "@/components/expandable-quote-card";
 
 const mockQuotes = [
   {
@@ -171,59 +172,49 @@ export default function DemoQuoteBook() {
 
             {/* Quotes Tab */}
             {activeTab === "quotes" && (
-              <div className="space-y-4">
+              <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-1">
                 {mockQuotes.map((quote) => (
-                  <Card 
-                    key={quote.id} 
-                    className={`transition-all cursor-pointer hover:shadow-lg ${
-                      selectedQuote?.id === quote.id ? 'ring-2 ring-amber-400 shadow-lg' : ''
-                    }`}
-                    onClick={() => setSelectedQuote(quote)}
+                  <ExpandableQuoteCard
+                    key={quote.id}
+                    quote={{
+                      id: quote.id,
+                      quoteText: quote.quoteText,
+                      author: quote.author,
+                      theme: quote.theme,
+                      source: quote.source,
+                      reflection: quote.comments[0]?.text || "",
+                      contributor: {
+                        id: quote.contributor.name.toLowerCase().replace(/\s+/g, '-'),
+                        name: quote.contributor.name,
+                        profileImageUrl: quote.contributor.avatar
+                      },
+                      createdAt: quote.createdAt
+                    }}
+                    className={selectedQuote?.id === quote.id ? 'ring-2 ring-amber-400 shadow-lg' : ''}
                   >
-                    <CardHeader className="pb-2 sm:pb-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-                          <Avatar className="h-6 w-6 sm:h-8 sm:w-8 flex-shrink-0">
-                            <AvatarImage src={quote.contributor.avatar} />
-                            <AvatarFallback>{quote.contributor.name[0]}</AvatarFallback>
-                          </Avatar>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs sm:text-sm font-medium truncate">{quote.contributor.name}</p>
-                            <p className="text-xs text-muted-foreground">{formatDate(quote.createdAt)}</p>
-                          </div>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 sm:gap-4">
+                        <div className="flex items-center gap-1">
+                          <Button variant="ghost" size="sm" className="h-7 sm:h-8 px-1 sm:px-2 text-xs">
+                            <Heart className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-1" />
+                            {quote.reactions.length}
+                          </Button>
+                          <Button variant="ghost" size="sm" className="h-7 sm:h-8 px-1 sm:px-2 text-xs">
+                            <MessageCircle className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-1" />
+                            {quote.comments.length}
+                          </Button>
                         </div>
-                        <Badge variant="secondary" className="capitalize text-xs flex-shrink-0">
-                          {quote.theme}
-                        </Badge>
                       </div>
-                    </CardHeader>
-                    <CardContent className="pt-0">
-                      <blockquote className="text-base sm:text-lg font-medium italic text-gray-800 dark:text-gray-200 mb-2 sm:mb-3 leading-relaxed">
-                        "{quote.quoteText}"
-                      </blockquote>
-                      <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 mb-3">
-                        — {quote.author} {quote.source && `(${quote.source})`}
-                      </p>
-                      
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 sm:gap-4">
-                          <div className="flex items-center gap-1">
-                            <Button variant="ghost" size="sm" className="h-7 sm:h-8 px-1 sm:px-2 text-xs">
-                              <Heart className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-1" />
-                              {quote.reactions.length}
-                            </Button>
-                            <Button variant="ghost" size="sm" className="h-7 sm:h-8 px-1 sm:px-2 text-xs">
-                              <MessageCircle className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-1" />
-                              {quote.comments.length}
-                            </Button>
-                          </div>
-                        </div>
-                        <Button variant="ghost" size="sm" className="h-7 sm:h-8 px-1 sm:px-2">
-                          <Share2 className="w-3 h-3 sm:w-4 sm:h-4" />
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="h-7 sm:h-8 px-1 sm:px-2"
+                        onClick={() => setSelectedQuote(quote)}
+                      >
+                        <Share2 className="w-3 h-3 sm:w-4 sm:h-4" />
+                      </Button>
+                    </div>
+                  </ExpandableQuoteCard>
                 ))}
               </div>
             )}

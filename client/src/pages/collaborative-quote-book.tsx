@@ -20,6 +20,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { QuoteReactions } from "@/components/QuoteReactions";
+import { ExpandableQuoteCard } from "@/components/expandable-quote-card";
 import { 
   BookOpen, 
   Plus, 
@@ -1078,190 +1079,153 @@ export default function CollaborativeQuoteBookWorking() {
                   </Card>
                 ))
               ) : quotes.length > 0 ? (
-                paginatedQuotes.map((quote: any) => {
-                  const themeColors = getThemeColors(quote.theme);
-                  return (
-                    <Card 
-                      key={quote.id} 
-                      className={`hover:shadow-lg transition-all duration-200 ${themeColors.bg} ${themeColors.border} ${themeColors.hover}`}
-                    >
-                      <CardContent className="pt-4 sm:pt-6 p-4 sm:p-6">
-                        <blockquote className="text-base sm:text-lg font-medium mb-3 sm:mb-4 leading-relaxed line-clamp-4">
-                          "{quote.quoteText}"
-                        </blockquote>
-                        
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-                          <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                            — {quote.author}
-                          </p>
-                          <Badge className={`text-xs self-start ${themeColors.badge}`}>
-                            {quote.theme}
-                          </Badge>
-                        </div>
+                paginatedQuotes.map((quote: any) => (
+                  <ExpandableQuoteCard
+                    key={quote.id}
+                    quote={quote}
+                    themeColors={getThemeColors(quote.theme)}
+                  >
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex items-center gap-2">
+                        <Avatar className="w-5 h-5 sm:w-6 sm:h-6">
+                          <AvatarImage src={quote.contributor.profileImageUrl} />
+                          <AvatarFallback className="text-xs">
+                            {quote.contributor.name.charAt(0)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span className="text-xs text-gray-500 truncate">
+                          {quote.contributor.name}
+                        </span>
+                      </div>
+                      
+                      <div className="flex items-center gap-1 justify-start sm:justify-end">
+                        <QuoteReactions
+                          storyId={selectedBook?.id || 0}
+                          storyType="published-story"
+                          quoteIndex={paginatedQuotes.indexOf(quote)}
+                          className="mr-1 sm:mr-2"
+                        />
+                        <Button variant="ghost" size="sm" className="h-6 w-6 sm:h-8 sm:w-8 p-0 text-gray-400 hover:text-blue-500">
+                          <MessageCircle className="w-3 h-3 sm:w-4 sm:h-4" />
+                        </Button>
 
-                        {quote.source && (
-                          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-3 line-clamp-2">
-                            Source: {quote.source}
-                          </p>
-                        )}
-
-                        {quote.reflection && (
-                          <div className="bg-gradient-to-r from-blue-50/50 to-purple-50/50 dark:from-blue-950/20 dark:to-purple-950/20 rounded-lg p-3 sm:p-4 mb-3 sm:mb-4 border border-blue-200/30 dark:border-blue-700/30">
-                            <div className="flex items-start gap-2 mb-2">
-                              <div className="w-4 h-4 rounded-full bg-blue-500/20 flex items-center justify-center mt-0.5">
-                                <span className="text-xs text-blue-600">💭</span>
-                              </div>
-                              <span className="text-xs font-medium text-blue-700 dark:text-blue-300">Personal Reflection</span>
-                            </div>
-                            <p className="text-sm text-gray-700 dark:text-gray-300 italic leading-relaxed">
-                              "{quote.reflection}"
-                            </p>
-                          </div>
-                        )}
-
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-center gap-2">
-                          <Avatar className="w-5 h-5 sm:w-6 sm:h-6">
-                            <AvatarImage src={quote.contributor.profileImageUrl} />
-                            <AvatarFallback className="text-xs">
-                              {quote.contributor.name.charAt(0)}
-                            </AvatarFallback>
-                          </Avatar>
-                          <span className="text-xs text-gray-500 truncate">
-                            {quote.contributor.name}
-                          </span>
-                        </div>
-                        
-                        <div className="flex items-center gap-1 justify-start sm:justify-end">
-                          <QuoteReactions
-                            storyId={selectedBook?.id || 0}
-                            storyType="published-story"
-                            quoteIndex={paginatedQuotes.indexOf(quote)}
-                            className="mr-1 sm:mr-2"
-                          />
-                          <Button variant="ghost" size="sm" className="h-6 w-6 sm:h-8 sm:w-8 p-0 text-gray-400 hover:text-blue-500">
-                            <MessageCircle className="w-3 h-3 sm:w-4 sm:h-4" />
-                          </Button>
-
-                          {/* Edit and Delete Options */}
-                          {canEditQuote(quote) && (
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button 
-                                  variant="ghost" 
-                                  size="sm" 
-                                  className="h-7 w-7 sm:h-8 sm:w-8 p-0 text-gray-400 hover:text-green-500"
-                                  disabled={editQuoteMutation.isPending || deleteQuoteMutation.isPending}
-                                >
-                                  {(editQuoteMutation.isPending && editingQuote?.id === quote.id) || 
-                                   (deleteQuoteMutation.isPending && quoteToDelete?.id === quote.id) ? (
-                                    <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-gray-400"></div>
-                                  ) : (
-                                    <Edit3 className="w-3 h-3 sm:w-4 sm:h-4" />
-                                  )}
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem 
-                                  onClick={() => handleEditQuote(quote)}
-                                  disabled={editQuoteMutation.isPending || deleteQuoteMutation.isPending}
-                                >
-                                  <Edit3 className="w-4 h-4 mr-2" />
-                                  Edit Quote
-                                </DropdownMenuItem>
-                                <DropdownMenuItem 
-                                  onClick={() => handleDeleteQuote(quote)}
-                                  className="text-red-600 focus:text-red-600"
-                                  disabled={editQuoteMutation.isPending || deleteQuoteMutation.isPending}
-                                >
-                                  <Trash2 className="w-4 h-4 mr-2" />
-                                  Delete Quote
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          )}
-                          
+                        {/* Edit and Delete Options */}
+                        {canEditQuote(quote) && (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 p-0 text-gray-400 hover:text-blue-500">
-                                <Share2 className="w-3 h-3 sm:w-4 sm:h-4" />
+                              <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                className="h-7 w-7 sm:h-8 sm:w-8 p-0 text-gray-400 hover:text-green-500"
+                                disabled={editQuoteMutation.isPending || deleteQuoteMutation.isPending}
+                              >
+                                {(editQuoteMutation.isPending && editingQuote?.id === quote.id) || 
+                                 (deleteQuoteMutation.isPending && quoteToDelete?.id === quote.id) ? (
+                                  <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-gray-400"></div>
+                                ) : (
+                                  <Edit3 className="w-3 h-3 sm:w-4 sm:h-4" />
+                                )}
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  const shareText = `"${quote.quoteText}" - ${quote.author}`;
-                                  const userAgent = navigator.userAgent.toLowerCase();
-                                  const isMobile = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/.test(userAgent);
-                                  
-                                  if (isMobile) {
-                                    prompt("Tap and hold to copy this quote:", shareText);
-                                    toast({
-                                      title: "Quote Ready",
-                                      description: "Long press the quote to copy it."
-                                    });
-                                  } else {
-                                    try {
-                                      if (navigator.clipboard && window.isSecureContext) {
-                                        navigator.clipboard.writeText(shareText).then(() => {
-                                          toast({
-                                            title: "Quote Copied",
-                                            description: "Quote copied to clipboard."
-                                          });
-                                        }).catch(() => {
-                                          alert(`Copy this quote:\n\n${shareText}`);
-                                        });
-                                      } else {
-                                        const textArea = document.createElement('textarea');
-                                        textArea.value = shareText;
-                                        document.body.appendChild(textArea);
-                                        textArea.select();
-                                        document.execCommand('copy');
-                                        document.body.removeChild(textArea);
+                              <DropdownMenuItem 
+                                onClick={() => handleEditQuote(quote)}
+                                disabled={editQuoteMutation.isPending || deleteQuoteMutation.isPending}
+                              >
+                                <Edit3 className="w-4 h-4 mr-2" />
+                                Edit Quote
+                              </DropdownMenuItem>
+                              <DropdownMenuItem 
+                                onClick={() => handleDeleteQuote(quote)}
+                                className="text-red-600 focus:text-red-600"
+                                disabled={editQuoteMutation.isPending || deleteQuoteMutation.isPending}
+                              >
+                                <Trash2 className="w-4 h-4 mr-2" />
+                                Delete Quote
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
+                        
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 p-0 text-gray-400 hover:text-blue-500">
+                              <Share2 className="w-3 h-3 sm:w-4 sm:h-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onClick={() => {
+                                const shareText = `"${quote.quoteText}" - ${quote.author}`;
+                                const userAgent = navigator.userAgent.toLowerCase();
+                                const isMobile = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/.test(userAgent);
+                                
+                                if (isMobile) {
+                                  prompt("Tap and hold to copy this quote:", shareText);
+                                  toast({
+                                    title: "Quote Ready",
+                                    description: "Long press the quote to copy it."
+                                  });
+                                } else {
+                                  try {
+                                    if (navigator.clipboard && window.isSecureContext) {
+                                      navigator.clipboard.writeText(shareText).then(() => {
                                         toast({
                                           title: "Quote Copied",
                                           description: "Quote copied to clipboard."
                                         });
-                                      }
-                                    } catch (err) {
-                                      alert(`Copy this quote:\n\n${shareText}`);
+                                      }).catch(() => {
+                                        alert(`Copy this quote:\n\n${shareText}`);
+                                      });
+                                    } else {
+                                      const textArea = document.createElement('textarea');
+                                      textArea.value = shareText;
+                                      document.body.appendChild(textArea);
+                                      textArea.select();
+                                      document.execCommand('copy');
+                                      document.body.removeChild(textArea);
+                                      toast({
+                                        title: "Quote Copied",
+                                        description: "Quote copied to clipboard."
+                                      });
                                     }
+                                  } catch (err) {
+                                    alert(`Copy this quote:\n\n${shareText}`);
                                   }
-                                }}
-                              >
-                                <Copy className="w-4 h-4 mr-2" />
-                                Copy Quote
-                              </DropdownMenuItem>
-                              
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  const shareText = `"${quote.quoteText}" - ${quote.author}`;
-                                  const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`;
-                                  window.open(twitterUrl, '_blank');
-                                }}
-                              >
-                                <Twitter className="w-4 h-4 mr-2" />
-                                Share on Twitter
-                              </DropdownMenuItem>
-                              
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  const shareText = `"${quote.quoteText}" - ${quote.author}`;
-                                  const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}&quote=${encodeURIComponent(shareText)}`;
-                                  window.open(facebookUrl, '_blank');
-                                }}
-                              >
-                                <Facebook className="w-4 h-4 mr-2" />
-                                Share on Facebook
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
+                                }
+                              }}
+                            >
+                              <Copy className="w-4 h-4 mr-2" />
+                              Copy Quote
+                            </DropdownMenuItem>
+                            
+                            <DropdownMenuItem
+                              onClick={() => {
+                                const shareText = `"${quote.quoteText}" - ${quote.author}`;
+                                const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`;
+                                window.open(twitterUrl, '_blank');
+                              }}
+                            >
+                              <Twitter className="w-4 h-4 mr-2" />
+                              Share on Twitter
+                            </DropdownMenuItem>
+                            
+                            <DropdownMenuItem
+                              onClick={() => {
+                                const shareText = `"${quote.quoteText}" - ${quote.author}`;
+                                const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}&quote=${encodeURIComponent(shareText)}`;
+                                window.open(facebookUrl, '_blank');
+                              }}
+                            >
+                              <Facebook className="w-4 h-4 mr-2" />
+                              Share on Facebook
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
-                    </CardContent>
-                  </Card>
-                  )
-                })
+                    </div>
+                  </ExpandableQuoteCard>
+                ))
               ) : (
                 <div className="col-span-full text-center py-12">
                   <BookOpen className="w-12 h-12 mx-auto mb-4 text-gray-400" />
