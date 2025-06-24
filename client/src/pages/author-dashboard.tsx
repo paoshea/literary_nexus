@@ -31,6 +31,7 @@ import {
   Upload,
   Zap
 } from "lucide-react";
+import { InspirationalQuote } from "@/components/inspirational-quote";
 
 export default function AuthorDashboard() {
   const { user } = useAuth();

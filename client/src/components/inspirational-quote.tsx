@@ -31,11 +31,26 @@ const bookQuotes: Quote[] = [
     text: "The more that you read, the more things you will know. The more that you learn, the more places you'll go.",
     author: "Dr. Seuss",
     theme: "learning"
+  },
+  {
+    text: "Authors don't just tell stories—they carve footprints across time, guiding the future with words forged in the present.",
+    author: "Unknown",
+    theme: "authoring"
+  },
+  {
+    text: "Writing is the only profession where no one considers you ridiculous if you earn no money.",
+    author: "Jules Renard",
+    theme: "writing"
+  },
+  {
+    text: "The first draft of anything is shit.",
+    author: "Ernest Hemingway",
+    theme: "process"
   }
 ];
 
 interface InspirationalQuoteProps {
-  theme?: "time" | "life" | "discovery" | "imagination" | "learning";
+  theme?: "time" | "life" | "discovery" | "imagination" | "learning" | "authoring" | "writing" | "process";
   className?: string;
   size?: "sm" | "md" | "lg";
 }

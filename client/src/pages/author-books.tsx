@@ -18,6 +18,7 @@ import {
   FileText,
   Star
 } from "lucide-react";
+import { InspirationalQuote } from "@/components/inspirational-quote";
 
 export default function AuthorBooks() {
   const { user } = useAuth();
