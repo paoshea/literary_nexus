@@ -202,7 +202,7 @@ export default function Books() {
   );
 
   return (
-    <div className="container mx-auto px-4 py-8 pt-28 lg:pt-20">
+    <div className="container mx-auto px-4 py-8 pt-20 lg:pt-16">
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold mb-2">

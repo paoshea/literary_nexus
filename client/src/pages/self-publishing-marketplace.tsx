@@ -564,7 +564,7 @@ export default function SelfPublishingMarketplace() {
   }
 
   return (
-    <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8 pt-28 lg:pt-20 space-y-4 sm:space-y-8">
+    <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8 pt-20 lg:pt-16 space-y-4 sm:space-y-8">
       {/* Header */}
       <div className="flex flex-col space-y-3 sm:space-y-4 lg:flex-row lg:items-center lg:justify-between lg:space-y-0">
         <div>
