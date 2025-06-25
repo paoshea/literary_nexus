@@ -84,6 +84,40 @@ class OfflineContentManager {
           bookmarksStore.createIndex('bookId', 'bookId', { unique: false });
           bookmarksStore.createIndex('chapterIndex', 'chapterIndex', { unique: false });
         }
+
+        // Offline Writing Drafts store
+        if (!db.objectStoreNames.contains('writingDrafts')) {
+          const draftsStore = db.createObjectStore('writingDrafts', { 
+            keyPath: 'id', 
+            autoIncrement: true 
+          });
+          draftsStore.createIndex('bookId', 'bookId', { unique: false });
+          draftsStore.createIndex('chapterId', 'chapterId', { unique: false });
+          draftsStore.createIndex('lastModified', 'lastModified', { unique: false });
+          draftsStore.createIndex('syncStatus', 'syncStatus', { unique: false });
+        }
+
+        // Writing Sessions store
+        if (!db.objectStoreNames.contains('writingSessions')) {
+          const sessionsStore = db.createObjectStore('writingSessions', { 
+            keyPath: 'id', 
+            autoIncrement: true 
+          });
+          sessionsStore.createIndex('bookId', 'bookId', { unique: false });
+          sessionsStore.createIndex('startTime', 'startTime', { unique: false });
+          sessionsStore.createIndex('syncStatus', 'syncStatus', { unique: false });
+        }
+
+        // Sync Queue store
+        if (!db.objectStoreNames.contains('syncQueue')) {
+          const syncStore = db.createObjectStore('syncQueue', { 
+            keyPath: 'id', 
+            autoIncrement: true 
+          });
+          syncStore.createIndex('action', 'action', { unique: false });
+          syncStore.createIndex('timestamp', 'timestamp', { unique: false });
+          syncStore.createIndex('priority', 'priority', { unique: false });
+        }
       };
     });
   }
@@ -256,6 +290,256 @@ class OfflineContentManager {
           putRequest.onerror = () => reject(putRequest.error);
         } else {
           reject(new Error('Session not found'));
+        }
+      };
+      getRequest.onerror = () => reject(getRequest.error);
+    });
+  }
+
+  // OFFLINE WRITING METHODS
+  
+  async saveWritingDraft(bookId: string, chapterId: string, content: string, title?: string): Promise<number> {
+    if (!this.db) await this.init();
+
+    const draft = {
+      bookId,
+      chapterId,
+      content,
+      title: title || `Chapter ${chapterId}`,
+      lastModified: new Date(),
+      syncStatus: 'pending',
+      wordCount: content.split(/\s+/).filter(word => word.length > 0).length,
+      autoSave: true
+    };
+
+    const transaction = this.db!.transaction(['writingDrafts'], 'readwrite');
+    const store = transaction.objectStore('writingDrafts');
+    
+    return new Promise((resolve, reject) => {
+      const request = store.add(draft);
+      request.onsuccess = () => resolve(request.result as number);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async updateWritingDraft(draftId: number, content: string, title?: string): Promise<void> {
+    if (!this.db) await this.init();
+
+    const transaction = this.db!.transaction(['writingDrafts'], 'readwrite');
+    const store = transaction.objectStore('writingDrafts');
+    
+    return new Promise((resolve, reject) => {
+      const getRequest = store.get(draftId);
+      getRequest.onsuccess = () => {
+        const draft = getRequest.result;
+        if (draft) {
+          draft.content = content;
+          if (title) draft.title = title;
+          draft.lastModified = new Date();
+          draft.syncStatus = 'pending';
+          draft.wordCount = content.split(/\s+/).filter(word => word.length > 0).length;
+          
+          const putRequest = store.put(draft);
+          putRequest.onsuccess = () => resolve();
+          putRequest.onerror = () => reject(putRequest.error);
+        } else {
+          reject(new Error('Draft not found'));
+        }
+      };
+      getRequest.onerror = () => reject(getRequest.error);
+    });
+  }
+
+  async getWritingDrafts(bookId?: string): Promise<any[]> {
+    if (!this.db) await this.init();
+
+    const transaction = this.db!.transaction(['writingDrafts'], 'readonly');
+    const store = transaction.objectStore('writingDrafts');
+    
+    return new Promise((resolve, reject) => {
+      const drafts: any[] = [];
+      
+      if (bookId) {
+        const index = store.index('bookId');
+        const request = index.openCursor(IDBKeyRange.only(bookId));
+        
+        request.onsuccess = (event) => {
+          const cursor = (event.target as IDBRequest<IDBCursorWithValue>).result;
+          if (cursor) {
+            drafts.push(cursor.value);
+            cursor.continue();
+          } else {
+            resolve(drafts);
+          }
+        };
+      } else {
+        const request = store.getAll();
+        request.onsuccess = () => resolve(request.result);
+      }
+      
+      transaction.onerror = () => reject(transaction.error);
+    });
+  }
+
+  async startWritingSession(bookId: string, chapterId?: string): Promise<number> {
+    if (!this.db) await this.init();
+
+    const session = {
+      bookId,
+      chapterId: chapterId || 'new-chapter',
+      startTime: new Date(),
+      wordsWritten: 0,
+      charactersTyped: 0,
+      syncStatus: 'pending'
+    };
+
+    const transaction = this.db!.transaction(['writingSessions'], 'readwrite');
+    const store = transaction.objectStore('writingSessions');
+    
+    return new Promise((resolve, reject) => {
+      const request = store.add(session);
+      request.onsuccess = () => resolve(request.result as number);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async endWritingSession(sessionId: number, wordsWritten: number, charactersTyped: number): Promise<void> {
+    if (!this.db) await this.init();
+
+    const transaction = this.db!.transaction(['writingSessions'], 'readwrite');
+    const store = transaction.objectStore('writingSessions');
+    
+    return new Promise((resolve, reject) => {
+      const getRequest = store.get(sessionId);
+      getRequest.onsuccess = () => {
+        const session = getRequest.result;
+        if (session) {
+          session.endTime = new Date();
+          session.wordsWritten = wordsWritten;
+          session.charactersTyped = charactersTyped;
+          session.duration = session.endTime.getTime() - session.startTime.getTime();
+          
+          const putRequest = store.put(session);
+          putRequest.onsuccess = () => resolve();
+          putRequest.onerror = () => reject(putRequest.error);
+        } else {
+          reject(new Error('Writing session not found'));
+        }
+      };
+      getRequest.onerror = () => reject(getRequest.error);
+    });
+  }
+
+  async addToSyncQueue(action: string, data: any, priority: number = 1): Promise<number> {
+    if (!this.db) await this.init();
+
+    const syncItem = {
+      action,
+      data,
+      timestamp: new Date(),
+      priority,
+      retryCount: 0,
+      status: 'pending'
+    };
+
+    const transaction = this.db!.transaction(['syncQueue'], 'readwrite');
+    const store = transaction.objectStore('syncQueue');
+    
+    return new Promise((resolve, reject) => {
+      const request = store.add(syncItem);
+      request.onsuccess = () => resolve(request.result as number);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async getSyncQueue(): Promise<any[]> {
+    if (!this.db) await this.init();
+
+    const transaction = this.db!.transaction(['syncQueue'], 'readonly');
+    const store = transaction.objectStore('syncQueue');
+    
+    return new Promise((resolve, reject) => {
+      const request = store.getAll();
+      request.onsuccess = () => {
+        const items = request.result.sort((a, b) => b.priority - a.priority);
+        resolve(items);
+      };
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async processSyncQueue(): Promise<void> {
+    const queue = await this.getSyncQueue();
+    
+    for (const item of queue) {
+      try {
+        await this.syncItem(item);
+        await this.removeSyncItem(item.id);
+      } catch (error) {
+        console.error('Sync failed for item:', item.id, error);
+        await this.incrementRetryCount(item.id);
+      }
+    }
+  }
+
+  private async syncItem(item: any): Promise<void> {
+    switch (item.action) {
+      case 'save-draft':
+        await fetch('/api/books/chapters/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(item.data)
+        });
+        break;
+      
+      case 'save-writing-session':
+        await fetch('/api/writing/sessions/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(item.data)
+        });
+        break;
+      
+      case 'create-book':
+        await fetch('/api/books', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(item.data)
+        });
+        break;
+    }
+  }
+
+  private async removeSyncItem(id: number): Promise<void> {
+    if (!this.db) await this.init();
+
+    const transaction = this.db!.transaction(['syncQueue'], 'readwrite');
+    const store = transaction.objectStore('syncQueue');
+    
+    return new Promise((resolve, reject) => {
+      const request = store.delete(id);
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  private async incrementRetryCount(id: number): Promise<void> {
+    if (!this.db) await this.init();
+
+    const transaction = this.db!.transaction(['syncQueue'], 'readwrite');
+    const store = transaction.objectStore('syncQueue');
+    
+    return new Promise((resolve, reject) => {
+      const getRequest = store.get(id);
+      getRequest.onsuccess = () => {
+        const item = getRequest.result;
+        if (item) {
+          item.retryCount += 1;
+          item.lastRetry = new Date();
+          
+          const putRequest = store.put(item);
+          putRequest.onsuccess = () => resolve();
+          putRequest.onerror = () => reject(putRequest.error);
         }
       };
       getRequest.onerror = () => reject(getRequest.error);

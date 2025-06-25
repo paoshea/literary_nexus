@@ -3077,6 +3077,136 @@ export class DatabaseStorage implements IStorage {
       .where(eq(userWritingStats.userId, userId));
   }
 
+  // OFFLINE WRITING SUPPORT METHODS
+  
+  async getBookById(bookId: string): Promise<any> {
+    try {
+      const result = await db
+        .select()
+        .from(books)
+        .where(eq(books.id, parseInt(bookId)))
+        .limit(1);
+      
+      return result[0] || null;
+    } catch (error) {
+      console.error("Error fetching book by ID:", error);
+      return null;
+    }
+  }
+
+  async saveChapterContent(bookId: string, chapterId: string, content: string, userId: string): Promise<any> {
+    try {
+      // Check if chapter exists
+      const existingChapter = await db
+        .select()
+        .from(chapters)
+        .where(
+          and(
+            eq(chapters.bookId, parseInt(bookId)),
+            eq(chapters.id, parseInt(chapterId))
+          )
+        )
+        .limit(1);
+
+      if (existingChapter.length > 0) {
+        // Update existing chapter
+        const updated = await db
+          .update(chapters)
+          .set({
+            content,
+            updatedAt: new Date()
+          })
+          .where(eq(chapters.id, parseInt(chapterId)))
+          .returning();
+        
+        return updated[0];
+      } else {
+        // Create new chapter
+        const created = await db
+          .insert(chapters)
+          .values({
+            bookId: parseInt(bookId),
+            title: `Chapter ${chapterId}`,
+            content,
+            chapterNumber: parseInt(chapterId),
+            createdAt: new Date(),
+            updatedAt: new Date()
+          })
+          .returning();
+        
+        return created[0];
+      }
+    } catch (error) {
+      console.error("Error saving chapter content:", error);
+      throw error;
+    }
+  }
+
+  async trackWritingSession(sessionData: any): Promise<any> {
+    try {
+      const session = await db
+        .insert(writingSessions)
+        .values({
+          userId: sessionData.userId,
+          bookId: sessionData.bookId ? parseInt(sessionData.bookId) : null,
+          sessionType: 'writing',
+          startedAt: sessionData.startTime || new Date(),
+          endedAt: sessionData.endTime,
+          wordsWritten: sessionData.wordsWritten || 0,
+          charactersWritten: sessionData.charactersTyped || 0,
+          timeSpent: sessionData.timeSpent || 0,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        })
+        .returning();
+      
+      return { ...session[0], syncedAt: new Date() };
+    } catch (error) {
+      console.error("Error tracking writing session:", error);
+      throw error;
+    }
+  }
+
+  async getRecentWritingSessions(userId: string, bookId?: string, days: number = 7): Promise<any[]> {
+    try {
+      const cutoffDate = new Date();
+      cutoffDate.setDate(cutoffDate.getDate() - days);
+
+      let query = db
+        .select()
+        .from(writingSessions)
+        .where(
+          and(
+            eq(writingSessions.userId, userId),
+            gte(writingSessions.createdAt, cutoffDate)
+          )
+        )
+        .orderBy(desc(writingSessions.createdAt));
+
+      if (bookId) {
+        query = query.innerJoin(
+          books, 
+          eq(writingSessions.bookId, books.id)
+        ).where(
+          and(
+            eq(writingSessions.userId, userId),
+            eq(books.id, parseInt(bookId)),
+            gte(writingSessions.createdAt, cutoffDate)
+          )
+        );
+      }
+
+      const sessions = await query;
+      return sessions.map(session => ({
+        ...session,
+        syncedAt: session.updatedAt
+      }));
+    } catch (error) {
+      console.error("Error fetching recent writing sessions:", error);
+      return [];
+    }
+  }
+
   // Author management methods for Publishers
   async getOrganizationAuthors(publisherUserId: string): Promise<any[]> {
     try {

@@ -2093,6 +2093,110 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // OFFLINE WRITING SYNC API ENDPOINTS
+  
+  app.post('/api/books/chapters/sync', isAuthenticated, async (req: any, res) => {
+    try {
+      const { bookId, chapterId, content, timestamp } = req.body;
+      const userId = req.user.id;
+
+      // Validate the book belongs to the user
+      const book = await storage.getBookById(bookId);
+      if (!book || book.userId !== userId) {
+        return res.status(403).json({ message: "Access denied to this book" });
+      }
+
+      // Save the chapter content
+      const chapter = await storage.saveChapterContent(bookId, chapterId, content, userId);
+      
+      // Track writing session
+      await storage.trackWritingSession({
+        userId,
+        bookId,
+        chapterId,
+        wordsWritten: content.split(/\s+/).filter(w => w.length > 0).length,
+        timeSpent: 0, // Client would send actual time
+        syncedAt: new Date()
+      });
+
+      res.json({ 
+        success: true, 
+        chapter,
+        message: "Chapter synced successfully"
+      });
+    } catch (error) {
+      console.error("Error syncing chapter:", error);
+      res.status(500).json({ message: "Failed to sync chapter" });
+    }
+  });
+
+  app.post('/api/writing/sessions/sync', isAuthenticated, async (req: any, res) => {
+    try {
+      const sessions = req.body.sessions || [req.body];
+      const userId = req.user.id;
+
+      const syncedSessions = [];
+      
+      for (const session of sessions) {
+        const syncedSession = await storage.trackWritingSession({
+          userId,
+          bookId: session.bookId,
+          chapterId: session.chapterId,
+          wordsWritten: session.wordsWritten || 0,
+          timeSpent: session.duration || 0,
+          startTime: session.startTime ? new Date(session.startTime) : new Date(),
+          endTime: session.endTime ? new Date(session.endTime) : new Date(),
+          syncedAt: new Date()
+        });
+        
+        syncedSessions.push(syncedSession);
+      }
+
+      res.json({ 
+        success: true, 
+        syncedSessions,
+        message: `${syncedSessions.length} writing sessions synced successfully`
+      });
+    } catch (error) {
+      console.error("Error syncing writing sessions:", error);
+      res.status(500).json({ message: "Failed to sync writing sessions" });
+    }
+  });
+
+  app.get('/api/books/:bookId/offline-status', isAuthenticated, async (req: any, res) => {
+    try {
+      const bookId = req.params.bookId;
+      const userId = req.user.id;
+
+      // Check if book belongs to user
+      const book = await storage.getBookById(bookId);
+      if (!book || book.userId !== userId) {
+        return res.status(403).json({ message: "Access denied to this book" });
+      }
+
+      // Get recent writing activity
+      const recentSessions = await storage.getRecentWritingSessions(userId, bookId, 7); // Last 7 days
+      const totalWords = recentSessions.reduce((sum, session) => sum + (session.wordsWritten || 0), 0);
+
+      res.json({
+        book: {
+          id: book.id,
+          title: book.title,
+          lastModified: book.updatedAt
+        },
+        offline: {
+          supportsOffline: true,
+          recentSessions: recentSessions.length,
+          totalWordsThisWeek: totalWords,
+          lastSync: recentSessions[0]?.syncedAt || book.updatedAt
+        }
+      });
+    } catch (error) {
+      console.error("Error getting offline status:", error);
+      res.status(500).json({ message: "Failed to get offline status" });
+    }
+  });
+
   app.get('/api/forum/categories', async (req, res) => {
     try {
       const categories = [
