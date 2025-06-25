@@ -156,6 +156,7 @@ function Router() {
         <Route path="/reset-password" component={ResetPassword} />
         <Route path="/demo" component={DemoOnboarding} />
         <Route path="/demo/:role" component={DemoOnboarding} />
+        <Route path="/demo-onboarding" component={DemoOnboarding} />
         <Route path="/about" component={About} />
         <Route path="/privacy" component={Privacy} />
         <Route path="/terms" component={Terms} />
