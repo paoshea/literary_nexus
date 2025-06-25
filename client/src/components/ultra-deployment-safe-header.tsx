@@ -212,10 +212,10 @@ export function UltraDeploymentSafeHeader() {
 
   return (
     <>
-      {/* Header - Force new deployment version */}
+      {/* Simplified Mobile Header - Logo and Sign Out Only */}
       <header 
         className="fixed top-0 left-0 right-0 z-50 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700" 
-        data-deployment-version="2025-06-15-v3"
+        data-deployment-version="2025-06-25-mobile-v1"
         data-force-render={forceRender}
         key={`header-${forceRender}`}
       >
@@ -234,75 +234,76 @@ export function UltraDeploymentSafeHeader() {
             <span className="text-xl font-serif font-bold text-gray-900 dark:text-gray-100">BookBridge</span>
           </div>
 
-          {/* Header Actions - Force onclick handlers */}
-          <div className="flex items-center space-x-1">
-            <button 
-              onClick={() => {
-                console.log('🏠 Going to home page for Quick Quote...');
-                navigateToPage("/");
-              }}
-              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-blue-100 hover:text-blue-600 h-9 px-3 p-1 bg-blue-50 text-blue-600 border border-blue-200"
-              title="Home - Quick Quote"
-            >
-              🏠 HOME
-            </button>
+          {/* Sign Out Button Only */}
+          <button 
+            onClick={() => {
+              console.log('🚪 Logging out from header...');
+              window.location.href = "/api/logout";
+            }}
+            className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-bold ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-red-100 hover:text-red-700 h-9 px-4 py-2 text-red-600 border-2 border-red-300 bg-red-50"
+            title="Sign Out"
+          >
+            🚪 SIGN OUT
+          </button>
+        </div>
+      </header>
+
+      {/* Mobile Quick Access Bar - Below Header */}
+      <div 
+        className="fixed top-16 left-0 right-0 z-40 lg:hidden bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700"
+        data-deployment-version="2025-06-25-mobile-v1"
+      >
+        <div className="flex items-center justify-between px-4 py-2">
+          {/* Menu Button - Left Side */}
+          <button 
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              toggleMobileMenu();
+            }}
+            className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-blue-100 hover:text-blue-600 h-10 w-10 bg-blue-50 text-blue-600 border-2 border-blue-200"
+            title="Open Menu"
+            type="button"
+          >
+            {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+
+          {/* Quick Access Buttons - Right Side */}
+          <div className="flex items-center space-x-2">
             <button 
               onClick={() => navigateToPage("/search")}
-              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-9 px-3 p-1"
+              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-gray-100 hover:text-gray-600 h-8 w-8 bg-gray-50 text-gray-600 border border-gray-200"
               title="Search"
             >
               <Search className="h-4 w-4" />
             </button>
             <button 
               onClick={() => navigateToPage("/notifications")}
-              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-9 px-3 p-1"
+              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-gray-100 hover:text-gray-600 h-8 w-8 bg-gray-50 text-gray-600 border border-gray-200"
               title="Notifications"
             >
               <Bell className="h-4 w-4" />
             </button>
             <button 
               onClick={() => navigateToPage("/profile")}
-              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-9 px-3 p-1"
+              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-gray-100 hover:text-gray-600 h-8 w-8 bg-gray-50 text-gray-600 border border-gray-200"
               title="Profile"
             >
               <User className="h-4 w-4" />
             </button>
-            <button 
-              onClick={() => {
-                console.log('🚪 Logging out from header...');
-                window.location.href = "/api/logout";
-              }}
-              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-bold ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-red-100 hover:text-red-700 h-9 px-4 py-2 text-red-600 border-2 border-red-300 bg-red-50"
-              title="Sign Out"
-            >
-              🚪 SIGN OUT
-            </button>
-            {/* Mobile Menu Toggle */}
-            <button 
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                toggleMobileMenu();
-              }}
-              className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-9 px-3 p-1"
-              title="Menu"
-              type="button"
-            >
-              <Menu className="h-4 w-4" />
-            </button>
           </div>
         </div>
-      </header>
+      </div>
 
-      {/* Mobile Menu Overlay - Force deployment version */}
+      {/* Mobile Menu Overlay - Adjusted for new header layout */}
       {isMobileMenuOpen && (
         <div 
-          className="fixed inset-0 z-40 lg:hidden" 
-          data-deployment-version="2025-06-15-v3"
+          className="fixed inset-0 z-30 lg:hidden" 
+          data-deployment-version="2025-06-25-mobile-v1"
           key={`mobile-menu-${forceRender}`}
         >
           <div className="fixed inset-0 bg-black bg-opacity-50" onClick={closeMobileMenu}></div>
-          <div className="fixed right-0 top-0 h-full w-[300px] bg-white dark:bg-gray-900 shadow-xl overflow-y-auto">
+          <div className="fixed left-0 top-28 h-[calc(100vh-7rem)] w-[280px] bg-white dark:bg-gray-900 shadow-xl overflow-y-auto border-r border-gray-200 dark:border-gray-700">
             <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
               <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Navigation</h2>
               <button 
@@ -340,9 +341,9 @@ export function UltraDeploymentSafeHeader() {
                   {expandedSections[section.key] && (
                     <div className="ml-4 space-y-1">
                       {section.items.map((item, itemIndex) => {
-                        const hasAccessToFeature = hasAccess(user, item.path);
+                        const hasAccessToFeature = hasAccess(user as any, item.path);
                         const upgradeInfo = getUpgradeInfo(item.path);
-                        const userTier = getUserTier(user);
+                        const userTier = getUserTier(user as any);
 
                         return (
                           <button
@@ -430,7 +431,7 @@ export function UltraDeploymentSafeHeader() {
                     </div>
                   </div>
                 ) : (() => {
-                  const currentTier = getUserTier(user);
+                  const currentTier = getUserTier(user as any);
                   const tierColors = TIER_COLORS[currentTier];
                   const tierIcon = TIER_ICONS[currentTier];
                   const tierMessage = TIER_MESSAGES[currentTier];
@@ -451,7 +452,7 @@ export function UltraDeploymentSafeHeader() {
                   );
                 })()}
                 
-                {getUserTier(user) === 'free' && !(user?.isFoundingAuthor || user?.isFoundingReader) && (
+                {getUserTier(user as any) === 'free' && !(user?.isFoundingAuthor || user?.isFoundingReader) && (
                   <button
                     onClick={() => {
                       closeMobileMenu();
