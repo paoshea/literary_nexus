@@ -218,6 +218,7 @@ function Router() {
         <Route path="/submission-workflow" component={SubmissionWorkflowPage} />
         <Route path="/offline-writing-demo" component={OfflineWritingDemo} />
         <Route path="/offline-reading-demo" component={OfflineReadingDemo} />
+        <Route path="/demo-onboarding" component={DemoOnboarding} />
 
         <Route path="/subscribe" component={Subscribe} />
         <Route path="/subscribe/success" component={Subscribe} />

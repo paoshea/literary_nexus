@@ -292,14 +292,14 @@ export default function OnboardingShowcase() {
             </div>
 
             <div className="text-center">
-              <Link href="/auth/register">
+              <Link href="/demo-onboarding">
                 <Button size="lg" className="px-8">
                   <Play className="mr-2 h-5 w-5" />
                   Experience the Onboarding
                 </Button>
               </Link>
               <p className="text-sm text-gray-600 mt-4">
-                Create an account to see the full onboarding experience
+                Try the full onboarding experience without creating an account
               </p>
             </div>
           </TabsContent>
