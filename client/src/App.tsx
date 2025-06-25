@@ -48,6 +48,7 @@ import ResetPassword from "@/pages/reset-password";
 import Search from "@/pages/search";
 import Notifications from "@/pages/notifications";
 import LiveSessionsPage from "@/pages/live-sessions-page";
+import OfflineWritingDemo from "@/pages/offline-writing-demo";
 import MessagingPage from "@/pages/messaging-page";
 import SubmissionWorkflowPage from "@/pages/submission-workflow-page";
 
@@ -214,6 +215,7 @@ function Router() {
         <Route path="/messaging" component={MessagingPage} />
         <Route path="/enhanced-messaging" component={EnhancedMessaging} />
         <Route path="/submission-workflow" component={SubmissionWorkflowPage} />
+        <Route path="/offline-writing-demo" component={OfflineWritingDemo} />
 
         <Route path="/subscribe" component={Subscribe} />
         <Route path="/subscribe/success" component={Subscribe} />
