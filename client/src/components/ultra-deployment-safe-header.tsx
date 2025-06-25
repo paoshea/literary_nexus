@@ -452,7 +452,7 @@ export function UltraDeploymentSafeHeader() {
                   );
                 })()}
                 
-                {getUserTier(user as any) === 'free' && !(user?.isFoundingAuthor || user?.isFoundingReader) && (
+                {user && getUserTier(user as any) === 'free' && !(user?.isFoundingAuthor || user?.isFoundingReader) && (
                   <button
                     onClick={() => {
                       closeMobileMenu();
