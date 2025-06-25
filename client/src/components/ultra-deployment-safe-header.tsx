@@ -234,16 +234,16 @@ export function UltraDeploymentSafeHeader() {
             <span className="text-xl font-serif font-bold text-gray-900 dark:text-gray-100">BookBridge</span>
           </div>
 
-          {/* Sign Out Button Only */}
+          {/* Mobile-Optimized Sign Out Button */}
           <button 
             onClick={() => {
               console.log('🚪 Logging out from header...');
               window.location.href = "/api/logout";
             }}
-            className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-bold ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-red-100 hover:text-red-700 h-9 px-4 py-2 text-red-600 border-2 border-red-300 bg-red-50"
+            className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-xs font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-red-100 hover:text-red-700 h-8 px-3 py-1 text-red-600 border border-red-300 bg-red-50"
             title="Sign Out"
           >
-            🚪 SIGN OUT
+            SIGN OUT
           </button>
         </div>
       </header>

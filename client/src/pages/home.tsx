@@ -333,8 +333,8 @@ export default function Home() {
         Safari Home Component Loaded Successfully
       </div>
       
-      {/* Main content - header handled by AppLayout */}
-      <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
+      {/* Main content - adjusted for new two-tier mobile header */}
+      <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 pt-28 lg:pt-20">
         <div className="max-w-7xl mx-auto px-4 py-4">
         {/* Quick Quote for Founding Members */}
         {user && isFoundingMember && !storiesLoading && (
