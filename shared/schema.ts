@@ -926,21 +926,7 @@ export const iconicFigures = pgTable("iconic_figures", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Nexus-One Character Builder - User Personas
-export const userPersonas = pgTable("user_personas", {
-  id: serial("id").primaryKey(),
-  userId: varchar("user_id").notNull().references(() => users.id),
-  title: varchar("title").notNull(), // e.g., "The Compassionate Architect"
-  selectedTraits: jsonb("selected_traits").notNull(), // Array of trait IDs
-  communicationStyle: jsonb("communication_style").notNull(), // Array of style selections
-  generatedPersona: jsonb("generated_persona").notNull(), // AI-generated persona data
-  visualMoodboard: jsonb("visual_moodboard"), // Visual elements and color palette
-  isCompleted: boolean("is_completed").default(false),
-  step: integer("step").default(1), // Current step (1-4)
-  sessionData: jsonb("session_data"), // In-progress session data
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
+
 
 // Nexus-One Character Builder - Communication Styles
 export const communicationStyles = pgTable("communication_styles", {
@@ -955,6 +941,34 @@ export const communicationStyles = pgTable("communication_styles", {
   emoji: varchar("emoji").notNull(),
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Nexus-One Character Builder - User Personas (Complete AI Assistant Configurations)
+export const nexusOnePersonas = pgTable("user_personas", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  name: varchar("name").notNull(),
+  description: text("description").notNull(),
+  // Selected personality traits (JSON array of trait IDs)
+  selectedTraitIds: integer("selected_trait_ids").array().notNull(),
+  // Selected communication style
+  communicationStyleId: integer("communication_style_id").references(() => communicationStyles.id).notNull(),
+  // Customization preferences
+  creativityLevel: integer("creativity_level").notNull().default(3), // 1-5 scale
+  formalityPreference: varchar("formality_preference").notNull().default("balanced"),
+  responseLength: varchar("response_length").notNull().default("moderate"),
+  conversationStyle: varchar("conversation_style").notNull().default("collaborative"),
+  // Areas of focus (JSON arrays)
+  specialInterests: text("special_interests").array().notNull().default([]),
+  expertise: text("expertise").array().notNull().default([]),
+  // Advanced customization
+  personalityQuirks: text("personality_quirks"),
+  communicationGoals: text("communication_goals"),
+  // Status and metadata
+  isActive: boolean("is_active").default(true),
+  isDefault: boolean("is_default").default(false), // Primary persona for user
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // Author notification preferences for personalized writing motivation

@@ -236,6 +236,8 @@ function Router() {
         <Route path="/user-management" component={UserManagement} />
         <Route path="/nexus-one/select-traits" component={NexusOneSelectTraits} />
         <Route path="/nexus-one/select-style" component={NexusOneSelectStyle} />
+        <Route path="/nexus-one/customize-persona" component={lazy(() => import('./pages/nexus-one-customize-persona'))} />
+        <Route path="/nexus-one/finalize" component={lazy(() => import('./pages/nexus-one-finalize'))} />
         <Route path="/referral-dashboard" component={ReferralDashboard} />
         <Route path="/reader-gamification" component={ReaderGamification} />
         <Route path="/author-gamification" component={AuthorGamification} />
