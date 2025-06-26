@@ -125,7 +125,7 @@ export default function EmailBroadcast() {
   useEffect(() => {
     const count = calculateRecipients(watchedRecipientType, watchedTierFilter);
     setEstimatedRecipients(count);
-  }, [watchedRecipientType, watchedTierFilter, userStats]);
+  }, [watchedRecipientType, watchedTierFilter]);
 
   const onSubmit = (data: BroadcastForm) => {
     if (data.sendTestFirst) {
