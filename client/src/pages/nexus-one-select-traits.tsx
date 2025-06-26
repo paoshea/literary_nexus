@@ -20,7 +20,7 @@ export default function NexusOneSelectTraits() {
   const queryClient = useQueryClient();
 
   // Fetch traits data
-  const { data: traits = [], isLoading, error } = useQuery({
+  const { data: traits = [], isLoading, error } = useQuery<PersonaTrait[]>({
     queryKey: ['/api/nexus-one/traits'],
   });
 
@@ -29,22 +29,22 @@ export default function NexusOneSelectTraits() {
     {
       name: 'Intellectual & Psychological',
       description: 'Core mental and emotional capabilities',
-      traits: traits.filter((trait: PersonaTrait) => trait.category === 'intellectual')
+      traits: traits.filter((trait) => trait.category === 'intellectual')
     },
     {
       name: 'Social & Relational', 
       description: 'Interpersonal connection abilities',
-      traits: traits.filter((trait: PersonaTrait) => trait.category === 'social')
+      traits: traits.filter((trait) => trait.category === 'social')
     },
     {
       name: 'Behavioral & Moral',
       description: 'Character and ethical foundations',
-      traits: traits.filter((trait: PersonaTrait) => trait.category === 'behavioral')
+      traits: traits.filter((trait) => trait.category === 'behavioral')
     },
     {
       name: 'Presentation & Style',
       description: 'How character expresses themselves',
-      traits: traits.filter((trait: PersonaTrait) => trait.category === 'presentation')
+      traits: traits.filter((trait) => trait.category === 'presentation')
     }
   ];
 
