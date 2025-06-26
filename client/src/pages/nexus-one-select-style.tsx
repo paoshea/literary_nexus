@@ -66,7 +66,7 @@ export default function NexusOneSelectStyle() {
     if (selectedStyle) {
       // Store selected style in localStorage or state management
       localStorage.setItem('nexus-one-selected-style', selectedStyle.toString());
-      setLocation('/nexus-one/generate-persona');
+      setLocation('/nexus-one/customize-persona');
     }
   };
 
