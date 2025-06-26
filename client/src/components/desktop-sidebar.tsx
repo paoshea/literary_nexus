@@ -53,13 +53,27 @@ const DESKTOP_NAVIGATION_CONFIG = [
     ]
   },
   {
-    id: "publishing",
-    title: "Publishing",
+    id: "self-publishing",
+    title: "Self-Publishing",
     icon: Store, 
     items: [
-      { href: "/self-publishing-marketplace", label: "Marketplace", description: "Publish and sell" },
-      { href: "/publisher-organizations", label: "Organizations", description: "Publisher management" },
-      { href: "/submissions", label: "Submissions", description: "Manuscript submissions" }
+      { href: "/self-publishing-marketplace", label: "Self-Publishing Marketplace", description: "Publish and sell your books" },
+      { href: "/sales-analytics", label: "Sales Analytics", description: "Revenue tracking and performance" },
+      { href: "/author-management", label: "Author Hub", description: "Publishing business management" },
+      { href: "/publisher-dashboard", label: "Publisher Dashboard", description: "Business analytics and insights" },
+      { href: "/submissions", label: "Submissions", description: "Manuscript submission system" }
+    ]
+  },
+  {
+    id: "publishing",
+    title: "Publishing",
+    icon: FileText,
+    items: [
+      { href: "/organizational-command", label: "Organizational Command", description: "Enterprise publishing management" },
+      { href: "/multi-author-coordination", label: "Multi-Author Coordination", description: "Multi-author project coordination" },
+      { href: "/enterprise-analytics", label: "Enterprise Analytics", description: "Advanced business intelligence" },
+      { href: "/publisher-marketplace", label: "Publisher Marketplace", description: "Enterprise publishing operations" },
+      { href: "/publisher-organizations", label: "Publisher Organizations", description: "Publisher management" }
     ]
   },
   {
@@ -67,10 +81,15 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Analytics",
     icon: TrendingUp,
     items: [
-      { href: "/reading-stats", label: "Reading Stats & Achievements", description: "Personal reading analytics with gamification" },
-      { href: "/writing-analytics", label: "Writing Analytics", description: "Author insights and writing metrics" },
-      { href: "/author-gamification", label: "Author Achievements", description: "Writing progress tracking with gamification" },
-      { href: "/collaboration-analytics", label: "Collaboration Analytics", description: "Team metrics and collaborative insights" }
+      { href: "/reading-stats", label: "Reading Stats", description: "Personal analytics" },
+      { href: "/writing-analytics", label: "Writing Analytics", description: "Track writing progress and insights" },
+      { href: "/real-time-analytics", label: "Real-Time Analytics", description: "AI-powered live analytics with ML insights" },
+      { href: "/predictive-analytics", label: "Predictive Analytics", description: "AI-powered forecasting" },
+      { href: "/prediction-reports", label: "Reports", description: "Detailed prediction analytics" },
+      { href: "/data-export-center", label: "Data Export Center", description: "Export analytics and reports" },
+      { href: "/custom-reporting-dashboard", label: "Custom Reporting", description: "Visual report builder" },
+      { href: "/collaboration-analytics", label: "Collaboration Analytics", description: "Team metrics" },
+      { href: "/platform-owner-analytics", label: "Platform Analytics", description: "Admin dashboard" }
     ]
   },
   {
