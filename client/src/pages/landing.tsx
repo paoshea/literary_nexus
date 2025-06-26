@@ -169,7 +169,7 @@ export default function Landing() {
             
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Button size="lg" className="text-lg px-8 py-4" asChild>
-                <a href="/auth/register">
+                <a href="/">
                   Start Your Free Trial
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </a>
@@ -487,7 +487,7 @@ export default function Landing() {
                     variant={plan.popular ? 'default' : 'outline'}
                     asChild
                   >
-                    <a href="/auth/register">
+                    <a href="/">
                       {plan.cta}
                     </a>
                   </Button>

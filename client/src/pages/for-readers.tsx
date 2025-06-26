@@ -227,7 +227,7 @@ export default function ForReaders() {
             Join thousands of readers who are already connecting with their favorite authors.
           </p>
           <div className="space-x-4">
-            <Link href="/auth/register">
+            <Link href="/">
               <Button size="lg">Create Account</Button>
             </Link>
             <Link href="/auth/login">

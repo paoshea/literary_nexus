@@ -609,7 +609,7 @@ export default function OnboardingShowcase() {
                   Join thousands of readers, authors, and publishers who are already using our complete platform.
                 </p>
                 <div className="flex gap-4 justify-center">
-                  <Link href="/auth/register">
+                  <Link href="/">
                     <Button size="lg" className="px-8">
                       Start Your Journey
                       <ArrowRight className="ml-2 h-4 w-4" />
