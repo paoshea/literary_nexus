@@ -140,6 +140,8 @@ import EmailBroadcast from "@/pages/email-broadcast";
 import UserManagement from "@/pages/user-management";
 import NexusOneSelectTraits from "@/pages/nexus-one-select-traits";
 import NexusOneSelectStyle from "@/pages/nexus-one-select-style";
+import NexusOneCustomizePersona from "@/pages/nexus-one-customize-persona";
+import NexusOneFinalize from "@/pages/nexus-one-finalize";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -236,8 +238,8 @@ function Router() {
         <Route path="/user-management" component={UserManagement} />
         <Route path="/nexus-one/select-traits" component={NexusOneSelectTraits} />
         <Route path="/nexus-one/select-style" component={NexusOneSelectStyle} />
-        <Route path="/nexus-one/customize-persona" component={lazy(() => import('./pages/nexus-one-customize-persona'))} />
-        <Route path="/nexus-one/finalize" component={lazy(() => import('./pages/nexus-one-finalize'))} />
+        <Route path="/nexus-one/customize-persona" component={NexusOneCustomizePersona} />
+        <Route path="/nexus-one/finalize" component={NexusOneFinalize} />
         <Route path="/referral-dashboard" component={ReferralDashboard} />
         <Route path="/reader-gamification" component={ReaderGamification} />
         <Route path="/author-gamification" component={AuthorGamification} />
