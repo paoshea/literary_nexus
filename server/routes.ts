@@ -30,7 +30,7 @@ import { paymentService } from './payment-management-service';
 import { dashboardDataService } from './dashboard-data-service';
 import { analyticsDataSeeder } from './seed-analytics-data';
 import Stripe from "stripe";
-import { sql, eq, gte, lte, desc, and, or, isNull, sum, count } from "drizzle-orm";
+import { sql, eq, gte, lte, desc, and, or, isNull, sum, count, ilike } from "drizzle-orm";
 import { db } from "./db";
 import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books } from "@shared/schema";
 import { enhancedNotificationService } from "./enhanced-notification-service";
@@ -15979,16 +15979,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let query = db.select({
         id: users.id,
         email: users.email,
-        name: users.name,
+        name: sql<string>`CONCAT(${users.firstName}, ' ', ${users.lastName})`.as('name'),
         platformRole: users.platformRole,
-        userTier: users.userTier,
-        isFoundingMember: users.isFoundingMember,
+        userTier: users.subscriptionTier,
+        isFoundingMember: sql<boolean>`CASE 
+          WHEN ${users.isFoundingAuthor} = true OR ${users.isFoundingReader} = true 
+          THEN true 
+          ELSE false 
+        END`.as('isFoundingMember'),
         lifetimeMembership: users.lifetimeMembership,
         createdAt: users.createdAt,
-        lastLogin: users.lastLogin,
+        lastLogin: users.updatedAt,
         status: sql<string>`CASE 
-          WHEN ${users.lastLogin} IS NOT NULL 
-          AND ${users.lastLogin} >= NOW() - INTERVAL '30 days' 
+          WHEN ${users.updatedAt} IS NOT NULL 
+          AND ${users.updatedAt} >= NOW() - INTERVAL '30 days' 
           THEN 'active' 
           ELSE 'inactive' 
         END`.as('status')
@@ -16001,13 +16005,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         conditions.push(
           or(
             ilike(users.email, `%${search}%`),
-            ilike(users.name, `%${search}%`)
+            ilike(users.firstName, `%${search}%`),
+            ilike(users.lastName, `%${search}%`)
           )
         );
       }
       
       if (tier && tier !== 'all') {
-        conditions.push(eq(users.userTier, tier as string));
+        conditions.push(eq(users.subscriptionTier, tier as string));
       }
       
       if (role && role !== 'all') {
@@ -16056,7 +16061,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const updatedUser = await db
         .update(users)
         .set(filteredUpdates)
-        .where(eq(users.id, parseInt(userId)))
+        .where(eq(users.id, userId))
         .returning();
 
       if (updatedUser.length === 0) {

@@ -270,8 +270,8 @@ export default function UserManagement() {
                     </div>
                     
                     <div className="flex items-center gap-2">
-                      <Badge className={getTierColor(user.userTier)}>
-                        {user.userTier.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                      <Badge className={getTierColor(user.userTier || 'free')}>
+                        {(user.userTier || 'free').replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
                       </Badge>
                       <Badge variant={user.status === 'active' ? 'default' : 'secondary'}>
                         {user.status}
