@@ -16430,9 +16430,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const personaId = parseInt(req.params.id);
       const updates = { ...req.body, updatedAt: new Date() };
 
-      const [updatedPersona] = await db.update(userPersonas)
+      const [updatedPersona] = await db.update(nexusOnePersonas)
         .set(updates)
-        .where(and(eq(userPersonas.id, personaId), eq(userPersonas.userId, user.id)))
+        .where(and(eq(nexusOnePersonas.id, personaId), eq(nexusOnePersonas.userId, user.id)))
         .returning();
 
       if (!updatedPersona) {
@@ -16443,6 +16443,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating persona:", error);
       res.status(500).json({ error: "Failed to update persona" });
+    }
+  });
+
+  app.post("/api/nexus-one/save-persona", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      if (user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: "Platform Owner access required" });
+      }
+
+      const { name, description, selectedTraits, communicationStyle, customization } = req.body;
+
+      // Extract trait IDs
+      const traitIds = selectedTraits.map((trait: any) => trait.id);
+
+      // Set any existing personas as non-default for this user
+      await db.update(nexusOnePersonas)
+        .set({ isDefault: false })
+        .where(eq(nexusOnePersonas.userId, user.id));
+
+      // Create the new persona
+      const [newPersona] = await db.insert(nexusOnePersonas).values({
+        userId: user.id,
+        name: name,
+        description: description,
+        selectedTraitIds: traitIds,
+        communicationStyleId: communicationStyle.id,
+        creativityLevel: customization.creativityLevel,
+        formalityPreference: customization.formalityPreference,
+        responseLength: customization.responseLength,
+        conversationStyle: customization.conversationStyle,
+        specialInterests: customization.specialInterests,
+        expertise: customization.expertise,
+        personalityQuirks: customization.personalityQuirks || null,
+        communicationGoals: customization.communicationGoals || null,
+        isActive: true,
+        isDefault: true, // New persona becomes the default
+      }).returning();
+
+      res.json({ 
+        success: true, 
+        persona: newPersona,
+        message: "Nexus-One persona created successfully!"
+      });
+    } catch (error) {
+      console.error("Error saving persona:", error);
+      res.status(500).json({ error: "Failed to save persona" });
     }
   });
 
