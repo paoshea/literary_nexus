@@ -29,7 +29,8 @@ const vipFeatures: VIPFeature[] = [
     title: "Nexus-One Character Builder",
     description: "Advanced 4-step character creation tool with iconic figure inspiration",
     icon: Users,
-    status: "coming_soon",
+    status: "available",
+    route: "/nexus-one/select-traits",
     category: "advanced_tools"
   },
   {

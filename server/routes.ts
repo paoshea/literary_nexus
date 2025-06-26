@@ -32,7 +32,7 @@ import { analyticsDataSeeder } from './seed-analytics-data';
 import Stripe from "stripe";
 import { sql, eq, gte, lte, desc, and, or, isNull, sum, count, ilike } from "drizzle-orm";
 import { db } from "./db";
-import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books } from "@shared/schema";
+import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, userPersonas, communicationStyles, insertUserPersonaSchema } from "@shared/schema";
 import { enhancedNotificationService } from "./enhanced-notification-service";
 import { emailBroadcastService } from "./email-broadcast-service";
 import QRCode from "qrcode";
@@ -16027,6 +16027,407 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error checking email config:', error);
       res.status(500).json({ error: 'Failed to check email configuration' });
+    }
+  });
+
+  // Nexus-One Character Builder data seeding endpoint
+  app.post("/api/nexus-one/seed-traits", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      if (user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: "Platform Owner access required" });
+      }
+
+      // Clear existing data
+      await db.delete(personaTraits);
+      await db.delete(communicationStyles);
+
+      // Seed the 24 comprehensive traits from VIP.md
+      const traitsData = [
+        // Intellectual & Psychological (6 traits)
+        {
+          name: "Intellectual Curiosity",
+          category: "intellectual",
+          description: "Insatiable desire to learn, explore, and understand the world through questioning and discovery",
+          emoji: "🧠",
+          iconicFigureName: "Albert Einstein",
+          inspirationalQuote: "I have no special talent. I am only passionately curious.",
+          isActive: true
+        },
+        {
+          name: "Creative Innovation",
+          category: "intellectual", 
+          description: "Ability to think outside conventional boundaries and generate original, groundbreaking ideas",
+          emoji: "🎨",
+          iconicFigureName: "Steve Jobs",
+          inspirationalQuote: "Innovation distinguishes between a leader and a follower.",
+          isActive: true
+        },
+        {
+          name: "Analytical Precision",
+          category: "intellectual",
+          description: "Methodical approach to breaking down complex problems into manageable, logical components",
+          emoji: "🔍",
+          iconicFigureName: "Sherlock Holmes",
+          inspirationalQuote: "When you have eliminated the impossible, whatever remains must be the truth.",
+          isActive: true
+        },
+        {
+          name: "Emotional Intelligence",
+          category: "intellectual",
+          description: "Deep understanding and management of emotions, both personal and in others",
+          emoji: "❤️",
+          iconicFigureName: "Oprah Winfrey",
+          inspirationalQuote: "Leadership is about empathy. It's about having the ability to relate to people.",
+          isActive: true
+        },
+        {
+          name: "Strategic Thinking",
+          category: "intellectual",
+          description: "Long-term planning ability with focus on systematic goal achievement and vision realization",
+          emoji: "♟️",
+          iconicFigureName: "Nelson Mandela",
+          inspirationalQuote: "A good head and a good heart are always a formidable combination.",
+          isActive: true
+        },
+        {
+          name: "Philosophical Depth",
+          category: "intellectual",
+          description: "Contemplation of life's deeper meanings, ethics, and fundamental questions of existence",
+          emoji: "🤔",
+          iconicFigureName: "Socrates",
+          inspirationalQuote: "The unexamined life is not worth living.",
+          isActive: true
+        },
+
+        // Social & Relational (6 traits)
+        {
+          name: "Charismatic Presence",
+          category: "social",
+          description: "Natural magnetism that draws people in through compelling personality and confident energy",
+          emoji: "✨",
+          iconicFigureName: "John F. Kennedy",
+          inspirationalQuote: "A man may die, nations may rise and fall, but an idea lives on.",
+          isActive: true
+        },
+        {
+          name: "Empathetic Understanding",
+          category: "social",
+          description: "Profound ability to understand and share the feelings and perspectives of others",
+          emoji: "🤝",
+          iconicFigureName: "Mother Teresa",
+          inspirationalQuote: "If you can't feed a hundred people, then feed just one.",
+          isActive: true
+        },
+        {
+          name: "Inspiring Leadership",
+          category: "social",
+          description: "Natural ability to motivate, guide, and empower others toward shared vision and goals",
+          emoji: "🌟",
+          iconicFigureName: "Martin Luther King Jr.",
+          inspirationalQuote: "A genuine leader is not a searcher for consensus but a molder of consensus.",
+          isActive: true
+        },
+        {
+          name: "Collaborative Spirit",
+          category: "social",
+          description: "Thrives in team environments, building bridges and fostering cooperation among diverse groups",
+          emoji: "🤲",
+          iconicFigureName: "Eleanor Roosevelt",
+          inspirationalQuote: "Great minds discuss ideas; average minds discuss events; small minds discuss people.",
+          isActive: true
+        },
+        {
+          name: "Cultural Wisdom",
+          category: "social",
+          description: "Deep appreciation and understanding of diverse cultural perspectives and human experiences",
+          emoji: "🌍",
+          iconicFigureName: "Maya Angelou",
+          inspirationalQuote: "We all should know that diversity makes for a rich tapestry.",
+          isActive: true
+        },
+        {
+          name: "Mentoring Excellence",
+          category: "social",
+          description: "Exceptional ability to guide, teach, and develop others' potential with patience and wisdom",
+          emoji: "🎓",
+          iconicFigureName: "Mr. Rogers",
+          inspirationalQuote: "Look for the helpers. There's always someone helping.",
+          isActive: true
+        },
+
+        // Behavioral & Moral (6 traits)
+        {
+          name: "Unwavering Integrity",
+          category: "behavioral",
+          description: "Consistent adherence to moral and ethical principles regardless of circumstances or pressure",
+          emoji: "⚖️",
+          iconicFigureName: "Mahatma Gandhi",
+          inspirationalQuote: "Be the change you wish to see in the world.",
+          isActive: true
+        },
+        {
+          name: "Resilient Perseverance",
+          category: "behavioral",
+          description: "Ability to overcome obstacles, learn from failure, and maintain determination through adversity",
+          emoji: "💪",
+          iconicFigureName: "Thomas Edison",
+          inspirationalQuote: "I have not failed. I've just found 10,000 ways that won't work.",
+          isActive: true
+        },
+        {
+          name: "Adaptable Flexibility",
+          category: "behavioral",
+          description: "Skillful navigation of change and uncertainty with grace, openness, and creative problem-solving",
+          emoji: "🌊",
+          iconicFigureName: "Bruce Lee",
+          inspirationalQuote: "Be like water making its way through cracks.",
+          isActive: true
+        },
+        {
+          name: "Disciplined Focus",
+          category: "behavioral",
+          description: "Exceptional self-control and concentration, maintaining consistent effort toward long-term objectives",
+          emoji: "🎯",
+          iconicFigureName: "Michael Jordan",
+          inspirationalQuote: "I've missed more than 9,000 shots. That's why I succeed.",
+          isActive: true
+        },
+        {
+          name: "Courageous Action",
+          category: "behavioral",
+          description: "Willingness to take principled stands and face challenges despite fear, uncertainty, or opposition",
+          emoji: "🦁",
+          iconicFigureName: "Rosa Parks",
+          inspirationalQuote: "I would like to be remembered as a person who wanted to be free.",
+          isActive: true
+        },
+        {
+          name: "Authentic Vulnerability",
+          category: "behavioral",
+          description: "Strength in showing genuine self, admitting mistakes, and connecting through honest transparency",
+          emoji: "💎",
+          iconicFigureName: "Brené Brown",
+          inspirationalQuote: "Vulnerability is not winning or losing; it's having the courage to show up.",
+          isActive: true
+        },
+
+        // Presentation & Style (6 traits)
+        {
+          name: "Eloquent Communication",
+          category: "presentation",
+          description: "Masterful use of language to express ideas clearly, persuasively, and memorably",
+          emoji: "🗣️",
+          iconicFigureName: "Winston Churchill",
+          inspirationalQuote: "The empires of the future are the empires of the mind.",
+          isActive: true
+        },
+        {
+          name: "Dignified Composure",
+          category: "presentation",
+          description: "Maintains grace, poise, and self-control in all situations, projecting calm confidence",
+          emoji: "👑",
+          iconicFigureName: "Queen Elizabeth II",
+          inspirationalQuote: "Grief is the price we pay for love.",
+          isActive: true
+        },
+        {
+          name: "Magnetic Humor",
+          category: "presentation",
+          description: "Uses wit, timing, and levity to connect with others and diffuse tension effectively",
+          emoji: "😄",
+          iconicFigureName: "Robin Williams",
+          inspirationalQuote: "You're only given a little spark of madness. You mustn't lose it.",
+          isActive: true
+        },
+        {
+          name: "Commanding Presence",
+          category: "presentation",
+          description: "Projects authority and confidence that naturally draws attention and respect from others",
+          emoji: "⚡",
+          iconicFigureName: "Vince Lombardi",
+          inspirationalQuote: "Leaders are made, they are not born.",
+          isActive: true
+        },
+        {
+          name: "Artistic Expression",
+          category: "presentation",
+          description: "Communicates through creative mediums, bringing beauty and meaning to interactions",
+          emoji: "🎭",
+          iconicFigureName: "Leonardo da Vinci",
+          inspirationalQuote: "Simplicity is the ultimate sophistication.",
+          isActive: true
+        },
+        {
+          name: "Thoughtful Reflection",
+          category: "presentation",
+          description: "Takes time to consider responses carefully, speaking with intention and measured wisdom",
+          emoji: "🕯️",
+          iconicFigureName: "Dalai Lama",
+          inspirationalQuote: "Be kind whenever possible. It is always possible.",
+          isActive: true
+        }
+      ];
+
+      // Communication styles data
+      const stylesData = [
+        {
+          name: "Direct & Decisive",
+          description: "Clear, concise communication that gets straight to the point with confidence",
+          category: "communication",
+          traits: ["commanding-presence", "disciplined-focus", "strategic-thinking"],
+          isActive: true
+        },
+        {
+          name: "Warm & Empathetic", 
+          description: "Caring, understanding communication that prioritizes emotional connection",
+          category: "communication",
+          traits: ["empathetic-understanding", "emotional-intelligence", "authentic-vulnerability"],
+          isActive: true
+        },
+        {
+          name: "Inspiring & Visionary",
+          description: "Motivational communication that paints compelling pictures of possibilities",
+          category: "communication", 
+          traits: ["inspiring-leadership", "charismatic-presence", "creative-innovation"],
+          isActive: true
+        },
+        {
+          name: "Thoughtful & Analytical",
+          description: "Careful, measured communication backed by logic and deep consideration",
+          category: "communication",
+          traits: ["analytical-precision", "thoughtful-reflection", "philosophical-depth"],
+          isActive: true
+        },
+        {
+          name: "Playful & Engaging",
+          description: "Light-hearted, interactive communication that keeps conversations lively",
+          category: "communication",
+          traits: ["magnetic-humor", "artistic-expression", "collaborative-spirit"],
+          isActive: true
+        },
+        {
+          name: "Wise & Nurturing",
+          description: "Patient, supportive communication focused on growth and understanding",
+          category: "communication",
+          traits: ["mentoring-excellence", "cultural-wisdom", "resilient-perseverance"],
+          isActive: true
+        }
+      ];
+
+      // Insert traits
+      await db.insert(personaTraits).values(traitsData);
+      
+      // Insert communication styles
+      await db.insert(communicationStyles).values(stylesData);
+
+      res.json({ 
+        message: "Successfully seeded Nexus-One Character Builder data",
+        traitsCount: traitsData.length,
+        stylesCount: stylesData.length
+      });
+    } catch (error) {
+      console.error("Error seeding Nexus-One data:", error);
+      res.status(500).json({ error: "Failed to seed character builder data" });
+    }
+  });
+
+  // Nexus-One Character Builder API endpoints
+  app.get("/api/nexus-one/traits", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      if (user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: "Platform Owner access required" });
+      }
+
+      const traits = await db.select().from(personaTraits).where(eq(personaTraits.isActive, true));
+      res.json(traits);
+    } catch (error) {
+      console.error("Error fetching persona traits:", error);
+      res.status(500).json({ error: "Failed to fetch persona traits" });
+    }
+  });
+
+  app.get("/api/nexus-one/communication-styles", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      if (user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: "Platform Owner access required" });
+      }
+
+      const styles = await db.select().from(communicationStyles).where(eq(communicationStyles.isActive, true));
+      res.json(styles);
+    } catch (error) {
+      console.error("Error fetching communication styles:", error);
+      res.status(500).json({ error: "Failed to fetch communication styles" });
+    }
+  });
+
+  app.post("/api/nexus-one/personas", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      if (user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: "Platform Owner access required" });
+      }
+
+      const validatedData = insertUserPersonaSchema.parse({
+        ...req.body,
+        userId: user.id
+      });
+
+      const [persona] = await db.insert(userPersonas).values(validatedData).returning();
+      res.json(persona);
+    } catch (error) {
+      console.error("Error creating user persona:", error);
+      res.status(500).json({ error: "Failed to create persona" });
+    }
+  });
+
+  app.get("/api/nexus-one/personas/:id", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      if (user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: "Platform Owner access required" });
+      }
+
+      const personaId = parseInt(req.params.id);
+      const [persona] = await db.select().from(userPersonas)
+        .where(and(eq(userPersonas.id, personaId), eq(userPersonas.userId, user.id)));
+
+      if (!persona) {
+        return res.status(404).json({ error: "Persona not found" });
+      }
+
+      res.json(persona);
+    } catch (error) {
+      console.error("Error fetching persona:", error);
+      res.status(500).json({ error: "Failed to fetch persona" });
+    }
+  });
+
+  app.put("/api/nexus-one/personas/:id", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      if (user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: "Platform Owner access required" });
+      }
+
+      const personaId = parseInt(req.params.id);
+      const updates = { ...req.body, updatedAt: new Date() };
+
+      const [updatedPersona] = await db.update(userPersonas)
+        .set(updates)
+        .where(and(eq(userPersonas.id, personaId), eq(userPersonas.userId, user.id)))
+        .returning();
+
+      if (!updatedPersona) {
+        return res.status(404).json({ error: "Persona not found" });
+      }
+
+      res.json(updatedPersona);
+    } catch (error) {
+      console.error("Error updating persona:", error);
+      res.status(500).json({ error: "Failed to update persona" });
     }
   });
 
