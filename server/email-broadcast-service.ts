@@ -1,7 +1,7 @@
-import nodemailer from "nodemailer";
 import { db } from "./db";
 import { users } from "../shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
+import { emailService } from "./email-service";
 
 export interface BroadcastRequest {
   subject: string;
@@ -21,17 +21,8 @@ export interface UserStats {
 }
 
 export class EmailBroadcastService {
-  private transporter: nodemailer.Transporter;
-
   constructor() {
-    // Configure Gmail SMTP
-    this.transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: process.env.GMAIL_USER,
-        pass: process.env.GMAIL_APP_PASSWORD
-      }
-    });
+    // Using the existing working email service instance
   }
 
   async getUserStats(): Promise<UserStats> {
@@ -119,15 +110,16 @@ export class EmailBroadcastService {
   async sendTestEmail(request: BroadcastRequest, testEmail: string): Promise<void> {
     const htmlContent = this.generateEmailHTML(request.subject, request.content, "Test User");
 
-    const mailOptions = {
-      from: process.env.EMAIL_USER || process.env.GMAIL_USER,
+    const success = await emailService.sendEmail({
       to: testEmail,
       subject: `[TEST] ${request.subject}`,
       html: htmlContent,
-      text: request.content
-    };
+      from: process.env.GMAIL_USER || 'noreply@bookbridge.com'
+    });
 
-    await this.transporter.sendMail(mailOptions);
+    if (!success) {
+      throw new Error('Failed to send test email');
+    }
   }
 
   async sendBroadcast(request: BroadcastRequest): Promise<{ recipientCount: number; successCount: number; failureCount: number }> {
@@ -143,16 +135,18 @@ export class EmailBroadcastService {
           recipient.firstName || "BookBridge User"
         );
 
-        const mailOptions = {
-          from: process.env.EMAIL_USER || process.env.GMAIL_USER,
+        const success = await emailService.sendEmail({
           to: recipient.email,
           subject: request.subject,
           html: personalizedContent,
-          text: request.content
-        };
+          from: process.env.GMAIL_USER || 'noreply@bookbridge.com'
+        });
 
-        await this.transporter.sendMail(mailOptions);
-        successCount++;
+        if (success) {
+          successCount++;
+        } else {
+          failureCount++;
+        }
 
         // Add small delay to avoid rate limiting
         await new Promise(resolve => setTimeout(resolve, 100));
