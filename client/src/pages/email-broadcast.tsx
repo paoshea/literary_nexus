@@ -92,8 +92,15 @@ export default function EmailBroadcast() {
     },
     onSuccess: () => {
       toast({
-        title: "Test Email Sent",
+        title: "Test Email Sent Successfully",
         description: "Check your inbox for the test email",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Test Email Failed",
+        description: error.message || "Gmail authentication failed. Please verify your Gmail App Password is correctly configured.",
+        variant: "destructive",
       });
     },
   });
@@ -149,6 +156,27 @@ export default function EmailBroadcast() {
             </div>
           </div>
         </div>
+
+        {/* Gmail Configuration Status */}
+        <Card className="mb-6 border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-800">
+          <CardHeader>
+            <CardTitle className="text-amber-800 dark:text-amber-200 flex items-center gap-2">
+              <Mail className="h-5 w-5" />
+              Gmail Configuration Status
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-amber-700 dark:text-amber-300 text-sm mb-3">
+              Email broadcasting requires proper Gmail App Password configuration. If test emails fail, please verify:
+            </p>
+            <ul className="text-sm text-amber-700 dark:text-amber-300 space-y-1 ml-4">
+              <li>• Gmail account has 2-factor authentication enabled</li>
+              <li>• App Password is generated from Google Account Security settings</li>
+              <li>• GMAIL_USER environment variable contains your Gmail address</li>
+              <li>• GMAIL_APP_PASSWORD contains the 16-character app password (not your regular password)</li>
+            </ul>
+          </CardContent>
+        </Card>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Main Form */}
