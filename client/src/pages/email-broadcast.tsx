@@ -12,7 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { Mail, Send, Users, Target, CheckCircle } from "lucide-react";
+import { Mail, Send, Users, Target, CheckCircle, AlertTriangle, Settings } from "lucide-react";
 
 const broadcastSchema = z.object({
   subject: z.string().min(1, "Subject is required").max(200, "Subject too long"),
@@ -31,6 +31,18 @@ interface UserStats {
   byTier: Record<string, number>;
   foundingMembers: number;
   platformOwners: number;
+}
+
+interface EmailConfig {
+  provider: string;
+  configured: boolean;
+  environment: {
+    GMAIL_USER: boolean;
+    GMAIL_APP_PASSWORD: boolean;
+    SENDGRID_API_KEY: boolean;
+  };
+  gmailUserLength?: number;
+  appPasswordLength?: number;
 }
 
 export default function EmailBroadcast() {
@@ -52,6 +64,11 @@ export default function EmailBroadcast() {
   // Fetch user statistics for recipient estimation
   const { data: userStats } = useQuery<UserStats>({
     queryKey: ["/api/admin/user-stats"],
+  });
+
+  // Fetch email configuration status
+  const { data: emailConfig, refetch: refetchEmailConfig } = useQuery<EmailConfig>({
+    queryKey: ["/api/admin/email-config-status"],
   });
 
   const broadcastMutation = useMutation({
@@ -155,6 +172,99 @@ export default function EmailBroadcast() {
               <p className="text-gray-600 dark:text-gray-400">Send platform updates to users</p>
             </div>
           </div>
+
+          {/* Email Configuration Status */}
+          {emailConfig && emailConfig.provider && (
+            <Card className="mb-6 border-l-4 border-l-blue-500">
+              <CardHeader className="pb-3">
+                <div className="flex items-center gap-2">
+                  <Settings className="h-5 w-5 text-blue-600" />
+                  <CardTitle className="text-lg">Email Configuration Status</CardTitle>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">Provider:</span>
+                      <span className={`px-2 py-1 rounded text-sm ${
+                        emailConfig.provider === 'Gmail' 
+                          ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
+                          : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200'
+                      }`}>
+                        {emailConfig.provider || 'Not configured'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">Status:</span>
+                      {emailConfig.configured ? (
+                        <div className="flex items-center gap-1 text-green-600 dark:text-green-400">
+                          <CheckCircle className="h-4 w-4" />
+                          <span>Configured</span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1 text-red-600 dark:text-red-400">
+                          <AlertTriangle className="h-4 w-4" />
+                          <span>Not configured</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <div className="text-sm text-gray-600 dark:text-gray-400">
+                      <span className="font-medium">Environment Variables:</span>
+                      <div className="mt-1 space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span>GMAIL_USER:</span>
+                          {emailConfig.environment?.GMAIL_USER ? (
+                            <CheckCircle className="h-3 w-3 text-green-500" />
+                          ) : (
+                            <AlertTriangle className="h-3 w-3 text-red-500" />
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span>GMAIL_APP_PASSWORD:</span>
+                          {emailConfig.environment?.GMAIL_APP_PASSWORD ? (
+                            <CheckCircle className="h-3 w-3 text-green-500" />
+                          ) : (
+                            <AlertTriangle className="h-3 w-3 text-red-500" />
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {emailConfig.provider === 'Gmail' && emailConfig.environment?.GMAIL_USER && emailConfig.environment?.GMAIL_APP_PASSWORD && (
+                  <div className="mt-4 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
+                    <div className="flex items-start gap-2">
+                      <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 mt-0.5" />
+                      <div className="text-sm">
+                        <p className="font-medium text-amber-800 dark:text-amber-200 mb-2">
+                          Gmail Authentication Issue Detected
+                        </p>
+                        <p className="text-amber-700 dark:text-amber-300 mb-3">
+                          Your Gmail credentials are configured but authentication is failing. This typically means the App Password needs to be regenerated.
+                        </p>
+                        <div className="space-y-2 text-amber-700 dark:text-amber-300">
+                          <p className="font-medium">To fix this:</p>
+                          <ol className="list-decimal list-inside space-y-1 ml-2">
+                            <li>Go to your Google Account settings</li>
+                            <li>Enable 2-factor authentication if not already enabled</li>
+                            <li>Go to "Security" → "App passwords"</li>
+                            <li>Generate a new 16-character App Password for "Mail"</li>
+                            <li>Update your GMAIL_APP_PASSWORD environment variable</li>
+                            <li>Restart the application</li>
+                          </ol>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         {/* Gmail Configuration Status */}
