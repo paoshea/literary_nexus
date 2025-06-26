@@ -134,9 +134,9 @@ export const TIER_MESSAGES: Record<SubscriptionTier, {
     appreciation: 'Leading the industry forward! Premium tools for premium results.'
   },
   platform_owner: {
-    title: 'Platform Administrator',
-    subtitle: 'Full system access',
-    appreciation: 'You have complete control over all platform features and settings.'
+    title: 'Platform Owner',
+    subtitle: 'Full system control',
+    appreciation: 'You own and control the entire BookBridge platform.'
   }
 };
 
