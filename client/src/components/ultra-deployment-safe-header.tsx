@@ -110,7 +110,6 @@ export function UltraDeploymentSafeHeader() {
       label: "Publishing",
       items: [
         { path: "/organizational-command", label: "Organizational Command", desc: "Enterprise publishing management" },
-        { path: "/multi-author-coordination", label: "Multi-Author Coordination", desc: "Multi-author project coordination" },
         { path: "/enterprise-analytics", label: "Enterprise Analytics", desc: "Advanced business intelligence" },
         { path: "/publisher-marketplace", label: "Publisher Marketplace", desc: "Enterprise publishing operations" },
         { path: "/publisher-organizations", label: "Publisher Organizations", desc: "Publisher management" },

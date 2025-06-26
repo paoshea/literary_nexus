@@ -70,7 +70,6 @@ const DESKTOP_NAVIGATION_CONFIG = [
     icon: FileText,
     items: [
       { href: "/organizational-command", label: "Organizational Command", description: "Enterprise publishing management" },
-      { href: "/multi-author-coordination", label: "Multi-Author Coordination", description: "Multi-author project coordination" },
       { href: "/enterprise-analytics", label: "Enterprise Analytics", description: "Advanced business intelligence" },
       { href: "/publisher-marketplace", label: "Publisher Marketplace", description: "Enterprise publishing operations" },
       { href: "/publisher-organizations", label: "Publisher Organizations", description: "Publisher management" }
