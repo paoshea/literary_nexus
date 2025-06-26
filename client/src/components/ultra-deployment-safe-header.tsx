@@ -416,21 +416,50 @@ export function UltraDeploymentSafeHeader() {
               
               {/* Enhanced Tier Status with Colors and Messages */}
               <div className="text-xs text-center py-3 border-t border-gray-200 dark:border-gray-700 mt-4">
-                {(user?.isFoundingAuthor || user?.isFoundingReader) && user?.lifetimeMembership ? (
-                  <div className="space-y-2">
-                    <div className="font-medium text-purple-600 dark:text-purple-400 flex items-center justify-center gap-2">
-                      <span className="text-lg">🌟</span>
-                      <span>FOUNDING MEMBER</span>
-                    </div>
-                    <div className="text-xs text-purple-500 bg-purple-50 dark:bg-purple-950/20 px-3 py-1 rounded-full">
-                      Lifetime Publisher Access
-                    </div>
-                    <div className="text-purple-600 font-medium text-xs">
-                      Thank you for being a founding member! 🚀
-                    </div>
-                  </div>
-                ) : (() => {
+                {(() => {
                   const currentTier = getUserTier(user as any);
+                  
+                  // Platform Owner takes precedence over founding member status
+                  if (currentTier === 'platform_owner') {
+                    const tierColors = TIER_COLORS[currentTier];
+                    const tierIcon = TIER_ICONS[currentTier];
+                    const tierMessage = TIER_MESSAGES[currentTier];
+                    
+                    return (
+                      <div className="space-y-2">
+                        <div className={`font-medium ${tierColors.textClass} flex items-center justify-center gap-2`}>
+                          <span className="text-lg">{tierIcon}</span>
+                          <span>{tierMessage.title}</span>
+                        </div>
+                        <div className={`text-xs ${tierColors.textClass} ${tierColors.bgClass} px-3 py-1 rounded-full`}>
+                          {tierMessage.subtitle}
+                        </div>
+                        <div className={`${tierColors.textClass} font-medium text-xs`}>
+                          {tierMessage.appreciation}
+                        </div>
+                      </div>
+                    );
+                  }
+                  
+                  // Founding members (non-platform owners)
+                  if ((user?.isFoundingAuthor || user?.isFoundingReader) && user?.lifetimeMembership) {
+                    return (
+                      <div className="space-y-2">
+                        <div className="font-medium text-purple-600 dark:text-purple-400 flex items-center justify-center gap-2">
+                          <span className="text-lg">🌟</span>
+                          <span>FOUNDING MEMBER</span>
+                        </div>
+                        <div className="text-xs text-purple-500 bg-purple-50 dark:bg-purple-950/20 px-3 py-1 rounded-full">
+                          Lifetime Publisher Access
+                        </div>
+                        <div className="text-purple-600 font-medium text-xs">
+                          Thank you for being a founding member! 🚀
+                        </div>
+                      </div>
+                    );
+                  }
+                  
+                  // Regular tier users
                   const tierColors = TIER_COLORS[currentTier];
                   const tierIcon = TIER_ICONS[currentTier];
                   const tierMessage = TIER_MESSAGES[currentTier];

@@ -266,10 +266,15 @@ export const FEATURE_ACCESS: Record<string, SubscriptionTier> = {
 export function getUserTier(user: User | null): SubscriptionTier {
   if (!user) return 'free';
   
-  // Platform Owner check
+  // Platform Owner check from database platform_role field
+  if ((user as any).platformRole === 'platform_owner' || (user as any).platform_role === 'platform_owner') {
+    return 'platform_owner';
+  }
+  
+  // Legacy email-based Platform Owner check
   if (user.email === 'philip.a.oshea@gmail.com') return 'platform_owner';
   
-  // Founding Member override
+  // Founding Member override (only if not platform owner)
   if ((user.isFoundingAuthor || user.isFoundingReader) && user.lifetimeMembership) {
     return 'publisher'; // Founding members get publisher-level access
   }
