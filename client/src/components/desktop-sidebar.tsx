@@ -112,6 +112,17 @@ const DESKTOP_NAVIGATION_CONFIG = [
     ]
   },
   {
+    id: "vip",
+    title: "VIP Lounge",
+    icon: FileText,
+    items: [
+      { href: "/vip-lounge", label: "VIP Dashboard", description: "Platform Owner exclusive dashboard" },
+      { href: "/email-broadcast", label: "Email Broadcast", description: "Send platform updates to users" },
+      { href: "/admin-analytics", label: "Admin Analytics", description: "Platform administration metrics" },
+      { href: "/user-management", label: "User Management", description: "Manage platform users" }
+    ]
+  },
+  {
     id: "account",
     title: "Account", 
     icon: User,
@@ -119,7 +130,6 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/profile", label: "Profile", description: "Account settings" },
       { href: "/theme-settings", label: "Theme Customization", description: "Personalized themes and colors" },
       { href: "/payment-management", label: "Payment Management", description: "Billing & subscriptions" },
-      { href: "/vip-lounge", label: "VIP Lounge", description: "Platform Owner exclusive features" },
       { href: "/platform-settings", label: "Platform Settings", description: "Admin controls" },
       { href: "/founding-members", label: "Founding Members", description: "Member management" },
       { href: "/notifications", label: "Notifications", description: "Activity updates" },
