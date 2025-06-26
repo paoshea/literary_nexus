@@ -11,11 +11,11 @@ interface CommunicationStyle {
   name: string;
   description: string;
   characteristics: string[];
-  example_phrases: string[];
+  examplePhrases: string[];
   tone: string;
-  formality_level: string;
+  formalityLevel: string;
   emoji: string;
-  is_active: boolean;
+  isActive: boolean;
 }
 
 interface StyleCategory {
@@ -39,7 +39,7 @@ export default function NexusOneSelectStyle() {
     {
       name: 'Professional & Authoritative',
       description: 'Commanding presence with expertise',
-      styles: styles.filter((style) => style.tone === 'professional' || style.formality_level === 'formal')
+      styles: styles.filter((style) => style.tone === 'professional' || style.formalityLevel === 'formal')
     },
     {
       name: 'Creative & Inspirational', 
@@ -49,7 +49,7 @@ export default function NexusOneSelectStyle() {
     {
       name: 'Warm & Conversational',
       description: 'Friendly and approachable interaction',
-      styles: styles.filter((style) => style.tone === 'warm' || style.formality_level === 'casual')
+      styles: styles.filter((style) => style.tone === 'warm' || style.formalityLevel === 'casual')
     },
     {
       name: 'Direct & Analytical',
@@ -190,7 +190,7 @@ export default function NexusOneSelectStyle() {
                                   {style.tone}
                                 </Badge>
                                 <Badge variant="outline" className="text-xs">
-                                  {style.formality_level}
+                                  {style.formalityLevel}
                                 </Badge>
                               </div>
                             </div>
@@ -222,7 +222,7 @@ export default function NexusOneSelectStyle() {
                               Example Phrases:
                             </h4>
                             <div className="space-y-1">
-                              {style.example_phrases.slice(0, 2).map((phrase, idx) => (
+                              {style.examplePhrases.slice(0, 2).map((phrase, idx) => (
                                 <p key={idx} className="text-xs italic text-gray-500 dark:text-gray-400">
                                   "{phrase}"
                                 </p>
