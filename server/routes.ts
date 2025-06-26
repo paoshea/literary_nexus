@@ -16050,9 +16050,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           category: "intellectual",
           description: "Insatiable desire to learn, explore, and understand the world through questioning and discovery",
           emoji: "🧠",
-          iconicFigureName: "Albert Einstein",
-          inspirationalQuote: "I have no special talent. I am only passionately curious.",
-          isActive: true
+          iconic_figure_name: "Albert Einstein",
+          inspirational_quote: "I have no special talent. I am only passionately curious.",
+          is_active: true
         },
         {
           name: "Creative Innovation",
