@@ -64,8 +64,9 @@ export default function NexusOneSelectStyle() {
 
   const handleNext = () => {
     if (selectedStyle) {
-      // Store selected style in localStorage or state management
-      localStorage.setItem('nexus-one-selected-style', selectedStyle.toString());
+      // Store complete style object in localStorage
+      const selectedStyleObject = communicationStyles?.find(style => style.id === selectedStyle);
+      localStorage.setItem('nexus-one-selected-style', JSON.stringify(selectedStyleObject));
       setLocation('/nexus-one/customize-persona');
     }
   };
