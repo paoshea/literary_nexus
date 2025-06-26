@@ -21,8 +21,8 @@ export function AppLayout({ children }: AppLayoutProps) {
         <DesktopSidebar />
       </div>
       
-      {/* Responsive layout - no left padding on mobile, sidebar padding on desktop */}
-      <div className="pt-16 lg:pl-80">
+      {/* Responsive layout - mobile header spacing (64px header + 48px quick bar) on mobile, sidebar padding on desktop */}
+      <div className="pt-28 lg:pt-16 lg:pl-80">
         <main>
           {children}
         </main>

@@ -1014,9 +1014,9 @@ function TestZoneWithNotifications() {
 
   return (
     <div className="space-y-6">
-      <div className="text-center">
-        <h2 className="text-2xl font-bold mb-2">Platform Test Zone</h2>
-        <p className="text-muted-foreground">
+      <div className="text-center px-4 sm:px-0">
+        <h2 className="text-xl sm:text-2xl font-bold mb-2">Platform Test Zone</h2>
+        <p className="text-sm sm:text-base text-muted-foreground">
           Comprehensive testing suite for all platform features and integrations
         </p>
       </div>
