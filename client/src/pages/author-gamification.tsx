@@ -138,7 +138,7 @@ export default function AuthorGamification() {
   };
 
   return (
-    <div className="container mx-auto p-4 space-y-6 pt-6 sm:pt-4">
+    <div className="container mx-auto p-4 space-y-6 pt-20 sm:pt-16">
 
 
       {/* Stats Overview */}
