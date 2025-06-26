@@ -2622,8 +2622,8 @@ export type PersonaTrait = typeof personaTraits.$inferSelect;
 export type InsertPersonaTrait = typeof personaTraits.$inferInsert;
 export type IconicFigure = typeof iconicFigures.$inferSelect;
 export type InsertIconicFigure = typeof iconicFigures.$inferInsert;
-export type UserPersona = typeof userPersonas.$inferSelect;
-export type InsertUserPersona = typeof userPersonas.$inferInsert;
+export type NexusOnePersona = typeof nexusOnePersonas.$inferSelect;
+export type InsertNexusOnePersona = typeof nexusOnePersonas.$inferInsert;
 export type CommunicationStyle = typeof communicationStyles.$inferSelect;
 export type InsertCommunicationStyle = typeof communicationStyles.$inferInsert;
 
@@ -2638,7 +2638,7 @@ export const insertIconicFigureSchema = createInsertSchema(iconicFigures).omit({
   createdAt: true,
 });
 
-export const insertUserPersonaSchema = createInsertSchema(userPersonas).omit({
+export const insertNexusOnePersonaSchema = createInsertSchema(nexusOnePersonas).omit({
   id: true,
   createdAt: true,
   updatedAt: true,

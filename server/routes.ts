@@ -32,7 +32,7 @@ import { analyticsDataSeeder } from './seed-analytics-data';
 import Stripe from "stripe";
 import { sql, eq, gte, lte, desc, and, or, isNull, sum, count, ilike } from "drizzle-orm";
 import { db } from "./db";
-import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, userPersonas, communicationStyles, insertUserPersonaSchema } from "@shared/schema";
+import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema } from "@shared/schema";
 import { enhancedNotificationService } from "./enhanced-notification-service";
 import { emailBroadcastService } from "./email-broadcast-service";
 import QRCode from "qrcode";
@@ -16385,12 +16385,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Platform Owner access required" });
       }
 
-      const validatedData = insertUserPersonaSchema.parse({
+      const validatedData = insertNexusOnePersonaSchema.parse({
         ...req.body,
         userId: user.id
       });
 
-      const [persona] = await db.insert(userPersonas).values(validatedData).returning();
+      const [persona] = await db.insert(nexusOnePersonas).values(validatedData).returning();
       res.json(persona);
     } catch (error) {
       console.error("Error creating user persona:", error);
@@ -16406,8 +16406,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const personaId = parseInt(req.params.id);
-      const [persona] = await db.select().from(userPersonas)
-        .where(and(eq(userPersonas.id, personaId), eq(userPersonas.userId, user.id)));
+      const [persona] = await db.select().from(nexusOnePersonas)
+        .where(and(eq(nexusOnePersonas.id, personaId), eq(nexusOnePersonas.userId, user.id)));
 
       if (!persona) {
         return res.status(404).json({ error: "Persona not found" });
