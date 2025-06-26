@@ -264,13 +264,15 @@ export default function NexusOneFinalize() {
                       <div className="flex items-center gap-2 mb-1">
                         <h4 className="font-medium text-sm">{trait.name}</h4>
                         <Badge variant="secondary" className="text-xs">
-                          {trait.category.replace('_', ' ')}
+                          {trait.category ? trait.category.replace('_', ' ') : 'Unknown'}
                         </Badge>
                       </div>
-                      <p className="text-xs text-gray-600 dark:text-gray-400">{trait.description}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-500 mt-1 italic">
-                        Inspired by {trait.iconicFigureName}
-                      </p>
+                      <p className="text-xs text-gray-600 dark:text-gray-400">{trait.description || 'No description available'}</p>
+                      {trait.iconicFigureName && (
+                        <p className="text-xs text-gray-500 dark:text-gray-500 mt-1 italic">
+                          Inspired by {trait.iconicFigureName}
+                        </p>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -291,20 +293,20 @@ export default function NexusOneFinalize() {
             </CardHeader>
             <CardContent>
               <div className="flex items-start gap-3 p-4 rounded-lg bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20">
-                <span className="text-2xl">{completePersona.communicationStyle.emoji}</span>
+                <span className="text-2xl">{completePersona.communicationStyle?.emoji || '💬'}</span>
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-2">
-                    <h4 className="font-semibold">{completePersona.communicationStyle.name}</h4>
-                    <Badge variant="outline">{completePersona.communicationStyle.category}</Badge>
+                    <h4 className="font-semibold">{completePersona.communicationStyle?.name || 'Unknown Style'}</h4>
+                    <Badge variant="outline">{completePersona.communicationStyle?.category || 'General'}</Badge>
                   </div>
                   <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
-                    {completePersona.communicationStyle.description}
+                    {completePersona.communicationStyle?.description || 'No description available'}
                   </p>
                   <div className="space-y-2">
                     <div>
                       <p className="text-xs font-medium text-gray-700 dark:text-gray-300">Characteristics:</p>
                       <div className="flex flex-wrap gap-1 mt-1">
-                        {completePersona.communicationStyle.characteristics.map((char, index) => (
+                        {(completePersona.communicationStyle?.characteristics || []).map((char, index) => (
                           <Badge key={index} variant="secondary" className="text-xs">
                             {char}
                           </Badge>
@@ -314,7 +316,7 @@ export default function NexusOneFinalize() {
                     <div>
                       <p className="text-xs font-medium text-gray-700 dark:text-gray-300">Example phrases:</p>
                       <div className="mt-1 space-y-1">
-                        {completePersona.communicationStyle.examplePhrases.slice(0, 2).map((phrase, index) => (
+                        {(completePersona.communicationStyle?.examplePhrases || []).slice(0, 2).map((phrase, index) => (
                           <p key={index} className="text-xs text-gray-600 dark:text-gray-400 italic">
                             "{phrase}"
                           </p>

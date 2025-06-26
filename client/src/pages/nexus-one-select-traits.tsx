@@ -65,8 +65,11 @@ export default function NexusOneSelectTraits() {
 
   const handleNext = () => {
     if (selectedTraits.size >= 3) {
-      // Store selected traits in localStorage for the session
-      localStorage.setItem('nexus-one-selected-traits', JSON.stringify(Array.from(selectedTraits)));
+      // Store complete trait objects in localStorage for the session
+      const selectedTraitObjects = Array.from(selectedTraits).map(traitId => 
+        traits?.find(trait => trait.id === traitId)
+      ).filter(Boolean);
+      localStorage.setItem('nexus-one-selected-traits', JSON.stringify(selectedTraitObjects));
       setLocation('/nexus-one/select-style');
     }
   };
