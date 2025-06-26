@@ -47,7 +47,7 @@ const vipFeatures: VIPFeature[] = [
     description: "Comprehensive user administration, role management, and account controls",
     icon: Settings,
     status: "available",
-    route: "/platform-settings",
+    route: "/user-management",
     category: "app_enhancements"
   },
   {

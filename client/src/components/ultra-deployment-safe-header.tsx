@@ -128,7 +128,7 @@ export function UltraDeploymentSafeHeader() {
         { path: "/data-export-center", label: "Data Export Center", desc: "Export analytics and reports" },
         { path: "/custom-reporting-dashboard", label: "Custom Reporting", desc: "Visual report builder" },
         { path: "/collaboration-analytics", label: "Collaboration Analytics", desc: "Team metrics" },
-        { path: "/platform-owner-analytics", label: "Platform Analytics", desc: "Admin dashboard" }
+
       ]
     },
     {
@@ -155,7 +155,7 @@ export function UltraDeploymentSafeHeader() {
       items: [
         { path: "/vip-lounge", label: "VIP Dashboard", desc: "Platform Owner exclusive dashboard" },
         { path: "/email-broadcast", label: "Email Broadcast", desc: "Send platform updates to users" },
-        { path: "/admin-analytics", label: "Admin Analytics", desc: "Platform administration metrics" },
+        { path: "/platform-owner-analytics", label: "Admin Analytics", desc: "Platform administration metrics" },
         { path: "/user-management", label: "User Management", desc: "Manage platform users" }
       ]
     },
@@ -200,7 +200,7 @@ export function UltraDeploymentSafeHeader() {
     { path: "/prediction-reports", label: "Reports", desc: "Detailed prediction analytics" },
     { path: "/collaboration-analytics", label: "Collaboration Analytics", desc: "Team metrics" },
     { path: "/data-export-center", label: "Data Export Center", desc: "Advanced export tools" },
-    { path: "/platform-owner-analytics", label: "Platform Analytics", desc: "Admin dashboard" },
+
     // Community Section (4 items)
     { path: "/collaboration-hub", label: "Collaboration Hub", desc: "Work together" },
     { path: "/community", label: "Collaborative Collections", desc: "Family Book access" },

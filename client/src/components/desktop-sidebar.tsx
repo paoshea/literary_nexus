@@ -88,7 +88,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/data-export-center", label: "Data Export Center", description: "Export analytics and reports" },
       { href: "/custom-reporting-dashboard", label: "Custom Reporting", description: "Visual report builder" },
       { href: "/collaboration-analytics", label: "Collaboration Analytics", description: "Team metrics" },
-      { href: "/platform-owner-analytics", label: "Platform Analytics", description: "Admin dashboard" }
+
     ]
   },
   {
@@ -118,7 +118,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
     items: [
       { href: "/vip-lounge", label: "VIP Dashboard", description: "Platform Owner exclusive dashboard" },
       { href: "/email-broadcast", label: "Email Broadcast", description: "Send platform updates to users" },
-      { href: "/admin-analytics", label: "Admin Analytics", description: "Platform administration metrics" },
+      { href: "/platform-owner-analytics", label: "Admin Analytics", description: "Platform administration metrics" },
       { href: "/user-management", label: "User Management", description: "Manage platform users" }
     ]
   },
