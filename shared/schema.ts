@@ -896,6 +896,64 @@ export const writingProgressSessions = pgTable("writing_progress_sessions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Nexus-One Character Builder - Persona Traits
+export const personaTraits = pgTable("persona_traits", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  description: text("description").notNull(),
+  category: varchar("category").notNull(), // 'intellectual', 'social', 'behavioral', 'presentation'
+  emoji: varchar("emoji").notNull(),
+  inspirationalQuote: text("inspirational_quote").notNull(),
+  iconicFigureName: varchar("iconic_figure_name").notNull(),
+  iconicFigureId: integer("iconic_figure_id").references(() => iconicFigures.id),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Nexus-One Character Builder - Iconic Figures
+export const iconicFigures = pgTable("iconic_figures", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  primaryQuote: text("primary_quote").notNull(),
+  category: varchar("category").notNull(), // same as trait categories
+  imageUrl: varchar("image_url"),
+  birthYear: integer("birth_year"),
+  deathYear: integer("death_year"),
+  profession: varchar("profession"),
+  nationality: varchar("nationality"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Nexus-One Character Builder - User Personas
+export const userPersonas = pgTable("user_personas", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  title: varchar("title").notNull(), // e.g., "The Compassionate Architect"
+  selectedTraits: jsonb("selected_traits").notNull(), // Array of trait IDs
+  communicationStyle: jsonb("communication_style").notNull(), // Array of style selections
+  generatedPersona: jsonb("generated_persona").notNull(), // AI-generated persona data
+  visualMoodboard: jsonb("visual_moodboard"), // Visual elements and color palette
+  isCompleted: boolean("is_completed").default(false),
+  step: integer("step").default(1), // Current step (1-4)
+  sessionData: jsonb("session_data"), // In-progress session data
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Nexus-One Character Builder - Communication Styles
+export const communicationStyles = pgTable("communication_styles", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  description: text("description").notNull(),
+  keywords: text("keywords").array().default([]),
+  previewText: text("preview_text").notNull(),
+  category: varchar("category"), // 'primary', 'secondary'
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Author notification preferences for personalized writing motivation
 export const authorNotificationSettings = pgTable("author_notification_settings", {
   id: serial("id").primaryKey(),
@@ -2540,6 +2598,38 @@ export const insertWritingMoodEntrySchema = createInsertSchema(writingMoodEntrie
 export const insertMotivationMilestoneSchema = createInsertSchema(motivationMilestones).omit({
   id: true,
   achievedAt: true,
+});
+
+// Nexus-One Character Builder Type Definitions
+export type PersonaTrait = typeof personaTraits.$inferSelect;
+export type InsertPersonaTrait = typeof personaTraits.$inferInsert;
+export type IconicFigure = typeof iconicFigures.$inferSelect;
+export type InsertIconicFigure = typeof iconicFigures.$inferInsert;
+export type UserPersona = typeof userPersonas.$inferSelect;
+export type InsertUserPersona = typeof userPersonas.$inferInsert;
+export type CommunicationStyle = typeof communicationStyles.$inferSelect;
+export type InsertCommunicationStyle = typeof communicationStyles.$inferInsert;
+
+// Nexus-One Character Builder Insert Schemas
+export const insertPersonaTraitSchema = createInsertSchema(personaTraits).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertIconicFigureSchema = createInsertSchema(iconicFigures).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertUserPersonaSchema = createInsertSchema(userPersonas).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertCommunicationStyleSchema = createInsertSchema(communicationStyles).omit({
+  id: true,
+  createdAt: true,
 });
 
 export const insertChapterSchema = createInsertSchema(chapters).omit({
