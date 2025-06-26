@@ -15902,10 +15902,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const isFoundingMember = user?.isFoundingAuthor || user?.isFoundingReader || user?.lifetimeMembership;
       
       if (isFoundingMember) {
-        // Find the Family Book (collaborative quote book)
-        const allStories = await storage.getAllPhotoStories();
-        const familyBook = allStories.find((story: any) => 
-          story.title === 'Family Book of Favorite Quotes' && story.template === 'quote_book'
+        // For founding members, check if Family Book exists among user's stories
+        const familyBook = userStories.find((story: any) => 
+          story.template === 'quote_book' && story.title === 'Family Book of Favorite Quotes'
         );
         
         if (familyBook) {
