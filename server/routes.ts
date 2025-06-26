@@ -16043,12 +16043,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { userId } = req.params;
       const updates = req.body;
 
-      // Validate allowed updates
-      const allowedFields = ['status', 'isFoundingMember', 'lifetimeMembership', 'userTier', 'platformRole'];
+      // Validate allowed updates - map to actual database fields
+      const allowedFields = ['subscriptionTier', 'isFoundingAuthor', 'isFoundingReader', 'lifetimeMembership', 'platformRole'];
       const filteredUpdates: any = {};
 
       for (const [key, value] of Object.entries(updates)) {
-        if (allowedFields.includes(key)) {
+        // Map frontend field names to database field names
+        if (key === 'userTier') {
+          filteredUpdates['subscriptionTier'] = value;
+        } else if (key === 'isFoundingMember') {
+          // Set both founding member flags
+          filteredUpdates['isFoundingAuthor'] = value;
+          filteredUpdates['isFoundingReader'] = value;
+        } else if (allowedFields.includes(key)) {
           filteredUpdates[key] = value;
         }
       }
