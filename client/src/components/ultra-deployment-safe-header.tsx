@@ -199,9 +199,10 @@ export function UltraDeploymentSafeHeader() {
     // Discover Section (2 items)
     { path: "/featuring-now", label: "Featuring Now", desc: "Current highlights" },
     { path: "/coming-soon", label: "Coming Soon", desc: "Future features" },
-    // Account Section (6 items)
+    // Account Section (7 items)
     { path: "/profile", label: "Profile", desc: "Account settings" },
     { path: "/payment-management", label: "Payment Management", desc: "Billing & subscriptions" },
+    { path: "/vip-lounge", label: "VIP Lounge", desc: "Platform Owner exclusive features" },
     { path: "/platform-settings", label: "Platform Settings", desc: "Admin controls" },
     { path: "/platform-owner-analytics", label: "Platform Analytics", desc: "System overview" },
     { path: "/founding-members", label: "Founding Members", desc: "Member management" },

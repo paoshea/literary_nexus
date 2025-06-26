@@ -135,6 +135,8 @@ import EnhancedRealTimeAnalytics from "@/pages/enhanced-real-time-analytics";
 import TagRecommendationDemo from "@/pages/tag-recommendation-demo";
 import TagRecommendations from "@/pages/tag-recommendations";
 import { ReaderGuide, AuthorGuide, SelfPublisherGuide, PublisherGuide } from "@/pages/documentation-viewer";
+import VipLounge from "@/pages/vip-lounge";
+import EmailBroadcast from "@/pages/email-broadcast";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -226,6 +228,8 @@ function Router() {
         <Route path="/platform-settings" component={PlatformSettings} />
         <Route path="/platform-owner-analytics" component={PlatformOwnerAnalytics} />
         <Route path="/founding-members" component={FoundingMembersPage} />
+        <Route path="/vip-lounge" component={VipLounge} />
+        <Route path="/email-broadcast" component={EmailBroadcast} />
         <Route path="/referral-dashboard" component={ReferralDashboard} />
         <Route path="/reader-gamification" component={ReaderGamification} />
         <Route path="/author-gamification" component={AuthorGamification} />
