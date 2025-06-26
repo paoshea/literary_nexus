@@ -15878,6 +15878,133 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Quick Quote API endpoint
+  app.post('/api/quick-quotes', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const { quoteText, author, customAuthor, source, theme, reflection } = req.body;
+      
+      console.log('Quick Quote request:', { userId, quoteText: quoteText?.substring(0, 50) + '...', author });
+      
+      // Validate required fields
+      if (!quoteText || !author) {
+        return res.status(400).json({ 
+          error: 'Quote text and author are required' 
+        });
+      }
+      
+      // Get user's quote books or create one
+      const userStories = await storage.getUserPhotoStories(userId);
+      let targetBook = userStories.find((story: any) => story.template === 'quote_book');
+      
+      // Check if user is a founding member for Family Book access
+      const user = await storage.getUserById(userId);
+      const isFoundingMember = user?.isFoundingAuthor || user?.isFoundingReader || user?.lifetimeMembership;
+      
+      if (isFoundingMember) {
+        // Find the Family Book (collaborative quote book)
+        const allStories = await storage.getAllPhotoStories();
+        const familyBook = allStories.find((story: any) => 
+          story.title === 'Family Book of Favorite Quotes' && story.template === 'quote_book'
+        );
+        
+        if (familyBook) {
+          targetBook = familyBook;
+          console.log('🌟 Founding member adding quote to Family Book');
+        }
+      }
+      
+      // Create a quote book if none exists
+      if (!targetBook) {
+        const newBook = await storage.createPhotoStory({
+          userId,
+          title: 'My Quote Collection',
+          description: 'Personal collection of favorite quotes',
+          template: 'quote_book',
+          storyData: {
+            quotes: [],
+            settings: {
+              theme: 'inspiration',
+              aiEnabled: true,
+              publicViewEnabled: false
+            }
+          }
+        });
+        targetBook = newBook;
+        console.log('📚 Created new quote book for user');
+      }
+      
+      // Prepare quote data
+      const finalAuthor = author === 'Custom' ? customAuthor : author;
+      const newQuote = {
+        id: Date.now(),
+        text: quoteText,
+        author: finalAuthor,
+        source: source || '',
+        theme: theme || 'inspiration',
+        reflection: reflection || '',
+        addedAt: new Date().toISOString(),
+        addedBy: userId
+      };
+      
+      // Add AI reflection for founding members if reflection is empty
+      if (isFoundingMember && !reflection) {
+        try {
+          const aiPrompt = `Create a brief, thoughtful reflection (1-2 sentences, under 40 words) about this quote: "${quoteText}" by ${finalAuthor}. Focus on personal meaning and relevance to daily life.`;
+          
+          // Use user's Anthropic API if available, otherwise use platform default
+          const anthropicApiKey = user?.anthropicApiKey || process.env.ANTHROPIC_API_KEY;
+          if (anthropicApiKey) {
+            const Anthropic = require('@anthropic-ai/sdk');
+            const anthropic = new Anthropic({ apiKey: anthropicApiKey });
+            
+            const response = await anthropic.messages.create({
+              model: 'claude-3-5-sonnet-20241022',
+              max_tokens: 100,
+              messages: [{ role: 'user', content: aiPrompt }]
+            });
+            
+            newQuote.reflection = response.content[0].text.trim();
+            console.log('🤖 Generated Nexus One reflection for founding member');
+          }
+        } catch (aiError) {
+          console.log('AI reflection generation failed, continuing without reflection');
+        }
+      }
+      
+      // Update the book with the new quote
+      const currentStoryData = targetBook.storyData || { quotes: [] };
+      const updatedQuotes = [...(currentStoryData.quotes || []), newQuote];
+      
+      const updatedStoryData = {
+        ...currentStoryData,
+        quotes: updatedQuotes
+      };
+      
+      await storage.updatePhotoStory(targetBook.id, {
+        storyData: updatedStoryData,
+        updatedAt: new Date()
+      });
+      
+      console.log(`✅ Quick Quote added to book ${targetBook.id}, total quotes: ${updatedQuotes.length}`);
+      
+      res.json({
+        success: true,
+        quote: newQuote,
+        bookId: targetBook.id,
+        bookTitle: targetBook.title,
+        totalQuotes: updatedQuotes.length
+      });
+      
+    } catch (error) {
+      console.error('Quick Quote error:', error);
+      res.status(500).json({ 
+        error: 'Failed to add quick quote',
+        message: error.message 
+      });
+    }
+  });
+
   // Email configuration diagnostic endpoint
   app.get("/api/admin/email-config-status", isAuthenticated, async (req, res) => {
     try {

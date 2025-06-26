@@ -318,7 +318,7 @@ export function UltraDeploymentSafeHeader() {
               <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Navigation</h2>
               <button 
                 onClick={closeMobileMenu} 
-                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors text-gray-900 dark:text-gray-100"
                 title="Close menu"
               >
                 <X className="h-4 w-4" />
@@ -336,13 +336,13 @@ export function UltraDeploymentSafeHeader() {
                   >
                     <span className="text-sm font-semibold">{section.label}</span>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-gray-500 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded-full">
+                      <span className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded-full">
                         {section.items.length}
                       </span>
                       {expandedSections[section.key] ? (
-                        <ChevronDown className="h-4 w-4 text-gray-500" />
+                        <ChevronDown className="h-4 w-4 text-gray-500 dark:text-gray-400" />
                       ) : (
-                        <ChevronRight className="h-4 w-4 text-gray-500" />
+                        <ChevronRight className="h-4 w-4 text-gray-500 dark:text-gray-400" />
                       )}
                     </div>
                   </button>
