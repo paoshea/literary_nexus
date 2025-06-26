@@ -947,9 +947,12 @@ export const communicationStyles = pgTable("communication_styles", {
   id: serial("id").primaryKey(),
   name: varchar("name").notNull(),
   description: text("description").notNull(),
-  keywords: text("keywords").array().default([]),
-  previewText: text("preview_text").notNull(),
-  category: varchar("category"), // 'primary', 'secondary'
+  category: varchar("category").notNull(),
+  characteristics: text("characteristics").array().notNull(),
+  examplePhrases: text("example_phrases").array().notNull(),
+  tone: varchar("tone").notNull(),
+  formalityLevel: varchar("formality_level").notNull(),
+  emoji: varchar("emoji").notNull(),
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });

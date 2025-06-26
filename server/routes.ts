@@ -16363,6 +16363,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/nexus-one/communication-styles", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      if (user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: "Platform Owner access required" });
+      }
+
+      const styles = await db.select().from(communicationStyles).where(eq(communicationStyles.isActive, true));
+      res.json(styles);
+    } catch (error) {
+      console.error("Error fetching communication styles:", error);
+      res.status(500).json({ error: "Failed to fetch communication styles" });
+    }
+  });
+
   app.post("/api/nexus-one/personas", isAuthenticated, async (req, res) => {
     try {
       const user = req.user as any;
