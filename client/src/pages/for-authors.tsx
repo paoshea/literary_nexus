@@ -288,7 +288,7 @@ export default function ForAuthors() {
             Join thousands of authors who are already connecting with readers and growing their audience.
           </p>
           <div className="space-x-4">
-            <Link href="/auth/register">
+            <Link href="/">
               <Button size="lg">Start Your Author Journey</Button>
             </Link>
             <Link href="/verify-book">

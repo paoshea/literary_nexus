@@ -136,7 +136,7 @@ export default function Landing() {
                 <a href="/auth/login">Sign In</a>
               </Button>
               <Button asChild className="text-sm px-3 sm:px-4">
-                <a href="/auth/register">Sign Up</a>
+                <a href="/auth/login">Sign Up</a>
               </Button>
             </div>
           </div>
