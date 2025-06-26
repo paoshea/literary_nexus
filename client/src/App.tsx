@@ -137,6 +137,7 @@ import TagRecommendations from "@/pages/tag-recommendations";
 import { ReaderGuide, AuthorGuide, SelfPublisherGuide, PublisherGuide } from "@/pages/documentation-viewer";
 import VipLounge from "@/pages/vip-lounge";
 import EmailBroadcast from "@/pages/email-broadcast";
+import UserManagement from "@/pages/user-management";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -230,6 +231,7 @@ function Router() {
         <Route path="/founding-members" component={FoundingMembersPage} />
         <Route path="/vip-lounge" component={VipLounge} />
         <Route path="/email-broadcast" component={EmailBroadcast} />
+        <Route path="/user-management" component={UserManagement} />
         <Route path="/referral-dashboard" component={ReferralDashboard} />
         <Route path="/reader-gamification" component={ReaderGamification} />
         <Route path="/author-gamification" component={AuthorGamification} />

@@ -15966,5 +15966,113 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // User Management API Endpoints
+  app.get("/api/admin/users", async (req, res) => {
+    try {
+      // Check Platform Owner authentication
+      if (!req.user || (req.user as any).platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: "Platform Owner access required" });
+      }
+
+      const { search, tier, role } = req.query;
+      
+      let query = db.select({
+        id: users.id,
+        email: users.email,
+        name: users.name,
+        platformRole: users.platformRole,
+        userTier: users.userTier,
+        isFoundingMember: users.isFoundingMember,
+        lifetimeMembership: users.lifetimeMembership,
+        createdAt: users.createdAt,
+        lastLogin: users.lastLogin,
+        status: sql<string>`CASE 
+          WHEN ${users.lastLogin} IS NOT NULL 
+          AND ${users.lastLogin} >= NOW() - INTERVAL '30 days' 
+          THEN 'active' 
+          ELSE 'inactive' 
+        END`.as('status')
+      }).from(users);
+
+      // Apply filters
+      const conditions = [];
+      
+      if (search) {
+        conditions.push(
+          or(
+            ilike(users.email, `%${search}%`),
+            ilike(users.name, `%${search}%`)
+          )
+        );
+      }
+      
+      if (tier && tier !== 'all') {
+        conditions.push(eq(users.userTier, tier as string));
+      }
+      
+      if (role && role !== 'all') {
+        conditions.push(eq(users.platformRole, role as string));
+      }
+
+      if (conditions.length > 0) {
+        query = query.where(and(...conditions));
+      }
+
+      const usersList = await query.orderBy(desc(users.createdAt)).limit(100);
+      
+      res.json(usersList);
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).json({ error: "Failed to fetch users" });
+    }
+  });
+
+  // Update user endpoint
+  app.patch("/api/admin/users/:userId", async (req, res) => {
+    try {
+      // Check Platform Owner authentication
+      if (!req.user || (req.user as any).platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: "Platform Owner access required" });
+      }
+
+      const { userId } = req.params;
+      const updates = req.body;
+
+      // Validate allowed updates
+      const allowedFields = ['status', 'isFoundingMember', 'lifetimeMembership', 'userTier', 'platformRole'];
+      const filteredUpdates: any = {};
+
+      for (const [key, value] of Object.entries(updates)) {
+        if (allowedFields.includes(key)) {
+          filteredUpdates[key] = value;
+        }
+      }
+
+      if (Object.keys(filteredUpdates).length === 0) {
+        return res.status(400).json({ error: "No valid fields to update" });
+      }
+
+      // Update user in database
+      const updatedUser = await db
+        .update(users)
+        .set(filteredUpdates)
+        .where(eq(users.id, parseInt(userId)))
+        .returning();
+
+      if (updatedUser.length === 0) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      res.json({ 
+        success: true, 
+        user: updatedUser[0],
+        message: "User updated successfully" 
+      });
+    } catch (error) {
+      console.error("Error updating user:", error);
+      res.status(500).json({ error: "Failed to update user" });
+    }
+  });
+
   return httpServer;
 }
