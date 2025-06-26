@@ -34,6 +34,7 @@ import { sql, eq, gte, lte, desc, and, or, isNull, sum, count } from "drizzle-or
 import { db } from "./db";
 import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books } from "@shared/schema";
 import { enhancedNotificationService } from "./enhanced-notification-service";
+import { emailBroadcastService } from "./email-broadcast-service";
 import QRCode from "qrcode";
 
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -15874,6 +15875,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching bullet journal achievements:", error);
       res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // Email Broadcast API routes for Platform Owners
+  app.get("/api/admin/user-stats", isAuthenticated, async (req, res) => {
+    try {
+      // Check Platform Owner access
+      const user = req.user as any;
+      if (user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: "Platform Owner access required" });
+      }
+
+      const stats = await emailBroadcastService.getUserStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching user stats:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.post("/api/admin/email-broadcast/test", isAuthenticated, async (req, res) => {
+    try {
+      // Check Platform Owner access
+      const user = req.user as any;
+      if (user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: "Platform Owner access required" });
+      }
+
+      const broadcastData = req.body;
+      await emailBroadcastService.sendTestEmail(broadcastData, user.email);
+      
+      res.json({ 
+        success: true, 
+        message: "Test email sent successfully" 
+      });
+    } catch (error) {
+      console.error("Error sending test email:", error);
+      res.status(500).json({ error: "Failed to send test email" });
+    }
+  });
+
+  app.post("/api/admin/email-broadcast", isAuthenticated, async (req, res) => {
+    try {
+      // Check Platform Owner access
+      const user = req.user as any;
+      if (user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: "Platform Owner access required" });
+      }
+
+      const broadcastData = req.body;
+      const result = await emailBroadcastService.sendBroadcast(broadcastData);
+      
+      res.json({ 
+        success: true, 
+        recipientCount: result.recipientCount,
+        successCount: result.successCount,
+        failureCount: result.failureCount,
+        message: `Broadcast sent to ${result.successCount} recipients successfully` 
+      });
+    } catch (error) {
+      console.error("Error sending broadcast:", error);
+      res.status(500).json({ error: "Failed to send broadcast" });
     }
   });
 

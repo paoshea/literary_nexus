@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -55,18 +55,23 @@ export default function EmailBroadcast() {
   });
 
   const broadcastMutation = useMutation({
-    mutationFn: (data: BroadcastForm) => apiRequest("/api/admin/email-broadcast", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
-    onSuccess: (result) => {
+    mutationFn: async (data: BroadcastForm) => {
+      const response = await fetch("/api/admin/email-broadcast", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) throw new Error("Failed to send broadcast");
+      return response.json();
+    },
+    onSuccess: (result: any) => {
       toast({
         title: "Broadcast Sent Successfully",
         description: `Email sent to ${result.recipientCount} users`,
       });
       form.reset();
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: "Broadcast Failed",
         description: error.message || "Failed to send broadcast email",
@@ -76,10 +81,15 @@ export default function EmailBroadcast() {
   });
 
   const testEmailMutation = useMutation({
-    mutationFn: (data: BroadcastForm) => apiRequest("/api/admin/email-broadcast/test", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
+    mutationFn: async (data: BroadcastForm) => {
+      const response = await fetch("/api/admin/email-broadcast/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) throw new Error("Failed to send test email");
+      return response.json();
+    },
     onSuccess: () => {
       toast({
         title: "Test Email Sent",
@@ -112,7 +122,7 @@ export default function EmailBroadcast() {
   const watchedTierFilter = form.watch("tierFilter");
 
   // Update estimated recipients when selection changes
-  useState(() => {
+  useEffect(() => {
     const count = calculateRecipients(watchedRecipientType, watchedTierFilter);
     setEstimatedRecipients(count);
   }, [watchedRecipientType, watchedTierFilter, userStats]);

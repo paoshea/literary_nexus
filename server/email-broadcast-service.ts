@@ -25,7 +25,7 @@ export class EmailBroadcastService {
 
   constructor() {
     // Configure Gmail SMTP
-    this.transporter = nodemailer.createTransporter({
+    this.transporter = nodemailer.createTransport({
       service: 'gmail',
       auth: {
         user: process.env.EMAIL_USER || process.env.GMAIL_USER,
@@ -48,7 +48,7 @@ export class EmailBroadcastService {
       platformOwners: 0
     };
 
-    allUsers.forEach(user => {
+    allUsers.forEach((user: any) => {
       // Count by tier
       const tier = user.subscriptionTier || 'free';
       stats.byTier[tier] = (stats.byTier[tier] || 0) + 1;
