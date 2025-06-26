@@ -20,6 +20,7 @@ class EmailService {
   
   constructor() {
     this.setupTransporter();
+    console.log('Email service initialized with provider:', this.getConfiguredService());
   }
 
   private setupTransporter() {

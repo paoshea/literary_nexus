@@ -15878,6 +15878,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Email configuration diagnostic endpoint
+  app.get("/api/admin/email-config-status", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      if (user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: "Platform Owner access required" });
+      }
+
+      const status = {
+        provider: emailService.getConfiguredService(),
+        configured: emailService.isConfigured(),
+        environment: {
+          GMAIL_USER: !!process.env.GMAIL_USER,
+          GMAIL_APP_PASSWORD: !!process.env.GMAIL_APP_PASSWORD,
+          SENDGRID_API_KEY: !!process.env.SENDGRID_API_KEY
+        },
+        gmailUserLength: process.env.GMAIL_USER ? process.env.GMAIL_USER.length : 0,
+        appPasswordLength: process.env.GMAIL_APP_PASSWORD ? process.env.GMAIL_APP_PASSWORD.length : 0
+      };
+      res.json(status);
+    } catch (error) {
+      console.error('Error checking email config:', error);
+      res.status(500).json({ error: 'Failed to check email configuration' });
+    }
+  });
+
   // Email Broadcast API routes for Platform Owners
   app.get("/api/admin/user-stats", isAuthenticated, async (req, res) => {
     try {
