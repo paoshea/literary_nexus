@@ -139,6 +139,7 @@ import VipLounge from "@/pages/vip-lounge";
 import EmailBroadcast from "@/pages/email-broadcast";
 import UserManagement from "@/pages/user-management";
 import NexusOneSelectTraits from "@/pages/nexus-one-select-traits";
+import NexusOneSelectStyle from "@/pages/nexus-one-select-style";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -234,6 +235,7 @@ function Router() {
         <Route path="/email-broadcast" component={EmailBroadcast} />
         <Route path="/user-management" component={UserManagement} />
         <Route path="/nexus-one/select-traits" component={NexusOneSelectTraits} />
+        <Route path="/nexus-one/select-style" component={NexusOneSelectStyle} />
         <Route path="/referral-dashboard" component={ReferralDashboard} />
         <Route path="/reader-gamification" component={ReaderGamification} />
         <Route path="/author-gamification" component={AuthorGamification} />
