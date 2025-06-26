@@ -94,42 +94,22 @@ export function UltraDeploymentSafeHeader() {
       ]
     },
     {
-      key: "self-publishing",
-      label: "Self-Publishing",
-      items: [
-        { path: "/self-publishing-marketplace", label: "Marketplace", desc: "Publish and sell your books" },
-        { path: "/sales-analytics", label: "Sales Analytics", desc: "Revenue tracking and performance" },
-        { path: "/author-management", label: "Author Hub", desc: "Publishing business management" },
-        { path: "/publisher-dashboard", label: "Publisher Dashboard", desc: "Business analytics and insights" },
-        { path: "/submissions", label: "Submissions", desc: "Manuscript submission system" },
-        { path: "/docs/SELF_PUBLISHER.md", label: "Self-Publisher Guide", desc: "Complete self-publisher business documentation" }
-      ]
-    },
-    {
       key: "publishing",
       label: "Publishing",
       items: [
-        { path: "/organizational-command", label: "Organizational Command", desc: "Enterprise publishing management" },
-        { path: "/multi-author-coordination", label: "Multi-Author Coordination", desc: "Multi-author project coordination" },
-        { path: "/enterprise-analytics", label: "Enterprise Analytics", desc: "Advanced business intelligence" },
-        { path: "/publisher-marketplace", label: "Publisher Marketplace", desc: "Enterprise publishing operations" },
-        { path: "/publisher-organizations", label: "Organizations", desc: "Publisher management" },
-        { path: "/docs/PUBLISHER.md", label: "Publisher Guide", desc: "Complete publisher organizational documentation" }
+        { path: "/self-publishing-marketplace", label: "Self-Publishing Marketplace", desc: "Publish and sell your books" },
+        { path: "/publisher-organizations", label: "Publisher Organizations", desc: "Publisher management and coordination" },
+        { path: "/author-management", label: "Author Management", desc: "Publishing business management" }
       ]
     },
     {
       key: "analytics",
       label: "Analytics",
       items: [
-        { path: "/reading-stats", label: "Reading Stats", desc: "Personal reading analytics" },
+        { path: "/reading-stats", label: "Reading Stats & Achievements", desc: "Personal reading analytics with gamification" },
         { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights and writing metrics" },
-        { path: "/real-time-analytics", label: "Real-Time Analytics", desc: "Live business analytics" },
-        { path: "/predictive-analytics", label: "Predictive Analytics", desc: "AI-powered forecasting" },
-        { path: "/prediction-reports", label: "Reports", desc: "Detailed prediction analytics" },
-        { path: "/data-export-center", label: "Data Export Center", desc: "Export analytics and reports" },
-        { path: "/custom-reporting-dashboard", label: "Custom Reporting", desc: "Visual report builder" },
-        { path: "/collaboration-analytics", label: "Collaboration Analytics", desc: "Team metrics" },
-        { path: "/platform-owner-analytics", label: "Platform Analytics", desc: "Admin dashboard" }
+        { path: "/author-gamification", label: "Author Achievements", desc: "Writing progress tracking with gamification" },
+        { path: "/collaboration-analytics", label: "Collaboration Analytics", desc: "Team metrics and collaborative insights" }
       ]
     },
     {

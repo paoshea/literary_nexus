@@ -67,15 +67,10 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Analytics",
     icon: TrendingUp,
     items: [
-      { href: "/reading-stats", label: "Reading Stats", description: "Personal analytics" },
-      { href: "/writing-analytics", label: "Writing Analytics", description: "Track writing progress and insights" },
-      { href: "/real-time-analytics", label: "Real-Time Analytics", description: "AI-powered live analytics with ML insights" },
-      { href: "/predictive-analytics", label: "Predictive Analytics", description: "AI-powered forecasting" },
-      { href: "/prediction-reports", label: "Reports", description: "Detailed prediction analytics" },
-      { href: "/data-export-center", label: "Data Export Center", description: "Export analytics and reports" },
-      { href: "/custom-reporting-dashboard", label: "Custom Reporting", description: "Visual report builder" },
-      { href: "/collaboration-analytics", label: "Collaboration Analytics", description: "Team metrics" },
-      { href: "/platform-owner-analytics", label: "Platform Analytics", description: "Admin dashboard" }
+      { href: "/reading-stats", label: "Reading Stats & Achievements", description: "Personal reading analytics with gamification" },
+      { href: "/writing-analytics", label: "Writing Analytics", description: "Author insights and writing metrics" },
+      { href: "/author-gamification", label: "Author Achievements", description: "Writing progress tracking with gamification" },
+      { href: "/collaboration-analytics", label: "Collaboration Analytics", description: "Team metrics and collaborative insights" }
     ]
   },
   {
