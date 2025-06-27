@@ -115,13 +115,14 @@ class AITagSuggestionService {
         temperature: 0.3
       });
 
-      const suggestions = this.parseTagSuggestions(response.content[0].text);
+      const responseText = response.content[0].type === 'text' ? response.content[0].text : '';
+      const suggestions = this.parseTagSuggestions(responseText);
       const nextThreshold = this.calculateNextUpdateThreshold(request.text.length, request.analysisPhase);
 
       return {
         suggestions,
         analysisDepth,
-        nextUpdateThreshold,
+        nextUpdateThreshold: nextThreshold,
         processingTime: Date.now() - startTime
       };
 
@@ -150,11 +151,11 @@ class AITagSuggestionService {
 
   private buildAnalysisSystemPrompt(
     request: AITagSuggestionRequest, 
-    depth: string, 
+    depth: 'shallow' | 'moderate' | 'deep', 
     existingTags: string[], 
     userHistory: string[]
   ): string {
-    const depthInstructions = {
+    const depthInstructions: Record<string, string> = {
       shallow: 'Focus on immediately apparent themes and broad categorization.',
       moderate: 'Provide balanced general and specific recommendations, identifying emerging patterns.',
       deep: 'Deliver sophisticated, nuanced analysis with subtle themes and detailed categorization.'
@@ -199,7 +200,7 @@ RESPONSE FORMAT (JSON only):
   }
 
   private getContentTypeGuidelines(contentType: string): string {
-    const guidelines = {
+    const guidelines: Record<string, string> = {
       book: 'Consider genre, themes, target audience, writing style, and narrative elements. Focus on broad categorization that helps readers discover the book.',
       chapter: 'Analyze chapter-specific content, plot progression, character development, pacing, and thematic elements within the larger work.',
       quote: 'Examine sentiment, wisdom category, source attribution, inspirational value, and applicable life situations or themes.',
@@ -244,7 +245,7 @@ Please analyze this ${request.contentType} content and suggest 3 optimal tags th
         confidence: Math.min(100, Math.max(0, suggestion.confidence || 70)),
         reasoning: suggestion.reasoning || 'AI-generated suggestion',
         category: suggestion.category || 'general'
-      })).filter(s => s.tag.length > 0);
+      })).filter((s: TagSuggestion) => s.tag.length > 0);
 
     } catch (error) {
       console.error('Error parsing tag suggestions:', error);
@@ -261,7 +262,7 @@ Please analyze this ${request.contentType} content and suggest 3 optimal tags th
   }
 
   private calculateNextUpdateThreshold(currentLength: number, phase: string): number {
-    const thresholds = {
+    const thresholds: Record<string, number> = {
       initial: 100,
       development: Math.min(500, currentLength + 200),
       completion: -1 // No more updates needed
@@ -278,7 +279,7 @@ Please analyze this ${request.contentType} content and suggest 3 optimal tags th
         .orderBy(desc(tags.usageCount))
         .limit(100);
 
-      return tagResults.map(t => t.name);
+      return tagResults.map((t: any) => t.name);
     } catch (error) {
       console.error('Error fetching existing tags:', error);
       return [];
@@ -296,7 +297,7 @@ Please analyze this ${request.contentType} content and suggest 3 optimal tags th
         .orderBy(desc(count()))
         .limit(30);
 
-      return userTags.map(t => t.name);
+      return userTags.map((t: any) => t.name);
     } catch (error) {
       console.error('Error fetching user tag history:', error);
       return [];
@@ -437,8 +438,8 @@ Please analyze this ${request.contentType} content and suggest 3 optimal tags th
         .groupBy(tags.category)
         .orderBy(desc(count()));
 
-      const totalSuggestions = stats.reduce((sum, stat) => sum + stat.total, 0);
-      const topCategories = stats.slice(0, 3).map(stat => stat.category).filter(Boolean);
+      const totalSuggestions = stats.reduce((sum: number, stat: any) => sum + stat.total, 0);
+      const topCategories = stats.slice(0, 3).map((stat: any) => stat.category).filter(Boolean);
 
       return {
         totalSuggestions,
