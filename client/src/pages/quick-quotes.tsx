@@ -245,6 +245,11 @@ export default function QuickQuotes() {
           </CardDescription>
         </CardHeader>
         <CardContent className="max-h-none overflow-visible">
+          {/* MOBILE VISIBILITY TEST - Should be impossible to miss */}
+          <div className="w-full h-20 bg-red-500 text-white text-center flex items-center justify-center text-xl font-bold mb-4 border-8 border-black">
+            📱 MOBILE TEST - CAN YOU SEE THIS?
+          </div>
+          
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <Label htmlFor="quoteText">Quote Text *</Label>
