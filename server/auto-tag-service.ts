@@ -72,13 +72,14 @@ export class AutoTagService {
     }
 
     // Create new theme tag
-    const tagData = {
+    const tagData: InsertTag = {
       name: normalizedTheme,
+      slug: normalizedTheme.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
       category: 'theme',
-      color: tagIntelligenceService.getThemeColor(normalizedTheme),
+      color: this.getThemeColor(normalizedTheme),
       description: `Theme: ${theme}`,
       isSystemTag: true,
-      createdBy: 'auto-tag-system'
+      createdById: null
     };
 
     try {
@@ -127,13 +128,14 @@ export class AutoTagService {
     }
 
     // Create new author tag
-    const tagData = {
+    const tagData: InsertTag = {
       name: normalizedAuthor,
+      slug: normalizedAuthor.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
       category: 'author',
       color: '#8B5CF6', // Purple for authors
       description: `Author: ${normalizedAuthor}`,
       isSystemTag: false,
-      createdBy: 'auto-tag-system'
+      createdById: null
     };
 
     try {
@@ -199,6 +201,51 @@ export class AutoTagService {
     };
     
     return categoryColors[category as keyof typeof categoryColors] || '#6B7280';
+  }
+
+  /**
+   * Get color for theme based on semantic meaning
+   */
+  private getThemeColor(theme: string): string {
+    const themeLower = theme.toLowerCase();
+    
+    // Emotional/spiritual themes
+    if (themeLower.includes('love') || themeLower.includes('peace') || 
+        themeLower.includes('gratitude') || themeLower.includes('kindness')) {
+      return '#EC4899'; // Pink
+    }
+    
+    // Growth/learning themes
+    if (themeLower.includes('growth') || themeLower.includes('learning') || 
+        themeLower.includes('wisdom') || themeLower.includes('education')) {
+      return '#10B981'; // Emerald
+    }
+    
+    // Success/achievement themes
+    if (themeLower.includes('success') || themeLower.includes('achievement') || 
+        themeLower.includes('leadership') || themeLower.includes('motivation')) {
+      return '#F59E0B'; // Amber
+    }
+    
+    // Courage/strength themes
+    if (themeLower.includes('courage') || themeLower.includes('strength') || 
+        themeLower.includes('perseverance') || themeLower.includes('determination')) {
+      return '#EF4444'; // Red
+    }
+    
+    // Creativity/inspiration themes
+    if (themeLower.includes('creativity') || themeLower.includes('inspiration') || 
+        themeLower.includes('vision') || themeLower.includes('innovation')) {
+      return '#8B5CF6'; // Purple
+    }
+    
+    // Mindfulness/reflection themes
+    if (themeLower.includes('mindfulness') || themeLower.includes('reflection') || 
+        themeLower.includes('meditation') || themeLower.includes('balance')) {
+      return '#06B6D4'; // Cyan
+    }
+    
+    return '#6366F1'; // Default indigo
   }
 
   /**
