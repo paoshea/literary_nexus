@@ -28,6 +28,60 @@ import { simplePredictiveAnalyticsService } from "./predictive-analytics-service
 import { enhancedPredictiveAnalyticsService } from "./enhanced-predictive-analytics-service";
 import { paymentService } from './payment-management-service';
 import { dashboardDataService } from './dashboard-data-service';
+
+// Helper functions for smart tag categorization
+function getSmartCategory(tagName: string): string {
+  const tag = tagName.toLowerCase();
+  
+  if (tag.includes('fiction') || tag.includes('fantasy') || tag.includes('romance') || 
+      tag.includes('mystery') || tag.includes('thriller') || tag.includes('sci-fi') ||
+      tag.includes('horror') || tag.includes('drama') || tag.includes('comedy')) {
+    return 'genre';
+  }
+  
+  if (tag.includes('love') || tag.includes('friendship') || tag.includes('betrayal') || 
+      tag.includes('hope') || tag.includes('courage') || tag.includes('freedom') ||
+      tag.includes('justice') || tag.includes('family') || tag.includes('growth')) {
+    return 'theme';
+  }
+  
+  if (tag.includes('adult') || tag.includes('teen') || tag.includes('children') || 
+      tag.includes('young') || tag.includes('middle') || tag.includes('senior')) {
+    return 'audience';
+  }
+  
+  if (tag.includes('novel') || tag.includes('short') || tag.includes('poetry') || 
+      tag.includes('essay') || tag.includes('memoir') || tag.includes('journal')) {
+    return 'format';
+  }
+  
+  if (tag.includes('happy') || tag.includes('sad') || tag.includes('inspiring') || 
+      tag.includes('dark') || tag.includes('light') || tag.includes('serious') ||
+      tag.includes('funny') || tag.includes('emotional') || tag.includes('uplifting')) {
+    return 'mood';
+  }
+  
+  if (tag.includes('dialogue') || tag.includes('narrative') || tag.includes('structure') || 
+      tag.includes('plot') || tag.includes('character') || tag.includes('setting') ||
+      tag.includes('style') || tag.includes('voice') || tag.includes('pacing')) {
+    return 'technique';
+  }
+  
+  return 'topic';
+}
+
+function getCategoryColor(category: string): string {
+  const colorMap: { [key: string]: string } = {
+    'genre': '#3B82F6',
+    'theme': '#10B981',
+    'audience': '#F59E0B',
+    'format': '#8B5CF6',
+    'mood': '#EF4444',
+    'technique': '#06B6D4',
+    'topic': '#6B7280'
+  };
+  return colorMap[category] || '#6B7280';
+}
 import { analyticsDataSeeder } from './seed-analytics-data';
 import Stripe from "stripe";
 import { sql, eq, gte, lte, desc, and, or, isNull, sum, count, ilike } from "drizzle-orm";
@@ -2393,14 +2447,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const category = getSmartCategory(tagName);
       const color = getCategoryColor(category);
       
+      // Create new tag with minimal required fields
       const newTag = await storage.createTag({
         name: normalizedTagName,
         category: category,
         description: `User-created tag: ${tagName}`,
-        color: color,
-        isPublic: true,
-        isSystemTag: false,
-        createdById: req.user.id
+        createdById: req.user?.id || 'system'
       });
       
       console.log(`✓ Created new searchable tag: "${newTag.name}" (ID: ${newTag.id}) in category: ${category}`);
