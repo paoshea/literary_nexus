@@ -260,7 +260,7 @@ export default function QuickQuotes() {
                   <SelectTrigger>
                     <SelectValue placeholder="Select theme" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="max-h-48 overflow-y-auto">
                     <SelectItem value="motivation">Motivation</SelectItem>
                     <SelectItem value="wisdom">Wisdom</SelectItem>
                     <SelectItem value="love">Love</SelectItem>
