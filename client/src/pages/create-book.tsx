@@ -26,7 +26,7 @@ import {
   AlertTriangle,
   Info
 } from "lucide-react";
-import { AITagSuggestions } from "@/components/ai-tag-suggestions";
+import AITagSuggestions from "@/components/ai-tag-suggestions";
 
 interface CreateBookRequest {
   title: string;

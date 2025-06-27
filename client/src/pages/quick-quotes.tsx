@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Bot, Plus, Sparkles, BookOpen, Users } from "lucide-react";
 import { StreakCelebration } from "@/components/streak-celebration";
 import { DynamicStreakCelebration } from "@/components/dynamic-streak-celebration";
+import AITagSuggestions from "@/components/ai-tag-suggestions";
 
 interface QuickQuoteData {
   quoteText: string;

@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import AITagSuggestions from "@/components/ai-tag-suggestions";
 import { 
   Sparkles, 
   FileText, 
@@ -331,6 +332,22 @@ export default function AIWritingAssistant() {
               onChange={(e) => setCurrentText(e.target.value)}
               className="min-h-[200px] sm:min-h-[300px] resize-y text-sm"
             />
+
+            {/* AI Tag Suggestions */}
+            {currentText && (
+              <AITagSuggestions
+                contentType="chapter"
+                contentId={0}
+                text={currentText}
+                currentTags={[]}
+                onTagsAccepted={(tags: string[]) => {
+                  // For now, just show accepted tags in console - can be enhanced later
+                  console.log('Accepted tags:', tags);
+                }}
+                autoSaveMode={false}
+                className="border-l-4 border-l-purple-500"
+              />
+            )}
             
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>

@@ -10,6 +10,7 @@ import { Slider } from "@/components/ui/slider";
 import { Camera, Upload, Type, Layout, Palette, Save, Eye, Share, X, Edit3, RotateCw, Filter, BookOpen, PenTool, Tag, Plus, Check, Clock, Calendar, ChevronLeft, ChevronRight, MapPin, Cloud, Smile, HelpCircle, FileText, Users, Star, Smartphone, ArrowDown, ArrowUp, QrCode, Copy, Download, ExternalLink, Facebook, Twitter, Instagram, Mail, Globe, Lock, MessageSquare } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { QuickJournalSearch } from "@/components/quick-journal-search";
+import AITagSuggestions from "@/components/ai-tag-suggestions";
 import { format } from "date-fns";
 import QRCode from "qrcode";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -798,6 +799,21 @@ export default function PhotoStoryCreation() {
                   className="min-h-[100px]"
                 />
               </div>
+
+              {/* AI Tag Suggestions */}
+              {storyDescription && (
+                <AITagSuggestions
+                  contentType="photo_story"
+                  contentId={0}
+                  text={storyDescription}
+                  currentTags={storyTags}
+                  onTagsAccepted={(tags: string[]) => {
+                    setStoryTags([...storyTags, ...tags]);
+                  }}
+                  autoSaveMode={false}
+                  className="border-l-4 border-l-indigo-500"
+                />
+              )}
               
               {/* Story Tags Section */}
               <div className="space-y-3">
