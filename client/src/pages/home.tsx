@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 
 import { FeaturedTemplateBadge } from "@/components/FeaturedTemplateBadge";
+import { StreakCelebration } from "@/components/streak-celebration";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -63,6 +64,7 @@ export default function Home() {
   
   // Quick Quote state
   const [quickQuoteDialog, setQuickQuoteDialog] = useState(false);
+  const [streakCelebration, setStreakCelebration] = useState({ isOpen: false, data: null });
   const [quickQuote, setQuickQuote] = useState({
     quoteText: "",
     author: "",
@@ -289,14 +291,23 @@ export default function Home() {
       
       return { previousData, startTime };
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
       setQuickQuoteDialog(false);
       setQuickQuote({ quoteText: "", author: "", customAuthor: "", source: "", theme: "", reflection: "" });
-      toast({
-        title: "Quote added successfully",
-        description: "Your quote has been added to the Family Book of Favorite Quotes."
-      });
+      
+      // Show gamified celebration message if streak data is available
+      if (data.streak) {
+        toast({
+          title: data.streak.celebrationMessage || "Quote added successfully",
+          description: `${data.streak.streakMilestone} • Day ${data.streak.currentStreak} • ${data.streak.todayQuoteCount} quotes today`,
+        });
+      } else {
+        toast({
+          title: "Quote added successfully",
+          description: "Your quote has been added to the Family Book of Favorite Quotes."
+        });
+      }
       
       // Redirect to collaborative collections to view the new quote in Family Book
       setTimeout(() => {
