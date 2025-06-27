@@ -189,11 +189,15 @@ export default function WorkingAITags({
               <button
                 type="button"
                 onClick={(e) => {
-                  console.log('🏷️ NATIVE BUTTON Accept Selected clicked!');
+                  console.log('🏷️ NATIVE BUTTON Accept Selected clicked! Event:', e);
+                  console.log('🏷️ Selected suggestions:', selectedSuggestions);
+                  console.log('🏷️ Button disabled state:', selectedSuggestions.length === 0 || isAutoSaving);
                   e.preventDefault();
                   e.stopPropagation();
                   handleAcceptSelected();
                 }}
+                onMouseDown={() => console.log('🏷️ Mouse down on Accept Selected button')}
+                onMouseUp={() => console.log('🏷️ Mouse up on Accept Selected button')}
                 disabled={selectedSuggestions.length === 0 || isAutoSaving}
                 className="px-3 py-1 text-sm bg-blue-600 text-white rounded disabled:bg-gray-400 disabled:cursor-not-allowed"
               >
