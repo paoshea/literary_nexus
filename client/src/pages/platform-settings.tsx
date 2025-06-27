@@ -1013,6 +1013,28 @@ function TestZoneWithNotifications() {
     }
   };
 
+  const testStreakSystem = async () => {
+    try {
+      const response = await apiRequest('GET', '/api/gamification/streak');
+      const streakData = await response.json();
+      
+      toast({
+        title: "Streak System Test",
+        description: `Current streak: ${streakData.currentStreak} days, Longest: ${streakData.longestStreak} days`,
+        variant: "default",
+      });
+      
+      console.log('Streak Test Results:', streakData);
+    } catch (error) {
+      toast({
+        title: "Streak System Test Failed",
+        description: "Failed to test streak endpoint",
+        variant: "destructive",
+      });
+      console.error('Streak test error:', error);
+    }
+  };
+
   const runGamificationTests = async () => {
     setLoading('gamification');
     try {
@@ -2434,7 +2456,7 @@ function TestZoneWithNotifications() {
                   <span className="truncate">Test All Systems</span>
                 </Button>
                 <Button 
-                  onClick={() => window.open('/quick-quotes', '_blank')}
+                  onClick={testStreakSystem}
                   variant="outline"
                   className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
                 >
