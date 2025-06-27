@@ -225,7 +225,7 @@ export default function QuickQuotes() {
         }}
       />
 
-      <Card>
+      <Card className="max-h-none overflow-visible">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Sparkles className="w-5 h-5" />
@@ -244,7 +244,7 @@ export default function QuickQuotes() {
             }
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="max-h-none overflow-visible">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <Label htmlFor="quoteText">Quote Text *</Label>
@@ -257,29 +257,29 @@ export default function QuickQuotes() {
                 className="min-h-[100px]"
               />
               
-              {/* MOBILE DEBUG: AI Tag Status */}
-              <div className="mt-2 p-2 sm:p-3 border-4 border-red-500 bg-red-100 rounded w-full">
-                <p className="text-sm sm:text-base font-bold">📱 MOBILE DEBUG</p>
-                <p className="text-xs sm:text-sm">Length: {quickQuote.quoteText.length}</p>
-                <p className="text-xs sm:text-sm">AI Show: {quickQuote.quoteText.length > 10 ? '✅ YES' : '❌ NO'}</p>
+              {/* MOBILE DEBUG: Always visible with bright colors */}
+              <div className="relative z-50 mt-3 p-4 border-8 border-red-600 bg-red-200 rounded-lg shadow-lg w-full">
+                <p className="text-lg font-black text-red-900">📱 MOBILE DEBUG ACTIVE</p>
+                <p className="text-base font-bold text-red-800">Chars: {quickQuote.quoteText.length}</p>
+                <p className="text-base font-bold text-red-800">AI: {quickQuote.quoteText.length > 10 ? '✅ SHOULD SHOW' : '❌ TOO SHORT'}</p>
               </div>
 
               {quickQuote.quoteText.length > 10 && (
-                <div className="mt-2 p-2 sm:p-3 border-4 border-green-600 bg-green-200 rounded w-full">
-                  <p className="text-sm sm:text-base font-bold text-green-900">🏷️ MOBILE AI ACTIVE</p>
-                  <p className="text-xs text-green-800 mb-2">Component loading below...</p>
-                  <div className="mt-2 p-2 border-2 border-blue-600 bg-blue-100 rounded min-h-[100px] w-full overflow-hidden">
-                    <p className="text-xs mb-1">WorkingAITags component:</p>
+                <div className="relative z-50 mt-3 p-4 border-8 border-green-700 bg-green-300 rounded-lg shadow-lg w-full">
+                  <p className="text-lg font-black text-green-900">🏷️ AI SUGGESTIONS ZONE</p>
+                  <p className="text-sm text-green-800 mb-3">Text: "{quickQuote.quoteText.substring(0, 30)}..."</p>
+                  <div className="mt-3 p-3 border-4 border-blue-700 bg-blue-200 rounded min-h-[120px] w-full">
+                    <p className="text-sm font-bold mb-2 text-blue-900">AI Component Below:</p>
                     <WorkingAITags
                       contentType="quote"
                       contentId={0}
                       text={quickQuote.quoteText}
                       currentTags={[]}
                       onTagsAccepted={(tags: string[]) => {
-                        console.log('✅ Mobile AI tags accepted:', tags);
+                        console.log('🎯 MOBILE AI TAGS ACCEPTED:', tags);
                       }}
                       autoSaveMode={false}
-                      className="w-full"
+                      className="w-full bg-white p-2 rounded"
                     />
                   </div>
                 </div>
