@@ -2960,44 +2960,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Tag Intelligence API Endpoints
-  
-  // AI-powered tag suggestions
-  app.post('/api/tags/ai-suggestions', isAuthenticated, async (req: any, res) => {
-    try {
-      const user = await storage.getUser(req.user.id);
-      const userTier = user?.subscriptionTier || 'free';
-      
-      // Check tier access - AI suggestions available from Author tier
-      if (!['author', 'self_publisher', 'publisher', 'platform_owner'].includes(userTier)) {
-        return res.status(403).json({ 
-          error: 'AI tag suggestions require Author tier or higher',
-          upgradeRequired: true,
-          requiredTier: 'author'
-        });
-      }
-
-      const { content, contentType = 'book', existingTags = [] } = req.body;
-      
-      if (!content || content.length < 10) {
-        return res.status(400).json({ error: 'Content must be at least 10 characters long' });
-      }
-
-      // Use TagIntelligenceService for AI suggestions
-      const { tagIntelligenceService } = await import('./tag-intelligence-service');
-      const suggestions = await tagIntelligenceService.generateTagSuggestions(
-        content,
-        contentType,
-        req.user.id,
-        existingTags
-      );
-
-      res.json({ suggestions });
-    } catch (error) {
-      console.error('Error generating AI tag suggestions:', error);
-      res.status(500).json({ error: 'Failed to generate AI tag suggestions' });
-    }
-  });
+  // Tag Intelligence API Endpoints - DUPLICATE REMOVED
 
   // Personalized tag recommendations (must come before /api/tags/:id routes)
   app.get('/api/tags/recommendations', isAuthenticated, async (req: any, res) => {
