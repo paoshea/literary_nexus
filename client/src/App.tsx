@@ -54,6 +54,7 @@ import OfflineWritingDemo from "@/pages/offline-writing-demo";
 import OfflineReadingDemo from "@/pages/offline-reading-demo";
 import MessagingPage from "@/pages/messaging-page";
 import SubmissionWorkflowPage from "@/pages/submission-workflow-page";
+import AITagSuggestionsShowcase from "@/pages/ai-tag-suggestions-showcase";
 
 import About from "@/pages/about";
 import Privacy from "@/pages/privacy";
@@ -334,6 +335,7 @@ function Router() {
         <Route path="/achievements" component={AchievementsDashboard} />
         <Route path="/achievements-dashboard" component={AchievementsDashboard} />
         <Route path="/ai-tag-suggestions" component={AITagSuggestionsDemo} />
+        <Route path="/ai-tag-suggestions-showcase" component={AITagSuggestionsShowcase} />
         <Route path="/ai-tag-demo" component={AITagSuggestionsDemo} />
         <Route path="/docs/READER.md" component={ReaderGuide} />
         <Route path="/docs/AUTHOR.md" component={AuthorGuide} />
