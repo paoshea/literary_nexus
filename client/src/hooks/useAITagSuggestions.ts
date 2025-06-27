@@ -1,0 +1,215 @@
+import { useState, useEffect, useCallback } from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { apiRequest } from '@/lib/queryClient';
+
+export interface TagSuggestion {
+  tag: string;
+  confidence: number;
+  reasoning: string;
+  category: string;
+}
+
+export interface AITagSuggestionResponse {
+  suggestions: TagSuggestion[];
+  analysisDepth: 'shallow' | 'moderate' | 'deep';
+  nextUpdateThreshold: number;
+  processingTime: number;
+}
+
+interface UseAITagSuggestionsProps {
+  contentType: 'book' | 'chapter' | 'quote' | 'photo_story';
+  contentId: number;
+  text: string;
+  currentTags: string[];
+  enabled?: boolean;
+  autoSaveMode?: boolean;
+}
+
+export function useAITagSuggestions({
+  contentType,
+  contentId,
+  text,
+  currentTags,
+  enabled = true,
+  autoSaveMode = false
+}: UseAITagSuggestionsProps) {
+  const [debouncedText, setDebouncedText] = useState(text);
+  const [analysisPhase, setAnalysisPhase] = useState<'initial' | 'development' | 'completion'>('initial');
+  const [lastUpdateThreshold, setLastUpdateThreshold] = useState(0);
+
+  // Debounce text changes to avoid excessive API calls
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedText(text);
+    }, 2000);
+
+    return () => clearTimeout(timer);
+  }, [text]);
+
+  // Determine analysis phase based on text length
+  useEffect(() => {
+    const wordCount = text.split(' ').length;
+    
+    if (wordCount < 100) {
+      setAnalysisPhase('initial');
+    } else if (wordCount < 500) {
+      setAnalysisPhase('development');
+    } else {
+      setAnalysisPhase('completion');
+    }
+  }, [text]);
+
+  // Generate AI tag suggestions
+  const generateSuggestions = useMutation({
+    mutationFn: async (requestData: {
+      contentType: string;
+      contentId: number;
+      text: string;
+      currentTags: string[];
+      analysisPhase: string;
+    }) => {
+      const response = await fetch('/api/tags/ai-suggestions', {
+        method: 'POST',
+        body: JSON.stringify(requestData),
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to generate tag suggestions');
+      }
+      
+      const data = await response.json();
+      return data as AITagSuggestionResponse;
+    }
+  });
+
+  // Auto-save tags mutation
+  const autoSaveTags = useMutation({
+    mutationFn: async (requestData: {
+      contentType: string;
+      contentId: number;
+      suggestedTags: string[];
+      userApproval: 'pending' | 'accepted' | 'modified';
+    }) => {
+      const response = await fetch('/api/tags/auto-save', {
+        method: 'POST',
+        body: JSON.stringify(requestData),
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to auto-save tags');
+      }
+      
+      const data = await response.json();
+      return data as { success: boolean; autoSaved: boolean };
+    }
+  });
+
+  // Get tag suggestion statistics
+  const { data: suggestionStats } = useQuery({
+    queryKey: ['/api/tags/suggestion-stats'],
+    enabled: enabled
+  });
+
+  // Trigger suggestions when conditions are met
+  useEffect(() => {
+    if (!enabled || !debouncedText.trim() || debouncedText.length < 50) {
+      return;
+    }
+
+    const wordCount = debouncedText.split(' ').length;
+    const shouldUpdate = 
+      wordCount >= lastUpdateThreshold || 
+      (analysisPhase === 'initial' && wordCount >= 25) ||
+      (analysisPhase === 'development' && wordCount >= 100) ||
+      (analysisPhase === 'completion' && wordCount >= 300);
+
+    if (shouldUpdate && !generateSuggestions.isPending) {
+      generateSuggestions.mutate({
+        contentType,
+        contentId,
+        text: debouncedText,
+        currentTags,
+        analysisPhase
+      });
+    }
+  }, [debouncedText, analysisPhase, lastUpdateThreshold, currentTags, enabled]);
+
+  // Update threshold when suggestions are received
+  useEffect(() => {
+    if (generateSuggestions.data?.nextUpdateThreshold) {
+      setLastUpdateThreshold(generateSuggestions.data.nextUpdateThreshold);
+    }
+  }, [generateSuggestions.data]);
+
+  // Auto-save tags if in auto-save mode
+  const handleAutoSaveTags = useCallback((tags: string[]) => {
+    if (autoSaveMode && tags.length > 0) {
+      autoSaveTags.mutate({
+        contentType,
+        contentId,
+        suggestedTags: tags,
+        userApproval: 'pending'
+      });
+    }
+  }, [autoSaveMode, contentType, contentId, autoSaveTags]);
+
+  // Accept suggestions (manual mode)
+  const acceptSuggestions = useCallback((selectedTags: string[]) => {
+    return autoSaveTags.mutate({
+      contentType,
+      contentId,
+      suggestedTags: selectedTags,
+      userApproval: 'accepted'
+    });
+  }, [contentType, contentId, autoSaveTags]);
+
+  return {
+    // Current suggestions data
+    suggestions: generateSuggestions.data?.suggestions || [],
+    analysisDepth: generateSuggestions.data?.analysisDepth || 'shallow',
+    processingTime: generateSuggestions.data?.processingTime || 0,
+    
+    // Loading states
+    isGenerating: generateSuggestions.isPending,
+    isAutoSaving: autoSaveTags.isPending,
+    
+    // Error states
+    suggestionError: generateSuggestions.error,
+    autoSaveError: autoSaveTags.error,
+    
+    // Success states
+    lastSuggestionTime: generateSuggestions.data ? new Date() : null,
+    autoSaveSuccess: autoSaveTags.isSuccess,
+    
+    // Analysis metadata
+    currentPhase: analysisPhase,
+    nextUpdateThreshold: generateSuggestions.data?.nextUpdateThreshold || 0,
+    
+    // Statistics
+    stats: suggestionStats,
+    
+    // Actions
+    generateSuggestions: () => generateSuggestions.mutate({
+      contentType,
+      contentId,
+      text: debouncedText,
+      currentTags,
+      analysisPhase
+    }),
+    acceptSuggestions,
+    autoSaveTags: handleAutoSaveTags,
+    
+    // Manual controls
+    retryGeneration: generateSuggestions.mutate,
+    clearError: () => {
+      generateSuggestions.reset();
+      autoSaveTags.reset();
+    }
+  };
+}

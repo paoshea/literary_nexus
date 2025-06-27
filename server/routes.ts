@@ -16486,6 +16486,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI-Powered Real-Time Tag Suggestions API Endpoints
+  app.post("/api/tags/ai-suggestions", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const { contentType, contentId, text, currentTags, analysisPhase } = req.body;
+
+      // Validate request body
+      if (!contentType || !contentId || !text || !analysisPhase) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+
+      const suggestion = await aiTagSuggestionService.generateTagSuggestions({
+        contentType,
+        contentId,
+        text,
+        currentTags: currentTags || [],
+        analysisPhase,
+        userId: user.id
+      });
+
+      res.json(suggestion);
+    } catch (error) {
+      console.error('Error generating AI tag suggestions:', error);
+      res.status(500).json({ error: 'Failed to generate tag suggestions' });
+    }
+  });
+
+  app.post("/api/tags/auto-save", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const { contentType, contentId, suggestedTags, userApproval } = req.body;
+
+      if (!contentType || !contentId || !suggestedTags) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+
+      const success = await aiTagSuggestionService.autoSaveTags({
+        contentType,
+        contentId,
+        suggestedTags,
+        userApproval: userApproval || 'pending',
+        userId: user.id
+      });
+
+      res.json({ success, autoSaved: success });
+    } catch (error) {
+      console.error('Error auto-saving tags:', error);
+      res.status(500).json({ error: 'Failed to auto-save tags' });
+    }
+  });
+
+  app.get("/api/tags/suggestion-stats", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const stats = await aiTagSuggestionService.getTagSuggestionStats(user.id);
+      res.json(stats);
+    } catch (error) {
+      console.error('Error fetching tag suggestion stats:', error);
+      res.status(500).json({ error: 'Failed to fetch tag suggestion stats' });
+    }
+  });
+
   // Email configuration diagnostic endpoint
   app.get("/api/admin/email-config-status", isAuthenticated, async (req, res) => {
     try {
