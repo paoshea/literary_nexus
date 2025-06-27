@@ -303,9 +303,9 @@ export function AITagSuggestions({
               
               {showAnalysisDetails && (
                 <div className="mt-2 text-xs text-gray-600 space-y-1">
-                  <div>Total Suggestions: {stats.totalSuggestions}</div>
-                  <div>Accepted: {stats.acceptedSuggestions}</div>
-                  <div>Top Categories: {stats.topCategories.join(', ')}</div>
+                  <div>Total Suggestions: {(stats as any)?.totalSuggestions || 0}</div>
+                  <div>Accepted: {(stats as any)?.acceptedSuggestions || 0}</div>
+                  <div>Top Categories: {(stats as any)?.topCategories?.join(', ') || 'None'}</div>
                 </div>
               )}
             </div>
