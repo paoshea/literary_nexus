@@ -120,6 +120,7 @@ export function UltraDeploymentSafeHeader() {
       key: "analytics",
       label: "Analytics",
       items: [
+        { path: "/achievements", label: "Achievements", desc: "Unlock milestones and track progress" },
         { path: "/reading-stats", label: "Reading Stats", desc: "Personal reading analytics" },
         { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights and writing metrics" },
         { path: "/tag-analysis", label: "Tag Analysis", desc: "Comprehensive tag usage insights and trends" },

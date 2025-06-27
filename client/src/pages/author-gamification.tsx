@@ -141,51 +141,51 @@ export default function AuthorGamification() {
     <div className="container mx-auto p-4 space-y-6 pt-20 sm:pt-16">
 
 
-      {/* Stats Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      {/* Stats Overview - Mobile Responsive Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="p-3 sm:p-4">
             <div className="flex items-center space-x-2">
-              <Trophy className="w-5 h-5 text-yellow-500" />
-              <div>
-                <p className="text-2xl font-bold">{totalPoints}</p>
-                <p className="text-sm text-gray-500">Total Points</p>
+              <Trophy className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-500 flex-shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="text-lg sm:text-2xl font-bold truncate">{totalPoints}</p>
+                <p className="text-xs sm:text-sm text-gray-500 truncate">Total Points</p>
               </div>
             </div>
           </CardContent>
         </Card>
         
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="p-3 sm:p-4">
             <div className="flex items-center space-x-2">
-              <Flame className="w-5 h-5 text-orange-500" />
-              <div>
-                <p className="text-2xl font-bold">{streaks[0].current}</p>
-                <p className="text-sm text-gray-500">Day Streak</p>
+              <Flame className="w-4 h-4 sm:w-5 sm:h-5 text-orange-500 flex-shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="text-lg sm:text-2xl font-bold truncate">{streaks[0].current}</p>
+                <p className="text-xs sm:text-sm text-gray-500 truncate">Day Streak</p>
               </div>
             </div>
           </CardContent>
         </Card>
         
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="p-3 sm:p-4">
             <div className="flex items-center space-x-2">
-              <Award className="w-5 h-5 text-purple-500" />
-              <div>
-                <p className="text-2xl font-bold">{achievements.filter(a => a.completed).length}</p>
-                <p className="text-sm text-gray-500">Achievements</p>
+              <Award className="w-4 h-4 sm:w-5 sm:h-5 text-purple-500 flex-shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="text-lg sm:text-2xl font-bold truncate">{achievements.filter(a => a.completed).length}</p>
+                <p className="text-xs sm:text-sm text-gray-500 truncate">Achievements</p>
               </div>
             </div>
           </CardContent>
         </Card>
         
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="p-3 sm:p-4">
             <div className="flex items-center space-x-2">
-              <BarChart3 className="w-5 h-5 text-blue-500" />
-              <div>
-                <p className="text-2xl font-bold">Level 3</p>
-                <p className="text-sm text-gray-500">Author Level</p>
+              <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5 text-blue-500 flex-shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="text-lg sm:text-2xl font-bold truncate">Level 3</p>
+                <p className="text-xs sm:text-sm text-gray-500 truncate">Author Level</p>
               </div>
             </div>
           </CardContent>
@@ -193,11 +193,11 @@ export default function AuthorGamification() {
       </div>
 
       <Tabs defaultValue="mood" className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="mood">Mood Tracker</TabsTrigger>
-          <TabsTrigger value="streaks">Streaks</TabsTrigger>
-          <TabsTrigger value="achievements">Achievements</TabsTrigger>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 gap-1 h-auto p-1">
+          <TabsTrigger value="mood" className="text-xs sm:text-sm h-9 sm:h-10">Mood Tracker</TabsTrigger>
+          <TabsTrigger value="streaks" className="text-xs sm:text-sm h-9 sm:h-10">Streaks</TabsTrigger>
+          <TabsTrigger value="achievements" className="text-xs sm:text-sm h-9 sm:h-10">Achievements</TabsTrigger>
+          <TabsTrigger value="analytics" className="text-xs sm:text-sm h-9 sm:h-10">Analytics</TabsTrigger>
         </TabsList>
 
         <TabsContent value="mood" className="space-y-4">
@@ -215,18 +215,18 @@ export default function AuthorGamification() {
               {/* Mood Selection */}
               <div>
                 <label className="text-sm font-medium mb-3 block">How are you feeling about writing today?</label>
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3">
                   {moodOptions.map((mood) => (
                     <Button
                       key={mood.value}
                       variant={selectedMood === mood.value ? "default" : "outline"}
-                      className={`h-auto p-4 flex flex-col items-center gap-2 ${
+                      className={`h-auto p-2 sm:p-4 flex flex-col items-center gap-1 sm:gap-2 ${
                         selectedMood === mood.value ? mood.color + ' text-white' : ''
                       }`}
                       onClick={() => setSelectedMood(mood.value)}
                     >
-                      <span className="text-2xl">{mood.emoji}</span>
-                      <span className="text-sm">{mood.label}</span>
+                      <span className="text-lg sm:text-2xl">{mood.emoji}</span>
+                      <span className="text-xs sm:text-sm">{mood.label}</span>
                     </Button>
                   ))}
                 </div>
@@ -315,37 +315,39 @@ export default function AuthorGamification() {
           </div>
         </TabsContent>
 
-        <TabsContent value="achievements" className="space-y-4">
-          <div className="grid gap-4">
+        <TabsContent value="achievements" className="space-y-3 sm:space-y-4">
+          <div className="grid gap-3 sm:gap-4">
             {achievements.map((achievement) => {
               const IconComponent = achievement.icon;
               const progressPercentage = (achievement.progress / achievement.target) * 100;
               
               return (
                 <Card key={achievement.id} className={achievement.completed ? 'border-green-500' : ''}>
-                  <CardContent className="p-6">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-start space-x-4">
-                        <div className={`p-3 rounded-full ${
+                  <CardContent className="p-4 sm:p-6">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start space-x-2 sm:space-x-4 min-w-0 flex-1">
+                        <div className={`p-2 sm:p-3 rounded-full flex-shrink-0 ${
                           achievement.completed ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-600'
                         }`}>
-                          <IconComponent className="w-6 h-6" />
+                          <IconComponent className="w-4 h-4 sm:w-6 sm:h-6" />
                         </div>
-                        <div className="flex-1">
-                          <div className="flex items-center space-x-2 mb-2">
-                            <h3 className="font-semibold">{achievement.title}</h3>
-                            <Badge variant={achievement.tier === 'gold' ? 'default' : 'secondary'}>
-                              {achievement.tier}
-                            </Badge>
-                            {achievement.completed && <CheckCircle className="w-4 h-4 text-green-500" />}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 mb-2">
+                            <h3 className="font-semibold text-sm sm:text-base truncate">{achievement.title}</h3>
+                            <div className="flex items-center gap-1 sm:gap-2">
+                              <Badge variant={achievement.tier === 'gold' ? 'default' : 'secondary'} className="text-xs">
+                                {achievement.tier}
+                              </Badge>
+                              {achievement.completed && <CheckCircle className="w-3 h-3 sm:w-4 sm:h-4 text-green-500 flex-shrink-0" />}
+                            </div>
                           </div>
-                          <p className="text-gray-600 mb-3">{achievement.description}</p>
-                          <div className="space-y-2">
-                            <div className="flex justify-between text-sm">
+                          <p className="text-gray-600 mb-2 sm:mb-3 text-sm line-clamp-2">{achievement.description}</p>
+                          <div className="space-y-1 sm:space-y-2">
+                            <div className="flex justify-between text-xs sm:text-sm">
                               <span>Progress</span>
                               <span>{achievement.progress}/{achievement.target}</span>
                             </div>
-                            <Progress value={progressPercentage} className="h-2" />
+                            <Progress value={progressPercentage} className="h-1.5 sm:h-2" />
                           </div>
                         </div>
                       </div>
