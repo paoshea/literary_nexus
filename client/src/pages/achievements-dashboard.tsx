@@ -132,37 +132,39 @@ export default function AchievementsDashboard() {
         transition={{ duration: 0.3 }}
       >
         <Card className={`transition-all duration-200 hover:shadow-md ${isCompleted ? 'ring-2 ring-green-200 bg-green-50' : 'hover:shadow-lg'}`}>
-          <CardContent className="p-4">
-            <div className="flex items-start gap-3">
-              <div className={`p-2 rounded-full ${isCompleted ? 'bg-green-100' : 'bg-gray-100'}`}>
-                <IconComponent className={`h-5 w-5 ${isCompleted ? 'text-green-600' : 'text-gray-600'}`} />
+          <CardContent className="p-3 sm:p-4">
+            <div className="flex items-start gap-2 sm:gap-3">
+              <div className={`p-1.5 sm:p-2 rounded-full flex-shrink-0 ${isCompleted ? 'bg-green-100' : 'bg-gray-100'}`}>
+                <IconComponent className={`h-4 w-4 sm:h-5 sm:w-5 ${isCompleted ? 'text-green-600' : 'text-gray-600'}`} />
               </div>
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <h3 className={`font-semibold truncate ${isCompleted ? 'text-green-900' : 'text-gray-900'}`}>
+                <div className="flex items-start gap-1 sm:gap-2 mb-1 flex-wrap">
+                  <h3 className={`font-semibold text-sm sm:text-base leading-tight ${isCompleted ? 'text-green-900' : 'text-gray-900'} flex-1 min-w-0`}>
                     {achievement.name}
                   </h3>
-                  <Badge className={`text-xs ${tierColors[achievement.tier]}`}>
-                    {achievement.tier}
-                  </Badge>
-                  {isCompleted && <CheckCircle className="h-4 w-4 text-green-600 flex-shrink-0" />}
+                  <div className="flex items-center gap-1 flex-shrink-0">
+                    <Badge className={`text-xs ${tierColors[achievement.tier]}`}>
+                      {achievement.tier}
+                    </Badge>
+                    {isCompleted && <CheckCircle className="h-3 w-3 sm:h-4 sm:w-4 text-green-600" />}
+                  </div>
                 </div>
-                <p className="text-sm text-gray-600 mb-2">{achievement.description}</p>
-                <div className="flex items-center justify-between">
+                <p className="text-xs sm:text-sm text-gray-600 mb-2 leading-tight">{achievement.description}</p>
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <Badge className={`text-xs ${categoryColors[achievement.category]}`}>
                     {achievement.category}
                   </Badge>
                   <span className="text-xs font-medium text-blue-600">
-                    {achievement.pointsValue} points
+                    {achievement.pointsValue} pts
                   </span>
                 </div>
                 {showProgress && !isCompleted && (
-                  <div className="mt-3">
+                  <div className="mt-2 sm:mt-3">
                     <div className="flex justify-between text-xs text-gray-600 mb-1">
                       <span>Progress: {progress}/{progressRequired}</span>
                       <span>{progressPercentage.toFixed(0)}%</span>
                     </div>
-                    <Progress value={progressPercentage} className="h-2" />
+                    <Progress value={progressPercentage} className="h-1.5 sm:h-2" />
                   </div>
                 )}
               </div>
@@ -189,47 +191,50 @@ export default function AchievementsDashboard() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Achievement Center</h1>
-        <p className="text-gray-600">Track your progress and unlock new milestones</p>
+    <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8 pt-20 sm:pt-8">
+      <div className="mb-6 sm:mb-8">
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Achievement Center</h1>
+        <p className="text-sm sm:text-base text-gray-600">Track your progress and unlock new milestones</p>
       </div>
 
       {/* Achievement Stats Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
         <Card>
-          <CardContent className="p-4 text-center">
-            <Trophy className="h-8 w-8 text-yellow-500 mx-auto mb-2" />
-            <div className="text-2xl font-bold text-gray-900">{achievementStats?.totalEarned || 0}</div>
-            <div className="text-sm text-gray-600">Earned</div>
+          <CardContent className="p-3 sm:p-4 text-center">
+            <Trophy className="h-6 w-6 sm:h-8 sm:w-8 text-yellow-500 mx-auto mb-1 sm:mb-2" />
+            <div className="text-lg sm:text-2xl font-bold text-gray-900">{achievementStats?.totalEarned || 0}</div>
+            <div className="text-xs sm:text-sm text-gray-600">Earned</div>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4 text-center">
-            <Star className="h-8 w-8 text-blue-500 mx-auto mb-2" />
-            <div className="text-2xl font-bold text-gray-900">{achievementStats?.totalPoints || 0}</div>
-            <div className="text-sm text-gray-600">Total Points</div>
+          <CardContent className="p-3 sm:p-4 text-center">
+            <Star className="h-6 w-6 sm:h-8 sm:w-8 text-blue-500 mx-auto mb-1 sm:mb-2" />
+            <div className="text-lg sm:text-2xl font-bold text-gray-900">{achievementStats?.totalPoints || 0}</div>
+            <div className="text-xs sm:text-sm text-gray-600">Total Points</div>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4 text-center">
-            <Target className="h-8 w-8 text-orange-500 mx-auto mb-2" />
-            <div className="text-2xl font-bold text-gray-900">{achievementStats?.inProgress || 0}</div>
-            <div className="text-sm text-gray-600">In Progress</div>
+          <CardContent className="p-3 sm:p-4 text-center">
+            <Target className="h-6 w-6 sm:h-8 sm:w-8 text-orange-500 mx-auto mb-1 sm:mb-2" />
+            <div className="text-lg sm:text-2xl font-bold text-gray-900">{achievementStats?.inProgress || 0}</div>
+            <div className="text-xs sm:text-sm text-gray-600">In Progress</div>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4 text-center">
-            <Calendar className="h-8 w-8 text-green-500 mx-auto mb-2" />
-            <div className="text-2xl font-bold text-gray-900">{achievementStats?.thisWeek || 0}</div>
-            <div className="text-sm text-gray-600">This Week</div>
+          <CardContent className="p-3 sm:p-4 text-center">
+            <Calendar className="h-6 w-6 sm:h-8 sm:w-8 text-green-500 mx-auto mb-1 sm:mb-2" />
+            <div className="text-lg sm:text-2xl font-bold text-gray-900">{achievementStats?.thisWeek || 0}</div>
+            <div className="text-xs sm:text-sm text-gray-600">This Week</div>
           </CardContent>
         </Card>
       </div>
 
       {/* Check for New Achievements Button */}
-      <div className="mb-6">
-        <Button onClick={handleCheckAchievements} className="bg-blue-600 hover:bg-blue-700">
+      <div className="mb-4 sm:mb-6">
+        <Button 
+          onClick={handleCheckAchievements} 
+          className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 h-11 text-sm sm:text-base"
+        >
           <Zap className="h-4 w-4 mr-2" />
           Check for New Achievements
         </Button>
@@ -237,62 +242,62 @@ export default function AchievementsDashboard() {
 
       {/* Achievement Tabs */}
       <Tabs value={selectedCategory} onValueChange={setSelectedCategory}>
-        <TabsList className="grid w-full grid-cols-5">
-          <TabsTrigger value="all">All</TabsTrigger>
-          <TabsTrigger value="milestone">Milestones</TabsTrigger>
-          <TabsTrigger value="consistency">Consistency</TabsTrigger>
-          <TabsTrigger value="productivity">Productivity</TabsTrigger>
-          <TabsTrigger value="community">Community</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-3 sm:grid-cols-5 gap-1 h-auto p-1">
+          <TabsTrigger value="all" className="text-xs sm:text-sm h-9 sm:h-10">All</TabsTrigger>
+          <TabsTrigger value="milestone" className="text-xs sm:text-sm h-9 sm:h-10">Milestones</TabsTrigger>
+          <TabsTrigger value="consistency" className="text-xs sm:text-sm h-9 sm:h-10">Consistency</TabsTrigger>
+          <TabsTrigger value="productivity" className="text-xs sm:text-sm h-9 sm:h-10 col-span-1 sm:col-span-1">Productivity</TabsTrigger>
+          <TabsTrigger value="community" className="text-xs sm:text-sm h-9 sm:h-10 col-span-1 sm:col-span-1">Community</TabsTrigger>
         </TabsList>
 
-        <TabsContent value={selectedCategory} className="mt-6">
+        <TabsContent value={selectedCategory} className="mt-4 sm:mt-6">
           <Tabs defaultValue="completed">
-            <TabsList>
-              <TabsTrigger value="completed">
+            <TabsList className="grid w-full grid-cols-3 h-auto p-1">
+              <TabsTrigger value="completed" className="text-xs sm:text-sm h-9 sm:h-10 px-2">
                 Completed ({completedAchievements.length})
               </TabsTrigger>
-              <TabsTrigger value="progress">
+              <TabsTrigger value="progress" className="text-xs sm:text-sm h-9 sm:h-10 px-2">
                 In Progress ({inProgressAchievements.length})
               </TabsTrigger>
-              <TabsTrigger value="locked">
+              <TabsTrigger value="locked" className="text-xs sm:text-sm h-9 sm:h-10 px-2">
                 Locked ({lockedAchievements.length})
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="completed" className="mt-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <TabsContent value="completed" className="mt-3 sm:mt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                 {completedAchievements.map((ua) => (
                   <AchievementCard key={ua.achievement.id} userAchievement={ua} />
                 ))}
               </div>
               {completedAchievements.length === 0 && (
-                <div className="text-center py-8 text-gray-500">
+                <div className="text-center py-6 sm:py-8 text-gray-500 text-sm sm:text-base">
                   No completed achievements in this category yet
                 </div>
               )}
             </TabsContent>
 
-            <TabsContent value="progress" className="mt-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <TabsContent value="progress" className="mt-3 sm:mt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                 {inProgressAchievements.map((ua) => (
                   <AchievementCard key={ua.achievement.id} userAchievement={ua} showProgress />
                 ))}
               </div>
               {inProgressAchievements.length === 0 && (
-                <div className="text-center py-8 text-gray-500">
+                <div className="text-center py-6 sm:py-8 text-gray-500 text-sm sm:text-base">
                   No achievements in progress in this category
                 </div>
               )}
             </TabsContent>
 
-            <TabsContent value="locked" className="mt-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <TabsContent value="locked" className="mt-3 sm:mt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                 {lockedAchievements.map((ua) => (
                   <AchievementCard key={ua.achievement.id} userAchievement={ua} />
                 ))}
               </div>
               {lockedAchievements.length === 0 && (
-                <div className="text-center py-8 text-gray-500">
+                <div className="text-center py-6 sm:py-8 text-gray-500 text-sm sm:text-base">
                   No locked achievements in this category
                 </div>
               )}
@@ -303,27 +308,27 @@ export default function AchievementsDashboard() {
 
       {/* Recent Achievements */}
       {achievementStats?.recentAchievements?.length > 0 && (
-        <Card className="mt-8">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Clock className="h-5 w-5" />
+        <Card className="mt-6 sm:mt-8">
+          <CardHeader className="pb-3 sm:pb-6">
+            <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+              <Clock className="h-4 w-4 sm:h-5 sm:w-5" />
               Recent Achievements
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
+          <CardContent className="pt-0">
+            <div className="space-y-2 sm:space-y-3">
               {achievementStats.recentAchievements.map((recent, index) => (
-                <div key={index} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                  <div className="p-2 bg-green-100 rounded-full">
-                    <Trophy className="h-4 w-4 text-green-600" />
+                <div key={index} className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 bg-gray-50 rounded-lg">
+                  <div className="p-1.5 sm:p-2 bg-green-100 rounded-full flex-shrink-0">
+                    <Trophy className="h-3 w-3 sm:h-4 sm:w-4 text-green-600" />
                   </div>
-                  <div className="flex-1">
-                    <div className="font-medium">{recent.achievement.name}</div>
-                    <div className="text-sm text-gray-600">
+                  <div className="flex-1 min-w-0">
+                    <div className="font-medium text-sm sm:text-base truncate">{recent.achievement.name}</div>
+                    <div className="text-xs sm:text-sm text-gray-600">
                       Earned {recent.pointsEarned} points
                     </div>
                   </div>
-                  <Badge className={tierColors[recent.achievement.tier]}>
+                  <Badge className={`text-xs flex-shrink-0 ${tierColors[recent.achievement.tier]}`}>
                     {recent.achievement.tier}
                   </Badge>
                 </div>
