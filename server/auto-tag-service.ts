@@ -5,8 +5,8 @@ export class AutoTagService {
   /**
    * Automatically create tags for Sources when quotes are added
    */
-  async createSourceTag(source: string): Promise<void> {
-    if (!source || source.trim() === '') return;
+  async createSourceTag(source: string): Promise<any | null> {
+    if (!source || source.trim() === '') return null;
 
     const normalizedSource = source.trim();
     
@@ -14,7 +14,7 @@ export class AutoTagService {
     const existingTag = await storage.searchTags(normalizedSource);
     if (existingTag.length > 0) {
       console.log(`✓ Source tag already exists: ${normalizedSource}`);
-      return;
+      return existingTag[0];
     }
 
     // Create new source tag with intelligent categorization
@@ -31,8 +31,10 @@ export class AutoTagService {
     try {
       const newTag = await storage.createTag(tagData);
       console.log(`✓ Created new source tag: ${normalizedSource} (ID: ${newTag.id}) in category: ${tagData.category}`);
+      return newTag;
     } catch (error) {
       console.error(`Failed to create source tag: ${normalizedSource}`, error);
+      return null;
     }
   }
 
@@ -91,26 +93,41 @@ export class AutoTagService {
   }
 
   /**
-   * Process quote data for automatic tag creation
+   * Process quote data for automatic tag creation and association
    */
   async processQuoteForTags(quoteData: {
     source?: string;
     theme?: string;
     author?: string;
+    quoteId?: string;
+    contentType?: string;
   }): Promise<void> {
+    const createdTags: any[] = [];
+
     // Create source tag if source is provided
     if (quoteData.source) {
-      await this.createSourceTag(quoteData.source);
+      const tag = await this.createSourceTag(quoteData.source);
+      if (tag) createdTags.push({ tag, field: 'source' });
     }
 
     // Create theme tag if theme is provided
     if (quoteData.theme) {
-      await this.createThemeTag(quoteData.theme);
+      const tag = await this.createThemeTag(quoteData.theme);
+      if (tag) createdTags.push({ tag, field: 'theme' });
     }
 
     // Create author tag if it's a custom author
     if (quoteData.author && this.isCustomAuthor(quoteData.author)) {
-      await this.createAuthorTag(quoteData.author);
+      const tag = await this.createAuthorTag(quoteData.author);
+      if (tag) createdTags.push({ tag, field: 'author' });
+    }
+
+    // Log tag creation summary
+    if (createdTags.length > 0) {
+      console.log(`✓ Auto-tag system processed ${createdTags.length} tags for quote fields`);
+      for (const { tag, field } of createdTags) {
+        console.log(`  - ${field}: "${tag.name}" (ID: ${tag.id}) - ${tag.category}`);
+      }
     }
   }
 
