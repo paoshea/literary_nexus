@@ -50,23 +50,11 @@ export default function QuickQuotes() {
     enabled: !!user
   });
 
-  // Fetch current streak data
+  // Fetch streak data for founding members
   const { data: streakData, refetch: refetchStreak } = useQuery({
     queryKey: ['/api/gamification/streak'],
-    enabled: !!user
+    enabled: !!user && !!isFoundingMember
   });
-
-  // Type guard for streak data
-  const hasValidStreakData = (data: any): data is {
-    currentStreak: number;
-    todayQuoteCount: number;
-    streakMilestone: string;
-    celebrationMessage: string;
-    longestStreak: number;
-    totalQuoteDays: number;
-  } => {
-    return data && typeof data.currentStreak === 'number';
-  };
 
   // Quick quote submission mutation
   const quickQuoteMutation = useMutation({
@@ -87,7 +75,7 @@ export default function QuickQuotes() {
 
       return response.json();
     },
-    onSuccess: async (data) => {
+    onSuccess: async (data: any) => {
       // Refresh streak data to get updated information
       refetchStreak();
       
@@ -265,98 +253,102 @@ export default function QuickQuotes() {
                 placeholder="Enter the inspiring quote..."
                 value={quickQuote.quoteText}
                 onChange={(e) => setQuickQuote(prev => ({ ...prev, quoteText: e.target.value }))}
-                className="min-h-20"
                 required
+                className="min-h-[100px]"
               />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="author">Author *</Label>
-                <Select 
-                  value={quickQuote.author} 
-                  onValueChange={(value) => setQuickQuote(prev => ({ ...prev, author: value }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select or add author" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Albert Einstein">Albert Einstein</SelectItem>
-                    <SelectItem value="Maya Angelou">Maya Angelou</SelectItem>
-                    <SelectItem value="Winston Churchill">Winston Churchill</SelectItem>
-                    <SelectItem value="Mark Twain">Mark Twain</SelectItem>
-                    <SelectItem value="Eleanor Roosevelt">Eleanor Roosevelt</SelectItem>
-                    <SelectItem value="Unknown">Unknown</SelectItem>
-                    <SelectItem value="custom">Custom Author</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {quickQuote.author === 'custom' && (
-                <div>
-                  <Label htmlFor="customAuthor">Custom Author Name</Label>
-                  <Input
-                    id="customAuthor"
-                    placeholder="Enter author name"
-                    value={quickQuote.customAuthor}
-                    onChange={(e) => setQuickQuote(prev => ({ ...prev, customAuthor: e.target.value }))}
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="source">Source (Optional)</Label>
-                <Input
-                  id="source"
-                  placeholder="Book, speech, etc."
-                  value={quickQuote.source}
-                  onChange={(e) => setQuickQuote(prev => ({ ...prev, source: e.target.value }))}
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="theme">Theme (Optional)</Label>
-                <Select 
-                  value={quickQuote.theme} 
-                  onValueChange={(value) => setQuickQuote(prev => ({ ...prev, theme: value }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select theme" />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-48 overflow-y-auto">
-                    <SelectItem value="motivation">Motivation</SelectItem>
-                    <SelectItem value="wisdom">Wisdom</SelectItem>
-                    <SelectItem value="love">Love</SelectItem>
-                    <SelectItem value="success">Success</SelectItem>
-                    <SelectItem value="life">Life</SelectItem>
-                    <SelectItem value="creativity">Creativity</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
             </div>
 
             <div>
-              <div className="flex items-center gap-2 mb-2">
-                <Label htmlFor="reflection">Personal Reflection (Optional)</Label>
-                {isFoundingMember && (
-                  <div className="flex items-center gap-1 px-2 py-1 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md">
-                    <Bot className="w-3 h-3 text-blue-600 dark:text-blue-400" />
-                    <span className="text-xs text-blue-600 dark:text-blue-400">Nexus One assisted if left blank</span>
-                  </div>
-                )}
+              <Label htmlFor="author">Author *</Label>
+              <Select 
+                value={quickQuote.author} 
+                onValueChange={(value) => setQuickQuote(prev => ({ ...prev, author: value }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select or enter author" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Albert Einstein">Albert Einstein</SelectItem>
+                  <SelectItem value="Maya Angelou">Maya Angelou</SelectItem>
+                  <SelectItem value="Nelson Mandela">Nelson Mandela</SelectItem>
+                  <SelectItem value="Mark Twain">Mark Twain</SelectItem>
+                  <SelectItem value="Winston Churchill">Winston Churchill</SelectItem>
+                  <SelectItem value="Steve Jobs">Steve Jobs</SelectItem>
+                  <SelectItem value="Oprah Winfrey">Oprah Winfrey</SelectItem>
+                  <SelectItem value="Gandhi">Gandhi</SelectItem>
+                  <SelectItem value="Martin Luther King Jr.">Martin Luther King Jr.</SelectItem>
+                  <SelectItem value="Mother Teresa">Mother Teresa</SelectItem>
+                  <SelectItem value="custom">Custom Author</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {quickQuote.author === 'custom' && (
+              <div>
+                <Label htmlFor="customAuthor">Custom Author *</Label>
+                <Input
+                  id="customAuthor"
+                  placeholder="Enter author name"
+                  value={quickQuote.customAuthor}
+                  onChange={(e) => setQuickQuote(prev => ({ ...prev, customAuthor: e.target.value }))}
+                  required
+                />
               </div>
+            )}
+
+            <div>
+              <Label htmlFor="source">Source (Optional)</Label>
+              <Input
+                id="source"
+                placeholder="Book, speech, interview, etc."
+                value={quickQuote.source}
+                onChange={(e) => setQuickQuote(prev => ({ ...prev, source: e.target.value }))}
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="theme">Theme (Optional)</Label>
+              <Select 
+                value={quickQuote.theme} 
+                onValueChange={(value) => setQuickQuote(prev => ({ ...prev, theme: value }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a theme" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="inspiration">Inspiration</SelectItem>
+                  <SelectItem value="motivation">Motivation</SelectItem>
+                  <SelectItem value="wisdom">Wisdom</SelectItem>
+                  <SelectItem value="love">Love</SelectItem>
+                  <SelectItem value="friendship">Friendship</SelectItem>
+                  <SelectItem value="success">Success</SelectItem>
+                  <SelectItem value="perseverance">Perseverance</SelectItem>
+                  <SelectItem value="growth">Growth</SelectItem>
+                  <SelectItem value="mindfulness">Mindfulness</SelectItem>
+                  <SelectItem value="creativity">Creativity</SelectItem>
+                  <SelectItem value="leadership">Leadership</SelectItem>
+                  <SelectItem value="peace">Peace</SelectItem>
+                  <SelectItem value="courage">Courage</SelectItem>
+                  <SelectItem value="family">Family</SelectItem>
+                  <SelectItem value="life">Life</SelectItem>
+                  <SelectItem value="happiness">Happiness</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="reflection">Your Reflection (Optional)</Label>
               <Textarea
                 id="reflection"
-                placeholder="What does this quote mean to you? (optional)"
+                placeholder="What does this quote mean to you? How does it inspire you?"
                 value={quickQuote.reflection}
                 onChange={(e) => setQuickQuote(prev => ({ ...prev, reflection: e.target.value }))}
-                className="min-h-16"
+                className="min-h-[80px]"
               />
-              {isFoundingMember && (
-                <p className="text-xs text-muted-foreground mt-1">
-                  Share your thoughts about why this quote resonates with you. As a founding member, Nexus One will craft a thoughtful reflection if you leave this blank.
+              {isFoundingMember && !quickQuote.reflection && (
+                <p className="text-sm text-gray-500 mt-1">
+                  <Bot className="w-4 h-4 inline mr-1" />
+                  Leave blank for a Nexus One AI reflection
                 </p>
               )}
             </div>
@@ -369,7 +361,6 @@ export default function QuickQuotes() {
                 text={`${quickQuote.quoteText} ${quickQuote.reflection}`.trim()}
                 currentTags={[]}
                 onTagsAccepted={(tags: string[]) => {
-                  // For now, just show accepted tags in console - can be enhanced later
                   console.log('Accepted quote tags:', tags);
                 }}
                 autoSaveMode={false}
@@ -400,42 +391,13 @@ export default function QuickQuotes() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <BookOpen className="w-5 h-5" />
-              Family Book Access
+              Founding Member Status
             </CardTitle>
-            <CardDescription>
-              As a founding member, your quotes are automatically added to the collaborative Family Book of Favorite Quotes, 
-              where all founding members can see and appreciate the wisdom you share.
-            </CardDescription>
           </CardHeader>
+          <CardContent>
+            <DynamicStreakCelebration streakData={streakData} />
+          </CardContent>
         </Card>
-      )}
-
-      {/* Dynamic Streak Celebration Card */}
-      {hasValidStreakData(streakData) && (
-        <DynamicStreakCelebration
-          streakData={streakData}
-          showCard={true}
-          showPopup={false}
-        />
-      )}
-
-      {/* Celebration Popup for New Achievements */}
-      {celebrationData && (
-        <DynamicStreakCelebration
-          streakData={celebrationData}
-          showCard={false}
-          showPopup={showCelebration}
-          onClose={() => setShowCelebration(false)}
-        />
-      )}
-
-      {/* Legacy Streak Celebration Dialog */}
-      {celebrationData && (
-        <StreakCelebration
-          isOpen={showCelebration}
-          onClose={() => setShowCelebration(false)}
-          streakData={celebrationData}
-        />
       )}
     </div>
   );
