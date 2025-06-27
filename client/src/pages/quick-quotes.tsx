@@ -44,6 +44,9 @@ export default function QuickQuotes() {
     tags: []
   });
 
+  // Generate unique ID for this quote session
+  const [currentQuoteId, setCurrentQuoteId] = useState<number>(() => Date.now());
+
   const [showCelebration, setShowCelebration] = useState(false);
   const [celebrationData, setCelebrationData] = useState<any>(null);
 
@@ -163,7 +166,7 @@ export default function QuickQuotes() {
         }, 1500);
       }
 
-      // Reset form
+      // Reset form and generate new quote ID for next submission
       setQuickQuote({
         quoteText: "",
         author: "",
@@ -173,6 +176,9 @@ export default function QuickQuotes() {
         reflection: "",
         tags: []
       });
+      
+      // Generate new quote ID for next quote
+      setCurrentQuoteId(Date.now());
 
       // Invalidate related queries
       queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
@@ -364,7 +370,7 @@ export default function QuickQuotes() {
               <div className="mt-4">
                 <WorkingAITags
                   contentType="quote"
-                  contentId={0}
+                  contentId={currentQuoteId}
                   text={quickQuote.quoteText || ''}
                   currentTags={quickQuote.tags}
                   onTagsAccepted={(tags: string[]) => {
@@ -374,7 +380,7 @@ export default function QuickQuotes() {
                       return { ...prev, tags: [...prev.tags, ...newTags] };
                     });
                   }}
-                  autoSaveMode={false}
+                  autoSaveMode={true}
                   userId={user?.id || ''}
                   className="border-l-4 border-l-green-500"
                 />
