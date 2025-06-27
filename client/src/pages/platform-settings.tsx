@@ -32,6 +32,7 @@ function TestZoneWithNotifications() {
   const [paymentResults, setPaymentResults] = useState<any>(null);
   const [apiKeyResults, setApiKeyResults] = useState<any>(null);
   const [writingProgressResults, setWritingProgressResults] = useState<any>(null);
+  const [gamificationResults, setGamificationResults] = useState<any>(null);
   const [templates, setTemplates] = useState<any[]>([]);
   const [loading, setLoading] = useState<string | null>(null);
   const { toast } = useToast();
@@ -1012,6 +1013,167 @@ function TestZoneWithNotifications() {
     }
   };
 
+  const runGamificationTests = async () => {
+    setLoading('gamification');
+    try {
+      const results = {
+        streakTracking: null,
+        achievementSystem: null,
+        pointsCalculation: null,
+        milestoneTracking: null,
+        celebrationSystem: null,
+        leaderboards: null,
+        badgeSystem: null,
+        progressAnalytics: null,
+        testsPassed: 0,
+        totalTests: 8
+      };
+
+      // Test 1: Quote Streak Tracking
+      try {
+        const streakResponse = await apiRequest('GET', '/api/quick-quotes/streak');
+        const streakData = await streakResponse.json();
+        results.streakTracking = {
+          status: 'success',
+          currentStreak: streakData.currentStreak || 0,
+          longestStreak: streakData.longestStreak || 0,
+          message: `Current streak: ${streakData.currentStreak} days`
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.streakTracking = { status: 'error', message: 'Failed to fetch streak data' };
+      }
+
+      // Test 2: Achievement System
+      try {
+        const achievementResponse = await apiRequest('GET', '/api/gamification/achievements');
+        const achievementData = await achievementResponse.json();
+        results.achievementSystem = {
+          status: 'success',
+          totalAchievements: achievementData.length || 0,
+          unlockedCount: achievementData.filter((a: any) => a.unlocked).length || 0,
+          message: `${achievementData.filter((a: any) => a.unlocked).length}/${achievementData.length} achievements unlocked`
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.achievementSystem = { status: 'error', message: 'Failed to fetch achievements' };
+      }
+
+      // Test 3: Points Calculation
+      try {
+        const pointsResponse = await apiRequest('GET', '/api/gamification/points');
+        const pointsData = await pointsResponse.json();
+        results.pointsCalculation = {
+          status: 'success',
+          totalPoints: pointsData.totalPoints || 0,
+          weeklyPoints: pointsData.weeklyPoints || 0,
+          pointsToday: pointsData.pointsToday || 0,
+          message: `Total: ${pointsData.totalPoints} points`
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.pointsCalculation = { status: 'error', message: 'Failed to calculate points' };
+      }
+
+      // Test 4: Milestone Tracking
+      try {
+        const milestoneResponse = await apiRequest('GET', '/api/gamification/milestones');
+        const milestoneData = await milestoneResponse.json();
+        results.milestoneTracking = {
+          status: 'success',
+          completedMilestones: milestoneData.completed || 0,
+          nextMilestone: milestoneData.next || 'No upcoming milestones',
+          progress: milestoneData.progress || 0,
+          message: `${milestoneData.completed} milestones completed`
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.milestoneTracking = { status: 'error', message: 'Failed to fetch milestones' };
+      }
+
+      // Test 5: Celebration System
+      try {
+        const celebrationResponse = await apiRequest('POST', '/api/gamification/test-celebration', {
+          type: 'streak_milestone',
+          data: { streak: 3, milestone: 'Three Day Warrior' }
+        });
+        const celebrationData = await celebrationResponse.json();
+        results.celebrationSystem = {
+          status: 'success',
+          celebrationType: celebrationData.type || 'test',
+          message: celebrationData.message || 'Celebration system working'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.celebrationSystem = { status: 'error', message: 'Failed to test celebrations' };
+      }
+
+      // Test 6: Leaderboards
+      try {
+        const leaderboardResponse = await apiRequest('GET', '/api/gamification/leaderboards');
+        const leaderboardData = await leaderboardResponse.json();
+        results.leaderboards = {
+          status: 'success',
+          categories: leaderboardData.categories || [],
+          userRank: leaderboardData.userRank || 'Unranked',
+          message: `${leaderboardData.categories?.length || 0} leaderboard categories`
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.leaderboards = { status: 'error', message: 'Failed to fetch leaderboards' };
+      }
+
+      // Test 7: Badge System
+      try {
+        const badgeResponse = await apiRequest('GET', '/api/gamification/badges');
+        const badgeData = await badgeResponse.json();
+        results.badgeSystem = {
+          status: 'success',
+          totalBadges: badgeData.total || 0,
+          earnedBadges: badgeData.earned || 0,
+          rareBadges: badgeData.rare || 0,
+          message: `${badgeData.earned}/${badgeData.total} badges earned`
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.badgeSystem = { status: 'error', message: 'Failed to fetch badges' };
+      }
+
+      // Test 8: Progress Analytics
+      try {
+        const analyticsResponse = await apiRequest('GET', '/api/gamification/analytics');
+        const analyticsData = await analyticsResponse.json();
+        results.progressAnalytics = {
+          status: 'success',
+          engagementScore: analyticsData.engagementScore || 0,
+          progressTrend: analyticsData.trend || 'stable',
+          weeklyActivity: analyticsData.weeklyActivity || 0,
+          message: `Engagement score: ${analyticsData.engagementScore}%`
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.progressAnalytics = { status: 'error', message: 'Failed to fetch analytics' };
+      }
+
+      setGamificationResults(results);
+      
+      toast({
+        title: "Gamification System Tests Complete",
+        description: `${results.testsPassed}/${results.totalTests} endpoints tested successfully`,
+        variant: results.testsPassed === results.totalTests ? "default" : "destructive",
+      });
+    } catch (error) {
+      console.error('Gamification testing error:', error);
+      toast({
+        title: "Testing Failed",
+        description: "Failed to complete gamification system testing",
+        variant: "destructive",
+      });
+    } finally {
+      setTimeout(() => setLoading(null), 3000);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="text-center px-4 sm:px-0">
@@ -1062,6 +1224,10 @@ function TestZoneWithNotifications() {
           <TabsTrigger value="tags" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
             <Tag className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
             <span className="text-center leading-tight sm:leading-normal">Tags</span>
+          </TabsTrigger>
+          <TabsTrigger value="game" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
+            <Award className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
+            <span className="text-center leading-tight sm:leading-normal">Game</span>
           </TabsTrigger>
           <TabsTrigger value="payments" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
             <DollarSign className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
