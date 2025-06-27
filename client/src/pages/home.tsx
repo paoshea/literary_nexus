@@ -296,23 +296,20 @@ export default function Home() {
       setQuickQuoteDialog(false);
       setQuickQuote({ quoteText: "", author: "", customAuthor: "", source: "", theme: "", reflection: "" });
       
-      // Show gamified celebration message if streak data is available
+      // Show gamified celebration popup if streak data is available
       if (data.streak) {
-        toast({
-          title: data.streak.celebrationMessage || "Quote added successfully",
-          description: `${data.streak.streakMilestone} • Day ${data.streak.currentStreak} • ${data.streak.todayQuoteCount} quotes today`,
-        });
+        setStreakCelebration({ isOpen: true, data: data.streak });
       } else {
         toast({
           title: "Quote added successfully",
           description: "Your quote has been added to the Family Book of Favorite Quotes."
         });
+        
+        // Redirect to collaborative collections to view the new quote in Family Book
+        setTimeout(() => {
+          navigate('/community');
+        }, 1000);
       }
-      
-      // Redirect to collaborative collections to view the new quote in Family Book
-      setTimeout(() => {
-        navigate('/community');
-      }, 1000);
     },
     onError: (error, newQuote, context) => {
       // Rollback optimistic update on error
@@ -711,6 +708,21 @@ export default function Home() {
 
         </div>
       </div>
+
+      {/* Gamified Streak Celebration Popup */}
+      {streakCelebration.data && (
+        <StreakCelebration 
+          isOpen={streakCelebration.isOpen}
+          onClose={() => {
+            setStreakCelebration({ isOpen: false, data: null });
+            // Redirect to collaborative collections after celebration
+            setTimeout(() => {
+              navigate('/community');
+            }, 500);
+          }}
+          streakData={streakCelebration.data}
+        />
+      )}
     </>
   );
 }
