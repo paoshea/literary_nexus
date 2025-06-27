@@ -257,33 +257,7 @@ export default function QuickQuotes() {
                 className="min-h-[100px]"
               />
               
-              {/* MOBILE DEBUG: Always visible with bright colors */}
-              <div className="relative z-50 mt-3 p-4 border-8 border-red-600 bg-red-200 rounded-lg shadow-lg w-full">
-                <p className="text-lg font-black text-red-900">📱 MOBILE DEBUG ACTIVE</p>
-                <p className="text-base font-bold text-red-800">Chars: {quickQuote.quoteText.length}</p>
-                <p className="text-base font-bold text-red-800">AI: {quickQuote.quoteText.length > 10 ? '✅ SHOULD SHOW' : '❌ TOO SHORT'}</p>
-              </div>
 
-              {quickQuote.quoteText.length > 10 && (
-                <div className="relative z-50 mt-3 p-4 border-8 border-green-700 bg-green-300 rounded-lg shadow-lg w-full">
-                  <p className="text-lg font-black text-green-900">🏷️ AI SUGGESTIONS ZONE</p>
-                  <p className="text-sm text-green-800 mb-3">Text: "{quickQuote.quoteText.substring(0, 30)}..."</p>
-                  <div className="mt-3 p-3 border-4 border-blue-700 bg-blue-200 rounded min-h-[120px] w-full">
-                    <p className="text-sm font-bold mb-2 text-blue-900">AI Component Below:</p>
-                    <WorkingAITags
-                      contentType="quote"
-                      contentId={0}
-                      text={quickQuote.quoteText}
-                      currentTags={[]}
-                      onTagsAccepted={(tags: string[]) => {
-                        console.log('🎯 MOBILE AI TAGS ACCEPTED:', tags);
-                      }}
-                      autoSaveMode={false}
-                      className="w-full bg-white p-2 rounded"
-                    />
-                  </div>
-                </div>
-              )}
             </div>
 
             <div>
@@ -381,7 +355,21 @@ export default function QuickQuotes() {
               )}
             </div>
 
-
+            {/* AI Tag Suggestions - appears when text length > 10 characters */}
+            {quickQuote.quoteText.length > 10 && (
+              <div className="mt-4">
+                <WorkingAITags
+                  contentType="quote"
+                  contentId={0}
+                  text={quickQuote.quoteText}
+                  currentTags={[]}
+                  onTagsAccepted={(tags: string[]) => {
+                    console.log('AI tags accepted:', tags);
+                  }}
+                  autoSaveMode={false}
+                />
+              </div>
+            )}
 
             <Button 
               type="submit" 
