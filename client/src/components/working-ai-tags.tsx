@@ -13,6 +13,7 @@ interface WorkingAITagsProps {
   onTagsAccepted?: (tags: string[]) => void;
   className?: string;
   autoSaveMode?: boolean;
+  userId?: string;
 }
 
 export default function WorkingAITags({

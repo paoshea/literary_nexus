@@ -23,6 +23,7 @@ interface UseAITagSuggestionsProps {
   currentTags: string[];
   enabled?: boolean;
   autoSaveMode?: boolean;
+  userId?: string;
 }
 
 export function useAITagSuggestions({
@@ -31,7 +32,8 @@ export function useAITagSuggestions({
   text,
   currentTags,
   enabled = true,
-  autoSaveMode = false
+  autoSaveMode = false,
+  userId = ''
 }: UseAITagSuggestionsProps) {
   const [debouncedText, setDebouncedText] = useState(text);
   const [analysisPhase, setAnalysisPhase] = useState<'initial' | 'development' | 'completion'>('initial');
@@ -92,6 +94,7 @@ export function useAITagSuggestions({
       contentId: number;
       suggestedTags: string[];
       userApproval: 'pending' | 'accepted' | 'modified';
+      userId: string;
     }) => {
       const response = await fetch('/api/tags/auto-save', {
         method: 'POST',
@@ -182,10 +185,11 @@ export function useAITagSuggestions({
         contentType,
         contentId,
         suggestedTags: tags,
-        userApproval: 'pending'
+        userApproval: 'pending',
+        userId
       });
     }
-  }, [autoSaveMode, contentType, contentId, autoSaveTags]);
+  }, [autoSaveMode, contentType, contentId, autoSaveTags, userId]);
 
   // Accept suggestions (manual mode)
   const acceptSuggestions = useCallback(async (selectedTags: string[]) => {
@@ -194,9 +198,10 @@ export function useAITagSuggestions({
       contentType,
       contentId,
       suggestedTags: selectedTags,
-      userApproval: 'accepted'
+      userApproval: 'accepted',
+      userId
     });
-  }, [contentType, contentId, autoSaveTags]);
+  }, [contentType, contentId, autoSaveTags, userId]);
 
   return {
     // Current suggestions data
