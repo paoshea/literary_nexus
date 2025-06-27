@@ -82,6 +82,8 @@ const DESKTOP_NAVIGATION_CONFIG = [
     items: [
       { href: "/reading-stats", label: "Reading Stats", description: "Personal analytics" },
       { href: "/writing-analytics", label: "Writing Analytics", description: "Track writing progress and insights" },
+      { href: "/tag-analysis", label: "Tag Analysis", description: "Comprehensive tag usage insights and trends" },
+      { href: "/tag-explorer", label: "Tag Explorer", description: "Browse and discover tags across content" },
       { href: "/real-time-analytics", label: "Real-Time Analytics", description: "AI-powered live analytics with ML insights" },
       { href: "/predictive-analytics", label: "Predictive Analytics", description: "AI-powered forecasting" },
       { href: "/prediction-reports", label: "Reports", description: "Detailed prediction analytics" },
