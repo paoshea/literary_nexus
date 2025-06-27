@@ -375,6 +375,7 @@ export default function QuickQuotes() {
                     });
                   }}
                   autoSaveMode={false}
+                  userId={user?.id || ''}
                   className="border-l-4 border-l-green-500"
                 />
               </div>

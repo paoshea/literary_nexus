@@ -23,7 +23,8 @@ export default function WorkingAITags({
   currentTags,
   onTagsAccepted,
   className = '',
-  autoSaveMode = false
+  autoSaveMode = false,
+  userId = ''
 }: WorkingAITagsProps) {
   const [selectedSuggestions, setSelectedSuggestions] = useState<string[]>([]);
 
@@ -46,7 +47,8 @@ export default function WorkingAITags({
     contentId,
     text,
     currentTags,
-    autoSaveMode
+    autoSaveMode,
+    userId
   });
 
   console.log('🏷️ AI Hook State:', {
