@@ -355,21 +355,34 @@ export default function QuickQuotes() {
               )}
             </div>
 
-            {/* AI Tag Suggestions - appears when text length > 10 characters */}
-            {quickQuote.quoteText.length > 10 && (
-              <div className="mt-4">
-                <WorkingAITags
-                  contentType="quote"
-                  contentId={0}
-                  text={quickQuote.quoteText}
-                  currentTags={[]}
-                  onTagsAccepted={(tags: string[]) => {
-                    console.log('AI tags accepted:', tags);
-                  }}
-                  autoSaveMode={false}
-                />
-              </div>
-            )}
+            {/* AI Tag Suggestions - triggers when Quote Text, Source, or Theme have content */}
+            {(() => {
+              const combinedText = `${quickQuote.quoteText} ${quickQuote.source} ${quickQuote.theme}`.trim();
+              const shouldShowAI = quickQuote.quoteText.length > 5 || quickQuote.source.length > 0 || quickQuote.theme.length > 0;
+              
+              console.log('🏷️ AI Trigger Check:', {
+                quoteLength: quickQuote.quoteText.length,
+                sourceLength: quickQuote.source.length,
+                themeLength: quickQuote.theme.length,
+                shouldShow: shouldShowAI,
+                combinedText: combinedText.substring(0, 50) + '...'
+              });
+
+              return shouldShowAI ? (
+                <div className="mt-4">
+                  <WorkingAITags
+                    contentType="quote"
+                    contentId={0}
+                    text={combinedText}
+                    currentTags={[]}
+                    onTagsAccepted={(tags: string[]) => {
+                      console.log('AI tags accepted:', tags);
+                    }}
+                    autoSaveMode={false}
+                  />
+                </div>
+              ) : null;
+            })()}
 
             <Button 
               type="submit" 
