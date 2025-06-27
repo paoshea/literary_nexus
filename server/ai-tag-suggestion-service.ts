@@ -54,17 +54,24 @@ class AITagSuggestionService {
   }
 
   private initializeClient() {
-    if (process.env.ANTHROPIC_API_KEY) {
+    // Initialize Anthropic client if API key is available (same as working ai-service.ts)
+    if (process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY !== 'ant-test-key') {
       this.anthropicClient = new Anthropic({
         apiKey: process.env.ANTHROPIC_API_KEY,
       });
+      console.log(`AI Tag Service: Initialized Anthropic client with ${process.env.ANTHROPIC_API_KEY?.substring(0, 7)}... key`);
     }
   }
 
   private async getUserAPIKey(userId: string): Promise<string | null> {
     try {
       const user = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-      return user[0]?.anthropicApiKey || null;
+      const userKey = user[0]?.anthropicApiKey;
+      // Validate user API key format (same validation as working ai-service.ts)
+      if (userKey && userKey !== 'ant-test-key' && userKey.startsWith('sk-ant-')) {
+        return userKey;
+      }
+      return null;
     } catch (error) {
       console.error('Error fetching user API key:', error);
       return null;
@@ -72,13 +79,17 @@ class AITagSuggestionService {
   }
 
   private async getAnthropicClient(userId: string): Promise<Anthropic | null> {
-    // Try user's API key first
+    // Try user's API key first with proper validation
     const userApiKey = await this.getUserAPIKey(userId);
     if (userApiKey) {
-      return new Anthropic({ apiKey: userApiKey });
+      try {
+        return new Anthropic({ apiKey: userApiKey });
+      } catch (error) {
+        console.error('Failed to create user Anthropic client:', error);
+      }
     }
 
-    // Fall back to system API key
+    // Fall back to system API key (same as working ai-service.ts)
     if (this.anthropicClient) {
       return this.anthropicClient;
     }
