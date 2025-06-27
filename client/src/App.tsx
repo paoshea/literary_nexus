@@ -89,6 +89,7 @@ import PhotoStorySharing from "@/pages/photo-story-sharing";
 import BlogAnalytics from "@/pages/blog-analytics";
 import JournalLibrary from "@/pages/journal-library";
 import CollaborativeQuoteBook from "@/pages/collaborative-quote-book";
+import AchievementsDashboard from "@/pages/achievements-dashboard";
 
 import SharedQuoteBook from "@/pages/shared-quote-book";
 import DemoQuoteBook from "@/pages/demo-quote-book";
@@ -329,6 +330,8 @@ function Router() {
         <Route path="/enhanced-real-time-analytics" component={EnhancedRealTimeAnalytics} />
         <Route path="/tag-recommendation-demo" component={TagRecommendationDemo} />
         <Route path="/tag-recommendations" component={TagRecommendations} />
+        <Route path="/achievements" component={AchievementsDashboard} />
+        <Route path="/achievements-dashboard" component={AchievementsDashboard} />
         <Route path="/docs/READER.md" component={ReaderGuide} />
         <Route path="/docs/AUTHOR.md" component={AuthorGuide} />
         <Route path="/docs/SELF_PUBLISHER.md" component={SelfPublisherGuide} />

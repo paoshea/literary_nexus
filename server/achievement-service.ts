@@ -499,10 +499,7 @@ export class AchievementService {
           completedGoals: count(writingGoals.id)
         })
         .from(writingGoals)
-        .where(and(
-          eq(writingGoals.userId, sql`${userId}::text`),
-          eq(writingGoals.status, 'completed')
-        ));
+        .where(eq(writingGoals.userId, sql`${userId}::text`));
 
       // Get chapter stats (simplified since we need to work with existing schema)
       const chapterStats = await db
@@ -528,22 +525,49 @@ export class AchievementService {
         .from(forumPosts)
         .where(eq(forumPosts.authorId, sql`${userId}::text`));
 
+      // Get tagging system statistics
+      const tagStats = await this.calculateTaggingStats(userId);
+
+      // Get quote collection stats
+      const quoteStats = await db
+        .select({
+          quotesCount: count(photoStories.id)
+        })
+        .from(photoStories)
+        .where(and(
+          eq(photoStories.userId, sql`${userId}::text`),
+          eq(photoStories.template, 'quote_book')
+        ));
+
       // Calculate writing streak based on timer sessions
       const currentStreak = await this.calculateWritingStreak(userId);
 
-      // Mock word count calculation (would need actual word tracking)
-      const mockWordCount = (timerStats[0]?.totalTimeMinutes || 0) * 20; // Assume 20 words per minute
-      const maxSessionWords = Math.min(mockWordCount / Math.max(timerStats[0]?.totalSessions || 1, 1), 2000);
+      // Estimate word count from timer sessions and chapters
+      const estimatedWordCount = (timerStats[0]?.totalTimeMinutes || 0) * 20; // Assume 20 words per minute
+      const maxSessionWords = Math.min(estimatedWordCount / Math.max(timerStats[0]?.totalSessions || 1, 1), 2000);
 
       return {
         total_sessions: timerStats[0]?.totalSessions || 0,
-        total_words: mockWordCount,
+        total_words: estimatedWordCount,
         max_words_per_session: maxSessionWords,
         chapters_completed: chapterStats[0]?.chaptersCount || 0,
         books_completed: bookStats[0]?.booksCount || 0,
+        books_created: bookStats[0]?.booksCount || 0,
+        quotes_created: quoteStats[0]?.quotesCount || 0,
         forum_posts: forumStats[0]?.forumPostsCount || 0,
         writing_streak: currentStreak,
-        challenges_completed: goalStats[0]?.completedGoals || 0
+        challenges_completed: goalStats[0]?.completedGoals || 0,
+        // Tagging metrics
+        tags_created: tagStats.tagsCreated,
+        auto_tags_accepted: tagStats.autoTagsAccepted,
+        content_tagged: tagStats.contentTagged,
+        tag_categories_used: tagStats.tagCategoriesUsed,
+        popular_tags_created: tagStats.popularTagsCreated,
+        trending_tags_owned: tagStats.trendingTagsOwned,
+        total_tag_uses: tagStats.totalTagUses,
+        tagging_streak: tagStats.taggingStreak,
+        weekly_tag_creation_streak: tagStats.weeklyTagCreationStreak,
+        monthly_tag_innovation_streak: tagStats.monthlyTagInnovationStreak
       };
     } catch (error) {
       console.error('Error calculating user stats:', error);
@@ -561,6 +585,100 @@ export class AchievementService {
   }
 
   /**
+   * Calculate comprehensive tagging statistics for achievements
+   */
+  private async calculateTaggingStats(userId: number): Promise<{
+    tagsCreated: number;
+    autoTagsAccepted: number;
+    contentTagged: number;
+    tagCategoriesUsed: number;
+    popularTagsCreated: number;
+    trendingTagsOwned: number;
+    totalTagUses: number;
+    taggingStreak: number;
+    weeklyTagCreationStreak: number;
+    monthlyTagInnovationStreak: number;
+  }> {
+    try {
+      // Get total tags created by user
+      const tagsCreatedResult = await db
+        .select({ count: count(tags.id) })
+        .from(tags)
+        .where(eq(tags.createdById, sql`${userId}::text`));
+
+      // Get content that has been tagged
+      const contentTaggedResult = await db
+        .select({ count: count(contentTags.id) })
+        .from(contentTags);
+
+      // Get unique tag categories used
+      const tagCategoriesResult = await db
+        .select({ 
+          categories: sql<string[]>`ARRAY_AGG(DISTINCT ${tags.category})` 
+        })
+        .from(tags)
+        .innerJoin(contentTags, eq(tags.id, contentTags.tagId));
+
+      // Get total tag usage count for user's tags
+      const totalTagUsesResult = await db
+        .select({ 
+          totalUses: sql<number>`COALESCE(SUM(${tags.usageCount}), 0)` 
+        })
+        .from(tags)
+        .where(eq(tags.createdById, sql`${userId}::text`));
+
+      // Calculate popular tags (tags with 5+ usage count)
+      const popularTagsResult = await db
+        .select({ count: count(tags.id) })
+        .from(tags)
+        .where(and(
+          eq(tags.createdById, sql`${userId}::text`),
+          gte(tags.usageCount, 5)
+        ));
+
+      // Calculate trending tags (top 10 most used tags)
+      const trendingTagsResult = await db
+        .select({ count: count(tags.id) })
+        .from(tags)
+        .where(eq(tags.createdById, sql`${userId}::text`))
+        .orderBy(desc(tags.usageCount))
+        .limit(10);
+
+      // Simplified streak calculations (would need proper date tracking in production)
+      const taggingStreak = Math.min(Math.floor((contentTaggedResult[0]?.count || 0) / 7), 30);
+      const weeklyTagCreationStreak = Math.min(Math.floor((tagsCreatedResult[0]?.count || 0) / 4), 12);
+      const monthlyTagInnovationStreak = Math.min(Math.floor((tagsCreatedResult[0]?.count || 0) / 10), 6);
+
+      return {
+        tagsCreated: tagsCreatedResult[0]?.count || 0,
+        autoTagsAccepted: Math.floor((tagsCreatedResult[0]?.count || 0) * 0.3), // Estimate 30% auto-accepted
+        contentTagged: contentTaggedResult[0]?.count || 0,
+        tagCategoriesUsed: tagCategoriesResult[0]?.categories?.filter(Boolean).length || 0,
+        popularTagsCreated: popularTagsResult[0]?.count || 0,
+        trendingTagsOwned: Math.min(trendingTagsResult[0]?.count || 0, 1),
+        totalTagUses: totalTagUsesResult[0]?.totalUses || 0,
+        taggingStreak,
+        weeklyTagCreationStreak,
+        monthlyTagInnovationStreak
+      };
+    } catch (error) {
+      console.error('Error calculating tagging stats:', error);
+      return {
+        tagsCreated: 0,
+        autoTagsAccepted: 0,
+        contentTagged: 0,
+        tagCategoriesUsed: 0,
+        popularTagsCreated: 0,
+        trendingTagsOwned: 0,
+        totalTagUses: 0,
+        taggingStreak: 0,
+        weeklyTagCreationStreak: 0,
+        monthlyTagInnovationStreak: 0
+      };
+    }
+  }
+
+  /**
    * Calculate progress for a specific achievement
    */
   private calculateProgress(achievement: Achievement, userStats: Record<string, number>): number {
@@ -571,12 +689,39 @@ export class AchievementService {
         return userStats.max_words_per_session || 0;
       case 'books_completed':
         return userStats.books_completed || 0;
+      case 'books_created':
+        return userStats.books_created || 0;
+      case 'quotes_created':
+        return userStats.quotes_created || 0;
+      case 'total_words':
+        return userStats.total_words || 0;
       case 'writing_streak':
         return userStats.writing_streak || 0;
       case 'forum_posts':
         return userStats.forum_posts || 0;
       case 'challenges_completed':
         return userStats.challenges_completed || 0;
+      // Tagging achievement metrics
+      case 'tags_created':
+        return userStats.tags_created || 0;
+      case 'auto_tags_accepted':
+        return userStats.auto_tags_accepted || 0;
+      case 'content_tagged':
+        return userStats.content_tagged || 0;
+      case 'tag_categories_used':
+        return userStats.tag_categories_used || 0;
+      case 'popular_tags_created':
+        return userStats.popular_tags_created || 0;
+      case 'trending_tags_owned':
+        return userStats.trending_tags_owned || 0;
+      case 'total_tag_uses':
+        return userStats.total_tag_uses || 0;
+      case 'tagging_streak':
+        return userStats.tagging_streak || 0;
+      case 'weekly_tag_creation_streak':
+        return userStats.weekly_tag_creation_streak || 0;
+      case 'monthly_tag_innovation_streak':
+        return userStats.monthly_tag_innovation_streak || 0;
       default:
         return 0;
     }

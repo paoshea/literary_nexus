@@ -11423,8 +11423,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Achievements System API Routes
+  // Comprehensive Achievement System API Routes
   app.get('/api/achievements/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = parseInt(req.user.id);
+      const userAchievements = await achievementService.getUserAchievements(userId);
+      res.json(userAchievements);
+    } catch (error) {
+      console.error('Error fetching user achievements:', error);
+      res.status(500).json({ message: 'Failed to fetch achievements' });
+    }
+  });
+
+  app.get('/api/achievements/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = parseInt(req.user.id);
+      const achievementStats = await achievementService.getAchievementStats(userId);
+      res.json(achievementStats);
+    } catch (error) {
+      console.error('Error fetching achievement stats:', error);
+      res.status(500).json({ message: 'Failed to fetch achievement statistics' });
+    }
+  });
+
+  app.get('/api/achievements/definitions', isAuthenticated, async (req: any, res) => {
+    try {
+      const definitions = achievementService.getAchievementDefinitions();
+      res.json(definitions);
+    } catch (error) {
+      console.error('Error fetching achievement definitions:', error);
+      res.status(500).json({ message: 'Failed to fetch achievement definitions' });
+    }
+  });
+
+  app.post('/api/achievements/check', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = parseInt(req.user.id);
+      const newAchievements = await achievementService.checkAndAwardAchievements(userId);
+      res.json({ newAchievements, count: newAchievements.length });
+    } catch (error) {
+      console.error('Error checking achievements:', error);
+      res.status(500).json({ message: 'Failed to check achievements' });
+    }
+  });
+
+  app.get('/api/achievements/:id', isAuthenticated, async (req: any, res) => {
     try {
       const userId = (req.user as any)?.id;
       if (!userId) {
