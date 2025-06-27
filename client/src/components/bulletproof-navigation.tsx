@@ -55,7 +55,8 @@ const NAVIGATION_SECTIONS = [
     title: 'Analytics',
     icon: BarChart3,
     items: [
-      { href: '/reading-stats', label: 'Reading Stats & Achievements', icon: Activity, description: 'Personal reading analytics and gamification' },
+      { href: '/achievements', label: 'Achievements', icon: Trophy, description: 'Unlock milestones and track progress' },
+      { href: '/reading-stats', label: 'Reading Stats', icon: Activity, description: 'Personal reading analytics' },
       { href: '/prediction-reports', label: 'Reports', icon: FileText, description: 'Detailed prediction analytics and methodology' },
       { href: '/writing-analytics', label: 'Writing Analytics', icon: TrendingUp, description: 'Writing performance metrics' },
       { href: '/collaboration-analytics', label: 'Collaboration Analytics', icon: Users, description: 'Community engagement metrics' }
