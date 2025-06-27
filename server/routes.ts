@@ -2367,7 +2367,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Tag Intelligence API Endpoints (must come before /api/tags/:id)
   
-  // Apply tag to content
+  // Automatic tag creation from custom user inputs
+  app.post('/api/tags/auto-create', isAuthenticated, async (req: any, res) => {
+    try {
+      const { tagName } = req.body;
+      
+      if (!tagName || !tagName.trim()) {
+        return res.status(400).json({ error: 'Tag name is required' });
+      }
+
+      const normalizedTagName = tagName.trim().toLowerCase();
+      
+      // Check if tag already exists
+      const existingTags = await storage.searchTags(normalizedTagName);
+      
+      if (existingTags && existingTags.length > 0) {
+        return res.json({ 
+          tag: existingTags[0],
+          created: false,
+          message: 'Tag already exists'
+        });
+      }
+
+      // Smart categorization based on tag content
+      const category = getSmartCategory(tagName);
+      const color = getCategoryColor(category);
+      
+      const newTag = await storage.createTag({
+        name: normalizedTagName,
+        category: category,
+        description: `User-created tag: ${tagName}`,
+        color: color,
+        isPublic: true,
+        isSystemTag: false,
+        createdById: req.user.id
+      });
+      
+      console.log(`✓ Created new searchable tag: "${newTag.name}" (ID: ${newTag.id}) in category: ${category}`);
+      
+      res.json({ 
+        tag: newTag,
+        created: true,
+        message: `Tag "${tagName}" created successfully and is now searchable`
+      });
+      
+    } catch (error) {
+      console.error('Error creating tag:', error);
+      res.status(500).json({ error: 'Failed to create tag' });
+    }
+  });
+
+  // Enhanced tag application to content  
   app.post('/api/tags/apply', isAuthenticated, async (req: any, res) => {
     try {
       const { contentId, contentType, tag } = req.body;
