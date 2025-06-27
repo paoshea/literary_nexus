@@ -403,66 +403,66 @@ export default function ReaderGamification() {
         <TabsContent value="analytics" className="space-y-3 sm:space-y-4 mt-3 sm:mt-4">
           <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
             <Card>
-              <CardHeader>
-                <CardTitle>Reading Consistency</CardTitle>
+              <CardHeader className="pb-3 sm:pb-6">
+                <CardTitle className="text-lg sm:text-xl">Reading Consistency</CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="flex justify-between">
-                    <span>This Week</span>
-                    <span className="font-semibold">6/7 days</span>
+              <CardContent className="pt-0">
+                <div className="space-y-3 sm:space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm sm:text-base">This Week</span>
+                    <span className="font-semibold text-sm sm:text-base">6/7 days</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>This Month</span>
-                    <span className="font-semibold">24/30 days</span>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm sm:text-base">This Month</span>
+                    <span className="font-semibold text-sm sm:text-base">24/30 days</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Average Pages/Day</span>
-                    <span className="font-semibold">23 pages</span>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm sm:text-base">Average Pages/Day</span>
+                    <span className="font-semibold text-sm sm:text-base">23 pages</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Reading Speed</span>
-                    <span className="font-semibold">2.1 pages/min</span>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm sm:text-base">Reading Speed</span>
+                    <span className="font-semibold text-sm sm:text-base">2.1 pages/min</span>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader>
-                <CardTitle>Reading Patterns</CardTitle>
+              <CardHeader className="pb-3 sm:pb-6">
+                <CardTitle className="text-lg sm:text-xl">Reading Patterns</CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="flex justify-between">
-                    <span>Favorite Reading Day</span>
-                    <span className="font-semibold">Sunday</span>
+              <CardContent className="pt-0">
+                <div className="space-y-3 sm:space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm sm:text-base">Favorite Reading Day</span>
+                    <span className="font-semibold text-sm sm:text-base">Sunday</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Average Mood</span>
-                    <span className="font-semibold">Focused 🎯</span>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm sm:text-base">Average Mood</span>
+                    <span className="font-semibold text-sm sm:text-base">Focused 🎯</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Peak Reading Time</span>
-                    <span className="font-semibold">8-10 PM</span>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm sm:text-base">Peak Reading Time</span>
+                    <span className="font-semibold text-sm sm:text-base">8-10 PM</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Books This Year</span>
-                    <span className="font-semibold">12 completed</span>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm sm:text-base">Books This Year</span>
+                    <span className="font-semibold text-sm sm:text-base">12 completed</span>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="md:col-span-2">
-              <CardHeader>
-                <CardTitle>Monthly Reading Goal</CardTitle>
+            <Card className="lg:col-span-2">
+              <CardHeader className="pb-3 sm:pb-6">
+                <CardTitle className="text-lg sm:text-xl">Monthly Reading Goal</CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="pt-0">
                 <div className="space-y-3">
-                  <div className="flex justify-between">
-                    <span>Goal: 2 books this month</span>
-                    <span className="font-semibold">1.4/2 books</span>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm sm:text-base">Goal: 2 books this month</span>
+                    <span className="font-semibold text-sm sm:text-base">1.4/2 books</span>
                   </div>
                   <Progress value={70} className="h-3" />
                   <p className="text-sm text-gray-500">You're 70% toward your monthly goal! Keep it up!</p>
