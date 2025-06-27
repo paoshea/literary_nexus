@@ -177,12 +177,17 @@ export default function AchievementsDashboard() {
 
   if (loadingAchievements || loadingStats) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8 pt-20 sm:pt-8">
         <div className="animate-pulse space-y-4">
-          <div className="h-8 bg-gray-200 rounded w-1/3"></div>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="h-6 sm:h-8 bg-gray-200 rounded w-2/3 sm:w-1/3"></div>
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {[...Array(4)].map((_, i) => (
-              <div key={i} className="h-24 bg-gray-200 rounded"></div>
+              <div key={i} className="h-20 sm:h-24 bg-gray-200 rounded"></div>
+            ))}
+          </div>
+          <div className="space-y-3">
+            {[...Array(3)].map((_, i) => (
+              <div key={i} className="h-16 sm:h-20 bg-gray-200 rounded"></div>
             ))}
           </div>
         </div>
@@ -345,33 +350,36 @@ export default function AchievementsDashboard() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50"
+            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-3 sm:p-4 z-50"
             onClick={() => setCelebrationAchievement(null)}
           >
             <motion.div
               initial={{ scale: 0.5, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.5, opacity: 0 }}
-              className="bg-white rounded-lg p-6 max-w-md w-full text-center"
+              className="bg-white rounded-lg p-4 sm:p-6 max-w-sm sm:max-w-md w-full text-center mx-3"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="mb-4">
-                <Trophy className="h-16 w-16 text-yellow-500 mx-auto mb-2" />
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">Achievement Unlocked!</h2>
-                <h3 className="text-xl font-semibold text-gray-800 mb-1">
+              <div className="mb-4 sm:mb-6">
+                <Trophy className="h-12 w-12 sm:h-16 sm:w-16 text-yellow-500 mx-auto mb-2 sm:mb-3" />
+                <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">Achievement Unlocked!</h2>
+                <h3 className="text-lg sm:text-xl font-semibold text-gray-800 mb-1 leading-tight">
                   {celebrationAchievement.achievement.name}
                 </h3>
-                <p className="text-gray-600 mb-4">
+                <p className="text-sm sm:text-base text-gray-600 mb-3 sm:mb-4 leading-relaxed">
                   {celebrationAchievement.achievement.description}
                 </p>
-                <Badge className={`mb-4 ${tierColors[celebrationAchievement.achievement.tier]}`}>
+                <Badge className={`mb-3 sm:mb-4 text-xs sm:text-sm ${tierColors[celebrationAchievement.achievement.tier]}`}>
                   {celebrationAchievement.achievement.tier}
                 </Badge>
-                <div className="text-lg font-bold text-blue-600">
+                <div className="text-base sm:text-lg font-bold text-blue-600">
                   +{celebrationAchievement.achievement.pointsValue} points
                 </div>
               </div>
-              <Button onClick={() => setCelebrationAchievement(null)} className="w-full">
+              <Button 
+                onClick={() => setCelebrationAchievement(null)} 
+                className="w-full h-11 text-sm sm:text-base"
+              >
                 Continue
               </Button>
             </motion.div>
