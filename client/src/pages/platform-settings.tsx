@@ -1031,7 +1031,7 @@ function TestZoneWithNotifications() {
 
       // Test 1: Quote Streak Tracking
       try {
-        const streakResponse = await apiRequest('GET', '/api/quick-quotes/streak');
+        const streakResponse = await apiRequest('GET', '/api/gamification/streak');
         const streakData = await streakResponse.json();
         results.streakTracking = {
           status: 'success',
