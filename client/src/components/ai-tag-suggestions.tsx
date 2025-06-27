@@ -123,14 +123,14 @@ export function AITagSuggestions({
     return colors[category as keyof typeof colors] || colors.general;
   };
 
-  if (!text || text.length < 50) {
+  if (!text || text.length < 20) {
     return (
       <Card className={`${className} border-dashed border-gray-300`}>
         <CardContent className="pt-6">
           <div className="text-center text-sm text-gray-500">
             <Lightbulb className="h-8 w-8 mx-auto mb-2 text-gray-400" />
             Start writing to get AI-powered tag suggestions
-            <div className="text-xs mt-1">Suggestions appear after 50+ characters</div>
+            <div className="text-xs mt-1">Suggestions appear after 20+ characters</div>
           </div>
         </CardContent>
       </Card>
