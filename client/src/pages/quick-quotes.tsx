@@ -395,7 +395,7 @@ export default function QuickQuotes() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <DynamicStreakCelebration streakData={streakData} />
+            <DynamicStreakCelebration streakData={streakData as any || { currentStreak: 0, todayQuoteCount: 0, streakMilestone: "", celebrationMessage: "", longestStreak: 0, totalQuoteDays: 0 }} />
           </CardContent>
         </Card>
       )}
