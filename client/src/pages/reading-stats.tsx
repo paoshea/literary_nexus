@@ -66,84 +66,84 @@ export default function ReadingStats() {
   };
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
-      <div className="text-center mb-8">
-        <InspirationalQuote theme="readers" className="mb-4" />
-        <h1 className="text-3xl font-bold">Reading Statistics</h1>
-        <p className="text-muted-foreground">Track your reading progress and achievements</p>
+    <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-4 sm:space-y-6">
+      <div className="text-center mb-4 sm:mb-8">
+        <InspirationalQuote theme="readers" className="mb-2 sm:mb-4" />
+        <h1 className="text-xl sm:text-3xl font-bold">Reading Statistics</h1>
+        <p className="text-muted-foreground text-sm sm:text-base">Track your reading progress and achievements</p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:gap-6 grid-cols-2 lg:grid-cols-4">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Books Read</CardTitle>
-            <BookOpen className="h-4 w-4 text-muted-foreground" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-3 sm:p-6">
+            <CardTitle className="text-xs sm:text-sm font-medium truncate">Books Read</CardTitle>
+            <BookOpen className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground flex-shrink-0" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{readingStats.booksRead}</div>
+          <CardContent className="p-3 sm:p-6 pt-0">
+            <div className="text-lg sm:text-2xl font-bold">{readingStats.booksRead}</div>
             <p className="text-xs text-muted-foreground">This year</p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pages Read</CardTitle>
-            <Target className="h-4 w-4 text-muted-foreground" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-3 sm:p-6">
+            <CardTitle className="text-xs sm:text-sm font-medium truncate">Pages Read</CardTitle>
+            <Target className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground flex-shrink-0" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{readingStats.pagesRead.toLocaleString()}</div>
+          <CardContent className="p-3 sm:p-6 pt-0">
+            <div className="text-lg sm:text-2xl font-bold">{readingStats.pagesRead.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">Total pages</p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Reading Time</CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-3 sm:p-6">
+            <CardTitle className="text-xs sm:text-sm font-medium truncate">Reading Time</CardTitle>
+            <Clock className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground flex-shrink-0" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{readingStats.hoursRead}h</div>
+          <CardContent className="p-3 sm:p-6 pt-0">
+            <div className="text-lg sm:text-2xl font-bold">{readingStats.hoursRead}h</div>
             <p className="text-xs text-muted-foreground">This month</p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Current Streak</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-3 sm:p-6">
+            <CardTitle className="text-xs sm:text-sm font-medium truncate">Current Streak</CardTitle>
+            <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground flex-shrink-0" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{readingStats.currentStreak}</div>
+          <CardContent className="p-3 sm:p-6 pt-0">
+            <div className="text-lg sm:text-2xl font-bold">{readingStats.currentStreak}</div>
             <p className="text-xs text-muted-foreground">Days in a row</p>
           </CardContent>
         </Card>
       </div>
 
-      <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="progress">Current Reading</TabsTrigger>
-          <TabsTrigger value="achievements">Achievements</TabsTrigger>
-          <TabsTrigger value="goals">Goals</TabsTrigger>
+      <Tabs defaultValue="overview" className="space-y-4 sm:space-y-6">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 gap-1 h-auto p-1">
+          <TabsTrigger value="overview" className="text-xs sm:text-sm h-9 sm:h-10">Overview</TabsTrigger>
+          <TabsTrigger value="progress" className="text-xs sm:text-sm h-9 sm:h-10">Current Reading</TabsTrigger>
+          <TabsTrigger value="achievements" className="text-xs sm:text-sm h-9 sm:h-10">Achievements</TabsTrigger>
+          <TabsTrigger value="goals" className="text-xs sm:text-sm h-9 sm:h-10">Goals</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-6">
-          <div className="grid gap-6 md:grid-cols-2">
+        <TabsContent value="overview" className="space-y-4 sm:space-y-6">
+          <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
             <Card>
-              <CardHeader>
-                <CardTitle>Reading Goal Progress</CardTitle>
-                <CardDescription>Track your annual reading target</CardDescription>
+              <CardHeader className="p-4 sm:p-6">
+                <CardTitle className="text-base sm:text-lg">Reading Goal Progress</CardTitle>
+                <CardDescription className="text-sm">Track your annual reading target</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-3 sm:space-y-4 p-4 sm:p-6 pt-0">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">
+                  <span className="text-xs sm:text-sm font-medium">
                     {readingStats.booksRead} of {readingStats.readingGoal} books
                   </span>
-                  <span className="text-sm text-muted-foreground">
+                  <span className="text-xs sm:text-sm text-muted-foreground">
                     {Math.round(goalProgress)}%
                   </span>
                 </div>
-                <Progress value={goalProgress} className="w-full" />
+                <Progress value={goalProgress} className="w-full h-2" />
                 <p className="text-xs text-muted-foreground">
                   {readingStats.readingGoal - readingStats.booksRead} books remaining
                 </p>
@@ -151,23 +151,23 @@ export default function ReadingStats() {
             </Card>
 
             <Card>
-              <CardHeader>
-                <CardTitle>Recent Reading</CardTitle>
-                <CardDescription>Your latest book progress</CardDescription>
+              <CardHeader className="p-4 sm:p-6">
+                <CardTitle className="text-base sm:text-lg">Recent Reading</CardTitle>
+                <CardDescription className="text-sm">Your latest book progress</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-3 sm:space-y-4 p-4 sm:p-6 pt-0">
                 {recentBooks.map((book, index) => (
                   <div key={index} className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm font-medium">{book.title}</p>
-                        <p className="text-xs text-muted-foreground">{book.author}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs sm:text-sm font-medium truncate">{book.title}</p>
+                        <p className="text-xs text-muted-foreground truncate">{book.author}</p>
                       </div>
                       {book.rating && (
-                        <Badge variant="secondary">{book.rating}★</Badge>
+                        <Badge variant="secondary" className="text-xs flex-shrink-0">{book.rating}★</Badge>
                       )}
                     </div>
-                    <Progress value={book.progress} className="w-full" />
+                    <Progress value={book.progress} className="w-full h-1.5 sm:h-2" />
                   </div>
                 ))}
               </CardContent>
@@ -245,20 +245,20 @@ export default function ReadingStats() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="achievements" className="space-y-6">
-          <div className="grid gap-4 md:grid-cols-2">
+        <TabsContent value="achievements" className="space-y-4 sm:space-y-6">
+          <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
             {achievements.map((achievement, index) => (
               <Card key={index} className={achievement.earned ? "border-green-200 bg-green-50/50" : ""}>
-                <CardHeader className="flex flex-row items-center space-y-0 pb-2">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-2xl">{achievement.icon}</span>
-                    <div>
-                      <CardTitle className="text-base">{achievement.name}</CardTitle>
-                      <CardDescription>{achievement.description}</CardDescription>
+                <CardHeader className="flex flex-row items-center space-y-0 pb-2 p-4 sm:p-6">
+                  <div className="flex items-center space-x-2 sm:space-x-3 min-w-0 flex-1">
+                    <span className="text-lg sm:text-2xl flex-shrink-0">{achievement.icon}</span>
+                    <div className="min-w-0 flex-1">
+                      <CardTitle className="text-sm sm:text-base truncate">{achievement.name}</CardTitle>
+                      <CardDescription className="text-xs sm:text-sm line-clamp-2">{achievement.description}</CardDescription>
                     </div>
                   </div>
                   {achievement.earned && (
-                    <Badge className="ml-auto">Earned</Badge>
+                    <Badge className="ml-2 flex-shrink-0 text-xs">Earned</Badge>
                   )}
                 </CardHeader>
               </Card>
