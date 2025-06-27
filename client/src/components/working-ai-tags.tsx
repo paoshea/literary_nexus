@@ -189,15 +189,31 @@ export default function WorkingAITags({
               <button
                 type="button"
                 onClick={(e) => {
-                  console.log('🏷️ NATIVE BUTTON Accept Selected clicked! Event:', e);
-                  console.log('🏷️ Selected suggestions:', selectedSuggestions);
-                  console.log('🏷️ Button disabled state:', selectedSuggestions.length === 0 || isAutoSaving);
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleAcceptSelected();
+                  try {
+                    console.log('🏷️ NATIVE BUTTON Accept Selected clicked!');
+                    console.log('🏷️ Selected suggestions:', selectedSuggestions);
+                    if (e) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }
+                    console.log('🏷️ About to call handleAcceptSelected');
+                    handleAcceptSelected();
+                    console.log('🏷️ handleAcceptSelected completed');
+                  } catch (error) {
+                    console.error('🏷️ Error in Accept Selected click:', error);
+                  }
                 }}
-                onMouseDown={() => console.log('🏷️ Mouse down on Accept Selected button')}
-                onMouseUp={() => console.log('🏷️ Mouse up on Accept Selected button')}
+                onMouseUp={() => {
+                  console.log('🏷️ Mouse up - attempting direct call');
+                  try {
+                    if (selectedSuggestions.length > 0 && !isAutoSaving) {
+                      console.log('🏷️ Direct call to handleAcceptSelected');
+                      handleAcceptSelected();
+                    }
+                  } catch (error) {
+                    console.error('🏷️ Error in mouse up handler:', error);
+                  }
+                }}
                 disabled={selectedSuggestions.length === 0 || isAutoSaving}
                 className="px-3 py-1 text-sm bg-blue-600 text-white rounded disabled:bg-gray-400 disabled:cursor-not-allowed"
               >
