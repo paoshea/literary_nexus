@@ -33,8 +33,10 @@ function TestZoneWithNotifications() {
   const [apiKeyResults, setApiKeyResults] = useState<any>(null);
   const [writingProgressResults, setWritingProgressResults] = useState<any>(null);
   const [gamificationResults, setGamificationResults] = useState<any>(null);
+  const [tagUsageResults, setTagUsageResults] = useState<any>(null);
   const [templates, setTemplates] = useState<any[]>([]);
   const [loading, setLoading] = useState<string | null>(null);
+  const [isLoadingTagUsage, setIsLoadingTagUsage] = useState(false);
   const { toast } = useToast();
 
   const runSubscriptionTests = async () => {
@@ -1856,6 +1858,26 @@ function TestZoneWithNotifications() {
                 >
                   <Zap className="h-4 w-4" />
                   <span className="truncate">Test AI Features</span>
+                </Button>
+                <Button 
+                  onClick={testTagUsageCounts}
+                  disabled={isLoadingTagUsage}
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base bg-orange-600 hover:bg-orange-700"
+                >
+                  {isLoadingTagUsage ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Tags className="h-4 w-4" />
+                  )}
+                  <span className="truncate">Fix Tag Usage Counts</span>
+                </Button>
+                <Button 
+                  onClick={() => window.open('/tag-management', '_blank')}
+                  variant="outline"
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
+                >
+                  <Hash className="h-4 w-4" />
+                  <span className="truncate">View Tag Management</span>
                 </Button>
               </div>
               

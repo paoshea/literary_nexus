@@ -3130,6 +3130,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Tag usage count recalculation endpoint
+  app.post('/api/tags/recalculate-usage', isAuthenticated, async (req: any, res) => {
+    try {
+      const { tagUsageTracker } = await import('./tag-usage-tracker');
+      
+      console.log('🔄 Starting tag usage count recalculation...');
+      await tagUsageTracker.recalculateAllTagUsageCounts();
+      
+      res.json({ 
+        success: true, 
+        message: 'Tag usage counts recalculated successfully' 
+      });
+    } catch (error) {
+      console.error('Error recalculating tag usage counts:', error);
+      res.status(500).json({ error: 'Failed to recalculate tag usage counts' });
+    }
+  });
+
   app.post('/api/content/tags', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
@@ -4030,9 +4048,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isFamilyBook
       });
       
-      // Process automatic tag creation for new quotes
+      // Process automatic tag creation and usage tracking for new quotes
       if (req.body.storyData?.quotes) {
         const { autoTagService } = await import('./auto-tag-service');
+        const { tagUsageTracker } = await import('./tag-usage-tracker');
         const previousQuotes = existingStory.storyData?.quotes || [];
         const newQuotes = req.body.storyData.quotes || [];
         
@@ -4040,18 +4059,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (newQuotes.length > previousQuotes.length) {
           const addedQuotes = newQuotes.slice(previousQuotes.length);
           
-          console.log('🏷️ Processing automatic tag creation for', addedQuotes.length, 'new quotes');
+          console.log('🏷️ Processing automatic tag creation and usage tracking for', addedQuotes.length, 'new quotes');
           
-          // Process each new quote for automatic tag creation
-          for (const quote of addedQuotes) {
+          // Process each new quote for automatic tag creation and usage tracking
+          for (let i = 0; i < addedQuotes.length; i++) {
+            const quote = addedQuotes[i];
+            const quoteId = `quote_${Date.now()}_${i}`;
+            
             try {
+              // Create tags automatically
               await autoTagService.processQuoteForTags({
                 source: quote.source,
                 theme: quote.theme,
-                author: quote.author
+                author: quote.author,
+                quoteId,
+                contentType: 'quote'
               });
               
-              console.log('✓ Processed tags for quote:', {
+              // Track tag usage for the quote
+              await tagUsageTracker.trackQuoteTags(quote, quoteId);
+              
+              console.log('✓ Processed tags and usage tracking for quote:', {
+                quoteId,
                 source: quote.source,
                 theme: quote.theme,
                 author: quote.author
