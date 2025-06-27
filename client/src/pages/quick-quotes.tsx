@@ -353,12 +353,21 @@ export default function QuickQuotes() {
               )}
             </div>
 
-            {/* AI Tag Suggestions - Now positioned after reflection */}
-            {quickQuote.quoteText.length > 10 && (
-              <div className="mt-4 p-4 border-2 border-green-500 bg-green-50 rounded-lg">
-                <h3 className="text-lg font-semibold mb-2 text-green-800">🏷️ AI Tag Suggestions</h3>
-                <p className="text-sm text-gray-600 mb-2">Analyzing {quickQuote.quoteText.length} characters...</p>
-                <div className="border-2 border-blue-500 p-3 min-h-[120px] bg-blue-50 rounded">
+            {/* AI Tag Suggestions Debug Section */}
+            <div className="mt-4 p-4 border-4 border-red-500 bg-red-50 rounded-lg">
+              <h3 className="text-lg font-semibold mb-2 text-red-800">DEBUG: AI Tag Check</h3>
+              <p className="text-sm">Quote length: {quickQuote.quoteText.length}</p>
+              <p className="text-sm">Should show: {quickQuote.quoteText.length > 10 ? 'YES' : 'NO'}</p>
+              <p className="text-sm">Quote text: "{quickQuote.quoteText.substring(0, 50)}..."</p>
+            </div>
+
+            {/* AI Tag Suggestions - Visible when > 10 chars */}
+            {quickQuote.quoteText.length > 10 ? (
+              <div className="mt-4 p-4 border-4 border-green-500 bg-green-100 rounded-lg">
+                <h3 className="text-xl font-bold mb-2 text-green-800">AI TAG SUGGESTIONS ACTIVE</h3>
+                <p className="text-sm text-gray-700 mb-2">Text length: {quickQuote.quoteText.length} characters</p>
+                <div className="border-4 border-blue-600 p-4 min-h-[150px] bg-blue-100 rounded">
+                  <p className="text-sm mb-2">Component loading below:</p>
                   <WorkingAITags
                     contentType="quote"
                     contentId={0}
@@ -371,7 +380,10 @@ export default function QuickQuotes() {
                     className="w-full"
                   />
                 </div>
-                <p className="text-xs text-gray-500 mt-2">Suggestions appear after analyzing your content</p>
+              </div>
+            ) : (
+              <div className="mt-4 p-4 border-2 border-gray-400 bg-gray-100 rounded-lg">
+                <p className="text-sm text-gray-600">AI suggestions will appear when you type more than 10 characters</p>
               </div>
             )}
 
