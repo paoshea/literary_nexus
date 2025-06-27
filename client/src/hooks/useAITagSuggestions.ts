@@ -41,7 +41,7 @@ export function useAITagSuggestions({
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedText(text);
-    }, 2000);
+    }, 500); // Reduced to 500ms for faster testing
 
     return () => clearTimeout(timer);
   }, [text]);

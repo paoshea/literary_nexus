@@ -353,25 +353,27 @@ export default function QuickQuotes() {
               )}
             </div>
 
-            {/* AI Tag Suggestions Test */}
-            <div className="p-4 border-2 border-green-500 bg-green-50 rounded-lg">
-              <h3 className="text-lg font-semibold mb-2">AI Tag Suggestions (Testing)</h3>
-              <p className="text-sm text-gray-600 mb-2">Text length: {quickQuote.quoteText.length} characters</p>
-              <p className="text-sm text-gray-500 mb-2">Component should appear below:</p>
-              <div className="border-2 border-blue-500 p-2 min-h-[100px]">
-                <WorkingAITags
-                  contentType="quote"
-                  contentId={0}
-                  text={`${quickQuote.quoteText} ${quickQuote.reflection}`.trim()}
-                  currentTags={[]}
-                  onTagsAccepted={(tags: string[]) => {
-                    console.log('✅ Accepted AI tag suggestions for quote:', tags);
-                  }}
-                  autoSaveMode={false}
-                  className="border-l-4 border-l-purple-500"
-                />
+            {/* AI Tag Suggestions - Now positioned after reflection */}
+            {quickQuote.quoteText.length > 10 && (
+              <div className="mt-4 p-4 border-2 border-green-500 bg-green-50 rounded-lg">
+                <h3 className="text-lg font-semibold mb-2 text-green-800">🏷️ AI Tag Suggestions</h3>
+                <p className="text-sm text-gray-600 mb-2">Analyzing {quickQuote.quoteText.length} characters...</p>
+                <div className="border-2 border-blue-500 p-3 min-h-[120px] bg-blue-50 rounded">
+                  <WorkingAITags
+                    contentType="quote"
+                    contentId={0}
+                    text={`${quickQuote.quoteText} ${quickQuote.reflection}`.trim()}
+                    currentTags={[]}
+                    onTagsAccepted={(tags: string[]) => {
+                      console.log('✅ AI Tag Suggestions accepted:', tags);
+                    }}
+                    autoSaveMode={false}
+                    className="w-full"
+                  />
+                </div>
+                <p className="text-xs text-gray-500 mt-2">Suggestions appear after analyzing your content</p>
               </div>
-            </div>
+            )}
 
             <Button 
               type="submit" 
