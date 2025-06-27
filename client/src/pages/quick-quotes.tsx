@@ -245,11 +245,6 @@ export default function QuickQuotes() {
           </CardDescription>
         </CardHeader>
         <CardContent className="max-h-none overflow-visible">
-          {/* MOBILE VISIBILITY TEST - Should be impossible to miss */}
-          <div className="w-full h-20 bg-red-500 text-white text-center flex items-center justify-center text-xl font-bold mb-4 border-8 border-black">
-            📱 MOBILE TEST - CAN YOU SEE THIS?
-          </div>
-          
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <Label htmlFor="quoteText">Quote Text *</Label>
@@ -360,30 +355,7 @@ export default function QuickQuotes() {
               )}
             </div>
 
-            {/* AI Tag Suggestions - Always visible for debugging */}
-            <div className="mt-4 p-4 border-4 border-orange-500 bg-orange-50 rounded">
-              <p className="text-sm font-bold text-orange-800 mb-2">
-                DEBUG: Quote="{quickQuote.quoteText}" Source="{quickQuote.source}" Theme="{quickQuote.theme}"
-              </p>
-              
-              {/* Show AI component when any field has content */}
-              {(quickQuote.quoteText.length > 0 || quickQuote.source.length > 0 || quickQuote.theme.length > 0) ? (
-                <WorkingAITags
-                  contentType="quote"
-                  contentId={0}
-                  text={`${quickQuote.quoteText} ${quickQuote.source} ${quickQuote.theme}`.trim()}
-                  currentTags={[]}
-                  onTagsAccepted={(tags: string[]) => {
-                    console.log('AI tags accepted:', tags);
-                  }}
-                  autoSaveMode={false}
-                />
-              ) : (
-                <p className="text-sm text-orange-600">
-                  Type in Quote Text OR select Source OR select Theme to see AI suggestions
-                </p>
-              )}
-            </div>
+
 
             <Button 
               type="submit" 

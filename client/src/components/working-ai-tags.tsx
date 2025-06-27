@@ -94,16 +94,13 @@ export default function WorkingAITags({
   }
 
   return (
-    <Card className={`w-full border-8 border-green-500 bg-green-50 shadow-xl ${className}`}>
-      <CardHeader className="pb-3 bg-green-100">
-        <CardTitle className="flex items-center gap-2 text-lg font-bold text-green-800">
-          <Lightbulb className="h-6 w-6 text-green-600" />
-          🏷️ AI Tag Suggestions - VISIBLE!
-          {isGenerating && <Loader2 className="h-4 w-4 animate-spin text-green-600" />}
+    <Card className={`w-full border-l-4 border-l-indigo-500 ${className}`}>
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2 text-sm">
+          <Lightbulb className="h-4 w-4 text-indigo-500" />
+          AI Tag Suggestions
+          {isGenerating && <Loader2 className="h-4 w-4 animate-spin text-indigo-500" />}
         </CardTitle>
-        <p className="text-sm text-green-700 mt-2">
-          Text length: {text.length} chars | Status: {isGenerating ? 'Loading...' : 'Ready'}
-        </p>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Error State */}
@@ -152,7 +149,7 @@ export default function WorkingAITags({
                       {suggestion.tag}
                     </Badge>
                     <span className="text-xs text-gray-500">
-                      {Math.round(suggestion.confidence * 100)}% confident
+                      {Math.round(suggestion.confidence)}% confident
                     </span>
                   </div>
                   <div className="flex items-center gap-1">
