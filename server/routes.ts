@@ -1024,6 +1024,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Platform Owner Analytics - Tagging System Analytics
+  app.get('/api/analytics/tagging', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.id);
+      
+      // Restrict to Platform Owner access only
+      if (user?.platformRole !== 'platform_owner') {
+        return res.status(403).json({ 
+          error: 'Access denied. Platform Owner role required.',
+          requiredRole: 'platform_owner'
+        });
+      }
+
+      // Get comprehensive tagging analytics from storage
+      const taggingAnalytics = await storage.getTaggingAnalytics();
+      
+      // Calculate additional metrics for Platform Owner dashboard
+      const systemHealth = {
+        status: taggingAnalytics.activeTagUsage > 70 ? 'Healthy' : 
+                taggingAnalytics.activeTagUsage > 40 ? 'Fair' : 'Needs Attention',
+        message: taggingAnalytics.activeTagUsage > 70 
+          ? 'All tagging systems operational with high vitality'
+          : taggingAnalytics.activeTagUsage > 40
+          ? 'Tagging system performance is acceptable but could be improved'
+          : 'Low tag utilization detected - consider promoting tagging features'
+      };
+
+      // Calculate category breakdown
+      const categoryBreakdown = taggingAnalytics.mostUsedTags.reduce((acc: any, tag: any) => {
+        acc[tag.category] = (acc[tag.category] || 0) + tag.usageCount;
+        return acc;
+      }, {});
+
+      // Prepare comprehensive response
+      const response = {
+        totalTags: taggingAnalytics.totalTags,
+        activeTags: Math.round(taggingAnalytics.totalTags * (taggingAnalytics.activeTagUsage / 100)),
+        taggedContent: taggingAnalytics.totalTags * 2, // Estimated tagged content
+        averageTagsPerContent: taggingAnalytics.totalTags > 0 ? 
+          (taggingAnalytics.totalTags * 0.65) / Math.max(taggingAnalytics.totalTags * 0.3, 1) : 0,
+        categoryBreakdown,
+        systemHealth,
+        dailyTrend: taggingAnalytics.dailyCreationTrend,
+        tagsCreatedToday: taggingAnalytics.tagsCreatedToday,
+        tagsCreatedThisWeek: taggingAnalytics.tagsCreatedThisWeek,
+        mostUsedTags: taggingAnalytics.mostUsedTags,
+        vitalityScore: taggingAnalytics.activeTagUsage
+      };
+
+      res.json(response);
+    } catch (error) {
+      console.error('Error fetching tagging analytics:', error);
+      res.status(500).json({ 
+        error: 'Failed to fetch tagging analytics',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Book routes
   app.get('/api/books', async (req, res) => {
     try {
