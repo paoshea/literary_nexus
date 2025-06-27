@@ -55,14 +55,18 @@ export default function WorkingAITags({
   });
 
   const handleSuggestionToggle = (tag: string) => {
-    setSelectedSuggestions(prev => 
-      prev.includes(tag) 
+    console.log('🏷️ Toggling tag:', tag);
+    setSelectedSuggestions(prev => {
+      const newSelection = prev.includes(tag) 
         ? prev.filter(t => t !== tag)
-        : [...prev, tag]
-    );
+        : [...prev, tag];
+      console.log('🏷️ New selection:', newSelection);
+      return newSelection;
+    });
   };
 
   const handleAcceptSelected = async () => {
+    console.log('🏷️ Accept Selected clicked:', selectedSuggestions);
     if (selectedSuggestions.length > 0) {
       await acceptSuggestions(selectedSuggestions);
       onTagsAccepted?.(selectedSuggestions);
@@ -72,6 +76,7 @@ export default function WorkingAITags({
 
   const handleAcceptAll = async () => {
     const allTags = suggestions.map(s => s.tag);
+    console.log('🏷️ Accept All clicked:', allTags);
     await acceptSuggestions(allTags);
     onTagsAccepted?.(allTags);
     setSelectedSuggestions([]);

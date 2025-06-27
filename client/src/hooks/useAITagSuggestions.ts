@@ -188,8 +188,9 @@ export function useAITagSuggestions({
   }, [autoSaveMode, contentType, contentId, autoSaveTags]);
 
   // Accept suggestions (manual mode)
-  const acceptSuggestions = useCallback((selectedTags: string[]) => {
-    return autoSaveTags.mutate({
+  const acceptSuggestions = useCallback(async (selectedTags: string[]) => {
+    console.log('🏷️ Accepting tags:', selectedTags);
+    autoSaveTags.mutate({
       contentType,
       contentId,
       suggestedTags: selectedTags,
@@ -223,13 +224,16 @@ export function useAITagSuggestions({
     stats: suggestionStats,
     
     // Actions
-    generateSuggestions: () => generateSuggestions.mutate({
-      contentType,
-      contentId,
-      text: debouncedText,
-      currentTags,
-      analysisPhase
-    }),
+    generateSuggestions: () => {
+      console.log('🔄 Regenerating AI suggestions manually');
+      generateSuggestions.mutate({
+        contentType,
+        contentId,
+        text: debouncedText,
+        currentTags,
+        analysisPhase
+      });
+    },
     acceptSuggestions,
     autoSaveTags: handleAutoSaveTags,
     
