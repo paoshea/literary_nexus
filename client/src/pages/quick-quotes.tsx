@@ -355,34 +355,30 @@ export default function QuickQuotes() {
               )}
             </div>
 
-            {/* AI Tag Suggestions - triggers when Quote Text, Source, or Theme have content */}
-            {(() => {
-              const combinedText = `${quickQuote.quoteText} ${quickQuote.source} ${quickQuote.theme}`.trim();
-              const shouldShowAI = quickQuote.quoteText.length > 5 || quickQuote.source.length > 0 || quickQuote.theme.length > 0;
+            {/* AI Tag Suggestions - Always visible for debugging */}
+            <div className="mt-4 p-4 border-4 border-orange-500 bg-orange-50 rounded">
+              <p className="text-sm font-bold text-orange-800 mb-2">
+                DEBUG: Quote="{quickQuote.quoteText}" Source="{quickQuote.source}" Theme="{quickQuote.theme}"
+              </p>
               
-              console.log('🏷️ AI Trigger Check:', {
-                quoteLength: quickQuote.quoteText.length,
-                sourceLength: quickQuote.source.length,
-                themeLength: quickQuote.theme.length,
-                shouldShow: shouldShowAI,
-                combinedText: combinedText.substring(0, 50) + '...'
-              });
-
-              return shouldShowAI ? (
-                <div className="mt-4">
-                  <WorkingAITags
-                    contentType="quote"
-                    contentId={0}
-                    text={combinedText}
-                    currentTags={[]}
-                    onTagsAccepted={(tags: string[]) => {
-                      console.log('AI tags accepted:', tags);
-                    }}
-                    autoSaveMode={false}
-                  />
-                </div>
-              ) : null;
-            })()}
+              {/* Show AI component when any field has content */}
+              {(quickQuote.quoteText.length > 0 || quickQuote.source.length > 0 || quickQuote.theme.length > 0) ? (
+                <WorkingAITags
+                  contentType="quote"
+                  contentId={0}
+                  text={`${quickQuote.quoteText} ${quickQuote.source} ${quickQuote.theme}`.trim()}
+                  currentTags={[]}
+                  onTagsAccepted={(tags: string[]) => {
+                    console.log('AI tags accepted:', tags);
+                  }}
+                  autoSaveMode={false}
+                />
+              ) : (
+                <p className="text-sm text-orange-600">
+                  Type in Quote Text OR select Source OR select Theme to see AI suggestions
+                </p>
+              )}
+            </div>
 
             <Button 
               type="submit" 
