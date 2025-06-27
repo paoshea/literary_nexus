@@ -2596,14 +2596,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Tag Intelligence API Endpoints (must come before /api/tags/:id)
   
-  // AI-powered tag suggestions
+  // AI-powered tag suggestions - Updated to handle frontend parameters
   app.post('/api/tags/ai-suggestions', isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.id);
       const userTier = user?.subscriptionTier || 'free';
       
-      // Check tier access - AI suggestions available from Author tier
-      if (!['author', 'self_publisher', 'publisher', 'platform_owner'].includes(userTier)) {
+      // Platform Owners have access to all features
+      if (user?.platformRole !== 'platform_owner' && !['author', 'self_publisher', 'publisher', 'platform_owner'].includes(userTier)) {
         return res.status(403).json({ 
           error: 'AI tag suggestions require Author tier or higher',
           upgradeRequired: true,
@@ -2611,22 +2611,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      const { content, contentType = 'book', existingTags = [] } = req.body;
+      // Handle both old format (content) and new format (text) parameters
+      const { content, text, contentType = 'quote', contentId, currentTags = [], analysisPhase = 'initial' } = req.body;
+      const textContent = text || content;
       
-      if (!content || content.length < 10) {
+      if (!textContent || textContent.length < 10) {
         return res.status(400).json({ error: 'Content must be at least 10 characters long' });
       }
 
-      // Use TagIntelligenceService for AI suggestions
-      const { tagIntelligenceService } = await import('./tag-intelligence-service');
-      const suggestions = await tagIntelligenceService.generateTagSuggestions(
-        content,
+      // Use aiTagSuggestionService for real-time suggestions
+      const { aiTagSuggestionService } = await import('./ai-tag-suggestion-service');
+      const suggestion = await aiTagSuggestionService.generateTagSuggestions({
         contentType,
-        req.user.id,
-        existingTags
-      );
+        contentId: contentId || 0,
+        text: textContent,
+        currentTags,
+        analysisPhase,
+        userId: req.user.id
+      });
 
-      res.json({ suggestions });
+      res.json(suggestion);
     } catch (error) {
       console.error('Error generating AI tag suggestions:', error);
       res.status(500).json({ error: 'Failed to generate AI tag suggestions' });
@@ -16449,32 +16453,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // AI-Powered Real-Time Tag Suggestions API Endpoints
-  app.post("/api/tags/ai-suggestions", isAuthenticated, async (req, res) => {
-    try {
-      const user = req.user as any;
-      const { contentType, contentId, text, currentTags, analysisPhase } = req.body;
-
-      // Validate request body
-      if (!contentType || !contentId || !text || !analysisPhase) {
-        return res.status(400).json({ error: "Missing required fields" });
-      }
-
-      const suggestion = await aiTagSuggestionService.generateTagSuggestions({
-        contentType,
-        contentId,
-        text,
-        currentTags: currentTags || [],
-        analysisPhase,
-        userId: user.id
-      });
-
-      res.json(suggestion);
-    } catch (error) {
-      console.error('Error generating AI tag suggestions:', error);
-      res.status(500).json({ error: 'Failed to generate tag suggestions' });
-    }
-  });
+  // AI-Powered Real-Time Tag Suggestions - DUPLICATE REMOVED, handled above
 
   app.post("/api/tags/auto-save", isAuthenticated, async (req, res) => {
     try {
