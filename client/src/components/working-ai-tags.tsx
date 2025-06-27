@@ -187,6 +187,7 @@ export default function WorkingAITags({
             {/* Action Buttons */}
             <div className="flex gap-2 pt-2 border-t border-gray-200">
               <button
+                type="button"
                 onClick={(e) => {
                   console.log('🏷️ NATIVE BUTTON Accept Selected clicked!');
                   e.preventDefault();
@@ -201,6 +202,7 @@ export default function WorkingAITags({
               </button>
               
               <button
+                type="button"
                 onClick={(e) => {
                   console.log('🏷️ NATIVE BUTTON Accept All clicked!');
                   e.preventDefault();
@@ -214,6 +216,7 @@ export default function WorkingAITags({
               </button>
               
               <button
+                type="button"
                 onClick={(e) => {
                   console.log('🏷️ NATIVE BUTTON Regenerate clicked!');
                   e.preventDefault();
