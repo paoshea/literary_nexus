@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare, ChevronDown, ChevronUp, Eye, UserCheck, Brain, Mail, Bell, Share2, Target, Award, Code, DollarSign, Store, Key, CheckCircle, XCircle, AlertCircle, Loader2, PenTool, Plus, Tag } from "lucide-react";
+import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare, ChevronDown, ChevronUp, Eye, UserCheck, Brain, Mail, Bell, Share2, Target, Award, Code, DollarSign, Store, Key, CheckCircle, XCircle, AlertCircle, Loader2, PenTool, Plus, Tag, Tags, Hash } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 interface FoundingMemberLimits {
@@ -514,6 +514,45 @@ function TestZoneWithNotifications() {
       });
     } finally {
       setLoading(null);
+    }
+  };
+
+  const testTagUsageCounts = async () => {
+    setIsLoadingTagUsage(true);
+    try {
+      const response = await fetch('/api/tags/recalculate-usage', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Tag recalculation failed: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      setTagUsageResults(data);
+      
+      toast({
+        title: "Tag Usage Counts Fixed",
+        description: "All tag usage counts have been recalculated successfully",
+      });
+    } catch (error) {
+      setTagUsageResults({ 
+        error: true, 
+        message: 'Failed to fix tag usage counts',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+      
+      toast({
+        title: "Tag Fix Failed",
+        description: "Could not recalculate tag usage counts",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoadingTagUsage(false);
     }
   };
 
@@ -1880,6 +1919,42 @@ function TestZoneWithNotifications() {
                   <span className="truncate">View Tag Management</span>
                 </Button>
               </div>
+
+              {tagUsageResults && (
+                <Card className="bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800">
+                  <CardContent className="pt-4">
+                    <h4 className="font-medium mb-2 flex items-center gap-2">
+                      <Tags className="h-4 w-4" />
+                      Tag Usage Count Fix Results
+                    </h4>
+                    <div className="space-y-2 text-sm">
+                      {tagUsageResults.error ? (
+                        <div className="flex items-center gap-2 text-red-600">
+                          <XCircle className="h-4 w-4" />
+                          <span>{tagUsageResults.message}</span>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2 text-green-600">
+                            <CheckCircle className="h-4 w-4" />
+                            <span>Tag usage counts recalculated successfully</span>
+                          </div>
+                          {tagUsageResults.tagsUpdated && (
+                            <div className="text-gray-600 dark:text-gray-400">
+                              <span className="font-medium">{tagUsageResults.tagsUpdated}</span> tags updated with correct usage counts
+                            </div>
+                          )}
+                          {tagUsageResults.totalUsageCount && (
+                            <div className="text-gray-600 dark:text-gray-400">
+                              Total usage count tracked: <span className="font-medium">{tagUsageResults.totalUsageCount}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
               
               <Card className="bg-muted/50">
                 <CardContent className="pt-4">
