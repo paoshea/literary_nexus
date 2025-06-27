@@ -53,6 +53,18 @@ export default function QuickQuotes() {
     enabled: !!user
   });
 
+  // Type guard for streak data
+  const hasValidStreakData = (data: any): data is {
+    currentStreak: number;
+    todayQuoteCount: number;
+    streakMilestone: string;
+    celebrationMessage: string;
+    longestStreak: number;
+    totalQuoteDays: number;
+  } => {
+    return data && typeof data.currentStreak === 'number';
+  };
+
   // Quick quote submission mutation
   const quickQuoteMutation = useMutation({
     mutationFn: async (quoteData: QuickQuoteData) => {
@@ -317,16 +329,9 @@ export default function QuickQuotes() {
       )}
 
       {/* Dynamic Streak Celebration Card */}
-      {streakData && streakData.currentStreak !== undefined && (
+      {hasValidStreakData(streakData) && (
         <DynamicStreakCelebration
-          streakData={{
-            currentStreak: streakData.currentStreak,
-            todayQuoteCount: streakData.todayQuoteCount || 0,
-            streakMilestone: streakData.streakMilestone || '',
-            celebrationMessage: streakData.celebrationMessage || '',
-            longestStreak: streakData.longestStreak || 0,
-            totalQuoteDays: streakData.totalQuoteDays || 0
-          }}
+          streakData={streakData}
           showCard={true}
           showPopup={false}
         />
