@@ -319,6 +319,7 @@ function Router() {
         <Route path="/tier-notification-settings" component={TierNotificationSettings} />
         <Route path="/email-templates" component={EmailTemplates} />
         <Route path="/tag-management" component={TagManagement} />
+        <Route path="/tag-explorer" component={TagExplorer} />
         <Route path="/author-writing-progress" component={AuthorWritingProgress} />
         <Route path="/author-notification-settings" component={AuthorNotificationSettings} />
         <Route path="/enhanced-real-time-analytics" component={EnhancedRealTimeAnalytics} />

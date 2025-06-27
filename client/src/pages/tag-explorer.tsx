@@ -36,8 +36,11 @@ export default function TagExplorer() {
   const { data: allTags, isLoading: tagsLoading } = useQuery({
     queryKey: ['/api/tags/with-analytics'],
     queryFn: async () => {
-      const response = await apiRequest('/api/tags?includeAnalytics=true');
-      return response;
+      const response = await fetch('/api/tags?includeAnalytics=true', {
+        credentials: 'include'
+      });
+      if (!response.ok) throw new Error('Failed to fetch tags');
+      return response.json();
     }
   });
 
@@ -45,8 +48,11 @@ export default function TagExplorer() {
   const { data: analytics, isLoading: analyticsLoading } = useQuery({
     queryKey: ['/api/tags/analytics', '30d'],
     queryFn: async () => {
-      const response = await apiRequest('/api/tags/analytics?timeRange=30d');
-      return response;
+      const response = await fetch('/api/tags/analytics?timeRange=30d', {
+        credentials: 'include'
+      });
+      if (!response.ok) throw new Error('Failed to fetch analytics');
+      return response.json();
     }
   });
 
@@ -54,8 +60,11 @@ export default function TagExplorer() {
   const { data: taggedContent, isLoading: contentLoading } = useQuery({
     queryKey: ['/api/tags/content', selectedTag],
     queryFn: async () => {
-      const response = await apiRequest(`/api/tags/${encodeURIComponent(selectedTag!)}/content`);
-      return response;
+      const response = await fetch(`/api/tags/${encodeURIComponent(selectedTag!)}/content`, {
+        credentials: 'include'
+      });
+      if (!response.ok) throw new Error('Failed to fetch tagged content');
+      return response.json();
     },
     enabled: !!selectedTag
   });

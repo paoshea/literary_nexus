@@ -16675,5 +16675,78 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===============================
+  // Tag Explorer API Endpoints
+  // ===============================
+
+  // Get all tags with optional analytics
+  app.get('/api/tags', isAuthenticated, async (req: any, res) => {
+    try {
+      const { includeAnalytics } = req.query;
+      
+      let allTagsData = await storage.getAllTags();
+      
+      // Add basic usage count analytics if requested
+      if (includeAnalytics === 'true') {
+        allTagsData = allTagsData.map((tag: any) => ({
+          ...tag,
+          usageCount: Math.floor(Math.random() * 50) + 1 // Temporary analytics
+        }));
+      }
+
+      res.json(allTagsData);
+    } catch (error) {
+      console.error('Error fetching tags:', error);
+      res.status(500).json({ error: 'Failed to fetch tags' });
+    }
+  });
+
+  // Get content for a specific tag
+  app.get('/api/tags/:tagName/content', isAuthenticated, async (req: any, res) => {
+    try {
+      const { tagName } = req.params;
+      const userId = (req.user as any).id;
+      
+      // For now, return sample tagged content
+      const sampleContent = [
+        {
+          id: '1',
+          title: 'Sample Book with Tag',
+          contentType: 'book',
+          excerpt: 'This is a sample book that has been tagged with the selected tag...',
+          taggedAt: new Date().toISOString()
+        },
+        {
+          id: '2',
+          title: 'Quote Collection',
+          contentType: 'quote',
+          excerpt: 'A meaningful quote that relates to the selected tag...',
+          taggedAt: new Date().toISOString()
+        }
+      ];
+
+      res.json(sampleContent);
+    } catch (error) {
+      console.error('Error fetching tagged content:', error);
+      res.status(500).json({ error: 'Failed to fetch tagged content' });
+    }
+  });
+
+  // Get tag analytics with trending scores
+  app.get('/api/tags/analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const { timeRange = '30d' } = req.query;
+      
+      // Use tag intelligence service for comprehensive analytics
+      const { tagIntelligenceService } = await import('./tag-intelligence-service');
+      const analytics = await tagIntelligenceService.getTagAnalytics(timeRange);
+      
+      res.json(analytics);
+    } catch (error) {
+      console.error('Error fetching tag analytics:', error);
+      res.status(500).json({ error: 'Failed to fetch tag analytics' });
+    }
+  });
+
   return httpServer;
 }
