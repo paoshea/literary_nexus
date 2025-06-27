@@ -15878,6 +15878,141 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Gamification API endpoints for testing
+  app.get('/api/gamification/achievements', isAuthenticated, async (req, res) => {
+    try {
+      // Mock achievement data for testing
+      const achievements = [
+        { id: 1, name: "First Steps", unlocked: true, progress: 100 },
+        { id: 2, name: "Daily Writer", unlocked: true, progress: 100 },
+        { id: 3, name: "Weekly Warrior", unlocked: false, progress: 60 },
+        { id: 4, name: "Monthly Master", unlocked: false, progress: 25 },
+        { id: 5, name: "Community Helper", unlocked: true, progress: 100 }
+      ];
+      res.json(achievements);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch achievements' });
+    }
+  });
+
+  app.get('/api/gamification/points', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const userQuotes = await storage.getQuotesByUserId(userId);
+      const totalPoints = userQuotes.length * 5; // 5 points per quote
+      
+      res.json({
+        totalPoints,
+        weeklyPoints: Math.min(totalPoints, 150),
+        pointsToday: Math.min(totalPoints, 25),
+        level: Math.floor(totalPoints / 100) + 1,
+        levelName: totalPoints < 100 ? 'Novice' : totalPoints < 500 ? 'Apprentice' : 'Expert'
+      });
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to calculate points' });
+    }
+  });
+
+  app.get('/api/gamification/milestones', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const userQuotes = await storage.getQuotesByUserId(userId);
+      const quoteCount = userQuotes.length;
+      
+      const milestones = [
+        { threshold: 5, name: "Quote Beginner" },
+        { threshold: 10, name: "Quote Explorer" },
+        { threshold: 25, name: "Quote Collector" },
+        { threshold: 50, name: "Quote Master" }
+      ];
+      
+      const completed = milestones.filter(m => quoteCount >= m.threshold).length;
+      const next = milestones.find(m => quoteCount < m.threshold);
+      
+      res.json({
+        completed,
+        next: next?.name || "All milestones completed",
+        progress: next ? Math.round((quoteCount / next.threshold) * 100) : 100,
+        currentCount: quoteCount
+      });
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch milestones' });
+    }
+  });
+
+  app.post('/api/gamification/test-celebration', isAuthenticated, async (req, res) => {
+    try {
+      const { type, data } = req.body;
+      res.json({
+        type: type || 'test_celebration',
+        message: `Celebration triggered successfully for ${type}`,
+        data: data || { test: true },
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to test celebration' });
+    }
+  });
+
+  app.get('/api/gamification/leaderboards', isAuthenticated, async (req, res) => {
+    try {
+      res.json({
+        categories: ['Daily Quotes', 'Weekly Writing', 'Community Help'],
+        userRank: Math.floor(Math.random() * 50) + 1,
+        totalUsers: 156,
+        userStats: {
+          quotes: 24,
+          writings: 8,
+          helpfulness: 12
+        }
+      });
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch leaderboards' });
+    }
+  });
+
+  app.get('/api/gamification/badges', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const userQuotes = await storage.getQuotesByUserId(userId);
+      const quoteCount = userQuotes.length;
+      
+      res.json({
+        total: 15,
+        earned: Math.min(Math.floor(quoteCount / 3), 8),
+        rare: Math.min(Math.floor(quoteCount / 10), 2),
+        badges: [
+          { id: 1, name: "First Quote", earned: quoteCount >= 1 },
+          { id: 2, name: "Quote Collector", earned: quoteCount >= 5 },
+          { id: 3, name: "Wisdom Seeker", earned: quoteCount >= 10 }
+        ]
+      });
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch badges' });
+    }
+  });
+
+  app.get('/api/gamification/analytics', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const userQuotes = await storage.getQuotesByUserId(userId);
+      const engagementScore = Math.min(Math.round((userQuotes.length * 4.2)), 100);
+      
+      res.json({
+        engagementScore,
+        trend: engagementScore > 60 ? 'increasing' : engagementScore > 30 ? 'stable' : 'improving',
+        weeklyActivity: Math.min(userQuotes.length, 7),
+        analytics: {
+          quotesThisWeek: Math.min(userQuotes.length, 7),
+          streakDays: 3,
+          interactionRate: engagementScore
+        }
+      });
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch analytics' });
+    }
+  });
+
   // Quick Quote API endpoint
   app.post('/api/quick-quotes', isAuthenticated, async (req: any, res) => {
     try {
