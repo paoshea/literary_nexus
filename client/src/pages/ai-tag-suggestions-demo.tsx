@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AITagSuggestions } from '@/components/ai-tag-suggestions';
+import WorkingAITags from '@/components/working-ai-tags';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';

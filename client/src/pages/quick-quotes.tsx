@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Bot, Plus, Sparkles, BookOpen, Users } from "lucide-react";
 import { StreakCelebration } from "@/components/streak-celebration";
 import { DynamicStreakCelebration } from "@/components/dynamic-streak-celebration";
-import AITagSuggestions from "@/components/ai-tag-suggestions";
+import WorkingAITags from "@/components/working-ai-tags";
 import { useLocation } from "wouter";
 
 interface QuickQuoteData {
@@ -359,7 +359,7 @@ export default function QuickQuotes() {
               <p className="text-sm text-gray-600 mb-2">Text length: {quickQuote.quoteText.length} characters</p>
               <p className="text-sm text-gray-500 mb-2">Component should appear below:</p>
               <div className="border-2 border-blue-500 p-2 min-h-[100px]">
-                <AITagSuggestions
+                <WorkingAITags
                   contentType="quote"
                   contentId={0}
                   text={`${quickQuote.quoteText} ${quickQuote.reflection}`.trim()}

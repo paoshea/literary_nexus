@@ -333,3 +333,5 @@ function AITagSuggestions({
   );
 }
 
+export default AITagSuggestions;
+
