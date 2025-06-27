@@ -15884,6 +15884,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.id;
       const { quoteText, author, customAuthor, source, theme, reflection } = req.body;
       
+      // Import quote streak service
+      const { quoteStreakService } = await import('./quote-streak-service');
+      
       console.log('Quick Quote request:', { userId, quoteText: quoteText?.substring(0, 50) + '...', author });
       
       // Validate required fields
@@ -15987,12 +15990,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`✅ Quick Quote added to book ${targetBook.id}, total quotes: ${updatedQuotes.length}`);
       
+      // Track quote streak for gamification
+      const streakData = await quoteStreakService.trackQuoteStreak(userId);
+      
       res.json({
         success: true,
         quote: newQuote,
         bookId: targetBook.id,
         bookTitle: targetBook.title,
-        totalQuotes: updatedQuotes.length
+        totalQuotes: updatedQuotes.length,
+        streak: {
+          currentStreak: streakData.currentStreak,
+          todayQuoteCount: streakData.todayQuoteCount,
+          streakMilestone: streakData.streakMilestone,
+          celebrationMessage: streakData.celebrationMessage,
+          longestStreak: streakData.longestStreak,
+          totalQuoteDays: streakData.totalQuoteDays
+        }
       });
       
     } catch (error) {
