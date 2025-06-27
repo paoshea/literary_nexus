@@ -353,18 +353,22 @@ export default function QuickQuotes() {
               )}
             </div>
 
-            {/* AI Tag Suggestions */}
-            <AITagSuggestions
-              contentType="quote"
-              contentId={0}
-              text={`${quickQuote.quoteText} ${quickQuote.reflection}`.trim()}
-              currentTags={[]}
-              onTagsAccepted={(tags: string[]) => {
-                console.log('✅ Accepted AI tag suggestions for quote:', tags);
-              }}
-              autoSaveMode={false}
-              className="border-l-4 border-l-green-500"
-            />
+            {/* AI Tag Suggestions - Always Visible for Testing */}
+            <div className="p-4 border-2 border-green-500 bg-green-50 rounded-lg">
+              <h3 className="text-lg font-semibold mb-2">AI Tag Suggestions (Testing)</h3>
+              <p className="text-sm text-gray-600 mb-2">Text length: {quickQuote.quoteText.length} characters</p>
+              <AITagSuggestions
+                contentType="quote"
+                contentId={0}
+                text={`${quickQuote.quoteText} ${quickQuote.reflection}`.trim()}
+                currentTags={[]}
+                onTagsAccepted={(tags: string[]) => {
+                  console.log('✅ Accepted AI tag suggestions for quote:', tags);
+                }}
+                autoSaveMode={false}
+                className="border-l-4 border-l-blue-500"
+              />
+            </div>
 
             <Button 
               type="submit" 
