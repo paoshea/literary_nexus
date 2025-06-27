@@ -21,9 +21,12 @@ interface QuickQuoteData {
 }
 
 export default function QuickQuotes() {
-  const { user, isFoundingMember } = useAuth();
+  const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  
+  // Check if user is a founding member
+  const isFoundingMember = user?.isFoundingAuthor || user?.isFoundingReader || user?.lifetimeMembership;
   
   const [quickQuote, setQuickQuote] = useState<QuickQuoteData>({
     quoteText: "",
@@ -131,11 +134,16 @@ export default function QuickQuotes() {
   return (
     <div className="max-w-2xl mx-auto p-6 space-y-6">
       <StreakCelebration
-        isVisible={showCelebration}
+        isOpen={showCelebration}
         onClose={() => setShowCelebration(false)}
-        streakCount={celebrationData?.streakCount || 0}
-        milestone={celebrationData?.milestone || ""}
-        message={celebrationData?.message || ""}
+        streakData={{
+          currentStreak: celebrationData?.streakCount || 0,
+          todayQuoteCount: 1,
+          streakMilestone: celebrationData?.milestone || "",
+          celebrationMessage: celebrationData?.message || "",
+          longestStreak: celebrationData?.streakCount || 0,
+          totalQuoteDays: celebrationData?.streakCount || 0
+        }}
       />
 
       <Card>

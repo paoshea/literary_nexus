@@ -15999,15 +15999,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/gamification/analytics', isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as any).id;
-      const userQuotes = await storage.getQuotesByUserId(userId);
-      const engagementScore = Math.min(Math.round((userQuotes.length * 4.2)), 100);
+      const userStories = await storage.getUserPhotoStories(userId);
+      const quoteCount = userStories.filter((story: any) => story.template === 'quote_book')
+        .reduce((total: number, book: any) => total + (book.storyData?.quotes?.length || 0), 0);
+      const engagementScore = Math.min(Math.round((quoteCount * 4.2)), 100);
       
       res.json({
         engagementScore,
         trend: engagementScore > 60 ? 'increasing' : engagementScore > 30 ? 'stable' : 'improving',
-        weeklyActivity: Math.min(userQuotes.length, 7),
+        weeklyActivity: Math.min(quoteCount, 7),
         analytics: {
-          quotesThisWeek: Math.min(userQuotes.length, 7),
+          quotesThisWeek: Math.min(quoteCount, 7),
           streakDays: 3,
           interactionRate: engagementScore
         }
