@@ -124,32 +124,38 @@ export default function QuickQuotes() {
           autoTags.push(quickQuote.source);
         }
 
-        console.log('Creating automatic tags:', autoTags, 'for quote ID:', data.quote?.id);
+        console.log('🏷️ Creating automatic tags:', autoTags, 'for quote ID:', data.quote?.id);
 
-        // Create tags automatically
-        try {
-          const tagResponse = await fetch('/api/tags/auto-save', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            credentials: 'include',
-            body: JSON.stringify({
-              contentType: 'quote',
-              contentId: data.quote?.id || 0,
-              suggestedTags: autoTags,
-              userApproval: 'accepted',
-              userId: user?.id || ''
-            })
-          });
+        // Create tags automatically if any tags exist
+        if (autoTags.length > 0) {
+          try {
+            const tagResponse = await fetch('/api/tags/auto-save', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              credentials: 'include',
+              body: JSON.stringify({
+                contentType: 'quote',
+                contentId: data.quote?.id || 0,
+                suggestedTags: autoTags,
+                userApproval: 'accepted',
+                userId: user?.id || ''
+              })
+            });
 
-          if (tagResponse.ok) {
-            console.log('Automatic tags created successfully');
-          } else {
-            console.error('Tag creation failed:', await tagResponse.text());
+            if (tagResponse.ok) {
+              const tagResult = await tagResponse.json();
+              console.log('✅ Automatic tags created successfully:', tagResult);
+            } else {
+              const errorText = await tagResponse.text();
+              console.error('❌ Tag creation failed:', errorText);
+            }
+          } catch (error) {
+            console.error('❌ Failed to create automatic tags:', error);
           }
-        } catch (error) {
-          console.error('Failed to create automatic tags:', error);
+        } else {
+          console.log('ℹ️ No automatic tags to create');
         }
       }
 

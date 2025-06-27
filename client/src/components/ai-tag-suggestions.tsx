@@ -58,6 +58,20 @@ export function AITagSuggestions({
     autoSaveMode
   });
 
+  // Debug logging for AI tag suggestions
+  useEffect(() => {
+    console.log('AI Tag Suggestions Component Debug:', {
+      contentType,
+      textLength: text.length,
+      text: text.substring(0, 100) + '...',
+      currentTags,
+      suggestionsCount: suggestions.length,
+      isGenerating,
+      suggestionError,
+      enabled: true
+    });
+  }, [contentType, text, currentTags, suggestions.length, isGenerating, suggestionError]);
+
   // Auto-save selected suggestions when auto-save mode is enabled
   useEffect(() => {
     if (autoSaveMode && suggestions.length > 0 && !isAutoSaving) {
@@ -179,15 +193,17 @@ export function AITagSuggestions({
             <Alert variant="destructive">
               <X className="h-4 w-4" />
               <AlertDescription>
-                {suggestionError?.message || autoSaveError?.message}
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={clearError}
-                  className="ml-2"
-                >
-                  Retry
-                </Button>
+                <div className="flex items-center justify-between">
+                  <span>{suggestionError?.message || autoSaveError?.message}</span>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={clearError}
+                    className="ml-2"
+                  >
+                    Retry
+                  </Button>
+                </div>
               </AlertDescription>
             </Alert>
           )}
