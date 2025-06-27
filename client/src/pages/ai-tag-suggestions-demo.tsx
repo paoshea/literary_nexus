@@ -151,14 +151,13 @@ export default function AITagSuggestionsDemo() {
               </CardContent>
             </Card>
 
-            <AITagSuggestions
+            <WorkingAITags
               contentType={type.id as 'book' | 'chapter' | 'quote' | 'photo_story'}
               contentId={1}
               text={demoContent[type.id as keyof typeof demoContent]}
               currentTags={currentTags}
               onTagsAccepted={handleTagsAccepted}
               autoSaveMode={autoSaveMode}
-              onAutoSaveModeChange={setAutoSaveMode}
               className="w-full"
             />
           </TabsContent>

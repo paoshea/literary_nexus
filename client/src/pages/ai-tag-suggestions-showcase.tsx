@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import AITagSuggestions from "@/components/ai-tag-suggestions";
+import WorkingAITags from "@/components/working-ai-tags";
 import { 
   Sparkles, 
   BookOpen, 
@@ -171,7 +171,7 @@ export default function AITagSuggestionsShowcase() {
               </div>
 
               {bookContent && (
-                <AITagSuggestions
+                <WorkingAITags
                   contentType="book"
                   contentId={0}
                   text={bookContent}
@@ -231,7 +231,7 @@ export default function AITagSuggestionsShowcase() {
               </div>
 
               {chapterContent && (
-                <AITagSuggestions
+                <WorkingAITags
                   contentType="chapter"
                   contentId={0}
                   text={chapterContent}
@@ -291,7 +291,7 @@ export default function AITagSuggestionsShowcase() {
               </div>
 
               {quoteContent && (
-                <AITagSuggestions
+                <WorkingAITags
                   contentType="quote"
                   contentId={0}
                   text={quoteContent}
@@ -351,7 +351,7 @@ export default function AITagSuggestionsShowcase() {
               </div>
 
               {storyContent && (
-                <AITagSuggestions
+                <WorkingAITags
                   contentType="photo_story"
                   contentId={0}
                   text={storyContent}
