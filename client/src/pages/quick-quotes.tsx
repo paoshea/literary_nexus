@@ -1,0 +1,299 @@
+import React, { useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { Bot, Plus, Sparkles, BookOpen, Users } from "lucide-react";
+import { StreakCelebration } from "@/components/streak-celebration";
+
+interface QuickQuoteData {
+  quoteText: string;
+  author: string;
+  customAuthor: string;
+  source: string;
+  theme: string;
+  reflection: string;
+}
+
+export default function QuickQuotes() {
+  const { user, isFoundingMember } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
+  const [quickQuote, setQuickQuote] = useState<QuickQuoteData>({
+    quoteText: "",
+    author: "",
+    customAuthor: "",
+    source: "",
+    theme: "",
+    reflection: ""
+  });
+
+  const [showCelebration, setShowCelebration] = useState(false);
+  const [celebrationData, setCelebrationData] = useState<any>(null);
+
+  // Fetch available quote books
+  const { data: quoteBooks } = useQuery({
+    queryKey: ['/api/photo-stories'],
+    enabled: !!user
+  });
+
+  // Quick quote submission mutation
+  const quickQuoteMutation = useMutation({
+    mutationFn: async (quoteData: QuickQuoteData) => {
+      const response = await fetch('/api/quick-quotes', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        credentials: 'include',
+        body: JSON.stringify(quoteData)
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to add quote');
+      }
+
+      return response.json();
+    },
+    onSuccess: (data) => {
+      // Show celebration if streak data is present
+      if (data.streak && data.streak.streakMilestone) {
+        setCelebrationData({
+          streakCount: data.streak.currentStreak,
+          milestone: data.streak.streakMilestone,
+          message: data.streak.celebrationMessage
+        });
+        setShowCelebration(true);
+      }
+
+      toast({
+        title: "Quote Added Successfully!",
+        description: `Added to ${data.bookTitle} (${data.totalQuotes} total quotes)`,
+      });
+
+      // Reset form
+      setQuickQuote({
+        quoteText: "",
+        author: "",
+        customAuthor: "",
+        source: "",
+        theme: "",
+        reflection: ""
+      });
+
+      // Invalidate related queries
+      queryClient.invalidateQueries({ queryKey: ['/api/photo-stories'] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to Add Quote",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!quickQuote.quoteText || !quickQuote.author) {
+      toast({
+        title: "Missing Information",
+        description: "Please provide both quote text and author",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    quickQuoteMutation.mutate(quickQuote);
+  };
+
+  if (!user) {
+    return (
+      <div className="max-w-2xl mx-auto p-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Quick Quotes</CardTitle>
+            <CardDescription>Please log in to add quotes to your collection</CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-2xl mx-auto p-6 space-y-6">
+      <StreakCelebration
+        isVisible={showCelebration}
+        onClose={() => setShowCelebration(false)}
+        streakCount={celebrationData?.streakCount || 0}
+        milestone={celebrationData?.milestone || ""}
+        message={celebrationData?.message || ""}
+      />
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Sparkles className="w-5 h-5" />
+            Quick Quote
+            {isFoundingMember && (
+              <div className="flex items-center gap-1 px-2 py-1 bg-gold-100 dark:bg-gold-900/20 border border-gold-300 dark:border-gold-700 rounded-md">
+                <Users className="w-3 h-3 text-gold-600 dark:text-gold-400" />
+                <span className="text-xs text-gold-600 dark:text-gold-400">Founding Member</span>
+              </div>
+            )}
+          </CardTitle>
+          <CardDescription>
+            {isFoundingMember 
+              ? "Add quotes to the collaborative Family Book. Build your streak for achievements!"
+              : "Quickly capture inspiring quotes and build your collection"
+            }
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <Label htmlFor="quoteText">Quote Text *</Label>
+              <Textarea
+                id="quoteText"
+                placeholder="Enter the inspiring quote..."
+                value={quickQuote.quoteText}
+                onChange={(e) => setQuickQuote(prev => ({ ...prev, quoteText: e.target.value }))}
+                className="min-h-20"
+                required
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="author">Author *</Label>
+                <Select 
+                  value={quickQuote.author} 
+                  onValueChange={(value) => setQuickQuote(prev => ({ ...prev, author: value }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select or add author" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Albert Einstein">Albert Einstein</SelectItem>
+                    <SelectItem value="Maya Angelou">Maya Angelou</SelectItem>
+                    <SelectItem value="Winston Churchill">Winston Churchill</SelectItem>
+                    <SelectItem value="Mark Twain">Mark Twain</SelectItem>
+                    <SelectItem value="Eleanor Roosevelt">Eleanor Roosevelt</SelectItem>
+                    <SelectItem value="Unknown">Unknown</SelectItem>
+                    <SelectItem value="custom">Custom Author</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {quickQuote.author === 'custom' && (
+                <div>
+                  <Label htmlFor="customAuthor">Custom Author Name</Label>
+                  <Input
+                    id="customAuthor"
+                    placeholder="Enter author name"
+                    value={quickQuote.customAuthor}
+                    onChange={(e) => setQuickQuote(prev => ({ ...prev, customAuthor: e.target.value }))}
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="source">Source (Optional)</Label>
+                <Input
+                  id="source"
+                  placeholder="Book, speech, etc."
+                  value={quickQuote.source}
+                  onChange={(e) => setQuickQuote(prev => ({ ...prev, source: e.target.value }))}
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="theme">Theme (Optional)</Label>
+                <Select 
+                  value={quickQuote.theme} 
+                  onValueChange={(value) => setQuickQuote(prev => ({ ...prev, theme: value }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select theme" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="motivation">Motivation</SelectItem>
+                    <SelectItem value="wisdom">Wisdom</SelectItem>
+                    <SelectItem value="love">Love</SelectItem>
+                    <SelectItem value="success">Success</SelectItem>
+                    <SelectItem value="life">Life</SelectItem>
+                    <SelectItem value="creativity">Creativity</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <Label htmlFor="reflection">Personal Reflection (Optional)</Label>
+                {isFoundingMember && (
+                  <div className="flex items-center gap-1 px-2 py-1 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md">
+                    <Bot className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+                    <span className="text-xs text-blue-600 dark:text-blue-400">Nexus One assisted if left blank</span>
+                  </div>
+                )}
+              </div>
+              <Textarea
+                id="reflection"
+                placeholder="What does this quote mean to you? (optional)"
+                value={quickQuote.reflection}
+                onChange={(e) => setQuickQuote(prev => ({ ...prev, reflection: e.target.value }))}
+                className="min-h-16"
+              />
+              {isFoundingMember && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  Share your thoughts about why this quote resonates with you. As a founding member, Nexus One will craft a thoughtful reflection if you leave this blank.
+                </p>
+              )}
+            </div>
+
+            <Button 
+              type="submit" 
+              className="w-full" 
+              disabled={quickQuoteMutation.isPending}
+            >
+              {quickQuoteMutation.isPending ? (
+                "Adding Quote..."
+              ) : (
+                <>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Quick Quote
+                </>
+              )}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      {isFoundingMember && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BookOpen className="w-5 h-5" />
+              Family Book Access
+            </CardTitle>
+            <CardDescription>
+              As a founding member, your quotes are automatically added to the collaborative Family Book of Favorite Quotes, 
+              where all founding members can see and appreciate the wisdom you share.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      )}
+    </div>
+  );
+}

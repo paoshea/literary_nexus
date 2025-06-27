@@ -15898,8 +15898,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/gamification/points', isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as any).id;
-      const userQuotes = await storage.getQuotesByUserId(userId);
-      const totalPoints = userQuotes.length * 5; // 5 points per quote
+      const userStories = await storage.getUserPhotoStories(userId);
+      const userQuotes = userStories.filter((story: any) => story.template === 'quote_book')
+        .reduce((total: number, book: any) => total + (book.storyData?.quotes?.length || 0), 0);
+      const totalPoints = userQuotes * 5; // 5 points per quote
       
       res.json({
         totalPoints,
@@ -15916,8 +15918,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/gamification/milestones', isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as any).id;
-      const userQuotes = await storage.getQuotesByUserId(userId);
-      const quoteCount = userQuotes.length;
+      const userStories = await storage.getUserPhotoStories(userId);
+      const quoteCount = userStories.filter((story: any) => story.template === 'quote_book')
+        .reduce((total: number, book: any) => total + (book.storyData?.quotes?.length || 0), 0);
       
       const milestones = [
         { threshold: 5, name: "Quote Beginner" },
@@ -15974,8 +15977,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/gamification/badges', isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as any).id;
-      const userQuotes = await storage.getQuotesByUserId(userId);
-      const quoteCount = userQuotes.length;
+      const userStories = await storage.getUserPhotoStories(userId);
+      const quoteCount = userStories.filter((story: any) => story.template === 'quote_book')
+        .reduce((total: number, book: any) => total + (book.storyData?.quotes?.length || 0), 0);
       
       res.json({
         total: 15,

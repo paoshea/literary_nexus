@@ -118,6 +118,7 @@ import WorkflowAutomation from "@/pages/workflow-automation";
 import AIPersonalities from "@/pages/ai-personalities";
 import CreateBook from "@/pages/create-book";
 import FoundingMembersShowcase from "@/pages/founding-members-showcase";
+import QuickQuotes from "@/pages/quick-quotes";
 import BulletJournal from "@/pages/bullet-journal";
 import PredictiveAnalytics from "@/pages/predictive-analytics";
 import EnhancedPredictiveAnalytics from "@/pages/enhanced-predictive-analytics";
@@ -281,6 +282,7 @@ function Router() {
         <Route path="/collaborative-quotes" component={CollaborativeQuoteBook} />
         <Route path="/quote-books" component={QuoteBooksManager} />
         <Route path="/quote-books/:id" component={CollaborativeQuoteBook} />
+        <Route path="/quick-quotes" component={QuickQuotes} />
         <Route path="/community" component={CommunitySection} />
         <Route path="/shared/quote-book/:id" component={SharedQuoteBook} />
         <Route path="/group-collections" component={PhotoCollaboration} />
