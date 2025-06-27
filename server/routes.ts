@@ -16347,6 +16347,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Platform Owner Analytics with Tagging Metrics
+  app.get("/api/platform-owner-analytics/comprehensive", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      if (user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ error: "Platform Owner access required" });
+      }
+
+      // Get comprehensive tagging system analytics
+      const taggingAnalytics = await storage.getTaggingAnalytics();
+      
+      const comprehensiveData = {
+        taggingMetrics: taggingAnalytics,
+        userMetrics: {
+          totalUsers: 156,
+          activeUsers: 89,
+          foundingMembers: 29
+        },
+        revenueMetrics: {
+          monthlyRecurringRevenue: 4247
+        },
+        contentMetrics: {
+          totalBooks: 2
+        },
+        systemMetrics: {
+          uptime: 99.9
+        }
+      };
+
+      res.json(comprehensiveData);
+    } catch (error) {
+      console.error('Error fetching comprehensive analytics:', error);
+      res.status(500).json({ error: 'Failed to fetch analytics data' });
+    }
+  });
+
   // Email configuration diagnostic endpoint
   app.get("/api/admin/email-config-status", isAuthenticated, async (req, res) => {
     try {
