@@ -342,7 +342,7 @@ export default function TagExplorer() {
                     <div key={i} className="h-16 bg-muted rounded animate-pulse" />
                   ))}
                 </div>
-              ) : analytics?.length > 0 ? (
+              ) : Array.isArray(analytics) && analytics.length > 0 ? (
                 <div className="space-y-4">
                   {analytics.slice(0, 10).map((tag: any, index: number) => (
                     <div key={index} className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 cursor-pointer"
@@ -404,7 +404,7 @@ export default function TagExplorer() {
                       <div key={i} className="h-20 bg-muted rounded animate-pulse" />
                     ))}
                   </div>
-                ) : taggedContent?.length > 0 ? (
+                ) : Array.isArray(taggedContent) && taggedContent.length > 0 ? (
                   <div className="space-y-4">
                     {taggedContent.map((item: any, index: number) => (
                       <div key={index} className="flex items-center space-x-4 p-4 border rounded-lg hover:bg-muted/50">
