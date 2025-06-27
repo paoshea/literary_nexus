@@ -355,7 +355,22 @@ export default function QuickQuotes() {
               )}
             </div>
 
-
+            {/* AI Tag Suggestions - Only trigger on quote text input */}
+            {quickQuote.quoteText?.length > 5 && (
+              <div className="mt-4">
+                <WorkingAITags
+                  contentType="quote"
+                  contentId={0}
+                  text={quickQuote.quoteText || ''}
+                  currentTags={[]}
+                  onTagsAccepted={(tags: string[]) => {
+                    console.log('AI tags accepted from Quick Quote:', tags);
+                  }}
+                  autoSaveMode={false}
+                  className="border-l-4 border-l-green-500"
+                />
+              </div>
+            )}
 
             <Button 
               type="submit" 

@@ -140,24 +140,20 @@ export default function WorkingAITags({
           <div className="space-y-3">
             <div className="space-y-2">
               {suggestions.map((suggestion, index) => (
-                <div
+                <label
                   key={index}
                   className={`flex items-center justify-between p-3 rounded-md border cursor-pointer transition-colors ${
                     selectedSuggestions.includes(suggestion.tag)
                       ? 'bg-indigo-50 border-indigo-300'
                       : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
                   }`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleSuggestionToggle(suggestion.tag);
-                  }}
                 >
                   <div className="flex items-center gap-3">
                     <input
                       type="checkbox"
                       checked={selectedSuggestions.includes(suggestion.tag)}
-                      onChange={(e) => {
-                        e.stopPropagation();
+                      onChange={() => {
+                        console.log('🏷️ Checkbox clicked for:', suggestion.tag);
                         handleSuggestionToggle(suggestion.tag);
                       }}
                       className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
@@ -178,7 +174,7 @@ export default function WorkingAITags({
                       </span>
                     </div>
                   </div>
-                </div>
+                </label>
               ))}
             </div>
 
