@@ -178,49 +178,53 @@ export default function WorkingAITags({
               ))}
             </div>
 
+            {/* Action Buttons Debug */}
+            <div className="text-xs text-gray-500 mb-2">
+              Debug: selectedCount={selectedSuggestions.length}, isAutoSaving={isAutoSaving.toString()}, 
+              disabled={(selectedSuggestions.length === 0 || isAutoSaving).toString()}
+            </div>
+
             {/* Action Buttons */}
             <div className="flex gap-2 pt-2 border-t border-gray-200">
-              <Button
+              <button
                 onClick={(e) => {
+                  console.log('🏷️ NATIVE BUTTON Accept Selected clicked!');
                   e.preventDefault();
                   e.stopPropagation();
-                  console.log('🏷️ Accept Selected button clicked!');
                   handleAcceptSelected();
                 }}
                 disabled={selectedSuggestions.length === 0 || isAutoSaving}
-                size="sm"
+                className="px-3 py-1 text-sm bg-blue-600 text-white rounded disabled:bg-gray-400 disabled:cursor-not-allowed"
               >
                 {isAutoSaving && <Loader2 className="h-3 w-3 mr-1 animate-spin" />}
                 Accept Selected ({selectedSuggestions.length})
-              </Button>
+              </button>
               
-              <Button
-                variant="outline"
+              <button
                 onClick={(e) => {
+                  console.log('🏷️ NATIVE BUTTON Accept All clicked!');
                   e.preventDefault();
                   e.stopPropagation();
-                  console.log('🏷️ Accept All button clicked!');
                   handleAcceptAll();
                 }}
                 disabled={isAutoSaving}
-                size="sm"
+                className="px-3 py-1 text-sm bg-gray-200 text-gray-800 rounded border disabled:bg-gray-100 disabled:cursor-not-allowed hover:bg-gray-300"
               >
                 Accept All
-              </Button>
+              </button>
               
-              <Button
-                variant="ghost"
+              <button
                 onClick={(e) => {
+                  console.log('🏷️ NATIVE BUTTON Regenerate clicked!');
                   e.preventDefault();
                   e.stopPropagation();
-                  console.log('🏷️ Regenerate button clicked!');
                   generateSuggestions();
                 }}
                 disabled={isGenerating}
-                size="sm"
+                className="px-3 py-1 text-sm bg-transparent text-gray-600 rounded border border-gray-300 disabled:bg-gray-100 disabled:cursor-not-allowed hover:bg-gray-100"
               >
                 Regenerate
-              </Button>
+              </button>
             </div>
           </div>
         )}
