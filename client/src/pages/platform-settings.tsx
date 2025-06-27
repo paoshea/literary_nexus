@@ -2410,6 +2410,136 @@ function TestZoneWithNotifications() {
         <TabsContent value="tags">
           <TestTags />
         </TabsContent>
+
+        <TabsContent value="game">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Award className="h-5 w-5" />
+                Gamification System Tests
+              </CardTitle>
+              <CardDescription>
+                Comprehensive testing for all gamification features including streaks, achievements, points, and celebrations
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <Button 
+                  onClick={runGamificationTests}
+                  disabled={loading === 'gamification'}
+                  variant="outline"
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
+                >
+                  {loading === 'gamification' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Award className="h-4 w-4" />}
+                  <span className="truncate">Test All Systems</span>
+                </Button>
+                <Button 
+                  onClick={() => window.open('/quick-quotes', '_blank')}
+                  variant="outline"
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
+                >
+                  <Target className="h-4 w-4" />
+                  <span className="truncate">Test Streak System</span>
+                </Button>
+                <Button 
+                  onClick={() => window.open('/author-gamification', '_blank')}
+                  variant="outline"
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
+                >
+                  <TrendingUp className="h-4 w-4" />
+                  <span className="truncate">View Achievements</span>
+                </Button>
+              </div>
+
+              {gamificationResults && (
+                <Card className="bg-muted/50">
+                  <CardContent className="pt-4">
+                    <h4 className="font-medium mb-3 flex items-center gap-2">
+                      <CheckCircle className="h-4 w-4 text-green-600" />
+                      Gamification Test Results ({gamificationResults.testsPassed}/{gamificationResults.totalTests} passed)
+                    </h4>
+                    <div className="grid gap-3 text-sm">
+                      {gamificationResults.streakTracking && (
+                        <div className="flex items-center justify-between p-2 bg-white dark:bg-gray-800 rounded border">
+                          <span className="font-medium">Streak Tracking</span>
+                          <div className="flex items-center gap-2">
+                            {gamificationResults.streakTracking.status === 'success' ? 
+                              <CheckCircle className="h-4 w-4 text-green-600" /> : 
+                              <XCircle className="h-4 w-4 text-red-600" />
+                            }
+                            <span className="text-xs">{gamificationResults.streakTracking.message}</span>
+                          </div>
+                        </div>
+                      )}
+                      {gamificationResults.achievementSystem && (
+                        <div className="flex items-center justify-between p-2 bg-white dark:bg-gray-800 rounded border">
+                          <span className="font-medium">Achievement System</span>
+                          <div className="flex items-center gap-2">
+                            {gamificationResults.achievementSystem.status === 'success' ? 
+                              <CheckCircle className="h-4 w-4 text-green-600" /> : 
+                              <XCircle className="h-4 w-4 text-red-600" />
+                            }
+                            <span className="text-xs">{gamificationResults.achievementSystem.message}</span>
+                          </div>
+                        </div>
+                      )}
+                      {gamificationResults.pointsCalculation && (
+                        <div className="flex items-center justify-between p-2 bg-white dark:bg-gray-800 rounded border">
+                          <span className="font-medium">Points Calculation</span>
+                          <div className="flex items-center gap-2">
+                            {gamificationResults.pointsCalculation.status === 'success' ? 
+                              <CheckCircle className="h-4 w-4 text-green-600" /> : 
+                              <XCircle className="h-4 w-4 text-red-600" />
+                            }
+                            <span className="text-xs">{gamificationResults.pointsCalculation.message}</span>
+                          </div>
+                        </div>
+                      )}
+                      {gamificationResults.celebrationSystem && (
+                        <div className="flex items-center justify-between p-2 bg-white dark:bg-gray-800 rounded border">
+                          <span className="font-medium">Celebration System</span>
+                          <div className="flex items-center gap-2">
+                            {gamificationResults.celebrationSystem.status === 'success' ? 
+                              <CheckCircle className="h-4 w-4 text-green-600" /> : 
+                              <XCircle className="h-4 w-4 text-red-600" />
+                            }
+                            <span className="text-xs">{gamificationResults.celebrationSystem.message}</span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              <Card className="bg-muted/50">
+                <CardContent className="pt-4">
+                  <h4 className="font-medium mb-2">Gamification Feature Coverage</h4>
+                  <div className="space-y-2 text-xs sm:text-sm">
+                    <div className="grid gap-2">
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Quote Streak Tracking & Celebrations</span>
+                        <span className="text-green-600 text-xs font-medium">Operational</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">⚠ Achievement System & Badge Rewards</span>
+                        <span className="text-yellow-600 text-xs font-medium">In Development</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">⚠ Points System & Leaderboards</span>
+                        <span className="text-yellow-600 text-xs font-medium">Planned</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">⚠ Milestone Tracking & Progress Analytics</span>
+                        <span className="text-yellow-600 text-xs font-medium">Planned</span>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </CardContent>
+          </Card>
+        </TabsContent>
       </Tabs>
     </div>
   );
