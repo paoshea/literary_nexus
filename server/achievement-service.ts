@@ -6,7 +6,13 @@ import {
   books, 
   chapters,
   forumPosts,
-  forumReplies
+  forumReplies,
+  achievements,
+  userAchievements,
+  userPoints,
+  photoStories,
+  tags,
+  contentTags
 } from "@shared/schema";
 import { eq, count, sum, desc, and, gte, sql } from "drizzle-orm";
 
@@ -48,9 +54,21 @@ export interface AchievementStats {
   }>;
 }
 
-// Predefined achievement definitions
+// Comprehensive achievement definitions including tagging system
 const ACHIEVEMENT_DEFINITIONS: Achievement[] = [
-  // Milestone Badges
+  // Writing Achievements - First Steps
+  {
+    id: 'first_quote',
+    name: 'First Quote',
+    description: 'Add your first quote to a collection',
+    category: 'milestone',
+    type: 'writing',
+    tier: 'bronze',
+    requirements: { metric: 'quotes_created', value: 1 },
+    iconName: 'Quote',
+    colorScheme: 'green',
+    pointsValue: 5
+  },
   {
     id: 'first_draft',
     name: 'First Draft',
@@ -63,6 +81,216 @@ const ACHIEVEMENT_DEFINITIONS: Achievement[] = [
     colorScheme: 'green',
     pointsValue: 25
   },
+  {
+    id: 'first_book',
+    name: 'First Book',
+    description: 'Create your first book',
+    category: 'milestone',
+    type: 'writing',
+    tier: 'bronze',
+    requirements: { metric: 'books_created', value: 1 },
+    iconName: 'BookOpen',
+    colorScheme: 'blue',
+    pointsValue: 50
+  },
+
+  // Writing Achievements - Volume Milestones
+  {
+    id: 'hundred_words',
+    name: '100 Words',
+    description: 'Write 100 words total',
+    category: 'milestone',
+    type: 'writing',
+    tier: 'bronze',
+    requirements: { metric: 'total_words', value: 100 },
+    iconName: 'Type',
+    colorScheme: 'green',
+    pointsValue: 10
+  },
+  {
+    id: 'thousand_words',
+    name: '1K Words',
+    description: 'Write 1,000 words total',
+    category: 'milestone',
+    type: 'writing',
+    tier: 'silver',
+    requirements: { metric: 'total_words', value: 1000 },
+    iconName: 'Type',
+    colorScheme: 'blue',
+    pointsValue: 50
+  },
+  {
+    id: 'ten_thousand_words',
+    name: '10K Words',
+    description: 'Write 10,000 words total',
+    category: 'milestone',
+    type: 'writing',
+    tier: 'gold',
+    requirements: { metric: 'total_words', value: 10000 },
+    iconName: 'Type',
+    colorScheme: 'yellow',
+    pointsValue: 200
+  },
+  {
+    id: 'hundred_thousand_words',
+    name: '100K Words',
+    description: 'Write 100,000 words total',
+    category: 'milestone',
+    type: 'writing',
+    tier: 'diamond',
+    requirements: { metric: 'total_words', value: 100000 },
+    iconName: 'Crown',
+    colorScheme: 'purple',
+    pointsValue: 1000
+  },
+
+  // Tagging System Achievements
+  {
+    id: 'first_tag_created',
+    name: 'Tag Explorer',
+    description: 'Create your first tag',
+    category: 'milestone',
+    type: 'writing',
+    tier: 'bronze',
+    requirements: { metric: 'tags_created', value: 1 },
+    iconName: 'Tag',
+    colorScheme: 'green',
+    pointsValue: 10
+  },
+  {
+    id: 'tag_organizer_10',
+    name: 'Tag Organizer',
+    description: 'Create 10 tags for better organization',
+    category: 'productivity',
+    type: 'writing',
+    tier: 'silver',
+    requirements: { metric: 'tags_created', value: 10 },
+    iconName: 'Layers',
+    colorScheme: 'blue',
+    pointsValue: 50
+  },
+  {
+    id: 'tag_master_50',
+    name: 'Tag Master',
+    description: 'Create 50 tags - true organization expert',
+    category: 'productivity',
+    type: 'writing',
+    tier: 'gold',
+    requirements: { metric: 'tags_created', value: 50 },
+    iconName: 'Award',
+    colorScheme: 'yellow',
+    pointsValue: 200
+  },
+  {
+    id: 'auto_tag_accepted',
+    name: 'Smart Tagging',
+    description: 'Accept your first AI tag suggestion',
+    category: 'productivity',
+    type: 'writing',
+    tier: 'bronze',
+    requirements: { metric: 'auto_tags_accepted', value: 1 },
+    iconName: 'Brain',
+    colorScheme: 'purple',
+    pointsValue: 15
+  },
+  {
+    id: 'tag_consistency_pro',
+    name: 'Tag Consistency Pro',
+    description: 'Apply tags to 25 pieces of content',
+    category: 'consistency',
+    type: 'writing',
+    tier: 'silver',
+    requirements: { metric: 'content_tagged', value: 25 },
+    iconName: 'CheckCircle',
+    colorScheme: 'green',
+    pointsValue: 75
+  },
+  {
+    id: 'category_champion',
+    name: 'Category Champion',
+    description: 'Use tags from 5 different categories',
+    category: 'productivity',
+    type: 'writing',
+    tier: 'gold',
+    requirements: { metric: 'tag_categories_used', value: 5 },
+    iconName: 'Grid',
+    colorScheme: 'orange',
+    pointsValue: 100
+  },
+  {
+    id: 'popular_tag_creator',
+    name: 'Popular Tag Creator',
+    description: 'Create a tag used by 5+ community members',
+    category: 'community',
+    type: 'social',
+    tier: 'gold',
+    requirements: { metric: 'popular_tags_created', value: 1 },
+    iconName: 'TrendingUp',
+    colorScheme: 'red',
+    pointsValue: 150
+  },
+  {
+    id: 'trending_tag_owner',
+    name: 'Trending Tag Owner',
+    description: 'Own a tag in the top 10 most used',
+    category: 'community',
+    type: 'social',
+    tier: 'platinum',
+    requirements: { metric: 'trending_tags_owned', value: 1 },
+    iconName: 'Star',
+    colorScheme: 'gold',
+    pointsValue: 300
+  },
+  {
+    id: 'tag_usage_leader',
+    name: 'Tag Usage Leader',
+    description: 'Use tags 100 times across all content',
+    category: 'consistency',
+    type: 'writing',
+    tier: 'platinum',
+    requirements: { metric: 'total_tag_uses', value: 100 },
+    iconName: 'Target',
+    colorScheme: 'purple',
+    pointsValue: 250
+  },
+  {
+    id: 'daily_tagger',
+    name: 'Daily Tagger',
+    description: 'Tag content for 7 consecutive days',
+    category: 'consistency',
+    type: 'writing',
+    tier: 'silver',
+    requirements: { metric: 'tagging_streak', value: 7 },
+    iconName: 'Calendar',
+    colorScheme: 'blue',
+    pointsValue: 100
+  },
+  {
+    id: 'weekly_tag_creator',
+    name: 'Weekly Tag Creator',
+    description: 'Create new tags for 4 consecutive weeks',
+    category: 'consistency',
+    type: 'writing',
+    tier: 'gold',
+    requirements: { metric: 'weekly_tag_creation_streak', value: 4 },
+    iconName: 'Clock',
+    colorScheme: 'green',
+    pointsValue: 200
+  },
+  {
+    id: 'monthly_tag_innovator',
+    name: 'Monthly Tag Innovator',
+    description: 'Create unique tags for 3 months straight',
+    category: 'consistency',
+    type: 'writing',
+    tier: 'platinum',
+    requirements: { metric: 'monthly_tag_innovation_streak', value: 3 },
+    iconName: 'Lightbulb',
+    colorScheme: 'yellow',
+    pointsValue: 400
+  },
+
+  // Writing Achievements - Productivity
   {
     id: 'word_warrior_500',
     name: 'Word Warrior',
