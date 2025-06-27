@@ -315,3 +315,5 @@ export function AITagSuggestions({
     </TooltipProvider>
   );
 }
+
+export default AITagSuggestions;

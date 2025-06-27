@@ -26,6 +26,7 @@ import {
   AlertTriangle,
   Info
 } from "lucide-react";
+import { AITagSuggestions } from "@/components/ai-tag-suggestions";
 
 interface CreateBookRequest {
   title: string;
@@ -319,6 +320,21 @@ export default function CreateBook() {
                         rows={4}
                         className="mt-1"
                       />
+                      {/* AI Tag Suggestions */}
+                      {formData.description && formData.description.length > 50 && (
+                        <div className="mt-3">
+                          <AITagSuggestions
+                            contentType="book"
+                            contentId={0}
+                            text={formData.description}
+                            currentTags={formData.tags || []}
+                            onTagsAccepted={(tags: string[]) => {
+                              handleInputChange("tags", [...(formData.tags || []), ...tags]);
+                            }}
+                            autoSaveMode={false}
+                          />
+                        </div>
+                      )}
                     </div>
 
                     {/* Category */}
