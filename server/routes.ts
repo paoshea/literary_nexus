@@ -4030,6 +4030,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isFamilyBook
       });
       
+      // Process automatic tag creation for new quotes
+      if (req.body.storyData?.quotes) {
+        const { autoTagService } = await import('./auto-tag-service');
+        const previousQuotes = existingStory.storyData?.quotes || [];
+        const newQuotes = req.body.storyData.quotes || [];
+        
+        // Check if new quotes were added
+        if (newQuotes.length > previousQuotes.length) {
+          const addedQuotes = newQuotes.slice(previousQuotes.length);
+          
+          console.log('🏷️ Processing automatic tag creation for', addedQuotes.length, 'new quotes');
+          
+          // Process each new quote for automatic tag creation
+          for (const quote of addedQuotes) {
+            try {
+              await autoTagService.processQuoteForTags({
+                source: quote.source,
+                theme: quote.theme,
+                author: quote.author
+              });
+              
+              console.log('✓ Processed tags for quote:', {
+                source: quote.source,
+                theme: quote.theme,
+                author: quote.author
+              });
+            } catch (tagError) {
+              console.error('Failed to process tags for quote:', quote, tagError);
+            }
+          }
+        }
+      }
+      
       // Try multiple user lookup strategies for founding members
       let user = await storage.getUser(userId);
       
