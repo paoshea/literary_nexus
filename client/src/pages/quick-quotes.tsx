@@ -386,9 +386,10 @@ export default function QuickQuotes() {
                 <Label>Selected Tags</Label>
                 <div className="flex flex-wrap gap-2 mt-2">
                   {quickQuote.tags.map((tag, index) => (
-                    <div
+                    <Badge
                       key={index}
-                      className="flex items-center gap-1 px-2 py-1 bg-green-100 border border-green-300 rounded-md text-sm"
+                      variant="secondary"
+                      className="flex items-center gap-1 bg-green-100 border border-green-300 text-green-800"
                     >
                       <span>{tag}</span>
                       <button
@@ -397,11 +398,11 @@ export default function QuickQuotes() {
                           ...prev, 
                           tags: prev.tags.filter((_, i) => i !== index) 
                         }))}
-                        className="text-green-700 hover:text-green-900"
+                        className="ml-1 text-green-700 hover:text-green-900 font-bold"
                       >
                         ×
                       </button>
-                    </div>
+                    </Badge>
                   ))}
                 </div>
               </div>
