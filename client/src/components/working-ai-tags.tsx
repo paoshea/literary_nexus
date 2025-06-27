@@ -128,6 +128,13 @@ export default function WorkingAITags({
           </div>
         )}
 
+        {/* Selected Tags Debug */}
+        {selectedSuggestions.length > 0 && (
+          <div className="p-2 bg-blue-50 border border-blue-200 rounded text-xs">
+            Selected: {selectedSuggestions.join(', ')}
+          </div>
+        )}
+
         {/* Suggestions List */}
         {suggestions.length > 0 && !isGenerating && (
           <div className="space-y-3">
@@ -140,13 +147,19 @@ export default function WorkingAITags({
                       ? 'bg-indigo-50 border-indigo-300'
                       : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
                   }`}
-                  onClick={() => handleSuggestionToggle(suggestion.tag)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleSuggestionToggle(suggestion.tag);
+                  }}
                 >
                   <div className="flex items-center gap-3">
                     <input
                       type="checkbox"
                       checked={selectedSuggestions.includes(suggestion.tag)}
-                      onChange={() => handleSuggestionToggle(suggestion.tag)}
+                      onChange={(e) => {
+                        e.stopPropagation();
+                        handleSuggestionToggle(suggestion.tag);
+                      }}
                       className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
                     />
                     <div className="flex items-center gap-2">
@@ -172,7 +185,12 @@ export default function WorkingAITags({
             {/* Action Buttons */}
             <div className="flex gap-2 pt-2 border-t border-gray-200">
               <Button
-                onClick={handleAcceptSelected}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  console.log('🏷️ Accept Selected button clicked!');
+                  handleAcceptSelected();
+                }}
                 disabled={selectedSuggestions.length === 0 || isAutoSaving}
                 size="sm"
               >
@@ -182,7 +200,12 @@ export default function WorkingAITags({
               
               <Button
                 variant="outline"
-                onClick={handleAcceptAll}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  console.log('🏷️ Accept All button clicked!');
+                  handleAcceptAll();
+                }}
                 disabled={isAutoSaving}
                 size="sm"
               >
@@ -191,7 +214,12 @@ export default function WorkingAITags({
               
               <Button
                 variant="ghost"
-                onClick={generateSuggestions}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  console.log('🏷️ Regenerate button clicked!');
+                  generateSuggestions();
+                }}
                 disabled={isGenerating}
                 size="sm"
               >
