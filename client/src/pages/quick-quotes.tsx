@@ -12,6 +12,7 @@ import { Bot, Plus, Sparkles, BookOpen, Users } from "lucide-react";
 import { StreakCelebration } from "@/components/streak-celebration";
 import { DynamicStreakCelebration } from "@/components/dynamic-streak-celebration";
 import AITagSuggestions from "@/components/ai-tag-suggestions";
+import { useLocation } from "wouter";
 
 interface QuickQuoteData {
   quoteText: string;
@@ -26,6 +27,7 @@ export default function QuickQuotes() {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
   
   // Check if user is a founding member
   const isFoundingMember = user?.isFoundingAuthor || user?.isFoundingReader || user?.lifetimeMembership;
@@ -85,7 +87,7 @@ export default function QuickQuotes() {
 
       return response.json();
     },
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       // Refresh streak data to get updated information
       refetchStreak();
       
@@ -102,10 +104,59 @@ export default function QuickQuotes() {
         setShowCelebration(true);
       }
 
+      // Create automatic tags for Theme, Author, and Source
+      if (quickQuote.theme || quickQuote.author || quickQuote.source) {
+        const autoTags = [];
+        
+        // Add theme as tag
+        if (quickQuote.theme) {
+          autoTags.push(quickQuote.theme);
+        }
+        
+        // Add author as tag
+        const authorName = quickQuote.author === 'custom' ? quickQuote.customAuthor : quickQuote.author;
+        if (authorName && authorName !== 'Unknown') {
+          autoTags.push(authorName);
+        }
+        
+        // Add source as tag
+        if (quickQuote.source) {
+          autoTags.push(quickQuote.source);
+        }
+
+        // Create tags automatically
+        try {
+          await fetch('/api/tags/auto-save', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            credentials: 'include',
+            body: JSON.stringify({
+              contentType: 'quote',
+              contentId: data.quote?.id || 0,
+              suggestedTags: autoTags,
+              userApproval: 'accepted',
+              userId: user?.id || ''
+            })
+          });
+        } catch (error) {
+          console.error('Failed to create automatic tags:', error);
+        }
+      }
+
       toast({
         title: "Quote Added Successfully!",
         description: `Added to ${data.bookTitle} (${data.totalQuotes} total quotes)`,
       });
+
+      // Redirect to view the quote in the book
+      if (data.bookId) {
+        // Give a brief moment for the toast to show
+        setTimeout(() => {
+          setLocation(`/quote-books/${data.bookId}`);
+        }, 1500);
+      }
 
       // Reset form
       setQuickQuote({
