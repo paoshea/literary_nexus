@@ -53,6 +53,12 @@ export default function PlatformOwnerAnalytics() {
     queryKey: ['/api/platform-owner-analytics/comprehensive'],
     enabled: isAuthenticated,
   });
+
+  // Tagging analytics data
+  const { data: taggingData, isLoading: taggingLoading } = useQuery({
+    queryKey: ['/api/analytics/tagging'],
+    enabled: isAuthenticated,
+  });
   const [loading, setLoading] = useState(false);
 
   // Check if user is platform owner (admin)
@@ -70,13 +76,19 @@ export default function PlatformOwnerAnalytics() {
 
     setLoading(true);
     try {
-      await apiRequest("/api/admin/assign-role", {
+      const response = await fetch("/api/admin/assign-role", {
         method: "POST",
-        body: {
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
           email: adminEmail,
           role: "admin"
-        }
+        }),
+        credentials: "include"
       });
+      
+      if (!response.ok) throw new Error("Failed to assign admin role");
       
       toast({
         title: "Success",
@@ -841,12 +853,60 @@ export default function PlatformOwnerAnalytics() {
                   </div>
                   <div className="mt-4 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
                     <div className="text-sm font-medium text-green-800 dark:text-green-200">
-                      System Status: Healthy
+                      System Status: {taggingData?.systemHealth?.status || 'Healthy'}
                     </div>
                     <div className="text-xs text-green-600 dark:text-green-300">
-                      All tagging systems operational with high vitality
+                      {taggingData?.systemHealth?.message || 'All tagging systems operational with high vitality'}
                     </div>
                   </div>
+                  
+                  {/* Live Tagging Analytics */}
+                  {taggingData && (
+                    <div className="mt-6 space-y-4">
+                      <h4 className="font-semibold text-sm">Live Tagging Analytics</h4>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                          <div className="text-lg font-bold text-blue-600">
+                            {taggingData.totalTags || 0}
+                          </div>
+                          <div className="text-xs text-muted-foreground">Total Tags</div>
+                        </div>
+                        <div className="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                          <div className="text-lg font-bold text-green-600">
+                            {taggingData.activeTags || 0}
+                          </div>
+                          <div className="text-xs text-muted-foreground">Active Tags</div>
+                        </div>
+                        <div className="p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
+                          <div className="text-lg font-bold text-purple-600">
+                            {taggingData.taggedContent || 0}
+                          </div>
+                          <div className="text-xs text-muted-foreground">Tagged Content</div>
+                        </div>
+                        <div className="p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
+                          <div className="text-lg font-bold text-orange-600">
+                            {taggingData.averageTagsPerContent?.toFixed(1) || '0.0'}
+                          </div>
+                          <div className="text-xs text-muted-foreground">Avg Tags/Content</div>
+                        </div>
+                      </div>
+                      
+                      {/* Tag Categories Distribution */}
+                      {taggingData.categoryBreakdown && (
+                        <div className="p-3 border rounded-lg">
+                          <h5 className="font-medium text-sm mb-2">Tag Categories</h5>
+                          <div className="space-y-2">
+                            {Object.entries(taggingData.categoryBreakdown).map(([category, count]) => (
+                              <div key={category} className="flex justify-between text-sm">
+                                <span className="capitalize">{category}</span>
+                                <span className="font-medium">{count}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
