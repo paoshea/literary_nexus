@@ -1,5 +1,4 @@
 // Test automatic tag creation system
-const fetch = require('node-fetch');
 
 async function testAutoTagCreation() {
   console.log('🧪 Testing automatic tag creation system...');
