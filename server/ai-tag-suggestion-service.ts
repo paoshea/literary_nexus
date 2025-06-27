@@ -179,12 +179,14 @@ CURRENT TAGS ALREADY APPLIED:
 ${request.currentTags.join(', ') || 'None'}
 
 REQUIREMENTS:
-1. Suggest exactly 3 tags
-2. Each tag should be 1-3 words maximum
-3. Avoid duplicating current tags
-4. Prioritize discoverability and searchability
-5. Consider user's previous tagging patterns
-6. Provide confidence score (0-100) and brief reasoning for each
+1. For content under 20 words: suggest 1-2 highly relevant tags
+2. For content 20+ words: suggest exactly 3 tags
+3. Each tag should be 1-3 words maximum
+4. Avoid duplicating current tags
+5. Prioritize discoverability and searchability
+6. Consider user's previous tagging patterns
+7. Provide confidence score (0-100) and brief reasoning for each
+8. For very short quotes, focus on the core theme or sentiment
 
 RESPONSE FORMAT (JSON only):
 {
@@ -211,19 +213,26 @@ RESPONSE FORMAT (JSON only):
   }
 
   private buildContentAnalysisPrompt(request: AITagSuggestionRequest): string {
+    const wordCount = request.text.split(' ').length;
+    const isShortContent = wordCount < 20;
+    
     const phaseContext = {
       initial: 'This is initial content analysis. Focus on immediately apparent themes.',
       development: 'This content is developing. Look for emerging patterns and refine understanding.',
       completion: 'This is final analysis of complete content. Provide comprehensive, optimized tags.'
     };
 
+    const shortContentGuidance = isShortContent ? 
+      '\n\nNOTE: This is very short content. Focus on the core theme or sentiment and suggest 1-2 highly relevant tags rather than forcing 3 tags.' : 
+      '';
+
     return `CONTENT TO ANALYZE:
 ${request.text}
 
 ANALYSIS PHASE: ${request.analysisPhase}
-${phaseContext[request.analysisPhase]}
+${phaseContext[request.analysisPhase]}${shortContentGuidance}
 
-Please analyze this ${request.contentType} content and suggest 3 optimal tags that will enhance discoverability and organization. Focus on accuracy and relevance over creativity.`;
+Please analyze this ${request.contentType} content and suggest ${isShortContent ? '1-2' : '3'} optimal tags that will enhance discoverability and organization. Focus on accuracy and relevance over creativity.`;
   }
 
   private parseTagSuggestions(responseText: string): TagSuggestion[] {
