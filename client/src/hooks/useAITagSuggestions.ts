@@ -118,18 +118,38 @@ export function useAITagSuggestions({
 
   // Trigger suggestions when conditions are met
   useEffect(() => {
-    if (!enabled || !debouncedText.trim() || debouncedText.length < 50) {
+    if (!enabled || !debouncedText.trim()) {
       return;
     }
 
-    const wordCount = debouncedText.split(' ').length;
+    // Enhanced logic for short content (quotes)
+    const textLength = debouncedText.length;
+    const wordCount = debouncedText.split(' ').filter(word => word.length > 0).length;
+    
+    console.log('AI Tag Suggestions trigger check:', {
+      textLength,
+      wordCount,
+      contentType,
+      debouncedText: debouncedText.substring(0, 100) + '...'
+    });
+
+    // Lower threshold for quotes - allow suggestions for content with 10+ characters and 3+ words
+    const minLength = contentType === 'quote' ? 10 : 50;
+    const minWords = contentType === 'quote' ? 3 : 10;
+    
+    if (textLength < minLength || wordCount < minWords) {
+      console.log('Text too short for AI suggestions:', { textLength, minLength, wordCount, minWords });
+      return;
+    }
+
     const shouldUpdate = 
       wordCount >= lastUpdateThreshold || 
-      (analysisPhase === 'initial' && wordCount >= 25) ||
+      (analysisPhase === 'initial' && wordCount >= (contentType === 'quote' ? 3 : 25)) ||
       (analysisPhase === 'development' && wordCount >= 100) ||
       (analysisPhase === 'completion' && wordCount >= 300);
 
     if (shouldUpdate && !generateSuggestions.isPending) {
+      console.log('Triggering AI tag suggestions for', contentType);
       generateSuggestions.mutate({
         contentType,
         contentId,
@@ -138,7 +158,7 @@ export function useAITagSuggestions({
         analysisPhase
       });
     }
-  }, [debouncedText, analysisPhase, lastUpdateThreshold, currentTags, enabled]);
+  }, [debouncedText, analysisPhase, lastUpdateThreshold, currentTags, enabled, contentType]);
 
   // Update threshold when suggestions are received
   useEffect(() => {
