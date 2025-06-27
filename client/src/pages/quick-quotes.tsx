@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { Bot, Plus, Sparkles, BookOpen, Users } from "lucide-react";
 import { StreakCelebration } from "@/components/streak-celebration";
+import { DynamicStreakCelebration } from "@/components/dynamic-streak-celebration";
 
 interface QuickQuoteData {
   quoteText: string;
@@ -46,6 +47,12 @@ export default function QuickQuotes() {
     enabled: !!user
   });
 
+  // Fetch current streak data
+  const { data: streakData, refetch: refetchStreak } = useQuery({
+    queryKey: ['/api/gamification/streak'],
+    enabled: !!user
+  });
+
   // Quick quote submission mutation
   const quickQuoteMutation = useMutation({
     mutationFn: async (quoteData: QuickQuoteData) => {
@@ -66,12 +73,18 @@ export default function QuickQuotes() {
       return response.json();
     },
     onSuccess: (data) => {
+      // Refresh streak data to get updated information
+      refetchStreak();
+      
       // Show celebration if streak data is present
       if (data.streak && data.streak.streakMilestone) {
         setCelebrationData({
-          streakCount: data.streak.currentStreak,
-          milestone: data.streak.streakMilestone,
-          message: data.streak.celebrationMessage
+          currentStreak: data.streak.currentStreak,
+          todayQuoteCount: data.streak.todayQuoteCount,
+          streakMilestone: data.streak.streakMilestone,
+          celebrationMessage: data.streak.celebrationMessage,
+          longestStreak: data.streak.longestStreak,
+          totalQuoteDays: data.streak.totalQuoteDays
         });
         setShowCelebration(true);
       }
@@ -301,6 +314,41 @@ export default function QuickQuotes() {
             </CardDescription>
           </CardHeader>
         </Card>
+      )}
+
+      {/* Dynamic Streak Celebration Card */}
+      {streakData && streakData.currentStreak !== undefined && (
+        <DynamicStreakCelebration
+          streakData={{
+            currentStreak: streakData.currentStreak,
+            todayQuoteCount: streakData.todayQuoteCount || 0,
+            streakMilestone: streakData.streakMilestone || '',
+            celebrationMessage: streakData.celebrationMessage || '',
+            longestStreak: streakData.longestStreak || 0,
+            totalQuoteDays: streakData.totalQuoteDays || 0
+          }}
+          showCard={true}
+          showPopup={false}
+        />
+      )}
+
+      {/* Celebration Popup for New Achievements */}
+      {celebrationData && (
+        <DynamicStreakCelebration
+          streakData={celebrationData}
+          showCard={false}
+          showPopup={showCelebration}
+          onClose={() => setShowCelebration(false)}
+        />
+      )}
+
+      {/* Legacy Streak Celebration Dialog */}
+      {celebrationData && (
+        <StreakCelebration
+          isOpen={showCelebration}
+          onClose={() => setShowCelebration(false)}
+          streakData={celebrationData}
+        />
       )}
     </div>
   );
