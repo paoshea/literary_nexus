@@ -443,13 +443,13 @@ export default function Home() {
                     </Select>
                   </div>
 
-                  {/* AI Tag Suggestions */}
-                  {(quickQuote.quoteText?.length > 5 || quickQuote.source?.length > 0 || quickQuote.theme?.length > 0) && (
+                  {/* AI Tag Suggestions - Only trigger on quote text input */}
+                  {quickQuote.quoteText?.length > 5 && (
                     <div className="mt-2">
                       <WorkingAITags
                         contentType="quote"
                         contentId={0}
-                        text={`${quickQuote.quoteText || ''} ${quickQuote.source || ''} ${quickQuote.theme || ''}`.trim()}
+                        text={quickQuote.quoteText || ''}
                         currentTags={[]}
                         onTagsAccepted={(tags: string[]) => {
                           console.log('AI tags accepted from dialog:', tags);
