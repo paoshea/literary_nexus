@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 import { FeaturedTemplateBadge } from "@/components/FeaturedTemplateBadge";
 import { StreakCelebration } from "@/components/streak-celebration";
+import WorkingAITags from "@/components/working-ai-tags";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -440,6 +441,33 @@ export default function Home() {
                         ))}
                       </SelectContent>
                     </Select>
+                  </div>
+
+                  {/* AI Tag Suggestions - MOBILE DEBUG VERSION */}
+                  <div className="p-3 border-4 border-red-500 bg-red-50 rounded">
+                    <p className="text-xs font-bold text-red-800 mb-2">
+                      🔥 DEBUG: Quote="{quickQuote.quoteText}" Source="{quickQuote.source}" Theme="{quickQuote.theme}"
+                    </p>
+                    
+                    {(quickQuote.quoteText?.length > 0 || quickQuote.source?.length > 0 || quickQuote.theme?.length > 0) ? (
+                      <div className="bg-green-100 border-2 border-green-500 p-2 rounded">
+                        <p className="text-xs text-green-800 font-bold mb-2">AI SUGGESTIONS ACTIVE</p>
+                        <WorkingAITags
+                          contentType="quote"
+                          contentId={0}
+                          text={`${quickQuote.quoteText || ''} ${quickQuote.source || ''} ${quickQuote.theme || ''}`.trim()}
+                          currentTags={[]}
+                          onTagsAccepted={(tags: string[]) => {
+                            console.log('AI tags accepted from dialog:', tags);
+                          }}
+                          autoSaveMode={false}
+                        />
+                      </div>
+                    ) : (
+                      <p className="text-xs text-red-600 font-bold">
+                        ⚠️ Type Quote Text OR select Source OR select Theme to activate AI
+                      </p>
+                    )}
                   </div>
 
                   <div>
