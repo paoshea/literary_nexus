@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Bot, Plus, Sparkles, BookOpen, Users } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { StreakCelebration } from "@/components/streak-celebration";
 import { DynamicStreakCelebration } from "@/components/dynamic-streak-celebration";
 import WorkingAITags from "@/components/working-ai-tags";
@@ -21,6 +22,7 @@ interface QuickQuoteData {
   source: string;
   theme: string;
   reflection: string;
+  tags: string[];
 }
 
 export default function QuickQuotes() {
@@ -38,7 +40,8 @@ export default function QuickQuotes() {
     customAuthor: "",
     source: "",
     theme: "",
-    reflection: ""
+    reflection: "",
+    tags: []
   });
 
   const [showCelebration, setShowCelebration] = useState(false);
@@ -167,7 +170,8 @@ export default function QuickQuotes() {
         customAuthor: "",
         source: "",
         theme: "",
-        reflection: ""
+        reflection: "",
+        tags: []
       });
 
       // Invalidate related queries
@@ -362,13 +366,44 @@ export default function QuickQuotes() {
                   contentType="quote"
                   contentId={0}
                   text={quickQuote.quoteText || ''}
-                  currentTags={[]}
+                  currentTags={quickQuote.tags}
                   onTagsAccepted={(tags: string[]) => {
                     console.log('AI tags accepted from Quick Quote:', tags);
+                    setQuickQuote(prev => {
+                      const newTags = tags.filter(tag => !prev.tags.includes(tag));
+                      return { ...prev, tags: [...prev.tags, ...newTags] };
+                    });
                   }}
                   autoSaveMode={false}
                   className="border-l-4 border-l-green-500"
                 />
+              </div>
+            )}
+
+            {/* Current Tags Display */}
+            {quickQuote.tags.length > 0 && (
+              <div className="mt-4">
+                <Label>Selected Tags</Label>
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {quickQuote.tags.map((tag, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center gap-1 px-2 py-1 bg-green-100 border border-green-300 rounded-md text-sm"
+                    >
+                      <span>{tag}</span>
+                      <button
+                        type="button"
+                        onClick={() => setQuickQuote(prev => ({ 
+                          ...prev, 
+                          tags: prev.tags.filter((_, i) => i !== index) 
+                        }))}
+                        className="text-green-700 hover:text-green-900"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
 
