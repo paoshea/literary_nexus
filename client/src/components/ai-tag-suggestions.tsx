@@ -20,7 +20,7 @@ interface AITagSuggestionsProps {
   onAutoSaveModeChange?: (enabled: boolean) => void;
 }
 
-export function AITagSuggestions({
+function AITagSuggestions({
   contentType,
   contentId,
   text,
@@ -333,4 +333,3 @@ export function AITagSuggestions({
   );
 }
 
-export default AITagSuggestions;
