@@ -170,6 +170,7 @@ export function UltraDeploymentSafeHeader() {
         { path: "/theme-settings", label: "Theme Customization", desc: "Personalized themes and colors" },
         { path: "/payment-management", label: "Payment Management", desc: "Billing & subscriptions" },
         { path: "/platform-settings", label: "Platform Settings", desc: "Admin controls" },
+        { path: "/platform-settings?tab=test-zone", label: "Platform Test Zone", desc: "Testing interface with Features tab" },
         { path: "/tag-management", label: "Tag Management", desc: "Manage platform-wide content tags" },
         { path: "/founding-members", label: "Founding Members", desc: "Member management" },
         { path: "/notifications", label: "Notifications", desc: "Activity updates" },

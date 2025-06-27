@@ -39,6 +39,40 @@ function TestZoneWithNotifications() {
   const [isLoadingTagUsage, setIsLoadingTagUsage] = useState(false);
   const { toast } = useToast();
 
+  const testTagUsageCounts = async () => {
+    setIsLoadingTagUsage(true);
+    try {
+      const response = await apiRequest('POST', '/api/tags/recalculate-usage');
+      const data = await response.json();
+      
+      setTagUsageResults({
+        status: 'success',
+        tagsUpdated: data.tagsUpdated,
+        totalUsageCount: data.totalUsageCount,
+        message: data.message || 'Tag usage counts recalculated successfully'
+      });
+
+      toast({
+        title: "Tag Usage Counts Fixed",
+        description: `Successfully updated ${data.tagsUpdated} tags with correct usage counts`,
+      });
+    } catch (error) {
+      console.error('Tag usage count fix error:', error);
+      setTagUsageResults({
+        error: true,
+        message: error instanceof Error ? error.message : 'Failed to recalculate tag usage counts'
+      });
+
+      toast({
+        title: "Tag Fix Failed",
+        description: "Could not recalculate tag usage counts",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoadingTagUsage(false);
+    }
+  };
+
   const runSubscriptionTests = async () => {
     setLoading('subscription');
     try {
@@ -517,44 +551,7 @@ function TestZoneWithNotifications() {
     }
   };
 
-  const testTagUsageCounts = async () => {
-    setIsLoadingTagUsage(true);
-    try {
-      const response = await fetch('/api/tags/recalculate-usage', {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      });
-      
-      if (!response.ok) {
-        throw new Error(`Tag recalculation failed: ${response.status}`);
-      }
-      
-      const data = await response.json();
-      setTagUsageResults(data);
-      
-      toast({
-        title: "Tag Usage Counts Fixed",
-        description: "All tag usage counts have been recalculated successfully",
-      });
-    } catch (error) {
-      setTagUsageResults({ 
-        error: true, 
-        message: 'Failed to fix tag usage counts',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      });
-      
-      toast({
-        title: "Tag Fix Failed",
-        description: "Could not recalculate tag usage counts",
-        variant: "destructive"
-      });
-    } finally {
-      setIsLoadingTagUsage(false);
-    }
-  };
+
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -3040,9 +3037,19 @@ export default function PlatformSettings() {
   const [updating, setUpdating] = useState(false);
   const [expandedCards, setExpandedCards] = useState<{[key: string]: boolean}>({});
   const [foundingMembers, setFoundingMembers] = useState<any[]>([]);
+  const [activeTab, setActiveTab] = useState("settings");
 
   // Check if user is platform admin
   const isPlatformAdmin = user?.isPlatformAdmin;
+
+  // Handle URL parameters for direct tab navigation
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const tabParam = urlParams.get('tab');
+    if (tabParam === 'test-zone') {
+      setActiveTab('test-zone');
+    }
+  }, []);
 
   useEffect(() => {
     if (isAuthenticated && isPlatformAdmin) {
@@ -3170,7 +3177,7 @@ export default function PlatformSettings() {
           </p>
         </div>
 
-        <Tabs defaultValue="settings" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-2 gap-1 p-1 h-auto">
             <TabsTrigger value="settings" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-sm sm:text-base px-3 py-3 sm:py-2 h-auto min-h-[3.5rem] sm:min-h-[2.5rem]">
               <Settings className="h-5 w-5 sm:h-4 sm:w-4 shrink-0" />
