@@ -60,15 +60,16 @@ export function AITagSuggestions({
 
   // Debug logging for AI tag suggestions
   useEffect(() => {
-    console.log('AI Tag Suggestions Component Debug:', {
+    console.log('🎯 AI Tag Suggestions Component Render:', {
       contentType,
       textLength: text.length,
-      text: text.substring(0, 100) + '...',
+      text: text.substring(0, 50) + (text.length > 50 ? '...' : ''),
       currentTags,
       suggestionsCount: suggestions.length,
       isGenerating,
       suggestionError,
-      enabled: true
+      enabled: true,
+      componentMounted: true
     });
   }, [contentType, text, currentTags, suggestions.length, isGenerating, suggestionError]);
 

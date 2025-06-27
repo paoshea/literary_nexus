@@ -118,7 +118,15 @@ export function useAITagSuggestions({
 
   // Trigger suggestions when conditions are met
   useEffect(() => {
+    console.log('🏷️ AI Tag Suggestions Hook - Trigger Check:', {
+      enabled,
+      debouncedText: debouncedText ? debouncedText.substring(0, 50) : 'empty',
+      debouncedTextLength: debouncedText.length,
+      hasTrimmedText: !!debouncedText.trim()
+    });
+
     if (!enabled || !debouncedText.trim()) {
+      console.log('❌ AI Tag Suggestions disabled or no text');
       return;
     }
 
@@ -126,11 +134,11 @@ export function useAITagSuggestions({
     const textLength = debouncedText.length;
     const wordCount = debouncedText.split(' ').filter(word => word.length > 0).length;
     
-    console.log('AI Tag Suggestions trigger check:', {
+    console.log('🔍 AI Tag Suggestions detailed check:', {
       textLength,
       wordCount,
       contentType,
-      debouncedText: debouncedText.substring(0, 100) + '...'
+      text: debouncedText.substring(0, 100) + '...'
     });
 
     // Lower threshold for quotes - allow suggestions for content with 10+ characters and 3+ words
