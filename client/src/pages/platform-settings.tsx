@@ -3042,11 +3042,16 @@ export default function PlatformSettings() {
   // Check if user is platform admin
   const isPlatformAdmin = user?.isPlatformAdmin;
 
-  // Handle URL parameters for direct tab navigation
+  // Handle URL parameters for direct tab navigation and mobile default
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const tabParam = urlParams.get('tab');
+    const isMobile = window.innerWidth < 768;
+    
     if (tabParam === 'test-zone') {
+      setActiveTab('test-zone');
+    } else if (isMobile && !tabParam) {
+      // Default to test-zone for mobile users for easier access to Features tab
       setActiveTab('test-zone');
     }
   }, []);
