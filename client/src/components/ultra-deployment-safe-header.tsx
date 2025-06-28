@@ -150,7 +150,7 @@ export function UltraDeploymentSafeHeader() {
         { path: "/live-sessions", label: "Live Sessions", desc: "Real-time reading sessions and community events" },
         { path: "/collaboration-rewards", label: "Collaboration Rewards", desc: "Recognition system for community contributions and engagement" },
         { path: "/book-collaboration", label: "Book Collaboration", desc: "Multi-author writing projects and collaborative book creation" },
-        { path: "/docs/COMMUNITY.md", label: "Community Guide", desc: "Complete community engagement and collaboration documentation" }
+        { path: "/community-guide", label: "Community Guide", desc: "Complete community engagement and collaboration documentation" }
       ]
     },
     {

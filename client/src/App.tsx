@@ -150,6 +150,7 @@ import NexusOneSelectTraits from "@/pages/nexus-one-select-traits";
 import NexusOneSelectStyle from "@/pages/nexus-one-select-style";
 import NexusOneCustomizePersona from "@/pages/nexus-one-customize-persona";
 import NexusOneFinalize from "@/pages/nexus-one-finalize";
+import CommunityGuide from "@/pages/community-guide";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -289,6 +290,7 @@ function Router() {
         <Route path="/quote-books/:id" component={CollaborativeQuoteBook} />
         <Route path="/quick-quotes" component={QuickQuotes} />
         <Route path="/community" component={CommunitySection} />
+        <Route path="/community-guide" component={CommunityGuide} />
         <Route path="/shared/quote-book/:id" component={SharedQuoteBook} />
         <Route path="/group-collections" component={PhotoCollaboration} />
         <Route path="/multimedia-templates" component={PhotoStoryCreation} />
