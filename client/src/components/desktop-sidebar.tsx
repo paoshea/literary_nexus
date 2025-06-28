@@ -50,8 +50,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
 
       { href: "/writing-goals", label: "Writing Goals", description: "Goal tracking" },
       { href: "/writing-challenges", label: "Writing Challenges", description: "Community challenges" },
-      { href: "/bullet-journal", label: "Bullet Journal", description: "Writing organization" },
-      { href: "/writing-timer", label: "Session Timer", description: "Productivity tracking" }
+      { href: "/bullet-journal", label: "Bullet Journal", description: "Writing organization" }
     ]
   },
   {
