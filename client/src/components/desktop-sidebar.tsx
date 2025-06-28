@@ -40,16 +40,13 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Writing", 
     icon: PenTool,
     items: [
-      { href: "/writer-dashboard", label: "Your Library & Writing Experience", description: "Writing dashboard and library overview" },
+      { href: "/author-dashboard", label: "Author Dashboard", description: "Complete writing workspace" },
       { href: "/author-books", label: "Create & Edit Books", description: "Write and manage books" },
-      { href: "/bullet-journal", label: "Bullet Journal", description: "Daily journal, goals, and AI prompts" },
-      { href: "/new-book", label: "New Book", description: "Start writing" },
-      { href: "/quote-books", label: "Quote Collections", description: "Personal quote books" },
-      { href: "/photo-stories", label: "Photo Story Books", description: "Multimedia content with collaboration" },
-      { href: "/author-writing-progress", label: "Writing Progress", description: "Track goals, milestones & notifications" },
-      { href: "/author-notification-settings", label: "Notification Settings", description: "Customize writing motivation alerts" },
-      { href: "/author-gamification", label: "Author Achievements", description: "Writing progress" },
-      { href: "/ai-assistant", label: "AI Assistant", description: "Writing help" }
+      { href: "/quote-books", label: "Quote Books", description: "Personal quote books with collaboration" },
+      { href: "/photo-stories", label: "Photo Story Books", description: "Multimedia content creation with collaboration" },
+      { href: "/ai-assistant", label: "AI Assistant", description: "Basic grammar and style assistance" },
+      { href: "/bullet-journal", label: "Content Management", description: "Organize writing projects" },
+      { href: "/writing-timer", label: "Session Timer", description: "Productivity tracking" }
     ]
   },
   {

@@ -76,71 +76,46 @@ export function UltraDeploymentSafeHeader() {
       ]
     },
     {
-      key: "author",
-      label: "Author",
+      key: "writing",
+      label: "Writing",
       items: [
+        { path: "/author-dashboard", label: "Author Dashboard", desc: "Complete writing workspace" },
         { path: "/author-books", label: "Create & Edit Books", desc: "Write and manage books" },
-        { path: "/bullet-journal", label: "Bullet Journal", desc: "Daily journal, goals, and AI prompts" },
-        { path: "/tag-recommendations", label: "Tag Recommendations", desc: "Personalized AI tag discovery" },
-        { path: "/author-writing-progress", label: "Writing Progress", desc: "Track goals, milestones & notifications" },
-        { path: "/author-notification-settings", label: "Notification Settings", desc: "Customize writing motivation alerts" },
-        { path: "/new-book", label: "New Book", desc: "Start writing projects" },
-        { path: "/quote-books", label: "Quote Collections", desc: "Personal quote books" },
-        { path: "/photo-stories", label: "Photo Story Books", desc: "Multimedia content creation" },
-        { path: "/multimedia-tools", label: "Media Tools", desc: "Professional media processing" },
-        { path: "/author-gamification", label: "Author Achievements", desc: "Writing progress tracking" },
-        { path: "/ai-assistant", label: "AI Assistant", desc: "AI writing assistance" },
-        { path: "/docs/AUTHOR.md", label: "Author Guide", desc: "Complete author journey documentation" }
-      ]
-    },
-    {
-      key: "self-publishing",
-      label: "Self-Publishing",
-      items: [
-        { path: "/self-publishing-marketplace", label: "Self-Publishing Marketplace", desc: "Publish and sell your books" },
-        { path: "/sales-analytics", label: "Sales Analytics", desc: "Revenue tracking and performance" },
-        { path: "/author-management", label: "Author Hub", desc: "Publishing business management" },
-        { path: "/submissions", label: "Submissions", desc: "Manuscript submission system" },
-        { path: "/docs/SELF_PUBLISHER.md", label: "Self-Publisher Guide", desc: "Complete self-publisher business documentation" }
+        { path: "/quote-books", label: "Quote Books", desc: "Personal quote books with collaboration" },
+        { path: "/photo-stories", label: "Photo Story Books", desc: "Multimedia content creation with collaboration" },
+        { path: "/ai-assistant", label: "AI Assistant", desc: "Basic grammar and style assistance" },
+        { path: "/bullet-journal", label: "Content Management", desc: "Organize writing projects" },
+        { path: "/writing-timer", label: "Session Timer", desc: "Productivity tracking" }
       ]
     },
     {
       key: "publishing",
       label: "Publishing",
       items: [
-        { path: "/publisher-dashboard", label: "Publisher Dashboard", desc: "Business analytics and insights" },
-        { path: "/organizational-command", label: "Organizational Command", desc: "Enterprise publishing management" },
-        { path: "/publisher-marketplace", label: "Publisher Marketplace", desc: "Enterprise publishing operations" },
-        { path: "/publisher-organizations", label: "Publisher Organizations", desc: "Publisher management" },
-        { path: "/docs/PUBLISHER.md", label: "Publisher Guide", desc: "Complete publisher organizational documentation" }
+        { path: "/self-publishing-marketplace", label: "Self-Publishing Marketplace", desc: "Publish and sell books" },
+        { path: "/publisher-organizations", label: "Publisher Organizations", desc: "Basic organization features" },
+        { path: "/payment-management", label: "Payment Systems", desc: "Revenue processing" }
       ]
     },
+
     {
       key: "analytics",
       label: "Analytics",
       items: [
-        { path: "/achievements", label: "Achievements", desc: "Unlock milestones and track progress" },
-        { path: "/reading-stats", label: "Reading Stats", desc: "Personal reading analytics" },
-        { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights and writing metrics" },
-        { path: "/tag-analysis", label: "Tag Analysis", desc: "Comprehensive tag usage insights and trends" },
-        { path: "/tag-explorer", label: "Tag Explorer", desc: "Browse and discover tags across content" },
-        { path: "/real-time-analytics", label: "Real-Time Analytics", desc: "Live business analytics" },
-        { path: "/predictive-analytics", label: "Predictive Analytics", desc: "AI-powered forecasting" },
-        { path: "/prediction-reports", label: "Reports", desc: "Detailed prediction analytics" },
-        { path: "/data-export-center", label: "Data Export Center", desc: "Export analytics and reports" },
-        { path: "/custom-reporting-dashboard", label: "Custom Reporting", desc: "Visual report builder" },
-        { path: "/collaboration-analytics", label: "Collaboration Analytics", desc: "Team metrics" },
-
+        { path: "/reading-stats", label: "Reading Stats & Achievements", desc: "Full access reading analytics" },
+        { path: "/writing-analytics", label: "Author Analytics", desc: "Writing progress and reader engagement" },
+        { path: "/author-gamification", label: "Author Achievements", desc: "Gamification system" },
+        { path: "/collaboration-analytics", label: "Collaboration Analytics", desc: "Community engagement metrics" }
       ]
     },
     {
       key: "community",
       label: "Community",
       items: [
-        { path: "/community-forum", label: "Forum", desc: "Community discussions" },
-        { path: "/collaboration-hub", label: "Collaboration Hub", desc: "Collaborative workspace" },
-        { path: "/community", label: "Collaborative Collections", desc: "Collaborative collections access" },
-        { path: "/live-sessions", label: "Live Sessions", desc: "Real-time community events" }
+        { path: "/collaboration-hub", label: "Collaboration Hub", desc: "Lead collaborative projects" },
+        { path: "/community", label: "Collaborative Collections", desc: "Full participation" },
+        { path: "/community-forum", label: "Forum", desc: "Read and post access" },
+        { path: "/live-sessions", label: "Live Sessions", desc: "Attend and limited hosting" }
       ]
     },
     {
@@ -152,29 +127,14 @@ export function UltraDeploymentSafeHeader() {
       ]
     },
     {
-      key: "vip",
-      label: "VIP Lounge",
-      items: [
-        { path: "/vip-lounge", label: "VIP Dashboard", desc: "Platform Owner exclusive dashboard" },
-        { path: "/nexus-one/select-traits", label: "Nexus-One Character Builder", desc: "Advanced AI persona creation tool" },
-        { path: "/email-broadcast", label: "Email Broadcast", desc: "Send platform updates to users" },
-        { path: "/platform-owner-analytics", label: "Admin Analytics", desc: "Platform administration metrics" },
-        { path: "/user-management", label: "User Management", desc: "Manage platform users" }
-      ]
-    },
-    {
       key: "account",
       label: "Account",
       items: [
-        { path: "/profile", label: "Profile", desc: "Profile management" },
-        { path: "/theme-settings", label: "Theme Customization", desc: "Personalized themes and colors" },
-        { path: "/payment-management", label: "Payment Management", desc: "Billing & subscriptions" },
-        { path: "/enterprise-analytics", label: "Platform Owner Analytics", desc: "Advanced business intelligence" },
-        { path: "/platform-settings", label: "Platform Settings", desc: "Admin controls and testing" },
-        { path: "/tag-management", label: "Tag Management", desc: "Manage platform-wide content tags" },
-        { path: "/founding-members", label: "Founding Members", desc: "Member management" },
-        { path: "/notifications", label: "Notifications", desc: "Activity updates" },
-        { path: "/email-templates", label: "Email Templates", desc: "Notification template management" }
+        { path: "/profile", label: "Profile", desc: "Account settings" },
+        { path: "/theme-settings", label: "Preferences", desc: "User application settings" },
+        { path: "/platform-settings", label: "Platform Settings", desc: "Platform Owner admin controls" },
+        { path: "/enterprise-analytics", label: "Platform Analytics", desc: "Platform Owner comprehensive platform metrics" },
+        { path: "/founding-members", label: "Founding Members", desc: "Platform Owner founding member roster" }
       ]
     }
   ];
