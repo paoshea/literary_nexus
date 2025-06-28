@@ -20,6 +20,7 @@ export function UltraDeploymentSafeHeader() {
     analytics: true,
     community: true,
     discover: true,
+    vip: true,
     account: true
   });
 
