@@ -75,8 +75,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
     icon: FileText,
     items: [
       { href: "/self-publishing-marketplace", label: "Marketplace", description: "Publish and sell books" },
-      { href: "/book-submission", label: "Book Submission", description: "Submit books for publishing" },
-      { href: "/revenue-analytics", label: "Revenue Analytics", description: "Sales and earnings tracking" }
+      { href: "/book-submission", label: "Book Submission", description: "Submit books for publishing" }
     ]
   },
   {
@@ -97,6 +96,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/achievements", label: "Achievements", description: "Unlock milestones and track progress" },
       { href: "/reading-stats", label: "Reading Analytics", description: "Reading progress tracking and insights" },
       { href: "/writing-analytics", label: "Writing Analytics", description: "Author insights and writing metrics" },
+      { href: "/revenue-analytics", label: "Self-Publisher Revenue", description: "Sales and earnings tracking" },
       { href: "/publisher-dashboard", label: "Publisher Analytics", description: "Business analytics and insights" },
       { href: "/tag-analysis", label: "Tag Analysis", description: "Comprehensive tag usage insights and trends" },
       { href: "/real-time-analytics", label: "Real-Time Analytics", description: "Live platform performance metrics" },

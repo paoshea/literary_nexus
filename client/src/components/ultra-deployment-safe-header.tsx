@@ -109,7 +109,6 @@ export function UltraDeploymentSafeHeader() {
       label: "Self-Publishing",
       items: [
         { path: "/self-publishing-marketplace", label: "Self-Publishing Marketplace", desc: "Publish and sell your books" },
-        { path: "/sales-analytics", label: "Sales Analytics", desc: "Revenue tracking and performance" },
         { path: "/submissions", label: "Submissions", desc: "Manuscript submission system" },
         { path: "/docs/SELF_PUBLISHER.md", label: "Self-Publisher Guide", desc: "Complete self-publisher business documentation" }
       ]
@@ -132,6 +131,7 @@ export function UltraDeploymentSafeHeader() {
         { path: "/achievements", label: "Achievements", desc: "Unlock milestones and track progress" },
         { path: "/reading-stats", label: "Reading Analytics", desc: "Reading progress tracking and insights" },
         { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights and writing metrics" },
+        { path: "/sales-analytics", label: "Self-Publisher Revenue", desc: "Revenue tracking and performance" },
         { path: "/publisher-dashboard", label: "Publisher Analytics", desc: "Business analytics and insights" },
         { path: "/tag-analysis", label: "Tag Analysis", desc: "Comprehensive tag usage insights and trends" },
         { path: "/real-time-analytics", label: "Real-Time Analytics", desc: "Live platform performance metrics" },
