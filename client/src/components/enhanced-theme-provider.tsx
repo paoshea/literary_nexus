@@ -20,9 +20,6 @@ interface EnhancedThemeContextType {
   availableThemes: ThemeOption[];
   previewTheme: (themeId: string) => void;
   resetPreview: () => void;
-  availableThemes: ThemeOption[];
-  previewTheme: (themeId: string) => void;
-  resetPreview: () => void;
 }
 
 interface ThemeOption {
@@ -78,7 +75,7 @@ const EnhancedThemeContext = createContext<EnhancedThemeContextType | undefined>
 
 export function EnhancedThemeProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<ThemeSettings>({
-    baseTheme: 'system',
+    baseTheme: 'dark',
     tierTheme: 'tier-personalized',
     timeAdaptive: 'time-adaptive',
     animationLevel: 'standard',
