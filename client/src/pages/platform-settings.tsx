@@ -85,7 +85,7 @@ function TestZoneWithNotifications() {
       const plansResponse = await apiRequest('GET', '/api/subscription/plans');
       const plansData = await plansResponse.json();
       
-      setSubscriptionResults(prev => ({
+      setSubscriptionResults((prev: any) => ({
         ...prev,
         apiTests: {
           plans: plansData,

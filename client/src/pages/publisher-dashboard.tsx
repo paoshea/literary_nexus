@@ -560,11 +560,11 @@ export default function PublisherDashboard() {
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
                           <span className="text-xs font-medium">
-                            {author.name ? author.name.split(' ').map(n => n[0]).join('') : (author.firstName?.[0] || '') + (author.lastName?.[0] || '') || author.email?.[0] || '?'}
+                            {author.name ? author.name.split(' ').map(n => n[0]).join('') : author.email?.[0] || '?'}
                           </span>
                         </div>
                         <div>
-                          <p className="font-medium">{author.name || `${author.firstName || ''} ${author.lastName || ''}`.trim() || author.email}</p>
+                          <p className="font-medium">{author.name || author.email}</p>
                           <p className="text-sm text-muted-foreground">{author.booksPublished || 0} books</p>
                         </div>
                       </div>
@@ -671,11 +671,11 @@ export default function PublisherDashboard() {
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
                           <span className="text-xs font-medium">
-                            {author.name ? author.name.split(' ').map(n => n[0]).join('') : (author.firstName?.[0] || '') + (author.lastName?.[0] || '') || author.email?.[0] || '?'}
+                            {author.name ? author.name.split(' ').map(n => n[0]).join('') : author.email?.[0] || '?'}
                           </span>
                         </div>
                         <div>
-                          <div className="font-medium">{author.name || `${author.firstName || ''} ${author.lastName || ''}`.trim() || author.email}</div>
+                          <div className="font-medium">{author.name || author.email}</div>
                           <div className="text-sm text-muted-foreground">{author.email}</div>
                         </div>
                       </div>
