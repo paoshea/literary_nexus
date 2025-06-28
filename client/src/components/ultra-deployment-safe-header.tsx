@@ -73,9 +73,10 @@ export function UltraDeploymentSafeHeader() {
       ]
     },
     {
-      key: "author",
-      label: "Author",
+      key: "writing",
+      label: "Writing",
       items: [
+        { path: "/writer-dashboard", label: "Author's Library", desc: "Your writing workspace and book collection" },
         { path: "/author-books", label: "Create & Edit Books", desc: "Write and manage books" },
         { path: "/bullet-journal", label: "Bullet Journal", desc: "Daily journal, goals, and AI prompts" },
 
