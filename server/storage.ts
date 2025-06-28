@@ -7705,23 +7705,23 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateEmailTemplate(templateId: number, templateData: any): Promise<any> {
-    const templateIndex = this.emailTemplatesCache.findIndex(t => t.id === templateId);
+    const templateIndex = this.emailTemplatesCache.findIndex((t: any) => t.id === templateId);
     
     if (templateIndex !== -1) {
       this.emailTemplatesCache[templateIndex] = {
-        ...this.emailTemplatesCache[templateIndex],
-        ...templateData,
+        ...(this.emailTemplatesCache[templateIndex] as any),
+        ...(templateData as any),
         updatedAt: new Date().toISOString()
       };
       console.log(`Updated email template ${templateId} in storage:`, templateData.templateName);
       return this.emailTemplatesCache[templateIndex];
     } else {
       await this.getEmailTemplates();
-      const retryIndex = this.emailTemplatesCache.findIndex(t => t.id === templateId);
+      const retryIndex = this.emailTemplatesCache.findIndex((t: any) => t.id === templateId);
       if (retryIndex !== -1) {
         this.emailTemplatesCache[retryIndex] = {
-          ...this.emailTemplatesCache[retryIndex],
-          ...templateData,
+          ...(this.emailTemplatesCache[retryIndex] as any),
+          ...(templateData as any),
           updatedAt: new Date().toISOString()
         };
         return this.emailTemplatesCache[retryIndex];
@@ -7731,7 +7731,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createEmailTemplate(templateData: any): Promise<any> {
-    const newId = Math.max(...this.emailTemplatesCache.map(t => t.id), 0) + 1;
+    const newId = Math.max(...this.emailTemplatesCache.map((t: any) => t.id), 0) + 1;
     const newTemplate = {
       id: newId,
       ...templateData,
@@ -8147,7 +8147,7 @@ export class DatabaseStorage implements IStorage {
     // Calculate streak
     let currentStreak = 0;
     const today = new Date().toISOString().split('T')[0];
-    const entryDates = [...new Set(entries.map(e => e.entryDate))].sort().reverse();
+    const entryDates = [...new Set(entries.map((e: any) => e.entryDate))].sort().reverse();
 
     if (entryDates.length > 0) {
       let checkDate = today;
@@ -8217,6 +8217,170 @@ export class DatabaseStorage implements IStorage {
     }
 
     return achievements;
+  }
+
+  // Stub implementations for missing IStorage interface methods
+  async assignChapterToAuthor(chapterId: number, userId: string, color: string): Promise<Chapter> {
+    const chapter = await this.getChapter(chapterId);
+    if (!chapter) throw new Error('Chapter not found');
+    return this.updateChapter(chapterId, { authorColor: color });
+  }
+
+  async updateChapterColor(chapterId: number, color: string, userId: string): Promise<Chapter> {
+    return this.updateChapter(chapterId, { authorColor: color });
+  }
+
+  async startChapterEditing(chapterId: number, userId: string): Promise<Chapter> {
+    return this.updateChapter(chapterId, { isBeingEdited: true, currentEditorId: userId });
+  }
+
+  async endChapterEditing(chapterId: number, userId: string): Promise<Chapter> {
+    return this.updateChapter(chapterId, { isBeingEdited: false, currentEditorId: null });
+  }
+
+  async lockChapter(chapterId: number, userId: string, reason?: string): Promise<Chapter> {
+    return this.updateChapter(chapterId, { isLocked: true, lockedBy: userId, lockReason: reason });
+  }
+
+  async unlockChapter(chapterId: number, userId: string): Promise<Chapter> {
+    return this.updateChapter(chapterId, { isLocked: false, lockedBy: null, lockReason: null });
+  }
+
+  async addCollaborator(chapterId: number, userId: string, collaboratorId: string): Promise<Chapter> {
+    const chapter = await this.getChapter(chapterId);
+    if (!chapter) throw new Error('Chapter not found');
+    return chapter;
+  }
+
+  async removeCollaborator(chapterId: number, userId: string, collaboratorId: string): Promise<Chapter> {
+    const chapter = await this.getChapter(chapterId);
+    if (!chapter) throw new Error('Chapter not found');
+    return chapter;
+  }
+
+  async getChapterCollaborationHistory(chapterId: number): Promise<any[]> {
+    return [];
+  }
+
+  async getBookChaptersWithColors(bookId: number): Promise<any[]> {
+    const chapters = await this.getBookChapters(bookId);
+    return chapters.map(chapter => ({
+      ...chapter,
+      authorColor: chapter.authorColor || '#3B82F6'
+    }));
+  }
+
+  async getUserReactionForChapter(userId: string, chapterId: number): Promise<EmojiReaction[]> {
+    const reactions = await db.select()
+      .from(emojiReactions)
+      .where(and(eq(emojiReactions.userId, userId), eq(emojiReactions.chapterId, chapterId)));
+    return reactions;
+  }
+
+  async updateEmojiReaction(userId: string, chapterId: number, emoji: string, intensity?: number): Promise<EmojiReaction> {
+    const existingReaction = await db.select()
+      .from(emojiReactions)
+      .where(and(eq(emojiReactions.userId, userId), eq(emojiReactions.chapterId, chapterId), eq(emojiReactions.emoji, emoji)))
+      .limit(1);
+
+    if (existingReaction.length > 0) {
+      const [updated] = await db.update(emojiReactions)
+        .set({ intensity: intensity || 1, updatedAt: new Date() })
+        .where(eq(emojiReactions.id, existingReaction[0].id))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db.insert(emojiReactions)
+        .values({
+          userId,
+          chapterId,
+          emoji,
+          intensity: intensity || 1,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        })
+        .returning();
+      return created;
+    }
+  }
+
+  async deleteEmojiReaction(userId: string, chapterId: number, emoji: string): Promise<void> {
+    await db.delete(emojiReactions)
+      .where(and(eq(emojiReactions.userId, userId), eq(emojiReactions.chapterId, chapterId), eq(emojiReactions.emoji, emoji)));
+  }
+
+  async getReactionSummary(chapterId: number): Promise<any> {
+    const reactions = await db.select()
+      .from(emojiReactions)
+      .where(eq(emojiReactions.chapterId, chapterId));
+
+    const summary: Record<string, { count: number; totalIntensity: number }> = {};
+    reactions.forEach(reaction => {
+      if (!summary[reaction.emoji]) {
+        summary[reaction.emoji] = { count: 0, totalIntensity: 0 };
+      }
+      summary[reaction.emoji].count++;
+      summary[reaction.emoji].totalIntensity += reaction.intensity || 1;
+    });
+
+    return summary;
+  }
+
+  async getWritingStreak(userId: string): Promise<any> {
+    const sessions = await db.select()
+      .from(writingSessionTimers)
+      .where(eq(writingSessionTimers.userId, userId))
+      .orderBy(desc(writingSessionTimers.sessionDate));
+
+    let currentStreak = 0;
+    let longestStreak = 0;
+    let tempStreak = 0;
+    const today = new Date().toISOString().split('T')[0];
+    
+    if (sessions.length > 0) {
+      let checkDate = today;
+      for (const session of sessions) {
+        const sessionDate = session.sessionDate.toISOString().split('T')[0];
+        if (sessionDate === checkDate || 
+            (new Date(checkDate).getTime() - new Date(sessionDate).getTime()) === 86400000) {
+          tempStreak++;
+          if (sessionDate === today || checkDate === today) {
+            currentStreak = tempStreak;
+          }
+          longestStreak = Math.max(longestStreak, tempStreak);
+          checkDate = sessionDate;
+        } else {
+          break;
+        }
+      }
+    }
+
+    return {
+      currentStreak,
+      longestStreak,
+      totalSessions: sessions.length,
+      lastSessionDate: sessions[0]?.sessionDate || null
+    };
+  }
+
+  async getUserRewards(userId: string): Promise<any[]> {
+    return [];
+  }
+
+  async recordWritingSession(userId: string, wordCount: number): Promise<any> {
+    const sessionData = {
+      userId,
+      sessionDate: new Date(),
+      wordsWritten: wordCount,
+      sessionDuration: 0,
+      goalMet: false
+    };
+
+    const [session] = await db.insert(writingSessionTimers)
+      .values(sessionData)
+      .returning();
+
+    return session;
   }
 }
 
