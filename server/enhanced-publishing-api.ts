@@ -512,4 +512,4 @@ router.get('/publishing/limits/:userId', requireAuth, async (req, res) => {
   }
 });
 
-export { router as enhancedPublishingApi };
+export default router;

@@ -9842,6 +9842,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Enhanced Publishing API Routes Integration
+  app.use('/api/publishing', enhancedPublishingApi);
+
 
 
 
