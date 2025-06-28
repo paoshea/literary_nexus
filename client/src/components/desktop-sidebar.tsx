@@ -75,7 +75,8 @@ const DESKTOP_NAVIGATION_CONFIG = [
     icon: FileText,
     items: [
       { href: "/self-publishing-marketplace", label: "Marketplace", description: "Publish and sell books" },
-      { href: "/book-submission", label: "Book Submission", description: "Submit books for publishing" }
+      { href: "/book-submission", label: "Book Submission", description: "Submit books for publishing" },
+      { href: "/docs/SELF_PUBLISHER.md", label: "Self-Publisher Guide", description: "Complete self-publisher business documentation" }
     ]
   },
   {
@@ -85,7 +86,8 @@ const DESKTOP_NAVIGATION_CONFIG = [
     items: [
       { href: "/enhanced-publisher-dashboard", label: "Publishing Dashboard", description: "Advanced publisher tools with Overview/Authors/Revenue/Submissions" },
       { href: "/publisher-organizations", label: "Organizations", description: "Manage publishing organizations" },
-      { href: "/payment-management", label: "Payment Systems", description: "Revenue processing" }
+      { href: "/payment-management", label: "Payment Systems", description: "Revenue processing" },
+      { href: "/docs/PUBLISHER.md", label: "Publisher Guide", description: "Complete publisher organizational documentation" }
     ]
   },
   {
@@ -101,6 +103,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/tag-analysis", label: "Tag Analysis", description: "Comprehensive tag usage insights and trends" },
       { href: "/real-time-analytics", label: "Real-Time Analytics", description: "Live platform performance metrics" },
       { href: "/predictive-analytics", label: "Predictive Analytics", description: "AI-powered forecasting and trends" },
+      { href: "/collaboration-analytics", label: "Collaboration Analytics", description: "Community engagement and collaboration metrics" },
       { href: "/prediction-reports", label: "Predictive Reports", description: "Detailed ML prediction analysis with confidence scoring" }
     ]
   },
