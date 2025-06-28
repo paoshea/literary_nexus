@@ -223,7 +223,7 @@ export default function EnhancedPredictiveAnalytics() {
       {/* Header */}
       <div className="flex flex-col gap-4">
         <div className="text-center sm:text-left">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">Enhanced Predictive Analytics</h1>
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">Predictive Analytics</h1>
           <p className="text-xs sm:text-sm lg:text-base text-muted-foreground mt-1">
             AI-powered machine learning forecasting with comprehensive validation
           </p>
