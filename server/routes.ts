@@ -6542,7 +6542,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied. Platform admin required." });
       }
 
-      const adminUsers = await storage.getAdminUsers();
+      const adminUsers = await storage.getAdminUsers(1, 50);
       res.json(adminUsers);
     } catch (error) {
       console.error("Error fetching admin users:", error);
@@ -14797,7 +14797,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const { notificationId } = req.params;
-      const notification = await storage.markNotificationAsRead(parseInt(notificationId), userId);
+      const notification = await storage.markNotificationAsRead(parseInt(notificationId));
       
       res.json(notification);
     } catch (error) {

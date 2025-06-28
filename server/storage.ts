@@ -2397,7 +2397,7 @@ export class DatabaseStorage implements IStorage {
     return {
       totalQueries: totalResult[0]?.totalQueries || 0,
       totalCost: Number(totalResult[0]?.totalCost || 0),
-      usageByFeature: usageByFeature.map(item => ({
+      usageByFeature: usageByFeature.map((item: any) => ({
         featureType: item.featureType,
         queries: item.totalQueries,
         cost: Number(item.totalCost),
@@ -3496,7 +3496,7 @@ export class DatabaseStorage implements IStorage {
 
       // Add chapter count and other metrics
       const enrichedMetrics = await Promise.all(
-        authorsMetrics.map(async (author) => {
+        authorsMetrics.map(async (author: any) => {
           const chaptersResult = await db
             .select({ count: count() })
             .from(chapters)
@@ -3923,7 +3923,7 @@ export class DatabaseStorage implements IStorage {
         .select({
           id: users.id,
           email: users.email,
-          organizationId: users.organizationId,
+          platformRole: users.platformRole,
           lastActivityAt: users.updatedAt,
           sessionDuration: sql<string>`EXTRACT(EPOCH FROM (NOW() - ${users.updatedAt})) || 'm'`,
           currentActivity: sql<string>`'Browsing'` // Default activity
@@ -3938,9 +3938,9 @@ export class DatabaseStorage implements IStorage {
         .orderBy(desc(users.updatedAt))
         .limit(50);
 
-      return onlineUsers.map(user => ({
+      return onlineUsers.map((user: any) => ({
         ...user,
-        organizationName: user.organizationId ? 'Organization User' : 'Individual User'
+        organizationName: user.platformRole || 'Individual User'
       }));
     } catch (error) {
       console.error('Error fetching online users:', error);
