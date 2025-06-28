@@ -37,10 +37,18 @@
   --glass-bg-secondary: rgba(255, 255, 255, 0.15);
   --glass-bg-tertiary: rgba(255, 255, 255, 0.1);
   
+  /* WCAG 2.1 AA Focus Ring Colors - Light Theme */
+  --glass-focus-ring-primary: rgba(59, 130, 246, 0.6);
+  --glass-focus-ring-secondary: rgba(59, 130, 246, 0.3);
+  
   /* Dark Mode Glass Variants */
   --glass-bg-dark-primary: rgba(16, 20, 24, 0.8);
   --glass-bg-dark-secondary: rgba(16, 20, 24, 0.6);
   --glass-bg-dark-tertiary: rgba(16, 20, 24, 0.4);
+  
+  /* Dark Theme Focus Ring Colors */
+  --glass-focus-ring-dark-primary: rgba(100, 200, 255, 0.6);
+  --glass-focus-ring-dark-secondary: rgba(100, 200, 255, 0.3);
   
   /* Border Colors */
   --glass-border-light: rgba(255, 255, 255, 0.2);
@@ -148,15 +156,19 @@
   --destructive-foreground: 0 0% 100%;
   --ring: 0 0% 50%;
   
-  /* Contrast Glass Variants */
-  --glass-bg-primary: rgba(0, 0, 0, 0.9);
-  --glass-bg-secondary: rgba(0, 0, 0, 0.8);
-  --glass-bg-tertiary: rgba(0, 0, 0, 0.7);
-  --glass-border-light: rgba(255, 255, 255, 0.5);
-  --glass-border-dark: rgba(255, 255, 255, 0.3);
-  --glass-blur-medium: blur(8px);
-  --glass-gradient-primary: linear-gradient(135deg, rgba(0, 0, 0, 0.95), rgba(0, 0, 0, 0.8));
-  --glass-gradient-accent: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05));
+  /* Enhanced Contrast Glass Variants for Accessibility */
+  --glass-bg-primary: rgba(0, 0, 0, 0.95);
+  --glass-bg-secondary: rgba(0, 0, 0, 0.9);
+  --glass-bg-tertiary: rgba(0, 0, 0, 0.85);
+  --glass-border-light: rgba(255, 255, 255, 0.8);
+  --glass-border-dark: rgba(255, 255, 255, 0.6);
+  --glass-blur-medium: blur(6px);
+  --glass-gradient-primary: linear-gradient(135deg, rgba(0, 0, 0, 0.98), rgba(0, 0, 0, 0.9));
+  --glass-gradient-accent: linear-gradient(135deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.1));
+  
+  /* High Contrast Focus Ring Colors for WCAG 2.1 AA Compliance */
+  --glass-focus-ring-primary: rgba(255, 255, 255, 0.9);
+  --glass-focus-ring-secondary: rgba(255, 255, 255, 0.7);
 }
 
 /* Blue Hour theme */
@@ -366,36 +378,86 @@
   transition: all 0.1s ease;
 }
 
-/* Glass Focus States */
+/* Enhanced Glass Focus States - WCAG 2.1 AA Compliant */
 .glass-focus:focus {
   outline: none;
-  box-shadow: 0 0 0 3px var(--glass-border-light);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.6);
   backdrop-filter: var(--glass-blur-strong);
 }
 
-/* Glass Input Fields */
+/* High Contrast Theme Focus Enhancement */
+.contrast .glass-focus:focus {
+  box-shadow: 0 0 0 4px var(--glass-focus-ring-primary);
+  border: 2px solid rgba(255, 255, 255, 1);
+}
+
+/* Glass Input Fields with Enhanced Accessibility */
 .glass-input {
   background: var(--glass-bg-secondary);
   backdrop-filter: var(--glass-blur-light);
   border: 1px solid var(--glass-border-light);
   border-radius: 0.75rem;
   transition: all 0.2s ease;
+  color: hsl(var(--foreground));
 }
 
+/* WCAG 2.1 AA Compliant Focus States */
 .glass-input:focus {
   background: var(--glass-bg-primary);
   backdrop-filter: var(--glass-blur-medium);
-  border-color: var(--glass-border-light);
-  box-shadow: 0 0 0 3px var(--glass-border-dark);
+  border-color: rgba(59, 130, 246, 0.8);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+  outline: none;
 }
 
-/* Glass Button Variants */
+/* Enhanced High Contrast Input Focus */
+.contrast .glass-input:focus {
+  background: rgba(0, 0, 0, 0.98);
+  border-color: var(--glass-focus-ring-primary);
+  box-shadow: 0 0 0 4px var(--glass-focus-ring-secondary);
+  color: rgba(255, 255, 255, 1);
+}
+
+/* Theme-Specific Focus Enhancements */
+.dark .glass-input:focus {
+  border-color: rgba(100, 200, 255, 0.8);
+  box-shadow: 0 0 0 3px rgba(100, 200, 255, 0.3);
+}
+
+.warm .glass-input:focus {
+  border-color: rgba(251, 191, 36, 0.8);
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.3);
+}
+
+.blue-hour .glass-input:focus {
+  border-color: rgba(147, 197, 253, 0.8);
+  box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.3);
+}
+
+/* Enhanced Glass Button Variants with Text Readability */
 .glass-button {
   background: var(--glass-bg-primary);
   backdrop-filter: var(--glass-blur-medium);
   border: 1px solid var(--glass-border-light);
   border-radius: 0.75rem;
   transition: all 0.2s ease;
+  color: hsl(var(--foreground));
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  position: relative;
+}
+
+/* Button Text Enhancement for Better Readability */
+.glass-button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
 }
 
 .glass-button:hover {
@@ -403,6 +465,37 @@
   backdrop-filter: var(--glass-blur-strong);
   transform: translateY(-1px);
   box-shadow: var(--glass-shadow-subtle);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* High Contrast Button Enhancements */
+.contrast .glass-button {
+  background: rgba(0, 0, 0, 0.95);
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  color: rgba(255, 255, 255, 1);
+  text-shadow: none;
+}
+
+.contrast .glass-button:hover {
+  background: rgba(0, 0, 0, 0.98);
+  border-color: rgba(255, 255, 255, 1);
+  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.2);
+}
+
+/* Theme-Specific Button Text Enhancements */
+.dark .glass-button {
+  color: hsl(var(--foreground));
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.warm .glass-button {
+  color: hsl(var(--foreground));
+  text-shadow: 0 1px 2px rgba(30, 20, 0, 0.3);
+}
+
+.blue-hour .glass-button {
+  color: hsl(var(--foreground));
+  text-shadow: 0 1px 2px rgba(0, 10, 30, 0.4);
 }
 
 /* Glass Navigation Elements */
@@ -498,29 +591,63 @@
   box-shadow: var(--glass-shadow-prominent);
 }
 
-/* Theme-Specific Glass Overrides */
+/* Enhanced Theme-Specific Glass Overrides for Accessibility */
+
+/* High Contrast Theme - Maximum Accessibility */
+.contrast .glass-card,
+.contrast .glass-modal,
+.contrast .glass-widget {
+  background: rgba(0, 0, 0, 0.95);
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(6px);
+  color: rgba(255, 255, 255, 1);
+}
+
+.contrast .glass-nav,
+.contrast .glass-sidebar {
+  background: rgba(0, 0, 0, 0.98);
+  border-color: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(4px);
+}
+
+/* Warm Reading Theme Glass Variants */
 .warm .glass-card,
 .warm .glass-widget {
   background: var(--glass-bg-warm);
   border-color: var(--glass-border-warm);
 }
 
+/* Dark Premium Theme Glass Variants */
 .dark .glass-card,
 .dark .glass-widget {
   background: var(--glass-bg-dark);
   border-color: var(--glass-border-dark);
 }
 
-.high-contrast .glass-card,
-.high-contrast .glass-widget {
-  background: var(--glass-bg-contrast);
-  border-color: var(--glass-border-contrast);
-}
-
+/* Blue Hour Theme Glass Variants */
 .blue-hour .glass-card,
 .blue-hour .glass-widget {
   background: var(--glass-bg-blue);
   border-color: var(--glass-border-blue);
+}
+
+/* Enhanced Glass Text Visibility Across Themes */
+.contrast .glass-card *,
+.contrast .glass-modal *,
+.contrast .glass-widget * {
+  color: rgba(255, 255, 255, 1) !important;
+  text-shadow: none !important;
+}
+
+.contrast .glass-button * {
+  color: rgba(255, 255, 255, 1) !important;
+}
+
+/* Glass Component Focus Visibility Enhancement */
+.contrast .glass-card:focus-within,
+.contrast .glass-modal:focus-within,
+.contrast .glass-widget:focus-within {
+  box-shadow: 0 0 0 4px var(--glass-focus-ring-primary);
 }
 
 /* Browser Compatibility Fallbacks */
