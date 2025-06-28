@@ -144,12 +144,12 @@ export function DesktopSidebar() {
       if (saved) {
         setExpanded(new Set(JSON.parse(saved)));
       } else {
-        // Default: expand all sections for complete feature access
-        setExpanded(new Set(DESKTOP_NAVIGATION_CONFIG.map(s => s.id)));
+        // Default: expand only Reading and Author sections
+        setExpanded(new Set(['reading', 'writing']));
       }
     } catch {
-      // Fallback: expand all sections
-      setExpanded(new Set(DESKTOP_NAVIGATION_CONFIG.map(s => s.id)));
+      // Fallback: expand only Reading and Author sections
+      setExpanded(new Set(['reading', 'writing']));
     }
   }, []);
 

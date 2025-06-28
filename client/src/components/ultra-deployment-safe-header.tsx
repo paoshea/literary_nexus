@@ -15,13 +15,12 @@ export function UltraDeploymentSafeHeader() {
     home: true,
     reading: true,
     author: true,
-    'self-publishing': true,
-    publishing: true,
-    analytics: true,
-    community: true,
-    discover: true,
-    vip: true,
-    account: true
+    'self-publishing': false,
+    publishing: false,
+    analytics: false,
+    community: false,
+    vip: false,
+    account: false
   });
 
   // Safari mobile cache invalidation
