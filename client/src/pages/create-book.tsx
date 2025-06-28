@@ -198,7 +198,7 @@ export default function CreateBook() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mb-6 md:mb-8">
-          <Link href="/self-publishing">
+          <Link href="/self-publishing-marketplace">
             <Button variant="ghost" className="mb-4" size="sm">
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back to Dashboard

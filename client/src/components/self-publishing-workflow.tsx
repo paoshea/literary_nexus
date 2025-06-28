@@ -58,7 +58,7 @@ export function SelfPublishingWorkflow({ book }: SelfPublishingWorkflowProps) {
       });
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
       queryClient.invalidateQueries({ queryKey: ["/api/self-publishing/limits"] });
-      navigate("/self-publishing");
+      navigate("/self-publishing-marketplace");
     },
     onError: (error: any) => {
       toast({
