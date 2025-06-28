@@ -841,14 +841,23 @@ export class DatabaseStorage implements IStorage {
   async updateUserSubscription(userId: string, tier: string, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User>;
   async updateUserSubscription(userId: string, updates: Partial<InsertUserSubscription>): Promise<User>;
   async updateUserSubscription(userId: string, tierOrUpdates: string | Partial<InsertUserSubscription>, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User> {
+    const updateData: any = {
+      updatedAt: new Date()
+    };
+    
+    if (typeof tierOrUpdates === 'string') {
+      updateData.subscriptionTier = tierOrUpdates;
+      if (stripeCustomerId) updateData.stripeCustomerId = stripeCustomerId;
+      if (stripeSubscriptionId) updateData.stripeSubscriptionId = stripeSubscriptionId;
+    } else {
+      // For subscription object updates, only update user fields that exist
+      if (stripeCustomerId) updateData.stripeCustomerId = stripeCustomerId;
+      if (stripeSubscriptionId) updateData.stripeSubscriptionId = stripeSubscriptionId;
+    }
+    
     const [user] = await db
       .update(users)
-      .set({ 
-        subscriptionTier: typeof tierOrUpdates === 'string' ? tierOrUpdates : tierOrUpdates.subscriptionTier,
-        stripeCustomerId,
-        stripeSubscriptionId,
-        updatedAt: new Date()
-      })
+      .set(updateData)
       .where(eq(users.id, userId))
       .returning();
     return user;
@@ -2943,9 +2952,9 @@ export class DatabaseStorage implements IStorage {
     const [updatedStats] = await db
       .update(userWritingStats)
       .set({
-        totalWritingTime: currentStats.totalWritingTime + (updates.totalWritingTime || 0),
-        totalWordsWritten: currentStats.totalWordsWritten + (updates.totalWordsWritten || 0),
-        totalSessions: currentStats.totalSessions + (updates.totalSessions || 0),
+        totalWritingTime: (currentStats.totalWritingTime || 0) + (updates.totalWritingTime || 0),
+        totalWordsWritten: (currentStats.totalWordsWritten || 0) + (updates.totalWordsWritten || 0),
+        totalSessions: (currentStats.totalSessions || 0) + (updates.totalSessions || 0),
         lastWritingDate: updates.lastWritingDate || currentStats.lastWritingDate,
         updatedAt: new Date()
       })
@@ -2982,7 +2991,7 @@ export class DatabaseStorage implements IStorage {
           if (criteria.session_duration && sessionData.sessionDuration >= criteria.session_duration) {
             shouldAward = true;
           }
-          if (criteria.sessions_completed && userStats && userStats.totalSessions >= criteria.sessions_completed) {
+          if (criteria.sessions_completed && userStats && (userStats.totalSessions || 0) >= criteria.sessions_completed) {
             shouldAward = true;
           }
           break;
@@ -2991,7 +3000,7 @@ export class DatabaseStorage implements IStorage {
           if (criteria.words_in_session && sessionData.wordsWritten >= criteria.words_in_session) {
             shouldAward = true;
           }
-          if (criteria.total_words && userStats && userStats.totalWordsWritten >= criteria.total_words) {
+          if (criteria.total_words && userStats && (userStats.totalWordsWritten || 0) >= criteria.total_words) {
             shouldAward = true;
           }
           if (criteria.words_per_minute) {
@@ -3003,7 +3012,7 @@ export class DatabaseStorage implements IStorage {
           break;
 
         case 'consistency':
-          if (criteria.streak_days && userStats && userStats.currentStreak >= criteria.streak_days) {
+          if (criteria.streak_days && userStats && (userStats.currentStreak || 0) >= criteria.streak_days) {
             shouldAward = true;
           }
           break;
@@ -3023,7 +3032,7 @@ export class DatabaseStorage implements IStorage {
           // Add to user's achievements
           await this.addUserAchievement(userId, reward.id);
           // Award points
-          await this.addUserPoints(userId, reward.pointsValue || reward.pointsAwarded || 0);
+          await this.addUserPoints(userId, reward.pointsValue || 0);
         }
       }
     }
@@ -6527,7 +6536,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Additional missing methods
-
+  async getUserByStripeCustomerId(stripeCustomerId: string): Promise<User | undefined> {
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.stripeCustomerId, stripeCustomerId))
+      .limit(1);
+    return user;
+  }
 
   async getAllUsers(): Promise<User[]> {
     try {
