@@ -4604,7 +4604,7 @@ export class DatabaseStorage implements IStorage {
           const bookResult = await db
             .select({
               title: books.title,
-              authorName: books.authorName,
+              authorName: books.author,
             })
             .from(books)
             .where(eq(books.id, quote.bookId))
@@ -4987,7 +4987,7 @@ export class DatabaseStorage implements IStorage {
         .from(bookSales)
         .innerJoin(books, eq(bookSales.bookId, books.id))
         .where(eq(bookSales.buyerId, userId))
-        .orderBy(desc(bookSales.purchasedAt));
+        .orderBy(desc(bookSales.purchaseDate));
 
       return purchasedBooks;
     } catch (error) {
@@ -5010,7 +5010,7 @@ export class DatabaseStorage implements IStorage {
           addedAt: bookWishlist.addedAt,
           isPurchased: sql<boolean>`EXISTS(
             SELECT 1 FROM ${bookSales} 
-            WHERE ${bookSales.userId} = ${userId} 
+            WHERE ${bookSales.buyerId} = ${userId} 
             AND ${bookSales.bookId} = ${books.id}
           )`
         })
@@ -5092,9 +5092,9 @@ export class DatabaseStorage implements IStorage {
         .from(bookSales)
         .where(
           and(
-            eq(bookSales.userId, userId),
+            eq(bookSales.buyerId, userId),
             eq(bookSales.bookId, bookId),
-            eq(bookSales.status, 'completed')
+            eq(bookSales.paymentStatus, 'completed')
           )
         )
         .limit(1);
