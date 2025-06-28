@@ -80,7 +80,7 @@ export default function CommunitySection() {
         <div className="flex items-center space-x-2 sm:space-x-3">
           <Users className="w-6 h-6 sm:w-8 sm:h-8 text-primary flex-shrink-0" />
           <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">Community</h1>
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">Collaborative Collections</h1>
             <p className="text-sm sm:text-base text-muted-foreground break-words">
               Collaborative quote collections and community books
             </p>
