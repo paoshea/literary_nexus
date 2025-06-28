@@ -74,7 +74,8 @@ export function UltraDeploymentSafeHeader() {
         { path: "/reading-stats", label: "Reading Analytics", desc: "Reading progress tracking" },
         { path: "/reader-gamification", label: "Reading Achievements", desc: "Goals and progress" },
         { path: "/book-clubs", label: "Book Clubs", desc: "Community reading" },
-        { path: "/tag-recommendations", label: "Tag Discovery", desc: "Find relevant tags for your content" }
+        { path: "/tag-recommendations", label: "Tag Discovery", desc: "Find relevant tags for your content" },
+        { path: "/reading-timer", label: "Session Timer", desc: "Track reading time and focus" }
       ]
     },
     {
@@ -92,6 +93,7 @@ export function UltraDeploymentSafeHeader() {
         { path: "/multimedia-tools", label: "Media Tools", desc: "Professional media processing" },
         { path: "/author-gamification", label: "Author Achievements", desc: "Writing progress tracking" },
         { path: "/ai-assistant", label: "AI Assistant", desc: "AI writing assistance" },
+        { path: "/author-management", label: "Author Hub", desc: "Publishing business management" },
         { path: "/docs/AUTHOR.md", label: "Author Guide", desc: "Complete author journey documentation" }
       ]
     },
@@ -101,7 +103,6 @@ export function UltraDeploymentSafeHeader() {
       items: [
         { path: "/self-publishing-marketplace", label: "Self-Publishing Marketplace", desc: "Publish and sell your books" },
         { path: "/sales-analytics", label: "Sales Analytics", desc: "Revenue tracking and performance" },
-        { path: "/author-management", label: "Author Hub", desc: "Publishing business management" },
         { path: "/submissions", label: "Submissions", desc: "Manuscript submission system" },
         { path: "/docs/SELF_PUBLISHER.md", label: "Self-Publisher Guide", desc: "Complete self-publisher business documentation" }
       ]
@@ -111,9 +112,8 @@ export function UltraDeploymentSafeHeader() {
       label: "Publishing",
       items: [
         { path: "/publisher-dashboard", label: "Publisher Dashboard", desc: "Business analytics and insights" },
-        { path: "/organizational-command", label: "Organizational Command", desc: "Enterprise publishing management" },
         { path: "/publisher-marketplace", label: "Publisher Marketplace", desc: "Enterprise publishing operations" },
-        { path: "/publisher-organizations", label: "Publisher Organizations", desc: "Publisher management" },
+        { path: "/publisher-organizations", label: "Publisher Organizations", desc: "Enterprise publishing management" },
         { path: "/docs/PUBLISHER.md", label: "Publisher Guide", desc: "Complete publisher organizational documentation" }
       ]
     },
