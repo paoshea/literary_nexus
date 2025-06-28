@@ -13,8 +13,8 @@ export function UltraDeploymentSafeHeader() {
   const { user } = useAuth();
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     home: true,
-    reading: true,
-    author: true,
+    reading: false,
+    author: false,
     'self-publishing': false,
     publishing: false,
     analytics: false,

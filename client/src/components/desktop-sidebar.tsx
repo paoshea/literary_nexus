@@ -144,12 +144,12 @@ export function DesktopSidebar() {
       if (saved) {
         setExpanded(new Set(JSON.parse(saved)));
       } else {
-        // Default: expand only Reading and Author sections
-        setExpanded(new Set(['reading', 'writing']));
+        // Default: all sections collapsed for easier menu operation
+        setExpanded(new Set());
       }
     } catch {
-      // Fallback: expand only Reading and Author sections
-      setExpanded(new Set(['reading', 'writing']));
+      // Fallback: all sections collapsed for easier menu operation
+      setExpanded(new Set());
     }
   }, []);
 
