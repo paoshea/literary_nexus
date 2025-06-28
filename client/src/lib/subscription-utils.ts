@@ -246,6 +246,7 @@ export const FEATURE_ACCESS: Record<string, SubscriptionTier> = {
   '/predictive-analytics': 'self_publisher',
   '/collaboration-analytics': 'publisher',
   '/reports': 'self_publisher', // Reports section
+  '/prediction-reports': 'self_publisher', // Prediction Reports
   
   // 8. Community Section (8 items)
   '/collaboration-hub': 'reader',
