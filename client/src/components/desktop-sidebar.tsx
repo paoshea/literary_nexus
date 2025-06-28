@@ -33,7 +33,6 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/books", label: "Library & Reading", description: "Your books and reading" },
       { href: "/reader-dashboard", label: "Reader Dashboard", description: "Reader workspace" },
       { href: "/mobile-reader", label: "Mobile Reader", description: "PWA reading experience" },
-      { href: "/reading-stats", label: "Reading Analytics", description: "Reading progress tracking" },
       { href: "/reader-gamification", label: "Reading Achievements", description: "Goals and progress" },
       { href: "/book-clubs", label: "Book Clubs", description: "Community reading" },
       { href: "/tag-recommendations", label: "Tag Discovery", description: "Find relevant tags for your content" },
@@ -84,11 +83,14 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Analytics",
     icon: TrendingUp,
     items: [
-      { href: "/writing-analytics", label: "Author Analytics", description: "Writing progress and reader engagement" },
-      { href: "/author-gamification", label: "Author Achievements", description: "Gamification system" },
-      { href: "/real-time-analytics", label: "Real-Time Analytics", description: "Live platform metrics" },
-      { href: "/predictive-analytics", label: "Predictive Analytics", description: "AI-powered forecasting" },
-      { href: "/collaboration-analytics", label: "Collaboration Analytics", description: "Community engagement metrics" }
+      { href: "/achievements", label: "Achievements", description: "Unlock milestones and track progress" },
+      { href: "/reading-stats", label: "Reading Analytics", description: "Reading progress tracking and insights" },
+      { href: "/writing-analytics", label: "Writing Analytics", description: "Author insights and writing metrics" },
+      { href: "/tag-analysis", label: "Tag Analysis", description: "Comprehensive tag usage insights and trends" },
+      { href: "/real-time-analytics", label: "Real-Time Analytics", description: "Live platform performance metrics" },
+      { href: "/predictive-analytics", label: "Predictive Analytics", description: "AI-powered forecasting and trends" },
+      { href: "/collaboration-analytics", label: "Collaboration Analytics", description: "Community engagement and collaboration metrics" },
+      { href: "/reports", label: "Reports", description: "Advanced business intelligence and detailed analytics" }
     ]
   },
   {

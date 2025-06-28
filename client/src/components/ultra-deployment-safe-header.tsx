@@ -70,7 +70,6 @@ export function UltraDeploymentSafeHeader() {
         { path: "/books", label: "Library & Reading", desc: "Your books and reading" },
         { path: "/reader-dashboard", label: "Reader Dashboard", desc: "Reader workspace" },
         { path: "/mobile-reader", label: "Mobile Reader", desc: "PWA reading experience" },
-        { path: "/reading-stats", label: "Reading Analytics", desc: "Reading progress tracking" },
         { path: "/reader-gamification", label: "Reading Achievements", desc: "Goals and progress" },
         { path: "/book-clubs", label: "Book Clubs", desc: "Community reading" },
         { path: "/tag-recommendations", label: "Tag Discovery", desc: "Find relevant tags for your content" },
@@ -122,7 +121,7 @@ export function UltraDeploymentSafeHeader() {
       label: "Analytics",
       items: [
         { path: "/achievements", label: "Achievements", desc: "Unlock milestones and track progress" },
-        { path: "/reading-stats", label: "Reading Stats", desc: "Personal reading analytics" },
+        { path: "/reading-stats", label: "Reading Analytics", desc: "Reading progress tracking and insights" },
         { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights and writing metrics" },
         { path: "/tag-analysis", label: "Tag Analysis", desc: "Comprehensive tag usage insights and trends" },
         { path: "/real-time-analytics", label: "Real-Time Analytics", desc: "Live platform performance metrics" },
