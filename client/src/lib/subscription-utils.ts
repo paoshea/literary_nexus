@@ -271,7 +271,7 @@ export const FEATURE_ACCESS: Record<string, SubscriptionTier> = {
   '/platform-owner-analytics': 'platform_owner', // Platform Analytics
   '/founding-members': 'platform_owner',
   
-  // Documentation - Universal Access
+  // Documentation - Universal Access (consolidated)
   '/docs/READER.md': 'free',
   '/docs/AUTHOR.md': 'free',
   '/docs/COMMUNITY.md': 'free'

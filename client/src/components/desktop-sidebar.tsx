@@ -154,6 +154,7 @@ export function DesktopSidebar() {
   const [location] = useLocation();
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const { user } = useAuth();
 
   // Initialize with all sections expanded for full functionality
   useEffect(() => {
@@ -218,7 +219,16 @@ export function DesktopSidebar() {
             const IconComponent = section.icon;
             const isExpanded = expanded.has(section.id);
             const isActive = location === section.href;
-            const itemCount = section.items?.length || 0;
+            
+            // Filter items based on user access
+            const currentUser = user as any || null;
+            const accessibleItems = section.items?.filter(item => hasAccess(currentUser, item.href)) || [];
+            const itemCount = accessibleItems.length;
+            
+            // Hide entire section if no items are accessible (except for direct link sections)
+            if (section.items && accessibleItems.length === 0) {
+              return null;
+            }
 
             // Direct link sections (like Home)
             if (section.href) {
@@ -272,29 +282,43 @@ export function DesktopSidebar() {
                 <div className={`overflow-hidden transition-all duration-300 ease-in-out ${
                   isExpanded ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0"
                 }`}>
-                  {section.items && (
+                  {accessibleItems.length > 0 && (
                     <div className="ml-9 space-y-1 pt-1 pb-2 border-l border-glass-border-light pl-4">
-                      {section.items.map((item) => {
+                      {accessibleItems.map((item) => {
                         const isItemActive = location === item.href;
+                        const itemLocked = isLocked(currentUser, item.href);
+                        const upgradeInfo = getUpgradeInfo(item.href);
+                        
                         return (
-                          <Link key={item.href} href={item.href}>
-                            <Button
-                              variant={isItemActive ? "secondary" : "ghost"}
-                              size="sm"
-                              className={`w-full justify-start px-3 h-10 text-sm rounded-md transition-all duration-150 ${
-                                isItemActive 
-                                  ? "glass-button" 
-                                  : "glass-hover-effect"
-                              }`}
-                            >
-                              <div className="flex flex-col items-start w-full">
-                                <span className="font-medium leading-tight">{item.label}</span>
-                                <span className="text-xs text-gray-500 dark:text-gray-400 leading-tight">
-                                  {item.description}
-                                </span>
-                              </div>
-                            </Button>
-                          </Link>
+                          <div key={item.href} className="relative">
+                            <Link href={itemLocked ? "#" : item.href}>
+                              <Button
+                                variant={isItemActive ? "secondary" : "ghost"}
+                                size="sm"
+                                disabled={itemLocked}
+                                className={`w-full justify-start px-3 h-10 text-sm rounded-md transition-all duration-150 ${
+                                  isItemActive 
+                                    ? "glass-button" 
+                                    : itemLocked
+                                      ? "opacity-50 cursor-not-allowed"
+                                      : "glass-hover-effect"
+                                }`}
+                                title={itemLocked && upgradeInfo ? `Upgrade to ${upgradeInfo.name} (${upgradeInfo.price}) to access this feature` : undefined}
+                              >
+                                <div className="flex items-center justify-between w-full">
+                                  <div className="flex flex-col items-start">
+                                    <span className="font-medium leading-tight">{item.label}</span>
+                                    <span className="text-xs text-gray-500 dark:text-gray-400 leading-tight">
+                                      {item.description}
+                                    </span>
+                                  </div>
+                                  {itemLocked && (
+                                    <Lock className="h-3 w-3 text-gray-400 ml-2" />
+                                  )}
+                                </div>
+                              </Button>
+                            </Link>
+                          </div>
                         );
                       })}
                     </div>
