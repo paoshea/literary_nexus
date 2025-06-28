@@ -159,7 +159,9 @@ function AITagSuggestions({
           <div className="flex items-center justify-between">
             <CardTitle className="text-lg flex items-center gap-2">
               {getPhaseIcon(currentPhase)}
-              AI Tag Suggestions
+              <span className="bg-gradient-to-r from-blue-500 to-purple-600 bg-clip-text text-transparent font-semibold">
+                Nexus Tag Suggestions
+              </span>
               <Badge variant="outline" className="text-xs">
                 {analysisDepth} analysis
               </Badge>
