@@ -892,6 +892,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post('/api/user/theme-preferences', isAuthenticated, async (req: any, res) => {
+    try {
+      let userId;
+      if (req.user?.id) {
+        userId = req.user.id;
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      
+      const { themeSettings } = req.body;
+      
+      // Store theme settings in user preferences
+      const updatedUser = await storage.updateUserPreferences(userId, {
+        themeSettings: JSON.stringify(themeSettings)
+      });
+      
+      res.json({ success: true, message: "Theme preferences saved successfully" });
+    } catch (error) {
+      console.error("Error saving theme preferences:", error);
+      res.status(500).json({ message: "Failed to save theme preferences" });
+    }
+  });
+
   app.patch('/api/auth/api-keys', isAuthenticated, async (req: any, res) => {
     try {
       let userId;

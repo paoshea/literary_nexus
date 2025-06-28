@@ -11,11 +11,13 @@ import type { ThemeSettings } from './enhanced-theme-provider';
 import { ThemeStatusIndicator } from './theme-status-indicator';
 import { useAuth } from '@/hooks/useAuth';
 import { getUserTier, TIER_COLORS } from '@/lib/subscription-utils';
-import { Palette, Sun, Moon, Eye, Type, Zap, Clock, Star, Lock } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { Palette, Sun, Moon, Eye, Type, Zap, Clock, Star, Lock, CheckCircle } from 'lucide-react';
 
 export function ThemeCustomizationPanel() {
-  const { settings, updateSettings, availableThemes, previewTheme, resetPreview, currentTheme } = useEnhancedTheme();
+  const { settings, updateSettings, previewTheme, resetPreview, currentTheme } = useEnhancedTheme();
   const { user } = useAuth();
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<'themes' | 'personalization' | 'accessibility' | 'advanced'>('themes');
 
   const userTier = user ? getUserTier(user) : 'free';
@@ -435,13 +437,12 @@ export function ThemeCustomizationPanel() {
               
               console.log('Theme settings saved to database and applied successfully');
               
-              // Show success feedback
-              if (typeof window !== 'undefined' && (window as any).toast) {
-                (window as any).toast({
-                  title: "Theme Settings Saved",
-                  description: "Your theme preferences have been saved successfully.",
-                });
-              }
+              // Show success toast notification
+              toast({
+                title: "✅ Theme Settings Saved",
+                description: "Your theme preferences have been saved to your account and will persist across all sessions.",
+                duration: 4000,
+              });
             } catch (error) {
               console.error('Failed to save theme settings:', error);
               
@@ -450,6 +451,14 @@ export function ThemeCustomizationPanel() {
               const event = new CustomEvent('theme-refresh');
               window.dispatchEvent(event);
               updateSettings({});
+              
+              // Show error toast notification
+              toast({
+                title: "⚠️ Save Failed",
+                description: "Theme applied locally but couldn't save to your account. Settings may not persist across sessions.",
+                duration: 5000,
+                variant: "destructive",
+              });
               
               console.log('Theme settings applied locally (backend save failed)');
             }
