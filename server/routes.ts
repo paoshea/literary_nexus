@@ -28,6 +28,8 @@ import { simplePredictiveAnalyticsService } from "./predictive-analytics-service
 import { enhancedPredictiveAnalyticsService } from "./enhanced-predictive-analytics-service";
 import { paymentService } from './payment-management-service';
 import { dashboardDataService } from './dashboard-data-service';
+import { optimizedDbService } from './optimized-db';
+import { cacheService } from './cache-service';
 import { aiTagSuggestionService } from './ai-tag-suggestion-service';
 
 // Helper functions for smart tag categorization
