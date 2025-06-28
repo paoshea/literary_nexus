@@ -7072,7 +7072,7 @@ export class DatabaseStorage implements IStorage {
               data = await this.getMarketplaceStatistics();
               break;
             case 'platform_stats':
-              data = await this.getPlatformStatistics();
+              data = await this.getPlatformStats();
               break;
             default:
               // Generate sample data for custom widgets
@@ -7162,7 +7162,7 @@ export class DatabaseStorage implements IStorage {
     // Use raw SQL for now due to schema mismatch
     const result = await db.execute(sql`
       INSERT INTO referral_codes (code, founder_id, usage_count, max_uses, is_active)
-      VALUES (${codeData.code}, ${codeData.founderId}, ${codeData.usageCount || 0}, ${codeData.maxUses || 100}, ${codeData.isActive ?? true})
+      VALUES (${codeData.code}, ${codeData.founderId}, ${codeData.currentUses || 0}, ${codeData.maxUses || 100}, ${codeData.isActive ?? true})
       RETURNING *
     `);
     return result.rows[0] as ReferralCode;
@@ -7282,7 +7282,7 @@ export class DatabaseStorage implements IStorage {
   async createFounderAnalytics(analyticsData: UpsertFounderAnalytics): Promise<FounderAnalytics> {
     const result = await db.execute(sql`
       INSERT INTO founder_analytics (founder_id, referrals_count, conversion_rate, total_points, tier_level, revenue_generated, created_at)
-      VALUES (${analyticsData.founderId}, ${analyticsData.referralsCount || 0}, ${analyticsData.conversionRate || 0}, ${analyticsData.totalPoints || 0}, ${analyticsData.tierLevel || 'bronze'}, ${analyticsData.revenueGenerated || 0}, NOW())
+      VALUES (${analyticsData.founderId}, ${analyticsData.metricType}, ${analyticsData.metricValue}, ${analyticsData.calculationPeriod}, NOW())
       RETURNING *
     `);
     return result.rows[0] as FounderAnalytics;
@@ -7332,7 +7332,7 @@ export class DatabaseStorage implements IStorage {
       this.createFounderAnalytics({
         founderId,
         metricType,
-        metricValue: metricValue as number,
+        metricValue: String(metricValue),
         calculationPeriod: 'daily',
         calculatedAt: new Date()
       })
