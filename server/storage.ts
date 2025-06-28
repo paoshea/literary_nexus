@@ -96,6 +96,8 @@ import {
   bookCollaborationSettings,
   chapterInvitations,
   notificationDelivery,
+  userAnalytics,
+  notificationTemplates,
   type User,
   type WritingGoal,
   type InsertWritingGoal,
@@ -207,6 +209,12 @@ import {
   type InsertBulletJournalGoal,
   type InsertGoalProgressUpdate,
   type InsertBulletJournalPrompt,
+  type UserAnalytics,
+  type NotificationTemplate,
+  type NotificationDelivery,
+  type InsertUserAnalytics,
+  type InsertNotificationTemplate,
+  type InsertNotificationDelivery,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, asc, and, or, like, sql, count, inArray, gte, lte, sum, avg, isNotNull, ne, gt, not } from "drizzle-orm";
@@ -7723,9 +7731,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Email Template Storage Methods
-  private emailTemplatesCache: any[] = [];
+  private emailTemplatesCache: unknown[] = [];
 
-  async getEmailTemplates(): Promise<any[]> {
+  async getEmailTemplates(): Promise<unknown[]> {
     if (this.emailTemplatesCache.length > 0) {
       return this.emailTemplatesCache;
     }
