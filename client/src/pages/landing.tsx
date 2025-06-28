@@ -101,41 +101,41 @@ export default function Landing() {
   ];
 
   return (
-    <div className="min-h-screen bg-white dark:bg-gray-900">
+    <div className="min-h-screen glass-bg">
       {/* Header */}
-      <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
+      <header className="glass-nav sticky top-0 z-50 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             {/* Logo */}
             <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
-                <BookOpen className="text-white text-xl" />
+              <div className="w-12 h-12 glass-card bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg glass-hover-effect">
+                <BookOpen className="text-white text-xl drop-shadow-md" />
               </div>
-              <span className="font-serif text-2xl font-bold text-gray-900 dark:text-gray-100">BookBridge</span>
+              <span className="font-serif text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">BookBridge</span>
             </div>
             
             {/* Navigation */}
             <nav className="hidden md:flex items-center space-x-8">
-              <a href="#features" className="text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+              <a href="#features" className="glass-button text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-2 rounded-lg transition-all duration-300">
                 Features
               </a>
-              <a href="#pricing" className="text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+              <a href="#pricing" className="glass-button text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-2 rounded-lg transition-all duration-300">
                 Pricing
               </a>
-              <a href="/onboarding-showcase" className="text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+              <a href="/onboarding-showcase" className="glass-button text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-2 rounded-lg transition-all duration-300">
                 Demo
               </a>
-              <a href="/api-docs" className="text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+              <a href="/api-docs" className="glass-button text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-2 rounded-lg transition-all duration-300">
                 API
               </a>
             </nav>
             
             {/* CTA Buttons */}
             <div className="flex items-center space-x-2 sm:space-x-4">
-              <Button variant="outline" asChild className="text-sm px-3 sm:px-4 border-gray-300 hover:border-blue-600 hover:text-blue-600">
+              <Button variant="outline" asChild className="glass-button text-sm px-3 sm:px-4 border-gray-300/50 hover:border-blue-600 hover:text-blue-600 backdrop-blur-sm">
                 <a href="/auth/login">Sign In</a>
               </Button>
-              <Button asChild className="text-sm px-3 sm:px-4">
+              <Button asChild className="glass-button text-sm px-3 sm:px-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0">
                 <a href="/auth/login">Sign Up</a>
               </Button>
             </div>
@@ -144,13 +144,14 @@ export default function Landing() {
       </header>
 
       {/* Hero Section */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
+      <section className="py-20 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+        <div className="absolute inset-0 glass-bg opacity-60"></div>
+        <div className="max-w-7xl mx-auto relative z-10">
           <div className="text-center space-y-8">
             {/* Founding Member Badge */}
             <div className="flex justify-center">
               {stats && typeof stats === 'object' && 'remaining' in stats && (
-                <Badge className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 text-amber-700 px-4 py-2 text-sm font-medium">
+                <Badge className="glass-card bg-gradient-to-r from-amber-500/20 to-orange-500/20 border border-amber-300/30 text-amber-700 dark:text-amber-300 px-6 py-3 text-sm font-medium backdrop-blur-md shadow-lg">
                   <Crown className="w-4 h-4 mr-2" />
                   {statsLoading ? "Loading..." : `${(stats as any).remaining || 0} founding spots left`}
                 </Badge>
@@ -168,13 +169,13 @@ export default function Landing() {
             </p>
             
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button size="lg" className="text-lg px-8 py-4" asChild>
+              <Button size="lg" className="glass-button text-lg px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0 shadow-lg" asChild>
                 <a href="/">
                   Start Your Free Trial
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </a>
               </Button>
-              <Button size="lg" variant="outline" className="text-lg px-8 py-4" asChild>
+              <Button size="lg" variant="outline" className="glass-button text-lg px-8 py-4 border-gray-300/50 hover:border-blue-600 hover:text-blue-600 backdrop-blur-md shadow-lg" asChild>
                 <a href="/onboarding-showcase">
                   Explore Demo First
                   <Play className="ml-2 w-5 h-5" />
@@ -202,10 +203,11 @@ export default function Landing() {
       </section>
 
       {/* Audience-Specific Sections */}
-      <section id="audiences" className="py-20 bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-800 dark:to-gray-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section id="audiences" className="py-20 glass-bg relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-purple-500/5"></div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center mb-16">
-            <h2 className="text-4xl lg:text-5xl font-serif font-bold text-gray-900 dark:text-gray-100 mb-6">
+            <h2 className="text-4xl lg:text-5xl font-serif font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-6">
               Built for Every Book Lover
             </h2>
             <p className="text-xl text-gray-600 dark:text-gray-300 max-w-3xl mx-auto">
@@ -235,7 +237,7 @@ export default function Landing() {
               const Icon = audience.icon;
               return (
                 <TabsContent key={audience.id} value={audience.id} className="mt-8">
-                  <Card className="border-2 border-gray-200 dark:border-gray-700">
+                  <Card className="glass-card border-2 border-gray-200/20 dark:border-gray-700/20 shadow-xl backdrop-blur-md">
                     <CardContent className="p-8">
                       <div className="grid lg:grid-cols-2 gap-12 items-center">
                         <div className="space-y-6">
@@ -321,10 +323,11 @@ export default function Landing() {
       </section>
 
       {/* Platform Features Overview */}
-      <section id="features" className="py-20 bg-white dark:bg-gray-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section id="features" className="py-20 glass-bg relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-blue-500/5"></div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center mb-16">
-            <h2 className="text-4xl lg:text-5xl font-serif font-bold text-gray-900 dark:text-gray-100 mb-6">
+            <h2 className="text-4xl lg:text-5xl font-serif font-bold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent mb-6">
               Complete Platform Ecosystem
             </h2>
             <p className="text-xl text-gray-600 dark:text-gray-300 max-w-3xl mx-auto">
@@ -374,7 +377,7 @@ export default function Landing() {
             ].map((feature, index) => {
               const Icon = feature.icon;
               return (
-                <Card key={index} className="border-2 border-gray-200 dark:border-gray-700 hover:border-blue-400 dark:hover:border-blue-600 transition-all duration-300 hover:shadow-lg">
+                <Card key={index} className="glass-card border-2 border-gray-200/20 dark:border-gray-700/20 hover:border-blue-400/30 dark:hover:border-blue-600/30 transition-all duration-300 glass-hover-effect shadow-lg backdrop-blur-md">
                   <CardContent className="p-6">
                     <div className="flex items-start justify-between mb-4">
                       <div className="w-12 h-12 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
