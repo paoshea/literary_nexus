@@ -3977,7 +3977,7 @@ export class DatabaseStorage implements IStorage {
         .limit(20);
 
       return {
-        recentActivity: recentActivity.filter(activity => activity.userEmail)
+        recentActivity: recentActivity.filter((activity: any) => activity.userEmail)
       };
     } catch (error) {
       console.error('Error fetching active users detail:', error);
@@ -4050,9 +4050,9 @@ export class DatabaseStorage implements IStorage {
         .where(ne(users.subscriptionTier, 'free'))
         .groupBy(users.subscriptionTier);
 
-      const totalRevenue = planBreakdown.reduce((sum, plan) => sum + (plan.revenue || 0), 0);
+      const totalRevenue = planBreakdown.reduce((sum: any, plan: any) => sum + (plan.revenue || 0), 0);
       
-      const byPlan = planBreakdown.map(plan => ({
+      const byPlan = planBreakdown.map((plan: any) => ({
         ...plan,
         percentage: totalRevenue > 0 ? Math.round((plan.revenue / totalRevenue) * 100) : 0
       }));
@@ -4368,9 +4368,9 @@ export class DatabaseStorage implements IStorage {
         )
       );
 
-    const authorsLimit = parseInt(settings.find(s => s.setting === 'founding_authors_limit')?.value || '100');
-    const readersLimit = parseInt(settings.find(s => s.setting === 'founding_readers_limit')?.value || '100');
-    const foundingMembersEnabled = settings.find(s => s.setting === 'founding_members_enabled')?.value === 'true';
+    const authorsLimit = parseInt(settings.find((s: any) => s.setting === 'founding_authors_limit')?.value || '100');
+    const readersLimit = parseInt(settings.find((s: any) => s.setting === 'founding_readers_limit')?.value || '100');
+    const foundingMembersEnabled = settings.find((s: any) => s.setting === 'founding_members_enabled')?.value === 'true';
 
     return {
       authorsCount: authorsResult.count,
@@ -4557,7 +4557,7 @@ export class DatabaseStorage implements IStorage {
 
       // Get chapter details for top quotes
       const topQuotesWithDetails = await Promise.all(
-        topQuotes.map(async (quote) => {
+        topQuotes.map(async (quote: any) => {
           const chapterResult = await db
             .select({
               title: chapters.title,
@@ -4609,7 +4609,7 @@ export class DatabaseStorage implements IStorage {
         '😎': '#06b6d4', '🎉': '#ec4899'
       };
 
-      const emojiDistribution = topEmojis.map((emoji, index) => {
+      const emojiDistribution = topEmojis.map((emoji: any, index: any) => {
         const percentage = Math.round((emoji.count / totalReactions) * 100);
         return {
           emoji: emoji.emoji,
@@ -4849,7 +4849,7 @@ export class DatabaseStorage implements IStorage {
 
       return {
         stats: foundingStats[0],
-        allMembers: allMembers.map(member => ({
+        allMembers: allMembers.map((member: any) => ({
           ...member,
           type: member.isFoundingAuthor ? 'author' : 'reader',
           isActive: true, // You can implement last login tracking
@@ -4858,7 +4858,7 @@ export class DatabaseStorage implements IStorage {
         })),
         engagement: {
           averageReactionsPerMember: engagementData.length > 0 
-            ? Math.round(engagementData.reduce((sum, e) => sum + e.totalReactions, 0) / engagementData.length)
+            ? Math.round(engagementData.reduce((sum: any, e: any) => sum + e.totalReactions, 0) / engagementData.length)
             : 0,
           activeMembers: engagementData.length
         }
