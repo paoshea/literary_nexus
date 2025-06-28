@@ -14,7 +14,7 @@ export function UltraDeploymentSafeHeader() {
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     home: true,
     reading: true,
-    writing: true,
+    author: true,
     'self-publishing': true,
     publishing: true,
     analytics: true,
@@ -78,38 +78,43 @@ export function UltraDeploymentSafeHeader() {
       ]
     },
     {
-      key: "writing",
-      label: "Writing",
+      key: "author",
+      label: "Author",
       items: [
-        { path: "/author-dashboard", label: "Author Dashboard", desc: "Writing workspace" },
-        { path: "/create-book", label: "Create Book", desc: "Start new book" },
-        { path: "/author-books", label: "Book Editor", desc: "Edit existing books" },
-        { path: "/quote-books", label: "Quote Books", desc: "Personal quote collections" },
+        { path: "/author-books", label: "Create & Edit Books", desc: "Write and manage books" },
+        { path: "/bullet-journal", label: "Bullet Journal", desc: "Daily journal, goals, and AI prompts" },
+        { path: "/tag-recommendations", label: "Tag Recommendations", desc: "Personalized AI tag discovery" },
+        { path: "/author-writing-progress", label: "Writing Progress", desc: "Track goals, milestones & notifications" },
+        { path: "/author-notification-settings", label: "Notification Settings", desc: "Customize writing motivation alerts" },
+        { path: "/new-book", label: "New Book", desc: "Start writing projects" },
+        { path: "/quote-books", label: "Quote Collections", desc: "Personal quote books" },
         { path: "/photo-stories", label: "Photo Story Books", desc: "Multimedia content creation" },
-        { path: "/ai-assistant", label: "AI Writing Assistant", desc: "AI-powered writing help" },
-        { path: "/writing-goals", label: "Writing Goals", desc: "Goal tracking" },
-        { path: "/writing-challenges", label: "Writing Challenges", desc: "Community challenges" },
-        { path: "/bullet-journal", label: "Bullet Journal", desc: "Writing organization" },
-        { path: "/writing-timer", label: "Session Timer", desc: "Productivity tracking" }
+        { path: "/multimedia-tools", label: "Media Tools", desc: "Professional media processing" },
+        { path: "/author-gamification", label: "Author Achievements", desc: "Writing progress tracking" },
+        { path: "/ai-assistant", label: "AI Assistant", desc: "AI writing assistance" },
+        { path: "/docs/AUTHOR.md", label: "Author Guide", desc: "Complete author journey documentation" }
       ]
     },
     {
       key: "self-publishing",
       label: "Self-Publishing",
       items: [
-        { path: "/self-publishing-marketplace", label: "Marketplace", desc: "Publish and sell books" },
-        { path: "/book-submission", label: "Book Submission", desc: "Submit books for publishing" },
-        { path: "/revenue-analytics", label: "Revenue Analytics", desc: "Sales and earnings tracking" }
+        { path: "/self-publishing-marketplace", label: "Self-Publishing Marketplace", desc: "Publish and sell your books" },
+        { path: "/sales-analytics", label: "Sales Analytics", desc: "Revenue tracking and performance" },
+        { path: "/author-management", label: "Author Hub", desc: "Publishing business management" },
+        { path: "/submissions", label: "Submissions", desc: "Manuscript submission system" },
+        { path: "/docs/SELF_PUBLISHER.md", label: "Self-Publisher Guide", desc: "Complete self-publisher business documentation" }
       ]
     },
     {
       key: "publishing",
       label: "Publishing",
       items: [
-        { path: "/publisher-dashboard", label: "Publisher Dashboard", desc: "Publishing workspace" },
-        { path: "/publisher-organizations", label: "Organizations", desc: "Manage publishing organizations" },
-        { path: "/enhanced-publisher-dashboard", label: "Enhanced Dashboard", desc: "Advanced publisher tools" },
-        { path: "/payment-management", label: "Payment Systems", desc: "Revenue processing" }
+        { path: "/publisher-dashboard", label: "Publisher Dashboard", desc: "Business analytics and insights" },
+        { path: "/organizational-command", label: "Organizational Command", desc: "Enterprise publishing management" },
+        { path: "/publisher-marketplace", label: "Publisher Marketplace", desc: "Enterprise publishing operations" },
+        { path: "/publisher-organizations", label: "Publisher Organizations", desc: "Publisher management" },
+        { path: "/docs/PUBLISHER.md", label: "Publisher Guide", desc: "Complete publisher organizational documentation" }
       ]
     },
 
