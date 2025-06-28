@@ -14113,13 +14113,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
           dashboardType = data.dashboardType || 'reader';
           
           const userIdString = userId as string;
+          const dashboardTypeString = dashboardType as string;
+          const userTierString = userTier as string;
+          
           if (!analyticsClients.has(userIdString)) {
             analyticsClients.set(userIdString, new Set());
           }
           analyticsClients.get(userIdString)!.add(ws);
           
           // Subscribe to real-time analytics engine
-          realTimeAnalyticsEngine.subscribe(userIdString, dashboardType, userTier, ws);
+          realTimeAnalyticsEngine.subscribe(userIdString, dashboardTypeString, userTierString, ws);
           
           // Send connection confirmation
           ws.send(JSON.stringify({
