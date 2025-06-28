@@ -146,14 +146,6 @@ export function UltraDeploymentSafeHeader() {
       ]
     },
     {
-      key: "discover",
-      label: "Discover",
-      items: [
-        { path: "/coming-soon", label: "Coming Soon", desc: "Upcoming features and platform roadmap" },
-        { path: "/featuring-now", label: "Current Highlights", desc: "Featured content and platform showcases" }
-      ]
-    },
-    {
       key: "vip",
       label: "VIP Lounge",
       items: [

@@ -22,7 +22,56 @@ import {
 export default function FeaturingNowNew() {
   const { user, isAuthenticated } = useAuth();
   
-  console.log("[FeaturingNowNew] Loading ENTERPRISE VERSION with visible enterprise features");
+  // Convert to guest page with CTA for non-authenticated users
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
+        <div className="container mx-auto px-4 py-8">
+          <div className="max-w-4xl mx-auto text-center py-12">
+            <Crown className="h-16 w-16 text-blue-600 mx-auto mb-6" />
+            <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">
+              Current Platform Highlights
+            </h1>
+            <p className="text-xl text-gray-600 dark:text-gray-300 mb-8 max-w-3xl mx-auto">
+              Discover BookBridge's powerful features including AI-powered tagging, 
+              real-time analytics, collaborative writing tools, and enterprise-grade 
+              publishing capabilities. Experience the future of digital content creation.
+            </p>
+            <div className="grid gap-6 md:grid-cols-2 mb-8">
+              <Card className="border-2 border-blue-300 bg-blue-50 dark:bg-blue-900/20">
+                <CardHeader>
+                  <Brain className="h-8 w-8 text-blue-600 mb-2" />
+                  <CardTitle>AI Tag Intelligence</CardTitle>
+                  <CardDescription>Smart content organization with AI suggestions</CardDescription>
+                </CardHeader>
+              </Card>
+              <Card className="border-2 border-green-300 bg-green-50 dark:bg-green-900/20">
+                <CardHeader>
+                  <BarChart3 className="h-8 w-8 text-green-600 mb-2" />
+                  <CardTitle>Real-Time Analytics</CardTitle>
+                  <CardDescription>Live insights and engagement tracking</CardDescription>
+                </CardHeader>
+              </Card>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Link href="/enhanced-features-demo">
+                <Button size="lg" className="bg-blue-600 hover:bg-blue-700">
+                  <Activity className="h-4 w-4 mr-2" />
+                  Try Demo
+                </Button>
+              </Link>
+              <Link href="/register">
+                <Button size="lg" variant="outline">
+                  <Users className="h-4 w-4 mr-2" />
+                  Join Platform
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">

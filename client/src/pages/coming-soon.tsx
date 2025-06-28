@@ -158,25 +158,35 @@ export default function ComingSoon() {
     }
   };
 
-  // Show access message for non-founding members
-  if (!user?.isFoundingAuthor && !user?.isFoundingReader) {
+  // Convert to guest page with CTA for non-authenticated users
+  if (!user) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center py-12">
-            <Clock className="h-16 w-16 text-gray-400 mx-auto mb-6" />
+            <Clock className="h-16 w-16 text-blue-500 mx-auto mb-6" />
             <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-4">
-              Coming Soon
+              Discover What's Coming to BookBridge
             </h1>
-            <p className="text-lg text-gray-600 dark:text-gray-400 mb-8 max-w-2xl mx-auto">
-              Exciting new features are in development! This preview is currently available to founding members.
+            <p className="text-lg text-gray-600 dark:text-gray-400 mb-8 max-w-3xl mx-auto">
+              Explore our exciting roadmap of upcoming features including real-time analytics, 
+              AI-powered predictions, community collaboration tools, and much more. Join our platform 
+              to be part of the future of digital reading and publishing.
             </p>
-            <Link href="/">
-              <Button>
-                <ArrowRight className="h-4 w-4 mr-2" />
-                Return to Home
-              </Button>
-            </Link>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Link href="/enhanced-features-demo">
+                <Button size="lg" className="bg-blue-600 hover:bg-blue-700">
+                  <Eye className="h-4 w-4 mr-2" />
+                  Try Demo
+                </Button>
+              </Link>
+              <Link href="/register">
+                <Button size="lg" variant="outline">
+                  <ArrowRight className="h-4 w-4 mr-2" />
+                  Sign Up Now
+                </Button>
+              </Link>
+            </div>
           </div>
         </div>
       </div>

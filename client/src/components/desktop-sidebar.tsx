@@ -36,7 +36,8 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/reading-stats", label: "Reading Analytics", description: "Reading progress tracking" },
       { href: "/reader-gamification", label: "Reading Achievements", description: "Goals and progress" },
       { href: "/book-clubs", label: "Book Clubs", description: "Community reading" },
-      { href: "/tag-recommendations", label: "Tag Discovery", description: "Find relevant tags for your content" }
+      { href: "/tag-recommendations", label: "Tag Discovery", description: "Find relevant tags for your content" },
+      { href: "/reading-timer", label: "Session Timer", description: "Track reading time and focus" }
     ]
   },
   {
@@ -50,6 +51,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/quote-books", label: "Quote Books", description: "Personal quote collections" },
       { href: "/photo-stories", label: "Photo Story Books", description: "Multimedia content creation" },
       { href: "/ai-assistant", label: "AI Writing Assistant", description: "AI-powered writing help" },
+      { href: "/author-management", label: "Author Hub", description: "Publishing business management" },
       { href: "/writing-goals", label: "Writing Goals", description: "Goal tracking" },
       { href: "/writing-challenges", label: "Writing Challenges", description: "Community challenges" },
       { href: "/bullet-journal", label: "Bullet Journal", description: "Writing organization" },
@@ -100,15 +102,6 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/live-sessions", label: "Live Sessions", description: "Real-time events" },
       { href: "/collaboration-rewards", label: "Collaboration Rewards", description: "Community achievements" },
       { href: "/book-collaboration", label: "Book Collaboration", description: "Collaborative writing projects" }
-    ]
-  },
-  {
-    id: "discover",
-    title: "Discover",
-    icon: Compass,
-    items: [
-      { href: "/featuring-now", label: "Featuring Now", description: "Current highlights" },
-      { href: "/coming-soon", label: "Coming Soon", description: "Future features" }
     ]
   },
   {
