@@ -540,6 +540,11 @@ export default function Home() {
                     </Link>
                   </Button>
                 </div>
+                
+                {/* Temporary Debug Component - Remove after diagnosis */}
+                <div className="mt-8 flex justify-center">
+                  <TierDebug />
+                </div>
               </div>
             ) : (
               <div className="space-y-6">
