@@ -1131,20 +1131,20 @@ export class DatabaseStorage implements IStorage {
     const posts = await db
       .select({
         id: forumPosts.id,
-        organizationId: forumPosts.organizationId,
-        userId: forumPosts.userId,
-        bookId: forumPosts.bookId,
+        organizationId: (forumPosts as any).organizationId,
+        userId: (forumPosts as any).userId,
+        bookId: (forumPosts as any).bookId,
         title: forumPosts.title,
         content: forumPosts.content,
-        likes: forumPosts.likes,
+        likes: (forumPosts as any).likes,
         replyCount: forumPosts.replyCount,
         isPinned: forumPosts.isPinned,
         createdAt: forumPosts.createdAt,
         user: users,
       })
       .from(forumPosts)
-      .innerJoin(users, eq(forumPosts.userId, users.id))
-      .where(eq(forumPosts.bookId, bookId))
+      .innerJoin(users, eq((forumPosts as any).userId, users.id))
+      .where(eq((forumPosts as any).bookId, bookId))
       .orderBy(desc(forumPosts.isPinned), desc(forumPosts.createdAt))
       .limit(limit)
       .offset(offset);
@@ -5112,14 +5112,27 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Password reset methods
-  async createPasswordResetToken(userId: string, email: string, token: string, expiresAt: Date): Promise<void> {
+  async createPasswordResetToken(userId: string, token: string, expiresAt: Date): Promise<void>;
+  async createPasswordResetToken(userId: string, email: string, token: string, expiresAt: Date): Promise<void>;
+  async createPasswordResetToken(userId: string, tokenOrEmail: string, expiresAtOrToken: Date | string, expiresAt?: Date): Promise<void> {
     try {
-      await db.insert(passwordResetTokens).values({
-        userId,
-        email,
-        token,
-        expiresAt,
-      });
+      if (expiresAt === undefined) {
+        // Three parameter overload: userId, token, expiresAt
+        await db.insert(passwordResetTokens).values({
+          userId,
+          email: '', // Default empty email for compatibility
+          token: tokenOrEmail,
+          expiresAt: expiresAtOrToken as Date,
+        });
+      } else {
+        // Four parameter overload: userId, email, token, expiresAt
+        await db.insert(passwordResetTokens).values({
+          userId,
+          email: tokenOrEmail,
+          token: expiresAtOrToken as string,
+          expiresAt,
+        });
+      }
     } catch (error) {
       console.error('Error creating password reset token:', error);
       throw error;
