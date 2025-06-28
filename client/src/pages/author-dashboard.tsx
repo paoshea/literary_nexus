@@ -164,67 +164,67 @@ export default function AuthorDashboard() {
 
           {/* Creation Options */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-8">
-            <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 hover:shadow-md transition-shadow cursor-pointer">
+            <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 hover:shadow-md transition-shadow cursor-pointer glass-card-gradient">
               <Link href="/create-book">
-                <CardContent className="p-6">
+                <CardContent className="p-6 gradient-text-enhancement">
                   <div className="flex items-center space-x-4">
-                    <div className="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center">
+                    <div className="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center shadow-lg">
                       <BookOpen className="w-6 h-6 text-white" />
                     </div>
                     <div>
-                      <h3 className="font-semibold text-blue-900">Book Project</h3>
-                      <p className="text-sm text-blue-700">Traditional book publishing</p>
+                      <h3 className="font-semibold text-blue-900 drop-shadow-sm">Book Project</h3>
+                      <p className="text-sm text-blue-800 font-medium drop-shadow-sm">Traditional book publishing</p>
                     </div>
                   </div>
                 </CardContent>
               </Link>
             </Card>
 
-            <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200 hover:shadow-md transition-shadow cursor-pointer">
+            <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200 hover:shadow-md transition-shadow cursor-pointer glass-card-gradient">
               <Link href="/photo-story-creation?template=journal">
-                <CardContent className="p-6">
+                <CardContent className="p-6 gradient-text-enhancement">
                   <div className="flex items-center space-x-4">
-                    <div className="w-12 h-12 bg-green-500 rounded-lg flex items-center justify-center">
+                    <div className="w-12 h-12 bg-green-500 rounded-lg flex items-center justify-center shadow-lg">
                       <PenTool className="w-6 h-6 text-white" />
                     </div>
                     <div>
-                      <h3 className="font-semibold text-green-900">Journal</h3>
-                      <p className="text-sm text-green-700">Daily reflections & entries</p>
+                      <h3 className="font-semibold text-green-900 drop-shadow-sm">Journal</h3>
+                      <p className="text-sm text-green-800 font-medium drop-shadow-sm">Daily reflections & entries</p>
                     </div>
                   </div>
                 </CardContent>
               </Link>
             </Card>
 
-            <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200 hover:shadow-md transition-shadow cursor-pointer">
+            <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200 hover:shadow-md transition-shadow cursor-pointer glass-card-gradient">
               <Link href="/photo-story-creation">
-                <CardContent className="p-6">
+                <CardContent className="p-6 gradient-text-enhancement">
                   <div className="flex items-center space-x-4">
-                    <div className="w-12 h-12 bg-purple-500 rounded-lg flex items-center justify-center">
+                    <div className="w-12 h-12 bg-purple-500 rounded-lg flex items-center justify-center shadow-lg">
                       <Camera className="w-6 h-6 text-white" />
                     </div>
                     <div>
-                      <h3 className="font-semibold text-purple-900">Photo Story</h3>
-                      <p className="text-sm text-purple-700">Create multimedia narratives</p>
+                      <h3 className="font-semibold text-purple-900 drop-shadow-sm">Photo Story</h3>
+                      <p className="text-sm text-purple-800 font-medium drop-shadow-sm">Create multimedia narratives</p>
                     </div>
                   </div>
                 </CardContent>
               </Link>
             </Card>
 
-            <Card className="bg-gradient-to-br from-orange-50 to-orange-100 border-orange-200 hover:shadow-md transition-shadow cursor-pointer">
+            <Card className="bg-gradient-to-br from-orange-50 to-orange-100 border-orange-200 hover:shadow-md transition-shadow cursor-pointer glass-card-gradient">
               <Link href="/submissions">
-                <CardContent className="p-6">
+                <CardContent className="p-6 gradient-text-enhancement">
                   <div className="flex items-center space-x-4">
-                    <div className="w-12 h-12 bg-orange-500 rounded-lg flex items-center justify-center">
+                    <div className="w-12 h-12 bg-orange-500 rounded-lg flex items-center justify-center shadow-lg">
                       <Upload className="w-6 h-6 text-white" />
                     </div>
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
-                        <h3 className="font-semibold text-orange-900">Self-Publishing</h3>
-                        <Badge className="bg-orange-600 text-white text-xs">New</Badge>
+                        <h3 className="font-semibold text-orange-900 drop-shadow-sm">Self-Publishing</h3>
+                        <Badge className="bg-orange-600 text-white text-xs shadow-sm">New</Badge>
                       </div>
-                      <p className="text-sm text-orange-700">Publish directly to readers</p>
+                      <p className="text-sm text-orange-800 font-medium drop-shadow-sm">Publish directly to readers</p>
                     </div>
                   </div>
                 </CardContent>
@@ -260,48 +260,48 @@ export default function AuthorDashboard() {
           <p className="text-gray-600 mb-6">Enhance your content and streamline your process</p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-            <Card className="bg-gradient-to-br from-cyan-50 to-cyan-100 border-cyan-200 hover:shadow-md transition-shadow cursor-pointer">
+            <Card className="bg-gradient-to-br from-cyan-50 to-cyan-100 border-cyan-200 hover:shadow-md transition-shadow cursor-pointer glass-card-gradient">
               <Link href="/ai-writing">
-                <CardContent className="p-6">
+                <CardContent className="p-6 gradient-text-enhancement">
                   <div className="flex items-center space-x-4">
-                    <div className="w-12 h-12 bg-cyan-500 rounded-lg flex items-center justify-center">
+                    <div className="w-12 h-12 bg-cyan-500 rounded-lg flex items-center justify-center shadow-lg">
                       <PenTool className="w-6 h-6 text-white" />
                     </div>
                     <div>
-                      <h3 className="font-semibold text-cyan-900">Writing Assistant</h3>
-                      <p className="text-sm text-cyan-700">Grammar, style & content enhancement</p>
+                      <h3 className="font-semibold text-cyan-900 drop-shadow-sm">Writing Assistant</h3>
+                      <p className="text-sm text-cyan-800 font-medium drop-shadow-sm">Grammar, style & content enhancement</p>
                     </div>
                   </div>
                 </CardContent>
               </Link>
             </Card>
 
-            <Card className="bg-gradient-to-br from-emerald-50 to-emerald-100 border-emerald-200 hover:shadow-md transition-shadow cursor-pointer">
+            <Card className="bg-gradient-to-br from-emerald-50 to-emerald-100 border-emerald-200 hover:shadow-md transition-shadow cursor-pointer glass-card-gradient">
               <Link href="/ai-assistant">
-                <CardContent className="p-6">
+                <CardContent className="p-6 gradient-text-enhancement">
                   <div className="flex items-center space-x-4">
-                    <div className="w-12 h-12 bg-emerald-500 rounded-lg flex items-center justify-center">
+                    <div className="w-12 h-12 bg-emerald-500 rounded-lg flex items-center justify-center shadow-lg">
                       <FileText className="w-6 h-6 text-white" />
                     </div>
                     <div>
-                      <h3 className="font-semibold text-emerald-900">Document Analysis</h3>
-                      <p className="text-sm text-emerald-700">Comprehensive manuscript review</p>
+                      <h3 className="font-semibold text-emerald-900 drop-shadow-sm">Document Analysis</h3>
+                      <p className="text-sm text-emerald-800 font-medium drop-shadow-sm">Comprehensive manuscript review</p>
                     </div>
                   </div>
                 </CardContent>
               </Link>
             </Card>
 
-            <Card className="bg-gradient-to-br from-rose-50 to-rose-100 border-rose-200 hover:shadow-md transition-shadow cursor-pointer">
+            <Card className="bg-gradient-to-br from-rose-50 to-rose-100 border-rose-200 hover:shadow-md transition-shadow cursor-pointer glass-card-gradient">
               <Link href="/ai-assistant">
-                <CardContent className="p-6">
+                <CardContent className="p-6 gradient-text-enhancement">
                   <div className="flex items-center space-x-4">
-                    <div className="w-12 h-12 bg-rose-500 rounded-lg flex items-center justify-center">
+                    <div className="w-12 h-12 bg-rose-500 rounded-lg flex items-center justify-center shadow-lg">
                       <Wand2 className="w-6 h-6 text-white" />
                     </div>
                     <div>
-                      <h3 className="font-semibold text-rose-900">Content Enhancement</h3>
-                      <p className="text-sm text-rose-700">AI-powered plot & character development</p>
+                      <h3 className="font-semibold text-rose-900 drop-shadow-sm">Content Enhancement</h3>
+                      <p className="text-sm text-rose-800 font-medium drop-shadow-sm">AI-powered plot & character development</p>
                     </div>
                   </div>
                 </CardContent>
@@ -310,31 +310,31 @@ export default function AuthorDashboard() {
           </div>
 
           {/* Premium AI Book Generator */}
-          <Card className="bg-gradient-to-br from-purple-50 to-indigo-100 border-purple-200 hover:shadow-lg transition-shadow cursor-pointer">
+          <Card className="bg-gradient-to-br from-purple-50 to-indigo-100 border-purple-200 hover:shadow-lg transition-shadow cursor-pointer glass-card-gradient">
             <Link href="/ai-assistant">
-              <CardContent className="p-6">
+              <CardContent className="p-6 gradient-text-enhancement">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-4">
-                    <div className="w-16 h-16 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-xl flex items-center justify-center">
+                    <div className="w-16 h-16 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
                       <Zap className="w-8 h-8 text-white" />
                     </div>
                     <div>
                       <div className="flex items-center gap-3 mb-2">
-                        <h3 className="text-xl font-bold text-purple-900">AI Book Generator</h3>
-                        <Badge className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white">Premium</Badge>
+                        <h3 className="text-xl font-bold text-purple-900 drop-shadow-sm">AI Book Generator</h3>
+                        <Badge className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg">Premium</Badge>
                       </div>
-                      <p className="text-purple-800 mb-2">Generate complete books from a single prompt</p>
-                      <div className="flex flex-wrap gap-3 text-sm text-purple-700">
-                        <span>• Multiple genres</span>
-                        <span>• Custom chapters</span>
-                        <span>• Character development</span>
-                        <span>• Export formats</span>
+                      <p className="text-purple-800 mb-2 font-medium drop-shadow-sm">Generate complete books from a single prompt</p>
+                      <div className="flex flex-wrap gap-3 text-sm text-purple-800 font-medium">
+                        <span className="drop-shadow-sm">• Multiple genres</span>
+                        <span className="drop-shadow-sm">• Custom chapters</span>
+                        <span className="drop-shadow-sm">• Character development</span>
+                        <span className="drop-shadow-sm">• Export formats</span>
                       </div>
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-2xl font-bold text-purple-900">NEW</div>
-                    <div className="text-sm text-purple-700">Click to explore</div>
+                    <div className="text-2xl font-bold text-purple-900 drop-shadow-sm">NEW</div>
+                    <div className="text-sm text-purple-800 font-medium drop-shadow-sm">Click to explore</div>
                   </div>
                 </div>
               </CardContent>

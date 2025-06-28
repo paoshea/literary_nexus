@@ -698,23 +698,24 @@ export default function Home() {
           </Card>
         </div>
 
-        {/* Call to Action - Join the Collaboration */}
-        <Card className="bg-gradient-to-r from-blue-600 to-purple-600 text-white mt-12">
-          <CardContent className="p-8 text-center">
-            <h3 className="text-2xl font-bold mb-4">Join the Collaboration</h3>
-            <p className="text-blue-100 mb-6 max-w-2xl mx-auto">
+        {/* Call to Action - Join the Collaboration with Enhanced Accessibility */}
+        <Card className="bg-gradient-to-r from-blue-600 to-purple-600 text-white mt-12 glass-card relative overflow-hidden">
+          <div className="absolute inset-0 bg-black/20 backdrop-blur-sm"></div>
+          <CardContent className="p-8 text-center relative z-10">
+            <h3 className="text-2xl font-bold mb-4 text-white drop-shadow-lg">Join the Collaboration</h3>
+            <p className="text-white/95 mb-6 max-w-2xl mx-auto drop-shadow-md font-medium">
               Be part of our growing community by contributing to collaborative collections. 
               Share your favorite quotes, and soon your best jokes too!
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button variant="secondary" asChild>
+              <Button variant="secondary" asChild className="bg-white/90 text-gray-900 hover:bg-white font-semibold shadow-lg">
                 <Link href="/community">
                   <Quote className="w-4 h-4 mr-2" />
                   Contribute to Family Book
                 </Link>
               </Button>
               <Link href="/community">
-                <Button variant="outline" className="border-white text-white hover:bg-white hover:text-purple-600">
+                <Button variant="outline" className="border-white/80 text-white hover:bg-white/10 hover:text-white bg-white/5 backdrop-blur-sm font-semibold shadow-lg">
                   <Star className="w-4 h-4 mr-2" />
                   Explore Collections
                 </Button>

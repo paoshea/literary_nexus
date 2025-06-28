@@ -654,6 +654,53 @@
   box-shadow: 0 0 0 4px var(--glass-focus-ring-primary);
 }
 
+/* Enhanced Text Readability on Gradient Backgrounds */
+.gradient-text-enhancement {
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  color: rgba(255, 255, 255, 0.98) !important;
+}
+
+.gradient-text-enhancement h1,
+.gradient-text-enhancement h2,
+.gradient-text-enhancement h3,
+.gradient-text-enhancement h4,
+.gradient-text-enhancement h5,
+.gradient-text-enhancement h6 {
+  color: rgba(255, 255, 255, 1) !important;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  font-weight: 700;
+}
+
+.gradient-text-enhancement p {
+  color: rgba(255, 255, 255, 0.95) !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  font-weight: 500;
+}
+
+/* Glass Card on Gradient Background Enhancement */
+.glass-card-gradient {
+  position: relative;
+  backdrop-filter: blur(10px);
+}
+
+.glass-card-gradient::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.15);
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.glass-card-gradient > * {
+  position: relative;
+  z-index: 2;
+}
+
 /* Browser Compatibility Fallbacks */
 @supports not (backdrop-filter: blur(10px)) {
   .glass-fallback {
