@@ -26,7 +26,7 @@ import { InspirationalQuote } from "@/components/inspirational-quote";
 
 export default function WriterDashboard() {
   const { user, isAuthenticated } = useAuth();
-  const userTier = getUserTier(user || null);
+  const userTier = getUserTier(user as any);
 
   // Fetch writing stats
   const { data: writingStats = {} } = useQuery({
@@ -331,17 +331,17 @@ export default function WriterDashboard() {
               <div>
                 <div className="flex justify-between text-sm mb-2">
                   <span>Writing Streak</span>
-                  <span>{writingStats?.currentStreak || 0} days</span>
+                  <span>{(writingStats as any)?.currentStreak || 0} days</span>
                 </div>
-                <Progress value={Math.min((writingStats?.currentStreak || 0) * 10, 100)} />
+                <Progress value={Math.min(((writingStats as any)?.currentStreak || 0) * 10, 100)} />
               </div>
 
               <div>
                 <div className="flex justify-between text-sm mb-2">
                   <span>Monthly Goal</span>
-                  <span>{Math.round(((writingStats?.wordsThisMonth || 0) / 50000) * 100)}%</span>
+                  <span>{Math.round((((writingStats as any)?.wordsThisMonth || 0) / 50000) * 100)}%</span>
                 </div>
-                <Progress value={Math.min(((writingStats?.wordsThisMonth || 0) / 50000) * 100, 100)} />
+                <Progress value={Math.min((((writingStats as any)?.wordsThisMonth || 0) / 50000) * 100, 100)} />
               </div>
 
               <div className="pt-4 border-t">
@@ -389,7 +389,7 @@ export default function WriterDashboard() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {recentMessages?.length > 0 ? (
+              {Array.isArray(recentMessages) && recentMessages.length > 0 ? (
                 recentMessages.map((message: any) => (
                   <div key={message.id} className="flex items-center justify-between p-3 border rounded-lg">
                     <div className="flex-1">
