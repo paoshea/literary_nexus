@@ -935,7 +935,7 @@ export class DatabaseStorage implements IStorage {
       .select({
         userId: readingProgress.userId,
         lastReadAt: readingProgress.updatedAt,
-        progress: readingProgress.progress
+        progress: readingProgress.progressPercentage
       })
       .from(readingProgress)
       .where(eq(readingProgress.bookId, bookId));
@@ -1227,16 +1227,15 @@ export class DatabaseStorage implements IStorage {
     return await db
       .select({
         id: forumReplies.id,
-        organizationId: forumReplies.organizationId,
         postId: forumReplies.postId,
-        userId: forumReplies.userId,
+        authorId: forumReplies.authorId,
         content: forumReplies.content,
-        likes: forumReplies.likes,
+        likeCount: forumReplies.likeCount,
         createdAt: forumReplies.createdAt,
         user: users,
       })
       .from(forumReplies)
-      .innerJoin(users, eq(forumReplies.userId, users.id))
+      .innerJoin(users, eq(forumReplies.authorId, users.id))
       .where(eq(forumReplies.postId, postId))
       .orderBy(forumReplies.createdAt);
   }
@@ -1244,7 +1243,7 @@ export class DatabaseStorage implements IStorage {
   async likeForumPost(postId: number): Promise<void> {
     await db
       .update(forumPosts)
-      .set({ likes: sql`${forumPosts.likes} + 1` })
+      .set({ likeCount: sql`${forumPosts.likeCount} + 1` })
       .where(eq(forumPosts.id, postId));
   }
 
@@ -2073,7 +2072,6 @@ export class DatabaseStorage implements IStorage {
         authorName: sql<string>`CONCAT(${users.firstName}, ' ', ${users.lastName})`,
         publishedAt: books.createdAt,
         createdAt: books.createdAt,
-        updatedAt: books.updatedAt,
         status: sql<string>`'published'`,
         readers: sql<number>`0`,
         revenue: sql<number>`0`,
@@ -2081,7 +2079,7 @@ export class DatabaseStorage implements IStorage {
         downloads: sql<number>`0`
       })
       .from(books)
-      .innerJoin(users, eq(users.id, books.authorId))
+      .innerJoin(users, eq(users.id, books.authorUserId))
       .innerJoin(organizationMemberships, eq(organizationMemberships.userId, users.id))
       .where(eq(organizationMemberships.organizationId, organizationId));
 
