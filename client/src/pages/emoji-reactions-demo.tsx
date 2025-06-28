@@ -129,6 +129,7 @@ export default function EmojiReactionsDemo() {
                 </div>
               </ExpandableQuoteCard>
             ))}
+          </div>
         </div>
 
         {/* Feature Highlights */}
