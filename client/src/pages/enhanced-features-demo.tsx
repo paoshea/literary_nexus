@@ -128,7 +128,7 @@ export default function EnhancedFeaturesDemo() {
           </CardContent>
         </Card>
 
-        <Card className="border-2 border-green-200 bg-green-50/50">
+        <Card className="glass-card border-2 border-green-200/50 bg-green-50/30 backdrop-blur-md shadow-lg">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-green-700">
               <MessageSquare className="h-6 w-6" />
@@ -163,16 +163,16 @@ export default function EnhancedFeaturesDemo() {
 
       {/* Demo Tabs */}
       <Tabs value={activeDemo} onValueChange={setActiveDemo} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3 gap-1">
-          <TabsTrigger value="overview" className="text-sm sm:text-base px-3 py-2">
+        <TabsList className="glass-card grid w-full grid-cols-1 sm:grid-cols-3 gap-1 bg-white/20 backdrop-blur-md border border-white/30 shadow-lg">
+          <TabsTrigger value="overview" className="glass-button text-sm sm:text-base px-3 py-2 data-[state=active]:bg-white/30 data-[state=active]:backdrop-blur-md">
             <span className="hidden sm:inline">Feature Overview</span>
             <span className="sm:hidden">Overview</span>
           </TabsTrigger>
-          <TabsTrigger value="payments" className="text-sm sm:text-base px-3 py-2">
+          <TabsTrigger value="payments" className="glass-button text-sm sm:text-base px-3 py-2 data-[state=active]:bg-white/30 data-[state=active]:backdrop-blur-md">
             <span className="hidden sm:inline">Payment Processing</span>
             <span className="sm:hidden">Payments</span>
           </TabsTrigger>
-          <TabsTrigger value="community" className="text-sm sm:text-base px-3 py-2">
+          <TabsTrigger value="community" className="glass-button text-sm sm:text-base px-3 py-2 data-[state=active]:bg-white/30 data-[state=active]:backdrop-blur-md">
             <span className="hidden sm:inline">Community Platform</span>
             <span className="sm:hidden">Community</span>
           </TabsTrigger>
@@ -181,7 +181,7 @@ export default function EnhancedFeaturesDemo() {
         <TabsContent value="overview" className="space-y-8">
           {/* Key Benefits */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Card>
+            <Card className="glass-card bg-white/20 backdrop-blur-md border border-white/30 shadow-lg">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <DollarSign className="h-5 w-5 text-green-600" />
@@ -374,6 +374,7 @@ export default function EnhancedFeaturesDemo() {
           <CommunityEngagement />
         </TabsContent>
       </Tabs>
+      </div>
     </div>
   );
 }

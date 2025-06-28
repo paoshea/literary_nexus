@@ -206,15 +206,15 @@ export function AiOnboardingGuide({ isOpen, onClose, onComplete, onStepAction }:
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden">
+      <DialogContent className="glass-modal max-w-4xl max-h-[90vh] overflow-hidden bg-white/20 backdrop-blur-md border border-white/30 shadow-2xl">
         <DialogHeader>
           <div className="flex items-center gap-3">
-            <div className="relative">
+            <div className="glass-card relative p-2 bg-blue-100/80 rounded-full backdrop-blur-sm shadow-lg">
               <Bot className="w-8 h-8 text-blue-500" />
               <Sparkles className="w-4 h-4 absolute -top-1 -right-1 text-yellow-500" />
             </div>
             <div>
-              <DialogTitle className="text-2xl">Welcome to Nexus</DialogTitle>
+              <DialogTitle className="text-2xl bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Welcome to Nexus</DialogTitle>
               <DialogDescription>
                 Your AI writing companion is ready to transform your creative process
               </DialogDescription>
@@ -249,10 +249,10 @@ export function AiOnboardingGuide({ isOpen, onClose, onComplete, onStepAction }:
           </div>
 
           {/* Current Step Content */}
-          <Card className="min-h-[400px]">
+          <Card className="glass-card min-h-[400px] bg-white/20 backdrop-blur-md border border-white/30 shadow-lg">
             <CardHeader>
               <div className="flex items-center gap-3">
-                <div className="p-3 bg-blue-100 dark:bg-blue-900 rounded-lg">
+                <div className="glass-card p-3 bg-blue-100/80 dark:bg-blue-900/80 rounded-lg backdrop-blur-sm shadow-lg">
                   {currentStep === 0 && <Bot className="w-6 h-6 text-blue-600 dark:text-blue-400" />}
                   {currentStep === 1 && <MessageSquare className="w-6 h-6 text-blue-600 dark:text-blue-400" />}
                   {currentStep === 2 && <FileText className="w-6 h-6 text-blue-600 dark:text-blue-400" />}
