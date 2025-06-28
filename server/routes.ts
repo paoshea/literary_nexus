@@ -16460,7 +16460,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = req.user as any;
       const { contentType, contentId, suggestedTags, userApproval } = req.body;
 
-      if (!contentType || !contentId || !suggestedTags) {
+      if (!contentType || contentId === undefined || contentId === null || !suggestedTags) {
         return res.status(400).json({ error: "Missing required fields" });
       }
 
