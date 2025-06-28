@@ -85,7 +85,7 @@ export default function EnhancedRealTimeAnalytics() {
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold flex items-center gap-2">
             <Activity className="h-6 w-6 sm:h-8 sm:w-8" />
-            <span className="truncate">Enhanced Real-Time Analytics</span>
+            <span className="truncate">Real-Time Analytics</span>
           </h1>
           {analyticsHealth && (
             <Badge variant={analyticsHealth.status === 'healthy' ? 'default' : 'destructive'}>

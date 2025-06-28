@@ -100,7 +100,6 @@ export function UltraDeploymentSafeHeader() {
         { path: "/self-publishing-marketplace", label: "Self-Publishing Marketplace", desc: "Publish and sell your books" },
         { path: "/sales-analytics", label: "Sales Analytics", desc: "Revenue tracking and performance" },
         { path: "/author-management", label: "Author Hub", desc: "Publishing business management" },
-        { path: "/publisher-dashboard", label: "Publisher Dashboard", desc: "Business analytics and insights" },
         { path: "/submissions", label: "Submissions", desc: "Manuscript submission system" },
         { path: "/docs/SELF_PUBLISHER.md", label: "Self-Publisher Guide", desc: "Complete self-publisher business documentation" }
       ]
@@ -109,8 +108,8 @@ export function UltraDeploymentSafeHeader() {
       key: "publishing",
       label: "Publishing",
       items: [
+        { path: "/publisher-dashboard", label: "Publisher Dashboard", desc: "Business analytics and insights" },
         { path: "/organizational-command", label: "Organizational Command", desc: "Enterprise publishing management" },
-        { path: "/enterprise-analytics", label: "Enterprise Analytics", desc: "Advanced business intelligence" },
         { path: "/publisher-marketplace", label: "Publisher Marketplace", desc: "Enterprise publishing operations" },
         { path: "/publisher-organizations", label: "Publisher Organizations", desc: "Publisher management" },
         { path: "/docs/PUBLISHER.md", label: "Publisher Guide", desc: "Complete publisher organizational documentation" }
@@ -170,6 +169,7 @@ export function UltraDeploymentSafeHeader() {
         { path: "/profile", label: "Profile", desc: "Profile management" },
         { path: "/theme-settings", label: "Theme Customization", desc: "Personalized themes and colors" },
         { path: "/payment-management", label: "Payment Management", desc: "Billing & subscriptions" },
+        { path: "/enterprise-analytics", label: "Platform Owner Analytics", desc: "Advanced business intelligence" },
         { path: "/platform-settings", label: "Platform Settings", desc: "Admin controls and testing" },
         { path: "/tag-management", label: "Tag Management", desc: "Manage platform-wide content tags" },
         { path: "/founding-members", label: "Founding Members", desc: "Member management" },

@@ -272,7 +272,7 @@ function Router() {
         <Route path="/custom-reporting-dashboard" component={CustomReportingDashboard} />
         <Route path="/marketplace" component={SelfPublishingMarketplace} />
         <Route path="/photo-books" component={PhotoBooks} />
-        <Route path="/photo-stories" component={JournalLibrary} />
+        <Route path="/photo-stories" component={PhotoStoryCreation} />
         <Route path="/photo-story-creation" component={PhotoStoryCreation} />
         <Route path="/collaborative-journals" component={PhotoCollaboration} />
         <Route path="/journal-sharing" component={JournalSharing} />
@@ -312,7 +312,7 @@ function Router() {
         <Route path="/motivation-dashboard" component={UnifiedMotivationDashboard} />
         <Route path="/organizations" component={PublisherDashboard} />
         <Route path="/revenue-analytics" component={AnalyticsDashboard} />
-        <Route path="/collaboration-analytics" component={AnalyticsDashboard} />
+        <Route path="/collaboration-analytics" component={CollaborationHub} />
         <Route path="/preferences" component={Settings} />
         <Route path="/profile" component={ProfileSettings} />
         <Route path="/profile-settings" component={ProfileSettings} />
@@ -345,7 +345,7 @@ function Router() {
         <Route path="/sales-analytics" component={AnalyticsDashboard} />
         <Route path="/author-management" component={PublisherDashboard} />
         <Route path="/publisher-dashboard" component={EnhancedPublisherDashboard} />
-        <Route path="/organizational-command" component={EnhancedPublisherDashboard} />
+        <Route path="/organizational-command" component={PublisherDashboard} />
         <Route path="/multi-author-coordination" component={CollaborationHub} />
         <Route path="/enterprise-analytics" component={PlatformOwnerAnalytics} />
         <Route path="/publisher-marketplace" component={SelfPublishingMarketplace} />
