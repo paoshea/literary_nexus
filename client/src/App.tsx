@@ -98,6 +98,7 @@ import WhatsNew from "@/pages/whats-new";
 import Books from "@/pages/books";
 import AuthorBooks from "@/pages/author-books";
 import Forum from "@/pages/forum";
+import ReadingTimer from "@/pages/reading-timer";
 import NotFound from "@/pages/not-found";
 import QuoteBooksManager from "@/pages/quote-books-manager";
 import CommunitySection from "@/pages/community-section";
@@ -295,6 +296,7 @@ function Router() {
         <Route path="/offline-library" component={OfflineLibrary} />
         <Route path="/book-clubs" component={BookClubsPage} />
         <Route path="/reading-stats" component={ReadingStats} />
+        <Route path="/reading-timer" component={ReadingTimer} />
         <Route path="/ai-assistant" component={AIWritingAssistant} />
         <Route path="/writing-analytics" component={AuthorAnalytics} />
         <Route path="/writing-goals" component={WritingGoals} />
