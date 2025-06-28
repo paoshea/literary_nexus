@@ -118,7 +118,8 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/book-clubs", label: "Book Clubs", description: "Community reading groups" },
       { href: "/live-sessions", label: "Live Sessions", description: "Real-time events" },
       { href: "/collaboration-rewards", label: "Collaboration Rewards", description: "Community achievements" },
-      { href: "/book-collaboration", label: "Multi Author Coordination", description: "Collaborative writing projects and analytics" }
+      { href: "/book-collaboration", label: "Multi Author Coordination", description: "Collaborative writing projects and analytics" },
+      { href: "/docs/COMMUNITY.md", label: "Community Guide", description: "Complete community engagement and collaboration documentation" }
     ]
   },
   {
