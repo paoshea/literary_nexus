@@ -144,9 +144,9 @@ export function useAITagSuggestions({
       text: debouncedText.substring(0, 100) + '...'
     });
 
-    // Lower threshold for quotes - allow suggestions for content with 10+ characters and 3+ words
-    const minLength = contentType === 'quote' ? 10 : 50;
-    const minWords = contentType === 'quote' ? 3 : 10;
+    // Higher threshold for quotes - require 20+ words for meaningful AI analysis
+    const minLength = contentType === 'quote' ? 100 : 50;
+    const minWords = contentType === 'quote' ? 20 : 10;
     
     if (textLength < minLength || wordCount < minWords) {
       console.log('Text too short for AI suggestions:', { textLength, minLength, wordCount, minWords });
@@ -155,7 +155,7 @@ export function useAITagSuggestions({
 
     const shouldUpdate = 
       wordCount >= lastUpdateThreshold || 
-      (analysisPhase === 'initial' && wordCount >= (contentType === 'quote' ? 3 : 25)) ||
+      (analysisPhase === 'initial' && wordCount >= (contentType === 'quote' ? 20 : 25)) ||
       (analysisPhase === 'development' && wordCount >= 100) ||
       (analysisPhase === 'completion' && wordCount >= 300);
 

@@ -25,6 +25,12 @@
   --destructive-foreground: 210 40% 98%;
   --ring: 215 20.2% 65.1%;
   --radius: 0.5rem;
+  
+  /* Nexus AI Branding Colors - matching logo */
+  --nexus-primary: 220 100% 50%; /* Blue #0080FF */
+  --nexus-secondary: 280 100% 70%; /* Purple #B366FF */
+  --nexus-accent: 200 100% 40%; /* Teal #0099CC */
+  --nexus-gradient: linear-gradient(135deg, hsl(220 100% 50%), hsl(280 100% 70%));
 }
 
 /* Dark theme overrides */
