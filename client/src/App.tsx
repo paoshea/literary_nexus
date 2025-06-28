@@ -118,6 +118,7 @@ import WritingChallenges from "@/pages/writing-challenges";
 import CollaborationHub from "@/pages/collaboration-hub";
 import LearningCenter from "@/pages/learning-center";
 import WorkflowAutomation from "@/pages/workflow-automation";
+import PublisherOrganizations from "@/pages/publisher-organizations";
 import AIPersonalities from "@/pages/ai-personalities";
 import CreateBook from "@/pages/create-book";
 import FoundingMembersShowcase from "@/pages/founding-members-showcase";
@@ -263,7 +264,7 @@ function Router() {
         <Route path="/book-reader/:bookId" component={BookReader} />
         <Route path="/forum" component={Forum} />
         <Route path="/enhanced-publisher-dashboard" component={EnhancedPublisherDashboard} />
-        <Route path="/publisher-organizations" component={EnhancedPublisherDashboard} />
+        <Route path="/publisher-organizations" component={PublisherOrganizations} />
         <Route path="/self-publishing-marketplace" component={SelfPublishingMarketplace} />
         <Route path="/analytics" component={AnalyticsDashboard} />
         <Route path="/real-time-analytics" component={EnhancedRealTimeAnalytics} />
