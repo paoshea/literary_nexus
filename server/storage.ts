@@ -3277,18 +3277,16 @@ export class DatabaseStorage implements IStorage {
   async trackWritingSession(sessionData: any): Promise<any> {
     try {
       const session = await db
-        .insert(writingSessions)
+        .insert(writingSessionTimers)
         .values({
           userId: sessionData.userId,
-          bookId: sessionData.bookId ? parseInt(sessionData.bookId) : null,
-          sessionType: 'writing',
-          startedAt: sessionData.startTime || new Date(),
-          endedAt: sessionData.endTime,
+          sessionType: sessionData.sessionType || 'solo',
+          targetDuration: sessionData.targetDuration || 25,
+          actualDuration: sessionData.actualDuration || 0,
           wordsWritten: sessionData.wordsWritten || 0,
-          charactersWritten: sessionData.charactersTyped || 0,
-          timeSpent: sessionData.timeSpent || 0,
-          createdAt: new Date(),
-          updatedAt: new Date()
+          status: sessionData.status || 'active',
+          startedAt: sessionData.startTime || new Date(),
+          completedAt: sessionData.endTime
         })
         .returning();
       
@@ -3306,32 +3304,22 @@ export class DatabaseStorage implements IStorage {
 
       let query = db
         .select()
-        .from(writingSessions)
+        .from(writingSessionTimers)
         .where(
           and(
-            eq(writingSessions.userId, userId),
-            gte(writingSessions.createdAt, cutoffDate)
+            eq(writingSessionTimers.userId, userId),
+            gte(writingSessionTimers.createdAt, cutoffDate)
           )
         )
-        .orderBy(desc(writingSessions.createdAt));
+        .orderBy(desc(writingSessionTimers.createdAt));
 
-      if (bookId) {
-        query = query.innerJoin(
-          books, 
-          eq(writingSessions.bookId, books.id)
-        ).where(
-          and(
-            eq(writingSessions.userId, userId),
-            eq(books.id, parseInt(bookId)),
-            gte(writingSessions.createdAt, cutoffDate)
-          )
-        );
-      }
+      // Note: writingSessionTimers table doesn't have bookId field
+      // Filtering by bookId is not supported for this table
 
       const sessions = await query;
       return sessions.map(session => ({
         ...session,
-        syncedAt: session.updatedAt
+        syncedAt: session.updatedAt || session.createdAt
       }));
     } catch (error) {
       console.error("Error fetching recent writing sessions:", error);
@@ -6175,8 +6163,7 @@ export class DatabaseStorage implements IStorage {
           id: books.id,
           title: books.title,
           status: books.status,
-          createdAt: books.createdAt,
-          updatedAt: books.updatedAt
+          createdAt: books.createdAt
         })
         .from(books)
         .where(eq(books.authorUserId, userId));
