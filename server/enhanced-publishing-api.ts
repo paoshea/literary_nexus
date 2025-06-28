@@ -1,6 +1,12 @@
 import { Router } from 'express';
 import { enhancedPublishingService } from './enhanced-publishing-service';
-import { requireAuth } from './middleware/auth';
+// Using existing auth middleware from routes
+const requireAuth = (req: any, res: any, next: any) => {
+  if (!req.user) {
+    return res.status(401).json({ message: 'Authentication required' });
+  }
+  next();
+};
 import { z } from 'zod';
 
 const router = Router();
@@ -355,12 +361,13 @@ router.get('/self-publish/marketplace', requireAuth, async (req, res) => {
 
 router.post('/self-publish/service-provider/connect', requireAuth, async (req, res) => {
   try {
-    const validatedData = serviceProviderSchema.parse({
-      ...req.body,
-      timeline: new Date(req.body.timeline)
-    });
+    const validatedData = serviceProviderSchema.parse(req.body);
+    const connectData = {
+      ...validatedData,
+      timeline: new Date(validatedData.timeline)
+    };
     
-    const matches = await enhancedPublishingService.connectWithServiceProvider(validatedData);
+    const matches = await enhancedPublishingService.connectWithServiceProvider(connectData);
     
     res.json({
       success: true,

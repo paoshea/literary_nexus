@@ -31,6 +31,7 @@ import { dashboardDataService } from './dashboard-data-service';
 import { optimizedDbService } from './optimized-db';
 import { cacheService } from './cache-service';
 import { aiTagSuggestionService } from './ai-tag-suggestion-service';
+import { enhancedPublishingApi } from './enhanced-publishing-api';
 
 // Helper functions for smart tag categorization
 function getSmartCategory(tagName: string): string {
