@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { db } from './db';
-import { tags, contentTags, users } from '@shared/schema';
+import { tags, contentTags, users, photoStories } from '@shared/schema';
 import { eq, and, desc, count, sql } from 'drizzle-orm';
 
 /*
@@ -414,10 +414,57 @@ Please analyze this ${request.contentType} content and suggest ${isShortContent 
 
   private async updateQuoteTagsInStoryData(quoteId: number, newTags: string[], userId: string): Promise<void> {
     try {
-      // For now, let's skip the story data update and rely on the database tags
-      // The frontend should fetch tags from the contentTags table
-      console.log(`✓ Tags saved to database for quote ${quoteId}:`, newTags);
-      console.log('Note: Story data update temporarily disabled - tags available in database');
+      console.log(`🏷️ Updating quote ${quoteId} with tags:`, newTags);
+      
+      // Find the photo story (Family Book) that contains this quote
+      const photoStory = await db
+        .select()
+        .from(photoStories)
+        .where(eq(photoStories.id, 12)) // Family Book ID
+        .limit(1);
+      
+      if (photoStory.length === 0) {
+        console.log('❌ Family Book not found');
+        return;
+      }
+      
+      const storyData = photoStory[0].storyData;
+      if (!storyData || !storyData.quotes) {
+        console.log('❌ No quotes found in Family Book story data');
+        return;
+      }
+      
+      // Find and update the quote with the matching ID
+      const quotes = storyData.quotes;
+      const quoteIndex = quotes.findIndex((q: any) => q.id === quoteId);
+      
+      if (quoteIndex !== -1) {
+        // Update the quote's tags array, avoiding duplicates
+        const existingTags = quotes[quoteIndex].tags || [];
+        const allTags = [...existingTags];
+        
+        // Add new tags only if they don't already exist
+        for (const newTag of newTags) {
+          if (!allTags.includes(newTag)) {
+            allTags.push(newTag);
+          }
+        }
+        
+        quotes[quoteIndex].tags = allTags;
+        
+        // Update the photo story with the modified data
+        await db
+          .update(photoStories)
+          .set({ 
+            storyData: storyData,
+            updatedAt: new Date()
+          })
+          .where(eq(photoStories.id, 12));
+        
+        console.log(`✅ Successfully updated quote ${quoteId} with tags:`, quotes[quoteIndex].tags);
+      } else {
+        console.log(`⚠️ Quote ${quoteId} not found in Family Book quotes array`);
+      }
     } catch (error) {
       console.error('Error updating quote tags in story data:', error);
     }
