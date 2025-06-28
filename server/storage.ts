@@ -187,6 +187,10 @@ import {
   type UpsertFounderAnalytics,
   type ReferralReward,
   type UpsertReferralReward,
+  type WritingProgressSession,
+  type InsertWritingProgressSession,
+  type AuthorNotificationSettings,
+  type InsertAuthorNotificationSettings,
   type Tag,
   type TagRelationship,
   type ContentTag,
@@ -484,8 +488,8 @@ export interface IStorage {
   updateReadingProgress(userId: string, bookId: number, data: any): Promise<any>;
   
   // Writing progress methods
-  createWritingProgressSession(session: InsertWritingProgressSession): Promise<WritingProgressSession>;
-  getWritingProgressSessions(userId: string, fromDate?: Date): Promise<WritingProgressSession[]>;
+  createWritingProgressSession(session: any): Promise<any>;
+  getWritingProgressSessions(userId: string, fromDate?: Date): Promise<any[]>;
   
   // Author notification settings
   getAuthorNotificationSettings(userId: string): Promise<AuthorNotificationSettings | null>;
