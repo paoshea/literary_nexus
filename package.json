@@ -73,6 +73,7 @@
     "html-pdf-node": "^1.0.8",
     "input-otp": "^1.4.2",
     "jspdf": "^3.0.1",
+    "lru-cache": "^11.1.0",
     "lucide-react": "^0.453.0",
     "mammoth": "^1.9.1",
     "markdown-it": "^14.1.0",
