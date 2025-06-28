@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Lightbulb, Check, X, Info, Zap } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 interface WorkingAITagsProps {
   contentType: 'book' | 'chapter' | 'quote' | 'photo_story';
@@ -27,6 +28,8 @@ export default function WorkingAITags({
   userId = ''
 }: WorkingAITagsProps) {
   const [selectedSuggestions, setSelectedSuggestions] = useState<string[]>([]);
+  const [justAccepted, setJustAccepted] = useState(false);
+  const { toast } = useToast();
 
   console.log('🏷️ WorkingAITags render:', {
     textLength: text.length,
@@ -71,18 +74,56 @@ export default function WorkingAITags({
   const handleAcceptSelected = async () => {
     console.log('🏷️ Accept Selected clicked:', selectedSuggestions);
     if (selectedSuggestions.length > 0) {
-      await acceptSuggestions(selectedSuggestions);
-      onTagsAccepted?.(selectedSuggestions);
-      setSelectedSuggestions([]);
+      try {
+        await acceptSuggestions(selectedSuggestions);
+        onTagsAccepted?.(selectedSuggestions);
+        
+        // Show success notification
+        toast({
+          title: "Tags Added Successfully!",
+          description: `Added ${selectedSuggestions.length} tag${selectedSuggestions.length > 1 ? 's' : ''}: ${selectedSuggestions.join(', ')}`,
+          duration: 3000,
+        });
+        
+        // Show brief success state
+        setJustAccepted(true);
+        setTimeout(() => setJustAccepted(false), 2000);
+        
+        setSelectedSuggestions([]);
+      } catch (error) {
+        toast({
+          title: "Error Adding Tags",
+          description: "Failed to save tags. Please try again.",
+          variant: "destructive",
+          duration: 3000,
+        });
+      }
     }
   };
 
   const handleAcceptAll = async () => {
     const allTags = suggestions.map(s => s.tag);
     console.log('🏷️ Accept All clicked:', allTags);
-    await acceptSuggestions(allTags);
-    onTagsAccepted?.(allTags);
-    setSelectedSuggestions([]);
+    try {
+      await acceptSuggestions(allTags);
+      onTagsAccepted?.(allTags);
+      
+      // Show success notification
+      toast({
+        title: "All Tags Added Successfully!",
+        description: `Added ${allTags.length} tags: ${allTags.join(', ')}`,
+        duration: 3000,
+      });
+      
+      setSelectedSuggestions([]);
+    } catch (error) {
+      toast({
+        title: "Error Adding Tags",
+        description: "Failed to save tags. Please try again.",
+        variant: "destructive",
+        duration: 3000,
+      });
+    }
   };
 
   if (text.length < 10) {
@@ -218,10 +259,17 @@ export default function WorkingAITags({
                   }
                 }}
                 disabled={selectedSuggestions.length === 0 || isAutoSaving}
-                className="px-3 py-1 text-sm bg-blue-600 text-white rounded disabled:bg-gray-400 disabled:cursor-not-allowed"
+                className={`px-3 py-1 text-sm rounded disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors ${
+                  justAccepted 
+                    ? 'bg-green-600 text-white' 
+                    : 'bg-blue-600 text-white hover:bg-blue-700'
+                }`}
               >
                 {isAutoSaving && <Loader2 className="h-3 w-3 mr-1 animate-spin" />}
-                Accept Selected ({selectedSuggestions.length})
+                {justAccepted && <Check className="h-3 w-3 mr-1" />}
+                {justAccepted 
+                  ? 'Tags Added!' 
+                  : `Accept Selected (${selectedSuggestions.length})`}
               </button>
               
               <button
