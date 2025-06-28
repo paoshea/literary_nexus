@@ -35,7 +35,8 @@ import {
   PenTool,
   Heart,
   Star,
-  Zap
+  Zap,
+  Play
 } from "lucide-react";
 
 export default function Home() {
@@ -552,7 +553,7 @@ export default function Home() {
               <div className="space-y-6">
                 <div className="space-y-3">
                   <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-gray-900 dark:text-gray-100 leading-tight">
-                    Welcome back, <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">{user.email.split('@')[0]}</span>
+                    Welcome back, <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">{user?.email?.split('@')[0] || 'User'}</span>
                   </h1>
                   <p className="text-lg sm:text-xl text-gray-600 dark:text-gray-300 leading-relaxed max-w-3xl mx-auto">
                     Continue your literary journey with AI-powered tools, collaborative features, and personalized insights.
