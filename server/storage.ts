@@ -3297,36 +3297,6 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getRecentWritingSessions(userId: string, bookId?: string, days: number = 7): Promise<any[]> {
-    try {
-      const cutoffDate = new Date();
-      cutoffDate.setDate(cutoffDate.getDate() - days);
-
-      let query = db
-        .select()
-        .from(writingSessionTimers)
-        .where(
-          and(
-            eq(writingSessionTimers.userId, userId),
-            gte(writingSessionTimers.createdAt, cutoffDate)
-          )
-        )
-        .orderBy(desc(writingSessionTimers.createdAt));
-
-      // Note: writingSessionTimers table doesn't have bookId field
-      // Filtering by bookId is not supported for this table
-
-      const sessions = await query;
-      return sessions.map(session => ({
-        ...session,
-        syncedAt: session.updatedAt || session.createdAt
-      }));
-    } catch (error) {
-      console.error("Error fetching recent writing sessions:", error);
-      return [];
-    }
-  }
-
   // Author management methods for Publishers
   async getOrganizationAuthors(publisherUserId: string): Promise<any[]> {
     try {
@@ -6779,14 +6749,7 @@ export class DatabaseStorage implements IStorage {
     return subscription;
   }
 
-  async getUserSubscriptionByStripeId(stripeSubscriptionId: string): Promise<UserSubscription | undefined> {
-    const [subscription] = await db
-      .select()
-      .from(userSubscriptions)
-      .where(eq(userSubscriptions.stripeSubscriptionId, stripeSubscriptionId))
-      .limit(1);
-    return subscription;
-  }
+
 
   async createSubscriptionEvent(event: InsertSubscriptionEvent): Promise<SubscriptionEvent> {
     const [subscriptionEvent] = await db
