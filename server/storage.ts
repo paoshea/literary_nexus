@@ -3985,11 +3985,11 @@ export class DatabaseStorage implements IStorage {
         .select({
           userEmail: users.email,
           action: sql<string>`CASE 
-            WHEN ${books.updatedAt} > ${users.updatedAt} THEN 'Updated book: ' || ${books.title}
+            WHEN ${books.createdAt} > ${users.updatedAt} THEN 'Created book: ' || ${books.title}
             WHEN ${chapters.updatedAt} > ${users.updatedAt} THEN 'Edited chapter'
             ELSE 'Platform activity'
           END`,
-          timestamp: sql<Date>`GREATEST(${users.updatedAt}, COALESCE(${books.updatedAt}, ${users.updatedAt}), COALESCE(${chapters.updatedAt}, ${users.updatedAt}))`
+          timestamp: sql<Date>`GREATEST(${users.updatedAt}, COALESCE(${books.createdAt}, ${users.updatedAt}), COALESCE(${chapters.updatedAt}, ${users.updatedAt}))`
         })
         .from(users)
         .leftJoin(books, eq(books.authorUserId, users.id))
@@ -3997,11 +3997,11 @@ export class DatabaseStorage implements IStorage {
         .where(
           or(
             gte(users.updatedAt, twentyFourHoursAgo),
-            gte(books.updatedAt, twentyFourHoursAgo),
+            gte(books.createdAt, twentyFourHoursAgo),
             gte(chapters.updatedAt, twentyFourHoursAgo)
           )
         )
-        .orderBy(desc(sql`GREATEST(${users.updatedAt}, COALESCE(${books.updatedAt}, ${users.updatedAt}), COALESCE(${chapters.updatedAt}, ${users.updatedAt}))`))
+        .orderBy(desc(sql`GREATEST(${users.updatedAt}, COALESCE(${books.createdAt}, ${users.updatedAt}), COALESCE(${chapters.updatedAt}, ${users.updatedAt}))`))
         .limit(20);
 
       return {
@@ -4981,12 +4981,12 @@ export class DatabaseStorage implements IStorage {
           description: books.description,
           price: books.price,
           genre: books.genre,
-          purchasedAt: bookSales.purchasedAt,
-          downloadUrl: books.downloadUrl
+          purchasedAt: bookSales.purchaseDate,
+          downloadUrl: sql<string>`NULL`
         })
         .from(bookSales)
         .innerJoin(books, eq(bookSales.bookId, books.id))
-        .where(eq(bookSales.userId, userId))
+        .where(eq(bookSales.buyerId, userId))
         .orderBy(desc(bookSales.purchasedAt));
 
       return purchasedBooks;
