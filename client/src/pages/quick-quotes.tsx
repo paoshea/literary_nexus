@@ -267,7 +267,16 @@ export default function QuickQuotes() {
                 className="min-h-[100px]"
               />
               
-
+              {/* AI Tag Suggestions for quotes with 20+ words */}
+              <WorkingAITags 
+                contentType="quote"
+                contentId={currentQuoteId}
+                text={quickQuote.quoteText}
+                currentTags={quickQuote.tags}
+                onTagsAccepted={(tags) => setQuickQuote(prev => ({ ...prev, tags }))}
+                className="mt-3 border-green-300 dark:border-green-600"
+                autoSaveMode={false}
+              />
             </div>
 
             <div>
