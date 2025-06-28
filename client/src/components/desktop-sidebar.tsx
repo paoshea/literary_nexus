@@ -100,7 +100,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/tag-analysis", label: "Tag Analysis", description: "Comprehensive tag usage insights and trends" },
       { href: "/real-time-analytics", label: "Real-Time Analytics", description: "Live platform performance metrics" },
       { href: "/predictive-analytics", label: "Predictive Analytics", description: "AI-powered forecasting and trends" },
-      { href: "/collaboration-analytics", label: "Collaboration Analytics", description: "Community engagement and collaboration metrics" },
+
       { href: "/reports", label: "Reports", description: "Advanced business intelligence and detailed analytics" }
     ]
   },
@@ -115,7 +115,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/book-clubs", label: "Book Clubs", description: "Community reading groups" },
       { href: "/live-sessions", label: "Live Sessions", description: "Real-time events" },
       { href: "/collaboration-rewards", label: "Collaboration Rewards", description: "Community achievements" },
-      { href: "/book-collaboration", label: "Book Collaboration", description: "Collaborative writing projects" }
+      { href: "/book-collaboration", label: "Multi Author Coordination", description: "Collaborative writing projects and analytics" }
     ]
   },
   {

@@ -315,7 +315,8 @@ function Router() {
         <Route path="/motivation-dashboard" component={UnifiedMotivationDashboard} />
         <Route path="/organizations" component={PublisherDashboard} />
         <Route path="/revenue-analytics" component={AnalyticsDashboard} />
-        <Route path="/collaboration-analytics" component={CollaborationHub} />
+        <Route path="/collaboration-analytics" component={CollaborationAnalytics} />
+        <Route path="/book-collaboration" component={CollaborationAnalytics} />
         <Route path="/preferences" component={Settings} />
         <Route path="/profile" component={ProfileSettings} />
         <Route path="/profile-settings" component={ProfileSettings} />
