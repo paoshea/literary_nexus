@@ -13917,7 +13917,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error generating enhanced prediction:', error);
       res.status(500).json({ 
         message: 'Failed to generate enhanced prediction', 
-        error: error.message 
+        error: (error as Error).message 
       });
     }
   });
@@ -14022,7 +14022,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error generating specific prediction:', error);
       res.status(500).json({ 
         message: 'Failed to generate prediction',
-        error: error.message,
+        error: (error as Error).message,
         details: 'Server-side prediction generation error'
       });
     }
@@ -14070,7 +14070,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Comprehensive data generation error details:', error);
       res.status(500).json({ 
         message: 'Failed to generate comprehensive data', 
-        error: error.message,
+        error: (error as Error).message,
         details: 'Check server logs for full error information'
       });
     }
@@ -15936,7 +15936,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/bullet-journal/goals", isAuthenticated, async (req, res) => {
     try {
       const { title, description, category, targetValue, targetDate } = req.body;
-      const userId = req.user.id;
+      const userId = (req.user as any)?.id;
 
       const goalData = {
         userId,
@@ -15959,7 +15959,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/bullet-journal/goals", isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = (req.user as any)?.id;
       const goals = await storage.getBulletJournalGoalsByUserId(userId);
       res.json(goals);
     } catch (error) {
@@ -15993,7 +15993,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/bullet-journal/prompts/generate", isAuthenticated, async (req, res) => {
     try {
       const { keywords } = req.body;
-      const userId = req.user.id;
+      const userId = (req.user as any)?.id;
       const user = await storage.getUser(userId);
 
       if (!user) {
@@ -16020,7 +16020,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         generatedPrompt = aiResponse.generatedContent || aiPrompt;
       } catch (aiError) {
-        console.log("AI generation failed, using template:", aiError.message);
+        console.log("AI generation failed, using template:", (aiError as Error).message);
         
         // Fallback to templates if AI fails
         const promptTemplates = [
@@ -16053,7 +16053,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/bullet-journal/prompts", isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = (req.user as any)?.id;
       const prompts = await storage.getBulletJournalPromptsByUserId(userId);
       res.json(prompts);
     } catch (error) {
@@ -16115,7 +16115,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Bullet Journal Gamification endpoints
   app.get("/api/bullet-journal/streak", isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = (req.user as any)?.id;
       const streak = await storage.getBulletJournalStreak(userId);
       res.json(streak);
     } catch (error) {
@@ -16126,7 +16126,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/bullet-journal/achievements", isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = (req.user as any)?.id;
       const achievements = await storage.getBulletJournalAchievements(userId);
       res.json(achievements);
     } catch (error) {
