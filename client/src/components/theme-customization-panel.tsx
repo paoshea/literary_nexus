@@ -401,23 +401,58 @@ export function ThemeCustomizationPanel() {
           Reset Preview
         </Button>
         <Button 
-          onClick={() => {
+          onClick={async () => {
             console.log('Manual apply changes clicked');
             console.log('Current settings:', settings);
             console.log('Current theme:', currentTheme);
             
-            // Force re-save settings to localStorage
-            localStorage.setItem('enhanced-theme-settings', JSON.stringify(settings));
-            
-            // Force apply current settings immediately
-            const event = new CustomEvent('theme-refresh');
-            window.dispatchEvent(event);
-            
-            // Also trigger a settings update to force re-render
-            updateSettings({});
-            
-            // Simple visual feedback without DOM manipulation
-            console.log('Theme settings applied successfully');
+            try {
+              // Save to backend database
+              const response = await fetch('/api/user/theme-preferences', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+                credentials: 'include',
+                body: JSON.stringify({
+                  themeSettings: settings
+                })
+              });
+              
+              if (!response.ok) {
+                throw new Error('Failed to save theme preferences');
+              }
+              
+              // Force re-save settings to localStorage
+              localStorage.setItem('enhanced-theme-settings', JSON.stringify(settings));
+              
+              // Force apply current settings immediately
+              const event = new CustomEvent('theme-refresh');
+              window.dispatchEvent(event);
+              
+              // Also trigger a settings update to force re-render
+              updateSettings({});
+              
+              console.log('Theme settings saved to database and applied successfully');
+              
+              // Show success feedback
+              if (typeof window !== 'undefined' && (window as any).toast) {
+                (window as any).toast({
+                  title: "Theme Settings Saved",
+                  description: "Your theme preferences have been saved successfully.",
+                });
+              }
+            } catch (error) {
+              console.error('Failed to save theme settings:', error);
+              
+              // Still apply locally even if backend fails
+              localStorage.setItem('enhanced-theme-settings', JSON.stringify(settings));
+              const event = new CustomEvent('theme-refresh');
+              window.dispatchEvent(event);
+              updateSettings({});
+              
+              console.log('Theme settings applied locally (backend save failed)');
+            }
           }} 
           variant="default" 
           size="sm"
