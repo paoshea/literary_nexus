@@ -194,6 +194,16 @@ export function useAITagSuggestions({
   // Accept suggestions (manual mode)
   const acceptSuggestions = useCallback(async (selectedTags: string[]) => {
     console.log('🏷️ Accepting tags:', selectedTags);
+    console.log('🏷️ Auto-save request data:', {
+      contentType,
+      contentId,
+      suggestedTags: selectedTags,
+      userApproval: 'accepted',
+      userId,
+      userIdType: typeof userId,
+      userIdLength: userId?.length
+    });
+    
     autoSaveTags.mutate({
       contentType,
       contentId,
