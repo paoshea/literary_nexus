@@ -4976,7 +4976,7 @@ export class DatabaseStorage implements IStorage {
         .select({
           id: books.id,
           title: books.title,
-          authorName: books.authorName,
+          authorName: books.author,
           coverImageUrl: books.coverImageUrl,
           description: books.description,
           price: books.price,
@@ -5002,7 +5002,7 @@ export class DatabaseStorage implements IStorage {
         .select({
           id: books.id,
           title: books.title,
-          authorName: books.authorName,
+          authorName: books.author,
           coverImageUrl: books.coverImageUrl,
           description: books.description,
           price: books.price,
@@ -5103,9 +5103,9 @@ export class DatabaseStorage implements IStorage {
         return null;
       }
 
-      // Get book download URL
+      // Get book download URL (books table doesn't have downloadUrl field)
       const book = await db
-        .select({ downloadUrl: books.downloadUrl })
+        .select({ downloadUrl: sql<string>`NULL` })
         .from(books)
         .where(eq(books.id, bookId))
         .limit(1);
@@ -5201,7 +5201,7 @@ export class DatabaseStorage implements IStorage {
         })
         .from(books)
         .where(eq(books.authorUserId, userId))
-        .orderBy(desc(books.updatedAt));
+        .orderBy(desc(books.createdAt));
 
       return publishedBooks;
     } catch (error) {
