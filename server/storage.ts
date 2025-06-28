@@ -3677,17 +3677,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async updateUserApiKeys(userId: string, apiKeys: { openaiApiKey?: string; anthropicApiKey?: string }): Promise<User> {
-    const [user] = await db
-      .update(users)
-      .set({
-        ...apiKeys,
-        updatedAt: new Date(),
-      })
-      .where(eq(users.id, userId))
-      .returning();
-    return user;
-  }
+
 
   // AI conversation operations
   async createAiConversation(conversation: { userId: string; title: string; provider: string; model: string; conversationType: string }): Promise<any> {
@@ -5146,23 +5136,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async updateUserPassword(userId: string, hashedPassword: string): Promise<User> {
-    try {
-      const [updatedUser] = await db
-        .update(users)
-        .set({ 
-          password: hashedPassword,
-          updatedAt: new Date()
-        })
-        .where(eq(users.id, userId))
-        .returning();
 
-      return updatedUser;
-    } catch (error) {
-      console.error('Error updating user password:', error);
-      throw error;
-    }
-  }
 
   async getUserPublishedBooks(userId: string): Promise<any[]> {
     try {
@@ -6774,36 +6748,9 @@ export class DatabaseStorage implements IStorage {
     return activities;
   }
 
-  async createNotification(notificationData: any): Promise<any> {
-    const [notification] = await db
-      .insert(notifications)
-      .values({
-        userId: notificationData.userId,
-        type: notificationData.type,
-        title: notificationData.title,
-        content: notificationData.content || notificationData.message,
-        metadata: notificationData.metadata || notificationData.data || {},
-        isRead: notificationData.isRead || false,
-        actionUrl: notificationData.actionUrl || null,
-        organizationId: notificationData.organizationId || null
-      })
-      .returning();
-    return notification;
-  }
 
-  async markNotificationAsRead(notificationId: number, userId: string): Promise<any> {
-    const [notification] = await db
-      .update(realtimeNotifications)
-      .set({ isRead: true })
-      .where(
-        and(
-          eq(realtimeNotifications.id, notificationId),
-          eq(realtimeNotifications.userId, userId)
-        )
-      )
-      .returning();
-    return notification;
-  }
+
+
 
   // Comprehensive Subscription System Storage Methods
   async getUserByStripeCustomerId(stripeCustomerId: string): Promise<User | undefined> {
