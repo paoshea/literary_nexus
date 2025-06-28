@@ -1,6 +1,7 @@
 import { storage } from './storage';
 import { sql } from 'drizzle-orm';
 import { cacheService } from './cache-service';
+import { db } from './db';
 
 /**
  * Advanced Query Optimizer for BookBridge Platform

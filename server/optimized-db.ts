@@ -29,7 +29,7 @@ export class OptimizedDatabaseService {
     }
 
     const startTime = Date.now();
-    const result = await db.execute(sql.raw(query, params));
+    const result = await db.execute(sql.raw(query));
     const queryTime = Date.now() - startTime;
 
     console.log(`Optimized query executed in ${queryTime}ms: ${query.substring(0, 100)}...`);
