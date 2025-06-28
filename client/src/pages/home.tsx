@@ -344,60 +344,8 @@ export default function Home() {
         Safari Home Component Loaded Successfully
       </div>
       
-      {/* Unified Header - Two Row Layout */}
-      <header className="glass-nav sticky top-0 z-50 backdrop-blur-md border-b border-white/10">
-        {/* Top Row: Logo and Quick Access */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-14">
-            {/* Logo */}
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 glass-card bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 rounded-xl flex items-center justify-center shadow-lg glass-hover-effect">
-                <BookOpen className="text-white text-lg drop-shadow-md" />
-              </div>
-              <span className="font-serif text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">BookBridge</span>
-            </div>
-            
-            {/* Quick Access Icons */}
-            <div className="flex items-center space-x-2">
-              <Button variant="ghost" size="sm" className="glass-button p-2 hover:bg-white/10">
-                <Search className="w-4 h-4 text-gray-600 dark:text-gray-300" />
-              </Button>
-              <Button variant="ghost" size="sm" className="glass-button p-2 hover:bg-white/10 relative">
-                <Bell className="w-4 h-4 text-gray-600 dark:text-gray-300" />
-                <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-              </Button>
-              <Button variant="ghost" size="sm" asChild className="glass-button p-2 hover:bg-white/10">
-                <Link href="/profile">
-                  <User className="w-4 h-4 text-gray-600 dark:text-gray-300" />
-                </Link>
-              </Button>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={() => window.location.href = '/api/logout'}
-                className="glass-button text-xs px-2 py-1 border-red-300/50 text-red-600 hover:border-red-500 hover:bg-red-50/10"
-              >
-                Sign Out
-              </Button>
-            </div>
-          </div>
-        </div>
-        
-        {/* Bottom Row: Mobile Navigation Menu */}
-        <div className="border-t border-white/5 bg-white/5 backdrop-blur-sm md:hidden">
-          <div className="max-w-7xl mx-auto px-4">
-            <div className="flex items-center justify-center h-10">
-              <Button variant="ghost" size="sm" className="glass-button p-2 hover:bg-white/10">
-                <Menu className="w-5 h-5 text-gray-600 dark:text-gray-300" />
-                <span className="ml-2 text-sm font-medium text-gray-600 dark:text-gray-300">Menu</span>
-              </Button>
-            </div>
-          </div>
-        </div>
-      </header>
-      
       {/* Main content */}
-      <div className="pt-4">
+      <div>
         <div className="max-w-7xl mx-auto px-4 py-4">
         {/* Quick Quote for Founding Members - Enhanced Legibility */}
         {user && isFoundingMember && !storiesLoading && (
@@ -571,7 +519,7 @@ export default function Home() {
               <div className="space-y-6">
                 <div className="space-y-3">
                   <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-gray-900 dark:text-gray-100 leading-tight">
-                    Welcome back, <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">{user?.email?.split('@')[0] || 'User'}</span>
+                    <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Welcome back!</span>
                   </h1>
                   <p className="text-lg sm:text-xl text-gray-600 dark:text-gray-300 leading-relaxed max-w-3xl mx-auto">
                     Continue your literary journey with AI-powered tools, collaborative features, and personalized insights.
