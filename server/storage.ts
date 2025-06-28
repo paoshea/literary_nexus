@@ -94,7 +94,12 @@ import {
   bulletJournalGoals,
   goalProgressUpdates,
   bulletJournalPrompts,
+  bookCollaborationSettings,
+  chapterInvitations,
+  notificationDelivery,
   type User,
+  type WritingGoal,
+  type InsertWritingGoal,
   type UpsertUser,
   type PhotoStory,
   type InsertPhotoStory,
@@ -201,7 +206,7 @@ import {
   type InsertBulletJournalPrompt,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, asc, and, or, like, sql, count, inArray, gte, lte, sum, avg, isNotNull, ne, gt } from "drizzle-orm";
+import { eq, desc, asc, and, or, like, sql, count, inArray, gte, lte, sum, avg, isNotNull, ne, gt, not } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
 export interface IStorage {

@@ -1,13 +1,14 @@
-import { Router } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import { enhancedPublishingService } from './enhanced-publishing-service';
-// Using existing auth middleware from routes
-const requireAuth = (req: any, res: any, next: any) => {
+import { z } from 'zod';
+
+// Authentication middleware with proper typing
+const requireAuth = (req: Request & { user?: any }, res: Response, next: NextFunction) => {
   if (!req.user) {
     return res.status(401).json({ message: 'Authentication required' });
   }
   next();
 };
-import { z } from 'zod';
 
 const router = Router();
 
