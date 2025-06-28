@@ -20,7 +20,7 @@ export function ThemeCustomizationPanel() {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<'themes' | 'personalization' | 'accessibility' | 'advanced'>('themes');
 
-  const userTier = user ? getUserTier(user) : 'free';
+  const userTier = user ? getUserTier(user as any) : 'free';
   const tierColors = TIER_COLORS[userTier];
   const isFoundingMember = (user?.isFoundingAuthor || user?.isFoundingReader) && user?.lifetimeMembership;
 
@@ -177,7 +177,7 @@ export function ThemeCustomizationPanel() {
                           <Lock className="w-3 h-3 text-gray-400" />
                         )}
                       </p>
-                      <p className="text-xs text-gray-600 dark:text-gray-400">{theme.description}</p>
+                      <p className="text-xs text-gray-600 dark:text-gray-400">{(theme as any).description}</p>
                       {theme.tier && (
                         <Badge 
                           variant={hasAccess(theme.tier) ? "outline" : "secondary"} 

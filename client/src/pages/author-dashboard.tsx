@@ -518,11 +518,11 @@ export default function AuthorDashboard() {
                         </div>
                       </div>
                     ))}
-                    {authorBooks.length > 3 && (
+                    {Array.isArray(authorBooks) && authorBooks.length > 3 && (
                       <div className="text-center pt-4 border-t">
                         <Button variant="ghost" size="sm" asChild>
                           <Link href="/author-books">
-                            View {authorBooks.length - 3} more books
+                            View {(authorBooks as any[]).length - 3} more books
                           </Link>
                         </Button>
                       </div>
@@ -575,7 +575,7 @@ export default function AuthorDashboard() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium text-green-600">Monthly Revenue</p>
-                    <p className="text-2xl font-bold text-green-900">${stats.monthlyRevenue}</p>
+                    <p className="text-2xl font-bold text-green-900">${(stats as any).monthlyRevenue || 0}</p>
                   </div>
                   <DollarSign className="w-8 h-8 text-green-500" />
                 </div>
@@ -587,7 +587,7 @@ export default function AuthorDashboard() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium text-blue-600">Active Readers</p>
-                    <p className="text-2xl font-bold text-blue-900">{stats.activeReaders}</p>
+                    <p className="text-2xl font-bold text-blue-900">{(stats as any).activeReaders || 0}</p>
                   </div>
                   <Users className="w-8 h-8 text-blue-500" />
                 </div>
@@ -599,7 +599,7 @@ export default function AuthorDashboard() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium text-purple-600">Published Books</p>
-                    <p className="text-2xl font-bold text-purple-900">{stats.totalBooks}</p>
+                    <p className="text-2xl font-bold text-purple-900">{(stats as any).totalBooks || 0}</p>
                   </div>
                   <BookOpen className="w-8 h-8 text-purple-500" />
                 </div>
