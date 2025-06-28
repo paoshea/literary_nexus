@@ -4212,36 +4212,9 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getUserReactionForChapter(userId: string, chapterId: number): Promise<EmojiReaction[]> {
-    return await db
-      .select()
-      .from(emojiReactions)
-      .where(
-        and(
-          eq(emojiReactions.userId, userId),
-          eq(emojiReactions.chapterId, chapterId)
-        )
-      )
-      .orderBy(desc(emojiReactions.createdAt));
-  }
 
-  async updateEmojiReaction(userId: string, chapterId: number, emoji: string, intensity?: number): Promise<EmojiReaction> {
-    const [updatedReaction] = await db
-      .update(emojiReactions)
-      .set({
-        intensity: intensity || 1,
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(emojiReactions.userId, userId),
-          eq(emojiReactions.chapterId, chapterId),
-          eq(emojiReactions.emoji, emoji)
-        )
-      )
-      .returning();
-    return updatedReaction;
-  }
+
+
 
   async deleteEmojiReaction(userId: string, chapterId: number, emoji: string): Promise<void> {
     await db
