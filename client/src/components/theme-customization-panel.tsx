@@ -103,7 +103,7 @@ export function ThemeCustomizationPanel() {
             <div>
               <p className="font-medium">Current Tier: {userTier.replace('_', ' ').toUpperCase()}</p>
               <p className="text-sm text-gray-600 dark:text-gray-400">
-                {availableThemes.length} themes available • Premium themes unlock at higher tiers
+                5 themes available • Premium themes unlock at higher tiers
               </p>
             </div>
           </div>
@@ -145,7 +145,13 @@ export function ThemeCustomizationPanel() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                {availableThemes.map(theme => (
+                {[
+                  { id: 'light', name: 'Light Classic', tier: 'free' },
+                  { id: 'dark', name: 'Dark Premium', tier: 'free' },
+                  { id: 'warm', name: 'Warm Reading', tier: 'free' },
+                  { id: 'contrast', name: 'High Contrast', tier: 'reader' },
+                  { id: 'blue-hour', name: 'Blue Hour', tier: 'author' }
+                ].map(theme => (
                   <div key={theme.id} className="space-y-2">
                     <div className="relative">
                       <ThemePreview 

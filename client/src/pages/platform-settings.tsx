@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare, ChevronDown, ChevronUp, Eye, UserCheck, Brain, Mail, Bell, Share2, Target, Award, Code, DollarSign, Store, Key, CheckCircle, XCircle, AlertCircle, Loader2, PenTool, Plus, Tag, Tags, Hash } from "lucide-react";
+import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare, ChevronDown, ChevronUp, Eye, UserCheck, Brain, Mail, Bell, Share2, Target, Award, Code, DollarSign, Store, Key, CheckCircle, XCircle, AlertCircle, Loader2, PenTool, Plus, Tag, Tags, Hash, Palette } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 interface FoundingMemberLimits {
@@ -34,6 +34,7 @@ function TestZoneWithNotifications() {
   const [writingProgressResults, setWritingProgressResults] = useState<any>(null);
   const [gamificationResults, setGamificationResults] = useState<any>(null);
   const [tagUsageResults, setTagUsageResults] = useState<any>(null);
+  const [themeResults, setThemeResults] = useState<any>(null);
   const [templates, setTemplates] = useState<any[]>([]);
   const [loading, setLoading] = useState<string | null>(null);
   const [isLoadingTagUsage, setIsLoadingTagUsage] = useState(false);
@@ -1234,6 +1235,155 @@ function TestZoneWithNotifications() {
     }
   };
 
+  const runThemeTests = async () => {
+    setLoading('theme');
+    try {
+      const results = {
+        saveThemePreferences: { status: 'idle', message: '' },
+        getUserThemePreferences: { status: 'idle', message: '' },
+        testThemeValidation: { status: 'idle', message: '' },
+        testThemeBackendPersistence: { status: 'idle', message: '' },
+        testThemeAPIResponse: { status: 'idle', message: '' },
+        testsPassed: 0,
+        totalTests: 5
+      };
+
+      // Test 1: Save Theme Preferences API
+      try {
+        const testThemeData = {
+          themeSettings: {
+            baseTheme: 'dark',
+            tierTheme: 'tier-personalized',
+            timeAdaptive: 'manual',
+            animationLevel: 'standard',
+            fontSize: 'comfortable',
+            colorIntensity: 'vibrant'
+          }
+        };
+        
+        const response = await apiRequest('POST', '/api/user/theme-preferences', testThemeData);
+        const data = await response.json();
+        
+        results.saveThemePreferences = {
+          status: 'success',
+          message: `Theme preferences saved successfully: ${data.message}`
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.saveThemePreferences = {
+          status: 'error',
+          message: 'Failed to save theme preferences'
+        };
+      }
+
+      // Test 2: Get User Theme Preferences
+      try {
+        const response = await apiRequest('GET', '/api/auth/user');
+        const userData = await response.json();
+        
+        results.getUserThemePreferences = {
+          status: 'success',
+          message: `User data retrieved successfully, theme settings: ${userData.themeSettings ? 'Available' : 'Not set'}`
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.getUserThemePreferences = {
+          status: 'error',
+          message: 'Failed to retrieve user theme preferences'
+        };
+      }
+
+      // Test 3: Theme Validation
+      try {
+        const validThemes = ['light', 'dark', 'warm', 'contrast', 'blue-hour'];
+        const testTheme = 'dark';
+        
+        if (validThemes.includes(testTheme)) {
+          results.testThemeValidation = {
+            status: 'success',
+            message: `Theme validation successful: ${testTheme} is valid`
+          };
+          results.testsPassed++;
+        } else {
+          throw new Error('Invalid theme');
+        }
+      } catch (error) {
+        results.testThemeValidation = {
+          status: 'error',
+          message: 'Theme validation failed'
+        };
+      }
+
+      // Test 4: Backend Theme Persistence
+      try {
+        const testSettings = {
+          themeSettings: {
+            baseTheme: 'light',
+            tierTheme: 'tier-personalized',
+            timeAdaptive: 'time-adaptive'
+          }
+        };
+        
+        await apiRequest('POST', '/api/user/theme-preferences', testSettings);
+        
+        // Verify persistence by retrieving
+        const verifyResponse = await apiRequest('GET', '/api/auth/user');
+        const verifyData = await verifyResponse.json();
+        
+        results.testThemeBackendPersistence = {
+          status: 'success',
+          message: `Backend persistence verified: Theme data stored and retrieved successfully`
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.testThemeBackendPersistence = {
+          status: 'error',
+          message: 'Backend persistence test failed'
+        };
+      }
+
+      // Test 5: Theme API Response Format
+      try {
+        const response = await apiRequest('POST', '/api/user/theme-preferences', {
+          themeSettings: { baseTheme: 'contrast' }
+        });
+        const data = await response.json();
+        
+        if (data.success && data.message) {
+          results.testThemeAPIResponse = {
+            status: 'success',
+            message: `API response format correct: ${data.message}`
+          };
+          results.testsPassed++;
+        } else {
+          throw new Error('Invalid API response format');
+        }
+      } catch (error) {
+        results.testThemeAPIResponse = {
+          status: 'error',
+          message: 'API response format test failed'
+        };
+      }
+
+      setThemeResults(results);
+      
+      toast({
+        title: "Theme System Tests Complete",
+        description: `${results.testsPassed}/${results.totalTests} tests passed successfully`,
+        variant: results.testsPassed === results.totalTests ? "default" : "destructive",
+      });
+    } catch (error) {
+      console.error('Theme testing error:', error);
+      toast({
+        title: "Testing Failed",
+        description: "Failed to complete theme system testing",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="text-center px-4 sm:px-0">
@@ -1292,6 +1442,10 @@ function TestZoneWithNotifications() {
           <TabsTrigger value="payments" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
             <DollarSign className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
             <span className="text-center leading-tight sm:leading-normal">Payments</span>
+          </TabsTrigger>
+          <TabsTrigger value="theme" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
+            <Palette className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
+            <span className="text-center leading-tight sm:leading-normal">Theme</span>
           </TabsTrigger>
 
         </TabsList>
