@@ -326,30 +326,90 @@
   -webkit-line-clamp: 4;
 }
 
-/* Glassmorphic Base Component Classes */
+/* Comprehensive Glassmorphic Component Classes */
 .glass-primary {
-  background: var(--glass-bg-primary);
-  backdrop-filter: var(--glass-blur-medium);
-  border: 1px solid var(--glass-border-light);
-  box-shadow: var(--glass-shadow-subtle);
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+}
+
+.dark .glass-primary {
+  background: rgba(16, 20, 24, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
 
 .glass-secondary {
-  background: var(--glass-bg-secondary);
-  backdrop-filter: var(--glass-blur-light);
-  border: 1px solid var(--glass-border-dark);
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.dark .glass-secondary {
+  background: rgba(16, 20, 24, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .glass-tertiary {
-  background: var(--glass-bg-tertiary);
-  backdrop-filter: var(--glass-blur-light);
-  border: 1px solid var(--glass-border-dark);
+  background: rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.dark .glass-tertiary {
+  background: rgba(16, 20, 24, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .glass-card {
-  @apply glass-primary rounded-2xl;
-  position: relative;
-  overflow: hidden;
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  border-radius: 1rem;
+}
+
+.dark .glass-card {
+  background: rgba(16, 20, 24, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+.glass-button {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  transition: all 0.3s ease;
+}
+
+.dark .glass-button {
+  background: rgba(16, 20, 24, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.glass-button:hover {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  transform: translateY(-1px);
+}
+
+.dark .glass-button:hover {
+  background: rgba(16, 20, 24, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.glass-modal {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+}
+
+.dark .glass-modal {
+  background: rgba(16, 20, 24, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.4);
 }
 
 .glass-card::before {

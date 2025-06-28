@@ -45,7 +45,7 @@ export default function ThemeSettings() {
             </CardContent>
           </Card>
 
-          <Card className="border-l-4 border-l-emerald-500">
+          <Card className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl border border-white/20 dark:border-gray-700/30 shadow-2xl border-l-4 border-l-emerald-500">
             <CardContent className="p-4">
               <div className="flex items-center gap-2 mb-2">
                 <Palette className="w-4 h-4 text-emerald-500" />
@@ -57,7 +57,7 @@ export default function ThemeSettings() {
             </CardContent>
           </Card>
 
-          <Card className="border-l-4 border-l-amber-500">
+          <Card className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl border border-white/20 dark:border-gray-700/30 shadow-2xl border-l-4 border-l-amber-500">
             <CardContent className="p-4">
               <div className="flex items-center gap-2 mb-2">
                 <Crown className="w-4 h-4 text-amber-500" />
@@ -71,7 +71,7 @@ export default function ThemeSettings() {
         </div>
 
         {/* Current Status */}
-        <Card className="bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-950/20 dark:to-pink-950/20 border-purple-200 dark:border-purple-800">
+        <Card className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl border border-white/20 dark:border-gray-700/30 shadow-2xl border-l-4 border-l-purple-500">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
