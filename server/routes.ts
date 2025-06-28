@@ -16460,10 +16460,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = req.user as any;
       const { contentType, contentId, suggestedTags, userApproval } = req.body;
 
+      console.log('🏷️ Auto-save API called with:', {
+        contentType,
+        contentId,
+        suggestedTags,
+        userApproval,
+        userId: user.id,
+        userIdType: typeof user.id
+      });
+
       if (!contentType || contentId === undefined || contentId === null || !suggestedTags) {
+        console.log('❌ Missing required fields:', { contentType, contentId, suggestedTags });
         return res.status(400).json({ error: "Missing required fields" });
       }
 
+      console.log('✅ All required fields present, calling autoSaveTags...');
       const success = await aiTagSuggestionService.autoSaveTags({
         contentType,
         contentId,
@@ -16472,6 +16483,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: user.id
       });
 
+      console.log('🏷️ Auto-save result:', { success });
       res.json({ success, autoSaved: success });
     } catch (error) {
       console.error('Error auto-saving tags:', error);
