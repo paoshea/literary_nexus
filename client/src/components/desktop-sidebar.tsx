@@ -60,7 +60,9 @@ const DESKTOP_NAVIGATION_CONFIG = [
     items: [
       { href: "/reading-timer", label: "Session Timer", description: "Track reading and writing time and focus" },
       { href: "/tag-recommendations", label: "Tag Discovery", description: "Find relevant tags for your content" },
-      { href: "/mobile-reader", label: "Mobile Reader", description: "PWA reading experience" }
+      { href: "/mobile-reader", label: "Mobile Reader", description: "PWA reading experience" },
+      { href: "/multimedia-tools", label: "Media Tools", description: "Professional media processing" },
+      { href: "/custom-reporting-dashboard", label: "Custom Reporting", description: "Advanced analytics and custom reports" }
     ]
   },
   {
