@@ -1149,7 +1149,7 @@ export class DatabaseStorage implements IStorage {
       .limit(limit)
       .offset(offset);
 
-    return posts.map(post => ({
+    return posts.map((post: any) => ({
       ...post,
       replyCount: post.replyCount || 0,
     }));
@@ -1159,24 +1159,24 @@ export class DatabaseStorage implements IStorage {
     const posts = await db
       .select({
         id: forumPosts.id,
-        organizationId: forumPosts.organizationId,
-        userId: forumPosts.userId,
-        bookId: forumPosts.bookId,
+        organizationId: (forumPosts as any).organizationId,
+        userId: (forumPosts as any).userId,
+        bookId: (forumPosts as any).bookId,
         title: forumPosts.title,
         content: forumPosts.content,
-        likes: forumPosts.likes,
+        likes: (forumPosts as any).likes,
         replyCount: forumPosts.replyCount,
         isPinned: forumPosts.isPinned,
         createdAt: forumPosts.createdAt,
         user: users,
       })
       .from(forumPosts)
-      .innerJoin(users, eq(forumPosts.userId, users.id))
+      .innerJoin(users, eq((forumPosts as any).userId, users.id))
       .orderBy(desc(forumPosts.isPinned), desc(forumPosts.createdAt))
       .limit(limit)
       .offset(offset);
 
-    return posts.map(post => ({
+    return posts.map((post: any) => ({
       ...post,
       replyCount: post.replyCount || 0,
     }));
