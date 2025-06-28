@@ -116,6 +116,7 @@ import WritingGoals from "@/pages/writing-goals";
 import ReferralDashboard from "@/pages/referral-dashboard";
 import WritingChallenges from "@/pages/writing-challenges";
 import CollaborationHub from "@/pages/collaboration-hub";
+import CollaborationAnalytics from "@/pages/collaboration-analytics";
 import LearningCenter from "@/pages/learning-center";
 import WorkflowAutomation from "@/pages/workflow-automation";
 import PublisherOrganizations from "@/pages/publisher-organizations";
