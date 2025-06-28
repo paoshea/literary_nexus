@@ -493,6 +493,7 @@ export interface IStorage {
   addPhotoComment(commentData: any): Promise<any>;
   getPhotoBookCollaborators(photoBookId: number): Promise<any[]>;
   getPendingPhotoApprovals(photoBookId: number): Promise<any[]>;
+  getPendingPhotoApprovals(userId: string): Promise<any[]>;
   
   // Enhanced Reading Experience methods
   getReadingProgress(userId: string, bookId: number): Promise<any>;
@@ -2069,11 +2070,12 @@ export class DatabaseStorage implements IStorage {
     }));
   }
 
-  async getOrganizationBooks(organizationId: number): Promise<Book[]> {
+  async getOrganizationBooks(organizationId: number | string): Promise<Book[]> {
+    const orgId = typeof organizationId === 'string' ? parseInt(organizationId, 10) : organizationId;
     return await db
       .select()
       .from(books)
-      .where(eq(books.organizationId, organizationId));
+      .where(eq(books.organizationId, orgId));
   }
 
   async getOrganizationBooksWithAuthors(organizationId: number): Promise<any[]> {
@@ -5953,29 +5955,46 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getPendingPhotoApprovals(userId: string): Promise<any[]> {
+  async getPendingPhotoApprovals(userIdOrPhotoBookId: string | number): Promise<any[]> {
     try {
-      const userPhotoBooks = await db
-        .select({ id: photoBooks.id })
-        .from(photoBooks)
-        .where(eq(photoBooks.ownerId, userId));
-      
-      const photoBookIds = userPhotoBooks.map(pb => pb.id);
-      
-      if (photoBookIds.length === 0) return [];
-      
-      const pendingPhotos = await db
-        .select()
-        .from(photos)
-        .where(
-          and(
-            inArray(photos.photoBookId, photoBookIds),
-            eq(photos.approvalStatus, 'pending')
+      if (typeof userIdOrPhotoBookId === 'string') {
+        // Handle userId case
+        const userPhotoBooks = await db
+          .select({ id: photoBooks.id })
+          .from(photoBooks)
+          .where(eq(photoBooks.ownerId, userIdOrPhotoBookId));
+        
+        const photoBookIds = userPhotoBooks.map((pb: any) => pb.id);
+        
+        if (photoBookIds.length === 0) return [];
+        
+        const pendingPhotos = await db
+          .select()
+          .from(photos)
+          .where(
+            and(
+              inArray(photos.photoBookId, photoBookIds),
+              eq(photos.approvalStatus, 'pending')
+            )
           )
-        )
-        .orderBy(desc(photos.uploadedAt));
-      
-      return pendingPhotos;
+          .orderBy(desc(photos.uploadedAt));
+        
+        return pendingPhotos;
+      } else {
+        // Handle photoBookId case
+        const pendingPhotos = await db
+          .select()
+          .from(photos)
+          .where(
+            and(
+              eq(photos.photoBookId, userIdOrPhotoBookId),
+              eq(photos.approvalStatus, 'pending')
+            )
+          )
+          .orderBy(desc(photos.uploadedAt));
+        
+        return pendingPhotos;
+      }
     } catch (error) {
       console.error('Error fetching pending photo approvals:', error);
       return [];

@@ -2316,7 +2316,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Get recent writing activity
-      const recentSessions = await storage.getRecentWritingSessions(userId, bookId, 7); // Last 7 days
+      const recentSessions = await storage.getRecentWritingSessions(userId, 7); // Last 7 days
       const totalWords = recentSessions.reduce((sum, session) => sum + (session.wordsWritten || 0), 0);
 
       res.json({
@@ -2329,7 +2329,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           supportsOffline: true,
           recentSessions: recentSessions.length,
           totalWordsThisWeek: totalWords,
-          lastSync: recentSessions[0]?.syncedAt || book.updatedAt
+          lastSync: recentSessions[0]?.updatedAt || book.createdAt
         }
       });
     } catch (error) {
