@@ -78,299 +78,343 @@ export default function CollaborationAnalytics() {
       name: "Community Writing Challenge",
       status: "active", 
       contributors: 5,
-      progress: 60,
+      progress: 42,
       lastActivity: "1 day ago"
     },
     {
-      name: "Shared Poetry Collection",
+      name: "Shared Story Collection",
       status: "draft",
       contributors: 2,
-      progress: 25,
+      progress: 15,
       lastActivity: "3 days ago"
     }
   ];
 
-  // Community stats from API data
-  const displayStats: CommunityStats = {
-    totalQuotes: communityStats ? 7 : 7, // Using real data from Family Book
-    totalJokes: communityStats ? 0 : 0,  // No jokes yet in the system
-    activeContributors: communityStats ? 3 : 3, // Founding members who contributed
-    thisWeekContributions: communityStats ? 7 : 7 // Recent contributions this week
-  };
-
-  if (!user) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 p-4">
-        <div className="max-w-4xl mx-auto pt-20">
-          <Card className="text-center">
-            <CardHeader>
-              <CardTitle>Collaboration Analytics</CardTitle>
-              <CardDescription>
-                Track collaboration metrics and community engagement
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground mb-4">
-                Sign in to view your collaboration analytics
-              </p>
-              <Button asChild>
-                <Link href="/login">Sign In</Link>
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 p-4">
-      <div className="max-w-7xl mx-auto pt-20 space-y-8">
-        {/* Header */}
-        <div className="text-center space-y-4">
-          <div className="flex items-center justify-center space-x-3">
-            <BarChart3 className="h-8 w-8 text-purple-600" />
-            <h1 className="text-4xl font-bold text-gray-900 dark:text-white">
-              Collaboration Analytics
-            </h1>
-          </div>
-          <p className="text-lg text-gray-600 dark:text-gray-300 max-w-3xl mx-auto">
-            Comprehensive insights into collaboration activities, community engagement, and project progress
-          </p>
-        </div>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pt-20 sm:pt-8">
+      {/* Page Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+          Multi-Author Coordination
+        </h1>
+        <p className="text-gray-600 dark:text-gray-400 text-lg">
+          Collaborate with other authors on shared projects and manage multi-author workflows
+        </p>
+      </div>
 
-        {/* Main Analytics Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-1 md:grid-cols-3 mb-8">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="projects">Project Details</TabsTrigger>
-            <TabsTrigger value="community">Community Metrics</TabsTrigger>
-          </TabsList>
-
-          {/* Overview Tab */}
-          <TabsContent value="overview" className="space-y-6">
-            {/* Quick Stats Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-blue-100 text-sm font-medium">Active Projects</p>
-                      <p className="text-3xl font-bold">{collaborationStats.activeProjects}</p>
-                    </div>
-                    <GitBranch className="h-8 w-8 text-blue-200" />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-gradient-to-br from-green-500 to-green-600 text-white">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-green-100 text-sm font-medium">Collaborators</p>
-                      <p className="text-3xl font-bold">{collaborationStats.totalCollaborators}</p>
-                    </div>
-                    <Users className="h-8 w-8 text-green-200" />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-gradient-to-br from-purple-500 to-purple-600 text-white">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-purple-100 text-sm font-medium">Completed Chapters</p>
-                      <p className="text-3xl font-bold">{collaborationStats.completedChapters}</p>
-                    </div>
-                    <CheckCircle className="h-8 w-8 text-purple-200" />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-gradient-to-br from-orange-500 to-orange-600 text-white">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-orange-100 text-sm font-medium">Pending Invitations</p>
-                      <p className="text-3xl font-bold">{collaborationStats.pendingInvitations}</p>
-                    </div>
-                    <UserPlus className="h-8 w-8 text-orange-200" />
-                  </div>
-                </CardContent>
-              </Card>
+      {/* Quick Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center">
+              <div className="p-2 bg-blue-100 dark:bg-blue-900 rounded-lg">
+                <GitBranch className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+              </div>
+              <div className="ml-4">
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Active Projects</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{collaborationStats.activeProjects}</p>
+              </div>
             </div>
+          </CardContent>
+        </Card>
 
-            {/* Community Stats Section */}
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center">
+              <div className="p-2 bg-green-100 dark:bg-green-900 rounded-lg">
+                <Users className="h-6 w-6 text-green-600 dark:text-green-400" />
+              </div>
+              <div className="ml-4">
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Collaborators</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{collaborationStats.totalCollaborators}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center">
+              <div className="p-2 bg-purple-100 dark:bg-purple-900 rounded-lg">
+                <CheckCircle className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+              </div>
+              <div className="ml-4">
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Completed Chapters</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{collaborationStats.completedChapters}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center">
+              <div className="p-2 bg-yellow-100 dark:bg-yellow-900 rounded-lg">
+                <Clock className="h-6 w-6 text-yellow-600 dark:text-yellow-400" />
+              </div>
+              <div className="ml-4">
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Pending Invites</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{collaborationStats.pendingInvitations}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Community Stats from Family Book */}
+      {communityStats && (
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Quote className="h-5 w-5" />
+              Family Book Community Stats
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="text-center">
+                <p className="text-2xl font-bold text-blue-600">{communityStats.totalQuotes || 0}</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Total Quotes</p>
+              </div>
+              <div className="text-center">
+                <p className="text-2xl font-bold text-green-600">{communityStats.activeContributors || 0}</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Contributors</p>
+              </div>
+              <div className="text-center">
+                <p className="text-2xl font-bold text-purple-600">{communityStats.thisWeekContributions || 0}</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">This Week</p>
+              </div>
+              <div className="text-center">
+                <p className="text-2xl font-bold text-orange-600">{communityStats.totalJokes || 0}</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Fun Content</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Main Content Tabs */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="projects">Projects</TabsTrigger>
+          <TabsTrigger value="analytics">Analytics</TabsTrigger>
+          <TabsTrigger value="management">Management</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Active Projects */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Activity className="h-5 w-5" />
-                  <span>Community Engagement</span>
-                </CardTitle>
-                <CardDescription>
-                  Real-time metrics from collaborative community projects
-                </CardDescription>
+                <CardTitle>Active Projects</CardTitle>
+                <CardDescription>Current collaborative writing projects</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                  <div className="text-center">
-                    <div className="flex items-center justify-center mb-2">
-                      <Quote className="h-6 w-6 text-blue-600 mr-2" />
-                      <span className="text-2xl font-bold text-gray-900 dark:text-white">
-                        {displayStats.totalQuotes}
-                      </span>
+                <div className="space-y-4">
+                  {projectStats.filter(p => p.status === "active").map((project, index) => (
+                    <div key={index} className="flex items-center justify-between p-3 rounded-lg border">
+                      <div className="flex-1">
+                        <p className="font-medium">{project.name}</p>
+                        <p className="text-sm text-gray-600 dark:text-gray-400">{project.contributors} contributors</p>
+                        <Progress value={project.progress} className="mt-2" />
+                      </div>
+                      <Badge variant={project.status === "active" ? "default" : "secondary"}>
+                        {project.progress}%
+                      </Badge>
                     </div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Community Quotes</p>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Recent Activity */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Recent Activity</CardTitle>
+                <CardDescription>Latest collaboration updates</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {projectStats.map((project, index) => (
+                    <div key={index} className="flex items-center gap-3">
+                      <div className="w-2 h-2 bg-blue-600 rounded-full"></div>
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">{project.name}</p>
+                        <p className="text-xs text-gray-600 dark:text-gray-400">Last updated {project.lastActivity}</p>
+                      </div>
+                      <Badge variant="outline" className="text-xs">
+                        {project.contributors} users
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="projects" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center justify-between">
+                Project Management
+                <Button size="sm">
+                  <UserPlus className="h-4 w-4 mr-2" />
+                  New Project
+                </Button>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {projectStats.map((project, index) => (
+                  <div key={index} className="border rounded-lg p-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="font-semibold">{project.name}</h3>
+                      <div className="flex items-center gap-2">
+                        <Badge variant={project.status === "active" ? "default" : project.status === "completed" ? "secondary" : "outline"}>
+                          {project.status}
+                        </Badge>
+                        <Button variant="outline" size="sm">Edit</Button>
+                      </div>
+                    </div>
+                    
+                    <div className="grid grid-cols-3 gap-4 text-sm">
+                      <div>
+                        <p className="text-gray-600 dark:text-gray-400">Contributors</p>
+                        <p className="font-medium">{project.contributors}</p>
+                      </div>
+                      <div>
+                        <p className="text-gray-600 dark:text-gray-400">Progress</p>
+                        <p className="font-medium">{project.progress}%</p>
+                      </div>
+                      <div>
+                        <p className="text-gray-600 dark:text-gray-400">Last Activity</p>
+                        <p className="font-medium">{project.lastActivity}</p>
+                      </div>
+                    </div>
+                    
+                    <Progress value={project.progress} className="mt-3" />
                   </div>
-                  
-                  <div className="text-center">
-                    <div className="flex items-center justify-center mb-2">
-                      <Smile className="h-6 w-6 text-green-600 mr-2" />
-                      <span className="text-2xl font-bold text-gray-900 dark:text-white">
-                        {displayStats.totalJokes}
-                      </span>
-                    </div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Community Jokes</p>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="analytics" className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Collaboration Metrics</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">Active Collaborations</span>
+                    <span className="font-semibold">{collaborationStats.activeProjects}</span>
                   </div>
-                  
-                  <div className="text-center">
-                    <div className="flex items-center justify-center mb-2">
-                      <Users className="h-6 w-6 text-purple-600 mr-2" />
-                      <span className="text-2xl font-bold text-gray-900 dark:text-white">
-                        {displayStats.activeContributors}
-                      </span>
-                    </div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Active Contributors</p>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">Total Contributors</span>
+                    <span className="font-semibold">{collaborationStats.totalCollaborators}</span>
                   </div>
-                  
-                  <div className="text-center">
-                    <div className="flex items-center justify-center mb-2">
-                      <TrendingUp className="h-6 w-6 text-orange-600 mr-2" />
-                      <span className="text-2xl font-bold text-gray-900 dark:text-white">
-                        {displayStats.thisWeekContributions}
-                      </span>
-                    </div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">This Week</p>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">Completion Rate</span>
+                    <span className="font-semibold">67%</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">Avg. Response Time</span>
+                    <span className="font-semibold">2.3 hours</span>
                   </div>
                 </div>
               </CardContent>
             </Card>
-          </TabsContent>
 
-          {/* Project Details Tab */}
-          <TabsContent value="projects" className="space-y-6">
-            <div className="grid gap-6">
-              {projectStats.map((project, index) => (
-                <Card key={index}>
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-3">
-                        <BookOpen className="h-5 w-5 text-blue-600" />
-                        <CardTitle className="text-lg">{project.name}</CardTitle>
-                      </div>
-                      <Badge 
-                        variant={project.status === "active" ? "default" : project.status === "completed" ? "secondary" : "outline"}
-                      >
-                        {project.status}
-                      </Badge>
+            <Card>
+              <CardHeader>
+                <CardTitle>Performance Insights</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3">
+                    <TrendingUp className="h-5 w-5 text-green-600" />
+                    <div>
+                      <p className="text-sm font-medium">Productivity Up</p>
+                      <p className="text-xs text-gray-600 dark:text-gray-400">25% increase this month</p>
                     </div>
-                    <CardDescription>
-                      {project.contributors} contributors • Last activity: {project.lastActivity}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between text-sm">
-                        <span>Progress</span>
-                        <span>{project.progress}%</span>
-                      </div>
-                      <Progress value={project.progress} className="w-full" />
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Users className="h-5 w-5 text-blue-600" />
+                    <div>
+                      <p className="text-sm font-medium">New Collaborators</p>
+                      <p className="text-xs text-gray-600 dark:text-gray-400">3 joined this week</p>
                     </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </TabsContent>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <FileText className="h-5 w-5 text-purple-600" />
+                    <div>
+                      <p className="text-sm font-medium">Content Created</p>
+                      <p className="text-xs text-gray-600 dark:text-gray-400">12 chapters completed</p>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
 
-          {/* Community Metrics Tab */}
-          <TabsContent value="community" className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Content Contributions</CardTitle>
-                  <CardDescription>Breakdown of community-generated content</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <Quote className="h-4 w-4 text-blue-600" />
-                      <span>Quotes</span>
-                    </div>
-                    <span className="font-semibold">{displayStats.totalQuotes}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <Smile className="h-4 w-4 text-green-600" />
-                      <span>Jokes</span>
-                    </div>
-                    <span className="font-semibold">{displayStats.totalJokes}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <FileText className="h-4 w-4 text-purple-600" />
-                      <span>Stories</span>
-                    </div>
-                    <span className="font-semibold">Coming Soon</span>
-                  </div>
-                </CardContent>
-              </Card>
+        <TabsContent value="management" className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Collaboration Settings</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Default Project Visibility</label>
+                  <select className="w-full p-2 border rounded-md">
+                    <option>Public</option>
+                    <option>Private</option>
+                    <option>Founding Members Only</option>
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Invitation Approval</label>
+                  <select className="w-full p-2 border rounded-md">
+                    <option>Automatic</option>
+                    <option>Manual Review</option>
+                  </select>
+                </div>
+                <Button className="w-full">Save Settings</Button>
+              </CardContent>
+            </Card>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>Weekly Activity</CardTitle>
-                  <CardDescription>Recent collaboration activity metrics</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span>New Contributions</span>
-                    <span className="font-semibold">{displayStats.thisWeekContributions}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span>Active Contributors</span>
-                    <span className="font-semibold">{displayStats.activeContributors}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span>Collaboration Rate</span>
-                    <span className="font-semibold">
-                      {Math.round((displayStats.thisWeekContributions / displayStats.activeContributors) * 100) / 100} per user
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Founding Member Access Notice */}
-            {(user.isFoundingAuthor || user.isFoundingReader) && (
-              <Card className="border-amber-200 bg-amber-50 dark:bg-amber-900/20">
-                <CardHeader>
-                  <CardTitle className="text-amber-800 dark:text-amber-200">
-                    Founding Member Analytics
-                  </CardTitle>
-                  <CardDescription className="text-amber-700 dark:text-amber-300">
-                    As a founding member, you have access to collaborative Family Book statistics
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-amber-800 dark:text-amber-200">
-                    These metrics reflect contributions to the collaborative Family Book of Favorite Quotes, 
-                    accessible only to founding members of the BookBridge community.
-                  </p>
-                </CardContent>
-              </Card>
-            )}
-          </TabsContent>
-        </Tabs>
-      </div>
+            <Card>
+              <CardHeader>
+                <CardTitle>Quick Actions</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Button variant="outline" className="w-full justify-start">
+                  <UserPlus className="h-4 w-4 mr-2" />
+                  Invite Collaborator
+                </Button>
+                <Button variant="outline" className="w-full justify-start">
+                  <GitBranch className="h-4 w-4 mr-2" />
+                  Create New Project
+                </Button>
+                <Button variant="outline" className="w-full justify-start">
+                  <MessageSquare className="h-4 w-4 mr-2" />
+                  Send Project Update
+                </Button>
+                <Button variant="outline" className="w-full justify-start">
+                  <Activity className="h-4 w-4 mr-2" />
+                  View Activity Log
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
