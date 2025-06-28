@@ -136,7 +136,7 @@ export function UltraDeploymentSafeHeader() {
         { path: "/real-time-analytics", label: "Real-Time Analytics", desc: "Live platform performance metrics" },
         { path: "/predictive-analytics", label: "Predictive Analytics", desc: "AI-powered forecasting and trends" },
         { path: "/collaboration-analytics", label: "Collaboration Analytics", desc: "Community engagement and collaboration metrics" },
-        { path: "/reports", label: "Reports", desc: "Advanced business intelligence and detailed analytics" }
+        { path: "/prediction-reports", label: "Predictive Reports", desc: "Detailed ML prediction analysis with confidence scoring" }
       ]
     },
     {

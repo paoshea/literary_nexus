@@ -100,7 +100,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/tag-analysis", label: "Tag Analysis", description: "Comprehensive tag usage insights and trends" },
       { href: "/real-time-analytics", label: "Real-Time Analytics", description: "Live platform performance metrics" },
       { href: "/predictive-analytics", label: "Predictive Analytics", description: "AI-powered forecasting and trends" },
-      { href: "/reports", label: "Reports", description: "Advanced business intelligence and detailed analytics" }
+      { href: "/prediction-reports", label: "Predictive Reports", description: "Detailed ML prediction analysis with confidence scoring" }
     ]
   },
   {
