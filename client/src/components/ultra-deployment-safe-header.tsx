@@ -71,7 +71,6 @@ export function UltraDeploymentSafeHeader() {
         { path: "/reader-dashboard", label: "Reader Dashboard", desc: "Reader workspace" },
         { path: "/mobile-reader", label: "Mobile Reader", desc: "PWA reading experience" },
         { path: "/reader-gamification", label: "Reading Achievements", desc: "Goals and progress" },
-        { path: "/book-clubs", label: "Book Clubs", desc: "Community reading" },
         { path: "/tag-recommendations", label: "Tag Discovery", desc: "Find relevant tags for your content" },
         { path: "/reading-timer", label: "Session Timer", desc: "Track reading time and focus" }
       ]
@@ -136,6 +135,7 @@ export function UltraDeploymentSafeHeader() {
         { path: "/collaboration-hub", label: "Collaboration Hub", desc: "Community project coordination and real-time collaboration" },
         { path: "/community", label: "Collaborative Collections", desc: "Access collaborative Family Book and shared quote collections" },
         { path: "/community-forum", label: "Forum", desc: "Community discussions, questions, and knowledge sharing" },
+        { path: "/book-clubs", label: "Book Clubs", desc: "Community reading groups and discussions" },
         { path: "/live-sessions", label: "Live Sessions", desc: "Real-time reading sessions and community events" },
         { path: "/collaboration-rewards", label: "Collaboration Rewards", desc: "Recognition system for community contributions and engagement" },
         { path: "/book-collaboration", label: "Book Collaboration", desc: "Multi-author writing projects and collaborative book creation" },

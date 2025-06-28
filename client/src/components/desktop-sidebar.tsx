@@ -34,7 +34,6 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/reader-dashboard", label: "Reader Dashboard", description: "Reader workspace" },
       { href: "/mobile-reader", label: "Mobile Reader", description: "PWA reading experience" },
       { href: "/reader-gamification", label: "Reading Achievements", description: "Goals and progress" },
-      { href: "/book-clubs", label: "Book Clubs", description: "Community reading" },
       { href: "/tag-recommendations", label: "Tag Discovery", description: "Find relevant tags for your content" },
       { href: "/reading-timer", label: "Session Timer", description: "Track reading time and focus" }
     ]
@@ -100,6 +99,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/collaboration-hub", label: "Collaboration Hub", description: "Work together on projects" },
       { href: "/community", label: "Collaborative Collections", description: "Family Book access" },
       { href: "/community-forum", label: "Forum", description: "Community discussions" },
+      { href: "/book-clubs", label: "Book Clubs", description: "Community reading groups" },
       { href: "/live-sessions", label: "Live Sessions", description: "Real-time events" },
       { href: "/collaboration-rewards", label: "Collaboration Rewards", description: "Community achievements" },
       { href: "/book-collaboration", label: "Book Collaboration", description: "Collaborative writing projects" }
