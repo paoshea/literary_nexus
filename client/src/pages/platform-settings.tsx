@@ -255,7 +255,7 @@ function TestZoneWithNotifications() {
   const runEmailTests = async () => {
     setLoading('email');
     try {
-      const results = {
+      const results: any = {
         emailStatus: null,
         testEmailSent: null,
         testsPassed: 0,
@@ -318,7 +318,7 @@ function TestZoneWithNotifications() {
   const runPredictiveTests = async () => {
     setLoading('predictive');
     try {
-      const results = {
+      const results: any = {
         salesForecast: null,
         readerBehavior: null,
         contentPerformance: null,
@@ -672,7 +672,7 @@ function TestZoneWithNotifications() {
   const runPaymentTests = async () => {
     setLoading('payments');
     try {
-      const results = {
+      const results: any = {
         subscriptionPlans: null,
         paymentMethods: null,
         billingHistory: null,
@@ -1077,7 +1077,7 @@ function TestZoneWithNotifications() {
   const runGamificationTests = async () => {
     setLoading('gamification');
     try {
-      const results = {
+      const results: any = {
         streakTracking: null,
         achievementSystem: null,
         pointsCalculation: null,
