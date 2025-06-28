@@ -168,7 +168,7 @@ export function UltraDeploymentSafeHeader() {
       label: "Account",
       items: [
         { path: "/profile", label: "Profile", desc: "Account settings" },
-        { path: "/theme-settings", label: "Preferences", desc: "User application settings" },
+        { path: "/theme-settings", label: "Theme Color Settings", desc: "User application settings" },
         { path: "/author-notification-settings", label: "Notification Settings", desc: "Customize writing motivation alerts" },
         { path: "/platform-settings", label: "Platform Settings", desc: "Platform Owner admin controls" },
         { path: "/enterprise-analytics", label: "Platform Analytics", desc: "Platform Owner comprehensive platform metrics" },

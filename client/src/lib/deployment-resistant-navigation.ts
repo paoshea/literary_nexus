@@ -106,7 +106,7 @@ export const DEPLOYMENT_RESISTANT_NAVIGATION: NavigationSection[] = [
       { name: "Platform Settings", href: "/platform-settings", description: "Admin controls" },
       { name: "Platform Analytics", href: "/platform-owner-analytics", description: "System insights" },
       { name: "Founding Members", href: "/founding-members", description: "Member management" },
-      { name: "Preferences", href: "/preferences", description: "User preferences" }
+      { name: "Theme Color Settings", href: "/preferences", description: "User preferences" }
     ]
   }
 ];

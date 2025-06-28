@@ -140,7 +140,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
     icon: User,
     items: [
       { href: "/profile", label: "Profile", description: "Account settings" },
-      { href: "/theme-settings", label: "Preferences", description: "User application settings" },
+      { href: "/theme-settings", label: "Theme Color Settings", description: "User application settings" },
       { href: "/author-notification-settings", label: "Notification Settings", description: "Customize writing motivation alerts" },
       { href: "/platform-settings", label: "Platform Settings", description: "Platform Owner admin controls" },
       { href: "/enterprise-analytics", label: "Platform Analytics", description: "Platform Owner comprehensive platform metrics" },
