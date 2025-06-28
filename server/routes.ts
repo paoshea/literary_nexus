@@ -2533,9 +2533,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create new tag with minimal required fields
       const newTag = await storage.createTag({
         name: normalizedTagName,
-        category: category,
-        description: `User-created tag: ${tagName}`,
-        createdById: req.user?.id || 'system'
+        category: [category] as any,
+        description: [`User-created tag: ${tagName}`] as any,
+        createdById: (req.user?.id || 'system') as any
       });
       
       console.log(`✓ Created new searchable tag: "${newTag.name}" (ID: ${newTag.id}) in category: ${category}`);
@@ -2570,8 +2570,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           try {
             const newTag = await storage.createTag({
               name: tag.toLowerCase(),
-              category: 'topic',
-              description: `Auto-generated tag: ${tag}`,
+              category: ['topic'] as any,
+              description: [`Auto-generated tag: ${tag}`] as any,
               createdById: req.user.id
             });
             tagRecord = [newTag];
@@ -9186,7 +9186,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           .where(
             and(
               eq(writingGoals.userId, userId),
-              eq(writingGoals.status, 'active')
+              eq((writingGoals as any).status, 'active')
             )
           );
       } catch (goalError) {
@@ -16435,7 +16435,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Quick Quote error:', error);
       res.status(500).json({ 
         error: 'Failed to add quick quote',
-        message: error.message 
+        message: (error as Error).message 
       });
     }
   });
