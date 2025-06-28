@@ -844,7 +844,7 @@ export class DatabaseStorage implements IStorage {
     const [user] = await db
       .update(users)
       .set({ 
-        subscriptionTier: typeof tierOrUpdates === 'string' ? tierOrUpdates : tierOrUpdates.subscriptionTier || tierOrUpdates.tier,
+        subscriptionTier: typeof tierOrUpdates === 'string' ? tierOrUpdates : tierOrUpdates.subscriptionTier,
         stripeCustomerId,
         stripeSubscriptionId,
         updatedAt: new Date()
@@ -4300,13 +4300,7 @@ export class DatabaseStorage implements IStorage {
     return user || null;
   }
 
-  async getAdminUsers(): Promise<User[]> {
-    return await db
-      .select()
-      .from(users)
-      .where(eq(users.isPlatformAdmin, true))
-      .orderBy(users.createdAt);
-  }
+
 
   // Platform Analytics Data
   async getPlatformMetrics(): Promise<any> {
@@ -6533,19 +6527,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Additional missing methods
-  async getUserByStripeCustomerId(stripeCustomerId: string): Promise<User | undefined> {
-    try {
-      const [user] = await db
-        .select()
-        .from(users)
-        .where(eq(users.stripeCustomerId, stripeCustomerId));
-      
-      return user;
-    } catch (error) {
-      console.error('Error fetching user by Stripe customer ID:', error);
-      return undefined;
-    }
-  }
+
 
   async getAllUsers(): Promise<User[]> {
     try {
@@ -6713,14 +6695,6 @@ export class DatabaseStorage implements IStorage {
 
 
   // Comprehensive Subscription System Storage Methods
-  async getUserByStripeCustomerId(stripeCustomerId: string): Promise<User | undefined> {
-    const [user] = await db
-      .select()
-      .from(users)
-      .where(eq(users.stripeCustomerId, stripeCustomerId))
-      .limit(1);
-    return user;
-  }
 
   async createOrUpdateUserSubscription(userId: string, subscriptionData: InsertUserSubscription): Promise<UserSubscription> {
     const [subscription] = await db
@@ -6767,21 +6741,7 @@ export class DatabaseStorage implements IStorage {
     return paymentRecord;
   }
 
-  async getUsageTracking(userId: string, resourceType: string, period: string, periodStart: Date): Promise<UsageTracking | undefined> {
-    const [usage] = await db
-      .select()
-      .from(usageTracking)
-      .where(
-        and(
-          eq(usageTracking.userId, userId),
-          eq(usageTracking.resourceType, resourceType),
-          eq(usageTracking.period, period),
-          eq(usageTracking.periodStart, periodStart)
-        )
-      )
-      .limit(1);
-    return usage;
-  }
+
 
   async createUsageTracking(usage: InsertUsageTracking): Promise<UsageTracking> {
     const [usageRecord] = await db
