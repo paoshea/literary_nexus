@@ -250,6 +250,7 @@ export interface IStorage {
   // Organization operations
   createOrganization(organization: InsertOrganization): Promise<Organization>;
   getOrganization(id: number): Promise<Organization | undefined>;
+  getOrganization(organizationId: string): Promise<Organization | undefined>;
   getUserOrganizations(userId: string): Promise<Organization[]>;
   addOrganizationMember(membership: InsertOrganizationMembership): Promise<OrganizationMembership>;
   getOrganizationMembers(organizationId: number): Promise<(OrganizationMembership & { user: User })[]>;
@@ -269,6 +270,7 @@ export interface IStorage {
   searchBooks(query: string, organizationId?: number): Promise<Book[]>;
   getBooksByAuthor(authorId: string, organizationId?: number): Promise<Book[]>;
   getOrganizationBooks(organizationId: number): Promise<Book[]>;
+  getOrganizationBooks(organizationId: string): Promise<Book[]>;
   getOrganizationBooksWithAuthors(organizationId: number): Promise<any[]>;
   deleteBook(bookId: number): Promise<void>;
   
@@ -2013,7 +2015,7 @@ export class DatabaseStorage implements IStorage {
     const [updatedMessage] = await db
       .update(messages)
       .set({ isRead: true })
-      .where(and(eq(messages.id, messageId), eq(messages.toUserId, userId)))
+      .where(and(eq(messages.id, messageId), eq(messages.toUserId, userId!)))
       .returning();
 
     return updatedMessage;
@@ -2028,8 +2030,9 @@ export class DatabaseStorage implements IStorage {
     return newOrg;
   }
 
-  async getOrganization(id: number): Promise<Organization | undefined> {
-    const [org] = await db.select().from(organizations).where(eq(organizations.id, id));
+  async getOrganization(id: number | string): Promise<Organization | undefined> {
+    const orgId = typeof id === 'string' ? parseInt(id, 10) : id;
+    const [org] = await db.select().from(organizations).where(eq(organizations.id, orgId));
     return org;
   }
 
@@ -2042,7 +2045,7 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(organizations, eq(organizationMemberships.organizationId, organizations.id))
       .where(eq(organizationMemberships.userId, userId));
     
-    return memberships.map(m => m.organization);
+    return memberships.map((m: any) => m.organization);
   }
 
   async addOrganizationMember(membership: InsertOrganizationMembership): Promise<OrganizationMembership> {
