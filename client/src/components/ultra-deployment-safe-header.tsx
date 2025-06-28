@@ -119,8 +119,9 @@ export function UltraDeploymentSafeHeader() {
       label: "Publishing",
       items: [
         { path: "/publisher-dashboard", label: "Publisher Dashboard", desc: "Business analytics and insights" },
-        { path: "/publisher-marketplace", label: "Publisher Marketplace", desc: "Enterprise publishing operations" },
+        { path: "/enhanced-publisher-dashboard", label: "Enhanced Dashboard", desc: "Advanced publisher tools with Overview/Authors/Revenue/Submissions" },
         { path: "/publisher-organizations", label: "Publisher Organizations", desc: "Enterprise publishing management" },
+        { path: "/payment-management", label: "Payment Systems", desc: "Revenue processing" },
         { path: "/docs/PUBLISHER.md", label: "Publisher Guide", desc: "Complete publisher organizational documentation" }
       ]
     },
