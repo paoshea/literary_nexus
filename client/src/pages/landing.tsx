@@ -150,12 +150,12 @@ export default function Landing() {
           <div className="text-center space-y-8">
             {/* Founding Member Badge */}
             <div className="flex justify-center">
-              {stats && typeof stats === 'object' && 'remaining' in stats && (
+              {(stats && typeof stats === 'object' && 'remaining' in stats) ? (
                 <Badge className="glass-card bg-gradient-to-r from-amber-500/20 to-orange-500/20 border border-amber-300/30 text-amber-700 dark:text-amber-300 px-6 py-3 text-sm font-medium backdrop-blur-md shadow-lg">
                   <Crown className="w-4 h-4 mr-2" />
                   {statsLoading ? "Loading..." : `${(stats as any).remaining || 0} founding spots left`}
                 </Badge>
-              )}
+              ) : null}
             </div>
             
             <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-serif font-bold text-gray-900 dark:text-gray-100 leading-tight">

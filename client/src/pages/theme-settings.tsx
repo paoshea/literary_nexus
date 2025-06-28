@@ -9,7 +9,7 @@ import { Palette, Sparkles, Crown, TestTube } from 'lucide-react';
 
 export default function ThemeSettings() {
   const { user } = useAuth();
-  const userTier = user ? getUserTier(user) : 'free';
+  const userTier = user ? getUserTier(user as any) : 'free';
   const isFoundingMember = (user?.isFoundingAuthor || user?.isFoundingReader) && user?.lifetimeMembership;
   const [showTesting, setShowTesting] = useState(false);
 

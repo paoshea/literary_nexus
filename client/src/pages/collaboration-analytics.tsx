@@ -55,7 +55,7 @@ export default function CollaborationAnalytics() {
   const { data: communityStats } = useQuery({
     queryKey: ["/api/founding-members/stats"],
     enabled: Boolean(user?.isFoundingAuthor || user?.isFoundingReader),
-  });
+  }) as { data: any };
 
   // Mock collaboration stats - replace with real API
   const collaborationStats: CollaborationStats = {

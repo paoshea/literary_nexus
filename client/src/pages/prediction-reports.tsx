@@ -376,7 +376,7 @@ export default function PredictionReports() {
                           <YAxis />
                           <Tooltip 
                             formatter={(value, name) => [
-                              `${(value * 100).toFixed(1)}%`, 
+                              `${((value as number) * 100).toFixed(1)}%`, 
                               name === 'impact' ? 'Impact' : 'Importance'
                             ]}
                           />
