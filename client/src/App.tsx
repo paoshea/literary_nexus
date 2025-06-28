@@ -117,6 +117,7 @@ import ReferralDashboard from "@/pages/referral-dashboard";
 import WritingChallenges from "@/pages/writing-challenges";
 import CollaborationHub from "@/pages/collaboration-hub";
 import CollaborationAnalytics from "@/pages/collaboration-analytics";
+import CollaborationRewards from "@/pages/collaboration-rewards";
 import LearningCenter from "@/pages/learning-center";
 import WorkflowAutomation from "@/pages/workflow-automation";
 import PublisherOrganizations from "@/pages/publisher-organizations";
@@ -319,6 +320,7 @@ function Router() {
         <Route path="/organizations" component={PublisherDashboard} />
         <Route path="/revenue-analytics" component={AnalyticsDashboard} />
         <Route path="/collaboration-analytics" component={CollaborationAnalytics} />
+        <Route path="/collaboration-rewards" component={CollaborationRewards} />
         <Route path="/book-collaboration" component={CollaborationAnalytics} />
         <Route path="/preferences" component={Settings} />
         <Route path="/profile" component={ProfileSettings} />
