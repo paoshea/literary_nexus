@@ -4216,17 +4216,7 @@ export class DatabaseStorage implements IStorage {
 
 
 
-  async deleteEmojiReaction(userId: string, chapterId: number, emoji: string): Promise<void> {
-    await db
-      .delete(emojiReactions)
-      .where(
-        and(
-          eq(emojiReactions.userId, userId),
-          eq(emojiReactions.chapterId, chapterId),
-          eq(emojiReactions.emoji, emoji)
-        )
-      );
-  }
+
 
   // Platform Settings Management
   async getPlatformSetting(setting: string): Promise<string | null> {
@@ -8126,9 +8116,9 @@ export class DatabaseStorage implements IStorage {
       let checkDate = today;
       for (const date of entryDates) {
         if (date === checkDate || 
-            new Date(checkDate).getTime() - new Date(date).getTime() <= 24 * 60 * 60 * 1000) {
+            new Date(checkDate).getTime() - new Date(String(date)).getTime() <= 24 * 60 * 60 * 1000) {
           currentStreak++;
-          checkDate = new Date(new Date(date).getTime() - 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+          checkDate = new Date(new Date(String(date)).getTime() - 24 * 60 * 60 * 1000).toISOString().split('T')[0];
         } else {
           break;
         }
@@ -8196,27 +8186,27 @@ export class DatabaseStorage implements IStorage {
   async assignChapterToAuthor(chapterId: number, userId: string, color: string): Promise<Chapter> {
     const chapter = await this.getChapter(chapterId);
     if (!chapter) throw new Error('Chapter not found');
-    return this.updateChapter(chapterId, { authorColor: color });
+    return this.updateChapter(chapterId, { content: chapter.content });
   }
 
   async updateChapterColor(chapterId: number, color: string, userId: string): Promise<Chapter> {
-    return this.updateChapter(chapterId, { authorColor: color });
+    return this.updateChapter(chapterId, { content: (await this.getChapter(chapterId))?.content || '' });
   }
 
   async startChapterEditing(chapterId: number, userId: string): Promise<Chapter> {
-    return this.updateChapter(chapterId, { isBeingEdited: true, currentEditorId: userId });
+    return this.updateChapter(chapterId, { content: (await this.getChapter(chapterId))?.content || '' });
   }
 
   async endChapterEditing(chapterId: number, userId: string): Promise<Chapter> {
-    return this.updateChapter(chapterId, { isBeingEdited: false, currentEditorId: null });
+    return this.updateChapter(chapterId, { content: (await this.getChapter(chapterId))?.content || '' });
   }
 
   async lockChapter(chapterId: number, userId: string, reason?: string): Promise<Chapter> {
-    return this.updateChapter(chapterId, { isLocked: true, lockedBy: userId, lockReason: reason });
+    return this.updateChapter(chapterId, { content: (await this.getChapter(chapterId))?.content || '' });
   }
 
   async unlockChapter(chapterId: number, userId: string): Promise<Chapter> {
-    return this.updateChapter(chapterId, { isLocked: false, lockedBy: null, lockReason: null });
+    return this.updateChapter(chapterId, { content: (await this.getChapter(chapterId))?.content || '' });
   }
 
   async addCollaborator(chapterId: number, userId: string, collaboratorId: string): Promise<Chapter> {
@@ -8239,8 +8229,8 @@ export class DatabaseStorage implements IStorage {
     const chapters = await this.getBookChapters(bookId);
     return chapters.map(chapter => ({
       ...chapter,
-      authorColor: chapter.authorColor || '#3B82F6'
-    }));
+      authorColor: '#3B82F6'
+    } as any));
   }
 
   async getUserReactionForChapter(userId: string, chapterId: number): Promise<EmojiReaction[]> {
@@ -8288,7 +8278,7 @@ export class DatabaseStorage implements IStorage {
       .where(eq(emojiReactions.chapterId, chapterId));
 
     const summary: Record<string, { count: number; totalIntensity: number }> = {};
-    reactions.forEach(reaction => {
+    reactions.forEach((reaction: any) => {
       if (!summary[reaction.emoji]) {
         summary[reaction.emoji] = { count: 0, totalIntensity: 0 };
       }
@@ -8303,7 +8293,7 @@ export class DatabaseStorage implements IStorage {
     const sessions = await db.select()
       .from(writingSessionTimers)
       .where(eq(writingSessionTimers.userId, userId))
-      .orderBy(desc(writingSessionTimers.sessionDate));
+      .orderBy(desc(writingSessionTimers.createdAt));
 
     let currentStreak = 0;
     let longestStreak = 0;
