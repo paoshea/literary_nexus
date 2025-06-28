@@ -1851,21 +1851,34 @@ export type PredictionValidation = typeof predictionValidations.$inferSelect;
 export type InsertPredictionValidation = typeof predictionValidations.$inferInsert;
 
 // Create insert schemas
-export const insertChapterInvitationSchema = createInsertSchema(chapterInvitations).omit({
+export const insertChapterInvitationSchema = createInsertSchema(chapterInvitations, {
+  id: z.number().optional(),
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
+  invitationToken: z.string().optional(),
+}).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
   invitationToken: true,
 });
 
-export const insertBookCollaborationSettingsSchema = createInsertSchema(bookCollaborationSettings).omit({
+export const insertBookCollaborationSettingsSchema = createInsertSchema(bookCollaborationSettings, {
+  id: z.number().optional(),
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
+}).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
 });
 
 // Writing Sessions insert schema
-export const insertWritingSessionSchema = createInsertSchema(writingSessions).omit({
+export const insertWritingSessionSchema = createInsertSchema(writingSessions, {
+  id: z.number().optional(),
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
+}).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
