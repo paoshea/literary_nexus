@@ -1802,7 +1802,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/writing-goals', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const goals = await storage.getUserWritingGoals(userId);
+      const goals = await storage.getWritingGoals(userId);
       res.json(goals);
     } catch (error: any) {
       console.error('Writing goals fetch error:', error);

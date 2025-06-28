@@ -5391,33 +5391,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getUserWritingGoals(userId: string): Promise<WritingGoal[]> {
-    try {
-      const goals = await db
-        .select()
-        .from(writingGoals)
-        .where(eq(writingGoals.userId, userId))
-        .orderBy(desc(writingGoals.createdAt));
-      return goals;
-    } catch (error) {
-      console.error('Error fetching user writing goals:', error);
-      return [];
-    }
-  }
 
-  async updateWritingGoal(goalId: number, updates: any): Promise<WritingGoal> {
-    try {
-      const [updatedGoal] = await db
-        .update(writingGoals)
-        .set({ ...updates, updatedAt: new Date() })
-        .where(eq(writingGoals.id, goalId))
-        .returning();
-      return updatedGoal;
-    } catch (error) {
-      console.error('Error updating writing goal:', error);
-      throw error;
-    }
-  }
 
   async createWritingProgressSession(session: InsertWritingProgressSession): Promise<WritingProgressSession> {
     try {
@@ -7694,21 +7668,6 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       console.error('Error updating notification delivery status:', error);
       throw error;
-    }
-  }
-
-  async getUserWritingGoals(userId: string): Promise<WritingGoal[]> {
-    try {
-      const goals = await db
-        .select()
-        .from(writingGoals)
-        .where(eq(writingGoals.userId, userId))
-        .orderBy(desc(writingGoals.createdAt));
-      
-      return goals;
-    } catch (error) {
-      console.error('Error fetching user writing goals:', error);
-      return [];
     }
   }
 
