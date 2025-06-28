@@ -194,73 +194,87 @@ export const TIER_INFO: Record<SubscriptionTier, {
   }
 };
 
-// Feature access requirements
+// Feature access requirements - Updated for synchronized navigation structure
 export const FEATURE_ACCESS: Record<string, SubscriptionTier> = {
-  // Home
+  // 1. Home Section (1 item)
   '/': 'free',
   
-  // Reading Section
-  '/books': 'free',
-  '/book-clubs': 'free', 
-  '/tag-recommendations': 'free',
-  '/mobile-reader': 'reader',
+  // 2. Reading Section (3 items)
+  '/reader-dashboard': 'reader',
+  '/books': 'free', // Basic access, unlimited at reader tier
   '/reader-gamification': 'reader',
-  '/docs/READER.md': 'free',
   
-  // Author Section
+  // 3. Writing Section (9 items) 
+  '/writer-dashboard': 'author',
+  '/author-dashboard': 'author',
+  '/create-book': 'author',
   '/author-books': 'author',
-  '/author-writing-progress': 'author',
-  '/author-notification-settings': 'author',
-  '/new-book': 'author',
   '/quote-books': 'free', // Basic access, enhanced at author tier
   '/photo-stories': 'author',
-  '/multimedia-tools': 'author',
-  '/author-gamification': 'author',
-  '/ai-assistant': 'author',
-  '/docs/AUTHOR.md': 'free',
+  '/writing-goals': 'author',
+  '/writing-challenges': 'author',
+  '/bullet-journal': 'author',
   
-  // Self-Publishing Section
+  // 4. Tools Section (8 items)
+  '/ai-assistant': 'author',
+  '/reading-timer': 'author', // Session Timer
+  '/tag-recommendations': 'author', // Tag Discovery
+  '/mobile-reader': 'reader',
+  '/multimedia-tools': 'author',
+  '/custom-reporting-dashboard': 'self_publisher',
+  '/data-export-center': 'self_publisher',
+  '/prediction-reports': 'self_publisher',
+  
+  // 5. Self-Publishing Section (3 items)
   '/self-publishing-marketplace': 'self_publisher',
-  '/sales-analytics': 'self_publisher',
-  '/author-management': 'self_publisher',
-  '/publisher-dashboard': 'self_publisher',
-  '/submissions': 'self_publisher',
+  '/book-submission': 'self_publisher',
   '/docs/SELF_PUBLISHER.md': 'free',
   
-  // Publishing Section
-  '/organizational-command': 'publisher',
-  '/multi-author-coordination': 'publisher',
-  '/enterprise-analytics': 'publisher',
-  '/publisher-marketplace': 'publisher',
+  // 6. Publishing Section (4 items)
+  '/enhanced-publisher-dashboard': 'publisher',
   '/publisher-organizations': 'publisher',
+  '/payment-management': 'publisher',
   '/docs/PUBLISHER.md': 'free',
   
-  // Analytics Section
+  // 7. Analytics Section (10 items)
+  '/achievements': 'reader',
   '/reading-stats': 'reader',
   '/writing-analytics': 'author',
+  '/revenue-analytics': 'self_publisher', // Self-Publisher Revenue
+  '/publisher-dashboard': 'publisher', // Publisher Analytics
+  '/tag-analysis': 'self_publisher',
   '/real-time-analytics': 'self_publisher',
   '/predictive-analytics': 'self_publisher',
-  '/prediction-reports': 'self_publisher',
-  '/data-export-center': 'self_publisher',
-  '/custom-reporting-dashboard': 'publisher',
   '/collaboration-analytics': 'publisher',
-  '/platform-owner-analytics': 'platform_owner',
+  '/reports': 'self_publisher', // Reports section
   
-  // Community Section
-  '/community-forum': 'free',
+  // 8. Community Section (8 items)
   '/collaboration-hub': 'reader',
-  '/community': 'reader',
+  '/community': 'reader', // Collaborative Collections
+  '/community-forum': 'free', // Forum (read-only for free)
+  '/book-clubs': 'reader',
   '/live-sessions': 'reader',
+  '/collaboration-rewards': 'reader',
+  '/book-collaboration': 'reader', // Multi Author Coordination
   
-  // Discover Section
-  '/featuring-now': 'free',
-  '/coming-soon': 'free',
+  // 9. VIP Lounge Section (4 items) - Platform Owner Exclusive
+  '/vip-lounge': 'platform_owner',
+  '/nexus-one/select-traits': 'platform_owner', // Nexus-One Character Builder
+  '/email-broadcast': 'platform_owner',
+  '/user-management': 'platform_owner',
   
-  // Account Section
-  '/profile': 'free',
-  '/notifications': 'free',
-  '/email-templates': 'free',
-  '/platform-settings': 'platform_owner'
+  // 10. Account Section (6 items)
+  '/profile-settings': 'free', // Profile page
+  '/theme-settings': 'free', // Preferences
+  '/author-notification-settings': 'author',
+  '/platform-settings': 'platform_owner',
+  '/platform-owner-analytics': 'platform_owner', // Platform Analytics
+  '/founding-members': 'platform_owner',
+  
+  // Documentation - Universal Access
+  '/docs/READER.md': 'free',
+  '/docs/AUTHOR.md': 'free',
+  '/docs/COMMUNITY.md': 'free'
 };
 
 export function getUserTier(user: User | null): SubscriptionTier {

@@ -2,6 +2,9 @@ import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useAuth } from "@/hooks/useAuth";
+import { hasAccess, isLocked, getUserTier, getUpgradeInfo } from "@/lib/subscription-utils";
+import { Lock } from "lucide-react";
 import { 
   BookOpen, 
   PenTool, 
