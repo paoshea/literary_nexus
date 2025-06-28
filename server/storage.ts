@@ -6288,7 +6288,8 @@ export class DatabaseStorage implements IStorage {
       const [todayContent] = await db
         .select()
         .from(motivationContent)
-        .where(eq(motivationContent.date, today))
+        .where(eq(motivationContent.isActive, true))
+        .orderBy(sql`RANDOM()`)
         .limit(1);
 
       if (todayContent) {
@@ -6299,7 +6300,7 @@ export class DatabaseStorage implements IStorage {
       const [latestContent] = await db
         .select()
         .from(motivationContent)
-        .orderBy(desc(motivationContent.date))
+        .orderBy(desc(motivationContent.createdAt))
         .limit(1);
 
       return latestContent || {
@@ -6307,7 +6308,7 @@ export class DatabaseStorage implements IStorage {
         title: "Keep Writing!",
         content: "Every word you write brings you closer to your goal.",
         type: "inspiration",
-        date: today
+        createdAt: new Date()
       };
     } catch (error) {
       console.error('Error fetching daily motivation content:', error);
@@ -6442,7 +6443,7 @@ export class DatabaseStorage implements IStorage {
         );
 
       const totalPoints = await db
-        .select({ total: sql<number>`SUM(${userPoints.points}::integer)` })
+        .select({ total: sql<number>`SUM(${userPoints.totalPoints}::integer)` })
         .from(userPoints)
         .where(eq(userPoints.userId, userId));
 
@@ -6470,7 +6471,7 @@ export class DatabaseStorage implements IStorage {
       const leaderboard = await db
         .select({
           userId: userPoints.userId,
-          totalPoints: sql<number>`SUM(${userPoints.points}::integer)`,
+          totalPoints: sql<number>`SUM(${userPoints.totalPoints}::integer)`,
           user: {
             id: users.id,
             firstName: users.firstName,
@@ -6481,7 +6482,7 @@ export class DatabaseStorage implements IStorage {
         .from(userPoints)
         .innerJoin(users, eq(userPoints.userId, users.id))
         .groupBy(userPoints.userId, users.id, users.firstName, users.lastName, users.email)
-        .orderBy(desc(sql<number>`SUM(${userPoints.points}::integer)`))
+        .orderBy(desc(sql<number>`SUM(${userPoints.totalPoints}::integer)`))
         .limit(20);
       
       return leaderboard;
@@ -6521,7 +6522,7 @@ export class DatabaseStorage implements IStorage {
         );
 
       const totalPoints = await db
-        .select({ total: sum(userPoints.points) })
+        .select({ total: sum(userPoints.totalPoints) })
         .from(userPoints)
         .where(inArray(userPoints.userId, memberIds));
 
