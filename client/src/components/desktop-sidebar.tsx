@@ -82,9 +82,10 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Analytics",
     icon: TrendingUp,
     items: [
-      { href: "/reading-stats", label: "Reading Stats & Achievements", description: "Full access reading analytics" },
       { href: "/writing-analytics", label: "Author Analytics", description: "Writing progress and reader engagement" },
       { href: "/author-gamification", label: "Author Achievements", description: "Gamification system" },
+      { href: "/real-time-analytics", label: "Real-Time Analytics", description: "Live platform metrics" },
+      { href: "/predictive-analytics", label: "Predictive Analytics", description: "AI-powered forecasting" },
       { href: "/collaboration-analytics", label: "Collaboration Analytics", description: "Community engagement metrics" }
     ]
   },
@@ -93,10 +94,12 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Community",
     icon: Users,
     items: [
-      { href: "/collaboration-hub", label: "Collaboration Hub", description: "Lead collaborative projects" },
-      { href: "/community", label: "Collaborative Collections", description: "Full participation" },
-      { href: "/community-forum", label: "Forum", description: "Read and post access" },
-      { href: "/live-sessions", label: "Live Sessions", description: "Attend and limited hosting" }
+      { href: "/collaboration-hub", label: "Collaboration Hub", description: "Work together on projects" },
+      { href: "/community", label: "Collaborative Collections", description: "Family Book access" },
+      { href: "/community-forum", label: "Forum", description: "Community discussions" },
+      { href: "/live-sessions", label: "Live Sessions", description: "Real-time events" },
+      { href: "/collaboration-rewards", label: "Collaboration Rewards", description: "Community achievements" },
+      { href: "/book-collaboration", label: "Book Collaboration", description: "Collaborative writing projects" }
     ]
   },
   {

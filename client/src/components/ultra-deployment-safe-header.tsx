@@ -14,7 +14,7 @@ export function UltraDeploymentSafeHeader() {
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     home: true,
     reading: true,
-    author: true,
+    writing: true,
     'self-publishing': true,
     publishing: true,
     analytics: true,
@@ -54,7 +54,7 @@ export function UltraDeploymentSafeHeader() {
     }));
   };
 
-  // ACO-COMPLIANT NAVIGATION SECTIONS - Tier-based access control
+  // ORIGINAL 10-SECTION NAVIGATION STRUCTURE (restored from unauthorized consolidation)
   const navigationSections = [
     {
       key: "home",
@@ -68,32 +68,46 @@ export function UltraDeploymentSafeHeader() {
       label: "Reading",
       items: [
         { path: "/books", label: "Library & Reading", desc: "Your books and reading" },
-        { path: "/book-clubs", label: "Book Clubs", desc: "Community reading" },
-        { path: "/tag-recommendations", label: "Tag Discovery", desc: "Find relevant tags for your content" },
+        { path: "/reader-dashboard", label: "Reader Dashboard", desc: "Reader workspace" },
         { path: "/mobile-reader", label: "Mobile Reader", desc: "PWA reading experience" },
+        { path: "/reading-stats", label: "Reading Analytics", desc: "Reading progress tracking" },
         { path: "/reader-gamification", label: "Reading Achievements", desc: "Goals and progress" },
-        { path: "/docs/READER.md", label: "Reader Guide", desc: "Complete reader journey documentation" }
+        { path: "/book-clubs", label: "Book Clubs", desc: "Community reading" },
+        { path: "/tag-recommendations", label: "Tag Discovery", desc: "Find relevant tags for your content" }
       ]
     },
     {
       key: "writing",
       label: "Writing",
       items: [
-        { path: "/author-dashboard", label: "Author Dashboard", desc: "Complete writing workspace" },
-        { path: "/author-books", label: "Create & Edit Books", desc: "Write and manage books" },
-        { path: "/quote-books", label: "Quote Books", desc: "Personal quote books with collaboration" },
-        { path: "/photo-stories", label: "Photo Story Books", desc: "Multimedia content creation with collaboration" },
-        { path: "/ai-assistant", label: "AI Assistant", desc: "Basic grammar and style assistance" },
-        { path: "/bullet-journal", label: "Content Management", desc: "Organize writing projects" },
+        { path: "/author-dashboard", label: "Author Dashboard", desc: "Writing workspace" },
+        { path: "/create-book", label: "Create Book", desc: "Start new book" },
+        { path: "/author-books", label: "Book Editor", desc: "Edit existing books" },
+        { path: "/quote-books", label: "Quote Books", desc: "Personal quote collections" },
+        { path: "/photo-stories", label: "Photo Story Books", desc: "Multimedia content creation" },
+        { path: "/ai-assistant", label: "AI Writing Assistant", desc: "AI-powered writing help" },
+        { path: "/writing-goals", label: "Writing Goals", desc: "Goal tracking" },
+        { path: "/writing-challenges", label: "Writing Challenges", desc: "Community challenges" },
+        { path: "/bullet-journal", label: "Bullet Journal", desc: "Writing organization" },
         { path: "/writing-timer", label: "Session Timer", desc: "Productivity tracking" }
+      ]
+    },
+    {
+      key: "self-publishing",
+      label: "Self-Publishing",
+      items: [
+        { path: "/self-publishing-marketplace", label: "Marketplace", desc: "Publish and sell books" },
+        { path: "/book-submission", label: "Book Submission", desc: "Submit books for publishing" },
+        { path: "/revenue-analytics", label: "Revenue Analytics", desc: "Sales and earnings tracking" }
       ]
     },
     {
       key: "publishing",
       label: "Publishing",
       items: [
-        { path: "/self-publishing-marketplace", label: "Self-Publishing Marketplace", desc: "Publish and sell books" },
-        { path: "/publisher-organizations", label: "Publisher Organizations", desc: "Basic organization features" },
+        { path: "/publisher-dashboard", label: "Publisher Dashboard", desc: "Publishing workspace" },
+        { path: "/publisher-organizations", label: "Organizations", desc: "Manage publishing organizations" },
+        { path: "/enhanced-publisher-dashboard", label: "Enhanced Dashboard", desc: "Advanced publisher tools" },
         { path: "/payment-management", label: "Payment Systems", desc: "Revenue processing" }
       ]
     },
@@ -102,9 +116,10 @@ export function UltraDeploymentSafeHeader() {
       key: "analytics",
       label: "Analytics",
       items: [
-        { path: "/reading-stats", label: "Reading Stats & Achievements", desc: "Full access reading analytics" },
         { path: "/writing-analytics", label: "Author Analytics", desc: "Writing progress and reader engagement" },
         { path: "/author-gamification", label: "Author Achievements", desc: "Gamification system" },
+        { path: "/real-time-analytics", label: "Real-Time Analytics", desc: "Live platform metrics" },
+        { path: "/predictive-analytics", label: "Predictive Analytics", desc: "AI-powered forecasting" },
         { path: "/collaboration-analytics", label: "Collaboration Analytics", desc: "Community engagement metrics" }
       ]
     },
@@ -112,10 +127,12 @@ export function UltraDeploymentSafeHeader() {
       key: "community",
       label: "Community",
       items: [
-        { path: "/collaboration-hub", label: "Collaboration Hub", desc: "Lead collaborative projects" },
-        { path: "/community", label: "Collaborative Collections", desc: "Full participation" },
-        { path: "/community-forum", label: "Forum", desc: "Read and post access" },
-        { path: "/live-sessions", label: "Live Sessions", desc: "Attend and limited hosting" }
+        { path: "/collaboration-hub", label: "Collaboration Hub", desc: "Work together on projects" },
+        { path: "/community", label: "Collaborative Collections", desc: "Family Book access" },
+        { path: "/community-forum", label: "Forum", desc: "Community discussions" },
+        { path: "/live-sessions", label: "Live Sessions", desc: "Real-time events" },
+        { path: "/collaboration-rewards", label: "Collaboration Rewards", desc: "Community achievements" },
+        { path: "/book-collaboration", label: "Book Collaboration", desc: "Collaborative writing projects" }
       ]
     },
     {
