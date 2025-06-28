@@ -98,7 +98,9 @@ export function UltraDeploymentSafeHeader() {
         { path: "/tag-recommendations", label: "Tag Discovery", desc: "Find relevant tags for your content" },
         { path: "/mobile-reader", label: "Mobile Reader", desc: "PWA reading experience" },
         { path: "/multimedia-tools", label: "Media Tools", desc: "Professional media processing" },
-        { path: "/custom-reporting-dashboard", label: "Custom Reporting", desc: "Advanced analytics and custom reports" }
+        { path: "/custom-reporting-dashboard", label: "Custom Reporting", desc: "Advanced analytics and custom reports" },
+        { path: "/data-export-center", label: "Data Export Centre", desc: "Export and analyze your platform data" },
+        { path: "/prediction-reports", label: "Prediction Reports", desc: "AI-powered forecasting and trend analysis" }
       ]
     },
     {
@@ -196,9 +198,7 @@ export function UltraDeploymentSafeHeader() {
     // Analytics Section (5 items)
     { path: "/reading-stats", label: "Reading Stats", desc: "Personal analytics" },
     { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights" },
-    { path: "/prediction-reports", label: "Reports", desc: "Detailed prediction analytics" },
     { path: "/collaboration-analytics", label: "Collaboration Analytics", desc: "Team metrics" },
-    { path: "/data-export-center", label: "Data Export Center", desc: "Advanced export tools" },
 
     // Community Section (4 items)
     { path: "/collaboration-hub", label: "Collaboration Hub", desc: "Work together" },
