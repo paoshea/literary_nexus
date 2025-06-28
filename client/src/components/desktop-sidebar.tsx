@@ -126,7 +126,6 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/vip-lounge", label: "VIP Dashboard", description: "Platform Owner exclusive dashboard" },
       { href: "/nexus-one/select-traits", label: "Nexus-One Character Builder", description: "Advanced AI persona creation tool" },
       { href: "/email-broadcast", label: "Email Broadcast", description: "Send platform updates to users" },
-      { href: "/platform-owner-analytics", label: "Admin Analytics", description: "Platform administration metrics" },
       { href: "/user-management", label: "User Management", description: "Manage platform users" }
     ]
   },
