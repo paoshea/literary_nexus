@@ -691,44 +691,6 @@ export default function Home() {
             </CardContent>
           </Card>
         </div>
-          </Card>
-
-          <Card className="hover:shadow-lg transition-shadow">
-            <CardHeader>
-              <div className="w-10 h-10 bg-orange-100 dark:bg-orange-900 rounded-lg flex items-center justify-center mb-2">
-                <Users className="h-6 w-6 text-orange-600 dark:text-orange-400" />
-              </div>
-              <CardTitle>Community</CardTitle>
-              <CardDescription>
-                Connect and collaborate with other writers
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Link href="/community-forum">
-                <Button variant="ghost" className="w-full">Join Community</Button>
-              </Link>
-            </CardContent>
-          </Card>
-
-
-
-          <Card className="hover:shadow-lg transition-shadow">
-            <CardHeader>
-              <div className="w-10 h-10 bg-indigo-100 dark:bg-indigo-900 rounded-lg flex items-center justify-center mb-2">
-                <Search className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />
-              </div>
-              <CardTitle>Dashboard & Settings</CardTitle>
-              <CardDescription>
-                Manage notifications, search, and preferences
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Link href="/notifications">
-                <Button variant="ghost" className="w-full">Manage Settings</Button>
-              </Link>
-            </CardContent>
-          </Card>
-        </div>
 
         {/* Call to Action - Join the Collaboration with Enhanced Accessibility */}
         <Card className="bg-gradient-to-r from-blue-600 to-purple-600 text-white mt-12 glass-card relative overflow-hidden">
@@ -755,7 +717,6 @@ export default function Home() {
             </div>
           </CardContent>
         </Card>
-
         </div>
       </div>
 
