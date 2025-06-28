@@ -336,14 +336,49 @@ export default function Home() {
   const themes = ['inspiration', 'wisdom', 'love', 'courage', 'growth', 'gratitude', 'success', 'friendship', 'family', 'dreams'];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
+    <div className="min-h-screen glass-bg">
       {/* Safari deployment verification marker */}
       <div style={{ display: 'none' }} data-component="authenticated-home-2025-06-17" data-user-role={user?.platformRole}>
         Safari Home Component Loaded Successfully
       </div>
       
-      {/* Main content - optimized spacing for mobile header */}
-      <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 pt-20 lg:pt-16">
+      {/* Standardized Header - Matching Public Landing Page */}
+      <header className="glass-nav sticky top-0 z-50 backdrop-blur-md border-b border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            {/* Logo - Matching Landing Page Design */}
+            <div className="flex items-center space-x-3">
+              <div className="w-12 h-12 glass-card bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg glass-hover-effect">
+                <BookOpen className="text-white text-xl drop-shadow-md" />
+              </div>
+              <span className="font-serif text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">BookBridge</span>
+            </div>
+            
+            {/* Dashboard Navigation */}
+            <nav className="hidden md:flex items-center space-x-6">
+              <Link href="/dashboard">
+                <span className="glass-button text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-2 rounded-lg transition-all duration-300 font-medium">Dashboard</span>
+              </Link>
+              <Link href="/books">
+                <span className="glass-button text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-2 rounded-lg transition-all duration-300 font-medium">Library</span>
+              </Link>
+              <Link href="/community">
+                <span className="glass-button text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-2 rounded-lg transition-all duration-300 font-medium">Community</span>
+              </Link>
+            </nav>
+            
+            {/* User Actions */}
+            <div className="flex items-center space-x-4">
+              <Button variant="outline" asChild className="glass-button text-sm px-3 sm:px-4 border-gray-300/50 hover:border-blue-600 hover:text-blue-600 backdrop-blur-sm">
+                <Link href="/profile">Profile</Link>
+              </Button>
+            </div>
+          </div>
+        </div>
+      </header>
+      
+      {/* Main content */}
+      <div className="pt-4">
         <div className="max-w-7xl mx-auto px-4 py-4">
         {/* Quick Quote for Founding Members - Glassmorphic Design */}
         {user && isFoundingMember && !storiesLoading && (
@@ -509,39 +544,53 @@ export default function Home() {
           </div>
         )}
 
-        {/* Transform Your Reading Experience - Glassmorphic Hero */}
-        <div className="glass-card bg-white/20 backdrop-blur-md border border-white/30 shadow-lg p-6 md:p-8 text-center mb-8 md:mb-12 relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-blue-100/30 via-indigo-50/20 to-purple-100/30 dark:from-blue-900/15 dark:via-indigo-900/10 dark:to-purple-900/15 pointer-events-none"></div>
-          <div className="relative z-10">
-          <h2 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4 md:mb-6">
-            Transform How Your Work is Shared, Understood, and Impactful
-          </h2>
-          <p className="text-sm md:text-base text-gray-600 dark:text-gray-300 mb-6 md:mb-8 max-w-3xl mx-auto px-2">
-            BookBridge empowers authors and publishers to go beyond static pages by turning books into interactive, evolving experiences. Build lasting connections with your readers through real-time engagement, reader reflections, and collaborative annotations. Whether you're self-publishing or managing a catalog, BookBridge helps you create vibrant knowledge communities around your work — where ideas grow, evolve, and inspire action.
-          </p>
-          
-          {user ? (
-            <div className="flex flex-col sm:flex-row gap-3 md:gap-4 justify-center">
-              <Link href="/books">
-                <Button size="lg" className="w-full sm:w-auto">
-                  My Books
+        {/* Welcome Hero Section - Matching Landing Page Style */}
+        <section className="py-12 px-4 relative overflow-hidden mb-8">
+          <div className="absolute inset-0 glass-bg opacity-60"></div>
+          <div className="max-w-4xl mx-auto relative z-10 text-center">
+            {user ? (
+              <div className="space-y-6">
+                <div className="space-y-3">
+                  <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-gray-900 dark:text-gray-100 leading-tight">
+                    Welcome back, <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">{user.email.split('@')[0]}</span>
+                  </h1>
+                  <p className="text-lg sm:text-xl text-gray-600 dark:text-gray-300 leading-relaxed max-w-3xl mx-auto">
+                    Continue your literary journey with AI-powered tools, collaborative features, and personalized insights.
+                  </p>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                  <Button size="lg" className="glass-button text-lg px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0 shadow-lg font-semibold drop-shadow-sm" asChild>
+                    <Link href="/dashboard" className="text-white font-semibold drop-shadow-sm">
+                      <BookOpen className="mr-2 w-5 h-5" />
+                      Go to Dashboard
+                    </Link>
+                  </Button>
+                  <Button size="lg" variant="outline" className="glass-button text-lg px-8 py-4 border-gray-300/50 hover:border-blue-600 hover:text-blue-600 backdrop-blur-md shadow-lg font-semibold bg-white/20" asChild>
+                    <Link href="/books" className="font-semibold">
+                      <Search className="mr-2 w-5 h-5" />
+                      Explore Library
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-gray-900 dark:text-gray-100 leading-tight">
+                  Welcome to <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">BookBridge</span>
+                </h1>
+                <p className="text-lg sm:text-xl text-gray-600 dark:text-gray-300 leading-relaxed max-w-3xl mx-auto">
+                  Sign in to access your personalized writing and reading experience with AI assistance.
+                </p>
+                <Button size="lg" className="glass-button text-lg px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0 shadow-lg font-semibold drop-shadow-sm" asChild>
+                  <Link href="/onboarding-showcase" className="text-white font-semibold drop-shadow-sm">
+                    <Play className="mr-2 w-5 h-5" />
+                    Explore Demo
+                  </Link>
                 </Button>
-              </Link>
-            </div>
-          ) : (
-            <div className="flex flex-col sm:flex-row gap-3 md:gap-4 justify-center">
-              <Button size="lg" onClick={() => window.location.href = "/auth/login"} className="w-full sm:w-auto">
-                Join BookBridge Today
-              </Button>
-              <Link href="/search">
-                <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                  Explore Without Account
-                </Button>
-              </Link>
-            </div>
-          )}
+              </div>
+            )}
           </div>
-        </div>
+        </section>
 
         {/* Hero Section */}
         <div className="text-center mb-8 md:mb-12">
