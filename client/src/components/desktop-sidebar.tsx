@@ -30,8 +30,8 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Reading",
     icon: BookOpen,
     items: [
-      { href: "/books", label: "Library & Reading", description: "Your books and reading" },
       { href: "/reader-dashboard", label: "Reader Dashboard", description: "Reader workspace" },
+      { href: "/books", label: "Library", description: "Your books and reading" },
       { href: "/mobile-reader", label: "Mobile Reader", description: "PWA reading experience" },
       { href: "/reader-gamification", label: "Reading Achievements", description: "Goals and progress" },
       { href: "/tag-recommendations", label: "Tag Discovery", description: "Find relevant tags for your content" },
