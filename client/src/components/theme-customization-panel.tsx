@@ -94,7 +94,7 @@ export function ThemeCustomizationPanel() {
       </div>
 
       {/* Tier Status */}
-      <Card className={`border-l-4 ${tierColors.borderClass}`}>
+      <Card className={`glass-card border-l-4 ${tierColors.borderClass}`}>
         <CardContent className="p-4">
           <div className="flex items-center gap-3">
             <div className={`w-4 h-4 rounded-full ${tierColors.bgClass}`}></div>
@@ -134,7 +134,7 @@ export function ThemeCustomizationPanel() {
       {/* Tab Content */}
       {activeTab === 'themes' && (
         <div className="space-y-6">
-          <Card>
+          <Card className="glass-card">
             <CardHeader>
               <CardTitle>Available Themes</CardTitle>
               <CardDescription>
@@ -185,7 +185,7 @@ export function ThemeCustomizationPanel() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="glass-card">
             <CardHeader>
               <CardTitle>Base Theme Selection</CardTitle>
             </CardHeader>
@@ -223,7 +223,7 @@ export function ThemeCustomizationPanel() {
 
       {activeTab === 'personalization' && (
         <div className="space-y-6">
-          <Card>
+          <Card className="glass-card">
             <CardHeader>
               <CardTitle>Tier Personalization</CardTitle>
               <CardDescription>
@@ -248,7 +248,7 @@ export function ThemeCustomizationPanel() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="glass-card">
             <CardHeader>
               <CardTitle>Visual Preferences</CardTitle>
             </CardHeader>
@@ -293,7 +293,7 @@ export function ThemeCustomizationPanel() {
 
       {activeTab === 'accessibility' && (
         <div className="space-y-6">
-          <Card>
+          <Card className="glass-card">
             <CardHeader>
               <CardTitle>Typography & Reading</CardTitle>
               <CardDescription>
@@ -324,7 +324,7 @@ export function ThemeCustomizationPanel() {
 
       {activeTab === 'advanced' && (
         <div className="space-y-6">
-          <Card>
+          <Card className="glass-card">
             <CardHeader>
               <CardTitle>Time-Based Adaptation</CardTitle>
               <CardDescription>

@@ -33,7 +33,7 @@ export default function ThemeSettings() {
 
         {/* Feature Highlights */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <Card className="border-l-4 border-l-blue-500">
+          <Card className="glass-card border-l-4 border-l-blue-500">
             <CardContent className="p-4">
               <div className="flex items-center gap-2 mb-2">
                 <Sparkles className="w-4 h-4 text-blue-500" />
