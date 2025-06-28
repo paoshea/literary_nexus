@@ -345,12 +345,15 @@ export default function Home() {
       {/* Main content - optimized spacing for mobile header */}
       <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 pt-20 lg:pt-16">
         <div className="max-w-7xl mx-auto px-4 py-4">
-        {/* Quick Quote for Founding Members */}
+        {/* Quick Quote for Founding Members - Glassmorphic Design */}
         {user && isFoundingMember && !storiesLoading && (
-          <div className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 mb-6">
-            <div className="flex items-center justify-center gap-3 mb-3">
-              <div className="w-8 h-8 bg-gradient-to-r from-amber-400 to-orange-500 rounded-full flex items-center justify-center">
-                <Quote className="w-4 h-4 text-white" />
+          <div className="glass-card bg-white/20 backdrop-blur-md border border-white/30 shadow-lg relative overflow-hidden mb-8">
+            {/* Elegant gradient overlay */}
+            <div className="absolute inset-0 bg-gradient-to-br from-amber-100/30 via-orange-50/20 to-yellow-100/30 dark:from-amber-900/15 dark:via-orange-900/10 dark:to-yellow-900/15 pointer-events-none"></div>
+            <div className="relative z-10 p-6">
+            <div className="flex items-center justify-center gap-4 mb-4">
+              <div className="w-12 h-12 glass-card bg-amber-100/80 dark:bg-amber-900/80 rounded-xl backdrop-blur-sm shadow-lg flex items-center justify-center">
+                <Quote className="w-6 h-6 text-amber-700 dark:text-amber-300" />
               </div>
               <div className="text-center">
                 <h3 className="font-semibold text-amber-900 dark:text-amber-100">Quick Quote</h3>
@@ -362,11 +365,11 @@ export default function Home() {
               <DialogTrigger asChild>
                 <Button 
                   size="lg" 
-                  className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold shadow-lg hover:shadow-xl transition-all duration-300"
+                  className="w-full glass-button bg-gradient-to-r from-amber-500/90 to-orange-500/90 hover:from-amber-600/95 hover:to-orange-600/95 text-white shadow-xl border border-white/30 backdrop-blur-sm font-semibold text-lg py-6 rounded-xl transition-all duration-300 hover:shadow-2xl hover:scale-[1.02] active:scale-[0.98]"
                 >
-                  <Plus className="w-4 h-4 mr-2" />
+                  <Plus className="w-5 h-5 mr-3" />
                   Add Quick Quote
-                  <Sparkles className="w-4 h-4 ml-2" />
+                  <Sparkles className="w-5 h-5 ml-3" />
                 </Button>
               </DialogTrigger>
               <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto mx-4">
@@ -502,11 +505,14 @@ export default function Home() {
                 </div>
               </DialogContent>
             </Dialog>
+            </div>
           </div>
         )}
 
-        {/* Transform Your Reading Experience */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 md:p-8 text-center mb-8 md:mb-12">
+        {/* Transform Your Reading Experience - Glassmorphic Hero */}
+        <div className="glass-card bg-white/20 backdrop-blur-md border border-white/30 shadow-lg p-6 md:p-8 text-center mb-8 md:mb-12 relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-100/30 via-indigo-50/20 to-purple-100/30 dark:from-blue-900/15 dark:via-indigo-900/10 dark:to-purple-900/15 pointer-events-none"></div>
+          <div className="relative z-10">
           <h2 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4 md:mb-6">
             Transform How Your Work is Shared, Understood, and Impactful
           </h2>
@@ -534,6 +540,7 @@ export default function Home() {
               </Link>
             </div>
           )}
+          </div>
         </div>
 
         {/* Hero Section */}
