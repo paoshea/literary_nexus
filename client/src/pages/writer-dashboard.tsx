@@ -26,10 +26,10 @@ import { InspirationalQuote } from "@/components/inspirational-quote";
 
 export default function WriterDashboard() {
   const { user, isAuthenticated } = useAuth();
-  const userTier = getUserTier(user);
+  const userTier = getUserTier(user || null);
 
   // Fetch writing stats
-  const { data: writingStats } = useQuery({
+  const { data: writingStats = {} } = useQuery({
     queryKey: ['/api/writing/stats'],
     enabled: !!user
   });
@@ -37,6 +37,22 @@ export default function WriterDashboard() {
   // Fetch user books
   const { data: books = [] } = useQuery({
     queryKey: ['/api/author/books'],
+    enabled: !!user
+  });
+
+  // Fetch reading-related data
+  const { data: ownedBooks } = useQuery({
+    queryKey: ["/api/user/owned-books"],
+    enabled: !!user
+  });
+
+  const { data: readingProgress } = useQuery({
+    queryKey: ["/api/user/reading-progress"],
+    enabled: !!user
+  });
+
+  const { data: recentMessages } = useQuery({
+    queryKey: ["/api/user/messages"],
     enabled: !!user
   });
 
@@ -70,10 +86,10 @@ export default function WriterDashboard() {
     );
   }
 
-  const recentBooks = books.slice(0, 3);
-  const totalWordCount = writingStats?.totalWords || 0;
-  const booksInProgress = books.filter((book: any) => book.status === 'draft').length;
-  const completedBooks = books.filter((book: any) => book.status === 'published').length;
+  const recentBooks = Array.isArray(books) ? books.slice(0, 3) : [];
+  const totalWordCount = (writingStats as any)?.totalWords || 0;
+  const booksInProgress = Array.isArray(books) ? books.filter((book: any) => book.status === 'draft').length : 0;
+  const completedBooks = Array.isArray(books) ? books.filter((book: any) => book.status === 'published').length : 0;
 
   return (
     <div className="container mx-auto px-4 py-6 space-y-6">
@@ -109,8 +125,9 @@ export default function WriterDashboard() {
             <div className="flex items-center">
               <BookOpen className="h-8 w-8 text-blue-600" />
               <div className="ml-4">
-                <p className="text-sm font-medium text-muted-foreground">Total Books</p>
-                <p className="text-2xl font-bold">{books.length}</p>
+                <p className="text-sm font-medium text-muted-foreground">Books Owned</p>
+                <p className="text-2xl font-bold">{Array.isArray(ownedBooks) ? ownedBooks.length : 0}</p>
+                <p className="text-xs text-muted-foreground">Verified books</p>
               </div>
             </div>
           </CardContent>
@@ -119,10 +136,11 @@ export default function WriterDashboard() {
         <Card>
           <CardContent className="p-6">
             <div className="flex items-center">
-              <Edit3 className="h-8 w-8 text-green-600" />
+              <TrendingUp className="h-8 w-8 text-green-600" />
               <div className="ml-4">
-                <p className="text-sm font-medium text-muted-foreground">In Progress</p>
-                <p className="text-2xl font-bold">{booksInProgress}</p>
+                <p className="text-sm font-medium text-muted-foreground">Reading Progress</p>
+                <p className="text-2xl font-bold">78%</p>
+                <p className="text-xs text-muted-foreground">Average completion</p>
               </div>
             </div>
           </CardContent>
@@ -131,10 +149,11 @@ export default function WriterDashboard() {
         <Card>
           <CardContent className="p-6">
             <div className="flex items-center">
-              <Award className="h-8 w-8 text-purple-600" />
+              <Users className="h-8 w-8 text-purple-600" />
               <div className="ml-4">
-                <p className="text-sm font-medium text-muted-foreground">Completed</p>
-                <p className="text-2xl font-bold">{completedBooks}</p>
+                <p className="text-sm font-medium text-muted-foreground">Author Chats</p>
+                <p className="text-2xl font-bold">{Array.isArray(recentMessages) ? recentMessages.length : 0}</p>
+                <p className="text-xs text-muted-foreground">Active conversations</p>
               </div>
             </div>
           </CardContent>
@@ -143,10 +162,11 @@ export default function WriterDashboard() {
         <Card>
           <CardContent className="p-6">
             <div className="flex items-center">
-              <PenTool className="h-8 w-8 text-orange-600" />
+              <Star className="h-8 w-8 text-orange-600" />
               <div className="ml-4">
-                <p className="text-sm font-medium text-muted-foreground">Total Words</p>
-                <p className="text-2xl font-bold">{totalWordCount.toLocaleString()}</p>
+                <p className="text-sm font-medium text-muted-foreground">Community Points</p>
+                <p className="text-2xl font-bold">2,340</p>
+                <p className="text-xs text-muted-foreground">From discussions</p>
               </div>
             </div>
           </CardContent>
@@ -329,6 +349,70 @@ export default function WriterDashboard() {
                   Keep writing consistently to maintain your streak and reach your goals!
                 </p>
               </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Community Activity */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Users className="w-5 h-5" />
+              Community
+            </CardTitle>
+            <CardDescription>Community Activity</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="text-center py-4">
+                <p className="text-sm text-muted-foreground mb-4">Join the conversation</p>
+                <p className="text-sm text-muted-foreground mb-4">Connect with other readers and discuss your favorite books</p>
+                <Link href="/community">
+                  <Button>
+                    Explore Communities
+                    <ArrowRight className="w-4 h-4 ml-2" />
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Messages */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Users className="w-5 h-5" />
+              Messages
+            </CardTitle>
+            <CardDescription>Recent Conversations</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {recentMessages?.length > 0 ? (
+                recentMessages.map((message: any) => (
+                  <div key={message.id} className="flex items-center justify-between p-3 border rounded-lg">
+                    <div className="flex-1">
+                      <h4 className="font-medium">{message.subject}</h4>
+                      <p className="text-sm text-muted-foreground">{message.preview}</p>
+                    </div>
+                    <Button size="sm" variant="ghost">
+                      <ArrowRight className="w-4 h-4" />
+                    </Button>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center py-6">
+                  <p className="text-sm text-muted-foreground mb-4">No conversations yet</p>
+                  <p className="text-sm text-muted-foreground mb-4">Start chatting with authors about your books</p>
+                  <Link href="/messaging">
+                    <Button variant="outline">
+                      Start Conversation
+                      <ArrowRight className="w-4 h-4 ml-2" />
+                    </Button>
+                  </Link>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
