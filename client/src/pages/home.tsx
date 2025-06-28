@@ -38,6 +38,7 @@ import {
   Zap,
   Play
 } from "lucide-react";
+import { UltraDeploymentSafeHeader } from "@/components/ultra-deployment-safe-header";
 
 export default function Home() {
   const { user } = useAuth();
@@ -343,35 +344,52 @@ export default function Home() {
         Safari Home Component Loaded Successfully
       </div>
       
-      {/* Standardized Header - Matching Public Landing Page */}
+      {/* Unified Header - Two Row Layout */}
       <header className="glass-nav sticky top-0 z-50 backdrop-blur-md border-b border-white/10">
+        {/* Top Row: Logo and Quick Access */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            {/* Logo - Matching Landing Page Design */}
+          <div className="flex justify-between items-center h-14">
+            {/* Logo */}
             <div className="flex items-center space-x-3">
-              <div className="w-12 h-12 glass-card bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg glass-hover-effect">
-                <BookOpen className="text-white text-xl drop-shadow-md" />
+              <div className="w-10 h-10 glass-card bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 rounded-xl flex items-center justify-center shadow-lg glass-hover-effect">
+                <BookOpen className="text-white text-lg drop-shadow-md" />
               </div>
-              <span className="font-serif text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">BookBridge</span>
+              <span className="font-serif text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">BookBridge</span>
             </div>
             
-            {/* Dashboard Navigation */}
-            <nav className="hidden md:flex items-center space-x-6">
-              <Link href="/dashboard">
-                <span className="glass-button text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-2 rounded-lg transition-all duration-300 font-medium">Dashboard</span>
-              </Link>
-              <Link href="/books">
-                <span className="glass-button text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-2 rounded-lg transition-all duration-300 font-medium">Library</span>
-              </Link>
-              <Link href="/community">
-                <span className="glass-button text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-2 rounded-lg transition-all duration-300 font-medium">Community</span>
-              </Link>
-            </nav>
-            
-            {/* User Actions */}
-            <div className="flex items-center space-x-4">
-              <Button variant="outline" asChild className="glass-button text-sm px-3 sm:px-4 border-gray-300/50 hover:border-blue-600 hover:text-blue-600 backdrop-blur-sm">
-                <Link href="/profile">Profile</Link>
+            {/* Quick Access Icons */}
+            <div className="flex items-center space-x-2">
+              <Button variant="ghost" size="sm" className="glass-button p-2 hover:bg-white/10">
+                <Search className="w-4 h-4 text-gray-600 dark:text-gray-300" />
+              </Button>
+              <Button variant="ghost" size="sm" className="glass-button p-2 hover:bg-white/10 relative">
+                <Bell className="w-4 h-4 text-gray-600 dark:text-gray-300" />
+                <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+              </Button>
+              <Button variant="ghost" size="sm" asChild className="glass-button p-2 hover:bg-white/10">
+                <Link href="/profile">
+                  <User className="w-4 h-4 text-gray-600 dark:text-gray-300" />
+                </Link>
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => window.location.href = '/api/logout'}
+                className="glass-button text-xs px-2 py-1 border-red-300/50 text-red-600 hover:border-red-500 hover:bg-red-50/10"
+              >
+                Sign Out
+              </Button>
+            </div>
+          </div>
+        </div>
+        
+        {/* Bottom Row: Mobile Navigation Menu */}
+        <div className="border-t border-white/5 bg-white/5 backdrop-blur-sm md:hidden">
+          <div className="max-w-7xl mx-auto px-4">
+            <div className="flex items-center justify-center h-10">
+              <Button variant="ghost" size="sm" className="glass-button p-2 hover:bg-white/10">
+                <Menu className="w-5 h-5 text-gray-600 dark:text-gray-300" />
+                <span className="ml-2 text-sm font-medium text-gray-600 dark:text-gray-300">Menu</span>
               </Button>
             </div>
           </div>
@@ -381,19 +399,19 @@ export default function Home() {
       {/* Main content */}
       <div className="pt-4">
         <div className="max-w-7xl mx-auto px-4 py-4">
-        {/* Quick Quote for Founding Members - Glassmorphic Design */}
+        {/* Quick Quote for Founding Members - Enhanced Legibility */}
         {user && isFoundingMember && !storiesLoading && (
-          <div className="glass-card bg-white/20 backdrop-blur-md border border-white/30 shadow-lg relative overflow-hidden mb-8">
-            {/* Elegant gradient overlay */}
-            <div className="absolute inset-0 bg-gradient-to-br from-amber-100/30 via-orange-50/20 to-yellow-100/30 dark:from-amber-900/15 dark:via-orange-900/10 dark:to-yellow-900/15 pointer-events-none"></div>
+          <div className="glass-card bg-white/30 backdrop-blur-md border border-white/40 shadow-lg relative overflow-hidden mb-8">
+            {/* Enhanced contrast overlay for better readability */}
+            <div className="absolute inset-0 bg-gradient-to-br from-white/20 via-amber-50/30 to-orange-50/20 dark:from-gray-800/30 dark:via-amber-900/20 dark:to-orange-900/15 pointer-events-none"></div>
             <div className="relative z-10 p-6">
             <div className="flex items-center justify-center gap-4 mb-4">
-              <div className="w-12 h-12 glass-card bg-amber-100/80 dark:bg-amber-900/80 rounded-xl backdrop-blur-sm shadow-lg flex items-center justify-center">
-                <Quote className="w-6 h-6 text-amber-700 dark:text-amber-300" />
+              <div className="w-12 h-12 glass-card bg-amber-500/90 dark:bg-amber-600/90 rounded-xl backdrop-blur-sm shadow-lg flex items-center justify-center">
+                <Quote className="w-6 h-6 text-white drop-shadow-sm" />
               </div>
               <div className="text-center">
-                <h3 className="font-semibold text-amber-900 dark:text-amber-100">Quick Quote</h3>
-                <p className="text-xs text-amber-700 dark:text-amber-300">Founding Member Feature</p>
+                <h3 className="font-bold text-gray-900 dark:text-white text-shadow-sm">Quick Quote</h3>
+                <p className="text-sm font-medium text-gray-700 dark:text-gray-200 drop-shadow-sm">Founding Member Feature</p>
               </div>
             </div>
             
