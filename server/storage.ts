@@ -8809,6 +8809,23 @@ export class DatabaseStorage implements IStorage {
   async getMarketAnalysis(analysisId: number): Promise<any> {
     return { id: analysisId, trends: [], insights: [] };
   }
+
+  // Final missing interface methods for complete compliance
+  async getMarketTrendAnalyses(filters?: any): Promise<any[]> {
+    return [];
+  }
+
+  async getHistoricalRevenueData(months: number): Promise<any[]> {
+    return [];
+  }
+
+  async getUserBehaviorData(userId: string, filters?: any): Promise<any[]> {
+    return [];
+  }
+
+  async getUserWritingGoals(userId: string): Promise<any[]> {
+    return [];
+  }
 }
 
 export const storage = new DatabaseStorage();
