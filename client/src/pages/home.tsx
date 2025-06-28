@@ -336,7 +336,7 @@ export default function Home() {
   const themes = ['inspiration', 'wisdom', 'love', 'courage', 'growth', 'gratitude', 'success', 'friendship', 'family', 'dreams'];
 
   return (
-    <>
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
       {/* Safari deployment verification marker */}
       <div style={{ display: 'none' }} data-component="authenticated-home-2025-06-17" data-user-role={user?.platformRole}>
         Safari Home Component Loaded Successfully
@@ -581,91 +581,116 @@ export default function Home() {
 
 
 
-        {/* Feature Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 mb-8 md:mb-12">
-          <Card className="hover:shadow-lg transition-shadow">
-            <CardHeader>
-              <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center mb-2">
+        {/* Feature Cards - Glassmorphic Design */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+          <Card className="glass-card bg-white/20 backdrop-blur-md border border-white/30 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-br from-blue-100/20 via-indigo-50/15 to-purple-100/20 dark:from-blue-900/10 dark:via-indigo-900/8 dark:to-purple-900/10 pointer-events-none"></div>
+            <CardHeader className="relative z-10">
+              <div className="w-12 h-12 glass-card bg-blue-100/80 dark:bg-blue-900/80 rounded-xl backdrop-blur-sm shadow-lg flex items-center justify-center mb-3">
                 <Bot className="h-6 w-6 text-blue-600 dark:text-blue-400" />
               </div>
-              <CardTitle>Create</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-lg font-semibold text-gray-900 dark:text-gray-100">Create</CardTitle>
+              <CardDescription className="text-gray-700 dark:text-gray-300">
                 Write and manage your books with AI assistance
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="relative z-10">
               <Link href="/create-book">
-                <Button variant="ghost" className="w-full">Start Creating</Button>
+                <Button variant="ghost" className="w-full glass-button bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/20 font-medium">Start Creating</Button>
               </Link>
             </CardContent>
           </Card>
 
-          <Card className="hover:shadow-lg transition-shadow">
-            <CardHeader>
-              <div className="w-10 h-10 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center mb-2">
-                <BookOpen className="h-6 w-6 text-gray-600 dark:text-gray-400" />
+          <Card className="glass-card bg-white/20 backdrop-blur-md border border-white/30 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-br from-emerald-100/20 via-green-50/15 to-teal-100/20 dark:from-emerald-900/10 dark:via-green-900/8 dark:to-teal-900/10 pointer-events-none"></div>
+            <CardHeader className="relative z-10">
+              <div className="w-12 h-12 glass-card bg-emerald-100/80 dark:bg-emerald-900/80 rounded-xl backdrop-blur-sm shadow-lg flex items-center justify-center mb-3">
+                <BookOpen className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
               </div>
-              <CardTitle>Library</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-lg font-semibold text-gray-900 dark:text-gray-100">Library</CardTitle>
+              <CardDescription className="text-gray-700 dark:text-gray-300">
                 Enhanced reading experience with progress tracking
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="relative z-10">
               <Link href="/books">
-                <Button variant="ghost" className="w-full">Start Reading</Button>
+                <Button variant="ghost" className="w-full glass-button bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/20 font-medium">Start Reading</Button>
               </Link>
             </CardContent>
           </Card>
 
-          <Card className="hover:shadow-lg transition-shadow">
-            <CardHeader>
-              <div className="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center mb-2">
-                <Store className="h-6 w-6 text-green-600 dark:text-green-400" />
+          <Card className="glass-card bg-white/20 backdrop-blur-md border border-white/30 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-br from-purple-100/20 via-violet-50/15 to-indigo-100/20 dark:from-purple-900/10 dark:via-violet-900/8 dark:to-indigo-900/10 pointer-events-none"></div>
+            <CardHeader className="relative z-10">
+              <div className="w-12 h-12 glass-card bg-purple-100/80 dark:bg-purple-900/80 rounded-xl backdrop-blur-sm shadow-lg flex items-center justify-center mb-3">
+                <Store className="h-6 w-6 text-purple-600 dark:text-purple-400" />
               </div>
-              <CardTitle>Marketplace</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-lg font-semibold text-gray-900 dark:text-gray-100">Marketplace</CardTitle>
+              <CardDescription className="text-gray-700 dark:text-gray-300">
                 Publish and monetize your books
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="relative z-10">
               <Link href="/self-publishing-marketplace">
-                <Button variant="ghost" className="w-full">Browse Marketplace</Button>
+                <Button variant="ghost" className="w-full glass-button bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/20 font-medium">Browse Marketplace</Button>
               </Link>
             </CardContent>
           </Card>
 
-          <Card className="hover:shadow-lg transition-shadow">
-            <CardHeader>
-              <div className="w-10 h-10 bg-purple-100 dark:bg-purple-900 rounded-lg flex items-center justify-center mb-2">
-                <Camera className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+          <Card className="glass-card bg-white/20 backdrop-blur-md border border-white/30 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-br from-rose-100/20 via-pink-50/15 to-red-100/20 dark:from-rose-900/10 dark:via-pink-900/8 dark:to-red-900/10 pointer-events-none"></div>
+            <CardHeader className="relative z-10">
+              <div className="w-12 h-12 glass-card bg-rose-100/80 dark:bg-rose-900/80 rounded-xl backdrop-blur-sm shadow-lg flex items-center justify-center mb-3">
+                <Camera className="h-6 w-6 text-rose-600 dark:text-rose-400" />
               </div>
-              <CardTitle>Photo Story Book</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-lg font-semibold text-gray-900 dark:text-gray-100">Photo Story Book</CardTitle>
+              <CardDescription className="text-gray-700 dark:text-gray-300">
                 Create multimedia story experiences
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="relative z-10">
               <Link href="/photo-story-creation">
-                <Button variant="ghost" className="w-full">Create Photo Story</Button>
+                <Button variant="ghost" className="w-full glass-button bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/20 font-medium">Create Photo Story</Button>
               </Link>
             </CardContent>
           </Card>
 
-          <Card className="hover:shadow-lg transition-shadow">
-            <CardHeader>
-              <div className="w-10 h-10 bg-amber-100 dark:bg-amber-900 rounded-lg flex items-center justify-center mb-2">
+          <Card className="glass-card bg-white/20 backdrop-blur-md border border-white/30 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-br from-amber-100/20 via-yellow-50/15 to-orange-100/20 dark:from-amber-900/10 dark:via-yellow-900/8 dark:to-orange-900/10 pointer-events-none"></div>
+            <CardHeader className="relative z-10">
+              <div className="w-12 h-12 glass-card bg-amber-100/80 dark:bg-amber-900/80 rounded-xl backdrop-blur-sm shadow-lg flex items-center justify-center mb-3">
                 <Quote className="h-6 w-6 text-amber-600 dark:text-amber-400" />
               </div>
-              <CardTitle>Quote Books</CardTitle>
-              <CardDescription>
-                Collaborative quote collections with AI insights
+              <CardTitle className="text-lg font-semibold text-gray-900 dark:text-gray-100">Quote Collection</CardTitle>
+              <CardDescription className="text-gray-700 dark:text-gray-300">
+                Capture and organize inspiring quotes
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="relative z-10">
               <Link href="/quote-books">
-                <Button variant="ghost" className="w-full">Manage Quote Books</Button>
+                <Button variant="ghost" className="w-full glass-button bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/20 font-medium">View Collections</Button>
               </Link>
             </CardContent>
+          </Card>
+
+          <Card className="glass-card bg-white/20 backdrop-blur-md border border-white/30 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-br from-cyan-100/20 via-sky-50/15 to-blue-100/20 dark:from-cyan-900/10 dark:via-sky-900/8 dark:to-blue-900/10 pointer-events-none"></div>
+            <CardHeader className="relative z-10">
+              <div className="w-12 h-12 glass-card bg-cyan-100/80 dark:bg-cyan-900/80 rounded-xl backdrop-blur-sm shadow-lg flex items-center justify-center mb-3">
+                <Users className="h-6 w-6 text-cyan-600 dark:text-cyan-400" />
+              </div>
+              <CardTitle className="text-lg font-semibold text-gray-900 dark:text-gray-100">Community</CardTitle>
+              <CardDescription className="text-gray-700 dark:text-gray-300">
+                Connect with other writers and readers
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="relative z-10">
+              <Link href="/community">
+                <Button variant="ghost" className="w-full glass-button bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/20 font-medium">Join Community</Button>
+              </Link>
+            </CardContent>
+          </Card>
+        </div>
           </Card>
 
           <Card className="hover:shadow-lg transition-shadow">
@@ -748,6 +773,6 @@ export default function Home() {
           streakData={streakCelebration.data}
         />
       )}
-    </>
+    </div>
   );
 }
