@@ -68,7 +68,7 @@ export function UltraDeploymentSafeHeader() {
       label: "Reading",
       items: [
         { path: "/books", label: "Library & Reading", desc: "Your books and reading" },
-        { path: "/writer-dashboard", label: "Reader Dashboard", desc: "Reading workspace" },
+        { path: "/reader-dashboard", label: "Reader Dashboard", desc: "Reader workspace" },
         { path: "/mobile-reader", label: "Mobile Reader", desc: "PWA reading experience" },
         { path: "/reader-gamification", label: "Reading Achievements", desc: "Goals and progress" },
         { path: "/tag-recommendations", label: "Tag Discovery", desc: "Find relevant tags for your content" },

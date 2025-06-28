@@ -76,6 +76,7 @@ import ComingSoon from "@/pages/coming-soon";
 import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import SelfPublishingMarketplace from "@/pages/self-publishing-marketplace";
 import ReaderMotivationSimple from "@/pages/reader-motivation-simple";
+import WriterDashboardSimple from "@/pages/writer-dashboard-simple";
 import WriterDashboard from "@/pages/writer-dashboard";
 import PhotoBooks from "@/pages/photo-books";
 import PhotoBooksDemo from "@/pages/photo-books-demo";
@@ -209,7 +210,6 @@ function Router() {
         <Route path="/dashboard" component={DashboardRedirect} />
         <Route path="/author-dashboard" component={AuthorDashboard} />
         <Route path="/reader-dashboard" component={ReaderDashboard} />
-        <Route path="/writer-dashboard" component={WriterDashboard} />
         <Route path="/publisher-dashboard" component={PublisherDashboard} />
         <Route path="/platform-admin" component={PlatformAdmin} />
         <Route path="/verify-book" component={BookVerification} />
