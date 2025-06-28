@@ -1164,7 +1164,7 @@ export const documentComments = pgTable("document_comments", {
   commentType: varchar("comment_type").default("comment"), // 'comment', 'suggestion', 'question'
   position: integer("position").notNull(), // Character position in document
   selectedText: text("selected_text"), // Text that was selected when commenting
-  parentCommentId: integer("parent_comment_id").references(() => documentComments.id),
+  parentCommentId: integer("parent_comment_id"),
   isResolved: boolean("is_resolved").default(false),
   resolvedBy: varchar("resolved_by").references(() => users.id),
   resolvedAt: timestamp("resolved_at"),
@@ -3523,7 +3523,7 @@ export const tags = pgTable("tags", {
   isSystemTag: boolean("is_system_tag").default(false), // Platform-managed vs user-created
   isPublic: boolean("is_public").default(true), // Visible to all users vs private
   createdById: varchar("created_by_id").references(() => users.id),
-  parentTagId: integer("parent_tag_id").references(() => tags.id),
+  parentTagId: integer("parent_tag_id"),
   metadata: jsonb("metadata").default({}), // Additional properties
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -3851,6 +3851,71 @@ export type InsertBulletJournalEntry = z.infer<typeof insertBulletJournalEntrySc
 export type InsertBulletJournalGoal = z.infer<typeof insertBulletJournalGoalSchema>;
 export type InsertGoalProgressUpdate = z.infer<typeof insertGoalProgressUpdateSchema>;
 export type InsertBulletJournalPrompt = z.infer<typeof insertBulletJournalPromptSchema>;
+
+// Missing schema definitions for TypeScript error resolution
+export const userAnalytics = pgTable("user_analytics", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  metricType: varchar("metric_type").notNull(),
+  metricValue: varchar("metric_value").notNull(),
+  timeframe: varchar("timeframe").notNull(),
+  recordDate: timestamp("record_date").notNull(),
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const notificationTemplates = pgTable("notification_templates", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  type: varchar("type").notNull(),
+  subject: varchar("subject").notNull(),
+  content: text("content").notNull(),
+  variables: jsonb("variables").default({}),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const notificationDelivery = pgTable("notification_delivery", {
+  id: serial("id").primaryKey(),
+  notificationId: integer("notification_id").references(() => notifications.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  channel: varchar("channel").notNull(), // 'email', 'push', 'sms'
+  status: varchar("status").default("pending"), // 'pending', 'sent', 'delivered', 'failed'
+  attemptCount: integer("attempt_count").default(0),
+  sentAt: timestamp("sent_at"),
+  deliveredAt: timestamp("delivered_at"),
+  failureReason: text("failure_reason"),
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Insert schemas for missing tables
+export const insertUserAnalyticsSchema = createInsertSchema(userAnalytics).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertNotificationTemplateSchema = createInsertSchema(notificationTemplates).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertNotificationDeliverySchema = createInsertSchema(notificationDelivery).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Types for missing tables
+export type UserAnalytics = typeof userAnalytics.$inferSelect;
+export type InsertUserAnalytics = z.infer<typeof insertUserAnalyticsSchema>;
+
+export type NotificationTemplate = typeof notificationTemplates.$inferSelect;
+export type InsertNotificationTemplate = z.infer<typeof insertNotificationTemplateSchema>;
+
+export type NotificationDelivery = typeof notificationDelivery.$inferSelect;
+export type InsertNotificationDelivery = z.infer<typeof insertNotificationDeliverySchema>;
 
 // Photo Books Relations
 export const photoBooksRelations = relations(photoBooks, ({ one, many }) => ({
