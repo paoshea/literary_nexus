@@ -191,8 +191,8 @@ export function DesktopSidebar() {
     <div className={`hidden lg:block fixed left-0 top-16 h-[calc(100vh-4rem)] glass-sidebar transition-all duration-300 z-30 ${
       isCollapsed ? 'w-16' : 'w-80'
     }`}>
-      <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
-        {!isCollapsed && <span className="font-semibold text-gray-900 dark:text-gray-100">Navigation</span>}
+      <div className="flex items-center justify-between p-4 border-b border-glass-border-light">
+        {!isCollapsed && <span className="font-semibold">Navigation</span>}
         <Button
           variant="ghost"
           size="sm"
@@ -218,8 +218,8 @@ export function DesktopSidebar() {
                     variant={isActive ? "secondary" : "ghost"}
                     className={`w-full ${isCollapsed ? 'justify-center' : 'justify-start'} gap-3 h-12 px-4 rounded-lg transition-all duration-200 ${
                       isActive 
-                        ? "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800" 
-                        : "hover:bg-gray-50 dark:hover:bg-gray-900"
+                        ? "glass-button" 
+                        : "glass-hover-effect"
                     }`}
                     title={isCollapsed ? section.title : undefined}
                   >
@@ -236,7 +236,7 @@ export function DesktopSidebar() {
                 <Button
                   variant="ghost"
                   onClick={() => !isCollapsed && toggle(section.id)}
-                  className={`w-full ${isCollapsed ? 'justify-center' : 'justify-between'} h-12 px-4 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-900 transition-all duration-200`}
+                  className={`w-full ${isCollapsed ? 'justify-center' : 'justify-between'} h-12 px-4 rounded-lg glass-hover-effect transition-all duration-200`}
                   title={isCollapsed ? section.title : undefined}
                 >
                   <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-3'}`}>
@@ -263,7 +263,7 @@ export function DesktopSidebar() {
                   isExpanded ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0"
                 }`}>
                   {section.items && (
-                    <div className="ml-9 space-y-1 pt-1 pb-2 border-l border-gray-200 dark:border-gray-700 pl-4">
+                    <div className="ml-9 space-y-1 pt-1 pb-2 border-l border-glass-border-light pl-4">
                       {section.items.map((item) => {
                         const isItemActive = location === item.href;
                         return (
@@ -273,8 +273,8 @@ export function DesktopSidebar() {
                               size="sm"
                               className={`w-full justify-start px-3 h-10 text-sm rounded-md transition-all duration-150 ${
                                 isItemActive 
-                                  ? "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800" 
-                                  : "hover:bg-gray-50 dark:hover:bg-gray-900 text-gray-700 dark:text-gray-300"
+                                  ? "glass-button" 
+                                  : "glass-hover-effect"
                               }`}
                             >
                               <div className="flex flex-col items-start w-full">

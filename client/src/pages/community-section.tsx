@@ -103,7 +103,7 @@ export default function CommunitySection() {
           </div>
           
           {collaborativeBooks.filter(book => book.isFoundingBook).map((book) => (
-            <Card key={book.id} className="border-yellow-200 bg-yellow-50/30 overflow-hidden">
+            <Card key={book.id} className="glass-widget border-yellow-200 bg-yellow-50/30 overflow-hidden">
               <CardHeader className="pb-3 sm:pb-4">
                 <div className="space-y-2 sm:space-y-3">
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
@@ -234,7 +234,7 @@ export default function CommunitySection() {
       )}
 
       {/* Community Stats */}
-      <Card>
+      <Card className="glass-widget">
         <CardHeader className="pb-3 sm:pb-6">
           <CardTitle className="flex items-center text-lg sm:text-xl">
             <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 mr-2 flex-shrink-0" />

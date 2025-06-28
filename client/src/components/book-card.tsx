@@ -33,7 +33,7 @@ export function BookCard({ book, showActions = true, className = "" }: BookCardP
   const mockReaderCount = Math.floor(Math.random() * 5000) + 100;
 
   return (
-    <Card className={`group hover:shadow-lg transition-all duration-200 ${className}`}>
+    <Card className={`group glass-card glass-hover-effect transition-all duration-200 ${className}`}>
       <CardContent className="p-0">
         {/* Book Cover */}
         <div className="relative aspect-[3/4] bg-gradient-to-br from-primary via-secondary to-accent rounded-t-lg overflow-hidden">
