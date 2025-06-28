@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { FeaturedTemplateBadge } from "@/components/FeaturedTemplateBadge";
 import { StreakCelebration } from "@/components/streak-celebration";
 import WorkingAITags from "@/components/working-ai-tags";
+import { TierDebug } from "@/components/tier-debug";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";

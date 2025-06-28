@@ -67,8 +67,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/mobile-reader", label: "Mobile Reader", description: "PWA reading experience" },
       { href: "/multimedia-tools", label: "Media Tools", description: "Professional media processing" },
       { href: "/custom-reporting-dashboard", label: "Custom Reporting", description: "Advanced analytics and custom reports" },
-      { href: "/data-export-center", label: "Data Export Centre", description: "Export and analyze your platform data" },
-      { href: "/prediction-reports", label: "Prediction Reports", description: "AI-powered forecasting and trend analysis" }
+      { href: "/data-export-center", label: "Data Export Centre", description: "Export and analyze your platform data" }
     ]
   },
   {
