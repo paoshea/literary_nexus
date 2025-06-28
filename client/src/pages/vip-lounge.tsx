@@ -1,8 +1,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Crown, Mail, Users, BarChart3, Settings, Zap, Star, Lock } from "lucide-react";
+import { Crown, Mail, Users, BarChart3, Settings, Zap, Star, Lock, Bug } from "lucide-react";
 import { Link } from "wouter";
+import { TierDebug } from "@/components/tier-debug";
 
 interface VIPFeature {
   id: string;
@@ -66,6 +67,14 @@ const vipFeatures: VIPFeature[] = [
     icon: Star,
     status: "coming_soon",
     category: "experimental"
+  },
+  {
+    id: "tier_debug",
+    title: "Tier Debug System",
+    description: "Real-time user tier status and ACO feature access diagnostics",
+    icon: Bug,
+    status: "available",
+    category: "analytics"
   }
 ];
 
@@ -145,6 +154,15 @@ export default function VipLounge() {
         <Link key={feature.id} href={feature.route}>
           {cardContent}
         </Link>
+      );
+    }
+
+    // Special case for tier_debug - show the actual component instead of a card
+    if (feature.id === "tier_debug") {
+      return (
+        <div key={feature.id} className="col-span-full">
+          <TierDebug />
+        </div>
       );
     }
 
