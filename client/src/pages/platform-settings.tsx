@@ -2677,6 +2677,97 @@ function TestZoneWithNotifications() {
           </Card>
         </TabsContent>
 
+        <TabsContent value="theme">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Palette className="h-5 w-5" />
+                Theme System Testing
+              </CardTitle>
+              <CardDescription>
+                Test theme API endpoints including preferences saving, validation, and backend persistence
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-2">
+                <Button 
+                  onClick={runThemeTests}
+                  disabled={loading === 'theme'}
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
+                >
+                  {loading === 'theme' ? (
+                    <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                  ) : (
+                    <Palette className="h-4 w-4" />
+                  )}
+                  <span className="truncate">Run Theme Tests</span>
+                </Button>
+              </div>
+              
+              {themeResults && (
+                <Card className="bg-muted/50">
+                  <CardContent className="pt-4">
+                    <h4 className="font-medium mb-2">Theme Test Results</h4>
+                    <div className="space-y-2">
+                      <div className={`p-3 rounded-lg ${themeResults.testsPassed === themeResults.totalTests ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                        <p className="font-medium">Tests Passed: {themeResults.testsPassed}/{themeResults.totalTests}</p>
+                      </div>
+                      
+                      <div className="grid gap-2 text-sm">
+                        <div className="flex justify-between items-center">
+                          <span>Save Theme Preferences:</span>
+                          <span className={themeResults.saveThemePreferences?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                            {themeResults.saveThemePreferences?.status === 'success' ? '✓ Working' : '✗ Failed'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span>Get User Preferences:</span>
+                          <span className={themeResults.getUserThemePreferences?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                            {themeResults.getUserThemePreferences?.status === 'success' ? '✓ Working' : '✗ Failed'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span>Theme Validation:</span>
+                          <span className={themeResults.testThemeValidation?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                            {themeResults.testThemeValidation?.status === 'success' ? '✓ Working' : '✗ Failed'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span>Backend Persistence:</span>
+                          <span className={themeResults.testThemeBackendPersistence?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                            {themeResults.testThemeBackendPersistence?.status === 'success' ? '✓ Working' : '✗ Failed'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span>API Response Format:</span>
+                          <span className={themeResults.testThemeAPIResponse?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                            {themeResults.testThemeAPIResponse?.status === 'success' ? '✓ Working' : '✗ Failed'}
+                          </span>
+                        </div>
+                      </div>
+                      
+                      {themeResults.testsPassed === themeResults.totalTests && (
+                        <div className="p-2 bg-blue-50 rounded text-xs text-blue-800">
+                          <p><strong>All theme API endpoints are operational</strong></p>
+                          <p>Theme preferences can be saved, retrieved, and validated successfully</p>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              <div className="p-3 sm:p-4 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
+                <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2 text-sm sm:text-base">Theme Testing Info</h4>
+                <p className="text-xs sm:text-sm text-blue-800 dark:text-blue-200 leading-relaxed">
+                  This test validates the complete theme system including preferences saving, user data retrieval, 
+                  theme validation, backend persistence, and API response formatting for the enhanced theme customization system.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
         <TabsContent value="tags">
           <TestTags />
         </TabsContent>
