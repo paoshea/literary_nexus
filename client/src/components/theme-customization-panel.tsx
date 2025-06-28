@@ -111,7 +111,7 @@ export function ThemeCustomizationPanel() {
       </Card>
 
       {/* Tab Navigation */}
-      <div className="flex space-x-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-lg">
+      <div className="flex space-x-1 bg-white/60 dark:bg-gray-800/60 backdrop-blur-md p-1 rounded-xl border border-white/20 dark:border-gray-700/30 shadow-lg">
         {[
           { id: 'themes', label: 'Themes', icon: Sun },
           { id: 'personalization', label: 'Personal', icon: Palette },
@@ -121,10 +121,10 @@ export function ThemeCustomizationPanel() {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
-            className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-all ${
+            className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
               activeTab === tab.id
-                ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 shadow-sm'
-                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
+                ? 'bg-white/90 dark:bg-gray-700/90 backdrop-blur-md text-gray-900 dark:text-gray-100 shadow-lg border border-white/30 dark:border-gray-600/30'
+                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-white/50 dark:hover:bg-gray-700/50'
             }`}
           >
             <tab.icon className="w-4 h-4" />
