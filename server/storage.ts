@@ -5772,7 +5772,7 @@ export class DatabaseStorage implements IStorage {
             )
           )
         )
-        .orderBy(desc(photos.createdAt));
+        .orderBy(desc(photos.uploadedAt));
       
       return searchResults;
     } catch (error) {
@@ -5919,7 +5919,7 @@ export class DatabaseStorage implements IStorage {
         .select()
         .from(photos)
         .where(eq(photos.photoBookId, photoBookId))
-        .orderBy(desc(photos.createdAt));
+        .orderBy(desc(photos.uploadedAt));
       
       return bookPhotos;
     } catch (error) {
@@ -6009,7 +6009,7 @@ export class DatabaseStorage implements IStorage {
             eq(photos.approvalStatus, 'pending')
           )
         )
-        .orderBy(desc(photos.createdAt));
+        .orderBy(desc(photos.uploadedAt));
       
       return pendingPhotos;
     } catch (error) {
@@ -6034,8 +6034,8 @@ export class DatabaseStorage implements IStorage {
           }
         })
         .from(quoteComments)
-        .innerJoin(users, eq(quoteComments.userId, users.id))
-        .where(eq(quoteComments.quoteId, quoteId))
+        .innerJoin(users, eq(quoteComments.authorId, users.id))
+        .where(eq(quoteComments.photoStoryId, quoteId))
         .orderBy(desc(quoteComments.createdAt));
       
       return comments;
@@ -6122,13 +6122,13 @@ export class DatabaseStorage implements IStorage {
         .select({
           bookId: books.id,
           title: books.title,
-          updatedAt: books.updatedAt
+          createdAt: books.createdAt
         })
         .from(books)
         .where(
           and(
             eq(books.authorUserId, userId),
-            gte(books.updatedAt, thirtyDaysAgo)
+            gte(books.createdAt, thirtyDaysAgo)
           )
         );
 
@@ -7410,7 +7410,7 @@ export class DatabaseStorage implements IStorage {
       totalPoints: sql<number>`COALESCE(SUM(${founderPoints.pointsEarned}), 0)`,
       totalConversions: sql<number>`COUNT(${referralConversions.id})`,
       totalRewards: sql<number>`COUNT(${referralRewards.id})`,
-      lastActivity: sql<Date>`MAX(GREATEST(${referralCodes.updatedAt}, ${founderPoints.earnedAt}, ${referralConversions.conversionDate}))`
+      lastActivity: sql<Date>`MAX(GREATEST(${referralCodes.createdAt}, ${founderPoints.earnedAt}, ${referralConversions.conversionDate}))`
     })
     .from(referralCodes)
     .leftJoin(founderPoints, eq(referralCodes.founderId, founderPoints.founderId))
