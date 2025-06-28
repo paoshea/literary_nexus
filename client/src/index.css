@@ -539,6 +539,60 @@
   font-weight: 700;
 }
 
+/* Enhanced Button Text on Glass Backgrounds - Universal Coverage */
+.glass-card .bg-white\/20 button,
+.glass-card .bg-white\/30 button,
+.glass-modal .bg-white\/20 button,
+.glass-modal .bg-white\/30 button {
+  color: rgba(60, 60, 60, 1) !important;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.3);
+  font-weight: 700;
+}
+
+/* Glass Tab Trigger Enhanced Readability */
+.glass-card [role="tablist"] button,
+.glass-modal [role="tablist"] button,
+[data-radix-collection-item].glass-button {
+  font-weight: 700;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* Enhanced contrast for glass buttons on gradient cards */
+.bg-gradient-to-br .glass-button,
+.bg-gradient-to-r .glass-button,
+.bg-gradient-to-l .glass-button,
+.bg-gradient-to-t .glass-button,
+.bg-gradient-to-b .glass-button {
+  color: rgba(255, 255, 255, 1) !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+  font-weight: 700;
+  background: rgba(0, 0, 0, 0.2) !important;
+}
+
+/* Dialog and Modal button enhancements */
+[role="dialog"] button,
+.glass-modal button {
+  min-height: 44px;
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+/* Specific enhancement for backdrop-blur elements */
+.backdrop-blur-md button,
+.backdrop-blur-sm button {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  font-weight: 600;
+}
+
+/* Border enhancement for better button visibility on glass */
+.glass-button {
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+}
+
+.glass-button:hover {
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
+}
+
 /* High Contrast Button Enhancements */
 .contrast .glass-button {
   background: rgba(0, 0, 0, 0.95);
