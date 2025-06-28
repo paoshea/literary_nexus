@@ -223,7 +223,6 @@ export const FEATURE_ACCESS: Record<string, SubscriptionTier> = {
   '/multimedia-tools': 'author',
   '/custom-reporting-dashboard': 'self_publisher',
   '/data-export-center': 'self_publisher',
-  '/prediction-reports': 'self_publisher',
   
   // 5. Self-Publishing Section (3 items)
   '/self-publishing-marketplace': 'self_publisher',

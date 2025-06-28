@@ -49,10 +49,10 @@ export default function PredictionReports() {
     }
   });
 
-  // Check user tier access
-  const userTier = user?.subscriptionTier || 'free';
-  const hasPublisherAccess = hasAccessToTier(userTier, 'publisher') || user?.isFoundingMember;
-  const hasSelfPublisherAccess = hasAccessToTier(userTier, 'self_publisher') || user?.isFoundingMember;
+  // Check user tier access using proper getUserTier function
+  const userTier = getUserTier(user);
+  const hasPublisherAccess = hasAccess(user, '/prediction-reports');
+  const hasSelfPublisherAccess = hasAccess(user, '/prediction-reports');
 
   // Generate detailed report
   const generateReport = async (type: string, timeframe: string) => {
