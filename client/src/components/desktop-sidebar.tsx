@@ -12,7 +12,8 @@ import {
   User,
   ChevronRight,
   Home,
-  FileText
+  FileText,
+  Crown
 } from "lucide-react";
 
 // Identical navigation structure to mobile menu for consistency
@@ -50,26 +51,13 @@ const DESKTOP_NAVIGATION_CONFIG = [
     ]
   },
   {
-    id: "self-publishing",
-    title: "Self-Publishing",
-    icon: Store, 
-    items: [
-      { href: "/self-publishing-marketplace", label: "Self-Publishing Marketplace", description: "Publish and sell your books" },
-      { href: "/sales-analytics", label: "Sales Analytics", description: "Revenue tracking and performance" },
-      { href: "/author-management", label: "Author Hub", description: "Publishing business management" },
-      { href: "/publisher-dashboard", label: "Publisher Dashboard", description: "Business analytics and insights" },
-      { href: "/submissions", label: "Submissions", description: "Manuscript submission system" }
-    ]
-  },
-  {
     id: "publishing",
     title: "Publishing",
-    icon: FileText,
+    icon: Store,
     items: [
-      { href: "/organizational-command", label: "Organizational Command", description: "Enterprise publishing management" },
-      { href: "/enterprise-analytics", label: "Enterprise Analytics", description: "Advanced business intelligence" },
-      { href: "/publisher-marketplace", label: "Publisher Marketplace", description: "Enterprise publishing operations" },
-      { href: "/publisher-organizations", label: "Publisher Organizations", description: "Publisher management" }
+      { href: "/self-publishing-marketplace", label: "Self-Publishing Marketplace", description: "Publish and sell books" },
+      { href: "/publisher-organizations", label: "Publisher Organizations", description: "Basic organization features" },
+      { href: "/payment-management", label: "Payment Systems", description: "Revenue processing" }
     ]
   },
   {
@@ -77,17 +65,10 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Analytics",
     icon: TrendingUp,
     items: [
-      { href: "/reading-stats", label: "Reading Stats", description: "Personal analytics" },
-      { href: "/writing-analytics", label: "Writing Analytics", description: "Track writing progress and insights" },
-      { href: "/tag-analysis", label: "Tag Analysis", description: "Comprehensive tag usage insights and trends" },
-      { href: "/tag-explorer", label: "Tag Explorer", description: "Browse and discover tags across content" },
-      { href: "/real-time-analytics", label: "Real-Time Analytics", description: "AI-powered live analytics with ML insights" },
-      { href: "/predictive-analytics", label: "Predictive Analytics", description: "AI-powered forecasting" },
-      { href: "/prediction-reports", label: "Reports", description: "Detailed prediction analytics" },
-      { href: "/data-export-center", label: "Data Export Center", description: "Export analytics and reports" },
-      { href: "/custom-reporting-dashboard", label: "Custom Reporting", description: "Visual report builder" },
-      { href: "/collaboration-analytics", label: "Collaboration Analytics", description: "Team metrics" },
-
+      { href: "/reading-stats", label: "Reading Stats & Achievements", description: "Full access reading analytics" },
+      { href: "/writing-analytics", label: "Author Analytics", description: "Writing progress and reader engagement" },
+      { href: "/author-gamification", label: "Author Achievements", description: "Gamification system" },
+      { href: "/collaboration-analytics", label: "Collaboration Analytics", description: "Community engagement metrics" }
     ]
   },
   {
@@ -95,10 +76,10 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Community",
     icon: Users,
     items: [
-      { href: "/collaboration-hub", label: "Collaboration Hub", description: "Work together" },
-      { href: "/community", label: "Collaborative Collections", description: "Family Book access" },
-      { href: "/community-forum", label: "Forum", description: "Community discussions" },
-      { href: "/live-sessions", label: "Live Sessions", description: "Real-time events" }
+      { href: "/collaboration-hub", label: "Collaboration Hub", description: "Lead collaborative projects" },
+      { href: "/community", label: "Collaborative Collections", description: "Full participation" },
+      { href: "/community-forum", label: "Forum", description: "Read and post access" },
+      { href: "/live-sessions", label: "Live Sessions", description: "Attend and limited hosting" }
     ]
   },
   {
@@ -113,9 +94,10 @@ const DESKTOP_NAVIGATION_CONFIG = [
   {
     id: "vip",
     title: "VIP Lounge",
-    icon: FileText,
+    icon: Crown,
     items: [
       { href: "/vip-lounge", label: "VIP Dashboard", description: "Platform Owner exclusive dashboard" },
+      { href: "/nexus-one/select-traits", label: "Nexus-One Character Builder", description: "Advanced AI persona creation tool" },
       { href: "/email-broadcast", label: "Email Broadcast", description: "Send platform updates to users" },
       { href: "/platform-owner-analytics", label: "Admin Analytics", description: "Platform administration metrics" },
       { href: "/user-management", label: "User Management", description: "Manage platform users" }
@@ -127,12 +109,10 @@ const DESKTOP_NAVIGATION_CONFIG = [
     icon: User,
     items: [
       { href: "/profile", label: "Profile", description: "Account settings" },
-      { href: "/theme-settings", label: "Theme Customization", description: "Personalized themes and colors" },
-      { href: "/payment-management", label: "Payment Management", description: "Billing & subscriptions" },
-      { href: "/platform-settings", label: "Platform Settings", description: "Admin controls" },
-      { href: "/founding-members", label: "Founding Members", description: "Member management" },
-      { href: "/notifications", label: "Notifications", description: "Activity updates" },
-      { href: "/email-templates", label: "Email Templates", description: "Notification template management" }
+      { href: "/theme-settings", label: "Preferences", description: "User application settings" },
+      { href: "/platform-settings", label: "Platform Settings", description: "Platform Owner admin controls" },
+      { href: "/enterprise-analytics", label: "Platform Analytics", description: "Platform Owner comprehensive platform metrics" },
+      { href: "/founding-members", label: "Founding Members", description: "Platform Owner founding member roster" }
     ]
   }
 ];

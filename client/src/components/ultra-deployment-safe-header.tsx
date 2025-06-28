@@ -127,6 +127,17 @@ export function UltraDeploymentSafeHeader() {
       ]
     },
     {
+      key: "vip",
+      label: "VIP Lounge",
+      items: [
+        { path: "/vip-lounge", label: "VIP Dashboard", desc: "Platform Owner exclusive dashboard" },
+        { path: "/nexus-one/select-traits", label: "Nexus-One Character Builder", desc: "Advanced AI persona creation tool" },
+        { path: "/email-broadcast", label: "Email Broadcast", desc: "Send platform updates to users" },
+        { path: "/platform-owner-analytics", label: "Admin Analytics", desc: "Platform administration metrics" },
+        { path: "/user-management", label: "User Management", desc: "Manage platform users" }
+      ]
+    },
+    {
       key: "account",
       label: "Account",
       items: [
