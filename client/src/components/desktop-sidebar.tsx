@@ -50,7 +50,6 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/quote-books", label: "Quote Books", description: "Personal quote collections" },
       { href: "/photo-stories", label: "Photo Story Books", description: "Multimedia content creation" },
       { href: "/ai-assistant", label: "AI Writing Assistant", description: "AI-powered writing help" },
-      { href: "/author-management", label: "Author Hub", description: "Publishing business management" },
       { href: "/writing-goals", label: "Writing Goals", description: "Goal tracking" },
       { href: "/writing-challenges", label: "Writing Challenges", description: "Community challenges" },
       { href: "/bullet-journal", label: "Bullet Journal", description: "Writing organization" },

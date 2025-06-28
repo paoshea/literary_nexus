@@ -91,7 +91,6 @@ export function UltraDeploymentSafeHeader() {
         { path: "/multimedia-tools", label: "Media Tools", desc: "Professional media processing" },
         { path: "/author-gamification", label: "Author Achievements", desc: "Writing progress tracking" },
         { path: "/ai-assistant", label: "AI Assistant", desc: "AI writing assistance" },
-        { path: "/author-management", label: "Author Hub", desc: "Publishing business management" },
         { path: "/docs/AUTHOR.md", label: "Author Guide", desc: "Complete author journey documentation" }
       ]
     },
