@@ -84,9 +84,8 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Publishing",
     icon: Store,
     items: [
-      { href: "/publisher-dashboard", label: "Publisher Dashboard", description: "Publishing workspace" },
+      { href: "/enhanced-publisher-dashboard", label: "Publishing Dashboard", description: "Advanced publisher tools with Overview/Authors/Revenue/Submissions" },
       { href: "/publisher-organizations", label: "Organizations", description: "Manage publishing organizations" },
-      { href: "/enhanced-publisher-dashboard", label: "Enhanced Dashboard", description: "Advanced publisher tools" },
       { href: "/payment-management", label: "Payment Systems", description: "Revenue processing" }
     ]
   },
@@ -98,6 +97,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/achievements", label: "Achievements", description: "Unlock milestones and track progress" },
       { href: "/reading-stats", label: "Reading Analytics", description: "Reading progress tracking and insights" },
       { href: "/writing-analytics", label: "Writing Analytics", description: "Author insights and writing metrics" },
+      { href: "/publisher-dashboard", label: "Publisher Analytics", description: "Business analytics and insights" },
       { href: "/tag-analysis", label: "Tag Analysis", description: "Comprehensive tag usage insights and trends" },
       { href: "/real-time-analytics", label: "Real-Time Analytics", description: "Live platform performance metrics" },
       { href: "/predictive-analytics", label: "Predictive Analytics", description: "AI-powered forecasting and trends" },

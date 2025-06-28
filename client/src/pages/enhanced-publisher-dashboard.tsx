@@ -126,7 +126,7 @@ export default function EnhancedPublisherDashboard() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Self-Publishing Marketplace</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Publishing Dashboard</h1>
           <p className="text-muted-foreground">
             Comprehensive platform for managing authors, tracking revenue, and reviewing submissions
           </p>
