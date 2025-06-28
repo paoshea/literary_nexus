@@ -12080,7 +12080,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
           
           if (!testResults.workingKey) {
-            testResults.workingKey = keyInfo.name;
+            testResults.workingKey = keyInfo.name as any;
           }
         } else {
           const OpenAI = (await import('openai')).default;
@@ -12100,7 +12100,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
           
           if (!testResults.workingKey) {
-            testResults.workingKey = keyInfo.name;
+            testResults.workingKey = keyInfo.name as any;
           }
         }
         
@@ -14112,13 +14112,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           userTier = data.subscriptionTier || 'free';
           dashboardType = data.dashboardType || 'reader';
           
-          if (!analyticsClients.has(userId as string)) {
-            analyticsClients.set(userId as string, new Set());
+          const userIdString = userId as string;
+          if (!analyticsClients.has(userIdString)) {
+            analyticsClients.set(userIdString, new Set());
           }
-          analyticsClients.get(userId as string)!.add(ws);
+          analyticsClients.get(userIdString)!.add(ws);
           
           // Subscribe to real-time analytics engine
-          realTimeAnalyticsEngine.subscribe(userId, dashboardType, userTier, ws);
+          realTimeAnalyticsEngine.subscribe(userIdString, dashboardType, userTier, ws);
           
           // Send connection confirmation
           ws.send(JSON.stringify({
