@@ -15,6 +15,13 @@ import {
   Star
 } from "lucide-react";
 
+interface CommunityStats {
+  totalQuotes: number;
+  totalJokes: number;
+  activeContributors: number;
+  thisWeekContributions: number;
+}
+
 export default function CommunitySection() {
   const { user, isAuthenticated } = useAuth();
 
@@ -25,7 +32,7 @@ export default function CommunitySection() {
   });
 
   // Fetch real community statistics
-  const { data: communityStats } = useQuery({
+  const { data: communityStats } = useQuery<CommunityStats>({
     queryKey: ['/api/community-stats'],
     enabled: isAuthenticated
   });
