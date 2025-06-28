@@ -184,7 +184,8 @@ export function UltraDeploymentSafeHeader() {
     { path: "/mobile-reader", label: "Mobile Reader", desc: "PWA reading experience" },
     { path: "/reader-gamification", label: "Reading Achievements", desc: "Goals and progress" },
     { path: "/book-clubs", label: "Book Clubs", desc: "Community reading" },
-    // Writing Section (6 items) 
+    // Writing Section (7 items) 
+    { path: "/writer-dashboard", label: "Author's Library", desc: "Your writing workspace and book collection" },
     { path: "/author-books", label: "Create & Edit Books", desc: "Write and manage books" },
     { path: "/quote-books", label: "Quote Collections", desc: "Personal quote books" },
     { path: "/new-book", label: "New Book", desc: "Start writing" },

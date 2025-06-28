@@ -41,6 +41,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Writing", 
     icon: PenTool,
     items: [
+      { href: "/writer-dashboard", label: "Author's Library", description: "Your writing workspace and book collection" },
       { href: "/author-dashboard", label: "Author Dashboard", description: "Writing workspace" },
       { href: "/create-book", label: "Create Book", description: "Start new book" },
       { href: "/author-books", label: "Book Editor", description: "Edit existing books" },
