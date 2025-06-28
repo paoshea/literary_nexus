@@ -336,7 +336,7 @@ export const useEnhancedTheme = () => {
         fontSize: 'comfortable',
         colorIntensity: 'vibrant'
       } as ThemeSettings,
-      updateTheme: () => {},
+      availableThemes: THEME_OPTIONS,
       updateSettings: () => {},
       previewTheme: () => {},
       resetPreview: () => {},

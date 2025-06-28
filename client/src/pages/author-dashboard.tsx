@@ -129,7 +129,7 @@ export default function AuthorDashboard() {
   const stats = analytics || {
     monthlyRevenue: 0,
     activeReaders: 0,
-    totalBooks: authorBooks.length || 0,
+    totalBooks: Array.isArray(authorBooks) ? authorBooks.length : 0,
     messagesSent: 0,
     messagesReceived: 0,
     upcomingSessions: 0
@@ -233,7 +233,7 @@ export default function AuthorDashboard() {
           </div>
 
           {/* Create Your First Book - Only show if no books */}
-          {authorBooks.length === 0 && (
+          {Array.isArray(authorBooks) && authorBooks.length === 0 && (
             <Card className="mt-6 border-2 border-dashed border-gray-300 bg-gray-50">
               <CardContent className="p-8 text-center">
                 <BookOpen className="w-16 h-16 text-gray-400 mx-auto mb-4" />
@@ -450,7 +450,7 @@ export default function AuthorDashboard() {
                   <CardTitle className="flex items-center space-x-2">
                     <BookOpen className="w-5 h-5 text-purple-600" />
                     <span>My Books</span>
-                    <Badge variant="secondary">{authorBooks.length}</Badge>
+                    <Badge variant="secondary">{Array.isArray(authorBooks) ? authorBooks.length : 0}</Badge>
                   </CardTitle>
                   <Button variant="outline" size="sm" asChild>
                     <Link href="/author-books">View All</Link>
@@ -464,9 +464,9 @@ export default function AuthorDashboard() {
                       <div key={i} className="h-16 bg-gray-200 rounded"></div>
                     ))}
                   </div>
-                ) : authorBooks.length > 0 ? (
+                ) : Array.isArray(authorBooks) && authorBooks.length > 0 ? (
                   <div className="space-y-4">
-                    {authorBooks.slice(0, 3).map((book: any) => (
+                    {(authorBooks as any[]).slice(0, 3).map((book: any) => (
                       <div key={book.id} className="flex items-center space-x-4 p-4 border rounded-lg hover:bg-gray-50">
                         <div className="w-12 h-16 bg-gradient-to-br from-purple-500 to-purple-600 rounded flex items-center justify-center">
                           <BookOpen className="w-6 h-6 text-white" />
