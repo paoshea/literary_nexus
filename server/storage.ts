@@ -1595,8 +1595,8 @@ export class DatabaseStorage implements IStorage {
 
       // Combine and deduplicate suggestions
       const allSuggestions = [
-        ...bookSuggestions.map(b => b.title),
-        ...authorSuggestions.map(a => `${a.firstName || ''} ${a.lastName || ''}`.trim())
+        ...bookSuggestions.map((b: any) => b.title),
+        ...authorSuggestions.map((a: any) => `${a.firstName || ''} ${a.lastName || ''}`.trim())
       ].filter(s => s.length > 0);
 
       return Array.from(new Set(allSuggestions)).slice(0, limit);
@@ -2060,7 +2060,7 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(users, eq(organizationMemberships.userId, users.id))
       .where(eq(organizationMemberships.organizationId, organizationId));
     
-    return members.map(m => ({
+    return members.map((m: any) => ({
       ...m.organization_memberships,
       user: m.users
     }));
@@ -5619,13 +5619,13 @@ export class DatabaseStorage implements IStorage {
   // Photo Books operations
   async getUserPhotoBooks(userId: string): Promise<any[]> {
     try {
-      const photoBooks = await db
+      const userPhotoBooks = await db
         .select()
         .from(photoBooks)
         .where(eq(photoBooks.ownerId, userId))
         .orderBy(desc(photoBooks.createdAt));
       
-      return photoBooks;
+      return userPhotoBooks || [];
     } catch (error) {
       console.error('Error fetching user photo books:', error);
       return [];
