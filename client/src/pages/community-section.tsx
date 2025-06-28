@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { Link } from "wouter";
 import { 
   Users, 
   BookOpen, 
@@ -120,14 +121,6 @@ export default function CommunitySection() {
                     <Users className="w-4 h-4 flex-shrink-0" />
                     <span className="whitespace-nowrap">{book.collaboratorCount} founding members</span>
                   </span>
-                </div>
-                
-                <div className="bg-white/50 p-3 sm:p-4 rounded-lg border border-yellow-200 mb-4">
-                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                    <Crown className="w-4 h-4 inline mr-1 text-yellow-500 flex-shrink-0" />
-                    This is a collaborative project as Grandad O'Shea always wanted to create this type of book. 
-                    All founding members can view and contribute to this collection.
-                  </p>
                 </div>
                 
                 <Button 
