@@ -226,9 +226,9 @@ export function UltraDeploymentSafeHeader() {
 
   return (
     <>
-      {/* Simplified Mobile Header - Logo and Sign Out Only */}
+      {/* Enhanced Mobile Header - Yellow/Warm Styling with Sign In/Sign Out */}
       <header 
-        className="fixed top-0 left-0 right-0 z-50 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700" 
+        className="fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-yellow-100 via-amber-50 to-yellow-100 dark:from-amber-900 dark:via-yellow-900 dark:to-amber-900 border-b-2 border-yellow-300 dark:border-yellow-600 shadow-sm" 
         data-deployment-version="2025-06-25-mobile-v1"
         data-force-render={forceRender}
         key={`header-${forceRender}`}
@@ -248,17 +248,38 @@ export function UltraDeploymentSafeHeader() {
             <span className="text-xl font-serif font-bold text-gray-900 dark:text-gray-100">BookBridge</span>
           </div>
 
-          {/* Mobile-Optimized Sign Out Button */}
-          <button 
-            onClick={() => {
-              console.log('🚪 Logging out from header...');
-              window.location.href = "/api/logout";
-            }}
-            className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-xs font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-red-100 hover:text-red-700 h-8 px-3 py-1 text-red-600 border border-red-300 bg-red-50"
-            title="Sign Out"
-          >
-            SIGN OUT
-          </button>
+          {/* Authentication Buttons - Sign In/Sign Out */}
+          <div className="flex items-center space-x-2">
+            {user ? (
+              <button 
+                onClick={() => {
+                  console.log('🚪 Logging out from header...');
+                  window.location.href = "/api/logout";
+                }}
+                className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-xs font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-red-100 hover:text-red-700 h-8 px-3 py-1 text-red-600 border border-red-300 bg-red-50"
+                title="Sign Out"
+              >
+                SIGN OUT
+              </button>
+            ) : (
+              <>
+                <button 
+                  onClick={() => navigateToPage("/auth-login")}
+                  className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-xs font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-blue-100 hover:text-blue-700 h-8 px-3 py-1 text-blue-600 border border-blue-300 bg-blue-50"
+                  title="Sign In"
+                >
+                  SIGN IN
+                </button>
+                <button 
+                  onClick={() => navigateToPage("/auth-register")}
+                  className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-xs font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-green-100 hover:text-green-700 h-8 px-3 py-1 text-green-600 border border-green-300 bg-green-50"
+                  title="Sign Up"
+                >
+                  SIGN UP
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </header>
 
@@ -268,18 +289,19 @@ export function UltraDeploymentSafeHeader() {
         data-deployment-version="2025-06-25-mobile-v1"
       >
         <div className="flex items-center justify-between px-4 py-2">
-          {/* Menu Button - Left Side */}
+          {/* Enhanced Menu Button - More Visible */}
           <button 
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
+              console.log('📱 Toggle mobile menu:', !isMobileMenuOpen);
               toggleMobileMenu();
             }}
-            className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-blue-100 hover:text-blue-600 h-10 w-10 bg-blue-50 text-blue-600 border-2 border-blue-200"
-            title="Open Menu"
+            className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-bold ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-blue-200 hover:text-blue-800 hover:scale-105 h-12 w-12 bg-blue-600 text-white border-2 border-blue-700 shadow-lg"
+            title={isMobileMenuOpen ? "Close Menu" : "Open Menu"}
             type="button"
           >
-            {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {isMobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
 
           {/* Quick Access Buttons - Right Side */}
@@ -309,15 +331,15 @@ export function UltraDeploymentSafeHeader() {
         </div>
       </div>
 
-      {/* Mobile Menu Overlay - Adjusted for new header layout */}
+      {/* Mobile Menu Overlay - Fixed visibility with higher z-index */}
       {isMobileMenuOpen && (
         <div 
-          className="fixed inset-0 z-30 lg:hidden" 
+          className="fixed inset-0 z-[60] lg:hidden" 
           data-deployment-version="2025-06-25-mobile-v1"
           key={`mobile-menu-${forceRender}`}
         >
           <div className="fixed inset-0 bg-black bg-opacity-50" onClick={closeMobileMenu}></div>
-          <div className="fixed left-0 top-28 h-[calc(100vh-7rem)] w-[280px] bg-white dark:bg-gray-900 shadow-xl overflow-y-auto border-r border-gray-200 dark:border-gray-700">
+          <div className="fixed left-0 top-0 h-full w-[320px] bg-white dark:bg-gray-900 shadow-2xl overflow-y-auto border-r border-gray-200 dark:border-gray-700 pt-28">
             <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
               <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Navigation</h2>
               <button 
