@@ -137,6 +137,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
     items: [
       { href: "/profile", label: "Profile", description: "Account settings" },
       { href: "/theme-settings", label: "Preferences", description: "User application settings" },
+      { href: "/author-notification-settings", label: "Notification Settings", description: "Customize writing motivation alerts" },
       { href: "/platform-settings", label: "Platform Settings", description: "Platform Owner admin controls" },
       { href: "/enterprise-analytics", label: "Platform Analytics", description: "Platform Owner comprehensive platform metrics" },
       { href: "/founding-members", label: "Founding Members", description: "Platform Owner founding member roster" }

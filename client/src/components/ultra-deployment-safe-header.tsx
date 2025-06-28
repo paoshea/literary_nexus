@@ -81,7 +81,6 @@ export function UltraDeploymentSafeHeader() {
         { path: "/bullet-journal", label: "Bullet Journal", desc: "Daily journal, goals, and AI prompts" },
 
         { path: "/author-writing-progress", label: "Writing Progress", desc: "Track goals, milestones & notifications" },
-        { path: "/author-notification-settings", label: "Notification Settings", desc: "Customize writing motivation alerts" },
         { path: "/new-book", label: "New Book", desc: "Start writing projects" },
         { path: "/quote-books", label: "Quote Collections", desc: "Personal quote books" },
         { path: "/photo-stories", label: "Photo Story Books", desc: "Multimedia content creation" },
@@ -171,6 +170,7 @@ export function UltraDeploymentSafeHeader() {
       items: [
         { path: "/profile", label: "Profile", desc: "Account settings" },
         { path: "/theme-settings", label: "Preferences", desc: "User application settings" },
+        { path: "/author-notification-settings", label: "Notification Settings", desc: "Customize writing motivation alerts" },
         { path: "/platform-settings", label: "Platform Settings", desc: "Platform Owner admin controls" },
         { path: "/enterprise-analytics", label: "Platform Analytics", desc: "Platform Owner comprehensive platform metrics" },
         { path: "/founding-members", label: "Founding Members", desc: "Platform Owner founding member roster" }
