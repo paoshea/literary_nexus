@@ -131,7 +131,7 @@ export function UltraDeploymentSafeHeader() {
         { path: "/achievements", label: "Achievements", desc: "Unlock milestones and track progress" },
         { path: "/reading-stats", label: "Reading Analytics", desc: "Reading progress tracking and insights" },
         { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights and writing metrics" },
-        { path: "/sales-analytics", label: "Self-Publisher Revenue", desc: "Revenue tracking and performance" },
+        { path: "/sales-analytics", label: "Self-Publishing Analytics", desc: "Sales performance and business insights" },
         { path: "/publisher-dashboard", label: "Publisher Analytics", desc: "Advanced analytics and data visualization for publisher performance tracking" },
         { path: "/tag-analysis", label: "Tag Analysis", desc: "Comprehensive tag usage insights and trends" },
         { path: "/real-time-analytics", label: "Real-Time Analytics", desc: "Live platform performance metrics" },

@@ -8,6 +8,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { TrendingUp, TrendingDown, Users, BookOpen, DollarSign, Activity, Eye, Clock, Download, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { useLocation } from "wouter";
 
 interface AnalyticsData {
   platformStats: {
@@ -84,8 +85,24 @@ const COLORS = ['#8884d8', '#82ca9d', '#ffc658', '#ff7300', '#00ff00', '#ff00ff'
 
 export default function AnalyticsDashboard() {
   const { user, isAuthenticated } = useAuth();
+  const [location] = useLocation();
   const [timeRange, setTimeRange] = useState("30d");
   const [refreshing, setRefreshing] = useState(false);
+
+  // Determine page title based on route
+  const getPageTitle = () => {
+    if (location.includes('/revenue-analytics') || location.includes('/sales-analytics')) {
+      return 'Self-Publishing Analytics';
+    }
+    return 'Analytics Dashboard';
+  };
+
+  const getPageDescription = () => {
+    if (location.includes('/revenue-analytics') || location.includes('/sales-analytics')) {
+      return 'Sales performance and business insights for self-publishing authors';
+    }
+    return 'Comprehensive platform insights and performance metrics';
+  };
 
   const { data: analyticsData, isLoading, refetch } = useQuery<AnalyticsData>({
     queryKey: ['/api/analytics/comprehensive', timeRange],
@@ -130,9 +147,9 @@ export default function AnalyticsDashboard() {
     <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-6 max-w-7xl">
       <div className="flex flex-col space-y-4 lg:flex-row lg:justify-between lg:items-center lg:space-y-0">
         <div className="min-w-0 flex-1">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight truncate">Analytics Dashboard</h1>
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight truncate">{getPageTitle()}</h1>
           <p className="text-xs sm:text-sm lg:text-base text-muted-foreground mt-1">
-            Comprehensive platform insights and performance metrics
+            {getPageDescription()}
           </p>
         </div>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
