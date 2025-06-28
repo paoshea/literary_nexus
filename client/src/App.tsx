@@ -37,7 +37,6 @@ import BookReader from "@/pages/book-reader";
 import Profile from "@/pages/profile";
 import Settings from "@/pages/settings";
 import Chat from "@/pages/chat";
-import Community from "@/pages/community";
 import PlatformAdmin from "@/pages/platform-admin";
 import EnhancedOnboardingFlow from "@/pages/enhanced-onboarding-flow";
 import OnboardingShowcase from "@/pages/onboarding-showcase";
