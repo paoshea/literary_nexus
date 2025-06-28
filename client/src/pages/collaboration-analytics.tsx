@@ -173,19 +173,19 @@ export default function CollaborationAnalytics() {
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="text-center">
-                <p className="text-2xl font-bold text-blue-600">{communityStats.totalQuotes || 0}</p>
+                <p className="text-2xl font-bold text-blue-600">{(communityStats as any)?.totalQuotes || 0}</p>
                 <p className="text-sm text-gray-600 dark:text-gray-400">Total Quotes</p>
               </div>
               <div className="text-center">
-                <p className="text-2xl font-bold text-green-600">{communityStats.activeContributors || 0}</p>
+                <p className="text-2xl font-bold text-green-600">{(communityStats as any)?.activeContributors || 0}</p>
                 <p className="text-sm text-gray-600 dark:text-gray-400">Contributors</p>
               </div>
               <div className="text-center">
-                <p className="text-2xl font-bold text-purple-600">{communityStats.thisWeekContributions || 0}</p>
+                <p className="text-2xl font-bold text-purple-600">{(communityStats as any)?.thisWeekContributions || 0}</p>
                 <p className="text-sm text-gray-600 dark:text-gray-400">This Week</p>
               </div>
               <div className="text-center">
-                <p className="text-2xl font-bold text-orange-600">{communityStats.totalJokes || 0}</p>
+                <p className="text-2xl font-bold text-orange-600">{(communityStats as any)?.totalJokes || 0}</p>
                 <p className="text-sm text-gray-600 dark:text-gray-400">Fun Content</p>
               </div>
             </div>
