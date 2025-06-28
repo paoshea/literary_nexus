@@ -169,14 +169,14 @@ export default function Landing() {
             </p>
             
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button size="lg" className="glass-button text-lg px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0 shadow-lg" asChild>
-                <a href="/">
+              <Button size="lg" className="glass-button text-lg px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0 shadow-lg font-semibold drop-shadow-sm" asChild>
+                <a href="/" className="text-white font-semibold drop-shadow-sm">
                   Start Your Free Trial
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </a>
               </Button>
-              <Button size="lg" variant="outline" className="glass-button text-lg px-8 py-4 border-gray-300/50 hover:border-blue-600 hover:text-blue-600 backdrop-blur-md shadow-lg" asChild>
-                <a href="/onboarding-showcase">
+              <Button size="lg" variant="outline" className="glass-button text-lg px-8 py-4 border-gray-300/50 hover:border-blue-600 hover:text-blue-600 backdrop-blur-md shadow-lg font-semibold bg-white/20" asChild>
+                <a href="/onboarding-showcase" className="font-semibold">
                   Explore Demo First
                   <Play className="ml-2 w-5 h-5" />
                 </a>

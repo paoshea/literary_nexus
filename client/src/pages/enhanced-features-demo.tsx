@@ -164,17 +164,17 @@ export default function EnhancedFeaturesDemo() {
       {/* Demo Tabs */}
       <Tabs value={activeDemo} onValueChange={setActiveDemo} className="space-y-6">
         <TabsList className="glass-card grid w-full grid-cols-1 sm:grid-cols-3 gap-1 bg-white/20 backdrop-blur-md border border-white/30 shadow-lg">
-          <TabsTrigger value="overview" className="glass-button text-sm sm:text-base px-3 py-2 data-[state=active]:bg-white/30 data-[state=active]:backdrop-blur-md">
-            <span className="hidden sm:inline">Feature Overview</span>
-            <span className="sm:hidden">Overview</span>
+          <TabsTrigger value="overview" className="glass-button text-sm sm:text-base px-3 py-2 data-[state=active]:bg-white/30 data-[state=active]:backdrop-blur-md font-semibold text-gray-700 data-[state=active]:text-gray-900">
+            <span className="hidden sm:inline font-semibold">Feature Overview</span>
+            <span className="sm:hidden font-semibold">Overview</span>
           </TabsTrigger>
-          <TabsTrigger value="payments" className="glass-button text-sm sm:text-base px-3 py-2 data-[state=active]:bg-white/30 data-[state=active]:backdrop-blur-md">
-            <span className="hidden sm:inline">Payment Processing</span>
-            <span className="sm:hidden">Payments</span>
+          <TabsTrigger value="payments" className="glass-button text-sm sm:text-base px-3 py-2 data-[state=active]:bg-white/30 data-[state=active]:backdrop-blur-md font-semibold text-gray-700 data-[state=active]:text-gray-900">
+            <span className="hidden sm:inline font-semibold">Payment Processing</span>
+            <span className="sm:hidden font-semibold">Payments</span>
           </TabsTrigger>
-          <TabsTrigger value="community" className="glass-button text-sm sm:text-base px-3 py-2 data-[state=active]:bg-white/30 data-[state=active]:backdrop-blur-md">
-            <span className="hidden sm:inline">Community Platform</span>
-            <span className="sm:hidden">Community</span>
+          <TabsTrigger value="community" className="glass-button text-sm sm:text-base px-3 py-2 data-[state=active]:bg-white/30 data-[state=active]:backdrop-blur-md font-semibold text-gray-700 data-[state=active]:text-gray-900">
+            <span className="hidden sm:inline font-semibold">Community Platform</span>
+            <span className="sm:hidden font-semibold">Community</span>
           </TabsTrigger>
         </TabsList>
 

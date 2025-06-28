@@ -446,8 +446,9 @@
   border-radius: 0.75rem;
   transition: all 0.2s ease;
   color: hsl(var(--foreground));
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
   position: relative;
+  font-weight: 600;
 }
 
 /* Button Text Enhancement for Better Readability */
@@ -458,7 +459,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.1);
   border-radius: inherit;
   pointer-events: none;
   z-index: -1;
@@ -469,7 +470,73 @@
   backdrop-filter: var(--glass-blur-strong);
   transform: translateY(-1px);
   box-shadow: var(--glass-shadow-subtle);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  font-weight: 600;
+}
+
+/* Enhanced Glass Button Text Readability on Gradients */
+.glass-button.bg-gradient-to-r,
+.glass-button[class*="bg-gradient"] {
+  color: rgba(255, 255, 255, 1) !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  font-weight: 700;
+}
+
+.glass-button.bg-gradient-to-r:hover,
+.glass-button[class*="bg-gradient"]:hover {
+  color: rgba(255, 255, 255, 1) !important;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  font-weight: 700;
+}
+
+/* Glass Component Text Enhancement on Gradient Backgrounds */
+.glass-card[class*="bg-gradient"] *,
+.glass-modal[class*="bg-gradient"] *,
+.glass-widget[class*="bg-gradient"] * {
+  color: rgba(255, 255, 255, 0.95) !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.glass-card[class*="bg-gradient"] h1,
+.glass-card[class*="bg-gradient"] h2,
+.glass-card[class*="bg-gradient"] h3,
+.glass-card[class*="bg-gradient"] h4,
+.glass-card[class*="bg-gradient"] h5,
+.glass-card[class*="bg-gradient"] h6 {
+  color: rgba(255, 255, 255, 1) !important;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  font-weight: 700;
+}
+
+/* TabsTrigger glass button enhancement */
+[data-state="active"].glass-button {
+  background: rgba(255, 255, 255, 0.4) !important;
+  color: rgba(30, 30, 30, 1) !important;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.3);
+  font-weight: 700;
+}
+
+/* Glass Dialog Content Enhancement */
+.glass-modal .dialog-content,
+.glass-modal [role="dialog"] {
+  background: rgba(255, 255, 255, 0.95) !important;
+  backdrop-filter: blur(12px);
+}
+
+/* Enhanced button text contrast for all variants */
+.glass-card button,
+.glass-modal button,
+.glass-widget button {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  font-weight: 600;
+}
+
+.glass-card button[class*="bg-gradient"],
+.glass-modal button[class*="bg-gradient"],
+.glass-widget button[class*="bg-gradient"] {
+  color: rgba(255, 255, 255, 1) !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  font-weight: 700;
 }
 
 /* High Contrast Button Enhancements */
