@@ -122,31 +122,35 @@ export function UltraDeploymentSafeHeader() {
       key: "analytics",
       label: "Analytics",
       items: [
-        { path: "/writing-analytics", label: "Author Analytics", desc: "Writing progress and reader engagement" },
-        { path: "/author-gamification", label: "Author Achievements", desc: "Gamification system" },
-        { path: "/real-time-analytics", label: "Real-Time Analytics", desc: "Live platform metrics" },
-        { path: "/predictive-analytics", label: "Predictive Analytics", desc: "AI-powered forecasting" },
-        { path: "/collaboration-analytics", label: "Collaboration Analytics", desc: "Community engagement metrics" }
+        { path: "/achievements", label: "Achievements", desc: "Unlock milestones and track progress" },
+        { path: "/reading-stats", label: "Reading Stats", desc: "Personal reading analytics" },
+        { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights and writing metrics" },
+        { path: "/tag-analysis", label: "Tag Analysis", desc: "Comprehensive tag usage insights and trends" },
+        { path: "/real-time-analytics", label: "Real-Time Analytics", desc: "Live platform performance metrics" },
+        { path: "/predictive-analytics", label: "Predictive Analytics", desc: "AI-powered forecasting and trends" },
+        { path: "/collaboration-analytics", label: "Collaboration Analytics", desc: "Community engagement and collaboration metrics" },
+        { path: "/reports", label: "Reports", desc: "Advanced business intelligence and detailed analytics" }
       ]
     },
     {
       key: "community",
       label: "Community",
       items: [
-        { path: "/collaboration-hub", label: "Collaboration Hub", desc: "Work together on projects" },
-        { path: "/community", label: "Collaborative Collections", desc: "Family Book access" },
-        { path: "/community-forum", label: "Forum", desc: "Community discussions" },
-        { path: "/live-sessions", label: "Live Sessions", desc: "Real-time events" },
-        { path: "/collaboration-rewards", label: "Collaboration Rewards", desc: "Community achievements" },
-        { path: "/book-collaboration", label: "Book Collaboration", desc: "Collaborative writing projects" }
+        { path: "/collaboration-hub", label: "Collaboration Hub", desc: "Community project coordination and real-time collaboration" },
+        { path: "/community", label: "Collaborative Collections", desc: "Access collaborative Family Book and shared quote collections" },
+        { path: "/community-forum", label: "Forum", desc: "Community discussions, questions, and knowledge sharing" },
+        { path: "/live-sessions", label: "Live Sessions", desc: "Real-time reading sessions and community events" },
+        { path: "/collaboration-rewards", label: "Collaboration Rewards", desc: "Recognition system for community contributions and engagement" },
+        { path: "/book-collaboration", label: "Book Collaboration", desc: "Multi-author writing projects and collaborative book creation" },
+        { path: "/docs/COMMUNITY.md", label: "Community Guide", desc: "Complete community engagement and collaboration documentation" }
       ]
     },
     {
       key: "discover",
       label: "Discover",
       items: [
-        { path: "/featuring-now", label: "Featuring Now", desc: "Current platform highlights" },
-        { path: "/coming-soon", label: "Coming Soon", desc: "Future feature previews" }
+        { path: "/coming-soon", label: "Coming Soon", desc: "Upcoming features and platform roadmap" },
+        { path: "/featuring-now", label: "Current Highlights", desc: "Featured content and platform showcases" }
       ]
     },
     {
