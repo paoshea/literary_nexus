@@ -16,7 +16,7 @@ import {
   Crown
 } from "lucide-react";
 
-// Identical navigation structure to mobile menu for consistency
+// Original 10-section navigation structure (restored from unauthorized consolidation)
 const DESKTOP_NAVIGATION_CONFIG = [
   {
     id: "home",
@@ -31,9 +31,12 @@ const DESKTOP_NAVIGATION_CONFIG = [
     icon: BookOpen,
     items: [
       { href: "/books", label: "Library & Reading", description: "Your books and reading" },
+      { href: "/reader-dashboard", label: "Reader Dashboard", description: "Reader workspace" },
       { href: "/mobile-reader", label: "Mobile Reader", description: "PWA reading experience" },
+      { href: "/reading-stats", label: "Reading Analytics", description: "Reading progress tracking" },
       { href: "/reader-gamification", label: "Reading Achievements", description: "Goals and progress" },
-      { href: "/book-clubs", label: "Book Clubs", description: "Community reading" }
+      { href: "/book-clubs", label: "Book Clubs", description: "Community reading" },
+      { href: "/tag-recommendations", label: "Tag Discovery", description: "Find relevant tags for your content" }
     ]
   },
   {
@@ -41,13 +44,26 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Writing", 
     icon: PenTool,
     items: [
-      { href: "/author-dashboard", label: "Author Dashboard", description: "Complete writing workspace" },
-      { href: "/author-books", label: "Create & Edit Books", description: "Write and manage books" },
-      { href: "/quote-books", label: "Quote Books", description: "Personal quote books with collaboration" },
-      { href: "/photo-stories", label: "Photo Story Books", description: "Multimedia content creation with collaboration" },
-      { href: "/ai-assistant", label: "AI Assistant", description: "Basic grammar and style assistance" },
-      { href: "/bullet-journal", label: "Content Management", description: "Organize writing projects" },
+      { href: "/author-dashboard", label: "Author Dashboard", description: "Writing workspace" },
+      { href: "/create-book", label: "Create Book", description: "Start new book" },
+      { href: "/author-books", label: "Book Editor", description: "Edit existing books" },
+      { href: "/quote-books", label: "Quote Books", description: "Personal quote collections" },
+      { href: "/photo-stories", label: "Photo Story Books", description: "Multimedia content creation" },
+      { href: "/ai-assistant", label: "AI Writing Assistant", description: "AI-powered writing help" },
+      { href: "/writing-goals", label: "Writing Goals", description: "Goal tracking" },
+      { href: "/writing-challenges", label: "Writing Challenges", description: "Community challenges" },
+      { href: "/bullet-journal", label: "Bullet Journal", description: "Writing organization" },
       { href: "/writing-timer", label: "Session Timer", description: "Productivity tracking" }
+    ]
+  },
+  {
+    id: "self-publishing",
+    title: "Self-Publishing",
+    icon: FileText,
+    items: [
+      { href: "/self-publishing-marketplace", label: "Marketplace", description: "Publish and sell books" },
+      { href: "/book-submission", label: "Book Submission", description: "Submit books for publishing" },
+      { href: "/revenue-analytics", label: "Revenue Analytics", description: "Sales and earnings tracking" }
     ]
   },
   {
@@ -55,8 +71,9 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Publishing",
     icon: Store,
     items: [
-      { href: "/self-publishing-marketplace", label: "Self-Publishing Marketplace", description: "Publish and sell books" },
-      { href: "/publisher-organizations", label: "Publisher Organizations", description: "Basic organization features" },
+      { href: "/publisher-dashboard", label: "Publisher Dashboard", description: "Publishing workspace" },
+      { href: "/publisher-organizations", label: "Organizations", description: "Manage publishing organizations" },
+      { href: "/enhanced-publisher-dashboard", label: "Enhanced Dashboard", description: "Advanced publisher tools" },
       { href: "/payment-management", label: "Payment Systems", description: "Revenue processing" }
     ]
   },
