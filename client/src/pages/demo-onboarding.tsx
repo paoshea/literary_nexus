@@ -32,23 +32,26 @@ export default function DemoOnboarding() {
 
   if (demoStep === 'onboarding') {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 p-4">
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 p-4 relative">
+        {/* Glassmorphic Background Layer */}
+        <div className="fixed inset-0 bg-gradient-to-br from-blue-100/30 to-purple-100/30 backdrop-blur-sm pointer-events-none" />
+        
         <div className="fixed top-4 right-4 z-50 flex gap-2">
-          <Badge variant="outline" className="bg-blue-600 text-white border-blue-600">
+          <Badge variant="outline" className="glass-card bg-blue-600/90 text-white border-blue-400/50 backdrop-blur-md shadow-lg">
             🎭 Demo Mode: Onboarding Flow
           </Badge>
           <Button 
             onClick={() => window.location.href = '/'}
             variant="outline"
             size="sm"
-            className="flex items-center gap-1"
+            className="glass-button flex items-center gap-1 bg-white/20 backdrop-blur-md border-white/30 hover:bg-white/30"
           >
             <Home className="w-3 h-3" />
             Home
           </Button>
         </div>
         
-        <div className="max-w-6xl mx-auto py-16">
+        <div className="max-w-6xl mx-auto py-16 relative z-10">
           <div className="text-center mb-12">
             <h1 className="text-4xl font-bold text-gray-900 mb-4">
               Welcome to BookBridge
@@ -59,7 +62,7 @@ export default function DemoOnboarding() {
           </div>
 
           {/* Featured New Feature */}
-          <div className="mb-12 bg-gradient-to-r from-amber-100 via-yellow-50 to-orange-100 rounded-2xl p-8 border border-amber-200 relative overflow-hidden">
+          <div className="glass-card mb-12 bg-gradient-to-r from-amber-100/80 via-yellow-50/80 to-orange-100/80 rounded-2xl p-8 border border-amber-200/50 backdrop-blur-md shadow-lg relative overflow-hidden">
             <div className="absolute top-4 right-4">
               <div className="bg-gradient-to-r from-emerald-400 to-teal-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg animate-pulse">
                 ✨ NEW FEATURE LAUNCH
@@ -114,9 +117,9 @@ export default function DemoOnboarding() {
 
           <div className="grid md:grid-cols-3 gap-8 mb-12">
             {/* Reader Card */}
-            <Card className="relative cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-blue-500">
+            <Card className="glass-card relative cursor-pointer hover:shadow-lg transition-shadow border-2 border-blue-200/50 bg-blue-50/30 backdrop-blur-md hover:border-blue-500/70">
               <CardHeader className="text-center">
-                <div className="mx-auto mb-4 p-3 bg-blue-100 rounded-full w-16 h-16 flex items-center justify-center">
+                <div className="glass-card mx-auto mb-4 p-3 bg-blue-100/80 rounded-full w-16 h-16 flex items-center justify-center backdrop-blur-sm shadow-lg">
                   <BookOpen className="w-8 h-8 text-blue-600" />
                 </div>
                 <CardTitle className="text-2xl">Reader</CardTitle>
@@ -148,7 +151,7 @@ export default function DemoOnboarding() {
                 </div>
                 <Button 
                   onClick={() => handleRoleSelect('reader')}
-                  className="w-full bg-blue-600 hover:bg-blue-700"
+                  className="glass-button w-full bg-blue-600/90 hover:bg-blue-700/90 backdrop-blur-md border border-blue-400/30 shadow-lg"
                 >
                   Demo Reader Dashboard <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
@@ -156,9 +159,9 @@ export default function DemoOnboarding() {
             </Card>
 
             {/* Author Card */}
-            <Card className="relative cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-green-500">
+            <Card className="glass-card relative cursor-pointer hover:shadow-lg transition-shadow border-2 border-green-200/50 bg-green-50/30 backdrop-blur-md hover:border-green-500/70">
               <CardHeader className="text-center">
-                <div className="mx-auto mb-4 p-3 bg-green-100 rounded-full w-16 h-16 flex items-center justify-center">
+                <div className="glass-card mx-auto mb-4 p-3 bg-green-100/80 rounded-full w-16 h-16 flex items-center justify-center backdrop-blur-sm shadow-lg">
                   <Users className="w-8 h-8 text-green-600" />
                 </div>
                 <CardTitle className="text-2xl">Author</CardTitle>
@@ -190,7 +193,7 @@ export default function DemoOnboarding() {
                 </div>
                 <Button 
                   onClick={() => handleRoleSelect('author')}
-                  className="w-full bg-green-600 hover:bg-green-700"
+                  className="glass-button w-full bg-green-600/90 hover:bg-green-700/90 backdrop-blur-md border border-green-400/30 shadow-lg"
                 >
                   Demo Author Dashboard <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>

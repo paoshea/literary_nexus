@@ -158,12 +158,15 @@ export default function OnboardingShowcase() {
   const [activeDemo, setActiveDemo] = useState<string | null>(null);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
-      <div className="container mx-auto px-4 py-12">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 relative">
+      {/* Glassmorphic Background Layer */}
+      <div className="fixed inset-0 bg-gradient-to-br from-blue-100/30 to-purple-100/30 backdrop-blur-sm pointer-events-none" />
+      
+      <div className="container mx-auto px-4 py-12 relative z-10">
         {/* Header */}
         <div className="text-center mb-8 sm:mb-16 px-4">
           <div className="flex items-center justify-center mb-4 sm:mb-6">
-            <div className="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-blue-600 to-purple-600 rounded-full flex items-center justify-center">
+            <div className="glass-card w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-blue-600/90 to-purple-600/90 rounded-full flex items-center justify-center backdrop-blur-md shadow-lg border border-white/20">
               <Sparkles className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
             </div>
           </div>
@@ -175,26 +178,26 @@ export default function OnboardingShowcase() {
             with enterprise-grade features across all subscription tiers.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
-            <Badge className="bg-green-500 text-white text-sm sm:text-lg px-4 sm:px-6 py-1 sm:py-2">
+            <Badge className="glass-card bg-green-500/90 text-white text-sm sm:text-lg px-4 sm:px-6 py-1 sm:py-2 backdrop-blur-md border border-green-400/30 shadow-lg">
               🚀 Platform 100% Complete
             </Badge>
-            <Badge variant="outline" className="text-sm sm:text-lg px-4 sm:px-6 py-1 sm:py-2">
+            <Badge variant="outline" className="glass-card text-sm sm:text-lg px-4 sm:px-6 py-1 sm:py-2 bg-white/20 backdrop-blur-md border-white/30 shadow-lg">
               Enterprise Ready
             </Badge>
           </div>
         </div>
 
         <Tabs defaultValue="overview" className="max-w-7xl mx-auto">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto p-1">
-            <TabsTrigger value="overview" className="text-xs sm:text-sm px-2 sm:px-4 py-2 sm:py-3">
+          <TabsList className="glass-card grid w-full grid-cols-2 sm:grid-cols-4 h-auto p-1 bg-white/20 backdrop-blur-md border border-white/30 shadow-lg">
+            <TabsTrigger value="overview" className="glass-button text-xs sm:text-sm px-2 sm:px-4 py-2 sm:py-3 data-[state=active]:bg-white/30 data-[state=active]:backdrop-blur-md">
               <span className="hidden sm:inline">Platform Overview</span>
               <span className="sm:hidden">Overview</span>
             </TabsTrigger>
-            <TabsTrigger value="features" className="text-xs sm:text-sm px-2 sm:px-4 py-2 sm:py-3">
+            <TabsTrigger value="features" className="glass-button text-xs sm:text-sm px-2 sm:px-4 py-2 sm:py-3 data-[state=active]:bg-white/30 data-[state=active]:backdrop-blur-md">
               <span className="hidden sm:inline">Key Features</span>
               <span className="sm:hidden">Features</span>
             </TabsTrigger>
-            <TabsTrigger value="pricing" className="text-xs sm:text-sm px-2 sm:px-4 py-2 sm:py-3">
+            <TabsTrigger value="pricing" className="glass-button text-xs sm:text-sm px-2 sm:px-4 py-2 sm:py-3 data-[state=active]:bg-white/30 data-[state=active]:backdrop-blur-md">
               <span className="hidden sm:inline">Subscription Tiers</span>
               <span className="sm:hidden">Pricing</span>
             </TabsTrigger>
@@ -206,7 +209,7 @@ export default function OnboardingShowcase() {
 
           <TabsContent value="overview" className="mt-6 sm:mt-8">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-8 sm:mb-12">
-              <Card className="border-2 border-blue-200">
+              <Card className="glass-card border-2 border-blue-200/50 bg-blue-50/30 backdrop-blur-md shadow-lg">
                 <CardHeader className="pb-3 sm:pb-4">
                   <div className="flex items-center gap-2 sm:gap-3">
                     <Users className="h-5 w-5 sm:h-6 sm:w-6 text-blue-600" />
@@ -234,7 +237,7 @@ export default function OnboardingShowcase() {
                 </CardContent>
               </Card>
 
-              <Card className="border-2 border-purple-200">
+              <Card className="glass-card border-2 border-purple-200/50 bg-purple-50/30 backdrop-blur-md shadow-lg">
                 <CardHeader className="pb-3 sm:pb-4">
                   <div className="flex items-center gap-2 sm:gap-3">
                     <Shield className="h-5 w-5 sm:h-6 sm:w-6 text-purple-600" />
@@ -262,7 +265,7 @@ export default function OnboardingShowcase() {
                 </CardContent>
               </Card>
 
-              <Card className="border-2 border-green-200 sm:col-span-2 lg:col-span-1">
+              <Card className="glass-card border-2 border-green-200/50 bg-green-50/30 backdrop-blur-md shadow-lg sm:col-span-2 lg:col-span-1">
                 <CardHeader className="pb-3 sm:pb-4">
                   <div className="flex items-center gap-2 sm:gap-3">
                     <Rocket className="h-5 w-5 sm:h-6 sm:w-6 text-green-600" />
