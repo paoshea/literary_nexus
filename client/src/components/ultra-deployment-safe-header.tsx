@@ -69,10 +69,10 @@ export function UltraDeploymentSafeHeader() {
       items: [
         { path: "/reader-dashboard", label: "Reader Dashboard", desc: "Reader workspace" },
         { path: "/books", label: "Library", desc: "Your books and reading" },
-        { path: "/mobile-reader", label: "Mobile Reader", desc: "PWA reading experience" },
+        { path: "/reading-timer", label: "Session Timer", desc: "Track reading time and focus" },
         { path: "/reader-gamification", label: "Reading Achievements", desc: "Goals and progress" },
-        { path: "/tag-recommendations", label: "Tag Discovery", desc: "Find relevant tags for your content" },
-        { path: "/reading-timer", label: "Session Timer", desc: "Track reading time and focus" }
+        { path: "/mobile-reader", label: "Mobile Reader", desc: "PWA reading experience" },
+        { path: "/tag-recommendations", label: "Tag Discovery", desc: "Find relevant tags for your content" }
       ]
     },
     {
