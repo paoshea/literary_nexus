@@ -24,6 +24,12 @@ export default function CommunitySection() {
     enabled: isAuthenticated
   });
 
+  // Fetch real community statistics
+  const { data: communityStats } = useQuery({
+    queryKey: ['/api/community-stats'],
+    enabled: isAuthenticated
+  });
+
   // Check if user is a founding member
   const isFoundingMember = user?.isFoundingAuthor || user?.isFoundingReader || user?.foundingMemberNumber;
 
@@ -232,7 +238,7 @@ export default function CommunitySection() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 text-center">
             <div className="space-y-1">
               <div className="text-xl sm:text-2xl font-bold text-primary">
-                {collaborativeBooks.reduce((sum, book) => sum + book.quotesCount, 0)}
+                {communityStats?.totalQuotes || collaborativeBooks.reduce((sum, book) => sum + book.quotesCount, 0)}
               </div>
               <div className="text-xs sm:text-sm text-muted-foreground">Total Quotes</div>
             </div>
@@ -244,15 +250,15 @@ export default function CommunitySection() {
             </div>
             <div className="space-y-1">
               <div className="text-xl sm:text-2xl font-bold text-primary">
-                {collaborativeBooks.reduce((sum, book) => sum + book.collaboratorCount, 0)}
+                {communityStats?.activeContributors || collaborativeBooks.reduce((sum, book) => sum + book.collaboratorCount, 0)}
               </div>
               <div className="text-xs sm:text-sm text-muted-foreground">Contributors</div>
             </div>
             <div className="space-y-1">
               <div className="text-xl sm:text-2xl font-bold text-primary">
-                {isFoundingMember ? user?.foundingMemberNumber : "—"}
+                {communityStats?.thisWeekContributions || (isFoundingMember ? user?.foundingMemberNumber : "—")}
               </div>
-              <div className="text-xs sm:text-sm text-muted-foreground">Your Member #</div>
+              <div className="text-xs sm:text-sm text-muted-foreground">This Week</div>
             </div>
           </div>
         </CardContent>
