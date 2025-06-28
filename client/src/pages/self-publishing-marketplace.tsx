@@ -569,7 +569,7 @@ export default function SelfPublishingMarketplace() {
       <div className="flex flex-col space-y-3 sm:space-y-4 lg:flex-row lg:items-center lg:justify-between lg:space-y-0">
         <div>
           <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-gray-100">
-            Marketplace
+            Self-Publisher's Marketplace
           </h1>
           <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 mt-1 sm:mt-2">
             Publish and monetize your books in our collaborative ecosystem
