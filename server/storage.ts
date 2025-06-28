@@ -4893,7 +4893,7 @@ export class DatabaseStorage implements IStorage {
 
       // Format books for marketplace
       const formattedBooks = await Promise.all(
-        marketplaceBooks.map(async (book) => {
+        marketplaceBooks.map(async (book: any) => {
           let isInWishlist = false;
           let isPurchased = false;
 
@@ -5721,7 +5721,7 @@ export class DatabaseStorage implements IStorage {
         .from(photoBooks)
         .where(eq(photoBooks.ownerId, userId));
       
-      const photoBookIds = userPhotoBooks.map(pb => pb.id);
+      const photoBookIds = userPhotoBooks.map((pb: any) => pb.id);
       
       if (photoBookIds.length === 0) return [];
       
@@ -5792,7 +5792,7 @@ export class DatabaseStorage implements IStorage {
         .from(photos)
         .where(eq(photos.photoBookId, photoBookId));
       
-      return tags.map(t => t.tag).filter(Boolean);
+      return tags.map((t: any) => t.tag).filter(Boolean);
     } catch (error) {
       console.error('Error fetching photo book tags:', error);
       return [];
@@ -5872,7 +5872,7 @@ export class DatabaseStorage implements IStorage {
         )
         .limit(10);
       
-      return relatedTags.map(t => t.tag).filter(Boolean);
+      return relatedTags.map((t: any) => t.tag).filter(Boolean);
     } catch (error) {
       console.error('Error suggesting photo tags:', error);
       return [];
@@ -6170,7 +6170,7 @@ export class DatabaseStorage implements IStorage {
           chapterCount: count()
         })
         .from(chapters)
-        .where(inArray(chapters.bookId, userBooks.map(b => b.id)))
+        .where(inArray(chapters.bookId, userBooks.map((b: any) => b.id)))
         .groupBy(chapters.bookId);
 
       // Get reading progress for user's books
@@ -6181,12 +6181,12 @@ export class DatabaseStorage implements IStorage {
           avgProgress: avg(readingProgress.progressPercentage)
         })
         .from(readingProgress)
-        .where(inArray(readingProgress.bookId, userBooks.map(b => b.id)))
+        .where(inArray(readingProgress.bookId, userBooks.map((b: any) => b.id)))
         .groupBy(readingProgress.bookId);
 
-      const booksWithStats = userBooks.map(book => {
-        const chapters = chapterCounts.find(c => c.bookId === book.id)?.chapterCount || 0;
-        const reading = readingStats.find(r => r.bookId === book.id);
+      const booksWithStats = userBooks.map((book: any) => {
+        const chapters = chapterCounts.find((c: any) => c.bookId === book.id)?.chapterCount || 0;
+        const reading = readingStats.find((r: any) => r.bookId === book.id);
         
         return {
           ...book,
