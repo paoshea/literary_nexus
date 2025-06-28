@@ -159,7 +159,7 @@ export default function CommunitySection() {
           
           <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
             {collaborativeBooks.filter(book => !book.isFoundingBook).map((book) => (
-              <Card key={book.id} className="hover:shadow-md transition-shadow">
+              <Card key={book.id} className="glass-card glass-hover-effect transition-shadow">
                 <CardHeader className="pb-3 sm:pb-4">
                   <CardTitle className="text-base sm:text-lg flex items-center space-x-2">
                     <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
@@ -207,7 +207,7 @@ export default function CommunitySection() {
 
       {/* No Collaborative Books */}
       {collaborativeBooks.length === 0 && (
-        <Card>
+        <Card className="glass-card">
           <CardContent className="pt-4 sm:pt-6">
             <div className="text-center space-y-3 sm:space-y-4">
               <Users className="w-8 h-8 sm:w-12 sm:h-12 mx-auto text-muted-foreground" />

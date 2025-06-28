@@ -235,7 +235,7 @@ export default function QuickQuotes() {
         }}
       />
 
-      <Card className="max-h-none overflow-visible">
+      <Card className="glass-modal max-h-none overflow-visible">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Sparkles className="w-5 h-5" />
