@@ -393,9 +393,9 @@ export default function PublisherDashboard() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Publisher Dashboard</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Publisher Analytics</h1>
           <p className="text-muted-foreground">
-            Manage your authors, monitor performance, and track organization analytics
+            Advanced analytics and data visualization for publisher performance tracking
           </p>
         </div>
         <div className="flex gap-2">
