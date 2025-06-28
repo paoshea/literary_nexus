@@ -78,7 +78,7 @@ export function UltraDeploymentSafeHeader() {
       items: [
         { path: "/author-books", label: "Create & Edit Books", desc: "Write and manage books" },
         { path: "/bullet-journal", label: "Bullet Journal", desc: "Daily journal, goals, and AI prompts" },
-        { path: "/tag-recommendations", label: "Tag Recommendations", desc: "Personalized AI tag discovery" },
+
         { path: "/author-writing-progress", label: "Writing Progress", desc: "Track goals, milestones & notifications" },
         { path: "/author-notification-settings", label: "Notification Settings", desc: "Customize writing motivation alerts" },
         { path: "/new-book", label: "New Book", desc: "Start writing projects" },
@@ -86,7 +86,7 @@ export function UltraDeploymentSafeHeader() {
         { path: "/photo-stories", label: "Photo Story Books", desc: "Multimedia content creation" },
 
         { path: "/author-gamification", label: "Author Achievements", desc: "Writing progress tracking" },
-        { path: "/ai-assistant", label: "AI Assistant", desc: "AI writing assistance" },
+
         { path: "/docs/AUTHOR.md", label: "Author Guide", desc: "Complete author journey documentation" }
       ]
     },
@@ -94,6 +94,7 @@ export function UltraDeploymentSafeHeader() {
       key: "tools",
       label: "Tools",
       items: [
+        { path: "/ai-assistant", label: "AI Writing Assistant", desc: "AI-powered writing help and content generation" },
         { path: "/reading-timer", label: "Session Timer", desc: "Track reading and writing time and focus" },
         { path: "/tag-recommendations", label: "Tag Discovery", desc: "Find relevant tags for your content" },
         { path: "/mobile-reader", label: "Mobile Reader", desc: "PWA reading experience" },

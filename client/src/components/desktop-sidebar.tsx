@@ -46,7 +46,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/author-books", label: "Book Editor", description: "Edit existing books" },
       { href: "/quote-books", label: "Quote Books", description: "Personal quote collections" },
       { href: "/photo-stories", label: "Photo Story Books", description: "Multimedia content creation" },
-      { href: "/ai-assistant", label: "AI Writing Assistant", description: "AI-powered writing help" },
+
       { href: "/writing-goals", label: "Writing Goals", description: "Goal tracking" },
       { href: "/writing-challenges", label: "Writing Challenges", description: "Community challenges" },
       { href: "/bullet-journal", label: "Bullet Journal", description: "Writing organization" },
@@ -58,6 +58,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
     title: "Tools",
     icon: Settings,
     items: [
+      { href: "/ai-assistant", label: "AI Writing Assistant", description: "AI-powered writing help and content generation" },
       { href: "/reading-timer", label: "Session Timer", description: "Track reading and writing time and focus" },
       { href: "/tag-recommendations", label: "Tag Discovery", description: "Find relevant tags for your content" },
       { href: "/mobile-reader", label: "Mobile Reader", description: "PWA reading experience" },
