@@ -831,7 +831,7 @@ export class DatabaseStorage implements IStorage {
 
   async updateUserSubscription(userId: string, tier: string, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User>;
   async updateUserSubscription(userId: string, updates: any): Promise<User>;
-  async updateUserSubscription(userId: string, tierOrUpdates: string | any, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User> {
+  async updateUserSubscription(userId: string, tierOrUpdates: any, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User> {
     const [user] = await db
       .update(users)
       .set({ 
@@ -1651,23 +1651,34 @@ export class DatabaseStorage implements IStorage {
     return updatedUser;
   }
 
-  async updateUserPassword(userId: string, currentPassword: string, newPassword: string): Promise<boolean> {
-    // Get current user
+  async updateUserPassword(userId: string, hashedPassword: string): Promise<User>;
+  async updateUserPassword(userId: string, currentPassword: string, newPassword: string): Promise<boolean>;
+  async updateUserPassword(userId: string, passwordOrCurrent: string, newPassword?: string): Promise<User | boolean> {
+    if (newPassword === undefined) {
+      // Single parameter overload: direct hash update
+      const [updatedUser] = await db
+        .update(users)
+        .set({ 
+          password: passwordOrCurrent,
+          updatedAt: new Date()
+        })
+        .where(eq(users.id, userId))
+        .returning();
+      return updatedUser;
+    }
+
+    // Three parameter overload: password validation
     const user = await this.getUser(userId);
     if (!user || !user.password) {
       return false;
     }
 
-    // Verify current password
-    const isCurrentPasswordValid = await bcrypt.compare(currentPassword, user.password);
+    const isCurrentPasswordValid = await bcrypt.compare(passwordOrCurrent, user.password);
     if (!isCurrentPasswordValid) {
       return false;
     }
 
-    // Hash new password
     const hashedPassword = await bcrypt.hash(newPassword, 12);
-
-    // Update password
     await db
       .update(users)
       .set({
@@ -1979,7 +1990,9 @@ export class DatabaseStorage implements IStorage {
     return Array.from(conversationMap.values());
   }
 
-  async markMessageAsRead(messageId: number, userId: string): Promise<any> {
+  async markMessageAsRead(messageId: number): Promise<void>;
+  async markMessageAsRead(messageId: number, userId: string): Promise<any>;
+  async markMessageAsRead(messageId: number, userId?: string): Promise<void | any> {
     // Only allow marking as read if the user is the recipient
     const [updatedMessage] = await db
       .update(messages)
