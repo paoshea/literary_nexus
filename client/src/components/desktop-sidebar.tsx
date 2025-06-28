@@ -220,8 +220,17 @@ export function DesktopSidebar() {
             const isExpanded = expanded.has(section.id);
             const isActive = location === section.href;
             
-            // Filter items based on user access
-            const currentUser = user as any || null;
+            // Filter items based on user access with proper type casting
+            const currentUser = user ? {
+              id: user.id || '',
+              email: user.email || '',
+              subscriptionTier: user.subscriptionTier || undefined,
+              isFoundingAuthor: user.isFoundingAuthor || undefined,
+              isFoundingReader: user.isFoundingReader || undefined,
+              lifetimeMembership: user.lifetimeMembership || undefined,
+              foundingMemberNumber: user.foundingMemberNumber || undefined
+            } as any : null;
+            
             const accessibleItems = section.items?.filter(item => hasAccess(currentUser, item.href)) || [];
             const itemCount = accessibleItems.length;
             
