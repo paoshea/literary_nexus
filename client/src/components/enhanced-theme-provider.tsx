@@ -327,15 +327,14 @@ export const useEnhancedTheme = () => {
     console.error('useEnhancedTheme hook called outside of EnhancedThemeProvider');
     // Provide fallback values to prevent crashes
     return {
-      currentTheme: THEME_DEFINITIONS[0],
+      currentTheme: THEME_OPTIONS[0],
       settings: {
-        selectedTheme: 'light-classic',
-        enableTimeAdaptive: false,
-        enableTierPersonalization: true,
-        typography: { scale: 'comfortable', family: 'inter' },
-        animations: { level: 'standard', reduceMotion: false },
-        accessibility: { highContrast: false, colorIntensity: 'standard' },
-        advanced: { customCSS: '', enablePreview: true }
+        baseTheme: 'dark',
+        tierTheme: 'none',
+        timeAdaptive: 'manual',
+        animationLevel: 'standard',
+        fontSize: 'comfortable',
+        colorIntensity: 'vibrant'
       } as ThemeSettings,
       updateTheme: () => {},
       updateSettings: () => {},
