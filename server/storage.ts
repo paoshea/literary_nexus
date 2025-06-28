@@ -230,6 +230,7 @@ export interface IStorage {
   updateUser(userId: string, userData: Partial<UpsertUser>): Promise<User>;
   validateUser(email: string, password: string): Promise<User | null>;
   updateUserSubscription(userId: string, tier: string, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User>;
+  updateUserSubscription(userId: string, updates: Partial<InsertUserSubscription>): Promise<User>;
   updateUserRole(userId: string, roleData: { isAuthor?: boolean; platformRole?: string; isPlatformAdmin?: boolean; subscriptionTier?: string }): Promise<User>;
 
   // Password reset operations
@@ -370,7 +371,7 @@ export interface IStorage {
   // User subscription operations
   createUserSubscription(subscription: InsertUserSubscription): Promise<UserSubscription>;
   getUserSubscription(userId: string): Promise<UserSubscription | undefined>;
-  updateUserSubscription(userId: string, updates: Partial<InsertUserSubscription>): Promise<UserSubscription>;
+
   cancelUserSubscription(userId: string): Promise<UserSubscription>;
   getUserSubscriptionByStripeId(stripeSubscriptionId: string): Promise<UserSubscription | undefined>;
   getSubscriptionPlan(planId: number): Promise<SubscriptionPlan | undefined>;
@@ -838,8 +839,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateUserSubscription(userId: string, tier: string, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User>;
-  async updateUserSubscription(userId: string, updates: any): Promise<User>;
-  async updateUserSubscription(userId: string, tierOrUpdates: any, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User> {
+  async updateUserSubscription(userId: string, updates: Partial<InsertUserSubscription>): Promise<User>;
+  async updateUserSubscription(userId: string, tierOrUpdates: string | Partial<InsertUserSubscription>, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User> {
     const [user] = await db
       .update(users)
       .set({ 
@@ -1194,19 +1195,18 @@ export class DatabaseStorage implements IStorage {
     const [post] = await db
       .select({
         id: forumPosts.id,
-        organizationId: forumPosts.organizationId,
-        userId: forumPosts.userId,
-        bookId: forumPosts.bookId,
+        categoryId: forumPosts.categoryId,
+        authorId: forumPosts.authorId,
         title: forumPosts.title,
         content: forumPosts.content,
-        likes: forumPosts.likes,
+        likeCount: forumPosts.likeCount,
         replyCount: forumPosts.replyCount,
         isPinned: forumPosts.isPinned,
         createdAt: forumPosts.createdAt,
         user: users,
       })
       .from(forumPosts)
-      .innerJoin(users, eq(forumPosts.userId, users.id))
+      .innerJoin(users, eq(forumPosts.authorId, users.id))
       .where(eq(forumPosts.id, id));
     return post;
   }

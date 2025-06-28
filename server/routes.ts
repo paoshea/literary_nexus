@@ -2533,12 +2533,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const category = getSmartCategory(tagName);
       const color = getCategoryColor(category);
       
-      // Create new tag with minimal required fields
+      // Create new tag with required fields including slug
       const newTag = await storage.createTag({
         name: normalizedTagName,
-        category: [category] as any,
-        description: [`User-created tag: ${tagName}`] as any,
-        createdById: (req.user?.id || 'system') as any
+        slug: normalizedTagName.toLowerCase().replace(/\s+/g, '-'),
+        category: category,
+        description: `User-created tag: ${tagName}`,
+        createdById: req.user?.id || 'system'
       });
       
       console.log(`✓ Created new searchable tag: "${newTag.name}" (ID: ${newTag.id}) in category: ${category}`);
@@ -2573,8 +2574,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           try {
             const newTag = await storage.createTag({
               name: tag.toLowerCase(),
-              category: ['topic'] as any,
-              description: [`Auto-generated tag: ${tag}`] as any,
+              slug: tag.toLowerCase().replace(/\s+/g, '-'),
+              category: 'topic',
+              description: `Auto-generated tag: ${tag}`,
               createdById: req.user.id
             });
             tagRecord = [newTag];
