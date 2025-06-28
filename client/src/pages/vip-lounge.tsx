@@ -160,7 +160,7 @@ export default function VipLounge() {
     // Special case for tier_debug - show the actual component instead of a card
     if (feature.id === "tier_debug") {
       return (
-        <div key={feature.id} className="col-span-full">
+        <div key={feature.id} className="md:col-span-2 lg:col-span-3">
           <TierDebug />
         </div>
       );
