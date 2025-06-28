@@ -35,7 +35,6 @@ import {
   writingRewards,
   userWritingStats,
   writingSessionParticipants,
-  writingGoals,
   writingProgressSessions,
   authorNotificationSettings,
   achievements,
@@ -6671,19 +6670,7 @@ export class DatabaseStorage implements IStorage {
     return messages;
   }
 
-  async markMessageAsRead(messageId: number, userId: string): Promise<any> {
-    const [message] = await db
-      .update(instantMessages)
-      .set({ isRead: true })
-      .where(
-        and(
-          eq(instantMessages.id, messageId),
-          eq(instantMessages.recipientId, userId)
-        )
-      )
-      .returning();
-    return message;
-  }
+
 
   async recordCollaborativeOperation(operationData: any): Promise<any> {
     const [operation] = await db

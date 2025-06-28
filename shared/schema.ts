@@ -3098,6 +3098,8 @@ export type InsertReadingPreferences = typeof readingPreferences.$inferInsert;
 export type InsertWritingSessionTimer = typeof writingSessionTimers.$inferInsert;
 export type InsertUserWritingStats = typeof userWritingStats.$inferInsert;
 
+
+
 // Micro-Achievements Gamification System
 export const achievements = pgTable("achievements", {
   id: serial("id").primaryKey(),
