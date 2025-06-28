@@ -188,7 +188,7 @@ export function DesktopSidebar() {
   };
 
   return (
-    <div className={`hidden lg:block fixed left-0 top-16 h-[calc(100vh-4rem)] bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700 transition-all duration-300 ${
+    <div className={`hidden lg:block fixed left-0 top-16 h-[calc(100vh-4rem)] glass-sidebar transition-all duration-300 z-30 ${
       isCollapsed ? 'w-16' : 'w-80'
     }`}>
       <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
