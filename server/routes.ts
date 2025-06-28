@@ -2252,7 +2252,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId,
         bookId,
         chapterId,
-        wordsWritten: content.split(/\s+/).filter(w => w.length > 0).length,
+        wordsWritten: content.split(/\s+/).filter((w: string) => w.length > 0).length,
         timeSpent: 0, // Client would send actual time
         syncedAt: new Date()
       });
@@ -15858,7 +15858,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/bullet-journal/entries", isAuthenticated, async (req, res) => {
     try {
       const { entryType, content, tags } = req.body;
-      const userId = req.user.id;
+      const userId = (req.user as any)?.id;
 
       const entryData = {
         userId,
@@ -15879,7 +15879,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/bullet-journal/entries", isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user.id;
+      const userId = (req.user as any)?.id;
       const entries = await storage.getBulletJournalEntriesByUserId(userId);
       res.json(entries);
     } catch (error) {
