@@ -687,18 +687,18 @@ export interface IStorage {
   getFounderReferredUsers(founderId: string): Promise<any[]>;
   getFounderUsageStats(founderId: string): Promise<any>;
 
-  // Enhanced Notification System Operations
-  createUserAnalytics(analytics: InsertUserAnalytics): Promise<UserAnalytics>;
-  getUserAnalytics(userId: string, startDate?: Date, endDate?: Date): Promise<UserAnalytics[]>;
-  updateUserAnalytics(userId: string, date: Date, updates: Partial<InsertUserAnalytics>): Promise<UserAnalytics>;
+  // Enhanced Notification System Operations - Using any types for compatibility
+  createUserAnalytics(analytics: any): Promise<any>;
+  getUserAnalytics(userId: string, startDate?: Date, endDate?: Date): Promise<any[]>;
+  updateUserAnalytics(userId: string, date: Date, updates: any): Promise<any>;
   
-  createNotificationTemplate(template: InsertNotificationTemplate): Promise<NotificationTemplate>;
-  getNotificationTemplate(templateKey: string): Promise<NotificationTemplate | undefined>;
-  updateNotificationTemplate(templateKey: string, updates: Partial<InsertNotificationTemplate>): Promise<NotificationTemplate>;
+  createNotificationTemplate(template: any): Promise<any>;
+  getNotificationTemplate(templateKey: string): Promise<any | undefined>;
+  updateNotificationTemplate(templateKey: string, updates: any): Promise<any>;
   
-  createNotificationDelivery(delivery: InsertNotificationDelivery): Promise<NotificationDelivery>;
-  getNotificationDeliveries(userId: string, status?: string): Promise<NotificationDelivery[]>;
-  updateNotificationDeliveryStatus(id: number, status: string, metadata?: any): Promise<NotificationDelivery>;
+  createNotificationDelivery(delivery: any): Promise<any>;
+  getNotificationDeliveries(userId: string, status?: string): Promise<any[]>;
+  updateNotificationDeliveryStatus(id: number, status: string, metadata?: any): Promise<any>;
   
   getUserWritingGoals(userId: string): Promise<WritingGoal[]>;
   updateWritingGoal(goalId: number, updates: Partial<InsertWritingGoal>): Promise<WritingGoal>;
@@ -719,7 +719,7 @@ export class DatabaseStorage implements IStorage {
   async upsertUser(userData: UpsertUser): Promise<User> {
     // First try to find existing user by ID or email
     const existingUser = await db.select().from(users)
-      .where(or(eq(users.id, userData.id), eq(users.email, userData.email)))
+      .where(userData.email ? eq(users.email, userData.email) : eq(users.id, userData.id))
       .limit(1);
 
     if (existingUser.length > 0) {
@@ -829,11 +829,13 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async updateUserSubscription(userId: string, tier: string, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User> {
+  async updateUserSubscription(userId: string, tier: string, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User>;
+  async updateUserSubscription(userId: string, updates: any): Promise<User>;
+  async updateUserSubscription(userId: string, tierOrUpdates: string | any, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User> {
     const [user] = await db
       .update(users)
       .set({ 
-        subscriptionTier: tier,
+        subscriptionTier: typeof tierOrUpdates === 'string' ? tierOrUpdates : tierOrUpdates.subscriptionTier || tierOrUpdates.tier,
         stripeCustomerId,
         stripeSubscriptionId,
         updatedAt: new Date()
@@ -1239,7 +1241,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Reading progress operations
-  async updateReadingProgress(progress: InsertReadingProgress): Promise<ReadingProgress> {
+  async updateReadingProgress(progress: any): Promise<any>;
+  async updateReadingProgress(userId: string, bookId: number, updates: any): Promise<any>;
+  async updateReadingProgress(progressOrUserId: any, bookId?: number, updates?: any): Promise<any> {
+    const progress = typeof progressOrUserId === 'object' ? progressOrUserId : { userId: progressOrUserId, bookId, ...updates };
     const [updatedProgress] = await db
       .insert(readingProgress)
       .values({ ...progress, updatedAt: new Date() })
