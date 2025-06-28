@@ -88,7 +88,7 @@ export class OptimizedDatabaseService {
       600000 // 10 minutes
     );
 
-    return result.rows[0]?.dashboard_data || {};
+    return (result as any).rows?.[0]?.dashboard_data || {};
   }
 
   /**
@@ -158,7 +158,7 @@ export class OptimizedDatabaseService {
         ) as collection_data
     `;
 
-    params.push(limit, offset);
+    params.push(limit.toString(), offset.toString());
 
     const result = await this.executeWithCache(
       query,
@@ -167,7 +167,7 @@ export class OptimizedDatabaseService {
       300000 // 5 minutes
     );
 
-    return result.rows[0]?.collection_data || { books: [], total_count: 0 };
+    return (result as any).rows?.[0]?.collection_data || { books: [], total_count: 0 };
   }
 
   /**
@@ -229,7 +229,7 @@ export class OptimizedDatabaseService {
       900000 // 15 minutes
     );
 
-    return result.rows[0]?.analytics_data || {};
+    return (result as any).rows?.[0]?.analytics_data || {};
   }
 
   /**
@@ -282,7 +282,7 @@ export class OptimizedDatabaseService {
       1800000 // 30 minutes
     );
 
-    return result.rows[0]?.platform_data || {};
+    return (result as any).rows?.[0]?.platform_data || {};
   }
 
   /**
@@ -358,7 +358,7 @@ export class OptimizedDatabaseService {
       1200000 // 20 minutes
     );
 
-    return result.rows[0]?.tag_data || {};
+    return (result as any).rows?.[0]?.tag_data || {};
   }
 
   /**
