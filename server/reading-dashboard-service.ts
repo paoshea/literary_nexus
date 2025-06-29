@@ -173,11 +173,14 @@ export class ReadingDashboardService {
       .insert(readingSessions)
       .values({
         userId,
-        bookTitle: sessionData.bookTitle,
+        bookId: sessionData.bookId || 1,
+        chapterId: sessionData.chapterId,
         pagesRead: sessionData.pagesRead || 0,
-        timeSpent: sessionData.timeSpent || 0,
+        duration: sessionData.timeSpent || 0,
         sessionStart: sessionData.sessionDate || new Date(),
-        sessionEnd: sessionData.sessionEnd || new Date()
+        sessionEnd: sessionData.sessionEnd || new Date(),
+        wordsRead: sessionData.wordsRead || 0,
+        deviceType: sessionData.deviceType || 'desktop'
       })
       .returning();
 
@@ -204,61 +207,77 @@ export class ReadingDashboardService {
   }
 
   async getUserAchievements(userId: string): Promise<ReadingAchievement[]> {
-    const userIdInt = parseInt(userId);
-    
-    const achievements = await db.execute(
-      sql`SELECT * FROM reading_achievements WHERE user_id = ${userIdInt} ORDER BY earned_at DESC`
-    );
+    const achievements = await db
+      .select()
+      .from(readingAchievements)
+      .where(eq(readingAchievements.userId, userId))
+      .orderBy(desc(readingAchievements.earnedAt));
 
-    return (achievements as any[]).map(achievement => ({
+    return achievements.map((achievement: any) => ({
       id: achievement.id,
-      userId: achievement.user_id,
-      achievementType: achievement.achievement_type,
+      userId: parseInt(achievement.userId),
+      achievementType: achievement.achievementType,
       title: achievement.title,
-      description: achievement.description,
+      description: achievement.description || undefined,
       tier: achievement.tier,
-      pointsValue: achievement.points_value,
-      earnedAt: achievement.earned_at,
-      celebrationShown: achievement.celebration_shown || false,
+      pointsValue: achievement.pointsValue,
+      earnedAt: achievement.earnedAt,
+      celebrationShown: achievement.celebrationShown || false,
     }));
   }
 
   async getReadingTrends(userId: string, days: number = 30): Promise<ReadingTrend[]> {
-    const userIdInt = parseInt(userId);
+    const daysAgo = new Date();
+    daysAgo.setDate(daysAgo.getDate() - days);
     
-    const trends = await db.execute(
-      sql`SELECT 
-            DATE(session_date) as date,
-            SUM(pages_read) as pages_read,
-            SUM(time_spent) as time_spent
-          FROM reading_sessions 
-          WHERE user_id = ${userIdInt} 
-            AND session_date >= NOW() - INTERVAL ${days} DAY
-          GROUP BY DATE(session_date)
-          ORDER BY date ASC`
-    );
+    const sessions = await db
+      .select({
+        sessionStart: readingSessions.sessionStart,
+        pagesRead: readingSessions.pagesRead,
+        duration: readingSessions.duration
+      })
+      .from(readingSessions)
+      .where(
+        and(
+          eq(readingSessions.userId, userId),
+          gte(readingSessions.sessionStart, daysAgo)
+        )
+      );
 
-    return (trends as any[]).map(trend => ({
-      date: trend.date,
-      pagesRead: parseInt(trend.pages_read) || 0,
-      timeSpent: parseInt(trend.time_spent) || 0,
-    }));
+    // Group by date
+    const trendMap = new Map<string, { pagesRead: number; timeSpent: number }>();
+    
+    sessions.forEach((session: any) => {
+      const date = session.sessionStart?.toISOString().split('T')[0] || new Date().toISOString().split('T')[0];
+      const existing = trendMap.get(date) || { pagesRead: 0, timeSpent: 0 };
+      trendMap.set(date, {
+        pagesRead: existing.pagesRead + (session.pagesRead || 0),
+        timeSpent: existing.timeSpent + (session.duration || 0)
+      });
+    });
+
+    return Array.from(trendMap.entries())
+      .map(([date, stats]) => ({
+        date,
+        pagesRead: stats.pagesRead,
+        timeSpent: stats.timeSpent
+      }))
+      .sort((a, b) => a.date.localeCompare(b.date));
   }
 
   async getAchievementStats(userId: string): Promise<any> {
-    const userIdInt = parseInt(userId);
-    
-    const [stats] = await db.execute(
-      sql`SELECT 
-            COUNT(*) as total_earned,
-            COALESCE(SUM(points_value), 0) as total_points
-          FROM reading_achievements 
-          WHERE user_id = ${userIdInt}`
-    );
+    const achievements = await db
+      .select({
+        count: count(),
+        totalPoints: sum(readingAchievements.pointsValue)
+      })
+      .from(readingAchievements)
+      .where(eq(readingAchievements.userId, userId));
 
+    const stats = achievements[0];
     return {
-      totalEarned: parseInt((stats as any)?.total_earned || '0'),
-      totalPoints: parseInt((stats as any)?.total_points || '0'),
+      totalEarned: stats?.count || 0,
+      totalPoints: stats?.totalPoints || 0,
       inProgress: 0,
       thisWeek: 0,
     };
@@ -278,16 +297,22 @@ export class ReadingDashboardService {
   }
 
   private async updateReadingStatsFromSession(userId: string, sessionData: any): Promise<void> {
-    const userIdInt = parseInt(userId);
-    
-    await db.execute(
-      sql`UPDATE reading_stats 
-          SET 
-            total_pages_read = total_pages_read + ${sessionData.pagesRead || 0},
-            total_reading_time = total_reading_time + ${sessionData.timeSpent || 0},
-            updated_at = NOW()
-          WHERE user_id = ${userIdInt}`
-    );
+    const existingStats = await db
+      .select()
+      .from(userReadingStats)
+      .where(eq(userReadingStats.userId, userId));
+
+    if (existingStats.length > 0) {
+      await db
+        .update(userReadingStats)
+        .set({
+          totalPagesRead: (existingStats[0].totalPagesRead || 0) + (sessionData.pagesRead || 0),
+          totalReadingTime: (existingStats[0].totalReadingTime || 0) + (sessionData.timeSpent || 0)
+        })
+        .where(eq(userReadingStats.userId, userId));
+    } else {
+      await this.initializeUserReadingStats(userId);
+    }
 
     // Check for achievements
     await this.checkForAchievements(userId);
