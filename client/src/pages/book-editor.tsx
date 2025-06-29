@@ -362,12 +362,14 @@ export default function BookEditor() {
                   <Button 
                     variant="outline" 
                     onClick={() => setLocation("/author-dashboard")}
+                    className="glass-button border-primary-amber/50 text-primary-amber hover:bg-primary-amber/10 font-body touch-target"
                   >
                     Cancel
                   </Button>
                   <Button 
                     onClick={() => createBookMutation.mutate(bookForm)}
                     disabled={!bookForm.title.trim() || createBookMutation.isPending}
+                    className="glass-button font-body touch-target"
                   >
                     {createBookMutation.isPending ? "Creating..." : "Create Book"}
                   </Button>

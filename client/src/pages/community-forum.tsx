@@ -212,33 +212,35 @@ export default function CommunityForum() {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="max-w-7xl mx-auto px-4 py-16">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <div className="flex items-center justify-center space-x-3 mb-4">
-            <Users className="h-10 w-10 text-blue-600" />
-            <h1 className="text-4xl font-bold text-gray-900 dark:text-white">Discussion Forums</h1>
+    <div className="min-h-screen bg-literary pt-20 lg:pt-16">
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        {/* Enhanced Header with Literary Glassmorphic Styling */}
+        <div className="text-center mb-12 content-reveal">
+          <div className="flex items-center justify-center space-x-4 mb-6">
+            <div className="w-12 h-12 glass-widget bg-gradient-to-br from-cyan-100/80 to-cyan-200/60 rounded-xl shadow-lg flex items-center justify-center">
+              <Users className="h-6 w-6 text-cyan-600" />
+            </div>
+            <h1 className="font-display text-4xl font-bold text-primary-amber">Discussion Forums</h1>
           </div>
-          <p className="text-lg text-gray-600 dark:text-gray-300">
+          <p className="font-body text-lg text-text-secondary max-w-2xl mx-auto">
             Connect with readers, authors, and book enthusiasts from around the world
           </p>
         </div>
 
-        {/* Search and Actions */}
+        {/* Enhanced Search and Actions with Glassmorphic Styling */}
         <div className="flex flex-col sm:flex-row gap-4 mb-8">
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-text-secondary" />
             <Input
               placeholder="Search topics, posts, or users..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 text-sm"
+              className="glass-card pl-10 font-body"
             />
           </div>
           <Dialog open={isCreatePostOpen} onOpenChange={setIsCreatePostOpen}>
             <DialogTrigger asChild>
-              <Button disabled={!isAuthenticated} className="w-full sm:w-auto">
+              <Button disabled={!isAuthenticated} className="glass-button touch-target font-body font-semibold w-full sm:w-auto">
                 <Plus className="h-4 w-4 mr-2" />
                 Join Discussion
               </Button>
@@ -302,29 +304,32 @@ export default function CommunityForum() {
         </div>
 
         <Tabs defaultValue="categories" className="space-y-8">
-          <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 gap-1">
-            <TabsTrigger value="categories" className="text-xs md:text-sm">Categories</TabsTrigger>
-            <TabsTrigger value="trending" className="text-xs md:text-sm">Trending</TabsTrigger>
-            <TabsTrigger value="recent" className="text-xs md:text-sm">Recent Posts</TabsTrigger>
-            <TabsTrigger value="my-posts" className="text-xs md:text-sm">My Posts</TabsTrigger>
+          <TabsList className="glass-card grid w-full grid-cols-2 md:grid-cols-4 gap-1">
+            <TabsTrigger value="categories" className="font-body text-xs md:text-sm touch-target">Categories</TabsTrigger>
+            <TabsTrigger value="trending" className="font-body text-xs md:text-sm touch-target">Trending</TabsTrigger>
+            <TabsTrigger value="recent" className="font-body text-xs md:text-sm touch-target">Recent Posts</TabsTrigger>
+            <TabsTrigger value="my-posts" className="font-body text-xs md:text-sm touch-target">My Posts</TabsTrigger>
           </TabsList>
 
-          {/* Categories */}
+          {/* Enhanced Categories with Glassmorphic Styling */}
           <TabsContent value="categories">
             <div className="grid md:grid-cols-2 gap-6">
               {forumCategories.map((category) => (
-                <Card key={category.id} className="hover:shadow-lg transition-shadow cursor-pointer">
-                  <CardHeader>
-                    <CardTitle className="flex items-center justify-between">
+                <Card key={category.id} className="glass-card group hover:glass-hover-effect content-reveal swipeable cursor-pointer">
+                  <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+                  <CardHeader className="relative z-10">
+                    <CardTitle className="font-display flex items-center justify-between text-primary-amber">
                       <span>{category.name}</span>
-                      <Badge variant="secondary">{category.postCount} posts</Badge>
+                      <Badge variant="secondary" className="glass-widget bg-primary-amber/20 text-primary-amber border-primary-amber/30 font-body">
+                        {category.postCount} posts
+                      </Badge>
                     </CardTitle>
                   </CardHeader>
-                  <CardContent>
-                    <p className="text-gray-600 dark:text-gray-400 mb-4">
+                  <CardContent className="relative z-10">
+                    <p className="font-body text-text-secondary mb-4">
                       {category.description}
                     </p>
-                    <div className="flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">
+                    <div className="flex items-center justify-between text-sm text-text-secondary font-body">
                       <div className="flex items-center space-x-4">
                         <span className="flex items-center">
                           <Users className="h-4 w-4 mr-1" />
@@ -335,9 +340,9 @@ export default function CommunityForum() {
                         Latest: {category.latestPost.timestamp}
                       </div>
                     </div>
-                    <div className="mt-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                      <p className="text-sm font-medium">{category.latestPost.title}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                    <div className="mt-3 glass-widget p-3 rounded-lg">
+                      <p className="font-body text-sm font-medium text-text-primary">{category.latestPost.title}</p>
+                      <p className="font-body text-xs text-text-secondary">
                         by {category.latestPost.author}
                       </p>
                     </div>
@@ -431,21 +436,22 @@ export default function CommunityForum() {
             ) : (
               <div className="space-y-6">
                 {forumPosts.map((post: any) => (
-                  <Card key={post.id} className="hover:shadow-lg transition-shadow cursor-pointer">
-                    <CardHeader>
+                  <Card key={post.id} className="glass-card group hover:glass-hover-effect content-reveal swipeable cursor-pointer">
+                    <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+                    <CardHeader className="relative z-10">
                       <div className="flex items-start justify-between">
                         <div className="flex items-start space-x-3">
-                          <Avatar>
+                          <Avatar className="glass-widget">
                             <AvatarImage src={post.user?.profileImageUrl || undefined} />
-                            <AvatarFallback>
+                            <AvatarFallback className="bg-primary-amber/20 text-primary-amber font-body font-semibold">
                               {post.user?.firstName && post.user?.lastName
                                 ? `${post.user.firstName[0]}${post.user.lastName[0]}`
                                 : post.user?.email?.[0] || "U"}
                             </AvatarFallback>
                           </Avatar>
                           <div>
-                            <CardTitle className="text-lg">{post.title}</CardTitle>
-                            <div className="flex items-center space-x-2 text-sm text-gray-500 dark:text-gray-400">
+                            <CardTitle className="font-display text-lg text-primary-amber">{post.title}</CardTitle>
+                            <div className="flex items-center space-x-2 text-sm text-text-secondary font-body">
                               <span>by {post.user?.firstName && post.user?.lastName
                                 ? `${post.user.firstName} ${post.user.lastName}`
                                 : post.user?.email || "Unknown"}</span>
@@ -456,11 +462,11 @@ export default function CommunityForum() {
                         </div>
                       </div>
                     </CardHeader>
-                    <CardContent>
-                      <p className="text-gray-700 dark:text-gray-300 mb-4">
+                    <CardContent className="relative z-10">
+                      <p className="font-body text-text-primary mb-4">
                         {post.content}
                       </p>
-                      <div className="flex items-center space-x-6 text-sm text-gray-500 dark:text-gray-400">
+                      <div className="flex items-center space-x-6 text-sm text-text-secondary font-body">
                         <div className="flex items-center space-x-1">
                           <MessageSquare className="h-4 w-4" />
                           <span>{post.replyCount || 0} replies</span>
@@ -468,7 +474,7 @@ export default function CommunityForum() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="flex items-center space-x-1 text-gray-500 hover:text-red-500"
+                          className="glass-button flex items-center space-x-1 text-text-secondary hover:text-red-500 touch-target"
                           onClick={() => likePostMutation.mutate(post.id)}
                           disabled={!isAuthenticated}
                         >

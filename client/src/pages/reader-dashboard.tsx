@@ -23,15 +23,15 @@ export default function ReaderDashboard() {
   });
 
   return (
-    <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 min-h-screen -mt-14 pt-14 lg:mt-0 lg:pt-0">
+    <div className="min-h-screen bg-literary pt-20 lg:pt-16">
       <div className="container mx-auto px-6 py-8">
-      {/* Header */}
-      <div className="flex justify-between items-center mb-8">
+      {/* Enhanced Header with Literary Glassmorphic Styling */}
+      <div className="flex justify-between items-center mb-8 content-reveal">
         <div>
-          <h1 className="text-3xl font-bold">Welcome back, {user?.firstName || 'Reader'}!</h1>
-          <p className="text-muted-foreground">Continue your learning journey</p>
+          <h1 className="font-display text-3xl font-bold text-primary-amber">Welcome back, {user?.firstName || 'Reader'}!</h1>
+          <p className="font-body text-text-secondary">Continue your learning journey</p>
         </div>
-        <Button>
+        <Button className="glass-button touch-target font-body font-semibold">
           <Plus className="h-4 w-4 mr-2" />
           Verify New Book
         </Button>
