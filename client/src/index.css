@@ -748,6 +748,76 @@
   border: 1px solid var(--glass-border-subtle);
   border-radius: var(--radius-literary);
   box-shadow: 0 4px 16px rgba(212, 165, 116, 0.15);
+  will-change: transform, opacity;
+  contain: layout style paint;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* Phase 4: Advanced Mobile Performance Optimizations */
+@media (max-width: 768px) {
+  .glass-card,
+  .glass-widget {
+    backdrop-filter: blur(8px); /* Reduced blur for mobile performance */
+  }
+  
+  .glass-nav {
+    backdrop-filter: blur(12px); /* Optimized for navigation */
+  }
+  
+  .glass-button {
+    backdrop-filter: blur(6px); /* Minimal blur for touch responsiveness */
+  }
+}
+
+/* Advanced Performance and Battery Optimizations */
+@media (prefers-reduced-motion: reduce) {
+  .glass-card,
+  .glass-widget,
+  .content-reveal,
+  .shimmer-loading {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Network-aware optimizations for data-conscious users */
+@media (prefers-reduced-data: reduce) {
+  .glass-gradient-overlay,
+  .glass-shimmer-overlay,
+  .bg-literary {
+    display: none;
+  }
+  
+  .glass-card,
+  .glass-widget {
+    backdrop-filter: blur(4px); /* Minimal effects for data saving */
+  }
+}
+
+/* Advanced Memory and GPU Optimizations */
+.glass-memory-optimized {
+  image-rendering: optimizeSpeed;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: optimize-contrast;
+  text-rendering: optimizeSpeed;
+}
+
+/* Advanced GPU Acceleration for Complex Components */
+.glass-high-performance {
+  will-change: transform, opacity, filter;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  perspective: 1000px;
+  filter: blur(0); /* Force GPU layer creation */
+}
+
+/* System-wide Performance Optimization */
+.glass-system-optimized {
+  contain: strict;
+  content-visibility: auto;
+  contain-intrinsic-size: 200px; /* Estimated size for content-visibility */
   transition: all 0.2s ease;
   will-change: transform, opacity;
   contain: layout style paint;
