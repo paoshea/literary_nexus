@@ -144,110 +144,175 @@ export default function AnalyticsDashboard() {
   const contentData = (analyticsData as any)?.contentMetrics;
 
   return (
-    <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-6 max-w-7xl">
-      <div className="flex flex-col space-y-4 lg:flex-row lg:justify-between lg:items-center lg:space-y-0">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight truncate">{getPageTitle()}</h1>
-          <p className="text-xs sm:text-sm lg:text-base text-muted-foreground mt-1">
-            {getPageDescription()}
-          </p>
-        </div>
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
-          <Select value={timeRange} onValueChange={setTimeRange}>
-            <SelectTrigger className="w-full sm:w-[160px] lg:w-[180px] h-9">
-              <SelectValue placeholder="Select time range" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="7d">Last 7 days</SelectItem>
-              <SelectItem value="30d">Last 30 days</SelectItem>
-              <SelectItem value="90d">Last 90 days</SelectItem>
-              <SelectItem value="1y">Last year</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button 
-            onClick={handleRefresh} 
-            disabled={refreshing}
-            variant="outline"
-            size="sm"
-            className="w-full sm:w-auto h-9"
-          >
-            <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">Refresh</span>
-            <span className="sm:hidden">Sync</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* Key Metrics Overview */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Users</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{platformStats?.totalUsers?.toLocaleString() || 0}</div>
-            <p className="text-xs text-muted-foreground">
-              {platformStats?.activeUsers || 0} active users
-            </p>
-            <Badge variant="secondary" className="mt-2">
-              {platformStats?.totalFoundingMembers || 0} founding members
-            </Badge>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Published Books</CardTitle>
-            <BookOpen className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{platformStats?.publishedBooks?.toLocaleString() || 0}</div>
-            <p className="text-xs text-muted-foreground">
-              Across {platformStats?.totalOrganizations || 0} organizations
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Monthly Revenue</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">${platformStats?.monthlyRevenue?.toLocaleString() || 0}</div>
-            <p className="text-xs text-muted-foreground">
-              {platformStats?.activeSubscriptions || 0} active subscriptions
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Engagement Rate</CardTitle>
-            <Activity className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {engagementData?.engagementMetrics?.returnUserRate ? 
-                `${(engagementData.engagementMetrics.returnUserRate * 100).toFixed(1)}%` : 
-                '0%'
-              }
+    <div className="min-h-screen bg-literary px-4 sm:px-6 py-4 sm:py-8 pt-20 sm:pt-16">
+      <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
+        {/* Enhanced Header with Literary Glassmorphic Styling */}
+        <div className="glass-card p-6 sm:p-8 content-reveal">
+          <div className="flex flex-col space-y-4 lg:flex-row lg:justify-between lg:items-center lg:space-y-0">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="glass-widget p-2 rounded-lg">
+                  <Activity className="h-6 w-6 text-amber-600" />
+                </div>
+                <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-primary-amber">
+                  {getPageTitle()}
+                </h1>
+              </div>
+              <p className="font-body text-sm sm:text-base text-text-primary/70 max-w-2xl">
+                {getPageDescription()}
+              </p>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Return user rate
-            </p>
-          </CardContent>
-        </Card>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <Select value={timeRange} onValueChange={setTimeRange}>
+                <SelectTrigger className="glass-input w-full sm:w-[180px] touch-target">
+                  <SelectValue placeholder="Select time range" />
+                </SelectTrigger>
+                <SelectContent className="glass-card border-amber-200/30">
+                  <SelectItem value="7d">Last 7 days</SelectItem>
+                  <SelectItem value="30d">Last 30 days</SelectItem>
+                  <SelectItem value="90d">Last 90 days</SelectItem>
+                  <SelectItem value="1y">Last year</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button 
+                onClick={handleRefresh} 
+                disabled={refreshing}
+                className="glass-button w-full sm:w-auto touch-target"
+              >
+                <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+                <span className="font-body">Refresh Data</span>
+              </Button>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <Tabs defaultValue="revenue" className="space-y-4 sm:space-y-6">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto">
-          <TabsTrigger value="revenue" className="text-xs sm:text-sm px-2 sm:px-3 py-2">Revenue</TabsTrigger>
-          <TabsTrigger value="engagement" className="text-xs sm:text-sm px-2 sm:px-3 py-2">Engagement</TabsTrigger>
-          <TabsTrigger value="content" className="text-xs sm:text-sm px-2 sm:px-3 py-2">Content</TabsTrigger>
-          <TabsTrigger value="realtime" className="text-xs sm:text-sm px-2 sm:px-3 py-2">Real-time</TabsTrigger>
-        </TabsList>
+        {/* Enhanced Key Metrics Overview with Literary Glassmorphic Styling */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className="glass-widget p-6 content-reveal hover:glass-hover-effect transition-all duration-300">
+            <div className="flex items-center justify-between mb-4">
+              <div className="glass-widget-icon p-2 rounded-lg bg-blue-50/50">
+                <Users className="h-5 w-5 text-blue-600" />
+              </div>
+              <Badge variant="secondary" className="glass-badge">
+                Platform
+              </Badge>
+            </div>
+            <div className="space-y-2">
+              <h3 className="font-display text-lg font-semibold text-primary-amber">Total Users</h3>
+              <div className="text-3xl font-bold text-text-primary">
+                {platformStats?.totalUsers?.toLocaleString() || 0}
+              </div>
+              <p className="font-body text-sm text-text-primary/60">
+                {platformStats?.activeUsers || 0} active users
+              </p>
+              <div className="flex items-center gap-2 pt-2">
+                <div className="w-2 h-2 rounded-full bg-green-500 shimmer-loading"></div>
+                <span className="font-body text-xs text-text-primary/50">
+                  {platformStats?.totalFoundingMembers || 0} founding members
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="glass-widget p-6 content-reveal hover:glass-hover-effect transition-all duration-300">
+            <div className="flex items-center justify-between mb-4">
+              <div className="glass-widget-icon p-2 rounded-lg bg-emerald-50/50">
+                <BookOpen className="h-5 w-5 text-emerald-600" />
+              </div>
+              <Badge variant="secondary" className="glass-badge">
+                Content
+              </Badge>
+            </div>
+            <div className="space-y-2">
+              <h3 className="font-display text-lg font-semibold text-primary-amber">Published Books</h3>
+              <div className="text-3xl font-bold text-text-primary">
+                {platformStats?.publishedBooks?.toLocaleString() || 0}
+              </div>
+              <p className="font-body text-sm text-text-primary/60">
+                Across {platformStats?.totalOrganizations || 0} organizations
+              </p>
+              <div className="flex items-center gap-2 pt-2">
+                <div className="w-2 h-2 rounded-full bg-emerald-500 shimmer-loading"></div>
+                <span className="font-body text-xs text-text-primary/50">
+                  Active publications
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="glass-widget p-6 content-reveal hover:glass-hover-effect transition-all duration-300">
+            <div className="flex items-center justify-between mb-4">
+              <div className="glass-widget-icon p-2 rounded-lg bg-green-50/50">
+                <DollarSign className="h-5 w-5 text-green-600" />
+              </div>
+              <Badge variant="secondary" className="glass-badge">
+                Revenue
+              </Badge>
+            </div>
+            <div className="space-y-2">
+              <h3 className="font-display text-lg font-semibold text-primary-amber">Monthly Revenue</h3>
+              <div className="text-3xl font-bold text-text-primary">
+                ${platformStats?.monthlyRevenue?.toLocaleString() || 0}
+              </div>
+              <p className="font-body text-sm text-text-primary/60">
+                {platformStats?.activeSubscriptions || 0} active subscriptions
+              </p>
+              <div className="flex items-center gap-2 pt-2">
+                <div className="w-2 h-2 rounded-full bg-green-500 shimmer-loading"></div>
+                <span className="font-body text-xs text-text-primary/50">
+                  Subscription growth
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="glass-widget p-6 content-reveal hover:glass-hover-effect transition-all duration-300">
+            <div className="flex items-center justify-between mb-4">
+              <div className="glass-widget-icon p-2 rounded-lg bg-purple-50/50">
+                <Activity className="h-5 w-5 text-purple-600" />
+              </div>
+              <Badge variant="secondary" className="glass-badge">
+                Engagement
+              </Badge>
+            </div>
+            <div className="space-y-2">
+              <h3 className="font-display text-lg font-semibold text-primary-amber">Engagement Rate</h3>
+              <div className="text-3xl font-bold text-text-primary">
+                {engagementData?.engagementMetrics?.returnUserRate ? 
+                  `${(engagementData.engagementMetrics.returnUserRate * 100).toFixed(1)}%` : 
+                  '0%'
+                }
+              </div>
+              <p className="font-body text-sm text-text-primary/60">
+                Return user rate
+              </p>
+              <div className="flex items-center gap-2 pt-2">
+                <div className="w-2 h-2 rounded-full bg-purple-500 shimmer-loading"></div>
+                <span className="font-body text-xs text-text-primary/50">
+                  Active sessions
+                </span>
+              </div>
+            </div>
+          </div>
+      </div>
+
+        {/* Enhanced Tabs with Glassmorphic Styling */}
+        <Tabs defaultValue="revenue" className="space-y-6 sm:space-y-8">
+          <TabsList className="glass-card grid w-full grid-cols-2 sm:grid-cols-4 h-auto p-1">
+            <TabsTrigger value="revenue" className="glass-button font-body text-sm px-4 py-3 touch-target">
+              Revenue Analytics
+            </TabsTrigger>
+            <TabsTrigger value="engagement" className="glass-button font-body text-sm px-4 py-3 touch-target">
+              User Engagement
+            </TabsTrigger>
+            <TabsTrigger value="content" className="glass-button font-body text-sm px-4 py-3 touch-target">
+              Content Metrics
+            </TabsTrigger>
+            <TabsTrigger value="realtime" className="glass-button font-body text-sm px-4 py-3 touch-target">
+              Real-time Data
+            </TabsTrigger>
+          </TabsList>
 
         <TabsContent value="revenue" className="space-y-3 sm:space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-6">
