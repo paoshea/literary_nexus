@@ -128,7 +128,7 @@ class WritingProgressService {
   }): Promise<WritingProgressData> {
     try {
       const user = await storage.getUser(userId);
-      if (!user || !['author', 'self_publisher', 'publisher'].includes(user.subscriptionTier)) {
+      if (!user || !user.subscriptionTier || !['author', 'self_publisher', 'publisher'].includes(user.subscriptionTier || '')) {
         throw new Error('User not authorized for writing progress tracking');
       }
 
@@ -381,11 +381,11 @@ class WritingProgressService {
       const emailSubject = `🎉 ${milestone.title} - ${currentValue.toLocaleString()} ${milestone.type.includes('word') ? 'words' : 'days'}!`;
       const emailBody = this.createMilestoneEmailTemplate(user, milestone, currentValue);
       
-      await emailService.sendEmail(
-        user.email!,
-        emailSubject,
-        emailBody
-      );
+      await emailService.sendEmail({
+        to: user.email!,
+        subject: emailSubject,
+        html: emailBody
+      });
     }
 
     console.log(`Milestone celebration triggered for user ${userId}: ${milestone.title}`);
@@ -897,7 +897,7 @@ class WritingProgressService {
       .where(
         and(
           eq(userAnalytics.userId, userId),
-          gte(userAnalytics.date, dateFrom),
+          gte(userAnalytics.date, dateFrom.toISOString().split('T')[0]),
           gte(userAnalytics.wordsWritten, 1)
         )
       );
