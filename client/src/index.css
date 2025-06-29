@@ -83,7 +83,7 @@
   --primary-amber: 212 165 116; /* #D4A574 - Warm amber for literary aesthetic */
   --text-primary: 28 25 23; /* #1C1917 - Rich dark for excellent readability */
   --text-secondary: 120 113 108; /* #78716C - Subtle gray for secondary text */
-  --bg-literary: 250 250 249; /* #FAFAF9 - Warm white background */
+  --bg-literary: 249 250 251; /* #F9FAFB - Light blue-gray for better readability */
   --shadow-warm: 0 4px 12px rgba(212, 165, 116, 0.2);
   --radius-literary: 12px;
   --radius-button: 8px;
@@ -1104,6 +1104,33 @@
     animation: none;
     transition: none;
   }
+}
+
+/* Universal Light Blue Background for Better Readability */
+body {
+  background: rgb(249, 250, 251) !important; /* bg-gray-50 */
+}
+
+.dark body {
+  background: rgb(17, 24, 39) !important; /* bg-gray-900 */
+}
+
+/* Apply consistent background to all main containers */
+.min-h-screen {
+  background: rgb(249, 250, 251); /* bg-gray-50 */
+}
+
+.dark .min-h-screen {
+  background: rgb(17, 24, 39); /* bg-gray-900 */
+}
+
+/* Override any conflicting backgrounds */
+.bg-literary {
+  background: rgb(249, 250, 251) !important; /* bg-gray-50 */
+}
+
+.dark .bg-literary {
+  background: rgb(17, 24, 39) !important; /* bg-gray-900 */
 }
   transform: translateZ(0);
 }
