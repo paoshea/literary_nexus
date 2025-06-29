@@ -172,6 +172,12 @@ export default function DemoSystem() {
                 <Eye className="h-3 w-3" />
                 Demo Mode
               </Badge>
+              <Link href="/">
+                <Button variant="outline" size="sm" className="flex items-center gap-1 border-white/20 text-blue-200 hover:text-blue-100 hover:border-white/30 bg-white/5 hover:bg-white/10">
+                  <Home className="h-3 w-3" />
+                  Home
+                </Button>
+              </Link>
               <Link href="/auth/register">
                 <Button className="flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white">
                   <UserPlus className="h-3 w-3" />
@@ -179,7 +185,7 @@ export default function DemoSystem() {
                 </Button>
               </Link>
               <Link href="/auth/login">
-                <Button variant="outline" size="sm" className="flex items-center gap-1">
+                <Button variant="outline" size="sm" className="flex items-center gap-1 border-white/20 text-blue-200 hover:text-blue-100 hover:border-white/30 bg-white/5 hover:bg-white/10">
                   <ArrowRight className="h-3 w-3" />
                   Login
                 </Button>

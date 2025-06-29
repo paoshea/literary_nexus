@@ -242,6 +242,26 @@ export default function DemoOnboarding() {
               </CardContent>
             </Card>
           </div>
+          
+          {/* Additional Demo Options */}
+          <div className="mt-16 text-center">
+            <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-8">
+              <h3 className="text-2xl font-bold text-white mb-4">
+                Want to explore more features?
+              </h3>
+              <p className="text-blue-200 mb-6">
+                Access our comprehensive demo system with 9+ interactive features showcasing the full platform capabilities
+              </p>
+              <Button 
+                onClick={() => window.location.href = '/demo-system'}
+                className="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-semibold px-8 py-3 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
+              >
+                <Sparkles className="w-5 h-5 mr-2" />
+                Explore Full Demo System
+                <ArrowRight className="w-5 h-5 ml-2" />
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -398,6 +418,25 @@ export default function DemoOnboarding() {
                   </div>
                 </CardContent>
               </Card>
+              
+              {/* Demo System Integration */}
+              <Card className="bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-200">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-lg font-semibold text-blue-900 mb-2">Explore More Features</h3>
+                      <p className="text-blue-700">Access our comprehensive demo system with 9+ interactive features including analytics, AI tools, and collaboration features.</p>
+                    </div>
+                    <Button 
+                      onClick={() => window.location.href = '/demo-system'}
+                      className="bg-blue-600 hover:bg-blue-700 text-white"
+                    >
+                      <Sparkles className="w-4 h-4 mr-2" />
+                      Full Demo System
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           )}
           
@@ -531,6 +570,25 @@ export default function DemoOnboarding() {
                         <Button size="sm">Manage</Button>
                       </div>
                     </div>
+                  </div>
+                </CardContent>
+              </Card>
+              
+              {/* Demo System Integration */}
+              <Card className="bg-gradient-to-r from-green-50 to-blue-50 border-2 border-green-200">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-lg font-semibold text-green-900 mb-2">Explore More Features</h3>
+                      <p className="text-green-700">Access our comprehensive demo system with 9+ interactive features including analytics, AI tools, and collaboration features.</p>
+                    </div>
+                    <Button 
+                      onClick={() => window.location.href = '/demo-system'}
+                      className="bg-green-600 hover:bg-green-700 text-white"
+                    >
+                      <Sparkles className="w-4 h-4 mr-2" />
+                      Full Demo System
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
