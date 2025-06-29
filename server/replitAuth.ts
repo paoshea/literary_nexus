@@ -142,7 +142,8 @@ export async function setupAuth(app: Express) {
 
   passport.serializeUser((user: Express.User, cb) => {
     // Store user ID for more reliable session management
-    const userId = (user as any).id || (user as any).claims?.sub;
+    const userObj = user as { id?: string; claims?: { sub?: string } };
+    const userId = userObj.id || userObj.claims?.sub;
     cb(null, { id: userId, user: user });
   });
   
@@ -237,7 +238,7 @@ export const isAuthenticatedWithBypass: RequestHandler = async (req, res, next) 
 };
 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
-  const user = req.user as any;
+  const user = req.user as { id?: string; [key: string]: any };
   
   // Reduce console logging noise
   if (req.path !== '/api/notifications/unread-count') {
@@ -251,7 +252,8 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
     if (req.session?.passport?.user) {
       req.user = req.session.passport.user;
       // Re-check authentication after restoration
-      if (req.user && (req.user.id || req.user.claims?.sub)) {
+      const userObj = req.user as { id?: string; claims?: { sub?: string } };
+      if (req.user && (userObj.id || userObj.claims?.sub)) {
         return next();
       }
     }
