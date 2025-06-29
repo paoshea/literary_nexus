@@ -9,7 +9,10 @@ import {
   type InsertUserAnalytics,
   type InsertWritingGoal,
   type InsertWritingProgressSession,
-  type InsertNotification
+  type InsertNotification,
+  type UserAnalytics,
+  type WritingGoal,
+  type Notification
 } from '@shared/schema';
 import { eq, and, gte, lte, desc, sum, count, avg } from 'drizzle-orm';
 import { enhancedNotificationService } from './enhanced-notification-service';
@@ -149,26 +152,24 @@ class WritingProgressService {
       });
 
       // Update or create today's analytics
+      const todayStr = today.toISOString().split('T')[0];
       const [existingAnalytics] = await db
         .select()
         .from(userAnalytics)
         .where(
           and(
             eq(userAnalytics.userId, userId),
-            gte(userAnalytics.date, today),
-            lte(userAnalytics.date, tomorrow)
+            eq(userAnalytics.date, todayStr)
           )
         );
 
       const analyticsData: InsertUserAnalytics = {
         userId,
-        date: today,
+        date: today.toISOString().split('T')[0],
         wordsWritten: (existingAnalytics?.wordsWritten || 0) + data.wordsWritten,
         chaptersCompleted: (existingAnalytics?.chaptersCompleted || 0) + data.chaptersCompleted,
         readingTime: existingAnalytics?.readingTime || 0,
-        booksRead: existingAnalytics?.booksRead || 0,
-        sessionsCount: (existingAnalytics?.sessionsCount || 0) + 1,
-        averageSessionLength: data.sessionDuration,
+        booksCompleted: existingAnalytics?.booksCompleted || 0,
         metadata: {
           ...existingAnalytics?.metadata,
           lastSession: new Date().toISOString(),
@@ -217,19 +218,20 @@ class WritingProgressService {
       .select({
         totalWords: sum(userAnalytics.wordsWritten),
         totalChapters: sum(userAnalytics.chaptersCompleted),
-        totalSessions: sum(userAnalytics.sessionsCount)
+        totalRecords: count(userAnalytics.id)
       })
       .from(userAnalytics)
       .where(eq(userAnalytics.userId, userId));
 
     // Get today's progress
+    const todayString = today.toISOString().split('T')[0];
     const [todayStats] = await db
       .select()
       .from(userAnalytics)
       .where(
         and(
           eq(userAnalytics.userId, userId),
-          eq(userAnalytics.date, today)
+          eq(userAnalytics.date, todayString)
         )
       );
 
@@ -674,7 +676,7 @@ class WritingProgressService {
   /**
    * Create milestone celebration email template
    */
-  private createMilestoneEmailTemplate(user: any, milestone: WritingMilestone, currentValue: number): string {
+  private createMilestoneEmailTemplate(user: { firstName?: string | null; email?: string | null }, milestone: WritingMilestone, currentValue: number): string {
     return `
 <!DOCTYPE html>
 <html>
