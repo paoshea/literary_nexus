@@ -146,11 +146,11 @@ export function ThemeCustomizationPanel() {
             <CardContent>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {[
+                  { id: 'blue-hour', name: 'Blue Hour', tier: 'free' },
                   { id: 'light', name: 'Light Classic', tier: 'free' },
                   { id: 'dark', name: 'Dark Premium', tier: 'free' },
                   { id: 'warm', name: 'Warm Reading', tier: 'free' },
-                  { id: 'contrast', name: 'High Contrast', tier: 'reader' },
-                  { id: 'blue-hour', name: 'Blue Hour', tier: 'author' }
+                  { id: 'contrast', name: 'High Contrast', tier: 'reader' }
                 ].map(theme => (
                   <div key={theme.id} className="space-y-2">
                     <div className="relative">
@@ -215,12 +215,12 @@ export function ThemeCustomizationPanel() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="blue-hour">Blue Hour</SelectItem>
                     <SelectItem value="system">System Preference</SelectItem>
                     <SelectItem value="light">Light Classic</SelectItem>
                     <SelectItem value="dark">Dark Premium</SelectItem>
                     <SelectItem value="warm">Warm Reading</SelectItem>
                     {hasAccess('reader') && <SelectItem value="contrast">High Contrast</SelectItem>}
-                    {hasAccess('author') && <SelectItem value="blue-hour">Blue Hour</SelectItem>}
                   </SelectContent>
                 </Select>
               </div>

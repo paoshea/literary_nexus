@@ -66,8 +66,7 @@ const THEME_OPTIONS: ThemeOption[] = [
     name: 'Blue Hour',
     description: 'Deep blue tones for evening sessions',
     preview: 'bg-blue-950 text-blue-100',
-    category: 'core',
-    tier: 'author'
+    category: 'core'
   }
 ];
 
@@ -75,7 +74,7 @@ const EnhancedThemeContext = createContext<EnhancedThemeContextType | undefined>
 
 export function EnhancedThemeProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<ThemeSettings>({
-    baseTheme: 'dark',
+    baseTheme: 'blue-hour',
     tierTheme: 'tier-personalized',
     timeAdaptive: 'manual',
     animationLevel: 'standard',
