@@ -104,6 +104,24 @@ export default function SelfPublishingMarketplace() {
     enabled: !!user,
   });
 
+  // NEW: Fetch self-publishing projects with workflow automation
+  const { data: publishingProjects, isLoading: projectsLoading } = useQuery({
+    queryKey: ['/api/publishing/self-publishing/projects'],
+    enabled: !!user,
+  });
+
+  // NEW: Fetch market intelligence for pricing optimization
+  const { data: marketIntelligence, isLoading: intelligenceLoading } = useQuery({
+    queryKey: ['/api/publishing/market-intelligence', selectedGenre === 'all' ? 'romance' : selectedGenre],
+    enabled: !!user,
+  });
+
+  // NEW: Fetch business plan generation insights
+  const { data: businessPlan, isLoading: planLoading } = useQuery({
+    queryKey: ['/api/publishing/business-plan', user?.id],
+    enabled: !!user,
+  });
+
   // Mutations
   const purchaseBookMutation = useMutation({
     mutationFn: async (bookId: number) => {

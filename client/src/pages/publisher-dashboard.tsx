@@ -185,6 +185,24 @@ export default function PublisherDashboard() {
     queryKey: ['/api/organization/revenue-data'],
   });
 
+  // NEW: Fetch dual-path publishing ecosystem data
+  const { data: publishingAnalytics, isLoading: publishingLoading } = useQuery({
+    queryKey: ['/api/publishing/analytics', user?.id],
+    enabled: !!user,
+  });
+
+  // NEW: Fetch market intelligence for strategic insights
+  const { data: marketIntelligence, isLoading: marketLoading } = useQuery({
+    queryKey: ['/api/publishing/market-intelligence', 'all'],
+    enabled: !!user,
+  });
+
+  // NEW: Fetch publisher organizations data
+  const { data: publisherOrganizations, isLoading: orgsLoading } = useQuery({
+    queryKey: ['/api/publishing/publisher/organizations'],
+    enabled: !!user,
+  });
+
   // Invite author mutation
   const inviteAuthorMutation = useMutation({
     mutationFn: async (inviteData: typeof inviteForm) => {

@@ -370,7 +370,7 @@ export default function RevenueAnalyticsDashboard() {
                         <TableCell className="font-mono">
                           {formatCurrency(book.revenue)}
                         </TableCell>
-                        <TableCell>{book.sales.toLocaleString()}</TableCell>
+                        <TableCell>{(book.sales || 0).toLocaleString()}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1">
                             <Star className="h-4 w-4 text-yellow-400" />
