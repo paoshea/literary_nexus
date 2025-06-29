@@ -19,6 +19,15 @@ export function FoundingMemberCelebration({ onCelebrationComplete }: FoundingMem
   useEffect(() => {
     // Check if user is a founding member and just authenticated
     if (isAuthenticated && user && !hasTriggered) {
+      // Only show celebration on dashboard/home pages, not on all pages
+      const currentPath = window.location.pathname;
+      const isDashboardPage = currentPath === '/' || currentPath === '/home' || currentPath === '/writer-dashboard';
+      
+      if (!isDashboardPage) {
+        console.log('Skipping founding member celebration - not on dashboard page');
+        return;
+      }
+      
       // Prevent celebration in external browsers to avoid infinite loops
       const isExternalBrowser = !window.location.hostname.includes('replit.app') && 
                                !window.location.hostname.includes('replit.dev') &&

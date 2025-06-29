@@ -45,9 +45,9 @@ export function ExpandableQuoteCard({
   const needsExpansion = quoteNeedsExpansion || reflectionNeedsExpansion;
 
   const defaultThemeColors = {
-    bg: "bg-white",
-    border: "border-gray-200",
-    hover: "hover:border-gray-300"
+    bg: currentTheme === 'dark' || currentTheme === 'blue-hour' ? "bg-gray-800 dark:bg-gray-800" : "bg-white dark:bg-gray-800",
+    border: currentTheme === 'dark' || currentTheme === 'blue-hour' ? "border-gray-700 dark:border-gray-700" : "border-gray-200 dark:border-gray-700",
+    hover: currentTheme === 'dark' || currentTheme === 'blue-hour' ? "hover:border-gray-600 dark:hover:border-gray-600" : "hover:border-gray-300 dark:hover:border-gray-600"
   };
 
   const colors = themeColors || defaultThemeColors;
@@ -80,7 +80,7 @@ export function ExpandableQuoteCard({
     >
       <CardContent className="pt-4 sm:pt-6 p-4 sm:p-6">
         <blockquote 
-          className={`text-base sm:text-lg font-medium mb-3 sm:mb-4 leading-relaxed ${
+          className={`text-base sm:text-lg font-medium mb-3 sm:mb-4 leading-relaxed text-gray-900 dark:text-gray-100 ${
             isExpanded || !quoteNeedsExpansion ? '' : 'line-clamp-4'
           }`}
         >
@@ -88,7 +88,7 @@ export function ExpandableQuoteCard({
         </blockquote>
         
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-          <p className="text-sm font-medium text-gray-700">
+          <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
             — {quote.author}
           </p>
           {quote.theme && (
@@ -99,7 +99,7 @@ export function ExpandableQuoteCard({
         </div>
 
         {quote.source && (
-          <p className={`text-xs sm:text-sm text-gray-500 mb-3 ${
+          <p className={`text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-3 ${
             isExpanded ? '' : 'line-clamp-2'
           }`}>
             Source: {quote.source}
@@ -107,14 +107,14 @@ export function ExpandableQuoteCard({
         )}
 
         {quote.reflection && (
-          <div className="bg-gray-50 rounded-lg p-2 sm:p-3 mb-3 sm:mb-4">
-            <h4 className="text-xs font-medium text-gray-600 mb-1 flex items-center gap-1">
-              <span className="w-3 h-3 rounded-full bg-blue-100 flex items-center justify-center">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+          <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-2 sm:p-3 mb-3 sm:mb-4">
+            <h4 className="text-xs font-medium text-gray-600 dark:text-gray-300 mb-1 flex items-center gap-1">
+              <span className="w-3 h-3 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-500 dark:bg-blue-400"></span>
               </span>
               Personal Reflection
             </h4>
-            <p className={`text-xs sm:text-sm text-gray-700 italic ${
+            <p className={`text-xs sm:text-sm text-gray-700 dark:text-gray-200 italic ${
               isExpanded || !reflectionNeedsExpansion ? '' : 'line-clamp-3'
             }`}>
               {quote.reflection}
@@ -130,7 +130,7 @@ export function ExpandableQuoteCard({
                 {quote.contributor.name.charAt(0)}
               </AvatarFallback>
             </Avatar>
-            <span className="text-xs text-gray-500 truncate">
+            <span className="text-xs text-gray-500 dark:text-gray-400 truncate">
               {quote.contributor.name}
             </span>
           </div>
