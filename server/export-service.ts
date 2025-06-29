@@ -34,13 +34,29 @@ export interface ExportRequest {
   userId: string;
 }
 
+export interface TableData {
+  headers: string[];
+  rows: (string | number)[][];
+}
+
+export interface ChartData {
+  labels: string[];
+  values: number[];
+}
+
+export interface MetricData {
+  label: string;
+  value: string | number;
+  trend?: string;
+}
+
 export interface ExportData {
   title: string;
   subtitle?: string;
   sections: Array<{
     name: string;
     type: 'chart' | 'table' | 'metric' | 'text';
-    data: Record<string, unknown> | Array<Record<string, unknown>> | string | number;
+    data: TableData | ChartData | MetricData | string;
     chartType?: 'line' | 'bar' | 'pie' | 'area';
   }>;
   metadata: {
@@ -296,11 +312,11 @@ export class ExportService {
           type: 'table',
           data: {
             headers: ['Book', 'Progress', 'Last Read'],
-            rows: readingProgress.map(progress => [
+            rows: readingProgress ? [readingProgress].map((progress: any) => [
               progress.bookTitle || 'Unknown Book',
-              `${Math.round((progress.currentPage / progress.totalPages) * 100)}%`,
-              new Date(progress.lastReadAt).toLocaleDateString()
-            ])
+              `${Math.round(((progress.currentPage || 0) / (progress.totalPages || 1)) * 100)}%`,
+              progress.lastReadAt ? new Date(progress.lastReadAt).toLocaleDateString() : 'Never'
+            ]) : []
           }
         }
       ],

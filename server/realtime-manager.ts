@@ -13,10 +13,19 @@ export interface RealTimeClient {
 export interface RealTimeMessage {
   type: string;
   channel?: string;
-  data: any;
+  data: Record<string, unknown>;
   userId?: string;
   timestamp: Date;
   messageId: string;
+}
+
+export interface DocumentOperation {
+  type: 'insert' | 'delete' | 'replace' | 'format';
+  position: number;
+  content?: string;
+  length?: number;
+  userId: string;
+  timestamp: Date;
 }
 
 export interface CollaborativeSession {
@@ -25,7 +34,7 @@ export interface CollaborativeSession {
   documentType: 'photo_book' | 'book' | 'quote_book';
   participants: Map<string, RealTimeClient>;
   lastActivity: Date;
-  operations: any[];
+  operations: DocumentOperation[];
 }
 
 export class RealTimeManager {
