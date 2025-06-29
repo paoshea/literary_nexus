@@ -164,9 +164,74 @@ export interface BookContext {
   plotSummary?: string;
 }
 
+// AI JSON Response Interfaces for Type Safety
+export interface BookTitleResponse {
+  title: string;
+  subtitle?: string;
+}
+
+export interface BookOutlineResponse {
+  title: string;
+  outline: Array<{
+    title: string;
+    summary: string;
+    keyEvents?: string[];
+    characterFocus?: string[];
+  }>;
+  themes?: string[];
+  plotStructure?: string;
+}
+
+export interface QualityAnalysisResponse {
+  readability: number;
+  coherence: number;
+  engagement: number;
+  overall: number;
+  suggestions: Array<{
+    type: string;
+    text: string;
+    reasoning: string;
+  }>;
+}
+
 class AIService {
   private openaiClient: OpenAI | null = null;
   private anthropicClient: Anthropic | null = null;
+
+  // Safe JSON parsing with type validation
+  private safeJsonParse<T>(jsonString: string, fallback: T): T {
+    try {
+      const parsed = JSON.parse(jsonString);
+      return parsed && typeof parsed === 'object' ? parsed as T : fallback;
+    } catch (error) {
+      console.warn('JSON parsing failed, using fallback:', error);
+      return fallback;
+    }
+  }
+
+  private parseBookTitle(response: string): BookTitleResponse {
+    const fallback: BookTitleResponse = { title: "Untitled Book" };
+    return this.safeJsonParse<BookTitleResponse>(response, fallback);
+  }
+
+  private parseBookOutline(response: string): BookOutlineResponse {
+    const fallback: BookOutlineResponse = {
+      title: "Untitled Book",
+      outline: []
+    };
+    return this.safeJsonParse<BookOutlineResponse>(response, fallback);
+  }
+
+  private parseQualityAnalysis(response: string): QualityAnalysisResponse {
+    const fallback: QualityAnalysisResponse = {
+      readability: 7.5,
+      coherence: 8.0,
+      engagement: 7.5,
+      overall: 7.5,
+      suggestions: []
+    };
+    return this.safeJsonParse<QualityAnalysisResponse>(response, fallback);
+  }
 
   constructor() {
     this.initializeClients();
@@ -349,7 +414,7 @@ class AIService {
         }
       ], 200, true);
 
-      const titleData = JSON.parse(titleResponse.content || '{"title": "Untitled Book"}');
+      const titleData = this.parseBookTitle(titleResponse.content || '{"title": "Untitled Book"}');
 
       // Generate detailed outline
       const outlineResponse = await this.makeAICall(client, provider, model, [
@@ -363,7 +428,7 @@ class AIService {
         }
       ], 1000, true);
 
-      const outline = JSON.parse(outlineResponse.content || '{}');
+      const outline = this.parseBookOutline(outlineResponse.content || '{}');
       // Generate chapters based on outline
       const chapters = [];
       for (let i = 0; i < request.chapterCount; i++) {
@@ -600,26 +665,8 @@ class AIService {
         max_tokens: 500
       });
 
-      let qualityData: ContentQuality & { suggestions: ContentSuggestion[] };
-      try {
-        const rawContent = qualityResponse.choices[0].message.content || '{}';
-        const parsed = JSON.parse(rawContent);
-        qualityData = {
-          score: parsed.overall || 7.5,
-          readability: parsed.readability || 7.5,
-          coherence: parsed.coherence || 8.0,
-          engagement: parsed.engagement || 7.5,
-          suggestions: parsed.suggestions || []
-        };
-      } catch {
-        qualityData = {
-          score: 7.5,
-          readability: 7.5,
-          coherence: 8.0,
-          engagement: 7.5,
-          suggestions: []
-        };
-      }
+      const rawContent = qualityResponse.choices[0].message.content || '{}';
+      const qualityData = this.parseQualityAnalysis(rawContent);
       
       const totalTokensUsed = (response.usage?.total_tokens || 0) + (qualityResponse.usage?.total_tokens || 0);
       const estimatedCost = totalTokensUsed * 0.00003;
