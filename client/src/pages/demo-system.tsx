@@ -318,7 +318,7 @@ export default function DemoSystem() {
                         </div>
                         <div className="flex gap-2">
                           <Link href={feature.path}>
-                            <Button variant="outline" className="flex items-center gap-2">
+                            <Button variant="outline" className="flex items-center gap-2 border-white/20 text-blue-200 hover:text-blue-100 hover:border-white/30 bg-white/5 hover:bg-white/10">
                               <Play className="h-4 w-4" />
                               Try Demo
                             </Button>

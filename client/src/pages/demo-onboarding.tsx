@@ -32,9 +32,9 @@ export default function DemoOnboarding() {
 
   if (demoStep === 'onboarding') {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 p-4 relative">
+      <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 p-4 relative">
         {/* Glassmorphic Background Layer */}
-        <div className="fixed inset-0 bg-gradient-to-br from-blue-100/30 to-purple-100/30 backdrop-blur-sm pointer-events-none" />
+        <div className="fixed inset-0 bg-gradient-to-br from-blue-800/30 to-indigo-800/30 backdrop-blur-sm pointer-events-none" />
         
         <div className="fixed top-4 right-4 z-50 flex gap-2">
           <Badge variant="outline" className="glass-card bg-blue-600/90 text-white border-blue-400/50 backdrop-blur-md shadow-lg">
@@ -53,62 +53,62 @@ export default function DemoOnboarding() {
         
         <div className="max-w-6xl mx-auto py-16 relative z-10">
           <div className="text-center mb-12">
-            <h1 className="text-4xl font-bold text-gray-900 mb-4">
+            <h1 className="text-4xl font-bold text-white mb-4">
               Welcome to BookBridge
             </h1>
-            <p className="text-xl text-gray-600 mb-8">
+            <p className="text-xl text-blue-200 mb-8">
               Choose your role to get started with your personalized experience
             </p>
           </div>
 
           {/* Featured New Feature */}
-          <div className="glass-card mb-12 bg-gradient-to-r from-amber-100/80 via-yellow-50/80 to-orange-100/80 rounded-2xl p-8 border border-amber-200/50 backdrop-blur-md shadow-lg relative overflow-hidden">
+          <div className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-8 shadow-lg relative overflow-hidden mb-12">
             <div className="absolute top-4 right-4">
-              <div className="bg-gradient-to-r from-emerald-400 to-teal-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg animate-pulse">
+              <div className="bg-gradient-to-r from-blue-400 to-indigo-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg animate-pulse">
                 ✨ NEW FEATURE LAUNCH
               </div>
             </div>
             
             <div className="text-center">
-              <div className="inline-flex items-center gap-2 bg-amber-200 text-amber-900 px-4 py-2 rounded-full text-sm font-semibold mb-4">
+              <div className="inline-flex items-center gap-2 bg-blue-500/20 text-blue-200 border border-blue-400/30 px-4 py-2 rounded-full text-sm font-semibold mb-4">
                 <Quote className="w-4 h-4" />
                 Collaborative Quote Collections
               </div>
               
-              <h2 className="text-3xl font-bold text-gray-900 mb-4">
+              <h2 className="text-3xl font-bold text-white mb-4">
                 Transform Quote Collection & Sharing
               </h2>
               
-              <p className="text-lg text-gray-600 mb-6 max-w-2xl mx-auto">
+              <p className="text-lg text-blue-200 mb-6 max-w-2xl mx-auto">
                 Build collaborative books with friends, family, or colleagues - perfect for inspiration, learning, or team building.
               </p>
               
               <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-6">
                 <Button 
                   size="lg" 
-                  className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold px-8 py-3 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
+                  className="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-semibold px-8 py-3 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
                   onClick={() => window.location.href = '/demo/quote-book'}
                 >
                   Try Quote Book Demo
                   <ArrowRight className="w-5 h-5 ml-2" />
                 </Button>
                 
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-blue-300">
                   No signup required to explore
                 </p>
               </div>
               
-              <div className="flex flex-wrap justify-center gap-6 text-sm text-gray-600">
+              <div className="flex flex-wrap justify-center gap-6 text-sm text-blue-200">
                 <div className="flex items-center gap-2">
-                  <Users className="w-4 h-4 text-amber-600" />
+                  <Users className="w-4 h-4 text-blue-300" />
                   <span>Multi-user collaboration</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <MessageCircle className="w-4 h-4 text-amber-600" />
+                  <MessageCircle className="w-4 h-4 text-blue-300" />
                   <span>Comment & discuss quotes</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-amber-600" />
+                  <Sparkles className="w-4 h-4 text-blue-300" />
                   <span>AI-powered insights</span>
                 </div>
               </div>
@@ -117,41 +117,41 @@ export default function DemoOnboarding() {
 
           <div className="grid md:grid-cols-3 gap-8 mb-12">
             {/* Reader Card */}
-            <Card className="glass-card relative cursor-pointer hover:shadow-lg transition-shadow border-2 border-blue-200/50 bg-blue-50/30 backdrop-blur-md hover:border-blue-500/70">
+            <Card className="bg-white/10 backdrop-blur-sm border border-white/20 hover:bg-white/15 transition-all duration-200 cursor-pointer">
               <CardHeader className="text-center">
-                <div className="glass-card mx-auto mb-4 p-3 bg-blue-100/80 rounded-full w-16 h-16 flex items-center justify-center backdrop-blur-sm shadow-lg">
-                  <BookOpen className="w-8 h-8 text-blue-600" />
+                <div className="mx-auto mb-4 p-3 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full w-16 h-16 flex items-center justify-center">
+                  <BookOpen className="w-8 h-8 text-blue-200" />
                 </div>
-                <CardTitle className="text-2xl">Reader</CardTitle>
-                <CardDescription>
+                <CardTitle className="text-2xl text-white">Reader</CardTitle>
+                <CardDescription className="text-blue-200">
                   For book lovers who want AI assistance and direct author access
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3 mb-6">
                   <div className="flex items-center gap-2">
-                    <CheckCircle className="w-4 h-4 text-green-500" />
-                    <span className="text-sm">AI-powered reading assistance</span>
+                    <CheckCircle className="w-4 h-4 text-blue-300" />
+                    <span className="text-sm text-blue-200">AI-powered reading assistance</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <CheckCircle className="w-4 h-4 text-green-500" />
-                    <span className="text-sm">Direct communication with authors</span>
+                    <CheckCircle className="w-4 h-4 text-blue-300" />
+                    <span className="text-sm text-blue-200">Direct communication with authors</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <CheckCircle className="w-4 h-4 text-green-500" />
-                    <span className="text-sm">Community discussions</span>
+                    <CheckCircle className="w-4 h-4 text-blue-300" />
+                    <span className="text-sm text-blue-200">Community discussions</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <CheckCircle className="w-4 h-4 text-green-500" />
-                    <span className="text-sm">Reading progress tracking</span>
+                    <CheckCircle className="w-4 h-4 text-blue-300" />
+                    <span className="text-sm text-blue-200">Reading progress tracking</span>
                   </div>
                 </div>
                 <div className="text-center mb-4">
-                  <span className="text-lg font-semibold text-blue-600">Experience the Reader Dashboard</span>
+                  <span className="text-lg font-semibold text-blue-200">Experience the Reader Dashboard</span>
                 </div>
                 <Button 
                   onClick={() => handleRoleSelect('reader')}
-                  className="glass-button w-full bg-blue-600/90 hover:bg-blue-700/90 backdrop-blur-md border border-blue-400/30 shadow-lg"
+                  className="w-full bg-blue-500/20 text-blue-200 border border-blue-400/30 hover:bg-blue-500/30 hover:text-blue-100"
                 >
                   Demo Reader Dashboard <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
@@ -159,41 +159,41 @@ export default function DemoOnboarding() {
             </Card>
 
             {/* Author Card */}
-            <Card className="glass-card relative cursor-pointer hover:shadow-lg transition-shadow border-2 border-green-200/50 bg-green-50/30 backdrop-blur-md hover:border-green-500/70">
+            <Card className="bg-white/10 backdrop-blur-sm border border-white/20 hover:bg-white/15 transition-all duration-200 cursor-pointer">
               <CardHeader className="text-center">
-                <div className="glass-card mx-auto mb-4 p-3 bg-green-100/80 rounded-full w-16 h-16 flex items-center justify-center backdrop-blur-sm shadow-lg">
-                  <Users className="w-8 h-8 text-green-600" />
+                <div className="mx-auto mb-4 p-3 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full w-16 h-16 flex items-center justify-center">
+                  <Users className="w-8 h-8 text-blue-200" />
                 </div>
-                <CardTitle className="text-2xl">Author</CardTitle>
-                <CardDescription>
+                <CardTitle className="text-2xl text-white">Author</CardTitle>
+                <CardDescription className="text-blue-200">
                   For writers creating interactive books with reader engagement
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3 mb-6">
                   <div className="flex items-center gap-2">
-                    <CheckCircle className="w-4 h-4 text-green-500" />
-                    <span className="text-sm">Interactive book creation</span>
+                    <CheckCircle className="w-4 h-4 text-blue-300" />
+                    <span className="text-sm text-blue-200">Interactive book creation</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <CheckCircle className="w-4 h-4 text-green-500" />
-                    <span className="text-sm">Reader engagement tools</span>
+                    <CheckCircle className="w-4 h-4 text-blue-300" />
+                    <span className="text-sm text-blue-200">Reader engagement tools</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <CheckCircle className="w-4 h-4 text-green-500" />
-                    <span className="text-sm">Live sessions with readers</span>
+                    <CheckCircle className="w-4 h-4 text-blue-300" />
+                    <span className="text-sm text-blue-200">Live sessions with readers</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <CheckCircle className="w-4 h-4 text-green-500" />
-                    <span className="text-sm">Analytics and insights</span>
+                    <CheckCircle className="w-4 h-4 text-blue-300" />
+                    <span className="text-sm text-blue-200">Analytics and insights</span>
                   </div>
                 </div>
                 <div className="text-center mb-4">
-                  <span className="text-lg font-semibold text-green-600">Explore Author Tools</span>
+                  <span className="text-lg font-semibold text-blue-200">Explore Author Tools</span>
                 </div>
                 <Button 
                   onClick={() => handleRoleSelect('author')}
-                  className="glass-button w-full bg-green-600/90 hover:bg-green-700/90 backdrop-blur-md border border-green-400/30 shadow-lg"
+                  className="w-full bg-blue-500/20 text-blue-200 border border-blue-400/30 hover:bg-blue-500/30 hover:text-blue-100"
                 >
                   Demo Author Dashboard <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
@@ -201,41 +201,41 @@ export default function DemoOnboarding() {
             </Card>
 
             {/* Publisher Card */}
-            <Card className="relative cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-purple-500">
+            <Card className="bg-white/10 backdrop-blur-sm border border-white/20 hover:bg-white/15 transition-all duration-200 cursor-pointer">
               <CardHeader className="text-center">
-                <div className="mx-auto mb-4 p-3 bg-purple-100 rounded-full w-16 h-16 flex items-center justify-center">
-                  <Building2 className="w-8 h-8 text-purple-600" />
+                <div className="mx-auto mb-4 p-3 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full w-16 h-16 flex items-center justify-center">
+                  <Building2 className="w-8 h-8 text-blue-200" />
                 </div>
-                <CardTitle className="text-2xl">Publisher</CardTitle>
-                <CardDescription>
+                <CardTitle className="text-2xl text-white">Publisher</CardTitle>
+                <CardDescription className="text-blue-200">
                   For organizations managing multiple authors and books
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3 mb-6">
                   <div className="flex items-center gap-2">
-                    <CheckCircle className="w-4 h-4 text-green-500" />
-                    <span className="text-sm">Multi-author management</span>
+                    <CheckCircle className="w-4 h-4 text-blue-300" />
+                    <span className="text-sm text-blue-200">Multi-author management</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <CheckCircle className="w-4 h-4 text-green-500" />
-                    <span className="text-sm">Organization-wide analytics</span>
+                    <CheckCircle className="w-4 h-4 text-blue-300" />
+                    <span className="text-sm text-blue-200">Organization-wide analytics</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <CheckCircle className="w-4 h-4 text-green-500" />
-                    <span className="text-sm">White-label solutions</span>
+                    <CheckCircle className="w-4 h-4 text-blue-300" />
+                    <span className="text-sm text-blue-200">White-label solutions</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <CheckCircle className="w-4 h-4 text-green-500" />
-                    <span className="text-sm">Revenue sharing controls</span>
+                    <CheckCircle className="w-4 h-4 text-blue-300" />
+                    <span className="text-sm text-blue-200">Revenue sharing controls</span>
                   </div>
                 </div>
                 <div className="text-center mb-4">
-                  <span className="text-lg font-semibold text-purple-600">Discover Publisher Features</span>
+                  <span className="text-lg font-semibold text-blue-200">Discover Publisher Features</span>
                 </div>
                 <Button 
                   onClick={() => handleRoleSelect('publisher')}
-                  className="w-full bg-purple-600 hover:bg-purple-700"
+                  className="w-full bg-blue-500/20 text-blue-200 border border-blue-400/30 hover:bg-blue-500/30 hover:text-blue-100"
                 >
                   Demo Publisher Dashboard <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
