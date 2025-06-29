@@ -873,7 +873,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/auth/notifications', isAuthenticated, async (req: any, res) => {
+  app.patch('/api/auth/notifications', isAuthenticated, async (req: Request, res: Response) => {
     try {
       let userId;
       if (req.user?.id) {
@@ -895,7 +895,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/auth/preferences', isAuthenticated, async (req: any, res) => {
+  app.patch('/api/auth/preferences', isAuthenticated, async (req: Request, res: Response) => {
     try {
       let userId;
       if (req.user?.id) {
@@ -917,7 +917,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/user/theme-preferences', isAuthenticated, async (req: any, res) => {
+  app.post('/api/user/theme-preferences', isAuthenticated, async (req: Request, res: Response) => {
     try {
       let userId;
       if (req.user?.id) {
@@ -940,7 +940,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/auth/api-keys', isAuthenticated, async (req: any, res) => {
+  app.patch('/api/auth/api-keys', isAuthenticated, async (req: Request, res: Response) => {
     try {
       let userId;
       if (req.user?.id) {
@@ -962,7 +962,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/auth/profile-image', isAuthenticated, upload.single('profileImage'), async (req: any, res) => {
+  app.post('/api/auth/profile-image', isAuthenticated, upload.single('profileImage'), async (req: Request, res: Response) => {
     try {
       let userId;
       if (req.user?.id) {
@@ -986,7 +986,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/auth/account', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/auth/account', isAuthenticated, async (req: Request, res: Response) => {
     try {
       let userId;
       if (req.user?.id) {
@@ -1007,7 +1007,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // User role setup - updated to handle both OAuth and email/password auth
-  app.post('/api/user/setup-role', async (req: any, res) => {
+  app.post('/api/user/setup-role', async (req: Request, res: Response) => {
     try {
       // Handle both OAuth and email/password sessions
       let userId;
@@ -1035,7 +1035,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Global Search API
-  app.get('/api/search', async (req: any, res) => {
+  app.get('/api/search', async (req: Request, res: Response) => {
     try {
       const { q: query, type, limit = 20, offset = 0 } = req.query;
       
@@ -1057,7 +1057,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Search suggestions API
-  app.get('/api/search/suggestions', async (req: any, res) => {
+  app.get('/api/search/suggestions', async (req: Request, res: Response) => {
     try {
       const { q: query, limit = 5 } = req.query;
       
