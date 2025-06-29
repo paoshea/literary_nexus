@@ -32,7 +32,8 @@ export function TierCelebration({ trigger = false }: TierCelebrationProps) {
     const celebrationKey = `tier-celebration-${user.id}-${getUserTier(user)}`;
     const hasSeenCelebration = localStorage.getItem(celebrationKey);
 
-    if (!hasSeenCelebration) {
+    // FOR TESTING: Always trigger for Platform Owner
+    if (!hasSeenCelebration || user.platformRole === 'platform_owner') {
       console.log('🎉 Showing tier celebration for', getUserTier(user));
       setIsVisible(true);
       localStorage.setItem(celebrationKey, 'true');

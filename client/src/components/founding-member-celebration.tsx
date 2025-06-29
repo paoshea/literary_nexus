@@ -29,12 +29,16 @@ export function FoundingMemberCelebration({ onCelebrationComplete }: FoundingMem
         return;
       }
 
-      const isFoundingMember = user.lifetimeMembership || user.subscriptionTier === 'founding_member';
+      const isFoundingMember = user.lifetimeMembership || user.isFoundingAuthor || user.isFoundingReader || user.subscriptionTier === 'founding_member';
       
       console.log('🎉 Founding Member Check:', {
         isAuthenticated,
         userId: user.id,
         isFoundingMember,
+        lifetimeMembership: user.lifetimeMembership,
+        isFoundingAuthor: user.isFoundingAuthor,
+        isFoundingReader: user.isFoundingReader,
+        subscriptionTier: user.subscriptionTier,
         hasTriggered,
         isExternalBrowser
       });
@@ -50,8 +54,15 @@ export function FoundingMemberCelebration({ onCelebrationComplete }: FoundingMem
           localStorage: typeof localStorage
         });
         
-        if (!hasSeenCelebration) {
-          console.log('🎉 Triggering celebration for first time visit');
+        // FOR TESTING: Temporarily always trigger for Platform Owner
+        if (!hasSeenCelebration || user.platformRole === 'platform_owner') {
+          console.log('🎉 Triggering celebration for first time visit or Platform Owner test');
+          
+          // Clear localStorage for testing
+          if (user.platformRole === 'platform_owner') {
+            localStorage.removeItem(celebrationKey);
+            console.log('🎉 Cleared localStorage for Platform Owner testing');
+          }
           
           // Proper delay to ensure page is fully loaded and authenticated
           setTimeout(() => {
@@ -59,9 +70,11 @@ export function FoundingMemberCelebration({ onCelebrationComplete }: FoundingMem
             setShowWelcome(true);
             setHasTriggered(true);
             
-            // Mark celebration as seen
-            localStorage.setItem(celebrationKey, 'true');
-            console.log('🎉 Celebration marked as seen in localStorage');
+            // Mark celebration as seen (but not for Platform Owner during testing)
+            if (user.platformRole !== 'platform_owner') {
+              localStorage.setItem(celebrationKey, 'true');
+            }
+            console.log('🎉 Celebration triggered - showing celebration components');
             
             // Hide celebration after 6 seconds for better timing
             setTimeout(() => {

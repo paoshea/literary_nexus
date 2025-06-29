@@ -206,8 +206,8 @@ function Router() {
 
   return (
     <AppLayout>
-      {/* Tier celebration disabled in external browsers to prevent infinite loops */}
-      {window.location.hostname.includes('replit') && <TierCelebration trigger={!!user} />}
+      {/* Tier celebration enabled for testing */}
+      <TierCelebration trigger={!!user} />
       <Switch>
         <Route path="/" component={Home} />
         <Route path="/home" component={Home} />
