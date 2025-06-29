@@ -31,7 +31,7 @@ export class FixedDatabaseStorage {
         const nextDate = new Date(checkDate);
         nextDate.setDate(checkDate.getDate() + 1);
         
-        const hasSession = recentSessions.some(session => {
+        const hasSession = recentSessions.some((session: any) => {
           const sessionDate = new Date(session.startedAt);
           return sessionDate >= checkDate && sessionDate < nextDate;
         });

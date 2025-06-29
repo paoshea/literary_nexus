@@ -1,6 +1,6 @@
 import { db } from './db';
 import { tags, contentTags, books, users, type User } from '../shared/schema';
-import { eq, sql, and, or, desc, asc, like, inArray } from 'drizzle-orm';
+import { eq, sql, and, or, desc, asc, like, inArray, ne } from 'drizzle-orm';
 import { aiService } from './ai-service';
 
 export interface TagSuggestion {
@@ -703,26 +703,24 @@ Format as JSON array:
 
   private async getRelatedTags(tag: string, limit: number): Promise<string[]> {
     try {
-      // Find tags that often appear together
-      const related = await db
-        .select({
-          relatedTag: sql<string>`t2.name`,
-          cooccurrence: sql<number>`COUNT(*)`
-        })
-        .from(contentTags.as('ct1'))
-        .innerJoin(tags.as('t1'), eq(sql`ct1.tag_id`, sql`t1.id`))
-        .innerJoin(contentTags.as('ct2'), and(
-          eq(sql`ct1.content_id`, sql`ct2.content_id`),
-          eq(sql`ct1.content_type`, sql`ct2.content_type`),
-          sql`ct1.tag_id != ct2.tag_id`
-        ))
-        .innerJoin(tags.as('t2'), eq(sql`ct2.tag_id`, sql`t2.id`))
-        .where(eq(sql`t1.name`, tag))
-        .groupBy(sql`t2.name`)
-        .orderBy(desc(sql`COUNT(*)`))
-        .limit(limit);
+      // Find tags that often appear together - simplified approach
+      const relatedTagsResult = await db.execute(sql`
+        SELECT t2.name as related_tag, COUNT(*) as cooccurrence
+        FROM content_tags ct1
+        INNER JOIN tags t1 ON ct1.tag_id = t1.id
+        INNER JOIN content_tags ct2 ON (
+          ct1.content_id = ct2.content_id 
+          AND ct1.content_type = ct2.content_type 
+          AND ct1.tag_id != ct2.tag_id
+        )
+        INNER JOIN tags t2 ON ct2.tag_id = t2.id
+        WHERE t1.name = ${tag}
+        GROUP BY t2.name
+        ORDER BY COUNT(*) DESC
+        LIMIT ${limit}
+      `);
 
-      return related.map(r => r.relatedTag);
+      return relatedTagsResult.rows.map((row: any) => row.related_tag);
 
     } catch (error) {
       console.warn('Failed to get related tags:', error);
@@ -799,7 +797,7 @@ Format as JSON array:
         .innerJoin(tags, eq(contentTags.tagId, tags.id))
         .innerJoin(books, and(
           eq(contentTags.contentId, books.id),
-          eq(books.userId, userId)
+          eq(books.authorId, userId)
         ))
         .groupBy(contentTags.contentType, tags.category);
 
