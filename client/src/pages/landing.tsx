@@ -252,24 +252,24 @@ export default function Landing() {
                               <Icon className="w-8 h-8 text-white" />
                             </div>
                             <div>
-                              <h3 className="text-3xl font-serif font-bold text-gray-900 dark:text-gray-100">
+                              <h3 className="text-3xl font-serif font-bold text-white">
                                 {audience.title}
                               </h3>
-                              <p className="text-lg text-gray-600 dark:text-gray-400">
+                              <p className="text-lg text-white/80">
                                 {audience.subtitle}
                               </p>
                             </div>
                           </div>
                           
-                          <p className="text-xl text-gray-700 dark:text-gray-300 leading-relaxed">
+                          <p className="text-xl text-white/90 leading-relaxed">
                             {audience.description}
                           </p>
                           
                           <div className="grid gap-3">
                             {audience.features.map((feature, index) => (
                               <div key={index} className="flex items-center gap-3">
-                                <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
-                                <span className="text-gray-700 dark:text-gray-300">{feature}</span>
+                                <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0" />
+                                <span className="text-white/90">{feature}</span>
                               </div>
                             ))}
                           </div>
