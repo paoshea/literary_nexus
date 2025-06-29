@@ -745,7 +745,7 @@ export class AchievementService {
       if (recentSessions.length === 0) return 0;
 
       // Calculate consecutive days
-      const uniqueDates = Array.from(new Set(recentSessions.map((s: any) => s.date))).sort().reverse();
+      const uniqueDates = Array.from(new Set(recentSessions.map((s: { date: string }) => s.date))).sort().reverse();
       let streak = 0;
       let currentDate = new Date();
       currentDate.setHours(0, 0, 0, 0);

@@ -344,7 +344,7 @@ export class ExportService {
           type: 'table',
           data: {
             headers: ['Period', 'Revenue', 'Growth'],
-            rows: revenueData.monthlyTrends.map(trend => [
+            rows: revenueData.monthlyTrends.map((trend: any) => [
               trend.month,
               `$${trend.revenue}`,
               `${trend.growth}%`
@@ -356,7 +356,7 @@ export class ExportService {
           type: 'table',
           data: {
             headers: ['Tier', 'Active Subscriptions', 'Revenue'],
-            rows: revenueData.subscriptionBreakdown.map(sub => [
+            rows: revenueData.subscriptionBreakdown.map((sub: any) => [
               sub.tier,
               sub.count,
               `$${sub.revenue}`
