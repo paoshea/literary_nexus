@@ -449,19 +449,27 @@ export const chapterCollaborationHistory = pgTable("chapter_collaboration_histor
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Notifications for real-time updates
+// Enhanced notifications for real-time updates and gamification
 export const notifications = pgTable("notifications", {
-  id: serial("id").primaryKey(),
+  id: varchar("id").primaryKey(),
   userId: varchar("user_id").notNull().references(() => users.id),
-  type: varchar("type").notNull(), // 'message', 'book_update', 'author_activity', 'live_session', 'forum_reply', 'new_user_signup', 'family_book_contribution'
+  type: varchar("type").notNull(), // 'achievement', 'level_up', 'milestone', 'daily_summary', 'weekly_highlight', 'monthly_report', 'message', 'book_update', 'author_activity', 'live_session', 'forum_reply', 'new_user_signup', 'family_book_contribution'
   title: varchar("title").notNull(),
-  content: text("content").notNull(),
+  message: text("message").notNull(),
+  data: text("data"), // JSON string for additional data
+  priority: varchar("priority").default("normal"), // 'low', 'normal', 'high', 'urgent'
   isRead: boolean("is_read").default(false),
   actionUrl: varchar("action_url"),
+  scheduledFor: timestamp("scheduled_for"),
   metadata: jsonb("metadata"), // Store additional data like bookId, authorName, etc.
   organizationId: integer("organization_id").references(() => organizations.id),
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => [
+  index("idx_notifications_user").on(table.userId),
+  index("idx_notifications_type").on(table.type),
+  index("idx_notifications_read").on(table.isRead),
+  index("idx_notifications_scheduled").on(table.scheduledFor),
+]);
 
 // User subscriptions for individual users
 export const userSubscriptions = pgTable("user_subscriptions", {
