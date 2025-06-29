@@ -1390,7 +1390,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Notification API routes (Platform Owner only)
-  app.get('/api/notifications', isAuthenticatedWithBypass, async (req: any, res) => {
+  app.get('/api/notifications', isAuthenticatedWithBypass, async (req: Request, res: Response) => {
     try {
       // Handle both OAuth and email/password sessions
       let userId;
@@ -1419,7 +1419,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/notifications/:notificationId/read', isAuthenticatedWithBypass, async (req: any, res) => {
+  app.patch('/api/notifications/:notificationId/read', isAuthenticatedWithBypass, async (req: Request, res: Response) => {
     try {
       // Handle both OAuth and email/password sessions
       let userId;
@@ -1446,7 +1446,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/notifications/mark-all-read', isAuthenticated, async (req: any, res) => {
+  app.patch('/api/notifications/mark-all-read', isAuthenticated, async (req: Request, res: Response) => {
     try {
       // Handle both OAuth and email/password sessions
       let userId;
@@ -1472,7 +1472,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/notifications/unread-count', isAuthenticatedWithBypass, async (req: any, res) => {
+  app.get('/api/notifications/unread-count', isAuthenticatedWithBypass, async (req: Request, res: Response) => {
     try {
       // Handle both OAuth and email/password sessions
       let userId;
@@ -1493,7 +1493,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Submission workflow API routes
-  app.post('/api/books/:bookId/submit', isAuthenticated, async (req: any, res) => {
+  app.post('/api/books/:bookId/submit', isAuthenticated, async (req: Request, res: Response) => {
     try {
       // Handle both OAuth and email/password authentication
       const userId = req.user.id || req.user.id;
@@ -1507,7 +1507,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/books/:bookId/review', isAuthenticated, async (req: any, res) => {
+  app.post('/api/books/:bookId/review', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const userId = req.user.id || req.user.id;
       const bookId = parseInt(req.params.bookId);
@@ -1528,7 +1528,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get submission history for all user's books
-  app.get('/api/submissions/history', isAuthenticated, async (req: any, res) => {
+  app.get('/api/submissions/history', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const userId = req.user.id || req.user.id;
       
@@ -1576,7 +1576,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Enhanced Messaging API routes
-  app.get('/api/messages/conversations', isAuthenticated, async (req: any, res) => {
+  app.get('/api/messages/conversations', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const userId = req.user.id || req.user.id;
       if (!userId) {
