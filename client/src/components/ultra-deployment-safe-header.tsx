@@ -107,8 +107,9 @@ export function UltraDeploymentSafeHeader() {
       key: "self-publishing",
       label: "Self-Publishing",
       items: [
-        { path: "/self-publishing-marketplace", label: "Self-Publishing Marketplace", desc: "Publish and sell your books" },
-        { path: "/submissions", label: "Submissions", desc: "Manuscript submission system" },
+        { path: "/self-publishing-marketplace", label: "Marketplace", desc: "Publish and sell books" },
+        { path: "/book-submission", label: "Book Submission", desc: "Submit books for publishing" },
+        { path: "/self-publishing-workflow", label: "Publishing Workflow", desc: "Automated publishing process with budget templates" },
         { path: "/docs/SELF_PUBLISHER.md", label: "Self-Publisher Guide", desc: "Complete self-publisher business documentation" }
       ]
     },
@@ -116,10 +117,10 @@ export function UltraDeploymentSafeHeader() {
       key: "publishing",
       label: "Publishing",
       items: [
-        { path: "/enhanced-publisher-dashboard", label: "Publishing Dashboard", desc: "Advanced publisher tools with Overview/Authors/Revenue/Submissions" },
-        { path: "/publisher-organizations", label: "Publisher Organizations", desc: "Enterprise publishing management" },
-        { path: "/payment-management", label: "Payment Systems", desc: "Revenue processing" },
-        { path: "/docs/PUBLISHER.md", label: "Publisher Guide", desc: "Complete publisher organizational documentation" }
+        { path: "/publisher-dashboard", label: "Publishing Dashboard", desc: "Advanced publisher tools with Overview/Analytics/Market Intelligence" },
+        { path: "/organizations", label: "Organizations", desc: "Manage publishing organizations" },
+        { path: "/payment-systems", label: "Payment Systems", desc: "Revenue processing" },
+        { path: "/publisher-guide", label: "Publisher Guide", desc: "Complete publisher organizational documentation" }
       ]
     },
 
