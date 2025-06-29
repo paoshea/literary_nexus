@@ -217,14 +217,14 @@ export default function Landing() {
           </div>
 
           <Tabs defaultValue="readers" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 lg:grid-cols-4 h-auto p-1">
+            <TabsList className="grid w-full grid-cols-2 lg:grid-cols-4 h-auto p-1 bg-white/10 backdrop-blur-sm border border-white/20">
               {audiences.map((audience) => {
                 const Icon = audience.icon;
                 return (
                   <TabsTrigger 
                     key={audience.id} 
                     value={audience.id}
-                    className="flex flex-col items-center gap-2 p-4 data-[state=active]:bg-white data-[state=active]:shadow-md"
+                    className="flex flex-col items-center gap-2 p-4 text-gray-700 dark:text-gray-300 data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-md hover:bg-white/20 transition-all duration-200"
                   >
                     <Icon className="w-6 h-6" />
                     <span className="text-sm font-medium">{audience.title}</span>
@@ -402,10 +402,11 @@ export default function Landing() {
       </section>
 
       {/* Pricing Section */}
-      <section id="pricing" className="py-20 bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-800 dark:to-gray-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section id="pricing" className="py-20 glass-bg relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-purple-500/5"></div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center mb-16">
-            <h2 className="text-4xl lg:text-5xl font-serif font-bold text-gray-900 dark:text-gray-100 mb-6">
+            <h2 className="text-4xl lg:text-5xl font-serif font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-6">
               Transparent Pricing for Every Need
             </h2>
             <p className="text-xl text-gray-600 dark:text-gray-300 max-w-3xl mx-auto">
