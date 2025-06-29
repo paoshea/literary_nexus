@@ -832,6 +832,25 @@ export default function DemoOnboarding() {
                   </CardContent>
                 </Card>
               </div>
+              
+              {/* Demo System Integration */}
+              <Card className="bg-gradient-to-r from-purple-50 to-indigo-50 border-2 border-purple-200">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-lg font-semibold text-purple-900 mb-2">Explore More Features</h3>
+                      <p className="text-purple-700">Access our comprehensive demo system with 9+ interactive features including analytics, AI tools, and collaboration features.</p>
+                    </div>
+                    <Button 
+                      onClick={() => window.location.href = '/demo-system'}
+                      className="bg-purple-600 hover:bg-purple-700 text-white"
+                    >
+                      <Sparkles className="w-4 h-4 mr-2" />
+                      Full Demo System
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           )}
         </div>
