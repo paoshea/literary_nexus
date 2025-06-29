@@ -337,8 +337,8 @@ export class SubscriptionBackend {
 
       // Update subscription
       await this.updateSubscriptionStatus(user.id, subscription.status, {
-        currentPeriodStart: new Date(subscription.current_period_start * 1000),
-        currentPeriodEnd: new Date(subscription.current_period_end * 1000),
+        currentPeriodStart: new Date((subscription as any).current_period_start * 1000),
+        currentPeriodEnd: new Date((subscription as any).current_period_end * 1000),
       });
 
       // Log event
@@ -378,7 +378,7 @@ export class SubscriptionBackend {
 
   private async handlePaymentSucceeded(invoice: Stripe.Invoice): Promise<boolean> {
     try {
-      if (!invoice.subscription) return true;
+      if (!(invoice as any).subscription) return true;
 
       const [user] = await db
         .select()
@@ -391,7 +391,7 @@ export class SubscriptionBackend {
       // Record payment
       await db.insert(paymentHistory).values({
         userId: user.id,
-        stripePaymentIntentId: invoice.payment_intent as string,
+        stripePaymentIntentId: (invoice as any).payment_intent as string,
         amount: invoice.amount_paid / 100, // Convert from cents
         currency: invoice.currency,
         status: 'succeeded',
@@ -467,6 +467,7 @@ export class SubscriptionBackend {
       if (!subscription) return false;
 
       return subscription.status === 'active' && 
+             subscription.currentPeriodEnd && 
              new Date() < subscription.currentPeriodEnd;
     } catch (error) {
       console.error("Error checking subscription status:", error);
