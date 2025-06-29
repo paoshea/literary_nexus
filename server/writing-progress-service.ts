@@ -465,11 +465,11 @@ class WritingProgressService {
       const emailSubject = `🎯 Daily Writing Goal Achieved - ${progressData.wordsWritten} words!`;
       const emailBody = this.createDailyGoalEmailTemplate(user, progressData, goalTarget, encouragementMessage);
       
-      await emailService.sendEmail(
-        user.email!,
-        emailSubject,
-        emailBody
-      );
+      await emailService.sendEmail({
+        to: user.email!,
+        subject: emailSubject,
+        html: emailBody
+      });
     }
 
     console.log(`Daily goal notification sent to user ${userId}: ${progressData.wordsWritten} words`);
@@ -563,7 +563,7 @@ class WritingProgressService {
    */
   async generateWeeklyProgressSummary(userId: string): Promise<void> {
     const user = await storage.getUser(userId);
-    if (!user || !['author', 'self_publisher', 'publisher'].includes(user.subscriptionTier)) {
+    if (!user || !user.subscriptionTier || !['author', 'self_publisher', 'publisher'].includes(user.subscriptionTier || '')) {
       return;
     }
 
@@ -625,11 +625,11 @@ class WritingProgressService {
         insight: weeklyInsight
       });
       
-      await emailService.sendEmail(
-        user.email!,
-        emailSubject,
-        emailBody
-      );
+      await emailService.sendEmail({
+        to: user.email!,
+        subject: emailSubject,
+        html: emailBody
+      });
     }
 
     console.log(`Weekly summary sent to user ${userId}: ${stats.totalWords} words`);
@@ -928,7 +928,7 @@ class WritingProgressService {
    */
   async setWritingGoal(userId: string, goalType: string, targetValue: number, deadline?: Date): Promise<void> {
     const user = await storage.getUser(userId);
-    if (!user || !['author', 'self_publisher', 'publisher'].includes(user.subscriptionTier)) {
+    if (!user || !user.subscriptionTier || !['author', 'self_publisher', 'publisher'].includes(user.subscriptionTier || '')) {
       throw new Error('User not authorized for writing goals');
     }
 
