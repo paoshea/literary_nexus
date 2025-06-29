@@ -564,24 +564,30 @@ export default function SelfPublishingMarketplace() {
   }
 
   return (
-    <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8 pt-20 lg:pt-16 space-y-4 sm:space-y-8">
-      {/* Header */}
-      <div className="flex flex-col space-y-3 sm:space-y-4 lg:flex-row lg:items-center lg:justify-between lg:space-y-0">
-        <div>
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-gray-100">
-            Self-Publisher's Marketplace
-          </h1>
-          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 mt-1 sm:mt-2">
-            Publish and monetize your books in our collaborative ecosystem
-          </p>
-        </div>
-        <Dialog open={showPublishDialog} onOpenChange={setShowPublishDialog}>
-          <DialogTrigger asChild>
-            <Button className="w-full lg:w-auto">
-              <Plus className="h-4 w-4 mr-2" />
-              Publish Now
-            </Button>
-          </DialogTrigger>
+    <div className="min-h-screen bg-literary pt-20 lg:pt-16">
+      <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8 space-y-4 sm:space-y-8">
+        {/* Enhanced Header with Literary Glassmorphic Styling */}
+        <div className="flex flex-col space-y-3 sm:space-y-4 lg:flex-row lg:items-center lg:justify-between lg:space-y-0 content-reveal">
+          <div>
+            <div className="flex items-center space-x-4 mb-2">
+              <div className="w-12 h-12 glass-widget bg-gradient-to-br from-green-100/80 to-green-200/60 rounded-xl shadow-lg flex items-center justify-center">
+                <ShoppingCart className="h-6 w-6 text-green-600" />
+              </div>
+              <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold text-primary-amber">
+                Self-Publisher's Marketplace
+              </h1>
+            </div>
+            <p className="font-body text-sm sm:text-base text-text-secondary mt-1 sm:mt-2">
+              Publish and monetize your books in our collaborative ecosystem
+            </p>
+          </div>
+          <Dialog open={showPublishDialog} onOpenChange={setShowPublishDialog}>
+            <DialogTrigger asChild>
+              <Button className="glass-button touch-target font-body font-semibold w-full lg:w-auto">
+                <Plus className="h-4 w-4 mr-2" />
+                Publish Now
+              </Button>
+            </DialogTrigger>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>Publish Your Book</DialogTitle>
@@ -599,21 +605,21 @@ export default function SelfPublishingMarketplace() {
         </Dialog>
       </div>
 
-      {/* Stats Overview */}
-      {renderStatsCards()}
+        {/* Enhanced Stats Overview */}
+        {renderStatsCards()}
 
-      {/* Main Content Tabs */}
-      <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4 sm:space-y-6">
-        <TabsList className={`grid w-full ${user?.email === 'philip.a.oshea@gmail.com' ? 'grid-cols-3 sm:grid-cols-3 lg:grid-cols-6' : 'grid-cols-3 sm:grid-cols-3 lg:grid-cols-5'} gap-0.5 sm:gap-1 p-1`}>
-          <TabsTrigger value="browse" className="text-xs sm:text-sm px-2 py-1.5">Browse</TabsTrigger>
-          <TabsTrigger value="my-books" className="text-xs sm:text-sm px-2 py-1.5">My Books</TabsTrigger>
-          <TabsTrigger value="library" className="text-xs sm:text-sm px-2 py-1.5">Library</TabsTrigger>
-          <TabsTrigger value="wishlist" className="text-xs sm:text-sm px-2 py-1.5">Wishlist</TabsTrigger>
-          <TabsTrigger value="analytics" className="text-xs sm:text-sm px-2 py-1.5">Analytics</TabsTrigger>
-          {user?.email === 'philip.a.oshea@gmail.com' && (
-            <TabsTrigger value="tests" className="text-xs sm:text-sm px-2 py-1.5">Tests</TabsTrigger>
-          )}
-        </TabsList>
+        {/* Enhanced Main Content Tabs with Glassmorphic Styling */}
+        <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4 sm:space-y-6">
+          <TabsList className={`glass-card grid w-full ${user?.email === 'philip.a.oshea@gmail.com' ? 'grid-cols-3 sm:grid-cols-3 lg:grid-cols-6' : 'grid-cols-3 sm:grid-cols-3 lg:grid-cols-5'} gap-0.5 sm:gap-1 p-1`}>
+            <TabsTrigger value="browse" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Browse</TabsTrigger>
+            <TabsTrigger value="my-books" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">My Books</TabsTrigger>
+            <TabsTrigger value="library" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Library</TabsTrigger>
+            <TabsTrigger value="wishlist" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Wishlist</TabsTrigger>
+            <TabsTrigger value="analytics" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Analytics</TabsTrigger>
+            {user?.email === 'philip.a.oshea@gmail.com' && (
+              <TabsTrigger value="tests" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Tests</TabsTrigger>
+            )}
+          </TabsList>
 
         <TabsContent value="browse" className="space-y-6">
           {/* Search and Filters */}
@@ -1063,6 +1069,7 @@ export default function SelfPublishingMarketplace() {
           </TabsContent>
         )}
       </Tabs>
+      </div>
     </div>
   );
 }

@@ -37,83 +37,96 @@ export default function ReaderDashboard() {
         </Button>
       </div>
 
-      {/* Quick Stats */}
+      {/* Enhanced Quick Stats with Glassmorphic Styling */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Books Owned</CardTitle>
-            <BookOpen className="h-4 w-4 text-muted-foreground" />
+        <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
+          <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 relative z-10">
+            <CardTitle className="font-body text-sm font-medium text-text-primary">Books Owned</CardTitle>
+            <div className="w-8 h-8 glass-widget bg-gradient-to-br from-blue-100/80 to-blue-200/60 rounded-lg flex items-center justify-center">
+              <BookOpen className="h-4 w-4 text-blue-600" />
+            </div>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{ownedBooks?.length || 0}</div>
-            <p className="text-xs text-muted-foreground">Verified books</p>
+          <CardContent className="relative z-10">
+            <div className="font-display text-2xl font-bold text-primary-amber">{Array.isArray(ownedBooks) ? ownedBooks.length : 0}</div>
+            <p className="font-body text-xs text-text-secondary">Verified books</p>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Reading Progress</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+        <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
+          <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 relative z-10">
+            <CardTitle className="font-body text-sm font-medium text-text-primary">Reading Progress</CardTitle>
+            <div className="w-8 h-8 glass-widget bg-gradient-to-br from-green-100/80 to-green-200/60 rounded-lg flex items-center justify-center">
+              <TrendingUp className="h-4 w-4 text-green-600" />
+            </div>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">78%</div>
-            <p className="text-xs text-muted-foreground">Average completion</p>
+          <CardContent className="relative z-10">
+            <div className="font-display text-2xl font-bold text-primary-amber">78%</div>
+            <p className="font-body text-xs text-text-secondary">Average completion</p>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Author Chats</CardTitle>
-            <MessageCircle className="h-4 w-4 text-muted-foreground" />
+        <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
+          <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 relative z-10">
+            <CardTitle className="font-body text-sm font-medium text-text-primary">Author Chats</CardTitle>
+            <div className="w-8 h-8 glass-widget bg-gradient-to-br from-purple-100/80 to-purple-200/60 rounded-lg flex items-center justify-center">
+              <MessageCircle className="h-4 w-4 text-purple-600" />
+            </div>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{recentMessages?.length || 0}</div>
-            <p className="text-xs text-muted-foreground">Active conversations</p>
+          <CardContent className="relative z-10">
+            <div className="font-display text-2xl font-bold text-primary-amber">{Array.isArray(recentMessages) ? recentMessages.length : 0}</div>
+            <p className="font-body text-xs text-text-secondary">Active conversations</p>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Community Points</CardTitle>
-            <Star className="h-4 w-4 text-muted-foreground" />
+        <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
+          <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 relative z-10">
+            <CardTitle className="font-body text-sm font-medium text-text-primary">Community Points</CardTitle>
+            <div className="w-8 h-8 glass-widget bg-gradient-to-br from-amber-100/80 to-amber-200/60 rounded-lg flex items-center justify-center">
+              <Star className="h-4 w-4 text-amber-600" />
+            </div>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">2,340</div>
-            <p className="text-xs text-muted-foreground">From discussions</p>
+          <CardContent className="relative z-10">
+            <div className="font-display text-2xl font-bold text-primary-amber">2,340</div>
+            <p className="font-body text-xs text-text-secondary">From discussions</p>
           </CardContent>
         </Card>
       </div>
 
       <Tabs defaultValue="library" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="library">My Library</TabsTrigger>
-          <TabsTrigger value="progress">Reading Progress</TabsTrigger>
-          <TabsTrigger value="messages">Messages</TabsTrigger>
-          <TabsTrigger value="community">Community</TabsTrigger>
+        <TabsList className="glass-card">
+          <TabsTrigger value="library" className="font-body touch-target">My Library</TabsTrigger>
+          <TabsTrigger value="progress" className="font-body touch-target">Reading Progress</TabsTrigger>
+          <TabsTrigger value="messages" className="font-body touch-target">Messages</TabsTrigger>
+          <TabsTrigger value="community" className="font-body touch-target">Community</TabsTrigger>
         </TabsList>
 
         <TabsContent value="library" className="space-y-6">
           <div className="flex justify-between items-center">
-            <h2 className="text-2xl font-semibold">Your Books</h2>
-            <Button variant="outline">
+            <h2 className="font-display text-2xl font-semibold text-primary-amber">Your Books</h2>
+            <Button variant="outline" className="glass-button border-primary-amber/50 text-primary-amber hover:bg-primary-amber/10 font-body touch-target">
               <Plus className="h-4 w-4 mr-2" />
               Add Book
             </Button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {ownedBooks?.length > 0 ? (
+            {Array.isArray(ownedBooks) && ownedBooks.length > 0 ? (
               ownedBooks.map((ownership: any) => (
-                <Card key={ownership.id} className="hover:shadow-lg transition-shadow">
-                  <CardContent className="p-6">
+                <Card key={ownership.id} className="glass-card group hover:glass-hover-effect content-reveal swipeable">
+                  <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+                  <CardContent className="p-6 relative z-10">
                     <div className="flex items-start gap-4">
-                      <div className="w-16 h-20 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
-                        <BookOpen className="h-8 w-8 text-white" />
+                      <div className="w-16 h-20 glass-widget bg-gradient-to-br from-blue-100/80 to-purple-200/60 rounded-lg flex items-center justify-center shadow-lg">
+                        <BookOpen className="h-8 w-8 text-blue-600" />
                       </div>
                       <div className="flex-1">
-                        <h3 className="font-semibold mb-1">{ownership.book?.title}</h3>
-                        <p className="text-sm text-muted-foreground mb-2">{ownership.book?.author}</p>
-                        <Badge variant="secondary" className="mb-3">
+                        <h3 className="font-display font-semibold mb-1 text-primary-amber">{ownership.book?.title}</h3>
+                        <p className="font-body text-sm text-text-secondary mb-2">{ownership.book?.author}</p>
+                        <Badge variant="secondary" className="glass-widget bg-primary-amber/20 text-primary-amber border-primary-amber/30 font-body mb-3">
                           {ownership.book?.category}
                         </Badge>
                         <div className="space-y-2">
