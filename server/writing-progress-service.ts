@@ -248,7 +248,7 @@ class WritingProgressService {
       .where(
         and(
           eq(userAnalytics.userId, userId),
-          gte(userAnalytics.date, weekAgo)
+          gte(userAnalytics.date, weekAgo.toISOString().split('T')[0])
         )
       );
 
@@ -492,7 +492,7 @@ class WritingProgressService {
       .where(
         and(
           eq(userAnalytics.userId, userId),
-          gte(userAnalytics.date, threeDaysAgo),
+          gte(userAnalytics.date, threeDaysAgo.toISOString().split('T')[0]),
           gte(userAnalytics.wordsWritten, 1)
         )
       );
@@ -575,13 +575,13 @@ class WritingProgressService {
         totalWords: sum(userAnalytics.wordsWritten),
         totalChapters: sum(userAnalytics.chaptersCompleted),
         writingDays: count(userAnalytics.id),
-        avgSession: avg(userAnalytics.averageSessionLength)
+        avgEngagement: avg(userAnalytics.engagementScore)
       })
       .from(userAnalytics)
       .where(
         and(
           eq(userAnalytics.userId, userId),
-          gte(userAnalytics.date, weekAgo),
+          gte(userAnalytics.date, weekAgo.toISOString().split('T')[0]),
           gte(userAnalytics.wordsWritten, 1)
         )
       );
@@ -889,8 +889,8 @@ class WritingProgressService {
       .select({
         totalWords: sum(userAnalytics.wordsWritten),
         totalChapters: sum(userAnalytics.chaptersCompleted),
-        totalSessions: sum(userAnalytics.sessionsCount),
-        avgSessionLength: avg(userAnalytics.averageSessionLength),
+        totalRecords: count(userAnalytics.id),
+        avgEngagement: avg(userAnalytics.engagementScore),
         writingDays: count(userAnalytics.id)
       })
       .from(userAnalytics)
