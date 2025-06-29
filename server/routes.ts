@@ -67,7 +67,7 @@ import { dashboardDataService } from './dashboard-data-service';
 import { optimizedDbService } from './optimized-db';
 import { cacheService } from './cache-service';
 import { aiTagSuggestionService } from './ai-tag-suggestion-service';
-import enhancedPublishingApi from './enhanced-publishing-api';
+import { PublishingEcosystemService } from './publishing-ecosystem-service';
 
 // Helper functions for smart tag categorization
 function getSmartCategory(tagName: string): string {
@@ -10067,8 +10067,91 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Enhanced Publishing API Routes Integration
-  app.use('/api/publishing', enhancedPublishingApi);
+  // Publishing Ecosystem API Routes Integration
+  const publishingService = new PublishingEcosystemService(storage);
+
+  // Traditional Publisher Organization Management
+  app.post('/api/publishing/publisher/organizations', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const result = await publishingService.createPublisherOrganization(req.body);
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ success: false, error: 'Failed to create publisher organization' });
+    }
+  });
+
+  app.get('/api/publishing/publisher/organizations/:id/dashboard', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const organizationId = parseInt(req.params.id);
+      const result = await publishingService.getPublisherDashboard(organizationId);
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ success: false, error: 'Failed to load publisher dashboard' });
+    }
+  });
+
+  // Self-Publishing Project Management
+  app.post('/api/publishing/self-publishing/projects', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const projectData = {
+        ...req.body,
+        userId: req.user.id,
+        timeline: req.body.timeline || {}
+      };
+      const result = await publishingService.createSelfPublishingProject(projectData);
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ success: false, error: 'Failed to create self-publishing project' });
+    }
+  });
+
+  // Publishing Analytics
+  app.get('/api/publishing/analytics/:userId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { userId } = req.params;
+      const timeframe = (req.query.timeframe as string) || 'month';
+      const result = await publishingService.getPublishingAnalytics(userId, timeframe);
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ success: false, error: 'Failed to get publishing analytics' });
+    }
+  });
+
+  // Market Intelligence
+  app.get('/api/publishing/market-intelligence/:genre', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { genre } = req.params;
+      const { subgenre } = req.query;
+      const result = await publishingService.getMarketIntelligence(genre, subgenre as string);
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ success: false, error: 'Failed to get market intelligence' });
+    }
+  });
+
+  // Pricing Optimization
+  app.post('/api/publishing/pricing/:bookId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const bookId = parseInt(req.params.bookId);
+      const { currentPrice, genre } = req.body;
+      const result = await publishingService.optimizePricing(bookId, currentPrice, genre);
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ success: false, error: 'Failed to optimize pricing' });
+    }
+  });
+
+  // Business Plan Generation
+  app.post('/api/publishing/business-plan/:userId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { userId } = req.params;
+      const { goals } = req.body;
+      const result = await publishingService.generateBusinessPlan(userId, goals);
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ success: false, error: 'Failed to generate business plan' });
+    }
+  });
 
 
 

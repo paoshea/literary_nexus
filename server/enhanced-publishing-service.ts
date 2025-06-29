@@ -6,6 +6,11 @@ export class EnhancedPublishingService {
   constructor(private storage: DatabaseStorage) {}
 
   // =============================================================================
+  // PLACEHOLDER METHODS FOR PUBLISHING ECOSYSTEM
+  // These will be implemented as storage methods are extended
+  // =============================================================================
+
+  // =============================================================================
   // TRADITIONAL PUBLISHER ORGANIZATION MANAGEMENT
   // =============================================================================
 
@@ -21,17 +26,12 @@ export class EnhancedPublishingService {
     try {
       const organizationCode = this.generateOrganizationCode();
       
-      const organization = await this.storage.createPublisherOrganization({
-        ...data,
-        organizationCode,
-        subscriptionStatus: 'active',
-        authorLimit: data.authorLimit || this.getDefaultLimits(data.tier).authors,
-        reviewerLimit: data.reviewerLimit || this.getDefaultLimits(data.tier).reviewers,
-        submissionLimit: data.submissionLimit || this.getDefaultLimits(data.tier).submissions,
-        customBranding: data.tier === 'enterprise',
-        apiAccess: data.tier !== 'independent',
-        whiteLabel: data.tier === 'enterprise',
-        dedicatedSupport: data.tier === 'enterprise',
+      // Use existing organization creation method with enhanced data
+      const organization = await this.storage.createOrganization({
+        name: data.name,
+        description: `${data.tier} publishing organization`,
+        type: 'publisher',
+        ownerId: data.ownerId,
       });
 
       return { success: true, organization };

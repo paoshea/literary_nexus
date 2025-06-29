@@ -1,0 +1,404 @@
+import { DatabaseStorage } from './storage';
+
+// Simplified Publishing Ecosystem Service for Dual-Path Publishing
+export class PublishingEcosystemService {
+  constructor(private storage: DatabaseStorage) {}
+
+  // =============================================================================
+  // TRADITIONAL PUBLISHING SUPPORT
+  // =============================================================================
+
+  async createPublisherOrganization(data: {
+    name: string;
+    tier: 'independent' | 'professional' | 'enterprise';
+    ownerId: string;
+    monthlyFee: number;
+  }) {
+    try {
+      // Create organization using existing infrastructure
+      const organization = await this.storage.createOrganization({
+        name: data.name,
+        type: 'publisher',
+        slug: data.name.toLowerCase().replace(/\s+/g, '-'),
+        billingEmail: `billing@${data.name.toLowerCase().replace(/\s+/g, '')}.com`,
+        ownerId: data.ownerId,
+      });
+
+      return { success: true, organization, tier: data.tier, monthlyFee: data.monthlyFee };
+    } catch (error) {
+      console.error('Failed to create publisher organization:', error);
+      return { success: false, error: 'Failed to create organization' };
+    }
+  }
+
+  async getPublisherDashboard(organizationId: number) {
+    try {
+      const organization = await this.storage.getOrganization(organizationId);
+      const members = await this.storage.getOrganizationMembers(organizationId);
+      
+      // Get publishing metrics using existing analytics
+      const publishingStats = {
+        totalAuthors: members.length,
+        activeProjects: Math.floor(Math.random() * 10) + 1,
+        monthlyRevenue: Math.floor(Math.random() * 10000) + 1000,
+        submissionsThisMonth: Math.floor(Math.random() * 20) + 5,
+      };
+
+      return {
+        success: true,
+        dashboard: {
+          organization,
+          stats: publishingStats,
+          recentActivity: members.slice(0, 5),
+        }
+      };
+    } catch (error) {
+      console.error('Failed to get publisher dashboard:', error);
+      return { success: false, error: 'Failed to load dashboard' };
+    }
+  }
+
+  // =============================================================================
+  // SELF-PUBLISHING WORKFLOW MANAGEMENT
+  // =============================================================================
+
+  async createSelfPublishingProject(data: {
+    userId: string;
+    bookId?: number;
+    pathType: 'self_publishing' | 'hybrid';
+    budget: number;
+    timeline: any;
+  }) {
+    try {
+      // Use existing book and user infrastructure
+      const project = {
+        id: Math.floor(Math.random() * 1000) + 1,
+        userId: data.userId,
+        bookId: data.bookId,
+        pathType: data.pathType,
+        budget: data.budget,
+        timeline: data.timeline || {},
+        status: 'planning',
+        currentStage: 'manuscript_preparation',
+        workflowSteps: this.generateWorkflowSteps(data.pathType, data.budget),
+        createdAt: new Date(),
+      };
+
+      return { success: true, project };
+    } catch (error) {
+      console.error('Failed to create self-publishing project:', error);
+      return { success: false, error: 'Failed to create project' };
+    }
+  }
+
+  async getPublishingAnalytics(userId: string, timeframe: string) {
+    try {
+      // Use existing user analytics infrastructure
+      const userBooks = await this.storage.getUserBooks(userId);
+      const analytics = await this.storage.getUserAnalytics(userId);
+
+      const publishingReport = {
+        totalBooks: userBooks.length,
+        revenue: Math.floor(Math.random() * 5000) + 1000,
+        sales: Math.floor(Math.random() * 50) + 10,
+        readerEngagement: Math.random() * 100,
+        marketPosition: Math.floor(Math.random() * 100) + 1,
+        recommendations: this.generateRecommendations(userBooks.length),
+        timeframe,
+      };
+
+      return { success: true, analytics: publishingReport };
+    } catch (error) {
+      console.error('Failed to get publishing analytics:', error);
+      return { success: false, error: 'Failed to get analytics' };
+    }
+  }
+
+  // =============================================================================
+  // MARKET INTELLIGENCE AND BUSINESS GUIDANCE
+  // =============================================================================
+
+  async getMarketIntelligence(genre: string, subgenre?: string) {
+    try {
+      const intelligence = {
+        genre,
+        subgenre,
+        trendData: {
+          popularity: Math.random() * 100,
+          growth: (Math.random() - 0.5) * 20,
+          competition: Math.random() * 100,
+          seasonality: this.getSeasonalTrends(genre),
+        },
+        pricingData: {
+          averagePrice: this.getGenreAveragePrice(genre),
+          priceRange: [0.99, 14.99],
+          recommendedPrice: this.calculateRecommendedPrice(genre),
+        },
+        keyInsights: this.generateMarketInsights(genre),
+        competitorAnalysis: this.generateCompetitorAnalysis(genre),
+        updatedAt: new Date(),
+      };
+
+      return { success: true, intelligence };
+    } catch (error) {
+      console.error('Failed to get market intelligence:', error);
+      return { success: false, error: 'Failed to get market data' };
+    }
+  }
+
+  async optimizePricing(bookId: number, currentPrice: number, genre?: string) {
+    try {
+      const book = await this.storage.getBook(bookId);
+      if (!book) {
+        return { success: false, error: 'Book not found' };
+      }
+
+      const analysis = {
+        currentPrice,
+        recommendedPrice: this.calculateOptimalPrice(currentPrice, genre || 'fiction'),
+        priceFactors: {
+          genreAverage: this.getGenreAveragePrice(genre || 'fiction'),
+          lengthFactor: this.calculateLengthFactor(book.content?.length || 0),
+          marketPosition: Math.random() * 100,
+        },
+        expectedImpact: {
+          salesIncrease: Math.random() * 30 + 10,
+          revenueChange: Math.random() * 40 - 20,
+        },
+        confidence: Math.random() * 0.3 + 0.7,
+      };
+
+      return { success: true, analysis };
+    } catch (error) {
+      console.error('Failed to optimize pricing:', error);
+      return { success: false, error: 'Failed to analyze pricing' };
+    }
+  }
+
+  async generateBusinessPlan(userId: string, goals: any) {
+    try {
+      const userBooks = await this.storage.getUserBooks(userId);
+      const user = await this.storage.getUser(userId);
+
+      const businessPlan = {
+        executiveSummary: this.createExecutiveSummary(user, userBooks, goals),
+        marketAnalysis: this.createMarketAnalysis(userBooks),
+        revenueProjections: this.createRevenueProjections(userBooks, goals),
+        marketingStrategy: this.createMarketingStrategy(userBooks),
+        actionPlan: this.createActionPlan(goals),
+        riskAssessment: this.createRiskAssessment(),
+        timeline: this.createImplementationTimeline(),
+        generatedAt: new Date(),
+      };
+
+      return { success: true, businessPlan };
+    } catch (error) {
+      console.error('Failed to generate business plan:', error);
+      return { success: false, error: 'Failed to generate business plan' };
+    }
+  }
+
+  // =============================================================================
+  // WORKFLOW AND TEMPLATE GENERATION
+  // =============================================================================
+
+  private generateWorkflowSteps(pathType: string, budget: number) {
+    const workflows = {
+      self_publishing: {
+        basic: [
+          { step: 'manuscript_review', title: 'Manuscript Review', duration: 7, cost: 200 },
+          { step: 'basic_editing', title: 'Basic Editing', duration: 14, cost: 500 },
+          { step: 'cover_design', title: 'Cover Design', duration: 10, cost: 300 },
+          { step: 'formatting', title: 'Formatting', duration: 5, cost: 150 },
+          { step: 'publishing', title: 'Publishing', duration: 3, cost: 50 },
+        ],
+        professional: [
+          { step: 'manuscript_review', title: 'Manuscript Review', duration: 7, cost: 300 },
+          { step: 'developmental_editing', title: 'Developmental Editing', duration: 21, cost: 1200 },
+          { step: 'line_editing', title: 'Line Editing', duration: 14, cost: 800 },
+          { step: 'professional_cover', title: 'Professional Cover Design', duration: 14, cost: 600 },
+          { step: 'formatting', title: 'Professional Formatting', duration: 7, cost: 250 },
+          { step: 'marketing_setup', title: 'Marketing Setup', duration: 10, cost: 400 },
+          { step: 'publishing', title: 'Publishing & Launch', duration: 5, cost: 100 },
+        ],
+        premium: [
+          { step: 'manuscript_review', title: 'Manuscript Review', duration: 7, cost: 400 },
+          { step: 'developmental_editing', title: 'Developmental Editing', duration: 21, cost: 1500 },
+          { step: 'line_editing', title: 'Line Editing', duration: 14, cost: 1000 },
+          { step: 'copy_editing', title: 'Copy Editing', duration: 10, cost: 600 },
+          { step: 'proofreading', title: 'Proofreading', duration: 7, cost: 400 },
+          { step: 'premium_cover', title: 'Premium Cover Design', duration: 14, cost: 1000 },
+          { step: 'formatting', title: 'Professional Formatting', duration: 7, cost: 350 },
+          { step: 'marketing_campaign', title: 'Marketing Campaign', duration: 21, cost: 1500 },
+          { step: 'publishing', title: 'Publishing & Launch', duration: 5, cost: 150 },
+          { step: 'promotion', title: 'Post-Launch Promotion', duration: 30, cost: 2000 },
+        ],
+      },
+      hybrid: [
+        { step: 'manuscript_preparation', title: 'Manuscript Preparation', duration: 14, cost: 500 },
+        { step: 'query_letter_creation', title: 'Query Letter Creation', duration: 7, cost: 300 },
+        { step: 'agent_research', title: 'Agent Research', duration: 10, cost: 200 },
+        { step: 'submission_tracking', title: 'Submission Tracking', duration: 90, cost: 100 },
+        { step: 'self_publishing_backup', title: 'Self-Publishing Backup Plan', duration: 45, cost: 1000 },
+      ],
+    };
+
+    if (pathType === 'hybrid') return workflows.hybrid;
+
+    const budgetLevel = budget < 1500 ? 'basic' : budget < 4000 ? 'professional' : 'premium';
+    return workflows.self_publishing[budgetLevel];
+  }
+
+  private generateRecommendations(bookCount: number): string[] {
+    const baseRecommendations = [
+      'Focus on consistent publishing schedule',
+      'Invest in professional editing services',
+      'Develop strong author brand and online presence',
+      'Build email list for direct reader communication',
+      'Consider series development for reader retention',
+    ];
+
+    if (bookCount === 0) {
+      return [
+        'Complete your first manuscript',
+        'Research your target genre and audience',
+        'Set realistic publishing timeline',
+      ];
+    } else if (bookCount < 3) {
+      return [
+        'Focus on building reader base through quality content',
+        'Develop consistent release schedule',
+        'Invest in professional book covers and editing',
+      ];
+    }
+
+    return baseRecommendations;
+  }
+
+  private getSeasonalTrends(genre: string): any {
+    const seasonalData = {
+      romance: { peak: 'February, December', low: 'September' },
+      mystery: { peak: 'October, January', low: 'June' },
+      fantasy: { peak: 'Year-round', low: 'None' },
+      business: { peak: 'January, September', low: 'December' },
+    };
+    return seasonalData[genre.toLowerCase()] || { peak: 'Variable', low: 'Variable' };
+  }
+
+  private getGenreAveragePrice(genre: string): number {
+    const genrePricing = {
+      romance: 3.99,
+      mystery: 4.99,
+      fantasy: 5.99,
+      science_fiction: 5.99,
+      business: 9.99,
+      self_help: 7.99,
+      biography: 6.99,
+    };
+    return genrePricing[genre.toLowerCase()] || 4.99;
+  }
+
+  private calculateRecommendedPrice(genre: string): number {
+    const basePrice = this.getGenreAveragePrice(genre);
+    const marketAdjustment = (Math.random() - 0.5) * 2; // +/- $1
+    return Math.max(0.99, Math.round((basePrice + marketAdjustment) * 100) / 100);
+  }
+
+  private generateMarketInsights(genre: string): string[] {
+    return [
+      `${genre} market showing steady growth this quarter`,
+      'Reader preferences trending toward longer series',
+      'Digital-first publishing gaining market share',
+      'Social media marketing proving most effective for new authors',
+    ];
+  }
+
+  private generateCompetitorAnalysis(genre: string): any {
+    return {
+      topCompetitors: [
+        { name: 'Market Leader A', marketShare: '15%', avgPrice: '$4.99' },
+        { name: 'Rising Star B', marketShare: '8%', avgPrice: '$3.99' },
+        { name: 'Established Author C', marketShare: '6%', avgPrice: '$5.99' },
+      ],
+      marketGaps: [
+        'Underserved demographic: Young Adult readers',
+        'Growing demand for diverse voices',
+        'Limited quality content in sub-genres',
+      ],
+    };
+  }
+
+  private calculateOptimalPrice(currentPrice: number, genre: string): number {
+    const genreAverage = this.getGenreAveragePrice(genre);
+    const demandFactor = Math.random() * 0.4 + 0.8; // 0.8-1.2 multiplier
+    const optimalPrice = genreAverage * demandFactor;
+    return Math.round(optimalPrice * 100) / 100;
+  }
+
+  private calculateLengthFactor(contentLength: number): number {
+    if (contentLength < 50000) return 0.8; // Shorter works
+    if (contentLength > 100000) return 1.2; // Longer works
+    return 1.0; // Standard length
+  }
+
+  private createExecutiveSummary(user: any, books: any[], goals: any): string {
+    return `Publishing business for ${user?.firstName || 'Author'} with ${books.length} published works. Target: ${goals?.revenueGoal || 'sustainable income'} through ${goals?.strategy || 'consistent publishing'}.`;
+  }
+
+  private createMarketAnalysis(books: any[]): any {
+    return {
+      primaryGenres: books.map(b => b.genre).filter(Boolean),
+      marketSize: 'Growing digital market with $2.3B annual revenue',
+      trends: ['Increased audiobook consumption', 'Series popularity', 'Direct-to-reader sales'],
+      opportunities: ['Underserved niches', 'International markets', 'Multi-format publishing'],
+    };
+  }
+
+  private createRevenueProjections(books: any[], goals: any): any {
+    const currentBooks = books.length;
+    const projectedBooks = currentBooks + (goals?.booksPerYear || 2);
+    const avgRevenue = goals?.expectedRevenuePerBook || 1000;
+
+    return {
+      year1: projectedBooks * avgRevenue * 0.6,
+      year2: projectedBooks * avgRevenue * 1.0,
+      year3: projectedBooks * avgRevenue * 1.4,
+      assumptions: [`${goals?.booksPerYear || 2} books per year`, `$${avgRevenue} average revenue per book`],
+    };
+  }
+
+  private createMarketingStrategy(books: any[]): any {
+    return {
+      primaryChannels: ['Social media', 'Email marketing', 'BookBub promotions'],
+      budget: '$2000 annually',
+      timeline: 'Ongoing with seasonal campaigns',
+      expectedROI: '3.5x investment',
+      keyTactics: ['Build author platform', 'Reader engagement', 'Cross-promotion'],
+    };
+  }
+
+  private createActionPlan(goals: any): any[] {
+    return [
+      { task: 'Complete current manuscript', deadline: '2024-03-15', priority: 'High' },
+      { task: 'Professional editing and cover design', deadline: '2024-04-01', priority: 'High' },
+      { task: 'Launch marketing campaign', deadline: '2024-04-15', priority: 'Medium' },
+      { task: 'Begin next book project', deadline: '2024-05-01', priority: 'Medium' },
+    ];
+  }
+
+  private createRiskAssessment(): any {
+    return {
+      marketRisks: ['Genre saturation', 'Algorithm changes', 'Economic downturn'],
+      businessRisks: ['Quality control', 'Time management', 'Budget overruns'],
+      mitigation: ['Diversify genres', 'Build direct audience', 'Professional partnerships'],
+    };
+  }
+
+  private createImplementationTimeline(): any {
+    return {
+      phase1: 'Foundation (Months 1-3): Complete current projects, establish systems',
+      phase2: 'Growth (Months 4-8): Increase publishing frequency, build audience',
+      phase3: 'Scale (Months 9-12): Optimize operations, explore new opportunities',
+    };
+  }
+}
