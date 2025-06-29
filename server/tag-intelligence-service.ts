@@ -588,7 +588,7 @@ Format as JSON array:
         .from(contentTags)
         .innerJoin(tags, eq(contentTags.tagId, tags.id))
         .where(and(
-          eq(contentTags.contentId, contentId),
+          eq(contentTags.contentId, parseInt(contentId)),
           eq(contentTags.contentType, contentType)
         ));
 
