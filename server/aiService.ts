@@ -1000,7 +1000,7 @@ Create exactly ${request.chapterCount} chapters with compelling titles and detai
    */
   private buildChapterPrompt(
     request: BookGenerationRequest,
-    outline: { title: string; summary: string },
+    outline: { title: string; summary: string; characters?: Array<{ name: string; role: string; description: string }> },
     chapterOutline: { title: string; summary: string; keyEvents?: string[] },
     chapterNumber: number
   ): string {
@@ -1011,7 +1011,7 @@ ${outline.summary}
 
 CHAPTER ${chapterNumber}: ${chapterOutline.title}
 Chapter Summary: ${chapterOutline.summary}
-Key Events: ${chapterOutline.keyEvents.join(', ')}
+Key Events: ${chapterOutline.keyEvents?.join(', ') || 'None specified'}
 
 WRITING SPECIFICATIONS:
 - Target Word Count: ${request.wordsPerChapter} words
@@ -1023,7 +1023,7 @@ WRITING SPECIFICATIONS:
 - Target Audience: ${request.targetAudience}
 
 CHARACTERS:
-${outline.characters.map((char: any) => `- ${char.name} (${char.role}): ${char.description}`).join('\n')}
+${outline.characters?.map((char) => `- ${char.name} (${char.role}): ${char.description}`).join('\n') || 'Characters will be developed organically within the story'}
 
 WRITING GUIDELINES:
 1. Write in ${request.perspective} perspective using ${request.tense} tense

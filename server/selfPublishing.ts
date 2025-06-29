@@ -271,19 +271,19 @@ export class SelfPublishingService {
         totalBooksPublished,
         totalSales: Number(totalSales),
         totalRevenue: Number(totalRevenue),
-        monthlyEarnings: monthlyEarnings.map(item => ({
+        monthlyEarnings: monthlyEarnings.map((item: any) => ({
           month: item.month,
           sales: Number(item.sales),
           revenue: Number(item.revenue)
         })),
-        topPerformingBooks: topPerformingBooks.map(book => ({
+        topPerformingBooks: topPerformingBooks.map((book: any) => ({
           id: book.id,
           title: book.title,
           sales: Number(book.sales),
           revenue: Number(book.revenue),
           rating: Number(book.rating)
         })),
-        recentSales: recentSales.map(sale => ({
+        recentSales: recentSales.map((sale: any) => ({
           bookTitle: sale.bookTitle,
           saleDate: sale.saleDate,
           amount: Number(sale.amount),
