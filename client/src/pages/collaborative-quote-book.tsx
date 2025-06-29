@@ -942,16 +942,16 @@ export default function CollaborativeQuoteBookWorking() {
   });
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900">
       <div className="max-w-7xl mx-auto p-4 sm:p-6">
         {/* Header */}
         <div className="mb-6 sm:mb-8">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
             <div className="flex-1">
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+              <h1 className="text-2xl sm:text-3xl font-bold text-white mb-2">
                 Collaborative Quote Books
               </h1>
-              <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400">
+              <p className="text-sm sm:text-base text-blue-100">
                 Create, curate, and share meaningful quotes with your community
               </p>
             </div>
@@ -983,22 +983,22 @@ export default function CollaborativeQuoteBookWorking() {
               {quoteBooks.map((book: QuoteBook) => (
                 <Card 
                   key={book.id} 
-                  className={`min-w-64 sm:min-w-72 cursor-pointer transition-all ${
+                  className={`min-w-64 sm:min-w-72 cursor-pointer transition-all bg-white/10 backdrop-blur-sm border-white/20 ${
                     selectedBook?.id === book.id 
-                      ? 'ring-2 ring-blue-500 bg-blue-50' 
-                      : 'hover:shadow-md'
+                      ? 'ring-2 ring-blue-400 bg-blue-500/20' 
+                      : 'hover:shadow-md hover:bg-white/15'
                   }`}
                   onClick={() => setSelectedBook(book)}
                 >
                   <CardHeader className="pb-3 p-4 sm:p-6">
                     <div className="flex items-start justify-between">
                       <div className="flex-1 pr-2">
-                        <CardTitle className="text-base sm:text-lg line-clamp-2">{book.title}</CardTitle>
-                        <CardDescription className="mt-1 text-sm">
+                        <CardTitle className="text-base sm:text-lg line-clamp-2 text-white">{book.title}</CardTitle>
+                        <CardDescription className="mt-1 text-sm text-blue-100">
                           {book.stats.totalQuotes} quotes
                         </CardDescription>
                       </div>
-                      <Badge variant="secondary" className="text-xs shrink-0">
+                      <Badge variant="secondary" className="text-xs shrink-0 bg-blue-600/50 text-blue-100 border-blue-400/30">
                         {getUserRole(book)}
                       </Badge>
                     </div>
@@ -1012,17 +1012,17 @@ export default function CollaborativeQuoteBookWorking() {
         {selectedBook ? (
           <>
             {/* Book header */}
-            <Card className="mb-4 sm:mb-6">
+            <Card className="mb-4 sm:mb-6 bg-white/10 backdrop-blur-sm border-white/20">
               <CardHeader className="p-4 sm:p-6">
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                   <div className="flex-1">
-                    <CardTitle className="text-xl sm:text-2xl mb-2 line-clamp-2">{selectedBook.title}</CardTitle>
-                    <CardDescription className="text-sm sm:text-base mb-4 line-clamp-3">
+                    <CardTitle className="text-xl sm:text-2xl mb-2 line-clamp-2 text-white">{selectedBook.title}</CardTitle>
+                    <CardDescription className="text-sm sm:text-base mb-4 line-clamp-3 text-blue-100">
                       {selectedBook.description}
                     </CardDescription>
                     
                     {/* Book stats */}
-                    <div className="flex flex-wrap gap-3 sm:gap-6 text-xs sm:text-sm text-gray-600">
+                    <div className="flex flex-wrap gap-3 sm:gap-6 text-xs sm:text-sm text-blue-200">
                       <div className="flex items-center gap-1">
                         <BookOpen className="w-3 h-3 sm:w-4 sm:h-4" />
                         <span>{selectedBook.stats.totalQuotes} quotes</span>

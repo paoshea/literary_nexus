@@ -45,9 +45,9 @@ export function ExpandableQuoteCard({
   const needsExpansion = quoteNeedsExpansion || reflectionNeedsExpansion;
 
   const defaultThemeColors = {
-    bg: currentTheme === 'dark' || currentTheme === 'blue-hour' ? "bg-gray-800 dark:bg-gray-800" : "bg-white dark:bg-gray-800",
-    border: currentTheme === 'dark' || currentTheme === 'blue-hour' ? "border-gray-700 dark:border-gray-700" : "border-gray-200 dark:border-gray-700",
-    hover: currentTheme === 'dark' || currentTheme === 'blue-hour' ? "hover:border-gray-600 dark:hover:border-gray-600" : "hover:border-gray-300 dark:hover:border-gray-600"
+    bg: "bg-white/10 backdrop-blur-sm dark:bg-white/10",
+    border: "border-white/20 dark:border-white/20",
+    hover: "hover:bg-white/15 dark:hover:bg-white/15"
   };
 
   const colors = themeColors || defaultThemeColors;
@@ -80,7 +80,7 @@ export function ExpandableQuoteCard({
     >
       <CardContent className="pt-4 sm:pt-6 p-4 sm:p-6">
         <blockquote 
-          className={`text-base sm:text-lg font-medium mb-3 sm:mb-4 leading-relaxed text-gray-900 dark:text-gray-100 ${
+          className={`text-base sm:text-lg font-medium mb-3 sm:mb-4 leading-relaxed text-white ${
             isExpanded || !quoteNeedsExpansion ? '' : 'line-clamp-4'
           }`}
         >
@@ -88,7 +88,7 @@ export function ExpandableQuoteCard({
         </blockquote>
         
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-          <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+          <p className="text-sm font-medium text-blue-100">
             — {quote.author}
           </p>
           {quote.theme && (
