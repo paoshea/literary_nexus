@@ -131,7 +131,7 @@ export class UsageLimitService {
         };
       }
 
-      const features = plan.features as { aiQueries?: boolean; bookPublishing?: boolean; analyticsAccess?: boolean };
+      const features = plan.features as { aiQueries?: number | boolean; bookPublishing?: number | boolean; analyticsAccess?: boolean };
       if (!features.aiQueries) {
         return {
           allowed: false,
@@ -142,7 +142,7 @@ export class UsageLimitService {
       }
 
       // Check if plan allows unlimited AI queries
-      if (features.aiQueries === -1) {
+      if (typeof features.aiQueries === 'number' && features.aiQueries === -1) {
         return {
           allowed: true,
           currentUsage: 0,
@@ -153,7 +153,7 @@ export class UsageLimitService {
       // Get current month's usage
       const usage = await storage.getUsageTracking(userId, 'monthly');
       const currentUsage = usage?.aiQueriesUsed || 0;
-      const monthlyLimit = features.aiQueries as number;
+      const monthlyLimit = typeof features.aiQueries === 'number' ? features.aiQueries : 0;
 
       const allowed = (currentUsage + queriesRequested) <= monthlyLimit;
       

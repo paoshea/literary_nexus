@@ -231,7 +231,7 @@ export function setupPerformanceRoutes(app: Express) {
         
         // Calculate usage patterns
         const tagUsage = new Map();
-        userTags.forEach((tag: any) => {
+        userTags.forEach((tag: { name: string; usageCount: number }) => {
           tagUsage.set(tag.name, (tagUsage.get(tag.name) || 0) + 1);
         });
 
