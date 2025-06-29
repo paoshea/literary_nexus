@@ -112,6 +112,7 @@ import {
   type InsertPublishedPhotoStory,
   type PublishedStoryView,
   type InsertPublishedStoryView,
+
   type Book,
   type BookOwnership,
   type Message,
@@ -141,9 +142,8 @@ import {
   type UserWritingStats,
   type InsertUserWritingStats,
   type SelfPublishingSubscription,
-  type AiGeneratedMetadata,
-  type AiEditingSuggestion,
   type ReadingHeatmap,
+  type CollaborationSession,
   type Achievement,
   type UserAchievement,
   type UserPoints,
@@ -2604,7 +2604,7 @@ export class DatabaseStorage implements IStorage {
     return session;
   }
 
-  async getActiveCollaborationSessions(authorId?: string): Promise<any[]> {
+  async getActiveCollaborationSessions(authorId?: string): Promise<CollaborationSession[]> {
     let query = db
       .select()
       .from(collaborationSessions)
@@ -2617,7 +2617,7 @@ export class DatabaseStorage implements IStorage {
     return await query.orderBy(desc(collaborationSessions.createdAt));
   }
 
-  async getAllReadingProgress(userId: string): Promise<any[]> {
+  async getAllReadingProgress(userId: string): Promise<ReadingProgress[]> {
     return await db
       .select()
       .from(readingProgress)
@@ -2626,7 +2626,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Self-publishing plan operations
-  async createSelfPublishingPlan(planData: any): Promise<SelfPublishingPlan> {
+  async createSelfPublishingPlan(planData: typeof selfPublishingPlans.$inferInsert): Promise<SelfPublishingPlan> {
     const [plan] = await db
       .insert(selfPublishingPlans)
       .values(planData)
@@ -2732,7 +2732,7 @@ export class DatabaseStorage implements IStorage {
     return await query.orderBy(desc(aiGeneratedMetadata.createdAt));
   }
 
-  async updateAiGeneratedMetadata(id: number, updates: Partial<InsertAiGeneratedMetadata>): Promise<AiGeneratedMetadata> {
+  async updateAiGeneratedMetadata(id: number, updates: Partial<typeof aiGeneratedMetadata.$inferInsert>): Promise<typeof aiGeneratedMetadata.$inferSelect> {
     const [metadata] = await db
       .update(aiGeneratedMetadata)
       .set(updates)
@@ -2751,7 +2751,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // AI editing suggestions operations
-  async createAiEditingSuggestion(suggestionData: InsertAiEditingSuggestion): Promise<AiEditingSuggestion> {
+  async createAiEditingSuggestion(suggestionData: typeof aiEditingSuggestions.$inferInsert): Promise<typeof aiEditingSuggestions.$inferSelect> {
     const [suggestion] = await db
       .insert(aiEditingSuggestions)
       .values(suggestionData)
