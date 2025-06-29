@@ -998,6 +998,293 @@ export const authorNotificationSettings = pgTable("author_notification_settings"
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// =============================================================================
+// DUAL-PATH PUBLISHING ECOSYSTEM INFRASTRUCTURE
+// =============================================================================
+
+// Publisher Organizations - Traditional Publishing Houses
+export const publisherOrganizations = pgTable("publisher_organizations", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  tier: varchar("tier").notNull(), // 'independent', 'professional', 'enterprise'
+  subscriptionStatus: varchar("subscription_status").default("active"),
+  monthlyFee: decimal("monthly_fee", { precision: 10, scale: 2 }).notNull(),
+  authorLimit: integer("author_limit").default(10),
+  reviewerLimit: integer("reviewer_limit").default(5),
+  submissionLimit: integer("submission_limit").default(20),
+  ownerId: varchar("owner_id").notNull().references(() => users.id),
+  organizationCode: varchar("organization_code").unique().notNull(), // Unique identifier for joining
+  stripeSubscriptionId: varchar("stripe_subscription_id"),
+  // Enterprise features
+  customBranding: boolean("custom_branding").default(false),
+  apiAccess: boolean("api_access").default(false),
+  whiteLabel: boolean("white_label").default(false),
+  dedicatedSupport: boolean("dedicated_support").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Author-Publisher Relationships
+export const authorPublisherRelationships = pgTable("author_publisher_relationships", {
+  id: serial("id").primaryKey(),
+  authorId: varchar("author_id").notNull().references(() => users.id),
+  publisherId: integer("publisher_id").notNull().references(() => publisherOrganizations.id),
+  contractType: varchar("contract_type").notNull(), // 'traditional', 'hybrid', 'service'
+  royaltyRate: decimal("royalty_rate", { precision: 5, scale: 2 }).default("0.00"),
+  advanceAmount: decimal("advance_amount", { precision: 10, scale: 2 }).default("0.00"),
+  status: varchar("status").default("active"), // 'active', 'paused', 'terminated'
+  contractStart: timestamp("contract_start"),
+  contractEnd: timestamp("contract_end"),
+  territoryRights: text("territory_rights").array().default([]), // Geographic rights
+  genres: text("genres").array().default([]), // Contracted genres
+  exclusivity: boolean("exclusivity").default(false),
+  performanceMetrics: jsonb("performance_metrics").default({}),
+  communicationHistory: jsonb("communication_history").default([]),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Publishing Paths Assessment and Tracking
+export const publishingPaths = pgTable("publishing_paths", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  pathType: varchar("path_type").notNull(), // 'traditional', 'self_publishing', 'hybrid'
+  assessmentData: jsonb("assessment_data").notNull(), // Questionnaire responses
+  currentStatus: varchar("current_status").default("active"), // 'active', 'completed', 'paused'
+  goalTimeline: integer("goal_timeline_months"), // Target months to publish
+  budgetRange: varchar("budget_range"), // '$0-500', '$500-1500', '$1500-5000', '$5000+'
+  experienceLevel: varchar("experience_level"), // 'beginner', 'intermediate', 'advanced'
+  marketingPreference: varchar("marketing_preference"), // 'self_managed', 'professional_help', 'full_service'
+  recommendations: jsonb("recommendations").default({}),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Publishing Projects - Workflow Management
+export const publishingProjects = pgTable("publishing_projects", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  publisherId: integer("publisher_id").references(() => publisherOrganizations.id),
+  pathType: varchar("path_type").notNull(), // 'traditional', 'self_publishing', 'hybrid'
+  bookId: integer("book_id").references(() => books.id),
+  workflowTemplateId: integer("workflow_template_id"),
+  status: varchar("status").default("planning"), // 'planning', 'in_progress', 'review', 'published', 'cancelled'
+  currentStage: varchar("current_stage"), // Varies by workflow type
+  budget: decimal("budget", { precision: 10, scale: 2 }).default("0.00"),
+  timeline: jsonb("timeline").default({}), // Stage deadlines and milestones
+  serviceProviders: jsonb("service_providers").default([]), // Contracted services
+  qualityCheckpoints: jsonb("quality_checkpoints").default([]),
+  marketingPlan: jsonb("marketing_plan").default({}),
+  revenueTracking: jsonb("revenue_tracking").default({}),
+  metadata: jsonb("metadata").default({}),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Self-Publishing Subscription Plans
+export const selfPublishingPlans = pgTable("self_publishing_plans", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  monthlyPrice: decimal("monthly_price", { precision: 10, scale: 2 }).notNull(),
+  yearlyPrice: decimal("yearly_price", { precision: 10, scale: 2 }),
+  bookLimit: integer("book_limit").default(0), // 0 = unlimited
+  tier: varchar("tier").notNull(), // 'indie_author', 'professional_author', 'author_enterprise'
+  features: jsonb("features").notNull().default([]),
+  stripePriceId: varchar("stripe_price_id"),
+  stripePriceIdYearly: varchar("stripe_price_id_yearly"),
+  isActive: boolean("is_active").default(true),
+  displayOrder: integer("display_order").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Self-Publishing Subscriptions
+export const selfPublishingSubscriptions = pgTable("self_publishing_subscriptions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  planId: integer("plan_id").notNull().references(() => selfPublishingPlans.id),
+  stripeSubscriptionId: varchar("stripe_subscription_id").unique(),
+  status: varchar("status").notNull(), // 'active', 'canceled', 'past_due', 'trialing'
+  currentPeriodStart: timestamp("current_period_start"),
+  currentPeriodEnd: timestamp("current_period_end"),
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").default(false),
+  // Usage tracking
+  booksPublishedThisMonth: integer("books_published_this_month").default(0),
+  lastBookPublished: timestamp("last_book_published"),
+  totalBooksPublished: integer("total_books_published").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Service Provider Marketplace
+export const serviceProviders = pgTable("service_providers", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id), // If they're also platform users
+  name: varchar("name").notNull(),
+  email: varchar("email").notNull(),
+  serviceType: varchar("service_type").notNull(), // 'editor', 'designer', 'formatter', 'marketer'
+  specialties: text("specialties").array().notNull().default([]), // Genres, styles, etc.
+  experienceYears: integer("experience_years"),
+  portfolio: jsonb("portfolio").default([]), // Work samples
+  pricing: jsonb("pricing").default({}), // Service-specific pricing
+  availability: varchar("availability").default("available"), // 'available', 'busy', 'unavailable'
+  rating: decimal("rating", { precision: 3, scale: 2 }).default("0.00"), // Average rating
+  totalReviews: integer("total_reviews").default(0),
+  totalProjects: integer("total_projects").default(0),
+  responseTime: integer("response_time_hours").default(24),
+  languages: text("languages").array().default(['English']),
+  timezone: varchar("timezone"),
+  verified: boolean("verified").default(false),
+  isActive: boolean("is_active").default(true),
+  profileData: jsonb("profile_data").default({}),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Service Bookings
+export const serviceBookings = pgTable("service_bookings", {
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").notNull().references(() => publishingProjects.id),
+  providerId: integer("provider_id").notNull().references(() => serviceProviders.id),
+  clientId: varchar("client_id").notNull().references(() => users.id),
+  serviceType: varchar("service_type").notNull(),
+  description: text("description").notNull(),
+  status: varchar("status").default("pending"), // 'pending', 'accepted', 'in_progress', 'completed', 'cancelled'
+  quotedPrice: decimal("quoted_price", { precision: 10, scale: 2 }),
+  finalPrice: decimal("final_price", { precision: 10, scale: 2 }),
+  deadline: timestamp("deadline"),
+  deliverables: jsonb("deliverables").default([]),
+  requirements: jsonb("requirements").default({}),
+  communicationLog: jsonb("communication_log").default([]),
+  escrowStatus: varchar("escrow_status"), // 'pending', 'held', 'released', 'refunded'
+  paymentIntentId: varchar("payment_intent_id"),
+  completedAt: timestamp("completed_at"),
+  reviewRating: integer("review_rating"), // 1-5 stars
+  reviewText: text("review_text"),
+  reviewedAt: timestamp("reviewed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Query Letter Management for Traditional Publishing
+export const queryLetters = pgTable("query_letters", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  bookId: integer("book_id").references(() => books.id),
+  title: varchar("title").notNull(),
+  content: text("content").notNull(),
+  personalization: text("personalization"), // Agent-specific customization
+  status: varchar("status").default("draft"), // 'draft', 'active', 'archived'
+  genre: varchar("genre"),
+  wordCount: integer("word_count"),
+  targetAudience: varchar("target_audience"),
+  comparableBooks: text("comparable_books").array().default([]),
+  hook: text("hook"), // Opening hook
+  synopsis: text("synopsis"),
+  authorBio: text("author_bio"),
+  previousPublications: text("previous_publications"),
+  aiGenerated: boolean("ai_generated").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Agent/Publisher Database and Submission Tracking
+export const literaryAgents = pgTable("literary_agents", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  agency: varchar("agency"),
+  email: varchar("email"),
+  website: varchar("website"),
+  genres: text("genres").array().default([]),
+  openToSubmissions: boolean("open_to_submissions").default(true),
+  submissionGuidelines: text("submission_guidelines"),
+  responseTime: varchar("response_time"), // "6-8 weeks"
+  clientList: text("client_list").array().default([]),
+  recentSales: text("recent_sales").array().default([]),
+  preferences: jsonb("preferences").default({}),
+  fees: boolean("fees").default(false),
+  feeStructure: text("fee_structure"),
+  verified: boolean("verified").default(false),
+  lastUpdated: timestamp("last_updated").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Query Submissions Tracking
+export const querySubmissions = pgTable("query_submissions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  queryLetterId: integer("query_letter_id").notNull().references(() => queryLetters.id),
+  agentId: integer("agent_id").references(() => literaryAgents.id),
+  publisherName: varchar("publisher_name"), // For direct publisher submissions
+  submissionDate: timestamp("submission_date").defaultNow(),
+  responseDate: timestamp("response_date"),
+  status: varchar("status").default("submitted"), // 'submitted', 'partial_request', 'full_request', 'rejected', 'offer'
+  responseType: varchar("response_type"), // 'form_rejection', 'personal_rejection', 'request', 'offer'
+  notes: text("notes"),
+  followUpDate: timestamp("follow_up_date"),
+  documents: jsonb("documents").default([]), // Submitted materials
+  responseContent: text("response_content"),
+  nextSteps: text("next_steps"),
+  metadata: jsonb("metadata").default({}),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Publishing Analytics and Market Intelligence
+export const publishingMetrics = pgTable("publishing_metrics", {
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").references(() => publishingProjects.id),
+  bookId: integer("book_id").references(() => books.id),
+  metricType: varchar("metric_type").notNull(), // 'sales', 'downloads', 'reviews', 'engagement'
+  value: decimal("value", { precision: 15, scale: 4 }).notNull(),
+  currency: varchar("currency").default("USD"),
+  period: varchar("period").notNull(), // 'daily', 'weekly', 'monthly'
+  periodDate: timestamp("period_date").notNull(),
+  platform: varchar("platform"), // 'amazon', 'apple', 'google', 'direct'
+  region: varchar("region"),
+  metadata: jsonb("metadata").default({}),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Market Intelligence Data
+export const marketIntelligence = pgTable("market_intelligence", {
+  id: serial("id").primaryKey(),
+  genre: varchar("genre").notNull(),
+  subgenre: varchar("subgenre"),
+  trendData: jsonb("trend_data").notNull(),
+  competitiveAnalysis: jsonb("competitive_analysis").default({}),
+  pricingData: jsonb("pricing_data").default({}),
+  seasonality: jsonb("seasonality").default({}),
+  readerDemographics: jsonb("reader_demographics").default({}),
+  keywordTrends: jsonb("keyword_trends").default({}),
+  marketSize: decimal("market_size", { precision: 15, scale: 2 }),
+  growthRate: decimal("growth_rate", { precision: 5, scale: 2 }),
+  dataSource: varchar("data_source").notNull(),
+  confidenceScore: decimal("confidence_score", { precision: 3, scale: 2 }),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Revenue Analytics and Business Intelligence
+export const revenueAnalytics = pgTable("revenue_analytics", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  bookId: integer("book_id").references(() => books.id),
+  publisherId: integer("publisher_id").references(() => publisherOrganizations.id),
+  revenueData: jsonb("revenue_data").notNull(),
+  profitMargins: jsonb("profit_margins").default({}),
+  costBreakdown: jsonb("cost_breakdown").default({}),
+  royaltyCalculations: jsonb("royalty_calculations").default({}),
+  taxData: jsonb("tax_data").default({}),
+  periodStart: timestamp("period_start").notNull(),
+  periodEnd: timestamp("period_end").notNull(),
+  totalRevenue: decimal("total_revenue", { precision: 15, scale: 2 }).default("0.00"),
+  totalCosts: decimal("total_costs", { precision: 15, scale: 2 }).default("0.00"),
+  netProfit: decimal("net_profit", { precision: 15, scale: 2 }).default("0.00"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Daily Writing Motivation Quotes and Tips
 export const motivationContent = pgTable("motivation_content", {
   id: serial("id").primaryKey(),
