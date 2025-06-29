@@ -797,7 +797,7 @@ Format as JSON array:
         .innerJoin(tags, eq(contentTags.tagId, tags.id))
         .innerJoin(books, and(
           eq(contentTags.contentId, books.id),
-          eq(books.authorId, userId)
+          eq(books.author, userId)
         ))
         .groupBy(contentTags.contentType, tags.category);
 

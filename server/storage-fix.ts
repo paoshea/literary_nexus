@@ -46,9 +46,9 @@ export class FixedDatabaseStorage {
       // Calculate longest streak from all sessions
       const allSessions = await db
         .select()
-        .from(writingSessions)
-        .where(eq(writingSessions.userId, userId))
-        .orderBy(writingSessions.sessionStart);
+        .from(writingSessionTimers)
+        .where(eq(writingSessionTimers.userId, userId))
+        .orderBy(writingSessionTimers.startedAt);
 
       let longestStreak = 0;
       let tempStreak = 0;
@@ -74,8 +74,8 @@ export class FixedDatabaseStorage {
       longestStreak = Math.max(longestStreak, tempStreak);
 
       // Get total words and time from sessions
-      const totalWordsWritten = recentSessions.reduce((sum, session) => sum + (session.wordsWritten || 0), 0);
-      const totalWritingTime = recentSessions.reduce((sum, session) => sum + (session.duration || 0), 0);
+      const totalWordsWritten = recentSessions.reduce((sum: number, session: any) => sum + (session.wordsWritten || 0), 0);
+      const totalWritingTime = recentSessions.reduce((sum: number, session: any) => sum + (session.duration || 0), 0);
       const avgWordsPerSession = recentSessions.length > 0 ? Math.round(totalWordsWritten / recentSessions.length) : 0;
 
       // Get goal progress
@@ -86,14 +86,14 @@ export class FixedDatabaseStorage {
         .orderBy(desc(writingGoals.createdAt))
         .limit(5);
 
-      const goalProgress = goals.map(goal => ({
+      const goalProgress = goals.map((goal: any) => ({
         name: goal.title,
         progress: Math.min(((goal.currentProgress || 0) / (goal.targetValue || 1)) * 100, 100)
       }));
 
       // Get writing trends (last 7 days)
       const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-      const weekSessions = recentSessions.filter(session => 
+      const weekSessions = recentSessions.filter((session: any) => 
         new Date(session.sessionStart) >= sevenDaysAgo
       );
 
@@ -104,7 +104,7 @@ export class FixedDatabaseStorage {
         const nextDate = new Date(date);
         nextDate.setDate(date.getDate() + 1);
         
-        const daySession = weekSessions.find(session => {
+        const daySession = weekSessions.find((session: any) => {
           const sessionDate = new Date(session.sessionStart);
           return sessionDate >= date && sessionDate < nextDate;
         });
@@ -133,7 +133,7 @@ export class FixedDatabaseStorage {
         const nextDate = new Date(date);
         nextDate.setDate(date.getDate() + 1);
         
-        const dayMood = moodEntries.find(mood => {
+        const dayMood = moodEntries.find((mood: any) => {
           const moodDate = new Date(mood.createdAt);
           return moodDate >= date && moodDate < nextDate;
         });
