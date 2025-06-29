@@ -47,7 +47,7 @@ export class RealTimeManager {
     this.wss = new WebSocketServer({ 
       server, 
       path: '/realtime-ws',
-      verifyClient: (info) => {
+      verifyClient: (info: { origin: string; secure: boolean; req: any }) => {
         // Basic verification - can be enhanced with JWT validation
         return true;
       }

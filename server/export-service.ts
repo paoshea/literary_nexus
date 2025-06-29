@@ -496,8 +496,9 @@ export class ExportService {
     const workbook = XLSX.utils.book_new();
 
     data.sections.forEach(section => {
-      if (section.type === 'table' && section.data.rows) {
-        const worksheetData = [section.data.headers, ...section.data.rows];
+      if (section.type === 'table' && typeof section.data === 'object' && 'rows' in section.data) {
+        const tableData = section.data as TableData;
+        const worksheetData = [tableData.headers, ...tableData.rows];
         const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
         XLSX.utils.book_append_sheet(workbook, worksheet, section.name);
       }
@@ -531,23 +532,24 @@ export class ExportService {
     allRows.push([]); // Empty row
 
     data.sections.forEach(section => {
-      if (section.type === 'table' && section.data.rows) {
+      if (section.type === 'table' && typeof section.data === 'object' && 'rows' in section.data) {
+        const tableData = section.data as TableData;
         allRows.push([section.name]); // Section title
-        allRows.push(section.data.headers);
-        allRows.push(...section.data.rows);
+        allRows.push(tableData.headers);
+        allRows.push(...tableData.rows);
         allRows.push([]); // Empty row between sections
       }
     });
 
     const csvWriter = createObjectCsvWriter({
       path: filePath,
-      header: allRows[0].map((_, index) => ({ id: `col${index}`, title: `Column ${index + 1}` }))
+      header: allRows[0].map((_: string | number, index: number) => ({ id: `col${index}`, title: `Column ${index + 1}` }))
     });
 
     // Convert array of arrays to array of objects
     const records = allRows.map(row => {
-      const record: any = {};
-      row.forEach((cell: any, index: number) => {
+      const record: Record<string, string | number> = {};
+      row.forEach((cell: string | number, index: number) => {
         record[`col${index}`] = cell;
       });
       return record;
@@ -565,8 +567,8 @@ export class ExportService {
     const nextRun = this.calculateNextRunTime(
       reportData.frequency!,
       reportData.timeOfDay!,
-      reportData.dayOfWeek,
-      reportData.dayOfMonth
+      reportData.dayOfWeek || undefined,
+      reportData.dayOfMonth || undefined
     );
 
     const [report] = await db
