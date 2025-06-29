@@ -1010,24 +1010,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/user/setup-role', async (req: Request, res: Response) => {
     try {
       // Handle both OAuth and email/password sessions
-      let userId;
-      if (req.user?.id) {
-        userId = req.user.id;
-      } else if (req.user?.id) {
-        userId = req.user.id;
-      } else {
+      const authUser = getAuthenticatedUser(req);
+      if (!authUser) {
         return res.status(401).json({ message: "Unauthorized" });
       }
+      const userId = authUser.id;
 
       const { role, tier, isAuthor, platformRole } = req.body;
 
-      const user = await storage.updateUserRole(userId, {
+      const updatedUser = await storage.updateUserRole(userId, {
         isAuthor: isAuthor || false,
         platformRole: platformRole || 'user',
         subscriptionTier: tier || 'free'
       });
 
-      res.json({ success: true, user });
+      res.json({ success: true, user: updatedUser });
     } catch (error) {
       console.error("Error setting up user role:", error);
       res.status(500).json({ message: "Failed to set up user role" });
@@ -1076,7 +1073,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Platform Owner Analytics - Tagging System Analytics
   app.get('/api/analytics/tagging', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      const user = await storage.getUser(req.user.id);
+      const authUser = getAuthenticatedUser(req);
+      if (!authUser) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      const user = await storage.getUser(authUser.id);
       
       // Restrict to Platform Owner access only
       if (user?.platformRole !== 'platform_owner') {
