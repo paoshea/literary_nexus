@@ -1127,7 +1127,7 @@ export default function CollaborativeQuoteBookWorking() {
                             {quote.contributor.name.charAt(0)}
                           </AvatarFallback>
                         </Avatar>
-                        <span className="text-xs text-gray-500 truncate">
+                        <span className="text-xs text-blue-200 truncate">
                           {quote.contributor.name}
                         </span>
                       </div>
