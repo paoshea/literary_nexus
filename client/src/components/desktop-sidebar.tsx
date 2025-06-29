@@ -244,7 +244,7 @@ export function DesktopSidebar() {
                 <Link key={section.id} href={section.href}>
                   <Button
                     variant={isActive ? "secondary" : "ghost"}
-                    className={`w-full ${isCollapsed ? 'justify-center' : 'justify-start'} gap-3 h-12 px-4 rounded-lg transition-all duration-200 ${
+                    className={`w-full ${isCollapsed ? 'justify-center' : 'justify-start'} gap-3 h-12 px-4 rounded-lg transition-all duration-200 text-left ${
                       isActive 
                         ? "glass-button" 
                         : "glass-hover-effect"
@@ -252,7 +252,7 @@ export function DesktopSidebar() {
                     title={isCollapsed ? section.title : undefined}
                   >
                     <IconComponent className={`h-5 w-5 ${isActive ? "text-blue-600 dark:text-blue-400" : ""}`} />
-                    {!isCollapsed && <span className="font-medium">{section.title}</span>}
+                    {!isCollapsed && <span className="font-medium text-left">{section.title}</span>}
                   </Button>
                 </Link>
               );
@@ -264,14 +264,14 @@ export function DesktopSidebar() {
                 <Button
                   variant="ghost"
                   onClick={() => !isCollapsed && toggle(section.id)}
-                  className={`w-full ${isCollapsed ? 'justify-center' : 'justify-between'} h-12 px-4 rounded-lg glass-hover-effect transition-all duration-200`}
+                  className={`w-full ${isCollapsed ? 'justify-center' : 'justify-between'} h-12 px-4 rounded-lg glass-hover-effect transition-all duration-200 text-left`}
                   title={isCollapsed ? section.title : undefined}
                 >
                   <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-3'}`}>
                     <IconComponent className="h-5 w-5 text-gray-600 dark:text-gray-400" />
                     {!isCollapsed && (
                       <>
-                        <span className="font-medium">{section.title}</span>
+                        <span className="font-medium text-left">{section.title}</span>
                         {itemCount > 0 && (
                           <span className="text-xs bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 px-2 py-1 rounded-full">
                             {itemCount}

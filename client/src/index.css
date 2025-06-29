@@ -741,6 +741,16 @@
   transform: translateZ(0);
 }
 
+/* Desktop sidebar text alignment fix */
+.glass-sidebar button {
+  text-align: left !important;
+}
+
+.glass-sidebar button span {
+  text-align: left !important;
+  justify-self: flex-start !important;
+}
+
 /* Enhanced Widget Components */
 .glass-widget {
   background: rgba(255, 255, 255, 0.6);
