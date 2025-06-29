@@ -116,27 +116,27 @@ export default function Landing() {
             
             {/* Navigation */}
             <nav className="hidden md:flex items-center space-x-8">
-              <a href="#features" className="glass-button text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-2 rounded-lg transition-all duration-300">
+              <a href="#features" className="glass-button text-white hover:text-blue-200 px-4 py-2 rounded-lg transition-all duration-300 bg-white/10 hover:bg-white/20 border border-white/20 font-medium backdrop-blur-sm">
                 Features
               </a>
-              <a href="#pricing" className="glass-button text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-2 rounded-lg transition-all duration-300">
+              <a href="#pricing" className="glass-button text-white hover:text-blue-200 px-4 py-2 rounded-lg transition-all duration-300 bg-white/10 hover:bg-white/20 border border-white/20 font-medium backdrop-blur-sm">
                 Pricing
               </a>
-              <a href="/onboarding-showcase" className="glass-button text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-2 rounded-lg transition-all duration-300">
+              <a href="/onboarding-showcase" className="glass-button text-white hover:text-blue-200 px-4 py-2 rounded-lg transition-all duration-300 bg-white/10 hover:bg-white/20 border border-white/20 font-medium backdrop-blur-sm">
                 Demo
               </a>
-              <a href="/api-docs" className="glass-button text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-2 rounded-lg transition-all duration-300">
+              <a href="/api-docs" className="glass-button text-white hover:text-blue-200 px-4 py-2 rounded-lg transition-all duration-300 bg-white/10 hover:bg-white/20 border border-white/20 font-medium backdrop-blur-sm">
                 API
               </a>
             </nav>
             
             {/* CTA Buttons */}
             <div className="flex items-center space-x-2 sm:space-x-4">
-              <Button variant="outline" asChild className="glass-button text-sm px-3 sm:px-4 border-gray-300/50 hover:border-blue-600 hover:text-blue-600 backdrop-blur-sm">
+              <Button variant="outline" asChild className="glass-button text-sm px-4 py-2 text-white hover:text-blue-200 border-white/30 hover:border-white/50 backdrop-blur-sm bg-white/10 hover:bg-white/20 font-medium">
                 <a href="/auth/login">Sign In</a>
               </Button>
-              <Button asChild className="glass-button text-sm px-3 sm:px-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0">
-                <a href="/auth/login">Sign Up</a>
+              <Button asChild className="glass-button text-sm px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0 font-medium shadow-lg">
+                <a href="/auth/register">Sign Up</a>
               </Button>
             </div>
           </div>
