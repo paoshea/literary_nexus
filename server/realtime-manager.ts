@@ -19,6 +19,13 @@ export interface RealTimeMessage {
   messageId: string;
 }
 
+export interface WebSocketMessage {
+  type: string;
+  channel?: string;
+  data?: unknown;
+  userId?: string;
+}
+
 export interface DocumentOperation {
   type: 'insert' | 'delete' | 'replace' | 'format';
   position: number;
@@ -91,11 +98,15 @@ export class RealTimeManager {
         break;
         
       case 'subscribe':
-        this.subscribeToChannel(ws, data.channel);
+        if (data && typeof data === 'object' && 'channel' in data) {
+          this.subscribeToChannel(ws, String(data.channel));
+        }
         break;
         
       case 'unsubscribe':
-        this.unsubscribeFromChannel(ws, data.channel);
+        if (data && typeof data === 'object' && 'channel' in data) {
+          this.unsubscribeFromChannel(ws, String(data.channel));
+        }
         break;
         
       case 'join_collaboration':
@@ -435,7 +446,7 @@ export class RealTimeManager {
     const { notificationId } = data;
     
     // Mark notification as read
-    await storage.markNotificationAsRead(notificationId, client.userId);
+    await storage.markNotificationAsRead(notificationId);
 
     this.send(ws, {
       type: 'notification_marked_read',
@@ -619,9 +630,8 @@ export class RealTimeManager {
         userId,
         type: notification.type,
         title: notification.title,
-        message: notification.message,
-        data: notification.data,
-        createdAt: new Date()
+        content: notification.message,
+        metadata: notification.data
       });
     }
   }
