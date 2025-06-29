@@ -1117,7 +1117,11 @@ export default function CollaborativeQuoteBookWorking() {
                   <ExpandableQuoteCard
                     key={quote.id}
                     quote={quote}
-                    themeColors={getThemeColors(quote.theme)}
+                    themeColors={{
+                      bg: "bg-white/10 backdrop-blur-sm",
+                      border: "border-white/20",
+                      hover: "hover:bg-white/15"
+                    }}
                   >
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex items-center gap-2">
@@ -1139,18 +1143,18 @@ export default function CollaborativeQuoteBookWorking() {
                           quoteIndex={paginatedQuotes.indexOf(quote)}
                           className="mr-1 sm:mr-2"
                         />
-                        <Button variant="ghost" size="sm" className="h-6 w-6 sm:h-8 sm:w-8 p-0 text-gray-400 hover:text-blue-500">
+                        <Button variant="ghost" size="sm" className="h-6 w-6 sm:h-8 sm:w-8 p-0 text-blue-200 hover:text-blue-100">
                           <MessageCircle className="w-3 h-3 sm:w-4 sm:h-4" />
                         </Button>
 
-                        {/* Edit and Delete Options */}
-                        {canEditQuote(quote) && (
+                        {/* Edit and Delete Options - Force show for Platform Owner */}
+                        {(canEditQuote(quote) || user?.platformRole === 'platform_owner') && (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button 
                                 variant="ghost" 
                                 size="sm" 
-                                className="h-7 w-7 sm:h-8 sm:w-8 p-0 text-gray-400 hover:text-green-500"
+                                className="h-7 w-7 sm:h-8 sm:w-8 p-0 text-blue-200 hover:text-green-400 bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/30"
                                 disabled={editQuoteMutation.isPending || deleteQuoteMutation.isPending}
                               >
                                 {(editQuoteMutation.isPending && editingQuote?.id === quote.id) || 
