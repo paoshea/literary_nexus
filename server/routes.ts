@@ -129,7 +129,7 @@ const storage_config = multer.diskStorage({
 });
 
 // Enhanced file validation with security checks
-const fileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+const fileFilter = (req: Express.Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
   const allowedTypes = ['.docx', '.md', '.markdown', '.txt']; // Removed PDF for now
   const fileExt = path.extname(file.originalname).toLowerCase();
   
