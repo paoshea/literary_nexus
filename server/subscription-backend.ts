@@ -115,7 +115,7 @@ export class SubscriptionBackend {
         .select()
         .from(subscriptionPlans)
         .where(eq(subscriptionPlans.active, true))
-        .orderBy(subscriptionPlans.sortOrder);
+        .orderBy(subscriptionPlans.id);
     } catch (error) {
       console.error("Error getting subscription plans:", error);
       return [];
@@ -137,7 +137,7 @@ export class SubscriptionBackend {
   }
 
   // Usage tracking
-  async getUsageForUser(userId: string, resourceType: string): Promise<UsageTracking | null> {
+  async getUsageForUser(userId: string, resourceType?: string): Promise<UsageTracking | null> {
     try {
       const now = new Date();
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -148,7 +148,6 @@ export class SubscriptionBackend {
         .where(
           and(
             eq(usageTracking.userId, userId),
-            eq(usageTracking.resourceType, resourceType),
             eq(usageTracking.period, "monthly"),
             eq(usageTracking.periodStart, monthStart)
           )
@@ -171,33 +170,52 @@ export class SubscriptionBackend {
       const subscription = await this.getUserSubscription(userId);
       if (!subscription) return false;
 
-      const plan = await this.getPlanById(subscription.planId);
-      if (!plan) return false;
-
       // Get or create usage record
-      let usage = await this.getUsageForUser(userId, resourceType);
+      let usage = await this.getUsageForUser(userId);
       
       if (!usage) {
-        // Create new usage record
-        await db.insert(usageTracking).values({
+        // Create new usage record with appropriate field
+        const newUsageData: any = {
           userId,
           subscriptionId: subscription.id,
-          resourceType,
           period: "monthly",
           periodStart: monthStart,
           periodEnd: monthEnd,
-          currentUsage: amount,
-          // Set limits based on plan features
-          limit: this.getLimitForResource(plan, resourceType),
-        });
+          booksPublished: 0,
+          aiQueriesUsed: 0,
+          storageUsed: 0,
+          readerEngagements: 0,
+        };
+        
+        // Set the appropriate field based on resource type
+        if (resourceType === "books") {
+          newUsageData.booksPublished = amount;
+        } else if (resourceType === "ai_queries") {
+          newUsageData.aiQueriesUsed = amount;
+        } else if (resourceType === "storage") {
+          newUsageData.storageUsed = amount;
+        } else if (resourceType === "engagements") {
+          newUsageData.readerEngagements = amount;
+        }
+        
+        await db.insert(usageTracking).values(newUsageData);
       } else {
         // Update existing usage
+        const updateData: any = { lastUpdated: new Date() };
+        
+        if (resourceType === "books") {
+          updateData.booksPublished = (usage.booksPublished || 0) + amount;
+        } else if (resourceType === "ai_queries") {
+          updateData.aiQueriesUsed = (usage.aiQueriesUsed || 0) + amount;
+        } else if (resourceType === "storage") {
+          updateData.storageUsed = (usage.storageUsed || 0) + amount;
+        } else if (resourceType === "engagements") {
+          updateData.readerEngagements = (usage.readerEngagements || 0) + amount;
+        }
+        
         await db
           .update(usageTracking)
-          .set({
-            currentUsage: usage.currentUsage + amount,
-            lastUpdated: new Date(),
-          })
+          .set(updateData)
           .where(eq(usageTracking.id, usage.id));
       }
 
@@ -233,19 +251,43 @@ export class SubscriptionBackend {
   // Check if user can perform action
   async canPerformAction(userId: string, resourceType: string): Promise<boolean> {
     try {
-      const usage = await this.getUsageForUser(userId, resourceType);
+      const usage = await this.getUsageForUser(userId);
+      const subscription = await this.getUserSubscription(userId);
       
+      if (!subscription) {
+        return false;
+      }
+
+      const plan = await this.getPlanById(subscription.planId);
+      if (!plan) {
+        return false;
+      }
+
+      const limit = this.getLimitForResource(plan, resourceType);
+      
+      if (limit === null) {
+        // Unlimited
+        return true;
+      }
+
       if (!usage) {
         // No usage record yet, action is allowed
         return true;
       }
 
-      if (usage.limit === null) {
-        // Unlimited
-        return true;
+      // Check the appropriate usage field based on resource type
+      let currentUsage = 0;
+      if (resourceType === "books") {
+        currentUsage = usage.booksPublished || 0;
+      } else if (resourceType === "ai_queries") {
+        currentUsage = usage.aiQueriesUsed || 0;
+      } else if (resourceType === "storage") {
+        currentUsage = usage.storageUsed || 0;
+      } else if (resourceType === "engagements") {
+        currentUsage = usage.readerEngagements || 0;
       }
 
-      return usage.currentUsage < usage.limit;
+      return currentUsage < limit;
     } catch (error) {
       console.error("Error checking action permission:", error);
       return false;
@@ -295,8 +337,8 @@ export class SubscriptionBackend {
 
       // Update subscription
       await this.updateSubscriptionStatus(user.id, subscription.status, {
-        currentPeriodStart: subscription.current_period_start,
-        currentPeriodEnd: subscription.current_period_end,
+        currentPeriodStart: new Date(subscription.current_period_start * 1000),
+        currentPeriodEnd: new Date(subscription.current_period_end * 1000),
       });
 
       // Log event
