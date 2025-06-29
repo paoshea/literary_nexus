@@ -154,7 +154,7 @@ export class FixedDatabaseStorage {
         writingTrends,
         goalProgress,
         moodTrends,
-        recentSessions: recentSessions.slice(0, 5).map(session => ({
+        recentSessions: recentSessions.slice(0, 5).map((session: any) => ({
           date: session.sessionStart,
           words: session.wordsWritten || 0,
           duration: Math.round((session.duration || 0) / 60),
@@ -202,7 +202,7 @@ export class FixedDatabaseStorage {
         .where(eq(writingGoals.userId, userId))
         .orderBy(desc(writingGoals.createdAt));
 
-      return goals.map(goal => ({
+      return goals.map((goal: any) => ({
         ...goal,
         progressPercentage: Math.min(((goal.currentProgress || 0) / (goal.targetValue || 1)) * 100, 100)
       }));
@@ -217,7 +217,7 @@ export class FixedDatabaseStorage {
       const challenges = await db
         .select()
         .from(writingChallenges)
-        .where(eq(writingChallenges.status, 'active'))
+        .where(eq(writingChallenges.isActive, true))
         .orderBy(desc(writingChallenges.createdAt));
 
       return challenges;
