@@ -1489,7 +1489,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/books/:bookId/review', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      const userId = req.user.id || req.user.id;
+      const authUser = getAuthenticatedUser(req);
+      if (!authUser) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      const userId = authUser.id;
       const bookId = parseInt(req.params.bookId);
       const { status, comments } = req.body;
       
@@ -1510,7 +1514,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get submission history for all user's books
   app.get('/api/submissions/history', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      const userId = req.user.id || req.user.id;
+      const authUser = getAuthenticatedUser(req);
+      if (!authUser) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      const userId = authUser.id;
       
       // Get user's books with submission history
       const books = await storage.getBooksByAuthor(userId);
@@ -1558,10 +1566,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Enhanced Messaging API routes
   app.get('/api/messages/conversations', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      const userId = req.user.id || req.user.id;
-      if (!userId) {
+      const authUser = getAuthenticatedUser(req);
+      if (!authUser) {
         return res.status(401).json({ message: "User not authenticated" });
       }
+      const userId = authUser.id;
       const conversations = await storage.getConversations(userId);
       res.json(conversations);
     } catch (error) {
