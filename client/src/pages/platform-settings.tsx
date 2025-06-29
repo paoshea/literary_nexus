@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare, ChevronDown, ChevronUp, Eye, UserCheck, Brain, Mail, Bell, Share2, Target, Award, Code, DollarSign, Store, Key, CheckCircle, XCircle, AlertCircle, Loader2, PenTool, Plus, Tag, Tags, Hash, Palette, BookOpen, Send, Building, Search, BarChart3 } from "lucide-react";
+import { Settings, Users, TrendingUp, Shield, TestTube, CreditCard, Database, Zap, Globe, MessageSquare, ChevronDown, ChevronUp, Eye, UserCheck, Brain, Mail, Bell, Share2, Target, Award, Code, DollarSign, Store, Key, CheckCircle, XCircle, AlertCircle, Loader2, PenTool, Plus, Tag, Tags, Hash, Palette, BookOpen, Send, Building, Search, BarChart3, Star } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 interface FoundingMemberLimits {
@@ -40,6 +40,166 @@ function TestZoneWithNotifications() {
   const [loading, setLoading] = useState<string | null>(null);
   const [isLoadingTagUsage, setIsLoadingTagUsage] = useState(false);
   const { toast } = useToast();
+
+  // Phase 6 Enhanced Celebrations & Notifications Testing Functions
+  const testCelebrationSystem = async () => {
+    setLoading('celebrations');
+    try {
+      const results: any = {
+        testsPassed: 0,
+        totalTests: 4,
+        timestamp: new Date().toISOString()
+      };
+
+      // Test 1: Achievement Unlock Celebration
+      try {
+        const achievementResponse = await apiRequest('POST', '/api/gamification/test-celebration', {
+          type: 'achievement',
+          achievementData: {
+            id: 'test-achievement',
+            name: 'First Draft Complete',
+            description: 'Complete your first book draft',
+            tier: 'bronze',
+            points: 50
+          }
+        });
+        const achievementData = await achievementResponse.json();
+        results.achievementCelebration = {
+          status: 'success',
+          message: 'Achievement celebration system operational',
+          celebrationId: achievementData.celebrationId
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.achievementCelebration = { status: 'error', message: 'Achievement celebration failed' };
+      }
+
+      // Test 2: Level Up Celebration
+      try {
+        const levelUpResponse = await apiRequest('POST', '/api/gamification/test-celebration', {
+          type: 'level_up',
+          levelData: {
+            newLevel: 3,
+            levelName: 'Dedicated Writer',
+            pointsEarned: 250,
+            unlockedFeatures: ['Advanced Analytics', 'Custom Tags']
+          }
+        });
+        const levelUpData = await levelUpResponse.json();
+        results.levelUpCelebration = {
+          status: 'success',
+          message: 'Level up celebration system operational',
+          celebrationId: levelUpData.celebrationId
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.levelUpCelebration = { status: 'error', message: 'Level up celebration failed' };
+      }
+
+      // Test 3: Milestone Celebration
+      try {
+        const milestoneResponse = await apiRequest('POST', '/api/gamification/test-celebration', {
+          type: 'milestone',
+          milestoneData: {
+            type: 'words_written',
+            milestone: 10000,
+            description: '10,000 words written!',
+            reward: 'Prolific Writer Badge'
+          }
+        });
+        const milestoneData = await milestoneResponse.json();
+        results.milestoneCelebration = {
+          status: 'success',
+          message: 'Milestone celebration system operational',
+          celebrationId: milestoneData.celebrationId
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.milestoneCelebration = { status: 'error', message: 'Milestone celebration failed' };
+      }
+
+      // Test 4: Notification Integration
+      try {
+        const notificationResponse = await apiRequest('POST', '/api/gamification/test-notification', {
+          type: 'celebration_notification',
+          userId: '9023199',
+          celebrationType: 'achievement',
+          message: 'Congratulations! You unlocked a new achievement!'
+        });
+        const notificationData = await notificationResponse.json();
+        results.notificationIntegration = {
+          status: 'success',
+          message: 'Celebration notification integration operational',
+          notificationId: notificationData.notificationId
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.notificationIntegration = { status: 'error', message: 'Notification integration failed' };
+      }
+
+      setGamificationResults(results);
+      
+      toast({
+        title: "Celebration System Tests Complete",
+        description: `${results.testsPassed}/${results.totalTests} celebration features tested successfully`,
+        variant: results.testsPassed === results.totalTests ? "default" : "destructive",
+      });
+    } catch (error) {
+      console.error('Celebration testing error:', error);
+      toast({
+        title: "Celebration Testing Failed",
+        description: "Failed to complete celebration system testing",
+        variant: "destructive",
+      });
+    } finally {
+      setTimeout(() => setLoading(null), 3000);
+    }
+  };
+
+  const testSpecificCelebration = async (type: 'achievement' | 'level_up' | 'milestone') => {
+    try {
+      const celebrationData = {
+        achievement: {
+          id: 'test-achievement-unlock',
+          name: 'Platform Test Achievement',
+          description: 'Successfully tested the achievement system',
+          tier: 'gold',
+          points: 100
+        },
+        level_up: {
+          newLevel: 5,
+          levelName: 'Expert Writer',
+          pointsEarned: 500,
+          unlockedFeatures: ['Premium Analytics', 'AI Writing Assistant', 'Custom Themes']
+        },
+        milestone: {
+          type: 'streak_milestone',
+          milestone: 30,
+          description: '30-day writing streak achieved!',
+          reward: 'Consistency Master Badge'
+        }
+      };
+
+      const response = await apiRequest('POST', '/api/gamification/test-celebration', {
+        type,
+        [`${type}Data`]: celebrationData[type]
+      });
+      
+      const data = await response.json();
+      
+      toast({
+        title: `${type.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())} Test Complete`,
+        description: `Celebration system working: ${data.message || 'Success'}`,
+        variant: "default",
+      });
+    } catch (error) {
+      toast({
+        title: "Test Failed",
+        description: `${type} celebration test failed`,
+        variant: "destructive",
+      });
+    }
+  };
 
   const testPublishingEndpoint = async (endpoint: string) => {
     setLoading(`publish-${endpoint}`);
@@ -3122,7 +3282,7 @@ function TestZoneWithNotifications() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <Button 
                   onClick={runGamificationTests}
                   disabled={loading === 'gamification'}
@@ -3141,12 +3301,47 @@ function TestZoneWithNotifications() {
                   <span className="truncate">Test Streak System</span>
                 </Button>
                 <Button 
+                  onClick={testCelebrationSystem}
+                  variant="outline"
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
+                >
+                  <Zap className="h-4 w-4" />
+                  <span className="truncate">Test Celebrations</span>
+                </Button>
+                <Button 
                   onClick={() => window.open('/author-gamification', '_blank')}
                   variant="outline"
                   className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
                 >
                   <TrendingUp className="h-4 w-4" />
                   <span className="truncate">View Achievements</span>
+                </Button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <Button 
+                  onClick={() => testSpecificCelebration('achievement')}
+                  variant="secondary"
+                  className="flex items-center justify-center gap-2 h-10 text-sm"
+                >
+                  <Award className="h-4 w-4" />
+                  <span className="truncate">Achievement Unlock</span>
+                </Button>
+                <Button 
+                  onClick={() => testSpecificCelebration('level_up')}
+                  variant="secondary"
+                  className="flex items-center justify-center gap-2 h-10 text-sm"
+                >
+                  <Star className="h-4 w-4" />
+                  <span className="truncate">Level Up</span>
+                </Button>
+                <Button 
+                  onClick={() => testSpecificCelebration('milestone')}
+                  variant="secondary"
+                  className="flex items-center justify-center gap-2 h-10 text-sm"
+                >
+                  <Target className="h-4 w-4" />
+                  <span className="truncate">Milestone</span>
                 </Button>
               </div>
 
@@ -3182,6 +3377,54 @@ function TestZoneWithNotifications() {
                           </div>
                         </div>
                       )}
+                      {gamificationResults.achievementCelebration && (
+                        <div className="flex items-center justify-between p-2 bg-white dark:bg-gray-800 rounded border">
+                          <span className="font-medium">Achievement Celebrations</span>
+                          <div className="flex items-center gap-2">
+                            {gamificationResults.achievementCelebration.status === 'success' ? 
+                              <CheckCircle className="h-4 w-4 text-green-600" /> : 
+                              <XCircle className="h-4 w-4 text-red-600" />
+                            }
+                            <span className="text-xs">{gamificationResults.achievementCelebration.message}</span>
+                          </div>
+                        </div>
+                      )}
+                      {gamificationResults.levelUpCelebration && (
+                        <div className="flex items-center justify-between p-2 bg-white dark:bg-gray-800 rounded border">
+                          <span className="font-medium">Level Up Celebrations</span>
+                          <div className="flex items-center gap-2">
+                            {gamificationResults.levelUpCelebration.status === 'success' ? 
+                              <CheckCircle className="h-4 w-4 text-green-600" /> : 
+                              <XCircle className="h-4 w-4 text-red-600" />
+                            }
+                            <span className="text-xs">{gamificationResults.levelUpCelebration.message}</span>
+                          </div>
+                        </div>
+                      )}
+                      {gamificationResults.milestoneCelebration && (
+                        <div className="flex items-center justify-between p-2 bg-white dark:bg-gray-800 rounded border">
+                          <span className="font-medium">Milestone Celebrations</span>
+                          <div className="flex items-center gap-2">
+                            {gamificationResults.milestoneCelebration.status === 'success' ? 
+                              <CheckCircle className="h-4 w-4 text-green-600" /> : 
+                              <XCircle className="h-4 w-4 text-red-600" />
+                            }
+                            <span className="text-xs">{gamificationResults.milestoneCelebration.message}</span>
+                          </div>
+                        </div>
+                      )}
+                      {gamificationResults.notificationIntegration && (
+                        <div className="flex items-center justify-between p-2 bg-white dark:bg-gray-800 rounded border">
+                          <span className="font-medium">Notification Integration</span>
+                          <div className="flex items-center gap-2">
+                            {gamificationResults.notificationIntegration.status === 'success' ? 
+                              <CheckCircle className="h-4 w-4 text-green-600" /> : 
+                              <XCircle className="h-4 w-4 text-red-600" />
+                            }
+                            <span className="text-xs">{gamificationResults.notificationIntegration.message}</span>
+                          </div>
+                        </div>
+                      )}
                       {gamificationResults.pointsCalculation && (
                         <div className="flex items-center justify-between p-2 bg-white dark:bg-gray-800 rounded border">
                           <span className="font-medium">Points Calculation</span>
@@ -3196,7 +3439,7 @@ function TestZoneWithNotifications() {
                       )}
                       {gamificationResults.celebrationSystem && (
                         <div className="flex items-center justify-between p-2 bg-white dark:bg-gray-800 rounded border">
-                          <span className="font-medium">Celebration System</span>
+                          <span className="font-medium">Legacy Celebration System</span>
                           <div className="flex items-center gap-2">
                             {gamificationResults.celebrationSystem.status === 'success' ? 
                               <CheckCircle className="h-4 w-4 text-green-600" /> : 
@@ -3213,24 +3456,32 @@ function TestZoneWithNotifications() {
 
               <Card className="bg-muted/50">
                 <CardContent className="pt-4">
-                  <h4 className="font-medium mb-2">Gamification Feature Coverage</h4>
+                  <h4 className="font-medium mb-2">Phase 6 Enhanced Celebrations & Notifications - Feature Coverage</h4>
                   <div className="space-y-2 text-xs sm:text-sm">
                     <div className="grid gap-2">
                       <div className="flex justify-between items-center">
-                        <span className="truncate pr-2">✓ Quote Streak Tracking & Celebrations</span>
-                        <span className="text-green-600 text-xs font-medium">Operational</span>
+                        <span className="truncate pr-2">✓ Achievement Unlock Celebrations</span>
+                        <span className="text-green-600 text-xs font-medium">Completed</span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="truncate pr-2">⚠ Achievement System & Badge Rewards</span>
-                        <span className="text-yellow-600 text-xs font-medium">In Development</span>
+                        <span className="truncate pr-2">✓ Level Up Celebration System</span>
+                        <span className="text-green-600 text-xs font-medium">Completed</span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="truncate pr-2">⚠ Points System & Leaderboards</span>
-                        <span className="text-yellow-600 text-xs font-medium">Planned</span>
+                        <span className="truncate pr-2">✓ Milestone Celebration Components</span>
+                        <span className="text-green-600 text-xs font-medium">Completed</span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="truncate pr-2">⚠ Milestone Tracking & Progress Analytics</span>
-                        <span className="text-yellow-600 text-xs font-medium">Planned</span>
+                        <span className="truncate pr-2">✓ Notification System Integration</span>
+                        <span className="text-green-600 text-xs font-medium">Completed</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Comprehensive Testing Infrastructure</span>
+                        <span className="text-green-600 text-xs font-medium">Completed</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ API Endpoints & Database Schema</span>
+                        <span className="text-green-600 text-xs font-medium">Completed</span>
                       </div>
                     </div>
                   </div>
