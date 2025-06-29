@@ -271,10 +271,11 @@ export class ReadingAchievementService {
     const newAchievements: ReadingAchievement[] = [];
 
     // First book achievement
-    if (stats.totalBooksRead >= 1) {
+    if ((stats.totalBooksRead ?? 0) >= 1) {
       const hasAchievement = await this.hasAchievement(userId, "first_book");
       if (!hasAchievement) {
         const achievement = await this.createAchievement(userId, {
+          achievementId: "first_book",
           achievementType: "first_book",
           title: "First Book Complete",
           description: "Congratulations on finishing your first book!",
@@ -295,10 +296,11 @@ export class ReadingAchievementService {
     ];
 
     for (const tier of bookwormTiers) {
-      if (stats.totalBooksRead >= tier.books) {
+      if ((stats.totalBooksRead ?? 0) >= tier.books) {
         const hasAchievement = await this.hasAchievement(userId, `bookworm_${tier.tier}`);
         if (!hasAchievement) {
           const achievement = await this.createAchievement(userId, {
+            achievementId: `bookworm_${tier.tier}`,
             achievementType: `bookworm_${tier.tier}`,
             title: tier.title,
             description: `Read ${tier.books} books`,
@@ -503,24 +505,7 @@ export class ReadingAchievementService {
 
 
 
-  // Record reading mood with proper data handling
-  async recordReadingMood(userId: number, moodData: any): Promise<any> {
-    const userIdStr = userId.toString();
-    
-    const [mood] = await db
-      .insert(readingMoodEntries)
-      .values({
-        userId: userIdStr,
-        moodLevel: moodData.moodLevel,
-        energyLevel: moodData.energyLevel,
-        focusLevel: moodData.focusLevel,
-        readingContext: moodData.readingContext,
-        date: new Date()
-      })
-      .returning();
 
-    return mood;
-  }
 
   // Update reading stats from session
   private async updateReadingStatsFromSession(userId: string, sessionData: any): Promise<void> {
