@@ -3239,6 +3239,154 @@ function TestZoneWithNotifications() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        <TabsContent value="publishing">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BookOpen className="h-5 w-5" />
+                Dual-Path Publishing Ecosystem Testing
+              </CardTitle>
+              <CardDescription>
+                Test all 7 operational publishing API endpoints for traditional publishers and self-publishing authors
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-2">
+                <Button 
+                  onClick={runPublishingTests}
+                  disabled={loading === 'publishing'}
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base"
+                >
+                  {loading === 'publishing' ? (
+                    <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                  ) : (
+                    <BookOpen className="h-4 w-4" />
+                  )}
+                  <span className="truncate">Run Publishing Tests</span>
+                </Button>
+              </div>
+              
+              {publishingResults && (
+                <Card className="bg-muted/50">
+                  <CardContent className="pt-4">
+                    <h4 className="font-medium mb-2">Publishing Ecosystem Test Results</h4>
+                    <div className="space-y-2">
+                      <div className={`p-3 rounded-lg ${publishingResults.testsPassed === publishingResults.totalTests ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                        <p className="font-medium">Tests Passed: {publishingResults.testsPassed}/{publishingResults.totalTests}</p>
+                      </div>
+                      
+                      <div className="grid gap-2 text-sm">
+                        {publishingResults.publisherOrganizations && (
+                          <div className="flex justify-between items-center">
+                            <span>Publisher Organizations API:</span>
+                            <span className={publishingResults.publisherOrganizations?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                              {publishingResults.publisherOrganizations?.status === 'success' ? '✓ Working' : '✗ Failed'}
+                            </span>
+                          </div>
+                        )}
+                        {publishingResults.selfPublishingProjects && (
+                          <div className="flex justify-between items-center">
+                            <span>Self-Publishing Projects API:</span>
+                            <span className={publishingResults.selfPublishingProjects?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                              {publishingResults.selfPublishingProjects?.status === 'success' ? '✓ Working' : '✗ Failed'}
+                            </span>
+                          </div>
+                        )}
+                        {publishingResults.publishingAnalytics && (
+                          <div className="flex justify-between items-center">
+                            <span>Publishing Analytics API:</span>
+                            <span className={publishingResults.publishingAnalytics?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                              {publishingResults.publishingAnalytics?.status === 'success' ? '✓ Working' : '✗ Failed'}
+                            </span>
+                          </div>
+                        )}
+                        {publishingResults.marketIntelligence && (
+                          <div className="flex justify-between items-center">
+                            <span>Market Intelligence API:</span>
+                            <span className={publishingResults.marketIntelligence?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                              {publishingResults.marketIntelligence?.status === 'success' ? '✓ Working' : '✗ Failed'}
+                            </span>
+                          </div>
+                        )}
+                        {publishingResults.pricingOptimization && (
+                          <div className="flex justify-between items-center">
+                            <span>Pricing Optimization API:</span>
+                            <span className={publishingResults.pricingOptimization?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                              {publishingResults.pricingOptimization?.status === 'success' ? '✓ Working' : '✗ Failed'}
+                            </span>
+                          </div>
+                        )}
+                        {publishingResults.businessPlanGeneration && (
+                          <div className="flex justify-between items-center">
+                            <span>Business Plan Generation API:</span>
+                            <span className={publishingResults.businessPlanGeneration?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                              {publishingResults.businessPlanGeneration?.status === 'success' ? '✓ Working' : '✗ Failed'}
+                            </span>
+                          </div>
+                        )}
+                        {publishingResults.workflowTemplates && (
+                          <div className="flex justify-between items-center">
+                            <span>Workflow Templates:</span>
+                            <span className={publishingResults.workflowTemplates?.status === 'success' ? 'text-green-600' : 'text-red-600'}>
+                              {publishingResults.workflowTemplates?.status === 'success' ? '✓ Working' : '✗ Failed'}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              <Card className="bg-muted/50">
+                <CardContent className="pt-4">
+                  <h4 className="font-medium mb-2">Dual-Path Publishing Ecosystem Features</h4>
+                  <div className="space-y-2 text-xs sm:text-sm">
+                    <div className="grid gap-2">
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Traditional Publisher Organizations Management</span>
+                        <span className="text-blue-600 text-xs font-medium">Traditional Path</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Self-Publishing Project Creation & Workflows</span>
+                        <span className="text-green-600 text-xs font-medium">Self-Publishing Path</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Publishing Analytics & Performance Tracking</span>
+                        <span className="text-purple-600 text-xs font-medium">Analytics</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Market Intelligence & Genre Analysis</span>
+                        <span className="text-orange-600 text-xs font-medium">Intelligence</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ AI-Powered Pricing Optimization</span>
+                        <span className="text-cyan-600 text-xs font-medium">AI Features</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Business Plan Generation & Strategy</span>
+                        <span className="text-amber-600 text-xs font-medium">Strategic Planning</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="truncate pr-2">✓ Budget-Appropriate Workflow Templates</span>
+                        <span className="text-indigo-600 text-xs font-medium">Workflow Automation</span>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="p-3 sm:p-4 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
+                <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2 text-sm sm:text-base">Publishing Ecosystem Strategy</h4>
+                <p className="text-xs sm:text-sm text-blue-800 dark:text-blue-200 leading-relaxed">
+                  Comprehensive dual-path publishing infrastructure serving both traditional publishers and self-publishing authors with sophisticated workflow automation, 
+                  market intelligence, and budget-appropriate publishing pipelines ($1,200-$8,950) with AI-powered strategic guidance.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
       </Tabs>
     </div>
   );
