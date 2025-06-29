@@ -300,6 +300,7 @@ function Router() {
         <Route path="/mobile-reader" component={MobileReader} />
         <Route path="/offline-library" component={OfflineLibrary} />
         <Route path="/book-clubs" component={BookClubsPage} />
+        <Route path="/book-clubs-page" component={BookClubsPage} />
         <Route path="/reading-stats" component={ReadingStats} />
         <Route path="/reading-timer" component={ReadingTimer} />
         <Route path="/ai-assistant" component={AIWritingAssistant} />
