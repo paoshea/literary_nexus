@@ -23,13 +23,13 @@ import { storage } from "./storage";
 
 export interface ExportRequest {
   templateId?: number;
-  customConfig?: any;
+  customConfig?: Record<string, unknown>;
   format: 'pdf' | 'excel' | 'csv';
   parameters: {
     timeRange?: string;
     startDate?: string;
     endDate?: string;
-    filters?: Record<string, any>;
+    filters?: Record<string, string | number | boolean>;
   };
   userId: string;
 }
@@ -40,7 +40,7 @@ export interface ExportData {
   sections: Array<{
     name: string;
     type: 'chart' | 'table' | 'metric' | 'text';
-    data: any;
+    data: Record<string, unknown> | Array<Record<string, unknown>> | string | number;
     chartType?: 'line' | 'bar' | 'pie' | 'area';
   }>;
   metadata: {
