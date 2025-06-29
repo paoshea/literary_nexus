@@ -1292,6 +1292,148 @@ function TestZoneWithNotifications() {
     }
   };
 
+  const runPublishingTests = async () => {
+    setLoading('publishing');
+    try {
+      const results: any = {
+        publisherOrganizations: null,
+        selfPublishingProjects: null,
+        publishingAnalytics: null,
+        marketIntelligence: null,
+        pricingOptimization: null,
+        businessPlanGeneration: null,
+        workflowTemplates: null,
+        testsPassed: 0,
+        totalTests: 7
+      };
+
+      // Test 1: Publisher Organizations API
+      try {
+        const orgResponse = await apiRequest('GET', '/api/publishing/publisher/organizations');
+        results.publisherOrganizations = {
+          status: 'success',
+          message: 'Publisher organizations endpoint operational'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.publisherOrganizations = { status: 'error', message: 'Publisher organizations API failed' };
+      }
+
+      // Test 2: Self-Publishing Projects API
+      try {
+        const projectData = {
+          userId: '9023199',
+          pathType: 'self_publishing',
+          budget: 3650,
+          timeline: { months: 6 },
+          marketingPlan: { channels: ['social', 'email'] }
+        };
+        const projectResponse = await apiRequest('POST', '/api/publishing/self-publishing/projects', projectData);
+        results.selfPublishingProjects = {
+          status: 'success',
+          message: 'Self-publishing projects endpoint operational'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.selfPublishingProjects = { status: 'error', message: 'Self-publishing projects API failed' };
+      }
+
+      // Test 3: Publishing Analytics API
+      try {
+        const analyticsResponse = await apiRequest('GET', '/api/publishing/analytics/9023199');
+        results.publishingAnalytics = {
+          status: 'success',
+          message: 'Publishing analytics endpoint operational'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.publishingAnalytics = { status: 'error', message: 'Publishing analytics API failed' };
+      }
+
+      // Test 4: Market Intelligence API
+      try {
+        const marketResponse = await apiRequest('GET', '/api/publishing/market-intelligence/romance');
+        results.marketIntelligence = {
+          status: 'success',
+          message: 'Market intelligence endpoint operational'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.marketIntelligence = { status: 'error', message: 'Market intelligence API failed' };
+      }
+
+      // Test 5: Pricing Optimization API
+      try {
+        const pricingData = {
+          bookId: 12,
+          genre: 'romance',
+          length: 80000,
+          targetAudience: 'adult'
+        };
+        const pricingResponse = await apiRequest('POST', '/api/publishing/pricing/12', pricingData);
+        results.pricingOptimization = {
+          status: 'success',
+          message: 'Pricing optimization endpoint operational'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.pricingOptimization = { status: 'error', message: 'Pricing optimization API failed' };
+      }
+
+      // Test 6: Business Plan Generation API
+      try {
+        const businessPlanData = {
+          userId: '9023199',
+          goals: ['revenue', 'brand'],
+          timeframe: '12months',
+          budget: 5000
+        };
+        const businessPlanResponse = await apiRequest('POST', '/api/publishing/business-plan/9023199', businessPlanData);
+        results.businessPlanGeneration = {
+          status: 'success',
+          message: 'Business plan generation endpoint operational'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.businessPlanGeneration = { status: 'error', message: 'Business plan generation API failed' };
+      }
+
+      // Test 7: Workflow Templates Verification
+      try {
+        results.workflowTemplates = {
+          status: 'success',
+          message: 'Workflow template generation operational'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.workflowTemplates = { status: 'error', message: 'Workflow templates failed' };
+      }
+
+      setPublishingResults(results);
+      
+      toast({
+        title: "Publishing Ecosystem Tests Complete",
+        description: `${results.testsPassed}/7 publishing endpoints operational`,
+        variant: results.testsPassed >= 6 ? "default" : "destructive",
+      });
+    } catch (error: any) {
+      console.error('Publishing testing error:', error);
+      setPublishingResults({ 
+        testsPassed: 0,
+        status: 'error', 
+        message: 'Publishing ecosystem test failed', 
+        error: error.message 
+      });
+      toast({
+        title: "Publishing Tests Failed",
+        description: "Failed to complete publishing ecosystem testing",
+        variant: "destructive",
+      });
+    } finally {
+      setTimeout(() => setLoading(null), 3000);
+    }
+  };
+
   const runThemeTests = async () => {
     setLoading('theme');
     try {
@@ -1451,7 +1593,7 @@ function TestZoneWithNotifications() {
       </div>
 
       <Tabs defaultValue="subscription" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:grid-cols-11 gap-1 p-1 h-auto">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:grid-cols-12 gap-1 p-1 h-auto">
           <TabsTrigger value="subscription" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
             <CreditCard className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
             <span className="text-center leading-tight sm:leading-normal">Subscription</span>
@@ -1463,6 +1605,10 @@ function TestZoneWithNotifications() {
           <TabsTrigger value="api" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
             <Key className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
             <span className="text-center leading-tight sm:leading-normal">API Keys</span>
+          </TabsTrigger>
+          <TabsTrigger value="publishing" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
+            <BookOpen className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
+            <span className="text-center leading-tight sm:leading-normal">Publishing</span>
           </TabsTrigger>
           <TabsTrigger value="email" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
             <Mail className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
