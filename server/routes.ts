@@ -164,14 +164,19 @@ const upload = multer({
 });
 
 // Helper function to check and create founding member notification on sign-in
-async function checkAndCreateFoundingMemberNotification(user: any) {
+async function checkAndCreateFoundingMemberNotification(user: { 
+  id: string; 
+  isFoundingAuthor?: boolean; 
+  isFoundingReader?: boolean; 
+  foundingMemberNumber?: number;
+}) {
   try {
     // Only check for users who are founding members but haven't been notified yet
     if ((user.isFoundingAuthor || user.isFoundingReader) && user.foundingMemberNumber) {
       // Check if they already have a founding member welcome notification
       const existingNotification = await storage.getUserNotifications(user.id, 1, 0);
       const hasFoundingMemberNotification = existingNotification.some(
-        (notif: any) => notif.type === 'founding_member_welcome'
+        (notif: { type: string }) => notif.type === 'founding_member_welcome'
       );
 
       if (!hasFoundingMemberNotification) {
@@ -534,7 +539,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post('/api/auth/login', (req, res, next) => {
-    passport.authenticate('local', (err: any, user: any, info: any) => {
+    passport.authenticate('local', (err: unknown, user: Express.User | false, info: { message?: string }) => {
       if (err) {
         console.error("Authentication error:", err);
         return res.status(500).json({ message: "Login failed. Please try again." });
@@ -550,10 +555,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(500).json({ message: "Login failed. Please try again." });
         }
         
-        console.log("User logged in successfully:", user.id);
+        console.log("User logged in successfully:", (user as any).id);
         
         // Don't return password in response and ensure clean JSON structure
-        const { password: _, ...userResponse } = user;
+        const userObj = user as any;
+        const { password: _, ...userResponse } = userObj;
         
         // Fix JSON bracket overlap issue for re-deployment compatibility
         const cleanResponse = {
@@ -12200,9 +12206,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         generatedContent: `AI-generated ${metadataType} for ${book.title}`, // Placeholder - would use actual AI service
         aiProvider: 'openai',
         aiModel: 'gpt-4',
-        confidence: 0.85,
+        confidence: '0.85',
         tokensUsed: 150,
-        cost: 0.003
+        cost: '0.003'
       };
 
       const metadata = await storage.createAiGeneratedMetadata(metadataData);
