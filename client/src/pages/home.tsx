@@ -597,58 +597,61 @@ export default function Home() {
 
 
 
-        {/* Feature Cards - Glassmorphic Design */}
+        {/* Enhanced Feature Cards with Literary Glassmorphic Design */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-          <Card className="glass-card bg-white/20 backdrop-blur-md border border-white/30 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-100/20 via-indigo-50/15 to-purple-100/20 dark:from-blue-900/10 dark:via-indigo-900/8 dark:to-purple-900/10 pointer-events-none"></div>
+          <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
+            <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+            <div className="absolute inset-0 bg-gradient-to-br from-amber-50/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
             <CardHeader className="relative z-10">
-              <div className="w-12 h-12 glass-card bg-blue-100/80 dark:bg-blue-900/80 rounded-xl backdrop-blur-sm shadow-lg flex items-center justify-center mb-3">
-                <Bot className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+              <div className="w-12 h-12 glass-widget bg-gradient-to-br from-amber-100/80 to-amber-200/60 rounded-xl shadow-lg flex items-center justify-center mb-4 group-hover:shadow-xl transition-all duration-300">
+                <Bot className="h-6 w-6 text-amber-600" />
               </div>
-              <CardTitle className="text-lg font-semibold text-gray-900 dark:text-gray-100">Create</CardTitle>
-              <CardDescription className="text-gray-700 dark:text-gray-300">
+              <CardTitle className="font-display text-xl text-primary-amber mb-2">Create</CardTitle>
+              <CardDescription className="font-body text-text-secondary">
                 Write and manage your books with AI assistance
               </CardDescription>
             </CardHeader>
             <CardContent className="relative z-10">
               <Link href="/create-book">
-                <Button variant="ghost" className="w-full glass-button bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/20 font-medium">Start Creating</Button>
+                <Button className="w-full glass-button touch-target font-body font-semibold">Start Creating</Button>
               </Link>
             </CardContent>
           </Card>
 
-          <Card className="glass-card bg-white/20 backdrop-blur-md border border-white/30 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-emerald-100/20 via-green-50/15 to-teal-100/20 dark:from-emerald-900/10 dark:via-green-900/8 dark:to-teal-900/10 pointer-events-none"></div>
+          <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
+            <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+            <div className="absolute inset-0 bg-gradient-to-br from-emerald-50/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
             <CardHeader className="relative z-10">
-              <div className="w-12 h-12 glass-card bg-emerald-100/80 dark:bg-emerald-900/80 rounded-xl backdrop-blur-sm shadow-lg flex items-center justify-center mb-3">
-                <BookOpen className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
+              <div className="w-12 h-12 glass-widget bg-gradient-to-br from-emerald-100/80 to-emerald-200/60 rounded-xl shadow-lg flex items-center justify-center mb-4 group-hover:shadow-xl transition-all duration-300">
+                <BookOpen className="h-6 w-6 text-emerald-600" />
               </div>
-              <CardTitle className="text-lg font-semibold text-gray-900 dark:text-gray-100">Library</CardTitle>
-              <CardDescription className="text-gray-700 dark:text-gray-300">
+              <CardTitle className="font-display text-xl text-primary-amber mb-2">Library</CardTitle>
+              <CardDescription className="font-body text-text-secondary">
                 Enhanced reading experience with progress tracking
               </CardDescription>
             </CardHeader>
             <CardContent className="relative z-10">
               <Link href="/books">
-                <Button variant="ghost" className="w-full glass-button bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/20 font-medium">Start Reading</Button>
+                <Button className="w-full glass-button touch-target font-body font-semibold">Start Reading</Button>
               </Link>
             </CardContent>
           </Card>
 
-          <Card className="glass-card bg-white/20 backdrop-blur-md border border-white/30 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-purple-100/20 via-violet-50/15 to-indigo-100/20 dark:from-purple-900/10 dark:via-violet-900/8 dark:to-indigo-900/10 pointer-events-none"></div>
+          <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
+            <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+            <div className="absolute inset-0 bg-gradient-to-br from-purple-50/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
             <CardHeader className="relative z-10">
-              <div className="w-12 h-12 glass-card bg-purple-100/80 dark:bg-purple-900/80 rounded-xl backdrop-blur-sm shadow-lg flex items-center justify-center mb-3">
-                <Store className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+              <div className="w-12 h-12 glass-widget bg-gradient-to-br from-purple-100/80 to-purple-200/60 rounded-xl shadow-lg flex items-center justify-center mb-4 group-hover:shadow-xl transition-all duration-300">
+                <Store className="h-6 w-6 text-purple-600" />
               </div>
-              <CardTitle className="text-lg font-semibold text-gray-900 dark:text-gray-100">Marketplace</CardTitle>
-              <CardDescription className="text-gray-700 dark:text-gray-300">
+              <CardTitle className="font-display text-xl text-primary-amber mb-2">Marketplace</CardTitle>
+              <CardDescription className="font-body text-text-secondary">
                 Publish and monetize your books
               </CardDescription>
             </CardHeader>
             <CardContent className="relative z-10">
               <Link href="/self-publishing-marketplace">
-                <Button variant="ghost" className="w-full glass-button bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/20 font-medium">Browse Marketplace</Button>
+                <Button className="w-full glass-button touch-target font-body font-semibold">Browse Marketplace</Button>
               </Link>
             </CardContent>
           </Card>

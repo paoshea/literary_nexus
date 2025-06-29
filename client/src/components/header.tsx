@@ -26,50 +26,50 @@ export function Header() {
     <header className="glass-nav sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
-          {/* Logo */}
-          <Link href="/" className="flex items-center space-x-2 cursor-pointer">
-            <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+          {/* Logo with Enhanced Literary Aesthetic */}
+          <Link href="/" className="flex items-center space-x-3 cursor-pointer group">
+            <div className="w-10 h-10 glass-card bg-gradient-to-br from-amber-400 to-amber-600 rounded-xl flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all duration-300">
               <BookOpen className="text-white text-lg" />
             </div>
-            <span className="font-serif text-xl font-semibold text-gray-900 dark:text-gray-100">
+            <span className="font-display text-2xl font-semibold text-primary-amber/90 group-hover:text-primary-amber transition-colors duration-300">
               BookBridge
             </span>
           </Link>
 
-          {/* Desktop Navigation - Consistent with refined 5-section structure */}
-          <div className="hidden md:flex items-center space-x-6">
-            <Link href="/" className={`text-sm font-medium transition-colors ${
+          {/* Enhanced Desktop Navigation with Literary Aesthetic */}
+          <div className="hidden md:flex items-center space-x-8">
+            <Link href="/" className={`font-body text-sm font-medium transition-all duration-300 touch-target ${
               location === "/" 
-                ? "text-blue-600 dark:text-blue-400" 
-                : "text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
+                ? "text-primary-amber font-semibold" 
+                : "text-text-secondary hover:text-primary-amber"
             }`}>
               Dashboard
             </Link>
-            <Link href="/book-generation" className={`text-sm font-medium transition-colors ${
+            <Link href="/book-generation" className={`font-body text-sm font-medium transition-all duration-300 touch-target ${
               location.includes("/create") || location.includes("/book-generation") || location.includes("/ai-assistant")
-                ? "text-blue-600 dark:text-blue-400" 
-                : "text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
+                ? "text-primary-amber font-semibold" 
+                : "text-text-secondary hover:text-primary-amber"
             }`}>
               Create
             </Link>
-            <Link href="/books" className={`text-sm font-medium transition-colors ${
+            <Link href="/books" className={`font-body text-sm font-medium transition-all duration-300 touch-target ${
               location.includes("/books") || location.includes("/library")
-                ? "text-gray-600 dark:text-gray-400" 
-                : "text-gray-600 dark:text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
+                ? "text-primary-amber font-semibold" 
+                : "text-text-secondary hover:text-primary-amber"
             }`}>
               Library
             </Link>
-            <Link href="/self-publishing-marketplace" className={`text-sm font-medium transition-colors ${
+            <Link href="/self-publishing-marketplace" className={`font-body text-sm font-medium transition-all duration-300 touch-target ${
               location.includes("/marketplace") || location.includes("/self-publishing")
-                ? "text-green-600 dark:text-green-400" 
-                : "text-gray-600 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400"
+                ? "text-primary-amber font-semibold" 
+                : "text-text-secondary hover:text-primary-amber"
             }`}>
               Marketplace
             </Link>
-            <Link href="/community-forum" className={`text-sm font-medium transition-colors ${
+            <Link href="/community-forum" className={`font-body text-sm font-medium transition-all duration-300 touch-target ${
               location.includes("/community") || location.includes("/messages") || location.includes("/collaboration")
-                ? "text-orange-600 dark:text-orange-400" 
-                : "text-gray-600 dark:text-gray-400 hover:text-orange-600 dark:hover:text-orange-400"
+                ? "text-primary-amber font-semibold" 
+                : "text-text-secondary hover:text-primary-amber"
             }`}>
               Community
             </Link>
