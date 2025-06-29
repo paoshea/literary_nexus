@@ -12,7 +12,7 @@ import {
   type ReadingGoal as SchemaReadingGoal,
   type ReadingMoodEntry as SchemaReadingMoodEntry,
   type BookReadingProgress as SchemaBookReadingProgress,
-  type ReadingSession
+  type ReadingSession as SchemaReadingSession
 } from "../shared/schema";
 
 export interface ReadingStats {
@@ -54,14 +54,7 @@ export interface ReadingAchievement {
 
 // ReadingMoodEntry type now imported from schema
 
-export interface ReadingSession {
-  id: number;
-  userId: number;
-  bookTitle: string;
-  pagesRead: number;
-  timeSpent: number;
-  sessionDate: Date;
-}
+
 
 export interface ReadingTrend {
   date: string;
@@ -175,7 +168,7 @@ export class ReadingDashboardService {
     };
   }
 
-  async recordReadingSession(userId: string, sessionData: any): Promise<ReadingSession> {
+  async recordReadingSession(userId: string, sessionData: any): Promise<SchemaReadingSession> {
     const [session] = await db
       .insert(readingSessions)
       .values({
