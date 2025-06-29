@@ -1394,7 +1394,7 @@ function TestZoneWithNotifications() {
       </div>
 
       <Tabs defaultValue="subscription" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:grid-cols-10 gap-1 p-1 h-auto">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:grid-cols-11 gap-1 p-1 h-auto">
           <TabsTrigger value="subscription" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
             <CreditCard className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
             <span className="text-center leading-tight sm:leading-normal">Subscription</span>
@@ -1446,6 +1446,10 @@ function TestZoneWithNotifications() {
           <TabsTrigger value="theme" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
             <Palette className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
             <span className="text-center leading-tight sm:leading-normal">Theme</span>
+          </TabsTrigger>
+          <TabsTrigger value="publish" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
+            <BookOpen className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
+            <span className="text-center leading-tight sm:leading-normal">Publish</span>
           </TabsTrigger>
 
         </TabsList>
