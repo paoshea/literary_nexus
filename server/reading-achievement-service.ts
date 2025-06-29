@@ -174,30 +174,30 @@ export class ReadingAchievementService {
       );
 
     const todaySessions = recentSessions.filter(
-      (s) => s.sessionStart && s.sessionStart.toDateString() === today.toDateString()
+      (s: ReadingSession) => s.sessionStart && s.sessionStart.toDateString() === today.toDateString()
     );
 
     const yesterdaySessions = recentSessions.filter(
-      (s) => s.sessionStart && s.sessionStart.toDateString() === yesterday.toDateString()
+      (s: ReadingSession) => s.sessionStart && s.sessionStart.toDateString() === yesterday.toDateString()
     );
 
     const currentStats = await this.getUserReadingStats(userId);
     if (!currentStats) return;
 
-    let newStreak = currentStats.currentStreak;
+    let newStreak = currentStats.currentStreak ?? 0;
 
     if (todaySessions.length > 0) {
       // User read today
-      if (yesterdaySessions.length > 0 || currentStats.currentStreak === 0) {
+      if (yesterdaySessions.length > 0 || (currentStats.currentStreak ?? 0) === 0) {
         // Continue or start streak
-        newStreak = currentStats.currentStreak + 1;
+        newStreak = (currentStats.currentStreak ?? 0) + 1;
       }
-    } else if (yesterdaySessions.length === 0 && currentStats.currentStreak > 0) {
+    } else if (yesterdaySessions.length === 0 && (currentStats.currentStreak ?? 0) > 0) {
       // Break streak if no reading yesterday or today
       newStreak = 0;
     }
 
-    const longestStreak = Math.max(currentStats.longestStreak, newStreak);
+    const longestStreak = Math.max(currentStats.longestStreak ?? 0, newStreak);
 
     await this.updateReadingStats(userId, {
       currentStreak: newStreak,
@@ -501,35 +501,7 @@ export class ReadingAchievementService {
     return this.calculateReadingTrends(sessions);
   }
 
-  // Record reading session with proper data handling
-  async recordReadingSession(userId: number, sessionData: any): Promise<any> {
-    const userIdStr = userId.toString();
-    
-    // Create the session record
-    const [session] = await db
-      .insert(readingSessions)
-      .values({
-        userId: userIdStr,
-        bookId: sessionData.bookId || null,
-        bookTitle: sessionData.bookTitle,
-        pagesRead: sessionData.pagesRead,
-        sessionStart: new Date(),
-        duration: sessionData.timeSpent,
-        notes: sessionData.notes
-      })
-      .returning();
 
-    // Update user stats
-    await this.updateReadingStatsFromSession(userIdStr, sessionData);
-    
-    // Check for new achievements
-    const newAchievements = await this.checkForAchievements(userIdStr);
-    
-    return {
-      session,
-      newAchievements
-    };
-  }
 
   // Record reading mood with proper data handling
   async recordReadingMood(userId: number, moodData: any): Promise<any> {
