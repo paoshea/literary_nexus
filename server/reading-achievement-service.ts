@@ -321,10 +321,11 @@ export class ReadingAchievementService {
     ];
 
     for (const tier of streakTiers) {
-      if (stats.longestStreak >= tier.days) {
+      if ((stats.longestStreak ?? 0) >= tier.days) {
         const hasAchievement = await this.hasAchievement(userId, `streak_${tier.days}`);
         if (!hasAchievement) {
           const achievement = await this.createAchievement(userId, {
+            achievementId: `streak_${tier.days}`,
             achievementType: `streak_${tier.days}`,
             title: tier.title,
             description: `Maintain a ${tier.days}-day reading streak`,
@@ -468,10 +469,10 @@ export class ReadingAchievementService {
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
     const recentAchievements = achievements.filter(a => 
-      new Date(a.earnedAt) >= weekAgo
+      a.earnedAt && a.earnedAt >= weekAgo
     ).map(a => ({
       achievement: a,
-      completedAt: a.earnedAt,
+      completedAt: a.earnedAt!,
       pointsEarned: a.pointsValue
     }));
 
