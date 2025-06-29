@@ -15,7 +15,9 @@ import {
   Target,
   Eye,
   Home,
-  ArrowRight
+  ArrowRight,
+  UserPlus,
+  Play
 } from 'lucide-react';
 import { Link } from 'wouter';
 
@@ -34,7 +36,7 @@ const demoFeatures: DemoFeature[] = [
   {
     id: 'blog-analytics',
     title: 'Blog Analytics Dashboard', 
-    description: 'Comprehensive analytics with Portugal Travel Journal mock data, geographic insights, and engagement metrics',
+    description: 'Comprehensive analytics with Portugal Travel Journal data, geographic insights, and engagement metrics',
     icon: BarChart3,
     path: '/blog-analytics',
     category: 'analytics',
@@ -82,7 +84,7 @@ const demoFeatures: DemoFeature[] = [
     mockDataDescription: '8 chapters, 6 collaborators, real-time editing states and assignments'
   },
   {
-    id: 'forum-discussions',
+    id: 'community-forum',
     title: 'Community Forum Demo',
     description: 'Active community discussions with writing tips, questions, and showcase posts',
     icon: MessageSquare,
@@ -90,6 +92,36 @@ const demoFeatures: DemoFeature[] = [
     category: 'community',
     hasRichData: true,
     mockDataDescription: 'Writing tips discussions, author showcases, community Q&A with engagement metrics'
+  },
+  {
+    id: 'tag-recommendations',
+    title: 'Tag Recommendation System',
+    description: 'Advanced tag recommendation system with content type selection and real-time suggestions',
+    icon: Target,
+    path: '/tag-recommendation-demo',
+    category: 'ai',
+    hasRichData: true,
+    mockDataDescription: 'Book/Chapter/Quote analysis, confidence scoring, category-based recommendations'
+  },
+  {
+    id: 'offline-writing',
+    title: 'Offline Writing System',
+    description: 'Complete offline writing capabilities with autosave and cloud sync for uninterrupted creativity',
+    icon: PenTool,
+    path: '/offline-writing-demo',
+    category: 'writing',
+    hasRichData: true,
+    mockDataDescription: 'Hotel power outage scenario, airplane mode writing, automatic cloud sync'
+  },
+  {
+    id: 'offline-reading',
+    title: 'Offline Reading Experience',
+    description: 'Download books for offline reading with progress tracking and seamless sync when online',
+    icon: BookOpen,
+    path: '/offline-reading-demo',
+    category: 'writing',
+    hasRichData: true,
+    mockDataDescription: 'Flight reading scenario, commute reading, camping trips with progress tracking'
   }
 ];
 
@@ -140,10 +172,16 @@ export default function DemoSystem() {
                 <Eye className="h-3 w-3" />
                 Demo Mode
               </Badge>
-              <Link href="/">
+              <Link href="/auth/register">
+                <Button className="flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white">
+                  <UserPlus className="h-3 w-3" />
+                  Sign Up Free
+                </Button>
+              </Link>
+              <Link href="/auth/login">
                 <Button variant="outline" size="sm" className="flex items-center gap-1">
-                  <Home className="h-3 w-3" />
-                  Back to Platform
+                  <ArrowRight className="h-3 w-3" />
+                  Login
                 </Button>
               </Link>
             </div>
@@ -234,12 +272,19 @@ export default function DemoSystem() {
                           {feature.mockDataDescription}
                         </p>
                       </div>
-                      <Link href={feature.path}>
-                        <Button className="w-full group-hover:bg-blue-600 transition-colors">
-                          <span>Launch Demo</span>
-                          <ArrowRight className="h-4 w-4 ml-2" />
-                        </Button>
-                      </Link>
+                      <div className="flex gap-2">
+                        <Link href={feature.path} className="flex-1">
+                          <Button variant="outline" className="w-full">
+                            <Play className="h-4 w-4 mr-2" />
+                            Try Demo
+                          </Button>
+                        </Link>
+                        <Link href="/auth/register">
+                          <Button className="bg-blue-600 hover:bg-blue-700 text-white px-4">
+                            Sign Up
+                          </Button>
+                        </Link>
+                      </div>
                     </CardContent>
                   </Card>
                 ))}
@@ -271,12 +316,19 @@ export default function DemoSystem() {
                             </p>
                           </div>
                         </div>
-                        <Link href={feature.path}>
-                          <Button className="flex items-center gap-2">
-                            Launch Demo
-                            <ArrowRight className="h-4 w-4" />
-                          </Button>
-                        </Link>
+                        <div className="flex gap-2">
+                          <Link href={feature.path}>
+                            <Button variant="outline" className="flex items-center gap-2">
+                              <Play className="h-4 w-4" />
+                              Try Demo
+                            </Button>
+                          </Link>
+                          <Link href="/auth/register">
+                            <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                              Sign Up
+                            </Button>
+                          </Link>
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
