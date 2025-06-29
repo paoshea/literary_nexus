@@ -314,83 +314,161 @@ export default function AnalyticsDashboard() {
             </TabsTrigger>
           </TabsList>
 
-        <TabsContent value="revenue" className="space-y-3 sm:space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Revenue Trends</CardTitle>
-                <CardDescription>Monthly revenue and subscription growth</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={250} className="sm:h-[300px]">
-                  <AreaChart data={revenueData?.monthlyTrends || []}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" />
-                    <YAxis />
-                    <Tooltip formatter={(value: any, name: any) => [
-                      name === 'revenue' ? `$${value}` : value,
-                      name === 'revenue' ? 'Revenue' : 'Subscriptions'
-                    ]} />
-                    <Area 
-                      type="monotone" 
-                      dataKey="revenue" 
-                      stackId="1" 
-                      stroke="#8884d8" 
-                      fill="#8884d8" 
-                      fillOpacity={0.8}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
+          <TabsContent value="revenue" className="space-y-6 sm:space-y-8">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
+              {/* Enhanced Chart Container with Literary Glassmorphic Styling */}
+              <div className="glass-chart-container content-reveal">
+                <div className="glass-widget p-6 rounded-xl">
+                  <div className="glass-widget-header mb-6">
+                    <div className="flex items-center gap-3 mb-2">
+                      <div className="glass-widget-icon p-2 rounded-lg bg-green-50/50">
+                        <TrendingUp className="h-5 w-5 text-green-600" />
+                      </div>
+                      <h3 className="font-display text-xl font-semibold text-primary-amber">Revenue Trends</h3>
+                    </div>
+                    <p className="font-body text-sm text-text-primary/60">Monthly revenue and subscription growth analysis</p>
+                  </div>
+                  <div className="glass-chart-bg p-4 rounded-lg border border-amber-200/20 backdrop-blur-sm">
+                    <ResponsiveContainer width="100%" height={300} className="chart-touchable">
+                      <AreaChart data={revenueData?.monthlyTrends || []}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(212, 165, 116, 0.2)" />
+                        <XAxis 
+                          dataKey="month" 
+                          stroke="rgba(0, 0, 0, 0.6)"
+                          fontSize={12}
+                          fontFamily="var(--font-body)"
+                        />
+                        <YAxis 
+                          stroke="rgba(0, 0, 0, 0.6)"
+                          fontSize={12}
+                          fontFamily="var(--font-body)"
+                        />
+                        <Tooltip 
+                          contentStyle={{
+                            background: 'rgba(255, 255, 255, 0.95)',
+                            backdropFilter: 'blur(16px)',
+                            border: '1px solid rgba(212, 165, 116, 0.3)',
+                            borderRadius: '8px',
+                            padding: '12px',
+                            fontFamily: 'var(--font-body)',
+                            fontSize: '14px',
+                            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)'
+                          }}
+                          formatter={(value: any, name: any) => [
+                            name === 'revenue' ? `$${value}` : value,
+                            name === 'revenue' ? 'Revenue' : 'Subscriptions'
+                          ]} 
+                        />
+                        <Area 
+                          type="monotone" 
+                          dataKey="revenue" 
+                          stackId="1" 
+                          stroke="#D4A574" 
+                          fill="#D4A574" 
+                          fillOpacity={0.3}
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Subscription Breakdown</CardTitle>
-                <CardDescription>Revenue distribution by subscription tier</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={250} className="sm:h-[300px]">
-                  <PieChart>
-                    <Pie
-                      data={revenueData?.subscriptionBreakdown || []}
-                      cx="50%"
-                      cy="50%"
-                      labelLine={false}
-                      label={({ tier, revenue }) => `${tier}: $${revenue}`}
-                      outerRadius={80}
-                      fill="#8884d8"
-                      dataKey="revenue"
-                    >
-                      {(revenueData?.subscriptionBreakdown || []).map((entry: any, index: number) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(value: any) => [`$${value}`, 'Revenue']} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-          </div>
+              {/* Enhanced Pie Chart with Literary Glassmorphic Styling */}
+              <div className="glass-chart-container content-reveal">
+                <div className="glass-widget p-6 rounded-xl">
+                  <div className="glass-widget-header mb-6">
+                    <div className="flex items-center gap-3 mb-2">
+                      <div className="glass-widget-icon p-2 rounded-lg bg-cyan-50/50">
+                        <PieChart className="h-5 w-5 text-cyan-600" />
+                      </div>
+                      <h3 className="font-display text-xl font-semibold text-primary-amber">Subscription Breakdown</h3>
+                    </div>
+                    <p className="font-body text-sm text-text-primary/60">Revenue distribution by subscription tier</p>
+                  </div>
+                  <div className="glass-chart-bg p-4 rounded-lg border border-amber-200/20 backdrop-blur-sm">
+                    <ResponsiveContainer width="100%" height={300} className="chart-touchable">
+                      <PieChart>
+                        <Pie
+                          data={revenueData?.subscriptionBreakdown || []}
+                          cx="50%"
+                          cy="50%"
+                          labelLine={false}
+                          label={({ tier, revenue }) => `${tier}: $${revenue}`}
+                          outerRadius={100}
+                          fill="#D4A574"
+                          dataKey="revenue"
+                        >
+                          {(revenueData?.subscriptionBreakdown || []).map((entry: any, index: number) => (
+                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                          ))}
+                        </Pie>
+                        <Tooltip 
+                          contentStyle={{
+                            background: 'rgba(255, 255, 255, 0.95)',
+                            backdropFilter: 'blur(16px)',
+                            border: '1px solid rgba(212, 165, 116, 0.3)',
+                            borderRadius: '8px',
+                            padding: '12px',
+                            fontFamily: 'var(--font-body)',
+                            fontSize: '14px',
+                            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)'
+                          }}
+                          formatter={(value: any) => [`$${value}`, 'Revenue']} 
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Top Performing Books</CardTitle>
-              <CardDescription>Highest revenue generating content</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={250} className="sm:h-[300px]">
-                <BarChart data={revenueData?.topPerformingBooks || []}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="title" />
-                  <YAxis />
-                  <Tooltip formatter={(value) => [`$${value}`, 'Revenue']} />
-                  <Bar dataKey="revenue" fill="#82ca9d" />
-                </BarChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-        </TabsContent>
+              {/* Enhanced Bar Chart with Literary Glassmorphic Styling */}
+              <div className="glass-chart-container content-reveal lg:col-span-2">
+                <div className="glass-widget p-6 rounded-xl">
+                  <div className="glass-widget-header mb-6">
+                    <div className="flex items-center gap-3 mb-2">
+                      <div className="glass-widget-icon p-2 rounded-lg bg-amber-50/50">
+                        <BarChart className="h-5 w-5 text-amber-600" />
+                      </div>
+                      <h3 className="font-display text-xl font-semibold text-primary-amber">Top Performing Books</h3>
+                    </div>
+                    <p className="font-body text-sm text-text-primary/60">Highest revenue generating content across platform</p>
+                  </div>
+                  <div className="glass-chart-bg p-4 rounded-lg border border-amber-200/20 backdrop-blur-sm">
+                    <ResponsiveContainer width="100%" height={300} className="chart-touchable">
+                      <BarChart data={revenueData?.topPerformingBooks || []}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(212, 165, 116, 0.2)" />
+                        <XAxis 
+                          dataKey="title" 
+                          stroke="rgba(0, 0, 0, 0.6)"
+                          fontSize={12}
+                          fontFamily="var(--font-body)"
+                        />
+                        <YAxis 
+                          stroke="rgba(0, 0, 0, 0.6)"
+                          fontSize={12}
+                          fontFamily="var(--font-body)"
+                        />
+                        <Tooltip 
+                          contentStyle={{
+                            background: 'rgba(255, 255, 255, 0.95)',
+                            backdropFilter: 'blur(16px)',
+                            border: '1px solid rgba(212, 165, 116, 0.3)',
+                            borderRadius: '8px',
+                            padding: '12px',
+                            fontFamily: 'var(--font-body)',
+                            fontSize: '14px',
+                            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)'
+                          }}
+                          formatter={(value) => [`$${value}`, 'Revenue']} 
+                        />
+                        <Bar dataKey="revenue" fill="#D4A574" fillOpacity={0.8} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </TabsContent>
 
         <TabsContent value="engagement" className="space-y-3 sm:space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-6">
