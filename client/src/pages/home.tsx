@@ -67,7 +67,7 @@ export default function Home() {
     enabled: !!user
   });
 
-  const quoteBooks = stories?.filter((story: any) => story.template === 'quote_book') || [];
+  const quoteBooks = Array.isArray(stories) ? stories.filter((story: any) => story.template === 'quote_book') : [];
   
   // Authors list
   const authors = [
@@ -96,10 +96,10 @@ export default function Home() {
       
       if (isFoundingMember) {
         // Find collaborative Family Book
-        const familyBook = stories?.find((story: any) => 
+        const familyBook = Array.isArray(stories) ? stories.find((story: any) => 
           story.template === 'quote_book' && 
           story.title?.toLowerCase().includes('family')
-        );
+        ) : null;
         
         if (familyBook) {
           targetBookId = familyBook.id;
@@ -511,11 +511,13 @@ export default function Home() {
       </div>
 
       {/* Streak Celebration Component */}
-      <DynamicStreakCelebration 
-        isOpen={streakCelebration.isOpen}
-        onClose={() => setStreakCelebration({ isOpen: false, data: null })}
-        streakData={streakCelebration.data}
-      />
+      {streakCelebration.data && (
+        <DynamicStreakCelebration 
+          isOpen={streakCelebration.isOpen}
+          onClose={() => setStreakCelebration({ isOpen: false, data: null })}
+          streakData={streakCelebration.data}
+        />
+      )}
     </div>
   );
 }

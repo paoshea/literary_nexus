@@ -16,6 +16,7 @@ interface StreakData {
 
 interface DynamicStreakCelebrationProps {
   streakData: StreakData;
+  isOpen?: boolean;
   onClose?: () => void;
   showCard?: boolean;
   showPopup?: boolean;
@@ -23,6 +24,7 @@ interface DynamicStreakCelebrationProps {
 
 export function DynamicStreakCelebration({ 
   streakData, 
+  isOpen = false,
   onClose, 
   showCard = true, 
   showPopup = false 
