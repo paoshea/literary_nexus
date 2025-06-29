@@ -16474,6 +16474,148 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Mobile Gamification API Endpoints
+  app.post('/api/gamification/action', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const { type, data } = req.body;
+      if (!type || !data) {
+        return res.status(400).json({ message: "Action type and data are required" });
+      }
+
+      // Process different types of gamification actions
+      let result = null;
+      switch (type) {
+        case 'quote_added':
+          // Add quote and trigger gamification
+          const quoteResult = await storage.createPhotoStory({
+            userId: userId.toString(),
+            title: "Quick Quote",
+            description: data.text,
+            visibility: "private",
+            category: "quotes",
+            personalReflection: data.reflection || null,
+            tags: data.tags || []
+          });
+          
+          // Check for achievements and celebrations
+          const achievements = await storage.checkAchievements?.(userId) || [];
+          result = { quote: quoteResult, achievements };
+          break;
+          
+        case 'achievement_unlocked':
+          result = { achievementId: data.achievementId, message: "Achievement unlocked!" };
+          break;
+          
+        case 'level_up':
+          result = { newLevel: data.newLevel, message: "Level up!" };
+          break;
+          
+        case 'milestone_reached':
+          result = { milestoneType: data.milestoneType, value: data.value, message: "Milestone reached!" };
+          break;
+          
+        default:
+          return res.status(400).json({ message: "Unknown action type" });
+      }
+
+      res.json({ success: true, result });
+    } catch (error) {
+      console.error("Error processing gamification action:", error);
+      res.status(500).json({ message: "Failed to process action" });
+    }
+  });
+
+  app.post('/api/gamification/sync', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const { actions } = req.body;
+      if (!Array.isArray(actions)) {
+        return res.status(400).json({ message: "Actions array is required" });
+      }
+
+      const results = [];
+      for (const action of actions) {
+        try {
+          // Simulate processing each pending action
+          results.push({ 
+            action, 
+            status: 'success',
+            result: { processed: true, timestamp: new Date() }
+          });
+        } catch (error) {
+          results.push({ action, status: 'failed', error: error.message });
+        }
+      }
+
+      res.json({ 
+        success: true, 
+        syncedCount: results.filter(r => r.status === 'success').length,
+        totalCount: actions.length,
+        results 
+      });
+    } catch (error) {
+      console.error("Error syncing gamification actions:", error);
+      res.status(500).json({ message: "Failed to sync actions" });
+    }
+  });
+
+  app.get('/api/gamification/mobile-progress', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      // Get current streak data
+      const streakData = await storage.getQuoteStreak(userId);
+      
+      // Get user stats for level calculation
+      const userStats = await storage.getUserPhotoStories(userId);
+      const totalQuotes = userStats.length;
+      
+      // Calculate level and progress (simplified)
+      const level = Math.floor(totalQuotes / 10) + 1;
+      const levelProgress = ((totalQuotes % 10) / 10) * 100;
+      
+      // Calculate points (simplified)
+      const totalPoints = (totalQuotes * 10) + (streakData.currentStreak * 25);
+      
+      // Today's quotes count
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const todayQuotes = userStats.filter(story => {
+        const storyDate = new Date(story.createdAt);
+        storyDate.setHours(0, 0, 0, 0);
+        return storyDate.getTime() === today.getTime();
+      }).length;
+
+      const progressData = {
+        currentStreak: streakData.currentStreak || 0,
+        longestStreak: streakData.longestStreak || 0,
+        level,
+        levelProgress: Math.round(levelProgress),
+        totalPoints,
+        achievements: 5, // Mock achievements count
+        todayQuotes,
+        weeklyGoal: 7 // Default weekly goal
+      };
+
+      res.json(progressData);
+    } catch (error) {
+      console.error("Error fetching mobile progress:", error);
+      res.status(500).json({ message: "Failed to fetch progress data" });
+    }
+  });
+
   // Gamification API endpoints for testing
   app.get('/api/gamification/achievements', isAuthenticated, async (req, res) => {
     try {

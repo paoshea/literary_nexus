@@ -153,6 +153,7 @@ import NexusOneSelectStyle from "@/pages/nexus-one-select-style";
 import NexusOneCustomizePersona from "@/pages/nexus-one-customize-persona";
 import NexusOneFinalize from "@/pages/nexus-one-finalize";
 import CommunityGuide from "@/pages/community-guide";
+import MobileGamificationDemo from "@/pages/mobile-gamification-demo";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -345,6 +346,7 @@ function Router() {
         <Route path="/tag-recommendations" component={TagRecommendations} />
         <Route path="/achievements" component={AchievementsDashboard} />
         <Route path="/achievements-dashboard" component={AchievementsDashboard} />
+        <Route path="/mobile-gamification-demo" component={MobileGamificationDemo} />
         <Route path="/ai-tag-suggestions" component={AITagSuggestionsDemo} />
         <Route path="/ai-tag-suggestions-showcase" component={AITagSuggestionsShowcase} />
         <Route path="/ai-tag-demo" component={AITagSuggestionsDemo} />
