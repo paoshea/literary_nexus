@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer } from "ws";
 import WebSocket from "ws";
@@ -12,6 +12,11 @@ interface AuthenticatedUser {
   platformRole?: string;
   isPlatformAdmin?: boolean;
   isFoundingMember?: boolean;
+}
+
+// Enhanced request interface for authenticated routes
+interface AuthenticatedRequest extends Request {
+  user: AuthenticatedUser;
 }
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, isAuthenticatedWithBypass } from "./replitAuth";
@@ -344,9 +349,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // ===============================
 
   // Get export templates
-  app.get('/api/export/templates', isAuthenticated, async (req: any, res) => {
+  app.get('/api/export/templates', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      const userId = req.user.id;
+      const userId = (req as any).user.id;
       const userTemplates = await exportService.getUserTemplates(userId);
       const publicTemplates = await exportService.getPublicTemplates();
       
@@ -361,9 +366,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create export job
-  app.post('/api/export/jobs', isAuthenticated, async (req: any, res) => {
+  app.post('/api/export/jobs', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      const userId = req.user.id;
+      const userId = (req as any).user.id;
       const exportRequest = {
         ...req.body,
         userId
