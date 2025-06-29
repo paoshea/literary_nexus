@@ -383,9 +383,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get user export jobs
-  app.get('/api/export/jobs', isAuthenticated, async (req: any, res) => {
+  app.get('/api/export/jobs', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = (req as any).user?.id;
       if (!userId) {
         return res.status(401).json({ message: 'User ID not found' });
       }
@@ -398,12 +398,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Download export file
-  app.get('/api/export/jobs/:jobId/download', isAuthenticated, async (req: any, res) => {
+  app.get('/api/export/jobs/:jobId/download', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const jobId = parseInt(req.params.jobId);
       const job = await exportService.getExportJob(jobId);
       
-      if (!job || job.userId !== req.user.id) {
+      if (!job || job.userId !== (req as any).user.id) {
         return res.status(404).json({ message: 'Export job not found' });
       }
       
@@ -425,9 +425,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create scheduled report
-  app.post('/api/export/scheduled-reports', isAuthenticated, async (req: any, res) => {
+  app.post('/api/export/scheduled-reports', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      const userId = req.user.id;
+      const userId = (req as any).user.id;
       const reportData = { ...req.body, userId };
       
       const report = await exportService.scheduleReport(reportData);
@@ -439,9 +439,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get user scheduled reports
-  app.get('/api/export/scheduled-reports', isAuthenticated, async (req: any, res) => {
+  app.get('/api/export/scheduled-reports', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      const userId = req.user.id;
+      const userId = (req as any).user.id;
       const reports = await exportService.getUserScheduledReports(userId);
       res.json(reports);
     } catch (error) {
@@ -451,9 +451,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Export API for third-party business intelligence
-  app.get('/api/export/data/platform-analytics', isAuthenticated, async (req: any, res) => {
+  app.get('/api/export/data/platform-analytics', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      const userRole = req.user.claims.platform_role || 'user';
+      const userRole = (req as any).user.claims.platform_role || 'user';
       if (userRole !== 'platform_owner') {
         return res.status(403).json({ message: 'Access denied - platform owner only' });
       }
@@ -494,10 +494,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }));
 
   // Passport serialization for sessions
-  passport.serializeUser((user: any, done) => {
+  passport.serializeUser((user: unknown, done) => {
     console.log('Serializing user:', user);
     // Handle both OAuth and email/password users
-    if (user.id) {
+    if ((user as any)?.id) {
       done(null, { type: 'local', id: user.id });
     } else if (user.id) {
       done(null, { type: 'oauth', id: user.id });
