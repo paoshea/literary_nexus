@@ -1251,7 +1251,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/books/isbn/:isbn', async (req, res) => {
+  app.get('/api/books/isbn/:isbn', async (req: Request, res: Response) => {
     try {
       const { isbn } = req.params;
       const book = await storage.getBookByISBN(isbn);
@@ -1286,7 +1286,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get book chapters
-  app.get('/api/books/:bookId/chapters', async (req, res) => {
+  app.get('/api/books/:bookId/chapters', async (req: Request, res: Response) => {
     try {
       const bookId = parseInt(req.params.bookId);
       const chapters = await storage.getBookChapters(bookId);
@@ -1298,9 +1298,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get reading progress
-  app.get('/api/books/:bookId/progress', isAuthenticated, async (req: any, res) => {
+  app.get('/api/books/:bookId/progress', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      const userId = req.user.id;
+      const userId = (req as any).user.id;
       const bookId = parseInt(req.params.bookId);
       const progress = await storage.getReadingProgress(userId, bookId);
       res.json(progress);
@@ -1311,9 +1311,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Update reading progress
-  app.post('/api/books/:bookId/progress', isAuthenticated, async (req: any, res) => {
+  app.post('/api/books/:bookId/progress', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      const userId = req.user.id;
+      const userId = (req as any).user.id;
       const bookId = parseInt(req.params.bookId);
       const { chapterNumber, progressPercentage } = req.body;
 
@@ -1333,7 +1333,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Test route to create sample notifications
-  app.post('/api/notifications/create-test', isAuthenticated, async (req: any, res) => {
+  app.post('/api/notifications/create-test', isAuthenticated, async (req: Request, res: Response) => {
     try {
       console.log("Creating test notifications, user:", req.user);
       
