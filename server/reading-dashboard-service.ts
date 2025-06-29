@@ -1,5 +1,17 @@
 import { db } from "./db";
 import { sql } from "drizzle-orm";
+import { eq, desc, and, gte, lte, count, sum, avg } from "drizzle-orm";
+import { 
+  userReadingStats, 
+  readingGoals, 
+  readingMoodEntries, 
+  bookReadingProgress,
+  readingAchievements,
+  type UserReadingStats,
+  type ReadingGoal as SchemaReadingGoal,
+  type ReadingMoodEntry as SchemaReadingMoodEntry,
+  type BookReadingProgress as SchemaBookReadingProgress
+} from "../shared/schema";
 
 export interface ReadingStats {
   totalBooksRead: number;
@@ -38,15 +50,7 @@ export interface ReadingAchievement {
   celebrationShown: boolean;
 }
 
-export interface ReadingMoodEntry {
-  id: number;
-  userId: number;
-  moodLevel: number;
-  energyLevel: number;
-  focusLevel: number;
-  readingContext?: string;
-  date: Date;
-}
+// ReadingMoodEntry type now imported from schema
 
 export interface ReadingSession {
   id: number;
@@ -85,14 +89,15 @@ export class ReadingDashboardService {
       };
     }
 
+    const userStats = stats as UserReadingStats;
     return {
-      totalBooksRead: (stats as any).total_books_read || 0,
-      totalPagesRead: (stats as any).total_pages_read || 0,
-      totalReadingTime: (stats as any).total_reading_time || 0,
-      currentStreak: (stats as any).current_streak || 0,
-      longestStreak: (stats as any).longest_streak || 0,
-      averageReadingSpeed: (stats as any).average_reading_speed || 0,
-      favoriteGenres: [],
+      totalBooksRead: userStats.totalBooksRead ?? 0,
+      totalPagesRead: userStats.totalPagesRead ?? 0,
+      totalReadingTime: userStats.totalReadingTime ?? 0,
+      currentStreak: userStats.currentStreak ?? 0,
+      longestStreak: userStats.longestStreak ?? 0,
+      averageReadingSpeed: userStats.averageReadingSpeed ?? 0,
+      favoriteGenres: userStats.favoriteGenres ?? [],
     };
   }
 
@@ -107,24 +112,23 @@ export class ReadingDashboardService {
   }
 
   async getUserReadingGoals(userId: string): Promise<ReadingGoal[]> {
-    const userIdInt = parseInt(userId);
-    
-    const goals = await db.execute(
-      sql`SELECT * FROM reading_goals WHERE user_id = ${userIdInt} ORDER BY created_at DESC`
-    );
+    const goals = await db.select()
+      .from(readingGoals)
+      .where(eq(readingGoals.userId, userId))
+      .orderBy(desc(readingGoals.createdAt));
 
-    return (goals as any[]).map(goal => ({
+    return goals.map((goal: SchemaReadingGoal) => ({
       id: goal.id,
-      userId: goal.user_id,
+      userId: parseInt(goal.userId),
       title: goal.title,
-      description: goal.description,
-      goalType: goal.goal_type,
-      targetValue: goal.target_value,
-      currentProgress: goal.current_progress,
-      deadline: goal.deadline,
-      status: goal.status,
-      priority: goal.priority,
-      createdAt: goal.created_at,
+      description: goal.description ?? undefined,
+      goalType: goal.goalType,
+      targetValue: goal.targetValue,
+      currentProgress: goal.currentProgress ?? 0,
+      deadline: goal.deadline ?? undefined,
+      status: goal.status ?? 'active',
+      priority: goal.priority ?? 'medium',
+      createdAt: goal.createdAt ?? new Date(),
       updatedAt: goal.updated_at,
     }));
   }
