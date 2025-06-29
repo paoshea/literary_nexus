@@ -466,14 +466,14 @@ export default function Landing() {
                   </div>
                 )}
                 <CardHeader className="text-center pb-4">
-                  <CardTitle className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                  <CardTitle className="text-2xl font-bold text-white">
                     {plan.name}
                   </CardTitle>
-                  <div className="text-4xl font-bold text-gray-900 dark:text-gray-100">
+                  <div className="text-4xl font-bold text-white">
                     {plan.price}
-                    <span className="text-lg font-normal text-gray-600 dark:text-gray-400">/month</span>
+                    <span className="text-lg font-normal text-white/70">/month</span>
                   </div>
-                  <p className="text-gray-600 dark:text-gray-400">
+                  <p className="text-white/80">
                     {plan.description}
                   </p>
                 </CardHeader>
@@ -481,8 +481,8 @@ export default function Landing() {
                   <ul className="space-y-3 mb-6">
                     {plan.features.map((feature, featureIndex) => (
                       <li key={featureIndex} className="flex items-center gap-3">
-                        <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
-                        <span className="text-gray-700 dark:text-gray-300">{feature}</span>
+                        <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0" />
+                        <span className="text-white/90">{feature}</span>
                       </li>
                     ))}
                   </ul>
