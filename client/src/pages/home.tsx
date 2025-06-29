@@ -656,79 +656,85 @@ export default function Home() {
             </CardContent>
           </Card>
 
-          <Card className="glass-card bg-white/20 backdrop-blur-md border border-white/30 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-rose-100/20 via-pink-50/15 to-red-100/20 dark:from-rose-900/10 dark:via-pink-900/8 dark:to-red-900/10 pointer-events-none"></div>
+          <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
+            <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+            <div className="absolute inset-0 bg-gradient-to-br from-rose-50/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
             <CardHeader className="relative z-10">
-              <div className="w-12 h-12 glass-card bg-rose-100/80 dark:bg-rose-900/80 rounded-xl backdrop-blur-sm shadow-lg flex items-center justify-center mb-3">
-                <Camera className="h-6 w-6 text-rose-600 dark:text-rose-400" />
+              <div className="w-12 h-12 glass-widget bg-gradient-to-br from-rose-100/80 to-rose-200/60 rounded-xl shadow-lg flex items-center justify-center mb-4 group-hover:shadow-xl transition-all duration-300">
+                <Camera className="h-6 w-6 text-rose-600" />
               </div>
-              <CardTitle className="text-lg font-semibold text-gray-900 dark:text-gray-100">Photo Story Book</CardTitle>
-              <CardDescription className="text-gray-700 dark:text-gray-300">
+              <CardTitle className="font-display text-xl text-primary-amber mb-2">Photo Story Book</CardTitle>
+              <CardDescription className="font-body text-text-secondary">
                 Create multimedia story experiences
               </CardDescription>
             </CardHeader>
             <CardContent className="relative z-10">
               <Link href="/photo-story-creation">
-                <Button variant="ghost" className="w-full glass-button bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/20 font-medium">Create Photo Story</Button>
+                <Button className="w-full glass-button touch-target font-body font-semibold">Create Photo Story</Button>
               </Link>
             </CardContent>
           </Card>
 
-          <Card className="glass-card bg-white/20 backdrop-blur-md border border-white/30 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-amber-100/20 via-yellow-50/15 to-orange-100/20 dark:from-amber-900/10 dark:via-yellow-900/8 dark:to-orange-900/10 pointer-events-none"></div>
+          <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
+            <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+            <div className="absolute inset-0 bg-gradient-to-br from-amber-50/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
             <CardHeader className="relative z-10">
-              <div className="w-12 h-12 glass-card bg-amber-100/80 dark:bg-amber-900/80 rounded-xl backdrop-blur-sm shadow-lg flex items-center justify-center mb-3">
-                <Quote className="h-6 w-6 text-amber-600 dark:text-amber-400" />
+              <div className="w-12 h-12 glass-widget bg-gradient-to-br from-amber-200/80 to-amber-300/60 rounded-xl shadow-lg flex items-center justify-center mb-4 group-hover:shadow-xl transition-all duration-300">
+                <Quote className="h-6 w-6 text-amber-700" />
               </div>
-              <CardTitle className="text-lg font-semibold text-gray-900 dark:text-gray-100">Quote Collection</CardTitle>
-              <CardDescription className="text-gray-700 dark:text-gray-300">
+              <CardTitle className="font-display text-xl text-primary-amber mb-2">Quote Collection</CardTitle>
+              <CardDescription className="font-body text-text-secondary">
                 Capture and organize inspiring quotes
               </CardDescription>
             </CardHeader>
             <CardContent className="relative z-10">
               <Link href="/quote-books">
-                <Button variant="ghost" className="w-full glass-button bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/20 font-medium">View Collections</Button>
+                <Button className="w-full glass-button touch-target font-body font-semibold">View Collections</Button>
               </Link>
             </CardContent>
           </Card>
 
-          <Card className="glass-card bg-white/20 backdrop-blur-md border border-white/30 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-cyan-100/20 via-sky-50/15 to-blue-100/20 dark:from-cyan-900/10 dark:via-sky-900/8 dark:to-blue-900/10 pointer-events-none"></div>
+          <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
+            <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+            <div className="absolute inset-0 bg-gradient-to-br from-cyan-50/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
             <CardHeader className="relative z-10">
-              <div className="w-12 h-12 glass-card bg-cyan-100/80 dark:bg-cyan-900/80 rounded-xl backdrop-blur-sm shadow-lg flex items-center justify-center mb-3">
-                <Users className="h-6 w-6 text-cyan-600 dark:text-cyan-400" />
+              <div className="w-12 h-12 glass-widget bg-gradient-to-br from-cyan-100/80 to-cyan-200/60 rounded-xl shadow-lg flex items-center justify-center mb-4 group-hover:shadow-xl transition-all duration-300">
+                <Users className="h-6 w-6 text-cyan-600" />
               </div>
-              <CardTitle className="text-lg font-semibold text-gray-900 dark:text-gray-100">Community</CardTitle>
-              <CardDescription className="text-gray-700 dark:text-gray-300">
+              <CardTitle className="font-display text-xl text-primary-amber mb-2">Community</CardTitle>
+              <CardDescription className="font-body text-text-secondary">
                 Connect with other writers and readers
               </CardDescription>
             </CardHeader>
             <CardContent className="relative z-10">
               <Link href="/community">
-                <Button variant="ghost" className="w-full glass-button bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/20 font-medium">Join Community</Button>
+                <Button className="w-full glass-button touch-target font-body font-semibold">Join Community</Button>
               </Link>
             </CardContent>
           </Card>
         </div>
 
-        {/* Call to Action - Join the Collaboration with Enhanced Accessibility */}
-        <Card className="bg-gradient-to-r from-blue-600 to-purple-600 text-white mt-12 glass-card relative overflow-hidden">
-          <div className="absolute inset-0 bg-black/20 backdrop-blur-sm"></div>
-          <CardContent className="p-8 text-center relative z-10">
-            <h3 className="text-2xl font-bold mb-4 text-white drop-shadow-lg">Join the Collaboration</h3>
-            <p className="text-white/95 mb-6 max-w-2xl mx-auto drop-shadow-md font-medium">
+        {/* Enhanced Call to Action with Literary Glassmorphic Design */}
+        <Card className="glass-card bg-gradient-to-br from-primary-amber/20 to-amber-500/30 mt-12 relative overflow-hidden group">
+          <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+          <div className="absolute inset-0 bg-gradient-to-br from-amber-100/10 via-transparent to-amber-200/5"></div>
+          <CardContent className="p-8 sm:p-12 text-center relative z-10">
+            <h3 className="font-display text-3xl sm:text-4xl font-bold mb-6 text-primary-amber drop-shadow-lg">
+              Join the Literary Community
+            </h3>
+            <p className="font-body text-text-primary/90 mb-8 max-w-2xl mx-auto text-lg leading-relaxed">
               Be part of our growing community by contributing to collaborative collections. 
               Share your favorite quotes, and soon your best jokes too!
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button variant="secondary" asChild className="bg-white/90 text-gray-900 hover:bg-white font-semibold shadow-lg">
+              <Button asChild className="glass-button touch-target font-body font-semibold shadow-xl">
                 <Link href="/community">
                   <Quote className="w-4 h-4 mr-2" />
                   Contribute to Family Book
                 </Link>
               </Button>
               <Link href="/community">
-                <Button variant="outline" className="border-white/80 text-white hover:bg-white/10 hover:text-white bg-white/5 backdrop-blur-sm font-semibold shadow-lg">
+                <Button variant="outline" className="glass-button border-primary-amber/50 text-primary-amber hover:bg-primary-amber/10 touch-target font-body font-semibold shadow-lg">
                   <Star className="w-4 h-4 mr-2" />
                   Explore Collections
                 </Button>

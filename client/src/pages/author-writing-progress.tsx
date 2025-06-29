@@ -318,53 +318,61 @@ export default function AuthorWritingProgress() {
 
       {/* Progress Overview Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        <Card>
+        <Card className="glass-widget content-reveal group">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Words</CardTitle>
-            <PenTool className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="font-body text-sm font-medium text-text-primary">Total Words</CardTitle>
+            <div className="w-8 h-8 glass-card bg-gradient-to-br from-purple-100/80 to-purple-200/60 rounded-lg flex items-center justify-center group-hover:shadow-lg transition-all duration-300">
+              <PenTool className="h-4 w-4 text-purple-600" />
+            </div>
           </CardHeader>
           <CardContent className="pt-2">
-            <div className="text-xl sm:text-2xl font-bold">{analytics?.totalWords?.toLocaleString() || 0}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <div className="font-display text-2xl font-bold text-primary-amber">{analytics?.totalWords?.toLocaleString() || 0}</div>
+            <p className="font-body text-xs text-text-secondary mt-1">
               {analytics?.averageWordsPerDay || 0} per day average
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="glass-widget content-reveal group">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Current Streak</CardTitle>
-            <Flame className="h-4 w-4 text-orange-500" />
+            <CardTitle className="font-body text-sm font-medium text-text-primary">Current Streak</CardTitle>
+            <div className="w-8 h-8 glass-card bg-gradient-to-br from-orange-100/80 to-orange-200/60 rounded-lg flex items-center justify-center group-hover:shadow-lg transition-all duration-300">
+              <Flame className="h-4 w-4 text-orange-600" />
+            </div>
           </CardHeader>
           <CardContent className="pt-2">
-            <div className="text-xl sm:text-2xl font-bold">{analytics?.currentStreak || 0}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <div className="font-display text-2xl font-bold text-primary-amber">{analytics?.currentStreak || 0}</div>
+            <p className="font-body text-xs text-text-secondary mt-1">
               Longest: {analytics?.longestStreak || 0} days
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="glass-widget content-reveal group">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Sessions</CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="font-body text-sm font-medium text-text-primary">Total Sessions</CardTitle>
+            <div className="w-8 h-8 glass-card bg-gradient-to-br from-blue-100/80 to-blue-200/60 rounded-lg flex items-center justify-center group-hover:shadow-lg transition-all duration-300">
+              <Clock className="h-4 w-4 text-blue-600" />
+            </div>
           </CardHeader>
           <CardContent className="pt-2">
-            <div className="text-xl sm:text-2xl font-bold">{analytics?.totalSessions || 0}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <div className="font-display text-2xl font-bold text-primary-amber">{analytics?.totalSessions || 0}</div>
+            <p className="font-body text-xs text-text-secondary mt-1">
               {Math.round(analytics?.averageSessionLength || 0)} min average
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="glass-widget content-reveal group">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Chapters Complete</CardTitle>
-            <BookOpen className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="font-body text-sm font-medium text-text-primary">Chapters Complete</CardTitle>
+            <div className="w-8 h-8 glass-card bg-gradient-to-br from-emerald-100/80 to-emerald-200/60 rounded-lg flex items-center justify-center group-hover:shadow-lg transition-all duration-300">
+              <BookOpen className="h-4 w-4 text-emerald-600" />
+            </div>
           </CardHeader>
           <CardContent className="pt-2">
-            <div className="text-xl sm:text-2xl font-bold">{analytics?.totalChapters || 0}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <div className="font-display text-2xl font-bold text-primary-amber">{analytics?.totalChapters || 0}</div>
+            <p className="font-body text-xs text-text-secondary mt-1">
               {analytics?.writingDaysThisWeek || 0} writing days this week
             </p>
           </CardContent>
