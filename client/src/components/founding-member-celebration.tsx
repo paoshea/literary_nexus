@@ -53,7 +53,7 @@ export function FoundingMemberCelebration({ onCelebrationComplete }: FoundingMem
         if (!hasSeenCelebration) {
           console.log('🎉 Triggering celebration for first time visit');
           
-          // Small delay to ensure page is loaded
+          // Proper delay to ensure page is fully loaded and authenticated
           setTimeout(() => {
             setShowCelebration(true);
             setShowWelcome(true);
@@ -63,15 +63,15 @@ export function FoundingMemberCelebration({ onCelebrationComplete }: FoundingMem
             localStorage.setItem(celebrationKey, 'true');
             console.log('🎉 Celebration marked as seen in localStorage');
             
-            // Hide celebration after 5 seconds
+            // Hide celebration after 6 seconds for better timing
             setTimeout(() => {
               setShowCelebration(false);
               setTimeout(() => {
                 setShowWelcome(false);
                 onCelebrationComplete?.();
-              }, 1000);
-            }, 5000);
-          }, 500);
+              }, 1500); // Longer fade-out transition
+            }, 6000);
+          }, 2000); // Increased delay for proper page load
         } else {
           console.log('🎉 Celebration already seen, skipping');
         }

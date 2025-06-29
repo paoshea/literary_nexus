@@ -46,29 +46,29 @@ export function TierCelebration({ trigger = false }: TierCelebrationProps) {
         const colors = [tierColors.primary, tierColors.accent, tierColors.light];
         
         confetti({
-          particleCount: 100,
-          spread: 70,
+          particleCount: 75,
+          spread: 60,
           origin: { y: 0.6 },
           colors: colors,
           shapes: ['circle', 'square'],
-          scalar: 1.2,
-          gravity: 0.8,
-          ticks: 300
+          scalar: 1.0,
+          gravity: 0.9,
+          ticks: 200
         });
 
-        // Second burst after delay with tier-specific effects
+        // Second burst after proper delay for better pacing
         setTimeout(() => {
           confetti({
-            particleCount: 50,
-            spread: 90,
+            particleCount: 40,
+            spread: 80,
             origin: { y: 0.7 },
             colors: colors,
             shapes: ['star'],
-            scalar: 0.8,
-            gravity: 1,
-            ticks: 200
+            scalar: 0.7,
+            gravity: 1.1,
+            ticks: 150
           });
-        }, 300);
+        }, 1200);
 
         // Third burst for premium tiers - disabled in external browsers to prevent infinite loops
         const isExternalBrowser = !window.location.hostname.includes('replit.app') && 
@@ -78,16 +78,16 @@ export function TierCelebration({ trigger = false }: TierCelebrationProps) {
         if (['publisher', 'self_publisher', 'platform_owner'].includes(currentTier) && !isExternalBrowser) {
           setTimeout(() => {
             confetti({
-              particleCount: 75,
-              spread: 120,
+              particleCount: 50,
+              spread: 100,
               origin: { y: 0.5 },
               colors: colors,
               shapes: ['circle', 'square', 'star'],
-              scalar: 1.5,
-              gravity: 0.6,
-              ticks: 400
+              scalar: 1.2,
+              gravity: 0.7,
+              ticks: 250
             });
-          }, 600);
+          }, 2400); // Spaced out timing for premium celebration
         }
       };
 

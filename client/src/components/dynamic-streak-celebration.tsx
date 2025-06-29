@@ -50,12 +50,29 @@ export function DynamicStreakCelebration({
   const triggerConfetti = () => {
     const colors = getCelebrationColors();
     
+    // More gentle confetti with better timing
     confetti({
-      particleCount: 100,
-      spread: 70,
+      particleCount: 60,
+      spread: 65,
       origin: { y: 0.6 },
-      colors: colors
+      colors: colors,
+      scalar: 0.8,
+      gravity: 1.0,
+      ticks: 180
     });
+    
+    // Secondary burst with delay
+    setTimeout(() => {
+      confetti({
+        particleCount: 30,
+        spread: 50,
+        origin: { y: 0.7 },
+        colors: colors,
+        scalar: 0.6,
+        gravity: 1.2,
+        ticks: 120
+      });
+    }, 800);
 
     // Second burst for major milestones
     if (streakData.currentStreak >= 7) {
