@@ -2732,7 +2732,7 @@ export class DatabaseStorage implements IStorage {
     return await query.orderBy(desc(aiGeneratedMetadata.createdAt));
   }
 
-  async updateAiGeneratedMetadata(id: number, updates: any): Promise<AiGeneratedMetadata> {
+  async updateAiGeneratedMetadata(id: number, updates: Partial<InsertAiGeneratedMetadata>): Promise<AiGeneratedMetadata> {
     const [metadata] = await db
       .update(aiGeneratedMetadata)
       .set(updates)
@@ -2751,7 +2751,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // AI editing suggestions operations
-  async createAiEditingSuggestion(suggestionData: any): Promise<AiEditingSuggestion> {
+  async createAiEditingSuggestion(suggestionData: InsertAiEditingSuggestion): Promise<AiEditingSuggestion> {
     const [suggestion] = await db
       .insert(aiEditingSuggestions)
       .values(suggestionData)
