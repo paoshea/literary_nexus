@@ -12,11 +12,25 @@ interface AuthenticatedUser {
   platformRole?: string;
   isPlatformAdmin?: boolean;
   isFoundingMember?: boolean;
+  isFoundingAuthor?: boolean;
+  isFoundingReader?: boolean;
+  foundingMemberNumber?: number;
+  password?: string;
 }
 
 // Enhanced request interface for authenticated routes
 interface AuthenticatedRequest extends Request {
   user: AuthenticatedUser;
+}
+
+// Enhanced session interface for proper typing
+declare module 'express-session' {
+  interface SessionData {
+    passport?: {
+      user: AuthenticatedUser;
+    };
+    user?: AuthenticatedUser;
+  }
 }
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, isAuthenticatedWithBypass } from "./replitAuth";
@@ -782,29 +796,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Enhanced authentication check with comprehensive session restoration
       if (!req.isAuthenticated() || !req.user) {
         // Try multiple session restoration methods
-        if (req.session?.passport?.user) {
-          req.user = req.session.passport.user;
-        } else if (req.session?.user) {
-          req.user = req.session.user;
+        if ((req.session as any)?.passport?.user) {
+          (req as any).user = (req.session as any).passport.user;
+        } else if ((req.session as any)?.user) {
+          (req as any).user = (req.session as any).user;
         } else {
           return res.status(401).json({ message: "Unauthorized" });
         }
       }
 
+      const user = req.user as AuthenticatedUser;
+
       // For email/password authentication, user object is directly from database
-      if (req.user.id && req.user.email) {
+      if (user.id && user.email) {
         // Check for founding member notification on sign-in
-        await checkAndCreateFoundingMemberNotification(req.user);
+        await checkAndCreateFoundingMemberNotification(user);
         
         // Return user data without password
-        const { password: _, ...userResponse } = req.user;
+        const { password: _, ...userResponse } = user;
         return res.json(userResponse);
       }
 
       // For OAuth authentication, extract user ID from claims
-      if (req.user?.id) {
-        const userId = req.user.id;
-        const user = await storage.getUser(userId);
+      if (user?.id) {
+        const userId = user.id;
+        const dbUser = await storage.getUser(userId);
         if (!user) {
           return res.status(404).json({ message: "User not found" });
         }
@@ -822,14 +838,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Profile Settings endpoints
   app.patch('/api/auth/profile', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      let userId;
-      if (req.user?.id) {
-        userId = req.user.id;
-      } else if (req.user?.id) {
-        userId = req.user.id;
-      } else {
+      const user = req.user as AuthenticatedUser;
+      if (!user?.id) {
         return res.status(401).json({ message: "Unauthorized" });
       }
+      const userId = user.id;
       
       const { firstName, lastName, email, bio } = req.body;
       
@@ -1037,16 +1050,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Global Search API
   app.get('/api/search', async (req: Request, res: Response) => {
     try {
-      const { q: query, type, limit = 20, offset = 0 } = req.query;
+      const { q: query, type, limit = '20', offset = '0' } = req.query;
       
-      if (!query || query.trim().length < 2) {
+      if (!query || typeof query !== 'string' || query.trim().length < 2) {
         return res.status(400).json({ message: "Search query must be at least 2 characters long" });
       }
 
       const searchResults = await storage.globalSearch(query.trim(), {
-        type,
-        limit: parseInt(limit),
-        offset: parseInt(offset)
+        type: typeof type === 'string' ? type : undefined,
+        limit: parseInt(typeof limit === 'string' ? limit : '20'),
+        offset: parseInt(typeof offset === 'string' ? offset : '0')
       });
 
       res.json(searchResults);
@@ -1059,13 +1072,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Search suggestions API
   app.get('/api/search/suggestions', async (req: Request, res: Response) => {
     try {
-      const { q: query, limit = 5 } = req.query;
+      const { q: query, limit = '5' } = req.query;
       
-      if (!query || query.trim().length < 1) {
+      if (!query || typeof query !== 'string' || query.trim().length < 1) {
         return res.json({ suggestions: [] });
       }
 
-      const suggestions = await storage.getSearchSuggestions(query.trim(), parseInt(limit));
+      const suggestions = await storage.getSearchSuggestions(query.trim(), parseInt(typeof limit === 'string' ? limit : '5'));
       res.json({ suggestions });
     } catch (error) {
       console.error("Search suggestions error:", error);
