@@ -317,8 +317,8 @@ export default function AnalyticsDashboard() {
           <TabsContent value="revenue" className="space-y-6 sm:space-y-8">
             <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6 sm:gap-8">
               {/* Enhanced Chart Container with Literary Glassmorphic Styling */}
-              <div className="glass-chart-container content-reveal">
-                <div className="glass-widget p-6 rounded-xl">
+              <div className="glass-chart-container content-reveal glass-system-optimized">
+                <div className="glass-widget glass-high-performance p-6 rounded-xl">
                   <div className="glass-widget-header mb-6">
                     <div className="flex items-center gap-3 mb-2">
                       <div className="glass-widget-icon p-2 rounded-lg bg-green-50/50">
