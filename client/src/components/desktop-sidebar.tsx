@@ -340,15 +340,15 @@ export function DesktopSidebar() {
           {/* Feature summary for desktop */}
           <div className="mt-8 pt-4 border-t border-gray-200 dark:border-gray-700">
             <div className="text-left space-y-3">
-              <div className="text-sm font-medium text-gray-700 dark:text-gray-300 text-left">
+              <div className="text-sm font-medium text-gray-900 dark:text-gray-100 text-left">
                 Complete Platform Access
               </div>
-              <div className="grid grid-cols-1 gap-2 text-xs text-gray-500 dark:text-gray-400">
+              <div className="grid grid-cols-1 gap-2 text-xs">
                 <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3 text-left">
-                  <div className="font-medium text-gray-700 dark:text-gray-300 mb-1 text-left">Navigation Features</div>
-                  <div className="text-left">{DESKTOP_NAVIGATION_CONFIG.reduce((total, section) => total + (section.items?.length || 0), 1)} total features</div>
-                  <div className="text-left">{DESKTOP_NAVIGATION_CONFIG.length} main sections</div>
-                  <div className="text-left">Deployment-resistant architecture</div>
+                  <div className="font-medium text-gray-900 dark:text-gray-100 mb-1 text-left">Navigation Features</div>
+                  <div className="text-gray-700 dark:text-gray-300 text-left">{DESKTOP_NAVIGATION_CONFIG.reduce((total, section) => total + (section.items?.length || 0), 1)} total features</div>
+                  <div className="text-gray-700 dark:text-gray-300 text-left">{DESKTOP_NAVIGATION_CONFIG.length} main sections</div>
+                  <div className="text-gray-700 dark:text-gray-300 text-left">Deployment-resistant architecture</div>
                 </div>
               </div>
             </div>
