@@ -154,16 +154,16 @@ export default function DemoSystem() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900">
       {/* Header */}
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+      <div className="bg-white/10 backdrop-blur-sm border-b border-white/20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+              <h1 className="text-3xl font-bold text-white">
                 BookBridge Demo System
               </h1>
-              <p className="mt-2 text-gray-600 dark:text-gray-400">
+              <p className="mt-2 text-blue-200">
                 Explore platform features with rich mock data and interactive demonstrations
               </p>
             </div>
@@ -193,7 +193,7 @@ export default function DemoSystem() {
         {/* Category Navigation */}
         <Tabs value={selectedCategory} onValueChange={setSelectedCategory} className="space-y-6">
           <div className="flex items-center justify-between">
-            <TabsList className="grid grid-cols-3 lg:grid-cols-6 gap-1 bg-white dark:bg-gray-800 p-1 rounded-lg shadow-sm">
+            <TabsList className="grid grid-cols-3 lg:grid-cols-6 gap-1 bg-white/10 backdrop-blur-sm border border-white/20 p-1 rounded-lg shadow-sm">
               {categories.map((category) => (
                 <TabsTrigger
                   key={category.id}
@@ -244,37 +244,37 @@ export default function DemoSystem() {
             {viewMode === 'grid' ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredFeatures.map((feature) => (
-                  <Card key={feature.id} className="group hover:shadow-lg transition-all duration-200 cursor-pointer">
+                  <Card key={feature.id} className="group bg-white/10 backdrop-blur-sm border-white/20 hover:bg-white/15 transition-all duration-200 cursor-pointer">
                     <CardHeader className="space-y-3">
                       <div className="flex items-start justify-between">
-                        <div className="p-2 rounded-lg bg-gray-100 dark:bg-gray-700">
-                          <feature.icon className="h-6 w-6 text-gray-700 dark:text-gray-300" />
+                        <div className="p-2 rounded-lg bg-white/10 backdrop-blur-sm border border-white/20">
+                          <feature.icon className="h-6 w-6 text-blue-200" />
                         </div>
-                        <Badge className={getCategoryColor(feature.category)}>
+                        <Badge className="bg-blue-500/20 text-blue-200 border-blue-400/30">
                           {feature.category}
                         </Badge>
                       </div>
                       <div>
-                        <CardTitle className="text-lg group-hover:text-blue-600 transition-colors">
+                        <CardTitle className="text-lg text-white group-hover:text-blue-200 transition-colors">
                           {feature.title}
                         </CardTitle>
-                        <CardDescription className="mt-2">
+                        <CardDescription className="mt-2 text-blue-200">
                           {feature.description}
                         </CardDescription>
                       </div>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                      <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                        <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      <div className="p-3 bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg">
+                        <p className="text-sm font-medium text-blue-200 mb-1">
                           Mock Data Preview:
                         </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                        <p className="text-xs text-blue-300">
                           {feature.mockDataDescription}
                         </p>
                       </div>
                       <div className="flex gap-2">
                         <Link href={feature.path} className="flex-1">
-                          <Button variant="outline" className="w-full">
+                          <Button variant="outline" className="w-full border-white/20 text-blue-200 hover:text-blue-100 hover:border-white/30 bg-white/5 hover:bg-white/10">
                             <Play className="h-4 w-4 mr-2" />
                             Try Demo
                           </Button>
@@ -292,26 +292,26 @@ export default function DemoSystem() {
             ) : (
               <div className="space-y-4">
                 {filteredFeatures.map((feature) => (
-                  <Card key={feature.id} className="group hover:shadow-md transition-all duration-200">
+                  <Card key={feature.id} className="group bg-white/10 backdrop-blur-sm border-white/20 hover:bg-white/15 transition-all duration-200">
                     <CardContent className="p-6">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4">
-                          <div className="p-3 rounded-lg bg-gray-100 dark:bg-gray-700">
-                            <feature.icon className="h-6 w-6 text-gray-700 dark:text-gray-300" />
+                          <div className="p-3 rounded-lg bg-white/10 backdrop-blur-sm border border-white/20">
+                            <feature.icon className="h-6 w-6 text-blue-200" />
                           </div>
                           <div className="flex-1">
                             <div className="flex items-center gap-3 mb-1">
-                              <h3 className="text-lg font-semibold text-gray-900 dark:text-white group-hover:text-blue-600 transition-colors">
+                              <h3 className="text-lg font-semibold text-white group-hover:text-blue-200 transition-colors">
                                 {feature.title}
                               </h3>
-                              <Badge className={getCategoryColor(feature.category)}>
+                              <Badge className="bg-blue-500/20 text-blue-200 border-blue-400/30">
                                 {feature.category}
                               </Badge>
                             </div>
-                            <p className="text-gray-600 dark:text-gray-400 mb-2">
+                            <p className="text-blue-200 mb-2">
                               {feature.description}
                             </p>
-                            <p className="text-sm text-gray-500 dark:text-gray-400">
+                            <p className="text-sm text-blue-300">
                               <span className="font-medium">Mock Data:</span> {feature.mockDataDescription}
                             </p>
                           </div>
