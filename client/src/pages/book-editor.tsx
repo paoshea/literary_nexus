@@ -323,33 +323,38 @@ export default function BookEditor() {
   // Show book creation form if no bookId is provided
   if (isCreatingBook) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
+      <div className="min-h-screen bg-literary pt-20 lg:pt-16">
         <div className="container mx-auto px-4 py-8">
           <div className="max-w-2xl mx-auto">
-            <Card>
+            <Card className="glass-card content-reveal">
               <CardHeader>
-                <CardTitle>Create New Book</CardTitle>
-                <CardDescription>
+                <div className="w-12 h-12 glass-widget bg-gradient-to-br from-amber-100/80 to-amber-200/60 rounded-xl shadow-lg flex items-center justify-center mb-4">
+                  <BookOpen className="w-6 h-6 text-amber-600" />
+                </div>
+                <CardTitle className="font-display text-3xl text-primary-amber">Create New Book</CardTitle>
+                <CardDescription className="font-body text-text-secondary text-lg">
                   Start your writing journey by creating a new book. You can add chapters and upload content after creation.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-6">
                 <div>
-                  <label className="text-sm font-medium">Book Title</label>
+                  <label className="font-body text-sm font-medium text-text-primary block mb-2">Book Title</label>
                   <Input
                     placeholder="Enter your book title"
                     value={bookForm.title}
                     onChange={(e) => setBookForm(prev => ({ ...prev, title: e.target.value }))}
+                    className="glass-card font-body"
                   />
                 </div>
                 
                 <div>
-                  <label className="text-sm font-medium">Description</label>
+                  <label className="font-body text-sm font-medium text-text-primary block mb-2">Description</label>
                   <Textarea
                     placeholder="Describe your book"
                     value={bookForm.description}
                     onChange={(e) => setBookForm(prev => ({ ...prev, description: e.target.value }))}
                     rows={4}
+                    className="glass-card font-body"
                   />
                 </div>
                 

@@ -133,19 +133,21 @@ export default function AuthorBooks() {
   }
 
   return (
-    <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 min-h-screen pt-20 lg:pt-16">
+    <div className="bg-literary min-h-screen pt-20 lg:pt-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         
-        {/* Header */}
-        <div className="mb-8 flex justify-between items-center">
+        {/* Enhanced Header with Literary Glassmorphic Styling */}
+        <div className="mb-8 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
           <div>
-            <h1 className="text-3xl font-serif font-bold text-neutral-900 mb-2 flex items-center gap-3">
-              <BookOpen className="w-8 h-8 text-blue-600" />
+            <h1 className="font-display text-4xl font-bold text-primary-amber mb-3 flex items-center gap-3">
+              <div className="w-10 h-10 glass-widget bg-gradient-to-br from-amber-100/80 to-amber-200/60 rounded-xl shadow-lg flex items-center justify-center">
+                <BookOpen className="w-6 h-6 text-amber-600" />
+              </div>
               My Books
             </h1>
-            <p className="text-gray-600">Manage all your authored projects and track their progress</p>
+            <p className="font-body text-text-secondary">Manage all your authored projects and track their progress</p>
           </div>
-          <Button asChild>
+          <Button asChild className="glass-button touch-target font-body font-semibold">
             <Link href="/create-book">
               <Plus className="w-4 h-4 mr-2" />
               Create New Book
@@ -153,24 +155,26 @@ export default function AuthorBooks() {
           </Button>
         </div>
 
-        {/* Books Grid */}
+        {/* Enhanced Books Grid with Glassmorphic Design */}
         {books.length === 0 ? (
-          <Card className="text-center py-16">
+          <Card className="glass-card text-center py-16 content-reveal">
             <CardContent>
-              <BookOpen className="w-24 h-24 text-gray-400 mx-auto mb-6" />
-              <h2 className="text-2xl font-semibold text-gray-700 mb-4">No Books Yet</h2>
-              <p className="text-gray-600 mb-8 max-w-md mx-auto">
+              <div className="w-24 h-24 glass-widget bg-gradient-to-br from-gray-100/80 to-gray-200/60 rounded-xl shadow-lg flex items-center justify-center mx-auto mb-8">
+                <BookOpen className="w-12 h-12 text-gray-500" />
+              </div>
+              <h2 className="font-display text-3xl font-semibold text-primary-amber mb-4">No Books Yet</h2>
+              <p className="font-body text-text-secondary mb-8 max-w-md mx-auto text-lg leading-relaxed">
                 Start your writing journey by creating your first book. Choose from traditional books, 
                 journals, or multimedia photo stories.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Button asChild>
+                <Button asChild className="glass-button touch-target font-body font-semibold">
                   <Link href="/create-book">
                     <Plus className="w-4 h-4 mr-2" />
                     Create Your First Book
                   </Link>
                 </Button>
-                <Button variant="outline" asChild>
+                <Button variant="outline" asChild className="glass-button border-primary-amber/50 text-primary-amber hover:bg-primary-amber/10 touch-target font-body font-semibold">
                   <Link href="/photo-story-creation">
                     <FileText className="w-4 h-4 mr-2" />
                     Start Photo Story
@@ -184,19 +188,20 @@ export default function AuthorBooks() {
             {books.map((book: any) => (
               <Card 
                 key={book.id} 
-                className="hover:shadow-lg transition-all duration-200 cursor-pointer group"
+                className="glass-card group hover:glass-hover-effect content-reveal swipeable cursor-pointer"
                 onClick={() => window.location.href = `/book-editor/${book.id}`}
               >
-                <CardHeader className="pb-3">
+                <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+                <CardHeader className="pb-3 relative z-10">
                   <div className="flex justify-between items-start">
                     <div className="flex-1">
-                      <CardTitle className="text-lg line-clamp-2 group-hover:text-blue-600 transition-colors">{book.title}</CardTitle>
-                      <div className="flex items-center gap-2 mt-2">
-                        <Badge variant={book.status === 'published' ? 'default' : 'secondary'}>
+                      <CardTitle className="font-display text-xl line-clamp-2 text-primary-amber group-hover:text-amber-600 transition-colors">{book.title}</CardTitle>
+                      <div className="flex items-center gap-2 mt-3">
+                        <Badge variant={book.status === 'published' ? 'default' : 'secondary'} className="font-body">
                           {book.status}
                         </Badge>
                         {book.featured && (
-                          <Badge variant="outline" className="text-yellow-600 border-yellow-600">
+                          <Badge variant="outline" className="text-amber-600 border-amber-600 font-body">
                             <Star className="w-3 h-3 mr-1" />
                             Featured
                           </Badge>
@@ -206,12 +211,12 @@ export default function AuthorBooks() {
                   </div>
                 </CardHeader>
                 
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-4 relative z-10">
                   {book.description && (
-                    <p className="text-gray-600 text-sm line-clamp-3">{book.description}</p>
+                    <p className="font-body text-text-secondary text-sm line-clamp-3">{book.description}</p>
                   )}
                   
-                  <div className="flex justify-between text-sm text-gray-500">
+                  <div className="flex justify-between font-body text-sm text-text-secondary">
                     <div className="flex items-center gap-1">
                       <Calendar className="w-4 h-4" />
                       {new Date(book.createdAt).toLocaleDateString()}
@@ -225,21 +230,21 @@ export default function AuthorBooks() {
                   </div>
 
                   {book.collaborators && book.collaborators.length > 0 && (
-                    <div className="flex items-center gap-1 text-sm text-gray-500">
+                    <div className="flex items-center gap-1 font-body text-sm text-text-secondary">
                       <Users className="w-4 h-4" />
                       {book.collaborators.length} collaborator{book.collaborators.length !== 1 ? 's' : ''}
                     </div>
                   )}
                   
                   <div className="flex gap-2 pt-2" onClick={(e) => e.stopPropagation()}>
-                    <Button size="sm" variant="outline" asChild className="flex-1">
+                    <Button size="sm" variant="outline" asChild className="flex-1 glass-button border-primary-amber/50 text-primary-amber hover:bg-primary-amber/10 font-body">
                       <Link href={book.type === 'quote_book' ? `/quote-books/${book.id}` : `/book/${book.id}/view`}>
                         <Eye className="w-4 h-4 mr-1" />
                         View
                       </Link>
                     </Button>
                     
-                    <Button size="sm" asChild className="flex-1">
+                    <Button size="sm" asChild className="flex-1 glass-button font-body">
                       <Link href={book.type === 'quote_book' ? `/quote-books/${book.id}` : `/book-editor/${book.id}`}>
                         <Edit className="w-4 h-4 mr-1" />
                         Edit
