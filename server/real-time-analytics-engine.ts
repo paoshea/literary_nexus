@@ -6,8 +6,7 @@ import {
   userAnalytics, 
   notifications,
   writingProgressSessions,
-  photoStories,
-  quoteBooks
+  photoStories
 } from '@shared/schema';
 import { eq, gte, desc, count, sum, avg, and } from 'drizzle-orm';
 import { enhancedPredictiveAnalyticsService } from './enhanced-predictive-analytics-service';
@@ -462,7 +461,7 @@ class RealTimeAnalyticsEngine {
           // Hide sensitive system metrics
           systemHealth: {
             ...metrics.platform.systemHealth,
-            errorRate: undefined as any
+            errorRate: undefined
           }
         },
         predictions: metrics.predictions

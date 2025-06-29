@@ -122,7 +122,11 @@ export class RealTimeManager {
         break;
         
       case 'send_message':
-        await this.handleInstantMessage(ws, data);
+        if (this.isValidInstantMessageData(data)) {
+          await this.handleInstantMessage(ws, data);
+        } else {
+          this.sendError(ws, 'Invalid message data');
+        }
         break;
         
       case 'typing_indicator':
@@ -341,7 +345,21 @@ export class RealTimeManager {
     await this.persistOperation(documentId, documentType, operationWithMetadata);
   }
 
-  private async handleInstantMessage(ws: WebSocket, data: any) {
+  private isValidInstantMessageData(data: Record<string, unknown>): data is {
+    recipientId: string;
+    content: string;
+    messageType?: string;
+  } {
+    return typeof data.recipientId === 'string' && 
+           typeof data.content === 'string' &&
+           (data.messageType === undefined || typeof data.messageType === 'string');
+  }
+
+  private async handleInstantMessage(ws: WebSocket, data: {
+    recipientId: string;
+    content: string;
+    messageType?: string;
+  }) {
     const client = this.findClientByWs(ws);
     if (!client) return;
 
