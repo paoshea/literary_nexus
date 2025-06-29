@@ -1410,15 +1410,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/notifications/:notificationId/read', isAuthenticatedWithBypass, async (req: Request, res: Response) => {
     try {
-      // Handle both OAuth and email/password sessions
-      let userId;
-      if (req.user?.id) {
-        userId = req.user.id;
-      } else if (req.user?.id) {
-        userId = req.user.id;
-      } else {
+      const authUser = getAuthenticatedUser(req);
+      if (!authUser) {
         return res.status(401).json({ message: "Unauthorized" });
       }
+      const userId = authUser.id;
 
       // Check if user is platform owner
       const user = await storage.getUser(userId);
@@ -1437,15 +1433,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/notifications/mark-all-read', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      // Handle both OAuth and email/password sessions
-      let userId;
-      if (req.user?.id) {
-        userId = req.user.id;
-      } else if (req.user?.id) {
-        userId = req.user.id;
-      } else {
+      const authUser = getAuthenticatedUser(req);
+      if (!authUser) {
         return res.status(401).json({ message: "User not authenticated" });
       }
+      const userId = authUser.id;
 
       // Check if user is platform owner
       const user = await storage.getUser(userId);
@@ -1463,15 +1455,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/notifications/unread-count', isAuthenticatedWithBypass, async (req: Request, res: Response) => {
     try {
-      // Handle both OAuth and email/password sessions
-      let userId;
-      if (req.user?.id) {
-        userId = req.user.id;
-      } else if (req.user?.id) {
-        userId = req.user.id;
-      } else {
+      const authUser = getAuthenticatedUser(req);
+      if (!authUser) {
         return res.status(401).json({ message: "Unauthorized" });
       }
+      const userId = authUser.id;
 
       const count = await storage.getUnreadNotificationCount(userId);
       res.json({ count });
@@ -1484,8 +1472,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Submission workflow API routes
   app.post('/api/books/:bookId/submit', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      // Handle both OAuth and email/password authentication
-      const userId = req.user.id || req.user.id;
+      const authUser = getAuthenticatedUser(req);
+      if (!authUser) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      const userId = authUser.id;
       const bookId = parseInt(req.params.bookId);
       
       const submittedBook = await storage.submitBookForReview(bookId, userId);
