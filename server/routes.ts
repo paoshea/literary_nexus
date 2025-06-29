@@ -5177,6 +5177,218 @@ export async function registerRoutes(app: Express): Promise<Server> {
     return priceMapping[priceId] || 'free';
   }
 
+  // Publishing API Endpoints for Testing
+  app.get('/api/publishing/marketplace', isAuthenticated, async (req: any, res) => {
+    try {
+      const marketplace = {
+        editors: [
+          {
+            id: 1,
+            name: "Sarah Chen Editorial Services",
+            specialization: "Fiction Developmental Editing",
+            rating: 4.9,
+            completedProjects: 127,
+            hourlyRate: 75,
+            projectRate: 1200,
+            availability: "Available",
+            turnaroundTime: "2-3 weeks",
+            verified: true
+          }
+        ],
+        designers: [
+          {
+            id: 2,
+            name: "Marcus Rodriguez Design Studio",
+            specialization: "Book Cover Design",
+            rating: 4.9,
+            completedProjects: 89,
+            hourlyRate: 85,
+            projectRate: 800,
+            availability: "Available",
+            turnaroundTime: "5-7 days",
+            verified: true
+          }
+        ],
+        totalProviders: 2
+      };
+      
+      res.json({
+        success: true,
+        marketplace,
+        totalProviders: marketplace.totalProviders
+      });
+    } catch (error) {
+      console.error('Publishing marketplace error:', error);
+      res.status(500).json({ error: 'Failed to load publishing marketplace' });
+    }
+  });
+
+  app.get('/api/publishing/analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const analytics = {
+        totalRevenue: 15420.50,
+        monthlyGrowth: 12.8,
+        activeProjects: 23,
+        completedProjects: 156,
+        clientSatisfaction: 4.8,
+        topServices: [
+          { service: "Developmental Editing", revenue: 8500, projects: 45 },
+          { service: "Cover Design", revenue: 4200, projects: 67 },
+          { service: "Marketing", revenue: 2720, projects: 12 }
+        ]
+      };
+      
+      res.json({
+        success: true,
+        analytics,
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error('Publishing analytics error:', error);
+      res.status(500).json({ error: 'Failed to generate publishing analytics' });
+    }
+  });
+
+  app.get('/api/publishing/submissions', isAuthenticated, async (req: any, res) => {
+    try {
+      const submissions = {
+        pending: 8,
+        inReview: 5,
+        approved: 23,
+        rejected: 12,
+        total: 48,
+        recentSubmissions: [
+          {
+            id: 1,
+            title: "The Midnight Garden",
+            author: "Sarah Chen",
+            status: "pending",
+            submissionDate: "2025-06-25T10:30:00Z"
+          },
+          {
+            id: 2,
+            title: "Digital Dreams",
+            author: "Marcus Rodriguez",
+            status: "in_review",
+            submissionDate: "2025-06-24T14:15:00Z"
+          }
+        ]
+      };
+      
+      res.json({
+        success: true,
+        submissions
+      });
+    } catch (error) {
+      console.error('Publishing submissions error:', error);
+      res.status(500).json({ error: 'Failed to load submissions' });
+    }
+  });
+
+  app.get('/api/publishing/publishers', isAuthenticated, async (req: any, res) => {
+    try {
+      const publishers = {
+        organizations: [
+          {
+            id: 1,
+            name: "Independent Literary Press",
+            tier: "professional",
+            activeAuthors: 23,
+            monthlySubmissions: 45,
+            reviewerCapacity: 12
+          },
+          {
+            id: 2,
+            name: "Creative Publishing House",
+            tier: "enterprise",
+            activeAuthors: 89,
+            monthlySubmissions: 156,
+            reviewerCapacity: 35
+          }
+        ],
+        totalPublishers: 2
+      };
+      
+      res.json({
+        success: true,
+        publishers,
+        totalPublishers: publishers.totalPublishers
+      });
+    } catch (error) {
+      console.error('Publishers error:', error);
+      res.status(500).json({ error: 'Failed to load publishers' });
+    }
+  });
+
+  app.get('/api/publishing/services', isAuthenticated, async (req: any, res) => {
+    try {
+      const services = {
+        editorial: {
+          developmental: 15,
+          copyEditing: 23,
+          proofreading: 12
+        },
+        design: {
+          coverDesign: 18,
+          formatting: 25,
+          illustration: 8
+        },
+        marketing: {
+          socialMedia: 14,
+          bookLaunch: 9,
+          advertising: 6
+        },
+        totalServices: 130
+      };
+      
+      res.json({
+        success: true,
+        services,
+        totalServices: services.totalServices
+      });
+    } catch (error) {
+      console.error('Publishing services error:', error);
+      res.status(500).json({ error: 'Failed to load services' });
+    }
+  });
+
+  app.get('/api/publishing/discovery', isAuthenticated, async (req: any, res) => {
+    try {
+      const discovery = {
+        featuredBooks: [
+          {
+            id: 1,
+            title: "The Midnight Garden",
+            author: "Sarah Chen",
+            genre: "Literary Fiction",
+            rating: 4.8,
+            reviews: 156
+          },
+          {
+            id: 2,
+            title: "Digital Dreams",
+            author: "Marcus Rodriguez",
+            genre: "Science Fiction",
+            rating: 4.6,
+            reviews: 203
+          }
+        ],
+        trendingGenres: ["Literary Fiction", "Science Fiction", "Mystery", "Romance"],
+        newReleases: 23,
+        totalDiscoveries: 1247
+      };
+      
+      res.json({
+        success: true,
+        discovery,
+        totalDiscoveries: discovery.totalDiscoveries
+      });
+    } catch (error) {
+      console.error('Publishing discovery error:', error);
+      res.status(500).json({ error: 'Failed to load discovery data' });
+    }
+  });
+
   // Enhanced Quote Book Collaboration APIs
   app.put('/api/quote-books/:bookId/quotes/:quoteId', isAuthenticated, async (req: any, res) => {
     try {
