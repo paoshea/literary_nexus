@@ -2,7 +2,7 @@
 // This file contains the corrected storage methods that align with the actual database schema
 
 import { db } from "./db";
-import { writingGoals, writingSessionTimers, writingMoodEntries, writingChallenges, challengeParticipants, motivationContent } from "@shared/schema";
+import { writingGoals, writingSessionTimers, writingMoodEntries, writingChallenges, challengeParticipants, motivationContent, type WritingGoal, type WritingChallenge, type WritingMoodEntry } from "@shared/schema";
 import { eq, desc, and, gte, lte, sql } from "drizzle-orm";
 
 export class FixedDatabaseStorage {
@@ -194,7 +194,7 @@ export class FixedDatabaseStorage {
     }
   }
 
-  async getUserWritingGoals(userId: string): Promise<any[]> {
+  async getUserWritingGoals(userId: string): Promise<WritingGoal[]> {
     try {
       const goals = await db
         .select()
@@ -212,7 +212,7 @@ export class FixedDatabaseStorage {
     }
   }
 
-  async getActiveWritingChallenges(userId: string): Promise<any[]> {
+  async getActiveWritingChallenges(userId: string): Promise<WritingChallenge[]> {
     try {
       const challenges = await db
         .select()
@@ -227,7 +227,7 @@ export class FixedDatabaseStorage {
     }
   }
 
-  async getMoodHistory(userId: string): Promise<any[]> {
+  async getMoodHistory(userId: string): Promise<WritingMoodEntry[]> {
     try {
       const moodEntries = await db
         .select()
