@@ -131,7 +131,7 @@ export class UsageLimitService {
         };
       }
 
-      const features = plan.features as any;
+      const features = plan.features as { aiQueries?: boolean; bookPublishing?: boolean; analyticsAccess?: boolean };
       if (!features.aiQueries) {
         return {
           allowed: false,

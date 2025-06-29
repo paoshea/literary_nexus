@@ -226,8 +226,8 @@ export function setupPerformanceRoutes(app: Express) {
         const startTime = Date.now();
         
         // Get user's content tags with fallback
-        const userTags = [] as any[]; // Temporary fallback - storage method needs implementation
-        const allTags = [] as any[]; // Temporary fallback - storage method needs implementation
+        const userTags: Array<{ name: string; usageCount: number }> = []; // Temporary fallback - storage method needs implementation
+        const allTags: Array<{ name: string; category: string; popularity: number }> = []; // Temporary fallback - storage method needs implementation
         
         // Calculate usage patterns
         const tagUsage = new Map();

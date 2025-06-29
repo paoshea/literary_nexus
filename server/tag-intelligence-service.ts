@@ -1,5 +1,5 @@
 import { db } from './db';
-import { tags, contentTags, books, users } from '../shared/schema';
+import { tags, contentTags, books, users, type User } from '../shared/schema';
 import { eq, sql, and, or, desc, asc, like, inArray } from 'drizzle-orm';
 import { aiService } from './ai-service';
 
@@ -67,7 +67,7 @@ class TagIntelligenceService {
       }
 
       // Generate suggestions using AI service
-      const aiResponse = await aiService.generateContent(user[0] as any, {
+      const aiResponse = await aiService.generateContent(user[0] as User, {
         draftText: content,
         expansionType: 'tag_suggestions',
         styleOptions: {
@@ -119,7 +119,7 @@ class TagIntelligenceService {
       // Generate AI suggestions
       const suggestedTags = await this.generateTagSuggestions(
         contentData.text,
-        contentType as any,
+        contentType as 'book' | 'chapter' | 'quote' | 'photo_story',
         userId,
         existingTags
       );
