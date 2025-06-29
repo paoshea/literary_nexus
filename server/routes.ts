@@ -10355,7 +10355,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get AI usage analytics
-  app.get('/api/analytics/ai-usage', isAuthenticated, async (req: any, res) => {
+  app.get('/api/analytics/ai-usage', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const { timeRange = '30d' } = req.query;
       
@@ -12271,8 +12271,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Test API Keys Endpoint
-  app.post('/api/test-openai-keys', isAuthenticated, async (req: any, res) => {
-    const user = req.user;
+  app.post('/api/test-openai-keys', isAuthenticated, async (req: Request, res: Response) => {
+    const user = (req as any).user;
     
     if (!user.isPlatformAdmin) {
       return res.status(403).json({ error: 'Admin access required' });
@@ -12361,9 +12361,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Test all AI providers endpoint
-  app.get('/api/test-ai-providers', isAuthenticated, async (req: any, res) => {
+  app.get('/api/test-ai-providers', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      const user = req.user;
+      const user = (req as any).user;
       
       if (!user.isPlatformAdmin) {
         return res.status(403).json({ error: 'Admin access required' });
@@ -14324,10 +14324,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/predictive-analytics/models', isAuthenticated, async (req: any, res) => {
+  app.get('/api/predictive-analytics/models', isAuthenticated, async (req: Request, res: Response) => {
     try {
       // Get the full user object with API keys from database
-      const userWithKeys = await storage.getUserById(req.user.id);
+      const userWithKeys = await storage.getUserById((req as any).user.id);
       const models = await enhancedPredictiveAnalyticsService.getAIModelsStatus(userWithKeys);
       res.json(models);
     } catch (error) {
