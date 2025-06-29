@@ -498,20 +498,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     console.log('Serializing user:', user);
     // Handle both OAuth and email/password users
     if ((user as any)?.id) {
-      done(null, { type: 'local', id: user.id });
-    } else if (user.id) {
-      done(null, { type: 'oauth', id: user.id });
+      done(null, { type: 'local', id: (user as any).id });
+    } else if ((user as any)?.id) {
+      done(null, { type: 'oauth', id: (user as any).id });
     } else {
       done(new Error('Invalid user object for serialization'));
     }
   });
 
-  passport.deserializeUser(async (serializedUser: any, done) => {
+  passport.deserializeUser(async (serializedUser: unknown, done) => {
     try {
       console.log('Deserializing user:', serializedUser);
       
       // Handle both local and OAuth serialization formats
-      const userId = serializedUser.id || serializedUser;
+      const userId = (serializedUser as any)?.id || serializedUser;
       const user = await storage.getUser(userId);
       
       if (user) {
@@ -714,7 +714,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Test email endpoint
-  app.post('/api/email/test', isAuthenticated, async (req: any, res) => {
+  app.post('/api/email/test', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const userId = (req.user as any)?.id;
       const user = await storage.getUser(userId);
@@ -775,7 +775,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Auth routes
-  app.get('/api/auth/user', async (req: any, res) => {
+  app.get('/api/auth/user', async (req: Request, res: Response) => {
     try {
       // Skip debug logging to reduce console noise
       
@@ -820,7 +820,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Profile Settings endpoints
-  app.patch('/api/auth/profile', isAuthenticated, async (req: any, res) => {
+  app.patch('/api/auth/profile', isAuthenticated, async (req: Request, res: Response) => {
     try {
       let userId;
       if (req.user?.id) {
@@ -847,7 +847,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/auth/password', isAuthenticated, async (req: any, res) => {
+  app.patch('/api/auth/password', isAuthenticated, async (req: Request, res: Response) => {
     try {
       let userId;
       if (req.user?.id) {
