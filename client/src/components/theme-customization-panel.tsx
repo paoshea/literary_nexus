@@ -410,11 +410,33 @@ export function ThemeCustomizationPanel() {
         </Button>
         <Button 
           onClick={async () => {
-            console.log('Manual apply changes clicked');
-            console.log('Current settings:', settings);
-            console.log('Current theme:', currentTheme);
+            console.log('Apply Changes clicked - Current settings:', settings);
             
             try {
+              // First, force apply theme immediately with current settings
+              const root = document.documentElement;
+              
+              // Remove all existing theme classes
+              root.classList.remove('light', 'dark', 'warm', 'contrast', 'blue-hour');
+              root.classList.remove('text-compact', 'text-comfortable', 'text-large');
+              root.classList.remove('motion-reduced', 'motion-standard', 'motion-enhanced');
+              root.classList.remove('colors-subtle', 'colors-vibrant', 'colors-high-contrast');
+              
+              // Apply new theme classes based on current settings
+              const effectiveTheme = settings.baseTheme === 'system' 
+                ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+                : settings.baseTheme;
+              
+              root.classList.add(effectiveTheme);
+              root.classList.add(`text-${settings.fontSize}`);
+              root.classList.add(`motion-${settings.animationLevel}`);
+              root.classList.add(`colors-${settings.colorIntensity}`);
+              
+              console.log('Theme applied immediately:', effectiveTheme);
+              
+              // Save to localStorage immediately
+              localStorage.setItem('enhanced-theme-settings', JSON.stringify(settings));
+              
               // Save to backend database
               const response = await fetch('/api/user/theme-preferences', {
                 method: 'POST',
@@ -431,42 +453,36 @@ export function ThemeCustomizationPanel() {
                 throw new Error('Failed to save theme preferences');
               }
               
-              // Force re-save settings to localStorage
-              localStorage.setItem('enhanced-theme-settings', JSON.stringify(settings));
+              // Trigger context update to sync with provider
+              updateSettings({ ...settings });
               
-              // Force apply current settings immediately
-              const event = new CustomEvent('theme-refresh');
-              window.dispatchEvent(event);
+              // Dispatch custom event for any listeners
+              window.dispatchEvent(new CustomEvent('theme-applied', { 
+                detail: { theme: effectiveTheme, settings } 
+              }));
               
-              // Also trigger a settings update to force re-render
-              updateSettings({});
+              console.log('Theme settings saved to database successfully');
               
-              console.log('Theme settings saved to database and applied successfully');
-              
-              // Show success toast notification
+              // Show success notification
               toast({
-                title: "✅ Theme Settings Saved",
-                description: "Your theme preferences have been saved to your account and will persist across all sessions.",
-                duration: 4000,
+                title: "Theme Settings Applied",
+                description: `${effectiveTheme} theme applied successfully and saved to your account.`,
+                duration: 3000,
               });
+              
             } catch (error) {
               console.error('Failed to save theme settings:', error);
               
               // Still apply locally even if backend fails
               localStorage.setItem('enhanced-theme-settings', JSON.stringify(settings));
-              const event = new CustomEvent('theme-refresh');
-              window.dispatchEvent(event);
-              updateSettings({});
+              updateSettings({ ...settings });
               
-              // Show error toast notification
               toast({
-                title: "⚠️ Save Failed",
-                description: "Theme applied locally but couldn't save to your account. Settings may not persist across sessions.",
+                title: "Theme Applied Locally",
+                description: "Theme changes applied but couldn't save to your account. Changes may not persist across sessions.",
                 duration: 5000,
                 variant: "destructive",
               });
-              
-              console.log('Theme settings applied locally (backend save failed)');
             }
           }} 
           variant="default" 
