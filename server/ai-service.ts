@@ -563,10 +563,17 @@ class AIService {
         cost
       };
     } else if (provider === 'anthropic' && client instanceof Anthropic) {
+      const anthropicMessages: AnthropicMessage[] = messages
+        .filter(m => m.role !== 'system')
+        .map(m => ({
+          role: m.role as 'user' | 'assistant',
+          content: m.content
+        }));
+
       const response = await client.messages.create({
         model,
         max_tokens: maxTokens,
-        messages: messages.filter(m => m.role !== 'system') as any,
+        messages: anthropicMessages,
         system: messages.find(m => m.role === 'system')?.content
       });
       
@@ -701,7 +708,7 @@ class AIService {
         expansionType: request.expansionType,
         wordCount: generatedContent.split(' ').length,
         quality: {
-          score: qualityData.overall,
+          score: qualityData.score,
           readability: qualityData.readability,
           coherence: qualityData.coherence,
           engagement: qualityData.engagement

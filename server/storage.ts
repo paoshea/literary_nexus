@@ -3760,7 +3760,12 @@ export class DatabaseStorage implements IStorage {
     return messages;
   }
 
-  async getAiUsageStats(userId: string): Promise<any> {
+  async getAiUsageStats(userId: string): Promise<{
+    totalMessages: number;
+    totalTokens: number;
+    totalCost: number;
+    avgResponseTime: number;
+  }> {
     const result = await db
       .select({
         totalMessages: sql<number>`COUNT(${aiMessages.id})`,

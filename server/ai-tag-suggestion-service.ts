@@ -260,11 +260,11 @@ Please analyze this ${request.contentType} content and suggest ${isShortContent 
         throw new Error('Invalid suggestions format');
       }
 
-      return parsed.suggestions.slice(0, 3).map((suggestion: any) => ({
-        tag: suggestion.tag?.toLowerCase().trim() || '',
-        confidence: Math.min(100, Math.max(0, suggestion.confidence || 70)),
-        reasoning: suggestion.reasoning || 'AI-generated suggestion',
-        category: suggestion.category || 'general'
+      return parsed.suggestions.slice(0, 3).map((suggestion: Record<string, unknown>) => ({
+        tag: typeof suggestion.tag === 'string' ? suggestion.tag.toLowerCase().trim() : '',
+        confidence: Math.min(100, Math.max(0, typeof suggestion.confidence === 'number' ? suggestion.confidence : 70)),
+        reasoning: typeof suggestion.reasoning === 'string' ? suggestion.reasoning : 'AI-generated suggestion',
+        category: typeof suggestion.category === 'string' ? suggestion.category : 'general'
       })).filter((s: TagSuggestion) => s.tag.length > 0);
 
     } catch (error) {
