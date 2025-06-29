@@ -12,6 +12,12 @@ export interface SelfPublishingLimits {
   features: string[];
 }
 
+export interface BookPublishResult {
+  success: boolean;
+  book: any;
+  message: string;
+}
+
 export interface PublishingAnalytics {
   totalBooksPublished: number;
   totalSales: number;
@@ -36,7 +42,7 @@ export class SelfPublishingService {
   /**
    * Publish a book directly through the self-publishing system
    */
-  static async publishBookDirectly(bookId: number, userId: string): Promise<any> {
+  static async publishBookDirectly(bookId: number, userId: string): Promise<BookPublishResult> {
     try {
       // Check if user has publishing permissions
       const limits = await this.checkPublishingLimits(userId);

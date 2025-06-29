@@ -361,7 +361,7 @@ export class AiService {
     const startTime = Date.now();
     const response = await this.openaiClient.chat.completions.create({
       model,
-      messages: messages as any,
+      messages: messages as OpenAI.Chat.ChatCompletionMessageParam[],
       temperature: 0.7,
     });
 
@@ -1000,8 +1000,8 @@ Create exactly ${request.chapterCount} chapters with compelling titles and detai
    */
   private buildChapterPrompt(
     request: BookGenerationRequest,
-    outline: any,
-    chapterOutline: any,
+    outline: { title: string; summary: string },
+    chapterOutline: { title: string; summary: string; keyEvents?: string[] },
     chapterNumber: number
   ): string {
     let prompt = `You are writing Chapter ${chapterNumber} of "${outline.title}".
