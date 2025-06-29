@@ -1336,20 +1336,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Test route to create sample notifications
   app.post('/api/notifications/create-test', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      console.log("Creating test notifications, user:", req.user);
-      
-      // Handle both OAuth and email/password sessions
-      let userId;
-      if (req.user?.id) {
-        userId = req.user.id;
-        console.log("Using OAuth user ID:", userId);
-      } else if (req.user?.id) {
-        userId = req.user.id;
-        console.log("Using email/password user ID:", userId);
-      } else {
-        console.log("No user found in request");
+      const authUser = getAuthenticatedUser(req);
+      if (!authUser) {
         return res.status(401).json({ message: "Unauthorized" });
       }
+      const userId = authUser.id;
+      console.log("Creating test notifications for user:", userId);
 
       // Create a few test notifications
       const testNotifications = [
@@ -1393,15 +1385,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Notification API routes (Platform Owner only)
   app.get('/api/notifications', isAuthenticatedWithBypass, async (req: Request, res: Response) => {
     try {
-      // Handle both OAuth and email/password sessions
-      let userId;
-      if (req.user?.id) {
-        userId = req.user.id;
-      } else if (req.user?.id) {
-        userId = req.user.id;
-      } else {
+      const authUser = getAuthenticatedUser(req);
+      if (!authUser) {
         return res.status(401).json({ message: "Unauthorized" });
       }
+      const userId = authUser.id;
 
       // Check if user is platform owner
       const user = await storage.getUser(userId);
