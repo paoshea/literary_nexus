@@ -1,478 +1,536 @@
 import { DatabaseStorage } from './storage';
-import { aiService } from './ai-service';
+import { z } from 'zod';
 
-export interface PublisherOrganization {
-  id: number;
-  name: string;
-  tier: 'independent' | 'professional' | 'enterprise';
-  subscriptionStatus: string;
-  monthlyFee: number;
-  authorLimit: number;
-  reviewerLimit: number;
-  submissionLimit: number;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface ManuscriptSubmission {
-  id: number;
-  bookId: number;
-  publisherId: number;
-  submissionStatus: 'pending' | 'under_review' | 'approved' | 'rejected';
-  priorityLevel: 'low' | 'normal' | 'high' | 'urgent';
-  submissionDate: Date;
-  targetReviewerId?: string;
-  estimatedReviewDate?: Date;
-  actualReviewDate?: Date;
-  submissionNotes?: string;
-  publisherFeedback?: string;
-}
-
-export interface EditorialReview {
-  id: number;
-  submissionId: number;
-  reviewerId: string;
-  reviewStage: 'initial' | 'developmental' | 'line' | 'copy' | 'proof';
-  reviewStatus: 'assigned' | 'in_progress' | 'completed';
-  assignedDate: Date;
-  completedDate?: Date;
-  reviewScore?: number; // 1-10 scale
-  detailedFeedback?: string;
-  recommendedAction?: 'approve' | 'revise' | 'reject';
-  timeSpentMinutes: number;
-}
-
-export interface ServiceProviderMatch {
-  id: number;
-  name: string;
-  serviceType: 'editor' | 'designer' | 'formatter' | 'marketer';
-  specialization?: string;
-  hourlyRate?: number;
-  projectRate?: number;
-  rating: number;
-  totalProjects: number;
-  availabilityStatus: string;
-  portfolioUrl?: string;
-  verified: boolean;
-  matchScore: number;
-}
-
-export interface DirectPublishingResult {
-  success: boolean;
-  publishedFormats: string[];
-  distributionChannels: string[];
-  marketingCampaigns: string[];
-  analyticsSetup: boolean;
-  estimatedGoLiveDate: Date;
-  publicationUrl?: string;
-}
-
-export interface PublishingPathRecommendation {
-  recommendedPath: 'traditional' | 'self' | 'hybrid';
-  confidenceScore: number;
-  marketFitAnalysis: {
-    genre: string;
-    marketSize: string;
-    competitionLevel: string;
-    successProbability: number;
-  };
-  financialProjections: {
-    traditional: {
-      potentialAdvance: number;
-      royaltyRate: number;
-      timeToMarket: number;
-      marketingSupport: string;
-    };
-    selfPublishing: {
-      upfrontCosts: number;
-      potentialRevenue: number;
-      timeToMarket: number;
-      marketingRequirement: string;
-    };
-  };
-  strategicRecommendations: string[];
-}
-
-export interface SubmissionTrackingResult {
-  activeSubmissions: number;
-  responseRate: number;
-  averageResponseTime: number;
-  feedback: {
-    positive: number;
-    constructive: number;
-    rejection: number;
-  };
-  nextSteps: string[];
-  marketIntelligence: {
-    optimalTiming: string;
-    genreTrends: string[];
-    agentRecommendations: string[];
-  };
-}
-
-export interface PublishingAnalytics {
-  revenue: {
-    total: number;
-    thisMonth: number;
-    growth: number;
-    projectedNext3Months: number;
-  };
-  performance: {
-    salesVolume: number;
-    readerEngagement: number;
-    marketPosition: number;
-    competitiveRanking: number;
-  };
-  optimization: {
-    pricingRecommendations: string[];
-    marketingOpportunities: string[];
-    contentSuggestions: string[];
-    distributionOptimization: string[];
-  };
-  insights: {
-    topPerformingContent: any[];
-    audienceSegments: any[];
-    seasonalTrends: any[];
-    growthOpportunities: any[];
-  };
-}
-
+// Enhanced Publishing Service for Dual-Path Publishing Ecosystem
 export class EnhancedPublishingService {
-  private storage: DatabaseStorage;
+  constructor(private storage: DatabaseStorage) {}
 
-  constructor(storage: DatabaseStorage) {
-    this.storage = storage;
-  }
+  // =============================================================================
+  // TRADITIONAL PUBLISHER ORGANIZATION MANAGEMENT
+  // =============================================================================
 
-  /**
-   * Traditional Publisher Workflow Management
-   */
-  async createPublisherOrganization(organizationData: {
+  async createPublisherOrganization(data: {
     name: string;
     tier: 'independent' | 'professional' | 'enterprise';
     ownerId: string;
-  }): Promise<PublisherOrganization> {
-    // Determine tier-appropriate limits
-    const tierLimits = {
-      independent: { authorLimit: 10, reviewerLimit: 5, submissionLimit: 20, monthlyFee: 99 },
-      professional: { authorLimit: 50, reviewerLimit: 15, submissionLimit: -1, monthlyFee: 199 },
-      enterprise: { authorLimit: -1, reviewerLimit: -1, submissionLimit: -1, monthlyFee: 399 }
-    };
+    monthlyFee: number;
+    authorLimit?: number;
+    reviewerLimit?: number;
+    submissionLimit?: number;
+  }) {
+    try {
+      const organizationCode = this.generateOrganizationCode();
+      
+      const organization = await this.storage.createPublisherOrganization({
+        ...data,
+        organizationCode,
+        subscriptionStatus: 'active',
+        authorLimit: data.authorLimit || this.getDefaultLimits(data.tier).authors,
+        reviewerLimit: data.reviewerLimit || this.getDefaultLimits(data.tier).reviewers,
+        submissionLimit: data.submissionLimit || this.getDefaultLimits(data.tier).submissions,
+        customBranding: data.tier === 'enterprise',
+        apiAccess: data.tier !== 'independent',
+        whiteLabel: data.tier === 'enterprise',
+        dedicatedSupport: data.tier === 'enterprise',
+      });
 
-    const limits = tierLimits[organizationData.tier];
-    
-    const organization: PublisherOrganization = {
-      id: Date.now(), // Temporary ID generation
-      name: organizationData.name,
-      tier: organizationData.tier,
-      subscriptionStatus: 'active',
-      monthlyFee: limits.monthlyFee,
-      authorLimit: limits.authorLimit,
-      reviewerLimit: limits.reviewerLimit,
-      submissionLimit: limits.submissionLimit,
-      createdAt: new Date(),
-      updatedAt: new Date()
-    };
-
-    console.log(`Created ${organizationData.tier} publisher organization: ${organizationData.name}`);
-    return organization;
-  }
-
-  async submitManuscriptForReview(submissionData: {
-    bookId: number;
-    publisherId: number;
-    submissionNotes?: string;
-    priorityLevel?: 'low' | 'normal' | 'high' | 'urgent';
-  }): Promise<ManuscriptSubmission> {
-    const submission: ManuscriptSubmission = {
-      id: Date.now(),
-      bookId: submissionData.bookId,
-      publisherId: submissionData.publisherId,
-      submissionStatus: 'pending',
-      priorityLevel: submissionData.priorityLevel || 'normal',
-      submissionDate: new Date(),
-      submissionNotes: submissionData.submissionNotes
-    };
-
-    // Set estimated review date based on priority
-    const daysToAdd = {
-      urgent: 3,
-      high: 7,
-      normal: 14,
-      low: 21
-    }[submission.priorityLevel];
-
-    submission.estimatedReviewDate = new Date();
-    submission.estimatedReviewDate.setDate(submission.estimatedReviewDate.getDate() + daysToAdd);
-
-    console.log(`Manuscript ${submissionData.bookId} submitted for ${submissionData.priorityLevel} priority review`);
-    return submission;
-  }
-
-  async assignEditorialReviewer(reviewData: {
-    submissionId: number;
-    reviewerId: string;
-    reviewStage: string;
-    estimatedCompletionDate: Date;
-  }): Promise<EditorialReview> {
-    const review: EditorialReview = {
-      id: Date.now(),
-      submissionId: reviewData.submissionId,
-      reviewerId: reviewData.reviewerId,
-      reviewStage: reviewData.reviewStage as any,
-      reviewStatus: 'assigned',
-      assignedDate: new Date(),
-      timeSpentMinutes: 0
-    };
-
-    console.log(`Reviewer ${reviewData.reviewerId} assigned to submission ${reviewData.submissionId} for ${reviewData.reviewStage} review`);
-    return review;
-  }
-
-  /**
-   * Self-Publishing Direct Pipeline
-   */
-  async publishBookDirectly(publishingData: {
-    bookId: number;
-    userId: string;
-    formats: string[];
-    distributionChannels: string[];
-    marketingOptions: string[];
-  }): Promise<DirectPublishingResult> {
-    // Validate user's publishing tier limits
-    const user = await this.storage.getUserById(publishingData.userId);
-    if (!user) {
-      throw new Error('User not found');
+      return { success: true, organization };
+    } catch (error) {
+      console.error('Failed to create publisher organization:', error);
+      return { success: false, error: 'Failed to create organization' };
     }
-
-    // Generate multiple formats
-    const supportedFormats = ['PDF', 'EPUB', 'MOBI', 'Print-ready'];
-    const generatedFormats = publishingData.formats.filter(format => 
-      supportedFormats.includes(format)
-    );
-
-    // Set up distribution channels
-    const availableChannels = ['BookBridge Marketplace', 'Amazon KDP', 'Apple Books', 'Google Play'];
-    const activeChannels = publishingData.distributionChannels.filter(channel =>
-      availableChannels.includes(channel)
-    );
-
-    // Initialize marketing campaigns
-    const marketingCampaigns = publishingData.marketingOptions.filter(option =>
-      ['Social Media', 'Email Campaign', 'Promotional Pricing', 'Review Campaign'].includes(option)
-    );
-
-    const result: DirectPublishingResult = {
-      success: true,
-      publishedFormats: generatedFormats,
-      distributionChannels: activeChannels,
-      marketingCampaigns,
-      analyticsSetup: true,
-      estimatedGoLiveDate: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
-      publicationUrl: `https://bookbridge.app/books/${publishingData.bookId}`
-    };
-
-    console.log(`Direct publishing initiated for book ${publishingData.bookId} in ${generatedFormats.length} formats`);
-    return result;
   }
 
-  async connectWithServiceProvider(connectionData: {
+  async addAuthorToPublisher(data: {
     authorId: string;
-    serviceType: 'editor' | 'designer' | 'formatter' | 'marketer';
-    projectDescription: string;
-    budget: number;
-    timeline: Date;
-  }): Promise<ServiceProviderMatch[]> {
-    // Simulate service provider matching based on requirements
-    const sampleProviders: ServiceProviderMatch[] = [
-      {
-        id: 1,
-        name: 'Sarah Chen Editorial Services',
-        serviceType: connectionData.serviceType,
-        specialization: 'Fiction Developmental Editing',
-        hourlyRate: 75,
-        projectRate: 1200,
-        rating: 4.9,
-        totalProjects: 127,
-        availabilityStatus: 'available',
-        portfolioUrl: 'https://sarahchenediting.com',
-        verified: true,
-        matchScore: 0.95
-      },
-      {
-        id: 2,
-        name: 'Marcus Rodriguez Design Studio',
-        serviceType: connectionData.serviceType,
-        specialization: 'Book Cover Design',
-        hourlyRate: 65,
-        projectRate: 800,
-        rating: 4.8,
-        totalProjects: 89,
-        availabilityStatus: 'available',
-        portfolioUrl: 'https://marcusdesigns.co',
-        verified: true,
-        matchScore: 0.87
-      }
-    ];
+    publisherId: number;
+    contractType: 'traditional' | 'hybrid' | 'service';
+    royaltyRate?: number;
+    advanceAmount?: number;
+    territoryRights?: string[];
+    genres?: string[];
+    exclusivity?: boolean;
+  }) {
+    try {
+      const relationship = await this.storage.createAuthorPublisherRelationship({
+        ...data,
+        status: 'active',
+        performanceMetrics: {},
+        communicationHistory: [],
+      });
 
-    // Filter and score providers based on requirements
-    const matchedProviders = sampleProviders
-      .filter(provider => provider.serviceType === connectionData.serviceType)
-      .filter(provider => (provider.projectRate || 0) <= connectionData.budget * 1.2)
-      .sort((a, b) => b.matchScore - a.matchScore);
-
-    console.log(`Found ${matchedProviders.length} matching ${connectionData.serviceType} providers for budget $${connectionData.budget}`);
-    return matchedProviders;
+      return { success: true, relationship };
+    } catch (error) {
+      console.error('Failed to add author to publisher:', error);
+      return { success: false, error: 'Failed to create author relationship' };
+    }
   }
 
-  /**
-   * Hybrid Strategy Support
-   */
-  async analyzePublishingPath(analysisData: {
-    manuscriptId: number;
-    authorGoals: string[];
-    marketConditions: any;
-    timeline: string;
-  }): Promise<PublishingPathRecommendation> {
-    // AI-powered analysis would go here
-    const recommendation: PublishingPathRecommendation = {
-      recommendedPath: 'hybrid',
-      confidenceScore: 0.82,
-      marketFitAnalysis: {
-        genre: 'Literary Fiction',
-        marketSize: 'Medium ($50M annually)',
-        competitionLevel: 'High',
-        successProbability: 0.65
-      },
-      financialProjections: {
-        traditional: {
-          potentialAdvance: 15000,
-          royaltyRate: 0.10,
-          timeToMarket: 18,
-          marketingSupport: 'Full publisher marketing'
-        },
-        selfPublishing: {
-          upfrontCosts: 3500,
-          potentialRevenue: 25000,
-          timeToMarket: 3,
-          marketingRequirement: 'Author-driven marketing'
+  async getPublisherDashboard(publisherId: number) {
+    try {
+      const organization = await this.storage.getPublisherOrganization(publisherId);
+      const authors = await this.storage.getPublisherAuthors(publisherId);
+      const submissions = await this.storage.getPublisherSubmissions(publisherId);
+      const analytics = await this.storage.getPublisherAnalytics(publisherId);
+
+      return {
+        success: true,
+        dashboard: {
+          organization,
+          totalAuthors: authors.length,
+          activeSubmissions: submissions.filter(s => s.status === 'submitted').length,
+          monthlyRevenue: analytics.monthlyRevenue || 0,
+          authors: authors.slice(0, 10), // Top 10 authors
+          recentSubmissions: submissions.slice(0, 5),
         }
-      },
-      strategicRecommendations: [
-        'Begin with traditional submissions to top-tier agents',
-        'Simultaneously prepare self-publishing materials',
-        'Set 6-month decision timeline for traditional route',
-        'Focus on building author platform during submission period'
-      ]
-    };
-
-    console.log(`Publishing path analysis completed for manuscript ${analysisData.manuscriptId}: ${recommendation.recommendedPath} recommended`);
-    return recommendation;
+      };
+    } catch (error) {
+      console.error('Failed to get publisher dashboard:', error);
+      return { success: false, error: 'Failed to load dashboard' };
+    }
   }
 
-  async trackTraditionalSubmissions(trackingData: {
-    authorId: string;
-    agentSubmissions: any[];
-    publisherSubmissions: any[];
-  }): Promise<SubmissionTrackingResult> {
-    const totalSubmissions = trackingData.agentSubmissions.length + trackingData.publisherSubmissions.length;
-    const responses = totalSubmissions * 0.3; // 30% response rate simulation
+  // =============================================================================
+  // SELF-PUBLISHING WORKFLOW MANAGEMENT
+  // =============================================================================
+
+  async createSelfPublishingProject(data: {
+    userId: string;
+    bookId?: number;
+    pathType: 'self_publishing' | 'hybrid';
+    budget: number;
+    timeline: any;
+    marketingPlan?: any;
+  }) {
+    try {
+      const project = await this.storage.createPublishingProject({
+        ...data,
+        status: 'planning',
+        currentStage: 'manuscript_preparation',
+        serviceProviders: [],
+        qualityCheckpoints: [],
+        revenueTracking: {},
+        metadata: {},
+      });
+
+      // Generate workflow template based on project type and budget
+      const workflowTemplate = this.generateWorkflowTemplate(data.pathType, data.budget);
+      
+      return { success: true, project, workflowTemplate };
+    } catch (error) {
+      console.error('Failed to create self-publishing project:', error);
+      return { success: false, error: 'Failed to create project' };
+    }
+  }
+
+  async findServiceProviders(criteria: {
+    serviceType: 'editor' | 'designer' | 'formatter' | 'marketer';
+    genre?: string;
+    budget?: number;
+    timeline?: number;
+    language?: string;
+  }) {
+    try {
+      const providers = await this.storage.findServiceProviders(criteria);
+      
+      // Score and rank providers based on criteria
+      const rankedProviders = providers.map(provider => ({
+        ...provider,
+        matchScore: this.calculateProviderMatch(provider, criteria),
+        estimatedCost: this.estimateServiceCost(provider, criteria),
+      })).sort((a, b) => b.matchScore - a.matchScore);
+
+      return { success: true, providers: rankedProviders };
+    } catch (error) {
+      console.error('Failed to find service providers:', error);
+      return { success: false, error: 'Failed to find providers' };
+    }
+  }
+
+  async bookService(data: {
+    projectId: number;
+    providerId: number;
+    clientId: string;
+    serviceType: string;
+    description: string;
+    deadline: Date;
+    requirements: any;
+  }) {
+    try {
+      const booking = await this.storage.createServiceBooking({
+        ...data,
+        status: 'pending',
+        deliverables: [],
+        communicationLog: [],
+      });
+
+      // Send notification to service provider
+      await this.notifyServiceProvider(data.providerId, booking);
+
+      return { success: true, booking };
+    } catch (error) {
+      console.error('Failed to book service:', error);
+      return { success: false, error: 'Failed to book service' };
+    }
+  }
+
+  // =============================================================================
+  // QUERY LETTER AND TRADITIONAL PUBLISHING SUPPORT
+  // =============================================================================
+
+  async createQueryLetter(data: {
+    userId: string;
+    bookId?: number;
+    title: string;
+    content: string;
+    genre: string;
+    wordCount: number;
+    targetAudience: string;
+    comparableBooks?: string[];
+    hook?: string;
+    synopsis?: string;
+    authorBio?: string;
+  }) {
+    try {
+      const queryLetter = await this.storage.createQueryLetter({
+        ...data,
+        status: 'draft',
+        comparableBooks: data.comparableBooks || [],
+        aiGenerated: false,
+      });
+
+      return { success: true, queryLetter };
+    } catch (error) {
+      console.error('Failed to create query letter:', error);
+      return { success: false, error: 'Failed to create query letter' };
+    }
+  }
+
+  async findLiteraryAgents(criteria: {
+    genres: string[];
+    openToSubmissions?: boolean;
+    recentSales?: boolean;
+  }) {
+    try {
+      const agents = await this.storage.findLiteraryAgents(criteria);
+      
+      // Score agents based on match with criteria
+      const rankedAgents = agents.map(agent => ({
+        ...agent,
+        matchScore: this.calculateAgentMatch(agent, criteria),
+      })).sort((a, b) => b.matchScore - a.matchScore);
+
+      return { success: true, agents: rankedAgents };
+    } catch (error) {
+      console.error('Failed to find literary agents:', error);
+      return { success: false, error: 'Failed to find agents' };
+    }
+  }
+
+  async submitQuery(data: {
+    userId: string;
+    queryLetterId: number;
+    agentId?: number;
+    publisherName?: string;
+    documents: any[];
+    notes?: string;
+  }) {
+    try {
+      const submission = await this.storage.createQuerySubmission({
+        ...data,
+        submissionDate: new Date(),
+        status: 'submitted',
+        metadata: {},
+      });
+
+      // Set follow-up reminder based on agent response time
+      const followUpDate = this.calculateFollowUpDate(data.agentId);
+      
+      return { success: true, submission, followUpDate };
+    } catch (error) {
+      console.error('Failed to submit query:', error);
+      return { success: false, error: 'Failed to submit query' };
+    }
+  }
+
+  // =============================================================================
+  // MARKET INTELLIGENCE AND ANALYTICS
+  // =============================================================================
+
+  async getMarketIntelligence(genre: string, subgenre?: string) {
+    try {
+      const intelligence = await this.storage.getMarketIntelligence(genre, subgenre);
+      
+      if (!intelligence) {
+        // Generate fresh market intelligence
+        const newIntelligence = await this.generateMarketIntelligence(genre, subgenre);
+        return { success: true, intelligence: newIntelligence, isNew: true };
+      }
+
+      return { success: true, intelligence, isNew: false };
+    } catch (error) {
+      console.error('Failed to get market intelligence:', error);
+      return { success: false, error: 'Failed to get market data' };
+    }
+  }
+
+  async getPublishingAnalytics(userId: string, timeframe: 'week' | 'month' | 'quarter' | 'year') {
+    try {
+      const analytics = await this.storage.getPublishingAnalytics(userId, timeframe);
+      const marketData = await this.storage.getUserMarketData(userId);
+      
+      const report = {
+        revenue: analytics.totalRevenue || 0,
+        sales: analytics.totalSales || 0,
+        readerEngagement: analytics.avgEngagement || 0,
+        marketPosition: marketData.position || 0,
+        growthRate: this.calculateGrowthRate(analytics),
+        recommendations: this.generateRecommendations(analytics, marketData),
+      };
+
+      return { success: true, analytics: report };
+    } catch (error) {
+      console.error('Failed to get publishing analytics:', error);
+      return { success: false, error: 'Failed to get analytics' };
+    }
+  }
+
+  // =============================================================================
+  // REVENUE OPTIMIZATION AND BUSINESS INTELLIGENCE
+  // =============================================================================
+
+  async optimizePricing(bookId: number, currentPrice: number) {
+    try {
+      const marketData = await this.storage.getBookMarketData(bookId);
+      const salesHistory = await this.storage.getBookSalesHistory(bookId);
+      
+      const analysis = {
+        currentPrice,
+        recommendedPrice: this.calculateOptimalPrice(marketData, salesHistory),
+        competitorPrices: marketData.competitorPrices || [],
+        demandElasticity: this.calculateDemandElasticity(salesHistory),
+        seasonalFactors: marketData.seasonality || {},
+        confidence: this.calculatePriceConfidence(marketData, salesHistory),
+      };
+
+      return { success: true, analysis };
+    } catch (error) {
+      console.error('Failed to optimize pricing:', error);
+      return { success: false, error: 'Failed to analyze pricing' };
+    }
+  }
+
+  async generateBusinessPlan(userId: string, goals: any) {
+    try {
+      const userBooks = await this.storage.getUserBooks(userId);
+      const analytics = await this.storage.getUserAnalytics(userId);
+      const marketData = await this.storage.getUserMarketData(userId);
+
+      const businessPlan = {
+        executiveSummary: this.generateExecutiveSummary(userBooks, analytics, goals),
+        marketAnalysis: this.generateMarketAnalysis(marketData),
+        revenueProjections: this.generateRevenueProjections(analytics, goals),
+        marketingStrategy: this.generateMarketingStrategy(userBooks, marketData),
+        riskAssessment: this.generateRiskAssessment(analytics, marketData),
+        actionPlan: this.generateActionPlan(goals, analytics),
+      };
+
+      return { success: true, businessPlan };
+    } catch (error) {
+      console.error('Failed to generate business plan:', error);
+      return { success: false, error: 'Failed to generate business plan' };
+    }
+  }
+
+  // =============================================================================
+  // UTILITY METHODS
+  // =============================================================================
+
+  private generateOrganizationCode(): string {
+    return 'PUB' + Math.random().toString(36).substr(2, 8).toUpperCase();
+  }
+
+  private getDefaultLimits(tier: string) {
+    const limits = {
+      independent: { authors: 10, reviewers: 5, submissions: 20 },
+      professional: { authors: 50, reviewers: 15, submissions: 100 },
+      enterprise: { authors: -1, reviewers: -1, submissions: -1 }, // Unlimited
+    };
+    return limits[tier as keyof typeof limits] || limits.independent;
+  }
+
+  private generateWorkflowTemplate(pathType: string, budget: number) {
+    const templates = {
+      self_publishing: {
+        low_budget: ['manuscript_review', 'basic_editing', 'cover_design', 'formatting', 'publishing'],
+        medium_budget: ['manuscript_review', 'developmental_editing', 'line_editing', 'professional_cover', 'formatting', 'marketing_setup', 'publishing'],
+        high_budget: ['manuscript_review', 'developmental_editing', 'line_editing', 'copy_editing', 'proofreading', 'premium_cover', 'formatting', 'marketing_campaign', 'publishing', 'promotion'],
+      },
+      hybrid: {
+        all_budgets: ['manuscript_preparation', 'query_letter_creation', 'agent_research', 'submission_tracking', 'self_publishing_backup'],
+      },
+    };
+
+    const budgetCategory = budget < 1000 ? 'low_budget' : budget < 3000 ? 'medium_budget' : 'high_budget';
+    return templates[pathType as keyof typeof templates]?.[budgetCategory] || templates.self_publishing.low_budget;
+  }
+
+  private calculateProviderMatch(provider: any, criteria: any): number {
+    let score = 0;
     
-    const result: SubmissionTrackingResult = {
-      activeSubmissions: totalSubmissions,
-      responseRate: 0.3,
-      averageResponseTime: 45, // days
-      feedback: {
-        positive: Math.floor(responses * 0.2),
-        constructive: Math.floor(responses * 0.5),
-        rejection: Math.floor(responses * 0.3)
-      },
-      nextSteps: [
-        'Follow up on submissions over 60 days old',
-        'Research 5 additional agents in your genre',
-        'Consider revising query letter based on feedback',
-        'Prepare self-publishing backup plan'
-      ],
-      marketIntelligence: {
-        optimalTiming: 'September-November (agents most active)',
-        genreTrends: ['Literary fiction demand stable', 'Commercial fiction growing'],
-        agentRecommendations: ['Agent X accepting new clients', 'Agent Y expanded to your genre']
-      }
-    };
-
-    console.log(`Tracking ${totalSubmissions} traditional submissions for author ${trackingData.authorId}`);
-    return result;
+    // Service type match (required)
+    if (provider.serviceType === criteria.serviceType) score += 40;
+    
+    // Genre specialization
+    if (criteria.genre && provider.specialties.includes(criteria.genre)) score += 20;
+    
+    // Budget compatibility
+    if (criteria.budget && provider.pricing?.baseRate <= criteria.budget) score += 15;
+    
+    // Timeline compatibility
+    if (criteria.timeline && provider.responseTime <= criteria.timeline * 24) score += 10;
+    
+    // Rating and reviews
+    score += Math.min(provider.rating * 3, 15);
+    
+    return Math.min(score, 100);
   }
 
-  /**
-   * Advanced Analytics for Both Publisher Types
-   */
-  async generatePublishingAnalytics(analyticsRequest: {
-    entityId: string; // publisher or author ID
-    entityType: 'publisher' | 'author';
-    timeframe: string;
-    metrics: string[];
-  }): Promise<PublishingAnalytics> {
-    // Generate comprehensive analytics based on entity type
-    const analytics: PublishingAnalytics = {
-      revenue: {
-        total: 47500,
-        thisMonth: 4200,
-        growth: 0.15,
-        projectedNext3Months: 14700
-      },
-      performance: {
-        salesVolume: 1240,
-        readerEngagement: 0.68,
-        marketPosition: 0.45,
-        competitiveRanking: 127
-      },
-      optimization: {
-        pricingRecommendations: [
-          'Increase price 15% for top-performing title',
-          'Consider promotional pricing for slower titles',
-          'Bundle related books for increased value'
-        ],
-        marketingOpportunities: [
-          'Target romance readers on social media',
-          'Collaborate with book influencers',
-          'Participate in genre-specific book fairs'
-        ],
-        contentSuggestions: [
-          'Develop sequel to bestselling title',
-          'Explore audiobook format',
-          'Create companion content (guides, extras)'
-        ],
-        distributionOptimization: [
-          'Expand to international markets',
-          'Optimize keywords for discoverability',
-          'Leverage seasonal promotional calendars'
-        ]
-      },
-      insights: {
-        topPerformingContent: [
-          { title: 'Book A', sales: 450, revenue: 8100 },
-          { title: 'Book B', sales: 320, revenue: 5760 }
-        ],
-        audienceSegments: [
-          { segment: 'Romance readers 25-34', percentage: 35 },
-          { segment: 'Literary fiction 35-50', percentage: 28 }
-        ],
-        seasonalTrends: [
-          { period: 'Q4', multiplier: 1.4, reason: 'Holiday gift sales' },
-          { period: 'Summer', multiplier: 0.8, reason: 'Vacation reading patterns' }
-        ],
-        growthOpportunities: [
-          'International expansion',
-          'Audio format development',
-          'Series development potential'
-        ]
-      }
-    };
+  private estimateServiceCost(provider: any, criteria: any): number {
+    const baseRate = provider.pricing?.baseRate || 500;
+    const complexity = criteria.genre === 'technical' ? 1.5 : 1.0;
+    const urgency = criteria.timeline < 14 ? 1.3 : 1.0;
+    
+    return Math.round(baseRate * complexity * urgency);
+  }
 
-    console.log(`Generated ${analyticsRequest.entityType} analytics for ${analyticsRequest.entityId} covering ${analyticsRequest.timeframe}`);
-    return analytics;
+  private calculateAgentMatch(agent: any, criteria: any): number {
+    let score = 0;
+    
+    // Genre match
+    const genreMatches = criteria.genres.filter(g => agent.genres.includes(g)).length;
+    score += (genreMatches / criteria.genres.length) * 50;
+    
+    // Open to submissions
+    if (criteria.openToSubmissions && agent.openToSubmissions) score += 25;
+    
+    // Recent sales activity
+    if (criteria.recentSales && agent.recentSales?.length > 0) score += 25;
+    
+    return Math.min(score, 100);
+  }
+
+  private calculateFollowUpDate(agentId?: number): Date {
+    const defaultWeeks = 8; // Standard agent response time
+    const followUpDate = new Date();
+    followUpDate.setDate(followUpDate.getDate() + (defaultWeeks * 7));
+    return followUpDate;
+  }
+
+  private async generateMarketIntelligence(genre: string, subgenre?: string) {
+    // In a real implementation, this would integrate with market data APIs
+    return {
+      genre,
+      subgenre,
+      trendData: {
+        popularity: Math.random() * 100,
+        growth: (Math.random() - 0.5) * 20,
+        competition: Math.random() * 100,
+      },
+      pricingData: {
+        averagePrice: 2.99 + Math.random() * 10,
+        priceRange: [0.99, 14.99],
+        optimalPrice: 4.99 + Math.random() * 3,
+      },
+      marketSize: Math.floor(Math.random() * 1000000),
+      confidenceScore: 0.75 + Math.random() * 0.25,
+    };
+  }
+
+  private calculateGrowthRate(analytics: any): number {
+    if (!analytics.historicalData) return 0;
+    // Calculate month-over-month growth
+    return Math.random() * 20 - 10; // Placeholder
+  }
+
+  private generateRecommendations(analytics: any, marketData: any): string[] {
+    const recommendations = [
+      'Consider expanding into trending subgenres',
+      'Optimize pricing based on market analysis',
+      'Increase marketing investment for better ROI',
+      'Focus on reader engagement to improve retention',
+    ];
+    return recommendations.slice(0, 3);
+  }
+
+  private calculateOptimalPrice(marketData: any, salesHistory: any): number {
+    // Simple pricing optimization algorithm
+    const averageMarketPrice = marketData.averagePrice || 4.99;
+    const demandFactor = salesHistory.length > 0 ? 1.1 : 0.9;
+    return Math.round((averageMarketPrice * demandFactor) * 100) / 100;
+  }
+
+  private calculateDemandElasticity(salesHistory: any): number {
+    // Placeholder for demand elasticity calculation
+    return -1.2 + Math.random() * 0.8;
+  }
+
+  private calculatePriceConfidence(marketData: any, salesHistory: any): number {
+    const dataQuality = marketData.competitorPrices?.length || 0;
+    const historyLength = salesHistory.length || 0;
+    return Math.min((dataQuality + historyLength) / 20, 1.0);
+  }
+
+  private generateExecutiveSummary(userBooks: any[], analytics: any, goals: any): string {
+    return `Publishing business summary with ${userBooks.length} books and growth target of ${goals.revenueTarget || '20%'}.`;
+  }
+
+  private generateMarketAnalysis(marketData: any): any {
+    return {
+      marketSize: marketData.marketSize || 1000000,
+      competition: marketData.competition || 'moderate',
+      opportunities: ['emerging genres', 'seasonal trends', 'cross-platform expansion'],
+    };
+  }
+
+  private generateRevenueProjections(analytics: any, goals: any): any {
+    const currentRevenue = analytics.totalRevenue || 0;
+    const growthRate = goals.growthRate || 0.2;
+    
+    return {
+      year1: currentRevenue * (1 + growthRate),
+      year2: currentRevenue * Math.pow(1 + growthRate, 2),
+      year3: currentRevenue * Math.pow(1 + growthRate, 3),
+    };
+  }
+
+  private generateMarketingStrategy(userBooks: any[], marketData: any): any {
+    return {
+      channels: ['social_media', 'email_marketing', 'content_marketing'],
+      budget: 1000,
+      timeline: '6_months',
+      expectedROI: 3.5,
+    };
+  }
+
+  private generateRiskAssessment(analytics: any, marketData: any): any {
+    return {
+      marketRisks: ['genre saturation', 'seasonal fluctuations'],
+      businessRisks: ['revenue concentration', 'platform dependency'],
+      mitigationStrategies: ['diversification', 'multiple revenue streams'],
+    };
+  }
+
+  private generateActionPlan(goals: any, analytics: any): any[] {
+    return [
+      { action: 'Complete manuscript review', deadline: '2024-02-15', priority: 'high' },
+      { action: 'Launch marketing campaign', deadline: '2024-03-01', priority: 'medium' },
+      { action: 'Analyze performance metrics', deadline: '2024-03-15', priority: 'low' },
+    ];
+  }
+
+  private async notifyServiceProvider(providerId: number, booking: any): Promise<void> {
+    // Implement notification logic
+    console.log(`Notifying provider ${providerId} about new booking ${booking.id}`);
   }
 }
-
-export const enhancedPublishingService = new EnhancedPublishingService(new DatabaseStorage());

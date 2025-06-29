@@ -250,31 +250,38 @@ export const collaborationSessions = pgTable("collaboration_sessions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Self-publishing plans for tiered subscription system
+// Enhanced Self-publishing plans for dual-path publishing ecosystem
 export const selfPublishingPlans = pgTable("self_publishing_plans", {
   id: serial("id").primaryKey(),
-  name: varchar("name", { length: 50 }).notNull(), // 'Basic', 'Professional', 'Enterprise'
+  name: varchar("name", { length: 50 }).notNull(), // 'Indie Author', 'Professional Author', 'Author Enterprise'
+  description: text("description"),
   monthlyPrice: decimal("monthly_price", { precision: 10, scale: 2 }).notNull(),
   yearlyPrice: decimal("yearly_price", { precision: 10, scale: 2 }),
   bookLimit: integer("book_limit").default(0), // 0 = unlimited
-  features: jsonb("features").notNull().default({}),
+  tier: varchar("tier").notNull(), // 'indie_author', 'professional_author', 'author_enterprise'
+  features: jsonb("features").notNull().default([]),
   stripePriceIdMonthly: varchar("stripe_price_id_monthly"),
   stripePriceIdYearly: varchar("stripe_price_id_yearly"),
   isActive: boolean("is_active").default(true),
+  displayOrder: integer("display_order").default(0),
   createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Self-publishing subscriptions for user plan tracking
+// Enhanced Self-publishing subscriptions with usage tracking
 export const selfPublishingSubscriptions = pgTable("self_publishing_subscriptions", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").references(() => users.id).notNull(),
   planId: integer("plan_id").references(() => selfPublishingPlans.id).notNull(),
-  stripeSubscriptionId: varchar("stripe_subscription_id"),
+  stripeSubscriptionId: varchar("stripe_subscription_id").unique(),
   stripeCustomerId: varchar("stripe_customer_id"),
-  status: varchar("status", { length: 20 }).notNull(), // 'active', 'cancelled', 'past_due'
-  currentPeriodStart: timestamp("current_period_start").notNull(),
-  currentPeriodEnd: timestamp("current_period_end").notNull(),
+  status: varchar("status", { length: 20 }).notNull(), // 'active', 'canceled', 'past_due', 'trialing'
+  currentPeriodStart: timestamp("current_period_start"),
+  currentPeriodEnd: timestamp("current_period_end"),
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").default(false),
+  // Enhanced usage tracking
   booksPublishedThisMonth: integer("books_published_this_month").default(0),
+  lastBookPublished: timestamp("last_book_published"),
   totalBooksPublished: integer("total_books_published").default(0),
   trialEnd: timestamp("trial_end"),
   createdAt: timestamp("created_at").defaultNow(),
@@ -1081,41 +1088,7 @@ export const publishingProjects = pgTable("publishing_projects", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Self-Publishing Subscription Plans
-export const selfPublishingPlans = pgTable("self_publishing_plans", {
-  id: serial("id").primaryKey(),
-  name: varchar("name").notNull(),
-  description: text("description"),
-  monthlyPrice: decimal("monthly_price", { precision: 10, scale: 2 }).notNull(),
-  yearlyPrice: decimal("yearly_price", { precision: 10, scale: 2 }),
-  bookLimit: integer("book_limit").default(0), // 0 = unlimited
-  tier: varchar("tier").notNull(), // 'indie_author', 'professional_author', 'author_enterprise'
-  features: jsonb("features").notNull().default([]),
-  stripePriceId: varchar("stripe_price_id"),
-  stripePriceIdYearly: varchar("stripe_price_id_yearly"),
-  isActive: boolean("is_active").default(true),
-  displayOrder: integer("display_order").default(0),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-// Self-Publishing Subscriptions
-export const selfPublishingSubscriptions = pgTable("self_publishing_subscriptions", {
-  id: serial("id").primaryKey(),
-  userId: varchar("user_id").notNull().references(() => users.id),
-  planId: integer("plan_id").notNull().references(() => selfPublishingPlans.id),
-  stripeSubscriptionId: varchar("stripe_subscription_id").unique(),
-  status: varchar("status").notNull(), // 'active', 'canceled', 'past_due', 'trialing'
-  currentPeriodStart: timestamp("current_period_start"),
-  currentPeriodEnd: timestamp("current_period_end"),
-  cancelAtPeriodEnd: boolean("cancel_at_period_end").default(false),
-  // Usage tracking
-  booksPublishedThisMonth: integer("books_published_this_month").default(0),
-  lastBookPublished: timestamp("last_book_published"),
-  totalBooksPublished: integer("total_books_published").default(0),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
+// Enhanced publishing ecosystem tables continue below...
 
 // Service Provider Marketplace
 export const serviceProviders = pgTable("service_providers", {
