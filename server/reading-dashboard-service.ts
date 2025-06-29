@@ -129,32 +129,43 @@ export class ReadingDashboardService {
       status: goal.status ?? 'active',
       priority: goal.priority ?? 'medium',
       createdAt: goal.createdAt ?? new Date(),
-      updatedAt: goal.updated_at,
+      updatedAt: goal.updatedAt ?? new Date(),
     }));
   }
 
-  async createReadingGoal(userId: string, goalData: any): Promise<ReadingGoal> {
-    const userIdInt = parseInt(userId);
-    
-    const [goal] = await db.execute(
-      sql`INSERT INTO reading_goals (user_id, title, description, goal_type, target_value, current_progress, deadline, status, priority, created_at, updated_at)
-          VALUES (${userIdInt}, ${goalData.title}, ${goalData.description || ''}, ${goalData.type}, ${goalData.targetValue}, 0, ${goalData.deadline || null}, 'active', ${goalData.priority}, NOW(), NOW())
-          RETURNING *`
-    );
+  async createReadingGoal(userId: string, goalData: {
+    title: string;
+    description?: string;
+    type: string;
+    targetValue: number;
+    deadline?: Date;
+    priority?: string;
+  }): Promise<ReadingGoal> {
+    const [goal] = await db.insert(readingGoals).values({
+      userId,
+      title: goalData.title,
+      description: goalData.description,
+      goalType: goalData.type,
+      targetValue: goalData.targetValue,
+      currentProgress: 0,
+      deadline: goalData.deadline,
+      status: 'active',
+      priority: goalData.priority ?? 'medium'
+    }).returning();
 
     return {
-      id: (goal as any).id,
-      userId: (goal as any).user_id,
-      title: (goal as any).title,
-      description: (goal as any).description,
-      goalType: (goal as any).goal_type,
-      targetValue: (goal as any).target_value,
-      currentProgress: (goal as any).current_progress,
-      deadline: (goal as any).deadline,
-      status: (goal as any).status,
-      priority: (goal as any).priority,
-      createdAt: (goal as any).created_at,
-      updatedAt: (goal as any).updated_at,
+      id: goal.id,
+      userId: parseInt(goal.userId),
+      title: goal.title,
+      description: goal.description ?? undefined,
+      goalType: goal.goalType,
+      targetValue: goal.targetValue,
+      currentProgress: goal.currentProgress ?? 0,
+      deadline: goal.deadline ?? undefined,
+      status: goal.status ?? 'active',
+      priority: goal.priority ?? 'medium',
+      createdAt: goal.createdAt ?? new Date(),
+      updatedAt: goal.updatedAt ?? new Date(),
     };
   }
 
@@ -180,7 +191,7 @@ export class ReadingDashboardService {
     };
   }
 
-  async recordReadingMood(userId: string, moodData: any): Promise<ReadingMoodEntry> {
+  async recordReadingMood(userId: string, moodData: any): Promise<SchemaReadingMoodEntry> {
     const userIdInt = parseInt(userId);
     
     const [mood] = await db.execute(

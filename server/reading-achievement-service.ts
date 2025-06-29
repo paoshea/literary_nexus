@@ -13,6 +13,7 @@ import {
   type UserReadingStats,
   type ReadingMoodEntry,
   type BookReadingProgress,
+  type ReadingSession,
   type InsertReadingGoal,
   type InsertReadingAchievement,
   type InsertUserReadingStats,
@@ -83,8 +84,8 @@ export class ReadingAchievementService {
     const currentStats = await this.getUserReadingStats(userId);
     if (currentStats) {
       await this.updateReadingStats(userId, {
-        totalPagesRead: currentStats.totalPagesRead + pagesRead,
-        totalReadingTime: currentStats.totalReadingTime + timeSpent,
+        totalPagesRead: (currentStats.totalPagesRead ?? 0) + pagesRead,
+        totalReadingTime: (currentStats.totalReadingTime ?? 0) + timeSpent,
         lastReadingSession: new Date(),
       });
     }
@@ -410,7 +411,7 @@ export class ReadingAchievementService {
   }
 
   // Calculate reading trends
-  private calculateReadingTrends(sessions: any[]) {
+  private calculateReadingTrends(sessions: ReadingSession[]) {
     const dailyData = new Map();
 
     // Initialize last 7 days
@@ -443,7 +444,17 @@ export class ReadingAchievementService {
   }
 
   // Get achievement stats
-  async getAchievementStats(userId: number): Promise<any> {
+  async getAchievementStats(userId: number): Promise<{
+    totalEarned: number;
+    totalPoints: number;
+    inProgress: number;
+    thisWeek: number;
+    recentAchievements: Array<{
+      achievement: ReadingAchievement;
+      completedAt: Date;
+      pointsEarned: number;
+    }>;
+  }> {
     const achievements = await this.getUserAchievements(userId.toString());
     const stats = await this.getUserReadingStats(userId.toString());
     
