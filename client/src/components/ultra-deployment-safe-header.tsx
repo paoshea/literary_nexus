@@ -197,9 +197,10 @@ export function UltraDeploymentSafeHeader() {
     { path: "/self-publishing-marketplace", label: "Marketplace", desc: "Publish and sell" },
     { path: "/publisher-organizations", label: "Organizations", desc: "Publisher management" },
     { path: "/submissions", label: "Submissions", desc: "Manuscript submissions" },
-    // Analytics Section (5 items)
+    // Analytics Section (6 items)
     { path: "/reading-stats", label: "Reading Stats", desc: "Personal analytics" },
     { path: "/writing-analytics", label: "Writing Analytics", desc: "Author insights" },
+    { path: "/tag-management", label: "Tag Management", desc: "Organize and manage content tags" },
     { path: "/collaboration-analytics", label: "Collaboration Analytics", desc: "Team metrics" },
 
     // Community Section (4 items)

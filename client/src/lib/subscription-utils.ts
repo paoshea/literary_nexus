@@ -235,12 +235,13 @@ export const FEATURE_ACCESS: Record<string, SubscriptionTier> = {
   '/payment-management': 'publisher',
   '/docs/PUBLISHER.md': 'free',
   
-  // 7. Analytics Section (10 items)
+  // 7. Analytics Section (11 items)
   '/achievements': 'reader',
   '/reading-stats': 'reader',
   '/writing-analytics': 'author',
   '/revenue-analytics': 'self_publisher', // Self-Publisher Revenue
   '/publisher-dashboard': 'publisher', // Publisher Analytics
+  '/tag-management': 'free', // Tag Management - accessible by all tiers
   '/tag-analysis': 'self_publisher',
   '/real-time-analytics': 'self_publisher',
   '/predictive-analytics': 'self_publisher',

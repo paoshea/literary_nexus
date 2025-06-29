@@ -101,6 +101,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/writing-analytics", label: "Writing Analytics", description: "Author insights and writing metrics" },
       { href: "/revenue-analytics", label: "Self-Publishing Analytics", description: "Sales performance and business insights" },
       { href: "/publisher-dashboard", label: "Publisher Analytics", description: "Business analytics and insights" },
+      { href: "/tag-management", label: "Tag Management", description: "Organize and manage content tags" },
       { href: "/tag-analysis", label: "Tag Analysis", description: "Comprehensive tag usage insights and trends" },
       { href: "/real-time-analytics", label: "Real-Time Analytics", description: "Live platform performance metrics" },
       { href: "/predictive-analytics", label: "Predictive Analytics", description: "AI-powered forecasting and trends" },
