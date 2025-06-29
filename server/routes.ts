@@ -1074,7 +1074,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Platform Owner Analytics - Tagging System Analytics
-  app.get('/api/analytics/tagging', isAuthenticated, async (req: any, res) => {
+  app.get('/api/analytics/tagging', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const user = await storage.getUser(req.user.id);
       
@@ -1143,9 +1143,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/user/books', isAuthenticated, async (req: any, res) => {
+  app.get('/api/user/books', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      const userId = req.user.id;
+      const userId = (req as any).user.id;
       const userBooks = await storage.getUserReadingProgress(userId);
       res.json(userBooks);
     } catch (error) {
@@ -1236,7 +1236,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/books/search', async (req, res) => {
+  app.get('/api/books/search', async (req: Request, res: Response) => {
     try {
       const query = req.query.q as string;
       if (!query) {
