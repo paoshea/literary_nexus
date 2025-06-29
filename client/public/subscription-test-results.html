@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>BookBridge Subscription System Test Results</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .pass { background-color: #d4edda; border-color: #c3e6cb; }
+        .fail { background-color: #f8d7da; border-color: #f5c6cb; }
+        .info { background-color: #d1ecf1; border-color: #bee5eb; }
+        h1 { color: #333; }
+        h2 { color: #555; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 3px; overflow-x: auto; }
+        .status { font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>BookBridge Subscription System Test Results</h1>
+    <p><strong>Test Date:</strong> <span id="testDate"></span></p>
+    <p><strong>Platform Owner:</strong> Philip O'Shea (Founding Author #1)</p>
+
+    <div class="test-section info">
+        <h2>Test Overview</h2>
+        <p>Comprehensive testing of the subscription system backend integration including:</p>
+        <ul>
+            <li>Subscription plans endpoint verification</li>
+            <li>User tier management testing</li>
+            <li>Usage tracking and limits validation</li>
+            <li>Stripe payment integration verification</li>
+            <li>Database schema validation</li>
+        </ul>
+    </div>
+
+    <div class="test-section" id="plansTest">
+        <h2>1. Subscription Plans Endpoint</h2>
+        <p><strong>Status:</strong> <span class="status" id="plansStatus">Testing...</span></p>
+        <p><strong>Endpoint:</strong> /api/subscription/plans</p>
+        <pre id="plansResult">Loading...</pre>
+    </div>
+
+    <div class="test-section" id="userTierTest">
+        <h2>2. User Tier Verification</h2>
+        <p><strong>Status:</strong> <span class="status" id="tierStatus">Testing...</span></p>
+        <p><strong>Endpoint:</strong> /api/subscription/user-tier</p>
+        <pre id="tierResult">Loading...</pre>
+    </div>
+
+    <div class="test-section" id="usageTest">
+        <h2>3. Usage Tracking System</h2>
+        <p><strong>Status:</strong> <span class="status" id="usageStatus">Testing...</span></p>
+        <p><strong>Endpoint:</strong> /api/subscription/usage/books</p>
+        <pre id="usageResult">Loading...</pre>
+    </div>
+
+    <div class="test-section" id="stripeTest">
+        <h2>4. Stripe Payment Integration</h2>
+        <p><strong>Status:</strong> <span class="status" id="stripeStatus">Testing...</span></p>
+        <p><strong>Endpoint:</strong> /api/payment/test-subscription-creation</p>
+        <pre id="stripeResult">Loading...</pre>
+    </div>
+
+    <div class="test-section" id="webhookTest">
+        <h2>5. Webhook Validation</h2>
+        <p><strong>Status:</strong> <span class="status" id="webhookStatus">Testing...</span></p>
+        <p><strong>Endpoint:</strong> /api/payment/test-webhook-validation</p>
+        <pre id="webhookResult">Loading...</pre>
+    </div>
+
+    <div class="test-section" id="promoTest">
+        <h2>6. Promo Code System</h2>
+        <p><strong>Status:</strong> <span class="status" id="promoStatus">Testing...</span></p>
+        <p><strong>Endpoint:</strong> /api/payment/test-promo-codes</p>
+        <pre id="promoResult">Loading...</pre>
+    </div>
+
+    <script>
+        // Set test date
+        document.getElementById('testDate').textContent = new Date().toLocaleDateString();
+
+        // API testing functions
+        async function testAPI(endpoint, resultId, statusId) {
+            try {
+                const response = await fetch(endpoint, {
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                
+                document.getElementById(statusId).textContent = response.ok ? 'PASS' : 'FAIL';
+                document.getElementById(statusId).style.color = response.ok ? 'green' : 'red';
+                document.getElementById(resultId).textContent = JSON.stringify(data, null, 2);
+                
+                if (response.ok) {
+                    document.getElementById(statusId).parentElement.parentElement.classList.add('pass');
+                } else {
+                    document.getElementById(statusId).parentElement.parentElement.classList.add('fail');
+                }
+            } catch (error) {
+                document.getElementById(statusId).textContent = 'ERROR';
+                document.getElementById(statusId).style.color = 'red';
+                document.getElementById(resultId).textContent = error.message;
+                document.getElementById(statusId).parentElement.parentElement.classList.add('fail');
+            }
+        }
+
+        // Run all tests when page loads
+        window.onload = function() {
+            testAPI('/api/subscription/plans', 'plansResult', 'plansStatus');
+            testAPI('/api/subscription/user-tier', 'tierResult', 'tierStatus');
+            testAPI('/api/subscription/usage/books', 'usageResult', 'usageStatus');
+            testAPI('/api/payment/test-subscription-creation', 'stripeResult', 'stripeStatus');
+            testAPI('/api/payment/test-webhook-validation', 'webhookResult', 'webhookStatus');
+            testAPI('/api/payment/test-promo-codes', 'promoResult', 'promoStatus');
+        };
+    </script>
+</body>
+</html>
