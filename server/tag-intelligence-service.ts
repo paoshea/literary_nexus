@@ -169,12 +169,12 @@ class TagIntelligenceService {
         .select({
           tag: tags.name,
           usageCount: sql<number>`COUNT(${contentTags.tagId})`,
-          lastUsed: sql<Date>`MAX(${contentTags.createdAt})`,
+          lastUsed: sql<Date>`MAX(${contentTags.taggedAt})`,
           contentTypes: sql<string>`json_agg(DISTINCT ${contentTags.contentType})`
         })
         .from(tags)
         .leftJoin(contentTags, eq(tags.id, contentTags.tagId))
-        .where(sql`${contentTags.createdAt} >= ${cutoffDate}`)
+        .where(sql`${contentTags.taggedAt} >= ${cutoffDate}`)
         .groupBy(tags.id, tags.name)
         .orderBy(desc(sql`COUNT(${contentTags.tagId})`));
 
@@ -521,7 +521,7 @@ Format as JSON array:
         .from(tags)
         .limit(10);
 
-      const preferredTags = userTags.map(t => t.tag);
+      const preferredTags = userTags.map((t: { tag: string }) => t.tag);
       const recentTags = preferredTags.slice(0, 5);
       
       // Calculate category preferences
@@ -557,7 +557,7 @@ Format as JSON array:
         .from(tags)
         .limit(limit);
 
-      return trending.map(t => t.tag);
+      return trending.map((t: { tag: string }) => t.tag);
 
     } catch (error) {
       console.warn('Failed to get trending tags:', error);
@@ -592,7 +592,7 @@ Format as JSON array:
           eq(contentTags.contentType, contentType)
         ));
 
-      return contentTagsData.map(ct => ct.tag);
+      return contentTagsData.map((ct: { tag: string }) => ct.tag);
 
     } catch (error) {
       console.warn('Failed to get content tags:', error);
