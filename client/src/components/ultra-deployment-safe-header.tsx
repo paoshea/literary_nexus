@@ -526,8 +526,12 @@ export function UltraDeploymentSafeHeader() {
                   </button>
                 )}
                 
-                <div className="mt-2 text-gray-400">
-                  {navigationSections.reduce((total, section) => total + section.items.length, 0)} features across {navigationSections.length} sections
+                <div className="mt-2 text-gray-400 text-left text-xs">
+                  <div>Complete Platform Access</div>
+                  <div>Navigation Features</div>
+                  <div>{navigationSections.reduce((total, section) => total + section.items.length, 0)} total features</div>
+                  <div>{navigationSections.length} main sections</div>
+                  <div>Deployment-resistant architecture</div>
                 </div>
               </div>
             </div>
