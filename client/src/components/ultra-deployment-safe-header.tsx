@@ -530,9 +530,9 @@ export function UltraDeploymentSafeHeader() {
                 <div className="mt-2 text-left text-xs bg-gray-50 dark:bg-gray-800 rounded-lg p-3">
                   <div className="font-medium text-gray-900 dark:text-gray-100 mb-1">Complete Platform Access</div>
                   <div className="font-medium text-gray-900 dark:text-gray-100 mb-1">Navigation Features</div>
-                  <div className="text-gray-700 dark:text-gray-300">{navigationSections.reduce((total, section) => total + section.items.length, 0)} total features</div>
-                  <div className="text-gray-700 dark:text-gray-300">{navigationSections.length} main sections</div>
-                  <div className="text-gray-700 dark:text-gray-300">Deployment-resistant architecture</div>
+                  <div className="text-gray-900 dark:text-gray-100">{navigationSections.reduce((total, section) => total + section.items.length, 0)} total features</div>
+                  <div className="text-gray-900 dark:text-gray-100">{navigationSections.length} main sections</div>
+                  <div className="text-gray-900 dark:text-gray-100">Deployment-resistant architecture</div>
                 </div>
               </div>
             </div>
