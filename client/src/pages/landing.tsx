@@ -224,7 +224,7 @@ export default function Landing() {
                   <TabsTrigger 
                     key={audience.id} 
                     value={audience.id}
-                    className="flex flex-col items-center gap-2 p-4 text-gray-700 dark:text-gray-300 data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-md hover:bg-white/20 transition-all duration-200"
+                    className="flex flex-col items-center gap-2 p-4 text-white data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-md hover:bg-white/20 transition-all duration-200"
                   >
                     <Icon className="w-6 h-6" />
                     <span className="text-sm font-medium">{audience.title}</span>
