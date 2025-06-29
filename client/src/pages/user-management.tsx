@@ -43,7 +43,7 @@ export default function UserManagement() {
   });
 
   // Fetch users list
-  const { data: users, refetch: refetchUsers } = useQuery<User[]>({
+  const { data: usersResponse, refetch: refetchUsers } = useQuery<{users: User[]}>({
     queryKey: ["/api/admin/users", searchTerm, filterTier, filterRole],
     queryFn: async () => {
       const params = new URLSearchParams();
@@ -56,6 +56,8 @@ export default function UserManagement() {
       return response.json();
     },
   });
+
+  const users = usersResponse?.users || [];
 
   // Update user role mutation
   const updateUserMutation = useMutation({
@@ -102,7 +104,7 @@ export default function UserManagement() {
     return <UserCheck className="h-4 w-4 text-gray-600" />;
   };
 
-  const filteredUsers = users?.filter(user => {
+  const filteredUsers = users.filter(user => {
     const matchesSearch = !searchTerm || 
       user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
       user.name?.toLowerCase().includes(searchTerm.toLowerCase());
@@ -324,7 +326,7 @@ export default function UserManagement() {
                 </div>
               ))}
               
-              {filteredUsers?.length === 0 && (
+              {filteredUsers.length === 0 && (
                 <div className="text-center py-12">
                   <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
                   <p className="text-gray-600 dark:text-gray-400">No users found matching your criteria</p>
