@@ -605,11 +605,11 @@ export default function SelfPublishingMarketplace() {
         </Dialog>
       </div>
 
-        {/* Enhanced Stats Overview */}
-        {renderStatsCards()}
+      {/* Enhanced Stats Overview */}
+      {renderStatsCards()}
 
-        {/* Enhanced Main Content Tabs with Glassmorphic Styling */}
-        <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4 sm:space-y-6">
+      {/* Enhanced Main Content Tabs with Glassmorphic Styling */}
+      <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4 sm:space-y-6">
           <TabsList className={`glass-card grid w-full ${user?.email === 'philip.a.oshea@gmail.com' ? 'grid-cols-3 sm:grid-cols-3 lg:grid-cols-6' : 'grid-cols-3 sm:grid-cols-3 lg:grid-cols-5'} gap-0.5 sm:gap-1 p-1`}>
             <TabsTrigger value="browse" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">Browse</TabsTrigger>
             <TabsTrigger value="my-books" className="font-body text-xs sm:text-sm px-2 py-1.5 touch-target">My Books</TabsTrigger>
