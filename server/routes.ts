@@ -10071,16 +10071,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const publishingService = new PublishingEcosystemService(storage);
 
   // Traditional Publisher Organization Management
-  app.post('/api/publishing/publisher/organizations', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+  app.post('/api/publishing/publisher/organizations', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      const result = await publishingService.createPublisherOrganization(req.body);
+      const user = getAuthenticatedUser(req);
+      if (!user) return res.status(401).json({ success: false, error: 'Unauthorized' });
+      
+      const result = await publishingService.createPublisherOrganization({
+        ...req.body,
+        ownerId: user.id
+      });
       res.json(result);
     } catch (error) {
       res.status(500).json({ success: false, error: 'Failed to create publisher organization' });
     }
   });
 
-  app.get('/api/publishing/publisher/organizations/:id/dashboard', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+  app.get('/api/publishing/publisher/organizations/:id/dashboard', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const organizationId = parseInt(req.params.id);
       const result = await publishingService.getPublisherDashboard(organizationId);
@@ -10091,11 +10097,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Self-Publishing Project Management
-  app.post('/api/publishing/self-publishing/projects', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+  app.post('/api/publishing/self-publishing/projects', isAuthenticated, async (req: Request, res: Response) => {
     try {
+      const user = getAuthenticatedUser(req);
+      if (!user) return res.status(401).json({ success: false, error: 'Unauthorized' });
+      
       const projectData = {
         ...req.body,
-        userId: req.user.id,
+        userId: user.id,
         timeline: req.body.timeline || {}
       };
       const result = await publishingService.createSelfPublishingProject(projectData);
@@ -10106,7 +10115,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Publishing Analytics
-  app.get('/api/publishing/analytics/:userId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+  app.get('/api/publishing/analytics/:userId', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const { userId } = req.params;
       const timeframe = (req.query.timeframe as string) || 'month';
@@ -10118,7 +10127,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Market Intelligence
-  app.get('/api/publishing/market-intelligence/:genre', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+  app.get('/api/publishing/market-intelligence/:genre', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const { genre } = req.params;
       const { subgenre } = req.query;
@@ -10130,7 +10139,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Pricing Optimization
-  app.post('/api/publishing/pricing/:bookId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+  app.post('/api/publishing/pricing/:bookId', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const bookId = parseInt(req.params.bookId);
       const { currentPrice, genre } = req.body;
@@ -10142,7 +10151,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Business Plan Generation
-  app.post('/api/publishing/business-plan/:userId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+  app.post('/api/publishing/business-plan/:userId', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const { userId } = req.params;
       const { goals } = req.body;
