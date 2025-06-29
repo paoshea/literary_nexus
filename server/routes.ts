@@ -2,6 +2,17 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer } from "ws";
 import WebSocket from "ws";
+
+// Type definitions for user authentication
+interface AuthenticatedUser {
+  id: string;
+  email: string;
+  username?: string;
+  subscriptionTier?: string;
+  platformRole?: string;
+  isPlatformAdmin?: boolean;
+  isFoundingMember?: boolean;
+}
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, isAuthenticatedWithBypass } from "./replitAuth";
 import { subscriptionBackend } from "./subscription-backend";
@@ -3636,7 +3647,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const sampleSettings = {
         id: 1,
-        user_id: (req.user as any)?.id,
+        user_id: (req.user as AuthenticatedUser)?.id,
         font_size: 16,
         font_family: "system-ui",
         line_height: 1.6,

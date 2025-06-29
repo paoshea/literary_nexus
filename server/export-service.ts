@@ -289,7 +289,7 @@ export class ExportService {
    */
   private async getUserAnalyticsData(userId: string, parameters: any): Promise<ExportData> {
     const userBooks = await storage.getUserBooks(userId);
-    const readingProgress = await storage.getReadingProgress(userId);
+    const readingProgress = await storage.getAllReadingProgress(userId);
     
     return {
       title: 'User Analytics Report',
@@ -377,7 +377,7 @@ export class ExportService {
    * Get content analytics export data
    */
   private async getContentAnalyticsData(parameters: any): Promise<ExportData> {
-    const contentStats = await storage.getContentAnalytics();
+    const contentStats = await storage.getContentAnalytics('system');
     
     return {
       title: 'Content Analytics Report',
@@ -451,16 +451,17 @@ export class ExportService {
         doc.fontSize(16).text(section.name, 50, yPosition);
         yPosition += 30;
 
-        if (section.type === 'table' && section.data.rows) {
+        if (section.type === 'table' && typeof section.data === 'object' && 'rows' in section.data) {
+          const tableData = section.data as TableData;
           // Add table headers
           doc.fontSize(10);
-          section.data.headers.forEach((header: string, index: number) => {
+          tableData.headers.forEach((header: string, index: number) => {
             doc.text(header, 50 + (index * 100), yPosition);
           });
           yPosition += 20;
 
           // Add table rows
-          section.data.rows.forEach((row: any[]) => {
+          tableData.rows.forEach((row: (string | number)[]) => {
             row.forEach((cell, index) => {
               doc.text(String(cell), 50 + (index * 100), yPosition);
             });
