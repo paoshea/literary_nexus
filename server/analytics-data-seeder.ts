@@ -52,7 +52,7 @@ export class AnalyticsDataSeeder {
           email: `analytics_user_${userCounter}@example.com`,
           hashedPassword: await bcrypt.hash('password123', 10),
           name: `Analytics User ${userCounter}`,
-          subscriptionTier: tier as any,
+          subscriptionTier: tier as 'free' | 'reader' | 'author' | 'self_publisher' | 'publisher' | 'platform_owner',
           foundingMember: false,
           createdAt: new Date(currentDate.getTime() + Math.random() * 7 * 24 * 60 * 60 * 1000), // Random time within the week
           updatedAt: new Date()
@@ -106,13 +106,14 @@ export class AnalyticsDataSeeder {
         
         const bookData = {
           id: bookCounter++,
-          userId: user.id,
+          isbn: `ISBN-${bookCounter}-${Date.now()}`,
           title: `${this.getBookTitleByType(bookType)} ${bookCounter}`,
+          author: `Analytics Author ${user.id}`,
           description: `A sample ${bookType} created for analytics data`,
-          template: bookType as any,
-          status: status as any,
-          coverImage: null,
-          isCollaborative: Math.random() < 0.1, // 10% collaborative
+          category: bookType,
+          authorUserId: user.id,
+          status: status as 'draft' | 'published' | 'archived',
+          visibility: 'public' as const,
           createdAt,
           updatedAt: new Date()
         };
@@ -136,7 +137,7 @@ export class AnalyticsDataSeeder {
     
     // Get all analytics books
     const analyticsBooks = await db
-      .select({ id: books.id, template: books.template, createdAt: books.createdAt })
+      .select({ id: books.id, category: books.category, createdAt: books.createdAt })
       .from(books)
       .where(sql`title LIKE '%Analytics%' OR description LIKE '%analytics data%'`);
     
