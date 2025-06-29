@@ -4589,7 +4589,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/ai/quote-suggestions/:id/feedback', isAuthenticated, async (req: any, res) => {
+  app.put('/api/ai/quote-suggestions/:id/feedback', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const suggestionId = parseInt(req.params.id);
       const { isAccepted, isRejected, feedback } = req.body;
@@ -7340,10 +7340,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // AI Chat endpoint (mock implementation)
-  app.post('/api/ai-chat', isAuthenticated, async (req: any, res) => {
+  app.post('/api/ai-chat', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const { question, bookId } = req.body;
-      const userId = req.user.id;
+      const userId = (req as any).user.id;
       
       // Verify user owns the book
       if (bookId) {
@@ -7380,7 +7380,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Enhanced AI endpoints for document analysis
-  app.post('/api/ai/analyze-document', isAuthenticated, async (req: any, res) => {
+  app.post('/api/ai/analyze-document', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const userId = (req.user as any)?.id;
       const { content, analysisType, genre, targetWordCount, existingCharacters } = req.body;
@@ -7418,7 +7418,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/ai/writing-assistance', isAuthenticated, async (req: any, res) => {
+  app.post('/api/ai/writing-assistance', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const userId = (req.user as any)?.id;
       const { text, assistanceType, context, genre, targetAudience } = req.body;
@@ -7680,7 +7680,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/ai/usage-stats', isAuthenticated, async (req: any, res) => {
+  app.get('/api/ai/usage-stats', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const userId = (req.user as any)?.id;
       if (!userId) {
@@ -7695,7 +7695,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/ai/providers', isAuthenticated, async (req: any, res) => {
+  app.get('/api/ai/providers', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const userId = (req.user as any)?.id;
 
@@ -7732,7 +7732,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/ai/configure', isAuthenticated, async (req: any, res) => {
+  app.post('/api/ai/configure', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const userId = (req.user as any)?.id;
       const { openaiKey, anthropicKey } = req.body;
@@ -10397,7 +10397,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get real-time analytics summary
-  app.get('/api/analytics/realtime', isAuthenticated, async (req: any, res) => {
+  app.get('/api/analytics/realtime', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const realtime = {
         activeUsers: 1247,
