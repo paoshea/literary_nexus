@@ -2361,7 +2361,15 @@ export class DatabaseStorage implements IStorage {
     return newUsage;
   }
 
-  async getUserAiUsage(userId: string, period?: string): Promise<{ totalQueries: number; totalCost: number; usageByFeature: any[] }> {
+  async getUserAiUsage(userId: string, period?: string): Promise<{ 
+    totalQueries: number; 
+    totalCost: number; 
+    usageByFeature: Array<{
+      featureType: string;
+      totalQueries: number;
+      totalCost: number;
+    }>; 
+  }> {
     let query = db
       .select({
         featureType: aiUsageLogs.featureType,
@@ -8255,11 +8263,24 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async getUserRewards(userId: string): Promise<any[]> {
+  async getUserRewards(userId: string): Promise<Array<{
+    id: number;
+    userId: string;
+    rewardType: string;
+    points: number;
+    earnedAt: Date;
+  }>> {
     return [];
   }
 
-  async recordWritingSession(userId: string, wordCount: number): Promise<any> {
+  async recordWritingSession(userId: string, wordCount: number): Promise<{
+    id?: number;
+    userId: string;
+    sessionDate: Date;
+    wordsWritten: number;
+    sessionDuration: number;
+    goalMet: boolean;
+  }> {
     const sessionData = {
       userId,
       sessionDate: new Date(),
@@ -8276,60 +8297,173 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Additional stub implementations for missing IStorage interface methods
-  async getBookAnnotations(userId: string, bookId: number): Promise<any[]> {
+  async getBookAnnotations(userId: string, bookId: number): Promise<Array<{
+    id: number;
+    userId: string;
+    bookId: number;
+    content: string;
+    location: string;
+    createdAt: Date;
+  }>> {
     return [];
   }
 
-  async createBookAnnotation(annotation: any): Promise<any> {
-    return { id: 1, ...annotation };
+  async createBookAnnotation(userId: string, data: {
+    bookId: number;
+    content: string;
+    location: string;
+  }): Promise<{
+    id: number;
+    userId: string;
+    bookId: number;
+    content: string;
+    location: string;
+    createdAt: Date;
+  }> {
+    return { id: 1, createdAt: new Date(), userId, ...data };
   }
 
-  async updateBookAnnotation(userId: string, annotationId: number, data: any): Promise<any> {
-    return { id: annotationId, ...data };
+  async updateBookAnnotation(userId: string, annotationId: number, data: {
+    content?: string;
+    location?: string;
+  }): Promise<{
+    id: number;
+    userId: string;
+    content: string;
+    location: string;
+    updatedAt: Date;
+  }> {
+    return { id: annotationId, userId, updatedAt: new Date(), content: '', location: '', ...data };
   }
 
   async deleteBookAnnotation(userId: string, annotationId: number): Promise<void> {
     return;
   }
 
-  async getBookmarksByUser(userId: string): Promise<any[]> {
+  async getBookmarksByUser(userId: string): Promise<Array<{
+    id: number;
+    userId: string;
+    bookId: number;
+    chapterId?: number;
+    position: string;
+    note?: string;
+    createdAt: Date;
+  }>> {
     return [];
   }
 
-  async createBookmark(bookmark: any): Promise<any> {
-    return { id: 1, ...bookmark };
+  async createBookmark(bookmark: {
+    userId: string;
+    bookId: number;
+    chapterId?: number;
+    position: string;
+    note?: string;
+  }): Promise<{
+    id: number;
+    userId: string;
+    bookId: number;
+    chapterId?: number;
+    position: string;
+    note?: string;
+    createdAt: Date;
+  }> {
+    return { id: 1, createdAt: new Date(), ...bookmark };
   }
 
   async deleteBookmark(bookmarkId: number): Promise<void> {
     return;
   }
 
-  async getReadingGoals(userId: string): Promise<any[]> {
+  async getReadingGoals(userId: string): Promise<Array<{
+    id: number;
+    userId: string;
+    bookId?: number;
+    targetPages: number;
+    currentPages: number;
+    deadline: Date;
+    status: string;
+    createdAt: Date;
+  }>> {
     return [];
   }
 
-  async createReadingGoal(goal: any): Promise<any> {
-    return { id: 1, ...goal };
+  async createReadingGoal(goal: {
+    userId: string;
+    bookId?: number;
+    targetPages: number;
+    deadline: Date;
+  }): Promise<{
+    id: number;
+    userId: string;
+    bookId?: number;
+    targetPages: number;
+    currentPages: number;
+    deadline: Date;
+    status: string;
+    createdAt: Date;
+  }> {
+    return { id: 1, currentPages: 0, status: 'active', createdAt: new Date(), ...goal };
   }
 
-  async updateReadingGoal(goalId: number, updates: any): Promise<any> {
-    return { id: goalId, ...updates };
+  async updateReadingGoal(goalId: number, updates: {
+    currentPages?: number;
+    targetPages?: number;
+    deadline?: Date;
+    status?: string;
+  }): Promise<{
+    id: number;
+    currentPages: number;
+    targetPages: number;
+    deadline: Date;
+    status: string;
+    updatedAt: Date;
+  }> {
+    return { id: goalId, updatedAt: new Date(), currentPages: 0, targetPages: 100, deadline: new Date(), status: 'active', ...updates };
   }
 
   async deleteReadingGoal(goalId: number): Promise<void> {
     return;
   }
 
-  async getCollaborationInvites(userId: string): Promise<any[]> {
+  async getCollaborationInvites(userId: string): Promise<Array<{
+    id: number;
+    senderId: string;
+    receiverId: string;
+    bookId: number;
+    status: string;
+    permissions: string[];
+    createdAt: Date;
+  }>> {
     return [];
   }
 
-  async createCollaborationInvite(invite: any): Promise<any> {
-    return { id: 1, ...invite };
+  async createCollaborationInvite(invite: {
+    senderId: string;
+    receiverId: string;
+    bookId: number;
+    permissions: string[];
+  }): Promise<{
+    id: number;
+    senderId: string;
+    receiverId: string;
+    bookId: number;
+    status: string;
+    permissions: string[];
+    createdAt: Date;
+  }> {
+    return { id: 1, status: 'pending', createdAt: new Date(), ...invite };
   }
 
-  async updateCollaborationInvite(inviteId: number, updates: any): Promise<any> {
-    return { id: inviteId, ...updates };
+  async updateCollaborationInvite(inviteId: number, updates: {
+    status?: string;
+    permissions?: string[];
+  }): Promise<{
+    id: number;
+    status: string;
+    permissions: string[];
+    updatedAt: Date;
+  }> {
+    return { id: inviteId, updatedAt: new Date(), status: 'pending', permissions: [], ...updates };
   }
 
   async deleteCollaborationInvite(inviteId: number): Promise<void> {
