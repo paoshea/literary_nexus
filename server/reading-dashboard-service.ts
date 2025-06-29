@@ -7,10 +7,12 @@ import {
   readingMoodEntries, 
   bookReadingProgress,
   readingAchievements,
+  readingSessions,
   type UserReadingStats,
   type ReadingGoal as SchemaReadingGoal,
   type ReadingMoodEntry as SchemaReadingMoodEntry,
-  type BookReadingProgress as SchemaBookReadingProgress
+  type BookReadingProgress as SchemaBookReadingProgress,
+  type ReadingSession
 } from "../shared/schema";
 
 export interface ReadingStats {
@@ -69,11 +71,10 @@ export interface ReadingTrend {
 
 export class ReadingDashboardService {
   async getUserReadingStats(userId: string): Promise<ReadingStats | null> {
-    const userIdInt = parseInt(userId);
-    
-    const [stats] = await db.execute(
-      sql`SELECT * FROM reading_stats WHERE user_id = ${userIdInt}`
-    );
+    const [stats] = await db
+      .select()
+      .from(userReadingStats)
+      .where(eq(userReadingStats.userId, userId));
 
     if (!stats) {
       // Initialize stats if they don't exist
@@ -89,26 +90,31 @@ export class ReadingDashboardService {
       };
     }
 
-    const userStats = stats as UserReadingStats;
     return {
-      totalBooksRead: userStats.totalBooksRead ?? 0,
-      totalPagesRead: userStats.totalPagesRead ?? 0,
-      totalReadingTime: userStats.totalReadingTime ?? 0,
-      currentStreak: userStats.currentStreak ?? 0,
-      longestStreak: userStats.longestStreak ?? 0,
-      averageReadingSpeed: userStats.averageReadingSpeed ?? 0,
-      favoriteGenres: userStats.favoriteGenres ?? [],
+      totalBooksRead: stats.totalBooksRead ?? 0,
+      totalPagesRead: stats.totalPagesRead ?? 0,
+      totalReadingTime: stats.totalReadingTime ?? 0,
+      currentStreak: stats.currentStreak ?? 0,
+      longestStreak: stats.longestStreak ?? 0,
+      averageReadingSpeed: stats.averageReadingSpeed ?? 0,
+      favoriteGenres: stats.favoriteGenres ?? [],
     };
   }
 
   async initializeUserReadingStats(userId: string): Promise<void> {
-    const userIdInt = parseInt(userId);
-    
-    await db.execute(
-      sql`INSERT INTO reading_stats (user_id, total_books_read, total_pages_read, total_reading_time, current_streak, longest_streak, average_reading_speed, created_at, updated_at)
-          VALUES (${userIdInt}, 0, 0, 0, 0, 0, 0, NOW(), NOW())
-          ON CONFLICT (user_id) DO NOTHING`
-    );
+    await db
+      .insert(userReadingStats)
+      .values({
+        userId,
+        totalBooksRead: 0,
+        totalPagesRead: 0,
+        totalReadingTime: 0,
+        currentStreak: 0,
+        longestStreak: 0,
+        averageReadingSpeed: 0,
+        favoriteGenres: []
+      })
+      .onConflictDoNothing();
   }
 
   async getUserReadingGoals(userId: string): Promise<ReadingGoal[]> {
@@ -170,45 +176,38 @@ export class ReadingDashboardService {
   }
 
   async recordReadingSession(userId: string, sessionData: any): Promise<ReadingSession> {
-    const userIdInt = parseInt(userId);
-    
-    const [session] = await db.execute(
-      sql`INSERT INTO reading_sessions (user_id, book_title, pages_read, time_spent, session_date, created_at, updated_at)
-          VALUES (${userIdInt}, ${sessionData.bookTitle}, ${sessionData.pagesRead}, ${sessionData.timeSpent}, ${sessionData.sessionDate || 'NOW()'}, NOW(), NOW())
-          RETURNING *`
-    );
+    const [session] = await db
+      .insert(readingSessions)
+      .values({
+        userId,
+        bookTitle: sessionData.bookTitle,
+        pagesRead: sessionData.pagesRead || 0,
+        timeSpent: sessionData.timeSpent || 0,
+        sessionStart: sessionData.sessionDate || new Date(),
+        sessionEnd: sessionData.sessionEnd || new Date()
+      })
+      .returning();
 
     // Update reading stats
     await this.updateReadingStatsFromSession(userId, sessionData);
 
-    return {
-      id: (session as any).id,
-      userId: (session as any).user_id,
-      bookTitle: (session as any).book_title,
-      pagesRead: (session as any).pages_read,
-      timeSpent: (session as any).time_spent,
-      sessionDate: (session as any).session_date,
-    };
+    return session;
   }
 
   async recordReadingMood(userId: string, moodData: any): Promise<SchemaReadingMoodEntry> {
-    const userIdInt = parseInt(userId);
-    
-    const [mood] = await db.execute(
-      sql`INSERT INTO reading_mood_tracking (user_id, mood_level, energy_level, focus_level, reading_context, date, created_at, updated_at)
-          VALUES (${userIdInt}, ${moodData.moodLevel}, ${moodData.energyLevel}, ${moodData.focusLevel}, ${moodData.readingContext || ''}, ${moodData.date || 'NOW()'}, NOW(), NOW())
-          RETURNING *`
-    );
+    const [mood] = await db
+      .insert(readingMoodEntries)
+      .values({
+        userId,
+        moodLevel: moodData.moodLevel || 5,
+        energyLevel: moodData.energyLevel || 5,
+        focusLevel: moodData.focusLevel || 5,
+        readingContext: moodData.readingContext || '',
+        date: moodData.date || new Date()
+      })
+      .returning();
 
-    return {
-      id: (mood as any).id,
-      userId: (mood as any).user_id,
-      moodLevel: (mood as any).mood_level,
-      energyLevel: (mood as any).energy_level,
-      focusLevel: (mood as any).focus_level,
-      readingContext: (mood as any).reading_context,
-      date: (mood as any).date,
-    };
+    return mood;
   }
 
   async getUserAchievements(userId: string): Promise<ReadingAchievement[]> {
