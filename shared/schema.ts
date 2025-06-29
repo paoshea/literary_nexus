@@ -1809,6 +1809,31 @@ export const writingSessions = pgTable("writing_sessions", {
 
 
 
+// User Notification Settings table for Phase 6
+export const userNotificationSettings = pgTable("user_notification_settings", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id).unique(),
+  enableRealTime: boolean("enable_real_time").default(true),
+  enableDailySummary: boolean("enable_daily_summary").default(true),
+  enableWeeklyHighlights: boolean("enable_weekly_highlights").default(true),
+  enableMonthlyReports: boolean("enable_monthly_reports").default(true),
+  enableAchievements: boolean("enable_achievements").default(true),
+  enableMilestones: boolean("enable_milestones").default(true),
+  quietHoursStart: varchar("quiet_hours_start"),
+  quietHoursEnd: varchar("quiet_hours_end"),
+  preferredTime: varchar("preferred_time").default("09:00"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Type definitions for Phase 6 notification system
+export type Notification = typeof notifications.$inferSelect;
+export type InsertNotification = typeof notifications.$inferInsert;
+export type UserNotificationSettings = typeof userNotificationSettings.$inferSelect;
+export type InsertUserNotificationSettings = typeof userNotificationSettings.$inferInsert;
+
+
+
 // Subscription Events table for audit trail
 export const subscriptionEvents = pgTable("subscription_events", {
   id: serial("id").primaryKey(),
