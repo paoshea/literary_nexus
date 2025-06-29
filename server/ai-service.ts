@@ -187,11 +187,8 @@ export interface QualityAnalysisResponse {
   coherence: number;
   engagement: number;
   overall: number;
-  suggestions: Array<{
-    type: string;
-    text: string;
-    reasoning: string;
-  }>;
+  score: number;
+  suggestions: ContentSuggestion[];
 }
 
 class AIService {
@@ -228,9 +225,35 @@ class AIService {
       coherence: 8.0,
       engagement: 7.5,
       overall: 7.5,
+      score: 7.5,
       suggestions: []
     };
-    return this.safeJsonParse<QualityAnalysisResponse>(response, fallback);
+    
+    const parsed = this.safeJsonParse<Record<string, unknown>>(response, {});
+    
+    // Validate and convert suggestions to proper ContentSuggestion type
+    const rawSuggestions = Array.isArray(parsed.suggestions) ? parsed.suggestions : [];
+    const validSuggestions: ContentSuggestion[] = rawSuggestions
+      .filter((s): s is Record<string, unknown> => typeof s === 'object' && s !== null)
+      .map(s => ({
+        type: this.validateSuggestionType(s.type as string),
+        text: typeof s.text === 'string' ? s.text : 'General improvement suggestion',
+        reasoning: typeof s.reasoning === 'string' ? s.reasoning : 'Enhances content quality'
+      }));
+
+    return {
+      readability: typeof parsed.readability === 'number' ? parsed.readability : fallback.readability,
+      coherence: typeof parsed.coherence === 'number' ? parsed.coherence : fallback.coherence,
+      engagement: typeof parsed.engagement === 'number' ? parsed.engagement : fallback.engagement,
+      overall: typeof parsed.overall === 'number' ? parsed.overall : fallback.overall,
+      score: typeof parsed.overall === 'number' ? parsed.overall : fallback.score,
+      suggestions: validSuggestions
+    };
+  }
+
+  private validateSuggestionType(type: string): ContentSuggestion['type'] {
+    const validTypes: ContentSuggestion['type'][] = ['style', 'structure', 'grammar', 'clarity', 'engagement', 'pacing'];
+    return validTypes.includes(type as ContentSuggestion['type']) ? type as ContentSuggestion['type'] : 'style';
   }
 
   constructor() {
@@ -678,7 +701,7 @@ class AIService {
         expansionType: request.expansionType,
         wordCount: generatedContent.split(' ').length,
         quality: {
-          score: qualityData.score,
+          score: qualityData.overall,
           readability: qualityData.readability,
           coherence: qualityData.coherence,
           engagement: qualityData.engagement
@@ -687,9 +710,9 @@ class AIService {
           aiModel: model,
           tokensUsed: totalTokensUsed,
           cost: estimatedCost,
-          processingTime: Date.now() // Would be calculated from start time
+          processingTime: Date.now() - startTime
         },
-        suggestions: qualityData.suggestions || [],
+        suggestions: qualityData.suggestions,
         createdAt: new Date().toISOString()
       };
 
