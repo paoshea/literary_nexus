@@ -12528,7 +12528,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const reflectionRequest = {
         draftText: `Quote: "${quoteText}" by ${author}`,
         expansionType: 'emotional',
-        styleOptions: { theme: theme || 'inspiration' },
+        styleOptions: {
+          tone: 'conversational' as const,
+          complexity: 'simple' as const,
+          perspective: 'first' as const,
+          tense: 'present' as const,
+          voice: 'active' as const
+        },
         targetLength: 'brief',
         targetWordCount: 35,
         genre: 'philosophical'
@@ -12582,7 +12588,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         originalText,
         suggestedText: `Improved ${suggestionType}: ${originalText}`, // Placeholder - would use actual AI service
         explanation: `AI-suggested improvement for ${suggestionType}`,
-        confidence: 0.75,
+        confidence: '0.75',
         startPosition,
         endPosition,
         aiProvider: 'openai',
@@ -16244,7 +16250,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const aiResponse = await aiService.generateContent(user, {
           draftText: aiPrompt,
           expansionType: 'creative_writing',
-          styleOptions: { tone: 'reflective', style: 'personal' },
+          styleOptions: {
+            tone: 'conversational' as const,
+            complexity: 'simple' as const,
+            perspective: 'second' as const,
+            tense: 'present' as const,
+            voice: 'active' as const
+          },
           targetLength: 'short'
         });
 
