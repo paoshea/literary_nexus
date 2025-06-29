@@ -32,6 +32,12 @@ declare module 'express-session' {
     user?: AuthenticatedUser;
   }
 }
+
+// Utility function for safe user type casting
+function getAuthenticatedUser(req: Request): AuthenticatedUser | null {
+  const user = req.user as AuthenticatedUser;
+  return user && user.id ? user : null;
+}
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, isAuthenticatedWithBypass } from "./replitAuth";
 import { subscriptionBackend } from "./subscription-backend";
@@ -862,14 +868,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/auth/password', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      let userId;
-      if (req.user?.id) {
-        userId = req.user.id;
-      } else if (req.user?.id) {
-        userId = req.user.id;
-      } else {
+      const user = getAuthenticatedUser(req);
+      if (!user) {
         return res.status(401).json({ message: "Unauthorized" });
       }
+      const userId = user.id;
       
       const { currentPassword, newPassword } = req.body;
       
@@ -888,14 +891,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/auth/notifications', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      let userId;
-      if (req.user?.id) {
-        userId = req.user.id;
-      } else if (req.user?.id) {
-        userId = req.user.id;
-      } else {
+      const user = getAuthenticatedUser(req);
+      if (!user) {
         return res.status(401).json({ message: "Unauthorized" });
       }
+      const userId = user.id;
       
       const notificationSettings = req.body;
       
@@ -910,14 +910,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/auth/preferences', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      let userId;
-      if (req.user?.id) {
-        userId = req.user.id;
-      } else if (req.user?.id) {
-        userId = req.user.id;
-      } else {
+      const user = getAuthenticatedUser(req);
+      if (!user) {
         return res.status(401).json({ message: "Unauthorized" });
       }
+      const userId = user.id;
       
       const preferences = req.body;
       
@@ -932,12 +929,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/user/theme-preferences', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      let userId;
-      if (req.user?.id) {
-        userId = req.user.id;
-      } else {
+      const user = getAuthenticatedUser(req);
+      if (!user) {
         return res.status(401).json({ message: "Unauthorized" });
       }
+      const userId = user.id;
       
       const { themeSettings } = req.body;
       
@@ -955,14 +951,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/auth/api-keys', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      let userId;
-      if (req.user?.id) {
-        userId = req.user.id;
-      } else if (req.user?.id) {
-        userId = req.user.id;
-      } else {
+      const user = getAuthenticatedUser(req);
+      if (!user) {
         return res.status(401).json({ message: "Unauthorized" });
       }
+      const userId = user.id;
       
       const apiKeys = req.body;
       
@@ -977,14 +970,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/auth/profile-image', isAuthenticated, upload.single('profileImage'), async (req: Request, res: Response) => {
     try {
-      let userId;
-      if (req.user?.id) {
-        userId = req.user.id;
-      } else if (req.user?.id) {
-        userId = req.user.id;
-      } else {
+      const user = getAuthenticatedUser(req);
+      if (!user) {
         return res.status(401).json({ message: "Unauthorized" });
       }
+      const userId = user.id;
       
       if (!req.file) {
         return res.status(400).json({ message: "No image file provided" });
@@ -1001,14 +991,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete('/api/auth/account', isAuthenticated, async (req: Request, res: Response) => {
     try {
-      let userId;
-      if (req.user?.id) {
-        userId = req.user.id;
-      } else if (req.user?.id) {
-        userId = req.user.id;
-      } else {
+      const user = getAuthenticatedUser(req);
+      if (!user) {
         return res.status(401).json({ message: "Unauthorized" });
       }
+      const userId = user.id;
       
       await storage.deleteUserAccount(userId);
       
