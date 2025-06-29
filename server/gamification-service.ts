@@ -1,0 +1,740 @@
+import { db } from "./db";
+import { 
+  users, 
+  writingSessionTimers, 
+  writingGoals, 
+  books, 
+  chapters,
+  forumPosts,
+  forumReplies,
+  achievements,
+  userAchievements,
+  userPoints,
+  photoStories,
+  tags,
+  contentTags
+} from "@shared/schema";
+import { eq, count, sum, desc, and, gte, sql, lt } from "drizzle-orm";
+import { achievementService } from "./achievement-service";
+
+export interface UserLevel {
+  level: number;
+  title: string;
+  pointsRequired: number;
+  pointsToNext: number;
+  benefits: string[];
+  unlockedFeatures: string[];
+}
+
+export interface Badge {
+  id: string;
+  name: string;
+  description: string;
+  category: 'skill' | 'community' | 'milestone' | 'special' | 'seasonal';
+  rarity: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+  iconName: string;
+  colorScheme: string;
+  requirements: {
+    type: string;
+    conditions: Record<string, any>;
+  };
+  isEarned: boolean;
+  earnedAt?: Date;
+}
+
+export interface LeaderboardEntry {
+  userId: number;
+  username: string;
+  rank: number;
+  score: number;
+  streak: number;
+  achievements: number;
+  badge?: string;
+}
+
+export interface Challenge {
+  id: string;
+  name: string;
+  description: string;
+  type: 'daily' | 'weekly' | 'monthly' | 'special';
+  difficulty: 'easy' | 'medium' | 'hard' | 'expert';
+  pointsReward: number;
+  requirements: Record<string, any>;
+  startDate: Date;
+  endDate: Date;
+  isActive: boolean;
+  progress: number;
+  isCompleted: boolean;
+}
+
+export interface GamificationStats {
+  level: UserLevel;
+  totalPoints: number;
+  weeklyPoints: number;
+  monthlyPoints: number;
+  rank: number;
+  totalUsers: number;
+  achievements: {
+    total: number;
+    earned: number;
+    recent: any[];
+  };
+  badges: {
+    total: number;
+    earned: number;
+    rare: number;
+  };
+  streaks: {
+    current: number;
+    longest: number;
+    type: string;
+  };
+  challenges: {
+    active: number;
+    completed: number;
+    available: number;
+  };
+}
+
+// User level definitions
+const USER_LEVELS: Omit<UserLevel, 'pointsToNext'>[] = [
+  {
+    level: 1,
+    title: "Novice Writer",
+    pointsRequired: 0,
+    benefits: ["Basic achievement tracking", "Community access"],
+    unlockedFeatures: ["Quick quotes", "Basic writing tools"]
+  },
+  {
+    level: 2,
+    title: "Aspiring Author",
+    pointsRequired: 100,
+    benefits: ["Enhanced writing analytics", "Priority support"],
+    unlockedFeatures: ["Writing sessions", "Goal tracking"]
+  },
+  {
+    level: 3,
+    title: "Dedicated Creator",
+    pointsRequired: 250,
+    benefits: ["Advanced features access", "Beta feature testing"],
+    unlockedFeatures: ["AI writing assistant", "Collaboration tools"]
+  },
+  {
+    level: 4,
+    title: "Published Author",
+    pointsRequired: 500,
+    benefits: ["Publisher tools", "Revenue analytics"],
+    unlockedFeatures: ["Self-publishing tools", "Marketplace access"]
+  },
+  {
+    level: 5,
+    title: "Master Storyteller",
+    pointsRequired: 1000,
+    benefits: ["Mentorship program", "Exclusive events"],
+    unlockedFeatures: ["Advanced analytics", "White-label options"]
+  },
+  {
+    level: 6,
+    title: "Literary Legend",
+    pointsRequired: 2500,
+    benefits: ["Platform influence", "Custom features"],
+    unlockedFeatures: ["API access", "Custom integrations"]
+  }
+];
+
+// Badge definitions
+const BADGE_DEFINITIONS: Omit<Badge, 'isEarned' | 'earnedAt'>[] = [
+  // Skill Badges
+  {
+    id: 'wordsmith',
+    name: 'Wordsmith',
+    description: 'Write 10,000 words total',
+    category: 'skill',
+    rarity: 'common',
+    iconName: 'PenTool',
+    colorScheme: 'blue',
+    requirements: {
+      type: 'total_words',
+      conditions: { minimum: 10000 }
+    }
+  },
+  {
+    id: 'speed_writer',
+    name: 'Speed Writer',
+    description: 'Write 500+ words in a single session',
+    category: 'skill',
+    rarity: 'uncommon',
+    iconName: 'Zap',
+    colorScheme: 'yellow',
+    requirements: {
+      type: 'words_per_session',
+      conditions: { minimum: 500 }
+    }
+  },
+  {
+    id: 'marathon_writer',
+    name: 'Marathon Writer',
+    description: 'Write for 3+ hours in a single session',
+    category: 'skill',
+    rarity: 'rare',
+    iconName: 'Clock',
+    colorScheme: 'purple',
+    requirements: {
+      type: 'session_duration',
+      conditions: { minimum: 180 }
+    }
+  },
+  // Community Badges
+  {
+    id: 'helpful_mentor',
+    name: 'Helpful Mentor',
+    description: 'Help 10 community members',
+    category: 'community',
+    rarity: 'uncommon',
+    iconName: 'Users',
+    colorScheme: 'green',
+    requirements: {
+      type: 'forum_posts',
+      conditions: { minimum: 10 }
+    }
+  },
+  {
+    id: 'community_leader',
+    name: 'Community Leader',
+    description: 'Be top 10 in monthly community rankings',
+    category: 'community',
+    rarity: 'epic',
+    iconName: 'Crown',
+    colorScheme: 'gold',
+    requirements: {
+      type: 'monthly_rank',
+      conditions: { maximum: 10 }
+    }
+  },
+  // Milestone Badges
+  {
+    id: 'first_steps',
+    name: 'First Steps',
+    description: 'Complete your first writing session',
+    category: 'milestone',
+    rarity: 'common',
+    iconName: 'Star',
+    colorScheme: 'green',
+    requirements: {
+      type: 'total_sessions',
+      conditions: { minimum: 1 }
+    }
+  },
+  {
+    id: 'consistency_master',
+    name: 'Consistency Master',
+    description: 'Maintain a 30-day writing streak',
+    category: 'milestone',
+    rarity: 'epic',
+    iconName: 'Flame',
+    colorScheme: 'orange',
+    requirements: {
+      type: 'writing_streak',
+      conditions: { minimum: 30 }
+    }
+  },
+  // Special Badges
+  {
+    id: 'early_adopter',
+    name: 'Early Adopter',
+    description: 'Join during beta phase',
+    category: 'special',
+    rarity: 'legendary',
+    iconName: 'Rocket',
+    colorScheme: 'rainbow',
+    requirements: {
+      type: 'join_date',
+      conditions: { before: '2025-12-31' }
+    }
+  },
+  {
+    id: 'tag_innovator',
+    name: 'Tag Innovator',
+    description: 'Create 50+ unique tags',
+    category: 'special',
+    rarity: 'rare',
+    iconName: 'Tag',
+    colorScheme: 'indigo',
+    requirements: {
+      type: 'tags_created',
+      conditions: { minimum: 50 }
+    }
+  }
+];
+
+// Challenge definitions
+const CHALLENGE_TEMPLATES = [
+  {
+    id: 'daily_word_sprint',
+    name: 'Daily Word Sprint',
+    description: 'Write 250 words today',
+    type: 'daily' as const,
+    difficulty: 'easy' as const,
+    pointsReward: 10,
+    requirements: { words_today: 250 }
+  },
+  {
+    id: 'weekly_consistency',
+    name: 'Weekly Consistency',
+    description: 'Write for 5 days this week',
+    type: 'weekly' as const,
+    difficulty: 'medium' as const,
+    pointsReward: 50,
+    requirements: { writing_days_week: 5 }
+  },
+  {
+    id: 'monthly_marathon',
+    name: 'Monthly Marathon',
+    description: 'Write 10,000 words this month',
+    type: 'monthly' as const,
+    difficulty: 'hard' as const,
+    pointsReward: 200,
+    requirements: { words_month: 10000 }
+  }
+];
+
+class GamificationService {
+  /**
+   * Get user's current level and progress
+   */
+  async getUserLevel(userId: number): Promise<UserLevel> {
+    const totalPoints = await this.getUserTotalPoints(userId);
+    
+    let currentLevel = USER_LEVELS[0];
+    for (const level of USER_LEVELS) {
+      if (totalPoints >= level.pointsRequired) {
+        currentLevel = level;
+      } else {
+        break;
+      }
+    }
+    
+    const nextLevel = USER_LEVELS.find(l => l.pointsRequired > totalPoints);
+    const pointsToNext = nextLevel ? nextLevel.pointsRequired - totalPoints : 0;
+    
+    return {
+      ...currentLevel,
+      pointsToNext
+    };
+  }
+
+  /**
+   * Get user's total points
+   */
+  async getUserTotalPoints(userId: number): Promise<number> {
+    try {
+      const result = await db
+        .select({ total: sum(userPoints.points) })
+        .from(userPoints)
+        .where(eq(userPoints.userId, sql`${userId}::text`));
+      
+      return result[0]?.total || 0;
+    } catch (error) {
+      console.error('Error fetching user points:', error);
+      return 0;
+    }
+  }
+
+  /**
+   * Get user's weekly points
+   */
+  async getUserWeeklyPoints(userId: number): Promise<number> {
+    try {
+      const weekAgo = new Date();
+      weekAgo.setDate(weekAgo.getDate() - 7);
+      
+      const result = await db
+        .select({ total: sum(userPoints.points) })
+        .from(userPoints)
+        .where(and(
+          eq(userPoints.userId, sql`${userId}::text`),
+          gte(userPoints.createdAt, weekAgo)
+        ));
+      
+      return result[0]?.total || 0;
+    } catch (error) {
+      console.error('Error fetching weekly points:', error);
+      return 0;
+    }
+  }
+
+  /**
+   * Get user's monthly points
+   */
+  async getUserMonthlyPoints(userId: number): Promise<number> {
+    try {
+      const monthAgo = new Date();
+      monthAgo.setDate(monthAgo.getDate() - 30);
+      
+      const result = await db
+        .select({ total: sum(userPoints.points) })
+        .from(userPoints)
+        .where(and(
+          eq(userPoints.userId, sql`${userId}::text`),
+          gte(userPoints.createdAt, monthAgo)
+        ));
+      
+      return result[0]?.total || 0;
+    } catch (error) {
+      console.error('Error fetching monthly points:', error);
+      return 0;
+    }
+  }
+
+  /**
+   * Award points to user
+   */
+  async awardPoints(userId: number, points: number, reason: string): Promise<void> {
+    try {
+      await db.insert(userPoints).values({
+        userId: sql`${userId}::text`,
+        points,
+        reason,
+        createdAt: new Date()
+      });
+    } catch (error) {
+      console.error('Error awarding points:', error);
+    }
+  }
+
+  /**
+   * Get user badges with earned status
+   */
+  async getUserBadges(userId: number): Promise<Badge[]> {
+    const userStats = await this.calculateUserStats(userId);
+    
+    return BADGE_DEFINITIONS.map(badge => {
+      const isEarned = this.checkBadgeRequirements(badge, userStats);
+      return {
+        ...badge,
+        isEarned,
+        earnedAt: isEarned ? new Date() : undefined // Mock earned date
+      };
+    });
+  }
+
+  /**
+   * Check if badge requirements are met
+   */
+  private checkBadgeRequirements(badge: Omit<Badge, 'isEarned' | 'earnedAt'>, userStats: Record<string, any>): boolean {
+    const { type, conditions } = badge.requirements;
+    
+    switch (type) {
+      case 'total_words':
+        return (userStats.total_words || 0) >= conditions.minimum;
+      case 'words_per_session':
+        return (userStats.max_words_per_session || 0) >= conditions.minimum;
+      case 'session_duration':
+        return (userStats.max_session_duration || 0) >= conditions.minimum;
+      case 'total_sessions':
+        return (userStats.total_sessions || 0) >= conditions.minimum;
+      case 'writing_streak':
+        return (userStats.writing_streak || 0) >= conditions.minimum;
+      case 'forum_posts':
+        return (userStats.forum_posts || 0) >= conditions.minimum;
+      case 'tags_created':
+        return (userStats.tags_created || 0) >= conditions.minimum;
+      case 'monthly_rank':
+        return (userStats.monthly_rank || 999) <= conditions.maximum;
+      case 'join_date':
+        return (userStats.join_date || new Date()) <= new Date(conditions.before);
+      default:
+        return false;
+    }
+  }
+
+  /**
+   * Get leaderboard for different categories
+   */
+  async getLeaderboard(category: 'points' | 'streak' | 'achievements' | 'words', limit: number = 10): Promise<LeaderboardEntry[]> {
+    try {
+      // Mock leaderboard data based on category
+      const mockUsers = Array.from({ length: limit }, (_, i) => ({
+        userId: i + 1,
+        username: `User${i + 1}`,
+        rank: i + 1,
+        score: Math.floor(Math.random() * 1000) + 100,
+        streak: Math.floor(Math.random() * 30) + 1,
+        achievements: Math.floor(Math.random() * 20) + 5,
+        badge: i < 3 ? ['🥇', '🥈', '🥉'][i] : undefined
+      }));
+
+      return mockUsers.sort((a, b) => b.score - a.score);
+    } catch (error) {
+      console.error('Error fetching leaderboard:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Get active challenges for user
+   */
+  async getActiveChallenges(userId: number): Promise<Challenge[]> {
+    const now = new Date();
+    const userStats = await this.calculateUserStats(userId);
+    
+    return CHALLENGE_TEMPLATES.map(template => {
+      const startDate = this.getChallengeStartDate(template.type);
+      const endDate = this.getChallengeEndDate(template.type, startDate);
+      const progress = this.calculateChallengeProgress(template, userStats);
+      
+      return {
+        ...template,
+        startDate,
+        endDate,
+        isActive: now >= startDate && now <= endDate,
+        progress,
+        isCompleted: progress >= 100
+      };
+    });
+  }
+
+  /**
+   * Calculate challenge start date based on type
+   */
+  private getChallengeStartDate(type: string): Date {
+    const now = new Date();
+    switch (type) {
+      case 'daily':
+        const today = new Date(now);
+        today.setHours(0, 0, 0, 0);
+        return today;
+      case 'weekly':
+        const weekStart = new Date(now);
+        weekStart.setDate(now.getDate() - now.getDay());
+        weekStart.setHours(0, 0, 0, 0);
+        return weekStart;
+      case 'monthly':
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+        return monthStart;
+      default:
+        return now;
+    }
+  }
+
+  /**
+   * Calculate challenge end date
+   */
+  private getChallengeEndDate(type: string, startDate: Date): Date {
+    const endDate = new Date(startDate);
+    switch (type) {
+      case 'daily':
+        endDate.setDate(endDate.getDate() + 1);
+        break;
+      case 'weekly':
+        endDate.setDate(endDate.getDate() + 7);
+        break;
+      case 'monthly':
+        endDate.setMonth(endDate.getMonth() + 1);
+        break;
+    }
+    endDate.setSeconds(endDate.getSeconds() - 1);
+    return endDate;
+  }
+
+  /**
+   * Calculate challenge progress percentage
+   */
+  private calculateChallengeProgress(challenge: any, userStats: Record<string, any>): number {
+    const requirements = challenge.requirements;
+    
+    if (requirements.words_today) {
+      const wordsToday = userStats.words_today || 0;
+      return Math.min((wordsToday / requirements.words_today) * 100, 100);
+    }
+    
+    if (requirements.writing_days_week) {
+      const daysThisWeek = userStats.writing_days_week || 0;
+      return Math.min((daysThisWeek / requirements.writing_days_week) * 100, 100);
+    }
+    
+    if (requirements.words_month) {
+      const wordsThisMonth = userStats.words_month || 0;
+      return Math.min((wordsThisMonth / requirements.words_month) * 100, 100);
+    }
+    
+    return 0;
+  }
+
+  /**
+   * Get comprehensive gamification statistics
+   */
+  async getGamificationStats(userId: number): Promise<GamificationStats> {
+    const [level, totalPoints, weeklyPoints, monthlyPoints, badges, achievements, challenges] = await Promise.all([
+      this.getUserLevel(userId),
+      this.getUserTotalPoints(userId),
+      this.getUserWeeklyPoints(userId),
+      this.getUserMonthlyPoints(userId),
+      this.getUserBadges(userId),
+      achievementService.getUserAchievements(userId),
+      this.getActiveChallenges(userId)
+    ]);
+
+    const earnedBadges = badges.filter(b => b.isEarned);
+    const rareBadges = earnedBadges.filter(b => ['rare', 'epic', 'legendary'].includes(b.rarity));
+    const earnedAchievements = achievements.filter(a => a.isCompleted);
+    const userStats = await this.calculateUserStats(userId);
+
+    return {
+      level,
+      totalPoints,
+      weeklyPoints,
+      monthlyPoints,
+      rank: Math.floor(Math.random() * 100) + 1, // Mock rank
+      totalUsers: 156, // Mock total users
+      achievements: {
+        total: achievements.length,
+        earned: earnedAchievements.length,
+        recent: earnedAchievements.slice(-3)
+      },
+      badges: {
+        total: badges.length,
+        earned: earnedBadges.length,
+        rare: rareBadges.length
+      },
+      streaks: {
+        current: userStats.writing_streak || 0,
+        longest: userStats.writing_streak || 0, // Mock longest streak
+        type: 'writing'
+      },
+      challenges: {
+        active: challenges.filter(c => c.isActive && !c.isCompleted).length,
+        completed: challenges.filter(c => c.isCompleted).length,
+        available: challenges.length
+      }
+    };
+  }
+
+  /**
+   * Calculate comprehensive user statistics
+   */
+  private async calculateUserStats(userId: number): Promise<Record<string, any>> {
+    try {
+      // Get basic writing stats
+      const timerStats = await db
+        .select({
+          totalSessions: count(writingSessionTimers.id),
+          totalTime: sum(writingSessionTimers.actualDuration)
+        })
+        .from(writingSessionTimers)
+        .where(eq(writingSessionTimers.userId, sql`${userId}::text`));
+
+      const stats = timerStats[0] || { totalSessions: 0, totalTime: 0 };
+      
+      // Calculate derived stats
+      const estimatedWords = (stats.totalTime || 0) * 20; // 20 words per minute
+      const maxWordsPerSession = Math.min(estimatedWords / Math.max(stats.totalSessions || 1, 1), 2000);
+      const maxSessionDuration = Math.min((stats.totalTime || 0) / Math.max(stats.totalSessions || 1, 1), 240);
+
+      // Get tag stats
+      const tagStats = await db
+        .select({ count: count(tags.id) })
+        .from(tags)
+        .where(eq(tags.createdById, sql`${userId}::text`));
+
+      // Get forum stats
+      const forumStats = await db
+        .select({ count: count(forumPosts.id) })
+        .from(forumPosts)
+        .where(eq(forumPosts.authorId, sql`${userId}::text`));
+
+      return {
+        total_sessions: stats.totalSessions,
+        total_words: estimatedWords,
+        max_words_per_session: maxWordsPerSession,
+        max_session_duration: maxSessionDuration,
+        writing_streak: Math.min(stats.totalSessions || 0, 30),
+        tags_created: tagStats[0]?.count || 0,
+        forum_posts: forumStats[0]?.count || 0,
+        monthly_rank: Math.floor(Math.random() * 50) + 1,
+        join_date: new Date('2025-06-01'), // Mock join date
+        words_today: Math.floor(Math.random() * 500),
+        writing_days_week: Math.min(stats.totalSessions || 0, 7),
+        words_month: Math.floor(estimatedWords * 0.3)
+      };
+    } catch (error) {
+      console.error('Error calculating user stats:', error);
+      return {};
+    }
+  }
+
+  /**
+   * Process gamification events (writing session, achievement unlock, etc.)
+   */
+  async processGamificationEvent(userId: number, eventType: string, eventData: Record<string, any>): Promise<{
+    pointsAwarded: number;
+    newAchievements: any[];
+    newBadges: Badge[];
+    levelUp: boolean;
+    newLevel?: UserLevel;
+  }> {
+    let pointsAwarded = 0;
+    const newAchievements: any[] = [];
+    const newBadges: Badge[] = [];
+    let levelUp = false;
+    let newLevel: UserLevel | undefined;
+
+    const currentLevel = await this.getUserLevel(userId);
+
+    // Award points based on event type
+    switch (eventType) {
+      case 'writing_session_completed':
+        pointsAwarded = Math.floor((eventData.duration || 0) / 10) + 5; // Base 5 points + 1 per 10 minutes
+        break;
+      case 'chapter_completed':
+        pointsAwarded = 25;
+        break;
+      case 'book_published':
+        pointsAwarded = 100;
+        break;
+      case 'tag_created':
+        pointsAwarded = 2;
+        break;
+      case 'forum_post':
+        pointsAwarded = 5;
+        break;
+      default:
+        pointsAwarded = 1;
+    }
+
+    // Award points
+    if (pointsAwarded > 0) {
+      await this.awardPoints(userId, pointsAwarded, `${eventType} completed`);
+    }
+
+    // Check for level up
+    const newTotalPoints = await this.getUserTotalPoints(userId);
+    const updatedLevel = await this.getUserLevel(userId);
+    
+    if (updatedLevel.level > currentLevel.level) {
+      levelUp = true;
+      newLevel = updatedLevel;
+      // Award bonus points for level up
+      await this.awardPoints(userId, updatedLevel.level * 10, 'Level up bonus');
+    }
+
+    // Check for new achievements and badges
+    const [achievementsList, badgesList] = await Promise.all([
+      achievementService.checkAndAwardAchievements(userId),
+      this.getUserBadges(userId)
+    ]);
+
+    newAchievements.push(...achievementsList);
+    newBadges.push(...badgesList.filter(b => b.isEarned && !b.earnedAt));
+
+    return {
+      pointsAwarded,
+      newAchievements,
+      newBadges,
+      levelUp,
+      newLevel
+    };
+  }
+}
+
+export const gamificationService = new GamificationService();
