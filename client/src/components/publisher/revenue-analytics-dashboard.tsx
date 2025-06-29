@@ -374,13 +374,13 @@ export default function RevenueAnalyticsDashboard() {
                         <TableCell>
                           <div className="flex items-center gap-1">
                             <Star className="h-4 w-4 text-yellow-400" />
-                            {book.rating.toFixed(1)}
+                            {(book.rating || 0).toFixed(1)}
                           </div>
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1">
                             <Eye className="h-4 w-4 text-muted-foreground" />
-                            {book.views.toLocaleString()}
+                            {(book.views || 0).toLocaleString()}
                           </div>
                         </TableCell>
                         <TableCell>

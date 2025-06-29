@@ -41,6 +41,7 @@ import PlatformAdmin from "@/pages/platform-admin";
 import EnhancedOnboardingFlow from "@/pages/enhanced-onboarding-flow";
 import OnboardingShowcase from "@/pages/onboarding-showcase";
 import DemoOnboarding from "@/pages/demo-onboarding";
+import DemoSystem from "@/pages/demo-system";
 import AuthLogin from "@/pages/auth-login";
 import AuthRegister from "@/pages/auth-register";
 import AdminLogin from "@/pages/admin-login";
@@ -171,7 +172,8 @@ function Router() {
         <Route path="/admin/login" component={AdminLogin} />
         <Route path="/forgot-password" component={ForgotPassword} />
         <Route path="/reset-password" component={ResetPassword} />
-        <Route path="/demo" component={DemoOnboarding} />
+        <Route path="/demo" component={DemoSystem} />
+        <Route path="/demo-system" component={DemoSystem} />
         <Route path="/demo/:role" component={DemoOnboarding} />
         <Route path="/demo-onboarding" component={DemoOnboarding} />
         <Route path="/about" component={About} />
