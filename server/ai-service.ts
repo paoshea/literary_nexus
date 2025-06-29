@@ -155,6 +155,15 @@ export interface ContentGenerationResponse {
   createdAt: string;
 }
 
+export interface BookContext {
+  title: string;
+  genre: string;
+  outline?: string;
+  previousChapters?: string[];
+  characterProfiles?: string;
+  plotSummary?: string;
+}
+
 class AIService {
   private openaiClient: OpenAI | null = null;
   private anthropicClient: Anthropic | null = null;
@@ -591,7 +600,26 @@ class AIService {
         max_tokens: 500
       });
 
-      const qualityData = JSON.parse(qualityResponse.choices[0].message.content || '{"readability": 7.5, "coherence": 8.0, "engagement": 7.5, "overall": 7.7, "suggestions": []}');
+      let qualityData: ContentQuality & { suggestions: ContentSuggestion[] };
+      try {
+        const rawContent = qualityResponse.choices[0].message.content || '{}';
+        const parsed = JSON.parse(rawContent);
+        qualityData = {
+          score: parsed.overall || 7.5,
+          readability: parsed.readability || 7.5,
+          coherence: parsed.coherence || 8.0,
+          engagement: parsed.engagement || 7.5,
+          suggestions: parsed.suggestions || []
+        };
+      } catch {
+        qualityData = {
+          score: 7.5,
+          readability: 7.5,
+          coherence: 8.0,
+          engagement: 7.5,
+          suggestions: []
+        };
+      }
       
       const totalTokensUsed = (response.usage?.total_tokens || 0) + (qualityResponse.usage?.total_tokens || 0);
       const estimatedCost = totalTokensUsed * 0.00003;
@@ -603,10 +631,10 @@ class AIService {
         expansionType: request.expansionType,
         wordCount: generatedContent.split(' ').length,
         quality: {
-          score: qualityData.overall || 7.5,
-          readability: qualityData.readability || 7.5,
-          coherence: qualityData.coherence || 8.0,
-          engagement: qualityData.engagement || 7.5
+          score: qualityData.score,
+          readability: qualityData.readability,
+          coherence: qualityData.coherence,
+          engagement: qualityData.engagement
         },
         metadata: {
           aiModel: model,
@@ -641,13 +669,14 @@ class AIService {
       ], 300);
 
       return response.content || "A compelling story that will captivate readers.";
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
       console.error('Error generating book summary:', error);
       return 'Error generating summary';
     }
   }
 
-  async generateChapterContent(chapterTitle: string, chapterSummary: string, bookContext: any, request: BookGenerationRequest): Promise<string> {
+  async generateChapterContent(chapterTitle: string, chapterSummary: string, bookContext: BookContext, request: BookGenerationRequest): Promise<string> {
     try {
       const { client, provider, model } = await this.getUserAIClient({ 
         foundingMember: true, 
