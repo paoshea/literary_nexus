@@ -35,6 +35,7 @@ function TestZoneWithNotifications() {
   const [gamificationResults, setGamificationResults] = useState<any>(null);
   const [tagUsageResults, setTagUsageResults] = useState<any>(null);
   const [themeResults, setThemeResults] = useState<any>(null);
+  const [publishingResults, setPublishingResults] = useState<any>(null);
   const [templates, setTemplates] = useState<any[]>([]);
   const [loading, setLoading] = useState<string | null>(null);
   const [isLoadingTagUsage, setIsLoadingTagUsage] = useState(false);
