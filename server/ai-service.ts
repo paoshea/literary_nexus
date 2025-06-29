@@ -3,6 +3,48 @@ import Anthropic from "@anthropic-ai/sdk";
 import { type User } from "../shared/schema";
 import { storage } from "./storage";
 
+// AI Message Types
+export interface AIMessage {
+  role: 'system' | 'user' | 'assistant';
+  content: string;
+}
+
+export interface OpenAIMessage {
+  role: 'system' | 'user' | 'assistant';
+  content: string;
+}
+
+export interface AnthropicMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+// AI Response Types
+export interface AICallResponse {
+  content: string;
+  tokensUsed: number;
+  cost: number;
+}
+
+export interface TokenUsage {
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+}
+
+export interface OpenAIResponse {
+  content: string;
+  usage?: TokenUsage;
+}
+
+export interface AnthropicResponse {
+  content: Array<{ type: string; text?: string }>;
+  usage: {
+    input_tokens: number;
+    output_tokens: number;
+  };
+}
+
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 // the newest Anthropic model is "claude-3-7-sonnet-20250219" which was released February 24, 2025
 
@@ -25,10 +67,18 @@ export interface BookGenerationRequest {
   characterNotes?: string;
 }
 
+export interface StyleOptions {
+  tone: 'formal' | 'casual' | 'conversational' | 'academic' | 'creative';
+  complexity: 'simple' | 'moderate' | 'complex';
+  perspective: 'first' | 'second' | 'third';
+  tense: 'past' | 'present' | 'future';
+  voice: 'active' | 'passive' | 'mixed';
+}
+
 export interface ContentGenerationRequest {
   draftText: string;
   expansionType: string;
-  styleOptions: any;
+  styleOptions: StyleOptions;
   targetLength: string;
   targetWordCount?: number;
   genre?: string;
@@ -73,29 +123,35 @@ export interface BookGenerationResponse {
   updatedAt: string;
 }
 
+export interface ContentQuality {
+  score: number;
+  readability: number;
+  coherence: number;
+  engagement: number;
+}
+
+export interface ContentSuggestion {
+  type: 'style' | 'structure' | 'grammar' | 'clarity' | 'engagement' | 'pacing';
+  text: string;
+  reasoning: string;
+}
+
+export interface AIMetadata {
+  aiModel: string;
+  tokensUsed: number;
+  cost: number;
+  processingTime: number;
+}
+
 export interface ContentGenerationResponse {
   id: string;
   originalText: string;
   generatedContent: string;
   expansionType: string;
   wordCount: number;
-  quality: {
-    score: number;
-    readability: number;
-    coherence: number;
-    engagement: number;
-  };
-  metadata: {
-    aiModel: string;
-    tokensUsed: number;
-    cost: number;
-    processingTime: number;
-  };
-  suggestions: Array<{
-    type: string;
-    text: string;
-    reasoning: string;
-  }>;
+  quality: ContentQuality;
+  metadata: AIMetadata;
+  suggestions: ContentSuggestion[];
   createdAt: string;
 }
 
@@ -368,9 +424,10 @@ class AIService {
         updatedAt: new Date().toISOString()
       };
 
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
       console.error('AI Book Generation Error:', error);
-      throw new Error(`Book generation failed: ${error.message}`);
+      throw new Error(`Book generation failed: ${errorMessage}`);
     }
   }
 
@@ -378,10 +435,10 @@ class AIService {
     client: OpenAI | Anthropic, 
     provider: string, 
     model: string, 
-    messages: Array<{role: string; content: string}>, 
+    messages: AIMessage[], 
     maxTokens: number = 1000,
     useJsonFormat: boolean = false
-  ): Promise<{content: string; tokensUsed: number; cost: number}> {
+  ): Promise<AICallResponse> {
     const startTime = Date.now();
     
     if (provider === 'openai' && client instanceof OpenAI) {
@@ -395,7 +452,7 @@ class AIService {
 
       const response = await client.chat.completions.create({
         model,
-        messages: messages as any,
+        messages: messages as OpenAIMessage[],
         max_tokens: maxTokens,
         ...(useJsonFormat && { response_format: { type: "json_object" } })
       });
@@ -561,9 +618,10 @@ class AIService {
         createdAt: new Date().toISOString()
       };
 
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
       console.error('AI Content Generation Error:', error);
-      throw new Error(`Content generation failed: ${error.message}`);
+      throw new Error(`Content generation failed: ${errorMessage}`);
     }
   }
 
