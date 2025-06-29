@@ -2711,7 +2711,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // AI-generated metadata operations
-  async createAiGeneratedMetadata(metadataData: any): Promise<AiGeneratedMetadata> {
+  async createAiGeneratedMetadata(metadataData: typeof aiGeneratedMetadata.$inferInsert): Promise<typeof aiGeneratedMetadata.$inferSelect> {
     const [metadata] = await db
       .insert(aiGeneratedMetadata)
       .values(metadataData)
@@ -2719,7 +2719,7 @@ export class DatabaseStorage implements IStorage {
     return metadata;
   }
 
-  async getAiGeneratedMetadata(bookId: number, metadataType?: string): Promise<AiGeneratedMetadata[]> {
+  async getAiGeneratedMetadata(bookId: number, metadataType?: string): Promise<(typeof aiGeneratedMetadata.$inferSelect)[]> {
     let query = db
       .select()
       .from(aiGeneratedMetadata)
@@ -2741,7 +2741,7 @@ export class DatabaseStorage implements IStorage {
     return metadata;
   }
 
-  async acceptAiGeneratedMetadata(id: number): Promise<AiGeneratedMetadata> {
+  async acceptAiGeneratedMetadata(id: number): Promise<typeof aiGeneratedMetadata.$inferSelect> {
     const [metadata] = await db
       .update(aiGeneratedMetadata)
       .set({ isAccepted: true })
@@ -2759,7 +2759,7 @@ export class DatabaseStorage implements IStorage {
     return suggestion;
   }
 
-  async getAiEditingSuggestions(chapterId: number, status?: string): Promise<AiEditingSuggestion[]> {
+  async getAiEditingSuggestions(chapterId: number, status?: string): Promise<(typeof aiEditingSuggestions.$inferSelect)[]> {
     let query = db
       .select()
       .from(aiEditingSuggestions)
@@ -2781,7 +2781,7 @@ export class DatabaseStorage implements IStorage {
     return await query.orderBy(aiEditingSuggestions.startPosition);
   }
 
-  async updateAiEditingSuggestion(id: number, updates: any): Promise<AiEditingSuggestion> {
+  async updateAiEditingSuggestion(id: number, updates: Partial<typeof aiEditingSuggestions.$inferInsert>): Promise<typeof aiEditingSuggestions.$inferSelect> {
     const [suggestion] = await db
       .update(aiEditingSuggestions)
       .set(updates)
@@ -2790,7 +2790,7 @@ export class DatabaseStorage implements IStorage {
     return suggestion;
   }
 
-  async acceptAiEditingSuggestion(id: number): Promise<AiEditingSuggestion> {
+  async acceptAiEditingSuggestion(id: number): Promise<typeof aiEditingSuggestions.$inferSelect> {
     const [suggestion] = await db
       .update(aiEditingSuggestions)
       .set({ isAccepted: true, isRejected: false })
@@ -2799,7 +2799,7 @@ export class DatabaseStorage implements IStorage {
     return suggestion;
   }
 
-  async rejectAiEditingSuggestion(id: number): Promise<AiEditingSuggestion> {
+  async rejectAiEditingSuggestion(id: number): Promise<typeof aiEditingSuggestions.$inferSelect> {
     const [suggestion] = await db
       .update(aiEditingSuggestions)
       .set({ isRejected: true, isAccepted: false })
