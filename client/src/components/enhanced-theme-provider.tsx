@@ -77,7 +77,7 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
   const [settings, setSettings] = useState<ThemeSettings>({
     baseTheme: 'dark',
     tierTheme: 'tier-personalized',
-    timeAdaptive: 'time-adaptive',
+    timeAdaptive: 'manual',
     animationLevel: 'standard',
     fontSize: 'comfortable',
     colorIntensity: 'vibrant'

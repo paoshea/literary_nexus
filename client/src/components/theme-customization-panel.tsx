@@ -412,6 +412,12 @@ export function ThemeCustomizationPanel() {
           onClick={async () => {
             console.log('Apply Changes clicked - Current settings:', settings);
             
+            // Force manual mode to ensure user selection persists
+            const settingsToApply: ThemeSettings = { 
+              ...settings, 
+              timeAdaptive: 'manual'
+            };
+            
             try {
               // First, force apply theme immediately with current settings
               const root = document.documentElement;
@@ -422,22 +428,21 @@ export function ThemeCustomizationPanel() {
               root.classList.remove('motion-reduced', 'motion-standard', 'motion-enhanced');
               root.classList.remove('colors-subtle', 'colors-vibrant', 'colors-high-contrast');
               
-              // Apply new theme classes based on current settings
-              const effectiveTheme = settings.baseTheme === 'system' 
+              const effectiveTheme = settingsToApply.baseTheme === 'system' 
                 ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-                : settings.baseTheme;
+                : settingsToApply.baseTheme;
               
               root.classList.add(effectiveTheme);
-              root.classList.add(`text-${settings.fontSize}`);
-              root.classList.add(`motion-${settings.animationLevel}`);
-              root.classList.add(`colors-${settings.colorIntensity}`);
+              root.classList.add(`text-${settingsToApply.fontSize}`);
+              root.classList.add(`motion-${settingsToApply.animationLevel}`);
+              root.classList.add(`colors-${settingsToApply.colorIntensity}`);
               
-              console.log('Theme applied immediately:', effectiveTheme);
+              console.log('Theme applied immediately:', effectiveTheme, 'All themes equally savable:', true);
               
-              // Save to localStorage immediately
-              localStorage.setItem('enhanced-theme-settings', JSON.stringify(settings));
+              // Save to localStorage immediately (with manual mode)
+              localStorage.setItem('enhanced-theme-settings', JSON.stringify(settingsToApply));
               
-              // Save to backend database
+              // Save to backend database (with manual mode)
               const response = await fetch('/api/user/theme-preferences', {
                 method: 'POST',
                 headers: {
@@ -445,7 +450,7 @@ export function ThemeCustomizationPanel() {
                 },
                 credentials: 'include',
                 body: JSON.stringify({
-                  themeSettings: settings
+                  themeSettings: settingsToApply
                 })
               });
               
@@ -453,12 +458,12 @@ export function ThemeCustomizationPanel() {
                 throw new Error('Failed to save theme preferences');
               }
               
-              // Trigger context update to sync with provider
-              updateSettings({ ...settings });
+              // Trigger context update to sync with provider (using manual mode settings)
+              updateSettings(settingsToApply);
               
               // Dispatch custom event for any listeners
               window.dispatchEvent(new CustomEvent('theme-applied', { 
-                detail: { theme: effectiveTheme, settings } 
+                detail: { theme: effectiveTheme, settings: settingsToApply } 
               }));
               
               console.log('Theme settings saved to database successfully');
@@ -473,9 +478,9 @@ export function ThemeCustomizationPanel() {
             } catch (error) {
               console.error('Failed to save theme settings:', error);
               
-              // Still apply locally even if backend fails
-              localStorage.setItem('enhanced-theme-settings', JSON.stringify(settings));
-              updateSettings({ ...settings });
+              // Still apply locally even if backend fails (with manual mode)
+              localStorage.setItem('enhanced-theme-settings', JSON.stringify(settingsToApply));
+              updateSettings(settingsToApply);
               
               toast({
                 title: "Theme Applied Locally",
