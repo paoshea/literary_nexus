@@ -139,7 +139,7 @@ export class ReadingDashboardService {
     }
   }
 
-  async createReadingGoal(userId: string, goalData: any): Promise<ReadingGoal> {
+  async createReadingGoal(userId: string, goalData: { title: string; target: number; deadline: string; type: string }): Promise<ReadingGoal> {
     try {
       const userIdInt = parseInt(userId);
       
@@ -167,7 +167,7 @@ export class ReadingDashboardService {
     }
   }
 
-  async recordReadingSession(userId: string, sessionData: any): Promise<any> {
+  async recordReadingSession(userId: string, sessionData: { bookTitle: string; pagesRead: number; timeSpent: number; mood?: string }): Promise<{ success: boolean; sessionId: number }> {
     try {
       const userIdInt = parseInt(userId);
       
@@ -190,7 +190,7 @@ export class ReadingDashboardService {
     }
   }
 
-  async recordReadingMood(userId: string, moodData: any): Promise<any> {
+  async recordReadingMood(userId: string, moodData: { moodLevel: number; energyLevel: number; focusLevel: number; readingContext?: string; notes?: string }): Promise<{ success: boolean; entryId: number }> {
     try {
       const moodEntry = await db.insert(readingMoodEntries).values({
         userId: userId,

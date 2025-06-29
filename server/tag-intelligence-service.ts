@@ -71,9 +71,11 @@ class TagIntelligenceService {
         draftText: content,
         expansionType: 'tag_suggestions',
         styleOptions: {
-          contentType,
-          existingTags,
-          maxSuggestions: 8
+          tone: 'casual' as const,
+          complexity: 'simple' as const,
+          perspective: 'third' as const,
+          tense: 'present' as const,
+          voice: 'active' as const
         },
         targetLength: 'short'
       });
@@ -94,7 +96,7 @@ class TagIntelligenceService {
       console.error('Failed to generate tag suggestions:', error);
       
       // Fallback to rule-based suggestions
-      return this.generateFallbackSuggestions(content, contentType, existingTags);
+      return this.generateFallbackSuggestions(content);
     }
   }
 
@@ -119,7 +121,7 @@ class TagIntelligenceService {
       // Generate AI suggestions
       const suggestedTags = await this.generateTagSuggestions(
         contentData.text,
-        contentType as 'book' | 'chapter' | 'quote' | 'photo_story',
+        contentType === 'photo_story' ? 'story' : contentType as 'book' | 'chapter' | 'quote' | 'story',
         userId,
         existingTags
       );
