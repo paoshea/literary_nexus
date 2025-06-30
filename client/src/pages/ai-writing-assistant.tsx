@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { 
@@ -52,7 +53,7 @@ export default function AIWritingAssistant() {
   // Fetch user favorites
   const { data: favorites = [] } = useQuery({
     queryKey: ['/api/ai-assistant/favorites'],
-  });
+  }) as { data: any[] };
 
   // Save favorite mutation
   const saveFavoriteMutation = useMutation({
@@ -306,7 +307,11 @@ export default function AIWritingAssistant() {
 
         {/* AI Analysis Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-6">
+          <TabsList className="grid w-full grid-cols-7">
+            <TabsTrigger value="favorites" className="flex items-center gap-2">
+              <Star className="h-4 w-4" />
+              Favorites
+            </TabsTrigger>
             <TabsTrigger value="context" className="flex items-center gap-2">
               <MessageSquare className="h-4 w-4" />
               Context AI
@@ -333,6 +338,61 @@ export default function AIWritingAssistant() {
             </TabsTrigger>
           </TabsList>
 
+          {/* Favorites Tab */}
+          <TabsContent value="favorites" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Star className="h-5 w-5" />
+                  Saved Favorites
+                </CardTitle>
+                <CardDescription>
+                  Load your previously saved AI assistant configurations
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {favorites.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">
+                    <Star className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                    <p>No saved favorites yet</p>
+                    <p className="text-sm">Use any AI tab to save custom configurations</p>
+                  </div>
+                ) : (
+                  <div className="grid gap-4">
+                    {favorites.map((favorite: any) => (
+                      <div key={favorite.id} className="border rounded-lg p-4">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h4 className="font-medium">{favorite.name}</h4>
+                            <p className="text-sm text-gray-600">{favorite.description}</p>
+                            <Badge variant="outline" className="mt-1">
+                              {favorite.category}
+                            </Badge>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              onClick={() => loadFavoriteSettings(favorite)}
+                            >
+                              Load
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => deleteFavoriteMutation.mutate(favorite.id)}
+                            >
+                              Delete
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
           {/* Context AI Tab */}
           <TabsContent value="context" className="space-y-6">
             <Card>
@@ -353,7 +413,7 @@ export default function AIWritingAssistant() {
                       <SelectTrigger>
                         <SelectValue placeholder="Select focus" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="z-50">
                         <SelectItem value="dialogue">Dialogue</SelectItem>
                         <SelectItem value="narrative">Narrative</SelectItem>
                         <SelectItem value="character">Character Development</SelectItem>
@@ -371,7 +431,7 @@ export default function AIWritingAssistant() {
                       <SelectTrigger>
                         <SelectValue placeholder="Select genre" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="z-50">
                         <SelectItem value="fiction">Fiction</SelectItem>
                         <SelectItem value="non-fiction">Non-Fiction</SelectItem>
                         <SelectItem value="fantasy">Fantasy</SelectItem>
@@ -390,7 +450,7 @@ export default function AIWritingAssistant() {
                       <SelectTrigger>
                         <SelectValue placeholder="Select audience" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="z-50">
                         <SelectItem value="general">General</SelectItem>
                         <SelectItem value="young-adult">Young Adult</SelectItem>
                         <SelectItem value="children">Children</SelectItem>
@@ -485,7 +545,7 @@ export default function AIWritingAssistant() {
                       <SelectTrigger>
                         <SelectValue placeholder="Select analysis type" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="z-50">
                         <SelectItem value="tone">Tone Analysis</SelectItem>
                         <SelectItem value="voice">Voice Consistency</SelectItem>
                         <SelectItem value="readability">Readability</SelectItem>
@@ -582,7 +642,7 @@ export default function AIWritingAssistant() {
                       <SelectTrigger>
                         <SelectValue placeholder="Select check level" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="z-50">
                         <SelectItem value="basic">Basic (Grammar & Spelling)</SelectItem>
                         <SelectItem value="advanced">Advanced (Style & Clarity)</SelectItem>
                         <SelectItem value="professional">Professional (Publication Ready)</SelectItem>
@@ -673,7 +733,7 @@ export default function AIWritingAssistant() {
                       <SelectTrigger>
                         <SelectValue placeholder="Select structure focus" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="z-50">
                         <SelectItem value="paragraph">Paragraph Structure</SelectItem>
                         <SelectItem value="flow">Flow & Transitions</SelectItem>
                         <SelectItem value="organization">Organization</SelectItem>
@@ -755,7 +815,7 @@ export default function AIWritingAssistant() {
                       <SelectTrigger>
                         <SelectValue placeholder="Select enhancement type" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="z-50">
                         <SelectItem value="vocabulary">Vocabulary Enhancement</SelectItem>
                         <SelectItem value="sentence-variety">Sentence Variety</SelectItem>
                         <SelectItem value="imagery">Imagery & Description</SelectItem>
@@ -838,7 +898,7 @@ export default function AIWritingAssistant() {
                       <SelectTrigger>
                         <SelectValue placeholder="Select collaboration type" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="z-50">
                         <SelectItem value="feedback">Feedback & Review</SelectItem>
                         <SelectItem value="consistency">Style Consistency</SelectItem>
                         <SelectItem value="coordination">Team Coordination</SelectItem>
