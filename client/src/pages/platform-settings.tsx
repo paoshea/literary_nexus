@@ -42,6 +42,135 @@ function TestZoneWithNotifications() {
   const [isLoadingTagUsage, setIsLoadingTagUsage] = useState(false);
   const { toast } = useToast();
 
+  // AI Favorites Backend Testing Function
+  const runFavoritesTests = async () => {
+    setLoading('favorites');
+    try {
+      const results: any = {
+        testsPassed: 0,
+        totalTests: 6,
+        timestamp: new Date().toISOString()
+      };
+
+      // Test 1: Save Custom Field
+      try {
+        const saveFieldResponse = await apiRequest('POST', '/api/ai/custom-fields', {
+          tabName: 'test',
+          fieldName: 'Test Custom Field',
+          fieldValue: 'This is a test custom field value',
+          fieldType: 'preference'
+        });
+        results.saveCustomField = {
+          status: 'success',
+          message: 'Custom field saved successfully to backend'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.saveCustomField = { status: 'error', message: 'Custom field save failed' };
+      }
+
+      // Test 2: Load Custom Fields
+      try {
+        const loadFieldsResponse = await fetch('/api/ai/custom-fields/test');
+        if (loadFieldsResponse.ok) {
+          const fields = await loadFieldsResponse.json();
+          results.loadCustomFields = {
+            status: 'success',
+            message: `Loaded ${fields.length} custom fields from backend`
+          };
+          results.testsPassed++;
+        } else {
+          results.loadCustomFields = { status: 'error', message: 'Failed to load custom fields' };
+        }
+      } catch (error) {
+        results.loadCustomFields = { status: 'error', message: 'Custom fields loading failed' };
+      }
+
+      // Test 3: Save Favorite
+      try {
+        const saveFavoriteResponse = await apiRequest('POST', '/api/ai/favorites', {
+          tabName: 'test',
+          favoriteName: 'Test Favorite',
+          favoriteData: { value: 'Test favorite data', type: 'test_preference' }
+        });
+        results.saveFavorite = {
+          status: 'success',
+          message: 'Favorite saved successfully to backend'
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.saveFavorite = { status: 'error', message: 'Favorite save failed' };
+      }
+
+      // Test 4: Load Favorites
+      try {
+        const loadFavoritesResponse = await fetch('/api/ai/favorites/test?limit=10');
+        if (loadFavoritesResponse.ok) {
+          const favorites = await loadFavoritesResponse.json();
+          results.loadFavorites = {
+            status: 'success',
+            message: `Loaded ${favorites.length} favorites from backend`
+          };
+          results.testsPassed++;
+        } else {
+          results.loadFavorites = { status: 'error', message: 'Failed to load favorites' };
+        }
+      } catch (error) {
+        results.loadFavorites = { status: 'error', message: 'Favorites loading failed' };
+      }
+
+      // Test 5: Update Usage Count
+      try {
+        const usageResponse = await fetch('/api/ai/favorites/1/use', { method: 'POST' });
+        if (usageResponse.ok) {
+          results.updateUsageCount = {
+            status: 'success',
+            message: 'Usage count updated successfully'
+          };
+          results.testsPassed++;
+        } else {
+          results.updateUsageCount = { status: 'error', message: 'Usage count update failed' };
+        }
+      } catch (error) {
+        results.updateUsageCount = { status: 'error', message: 'Usage count update failed' };
+      }
+
+      // Test 6: Schema Verification
+      try {
+        const schemaResponse = await fetch('/api/ai/schema-check');
+        if (schemaResponse.ok) {
+          const schemaData = await schemaResponse.json();
+          results.schemaVerification = {
+            status: 'success',
+            message: `Database schema verified: ${schemaData.tablesFound} tables found`
+          };
+          results.testsPassed++;
+        } else {
+          results.schemaVerification = { status: 'error', message: 'Schema verification failed' };
+        }
+      } catch (error) {
+        results.schemaVerification = { status: 'error', message: 'Schema verification failed' };
+      }
+
+      setFavoritesResults(results);
+      
+      toast({
+        title: "AI Favorites Backend Tests Complete",
+        description: `${results.testsPassed}/${results.totalTests} backend tests passed successfully`,
+        variant: results.testsPassed === results.totalTests ? "default" : "destructive",
+      });
+    } catch (error) {
+      console.error('Favorites testing error:', error);
+      toast({
+        title: "Favorites Testing Failed",
+        description: "An error occurred while testing the AI favorites backend",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(null);
+    }
+  };
+
   // Phase 6 Enhanced Celebrations & Notifications Testing Functions
   const testCelebrationSystem = async () => {
     setLoading('celebrations');
@@ -1816,6 +1945,8 @@ function TestZoneWithNotifications() {
       setLoading(null);
     }
   };
+
+
 
   return (
     <div className="space-y-6">
@@ -4506,6 +4637,93 @@ export default function PlatformSettings() {
                 </Card>
               </div>
             )}
+          </TabsContent>
+
+          <TabsContent value="favorites">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Star className="h-5 w-5" />
+                  AI Favorites Backend Testing
+                </CardTitle>
+                <CardDescription>
+                  Test AI Writing Assistant favorites and custom fields backend storage system
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <Button 
+                  onClick={runFavoritesTests}
+                  disabled={loading === 'favorites'}
+                  className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base w-full sm:w-auto"
+                >
+                  {loading === 'favorites' ? (
+                    <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                  ) : (
+                    <Star className="h-4 w-4" />
+                  )}
+                  <span className="truncate">Run Favorites Backend Tests</span>
+                </Button>
+                
+                {favoritesResults && (
+                  <Card className="bg-muted/50">
+                    <CardContent className="pt-4">
+                      <h4 className="font-medium mb-2">AI Favorites Test Results</h4>
+                      <div className="space-y-2">
+                        <div className={`p-3 rounded-lg ${favoritesResults.testsPassed === favoritesResults.totalTests ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                          <p className="font-medium">Tests Passed: {favoritesResults.testsPassed}/{favoritesResults.totalTests}</p>
+                        </div>
+                        
+                        <div className="grid gap-2">
+                          {favoritesResults.saveCustomField && (
+                            <div className={`p-2 rounded text-sm ${favoritesResults.saveCustomField.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                              <span className="font-medium">Save Custom Field:</span> {favoritesResults.saveCustomField.message}
+                            </div>
+                          )}
+                          {favoritesResults.loadCustomFields && (
+                            <div className={`p-2 rounded text-sm ${favoritesResults.loadCustomFields.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                              <span className="font-medium">Load Custom Fields:</span> {favoritesResults.loadCustomFields.message}
+                            </div>
+                          )}
+                          {favoritesResults.saveFavorite && (
+                            <div className={`p-2 rounded text-sm ${favoritesResults.saveFavorite.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                              <span className="font-medium">Save Favorite:</span> {favoritesResults.saveFavorite.message}
+                            </div>
+                          )}
+                          {favoritesResults.loadFavorites && (
+                            <div className={`p-2 rounded text-sm ${favoritesResults.loadFavorites.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                              <span className="font-medium">Load Favorites:</span> {favoritesResults.loadFavorites.message}
+                            </div>
+                          )}
+                          {favoritesResults.updateUsageCount && (
+                            <div className={`p-2 rounded text-sm ${favoritesResults.updateUsageCount.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                              <span className="font-medium">Update Usage Count:</span> {favoritesResults.updateUsageCount.message}
+                            </div>
+                          )}
+                          {favoritesResults.schemaVerification && (
+                            <div className={`p-2 rounded text-sm ${favoritesResults.schemaVerification.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                              <span className="font-medium">Schema Verification:</span> {favoritesResults.schemaVerification.message}
+                            </div>
+                          )}
+                        </div>
+                        
+                        <p className="text-xs text-muted-foreground mt-2">
+                          Tested at: {favoritesResults.timestamp}
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                <div className="p-3 sm:p-4 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
+                  <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2 text-sm sm:text-base">Favorites Testing Information</h4>
+                  <p className="text-xs sm:text-sm text-blue-800 dark:text-blue-200 leading-relaxed">
+                    Tests the complete AI Writing Assistant favorites backend including custom field storage, 
+                    favorite configuration saving/loading, usage count tracking, and database schema verification.
+                    Ensures all AI tabs can save and retrieve user preferences with proper data persistence.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="test-zone">

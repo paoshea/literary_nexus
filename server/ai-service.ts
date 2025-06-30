@@ -887,6 +887,8 @@ class AIService {
     return (inputTokens * rate.input + outputTokens * rate.output) / 1000;
   }
 
+
+
   async generateContent(user: User, request: ContentGenerationRequest): Promise<ContentGenerationResponse> {
     const startTime = Date.now();
     try {
