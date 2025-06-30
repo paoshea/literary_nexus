@@ -2633,36 +2633,71 @@ export class DatabaseStorage implements IStorage {
   }
 
   // AI Assistant Favorites Methods
-  async getAiAssistantFavorites(userId: string, category: string): Promise<any[]> {
-    return await db
-      .select()
-      .from(aiAssistantFavorites)
-      .where(and(
-        eq(aiAssistantFavorites.userId, userId),
-        eq(aiAssistantFavorites.category, category)
-      ))
-      .orderBy(desc(aiAssistantFavorites.createdAt));
+  async getAiAssistantFavorites(userId: string, category?: string): Promise<any[]> {
+    try {
+      let query = db
+        .select()
+        .from(aiAssistantFavorites)
+        .where(eq(aiAssistantFavorites.userId, userId));
+      
+      if (category) {
+        query = query.where(eq(aiAssistantFavorites.category, category));
+      }
+
+      const favorites = await query.orderBy(desc(aiAssistantFavorites.createdAt));
+
+      return favorites.map((fav: any) => ({
+        ...fav,
+        configuration: JSON.parse(fav.configuration || '{}')
+      }));
+    } catch (error) {
+      console.error('Error getting AI assistant favorites:', error);
+      return [];
+    }
   }
 
   async createAiAssistantFavorite(favoriteData: any): Promise<any> {
-    const [favorite] = await db
-      .insert(aiAssistantFavorites)
-      .values({
-        ...favoriteData,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .returning();
-    return favorite;
+    try {
+      const [favorite] = await db
+        .insert(aiAssistantFavorites)
+        .values({
+          ...favoriteData,
+          configuration: typeof favoriteData.configuration === 'string' 
+            ? favoriteData.configuration 
+            : JSON.stringify(favoriteData.configuration),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+      
+      return {
+        ...favorite,
+        configuration: JSON.parse(favorite.configuration || '{}')
+      };
+    } catch (error) {
+      console.error('Error creating AI assistant favorite:', error);
+      throw new Error('Failed to save favorite');
+    }
   }
 
-  async deleteAiAssistantFavorite(favoriteId: number, userId: string): Promise<void> {
-    await db
-      .delete(aiAssistantFavorites)
-      .where(and(
-        eq(aiAssistantFavorites.id, favoriteId),
-        eq(aiAssistantFavorites.userId, userId)
-      ));
+  async deleteAiAssistantFavorite(favoriteId: number, userId?: string): Promise<void> {
+    try {
+      if (userId) {
+        await db
+          .delete(aiAssistantFavorites)
+          .where(and(
+            eq(aiAssistantFavorites.id, favoriteId),
+            eq(aiAssistantFavorites.userId, userId)
+          ));
+      } else {
+        await db
+          .delete(aiAssistantFavorites)
+          .where(eq(aiAssistantFavorites.id, favoriteId));
+      }
+    } catch (error) {
+      console.error('Error deleting AI assistant favorite:', error);
+      throw new Error('Failed to delete favorite');
+    }
   }
 
   async getAllReadingProgress(userId: string): Promise<ReadingProgress[]> {

@@ -18530,6 +18530,22 @@ ${genre ? `Genre-specific note: ${genre} writing benefits from ${genre === 'myst
   });
 
   // AI Assistant Favorites endpoints
+  app.get('/api/ai-assistant/favorites', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const favorites = await storage.getAiAssistantFavorites(user.id);
+      res.json(favorites);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Get AI favorites error:', error);
+      res.status(500).json({ error: `Failed to get favorites: ${errorMessage}` });
+    }
+  });
+
   app.get('/api/ai-assistant/favorites/:category', isAuthenticated, async (req: any, res) => {
     try {
       const user = await getAuthenticatedUser(req);
