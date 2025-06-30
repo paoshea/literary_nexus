@@ -426,64 +426,167 @@ export default function AIWritingAssistant() {
     }));
   };
 
-  // Custom Field Component for all tabs
-  const CustomFieldSection = ({ tabName, label }: { tabName: keyof typeof favorites; label: string }) => (
-    <div className="space-y-3 mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
-      <div className="flex items-center gap-2">
-        <Star className="h-4 w-4 text-amber-500" />
-        <label className="text-sm font-medium">Custom {label}</label>
-      </div>
-      
-      <div className="flex gap-2">
-        <Input
-          value={customFields[tabName]}
-          onChange={(e) => setCustomFields(prev => ({ ...prev, [tabName]: e.target.value }))}
-          placeholder={`Enter your custom ${label.toLowerCase()}...`}
-          className="flex-1"
-        />
-        <Button
-          onClick={() => addToFavorites(tabName, customFields[tabName])}
-          variant="outline"
-          size="sm"
-          disabled={!customFields[tabName].trim()}
-        >
-          <Star className="h-3 w-3 mr-1" />
-          Add to Favorites
-        </Button>
-      </div>
+  // Enhanced Custom Field Component with Backend Storage
+  const CustomFieldSection = ({ tabName, label }: { tabName: string; label: string }) => {
+    const [localCustomField, setLocalCustomField] = useState('');
+    const [storedFavorites, setStoredFavorites] = useState<any[]>([]);
+    const [isLoadingFavorites, setIsLoadingFavorites] = useState(false);
 
-      {favorites[tabName].length > 0 && (
-        <div className="space-y-2">
-          <div className="text-xs font-medium text-gray-600 dark:text-gray-400">Your Favorites:</div>
-          <div className="space-y-1 max-h-32 overflow-y-auto">
-            {favorites[tabName].map((favorite, index) => (
-              <div key={index} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded text-sm">
-                <span className="flex-1 truncate">{favorite}</span>
-                <div className="flex gap-1 ml-2">
-                  <Button
-                    onClick={() => loadFavorite(tabName, favorite)}
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 px-2 text-xs"
-                  >
-                    Use
-                  </Button>
-                  <Button
-                    onClick={() => removeFromFavorites(tabName, index)}
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 px-2 text-xs text-red-500 hover:text-red-700"
-                  >
-                    ×
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
+    // Load favorites from backend when component mounts or tab changes
+    useEffect(() => {
+      const loadFavorites = async () => {
+        setIsLoadingFavorites(true);
+        try {
+          const response = await fetch(`/api/ai/favorites/${tabName}?limit=10`);
+          if (response.ok) {
+            const favorites = await response.json();
+            setStoredFavorites(favorites);
+          }
+        } catch (error) {
+          console.error('Error loading favorites:', error);
+        } finally {
+          setIsLoadingFavorites(false);
+        }
+      };
+
+      loadFavorites();
+    }, [tabName]);
+
+    const saveToFavorites = async () => {
+      if (!localCustomField.trim()) {
+        toast({
+          title: "Cannot Save",
+          description: "Please enter a value first.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/ai/favorites', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tabName,
+            favoriteName: localCustomField.trim(),
+            favoriteData: { value: localCustomField.trim(), type: label }
+          })
+        });
+
+        if (response.ok) {
+          const newFavorite = await response.json();
+          setStoredFavorites(prev => [newFavorite, ...prev.slice(0, 9)]);
+          toast({
+            title: "Saved to Favorites",
+            description: `"${localCustomField.trim()}" has been saved.`,
+          });
+        }
+      } catch (error) {
+        toast({
+          title: "Save Failed",
+          description: "Could not save to favorites.",
+          variant: "destructive",
+        });
+      }
+    };
+
+    const useFavorite = async (favorite: any) => {
+      setLocalCustomField(favorite.data.value);
+      
+      // Update usage count
+      try {
+        await fetch(`/api/ai/favorites/${favorite.id}/use`, { method: 'POST' });
+      } catch (error) {
+        console.error('Error updating usage count:', error);
+      }
+    };
+
+    const deleteFavorite = async (favoriteId: number) => {
+      try {
+        const response = await fetch(`/api/ai/favorites/${favoriteId}`, { method: 'DELETE' });
+        if (response.ok) {
+          setStoredFavorites(prev => prev.filter(f => f.id !== favoriteId));
+          toast({
+            title: "Removed",
+            description: "Favorite has been deleted.",
+          });
+        }
+      } catch (error) {
+        toast({
+          title: "Delete Failed",
+          description: "Could not delete favorite.",
+          variant: "destructive",
+        });
+      }
+    };
+
+    return (
+      <div className="space-y-3 mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+        <div className="flex items-center gap-2">
+          <Star className="h-4 w-4 text-amber-500" />
+          <label className="text-sm font-medium">Custom {label}</label>
         </div>
-      )}
-    </div>
-  );
+        
+        <div className="flex gap-2">
+          <Input
+            value={localCustomField}
+            onChange={(e) => setLocalCustomField(e.target.value)}
+            placeholder={`Enter your custom ${label.toLowerCase()}...`}
+            className="flex-1"
+          />
+          <Button
+            onClick={saveToFavorites}
+            variant="outline"
+            size="sm"
+            disabled={!localCustomField.trim()}
+          >
+            <Star className="h-3 w-3 mr-1" />
+            Save
+          </Button>
+        </div>
+
+        {isLoadingFavorites ? (
+          <div className="text-xs text-gray-500">Loading favorites...</div>
+        ) : storedFavorites.length > 0 ? (
+          <div className="space-y-2">
+            <div className="text-xs font-medium text-gray-600 dark:text-gray-400">
+              Your Favorites (Top {Math.min(storedFavorites.length, 10)}):
+            </div>
+            <div className="space-y-1 max-h-40 overflow-y-auto">
+              {storedFavorites.slice(0, 10).map((favorite) => (
+                <div key={favorite.id} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded text-sm">
+                  <div className="flex-1">
+                    <span className="truncate block">{favorite.favoriteName}</span>
+                    <span className="text-xs text-gray-500">Used {favorite.usageCount} times</span>
+                  </div>
+                  <div className="flex gap-1 ml-2">
+                    <Button
+                      onClick={() => useFavorite(favorite)}
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 px-2 text-xs"
+                    >
+                      Use
+                    </Button>
+                    <Button
+                      onClick={() => deleteFavorite(favorite.id)}
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 px-2 text-xs text-red-500 hover:text-red-700"
+                    >
+                      ×
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="text-xs text-gray-500">No favorites saved yet.</div>
+        )}
+      </div>
+    );
+  };;
 
   // Fetch AI providers to show available options
   const { data: providers } = useQuery({
@@ -2125,6 +2228,8 @@ export default function AIWritingAssistant() {
                     </div>
                   </div>
                 )}
+                
+                <CustomFieldSection tabName="contextgen" label="Content Generation Preferences" />
               </TabsContent>
             </Tabs>
           </CardContent>

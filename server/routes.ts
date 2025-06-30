@@ -18240,8 +18240,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: user.id,
         tabName,
         fieldName,
-        fieldValue,
-        fieldType: fieldType || 'text'
+        fieldValue
       });
 
       res.json(customField);
