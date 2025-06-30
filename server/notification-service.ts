@@ -128,15 +128,15 @@ class NotificationService {
    * Get user notifications with pagination
    */
   async getUserNotifications(userId: number, limit = 20, offset = 0): Promise<NotificationData[]> {
-    const results = await this.storage.db
+    const results = await db
       .select()
       .from(notifications)
-      .where(eq(notifications.userId, userId))
+      .where(eq(notifications.userId, parseInt(userId.toString())))
       .orderBy(desc(notifications.createdAt))
       .limit(limit)
       .offset(offset);
 
-    return results.map(row => ({
+    return results.map((row: any) => ({
       id: row.id,
       userId: row.userId,
       type: row.type as NotificationData['type'],
