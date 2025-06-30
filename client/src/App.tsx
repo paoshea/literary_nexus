@@ -92,6 +92,7 @@ import JournalLibrary from "@/pages/journal-library";
 import CollaborativeQuoteBook from "@/pages/collaborative-quote-book";
 import AchievementsDashboard from "@/pages/achievements-dashboard";
 import AITagSuggestionsDemo from "@/pages/ai-tag-suggestions-demo";
+import SocialGamification from "@/pages/social-gamification";
 
 import SharedQuoteBook from "@/pages/shared-quote-book";
 import DemoQuoteBook from "@/pages/demo-quote-book";
@@ -347,6 +348,7 @@ function Router() {
         <Route path="/achievements" component={AchievementsDashboard} />
         <Route path="/achievements-dashboard" component={AchievementsDashboard} />
         <Route path="/mobile-gamification-demo" component={MobileGamificationDemo} />
+        <Route path="/social-gamification" component={SocialGamification} />
         <Route path="/ai-tag-suggestions" component={AITagSuggestionsDemo} />
         <Route path="/ai-tag-suggestions-showcase" component={AITagSuggestionsShowcase} />
         <Route path="/ai-tag-demo" component={AITagSuggestionsDemo} />
