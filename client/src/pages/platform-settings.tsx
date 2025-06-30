@@ -3807,6 +3807,93 @@ function TestZoneWithNotifications() {
           </Card>
         </TabsContent>
 
+        <TabsContent value="favorites">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Star className="h-5 w-5" />
+                AI Favorites Backend Testing
+              </CardTitle>
+              <CardDescription>
+                Test AI Writing Assistant favorites and custom fields backend storage system
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Button 
+                onClick={runFavoritesTests}
+                disabled={loading === 'favorites'}
+                className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base w-full sm:w-auto"
+              >
+                {loading === 'favorites' ? (
+                  <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                ) : (
+                  <Star className="h-4 w-4" />
+                )}
+                <span className="truncate">Run Favorites Backend Tests</span>
+              </Button>
+              
+              {favoritesResults && (
+                <Card className="bg-muted/50">
+                  <CardContent className="pt-4">
+                    <h4 className="font-medium mb-2">AI Favorites Test Results</h4>
+                    <div className="space-y-2">
+                      <div className={`p-3 rounded-lg ${favoritesResults.testsPassed === favoritesResults.totalTests ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                        <p className="font-medium">Tests Passed: {favoritesResults.testsPassed}/{favoritesResults.totalTests}</p>
+                      </div>
+                      
+                      <div className="grid gap-2">
+                        {favoritesResults.saveCustomField && (
+                          <div className={`p-2 rounded text-sm ${favoritesResults.saveCustomField.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                            <span className="font-medium">Save Custom Field:</span> {favoritesResults.saveCustomField.message}
+                          </div>
+                        )}
+                        {favoritesResults.createFavorite && (
+                          <div className={`p-2 rounded text-sm ${favoritesResults.createFavorite.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                            <span className="font-medium">Create Favorite:</span> {favoritesResults.createFavorite.message}
+                          </div>
+                        )}
+                        {favoritesResults.loadFavorites && (
+                          <div className={`p-2 rounded text-sm ${favoritesResults.loadFavorites.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                            <span className="font-medium">Load Favorites:</span> {favoritesResults.loadFavorites.message}
+                          </div>
+                        )}
+                        {favoritesResults.updateUsage && (
+                          <div className={`p-2 rounded text-sm ${favoritesResults.updateUsage.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                            <span className="font-medium">Update Usage:</span> {favoritesResults.updateUsage.message}
+                          </div>
+                        )}
+                        {favoritesResults.customFieldPlot && (
+                          <div className={`p-2 rounded text-sm ${favoritesResults.customFieldPlot.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                            <span className="font-medium">Plot Custom Field:</span> {favoritesResults.customFieldPlot.message}
+                          </div>
+                        )}
+                        {favoritesResults.deleteFavorite && (
+                          <div className={`p-2 rounded text-sm ${favoritesResults.deleteFavorite.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                            <span className="font-medium">Delete Favorite:</span> {favoritesResults.deleteFavorite.message}
+                          </div>
+                        )}
+                      </div>
+                      
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Tested at: {favoritesResults.timestamp}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              <div className="p-3 sm:p-4 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
+                <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2 text-sm sm:text-base">Favorites Testing Information</h4>
+                <p className="text-xs sm:text-sm text-blue-800 dark:text-blue-200 leading-relaxed">
+                  Tests the complete AI Writing Assistant favorites backend including custom field storage, 
+                  favorite configuration saving/loading, usage count tracking, and database schema verification.
+                  Ensures all AI tabs can save and retrieve user preferences with proper data persistence.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
         <TabsContent value="publishing">
           <Card>
             <CardHeader>
