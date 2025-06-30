@@ -426,7 +426,7 @@ export default function QuickQuotes() {
 
             <Button 
               type="submit" 
-              className="w-full" 
+              className="w-full glass-button bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0 shadow-lg font-semibold backdrop-blur-sm" 
               disabled={quickQuoteMutation.isPending}
             >
               {quickQuoteMutation.isPending ? (
