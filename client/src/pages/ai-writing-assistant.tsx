@@ -336,6 +336,14 @@ export default function AIWritingAssistant() {
   const [preserveStyle, setPreserveStyle] = useState(true);
   const [followPlot, setFollowPlot] = useState(true);
 
+  // Additional state for new tab controls
+  const [styleAnalysisType, setStyleAnalysisType] = useState("tone");
+  const [plotAnalysisType, setPlotAnalysisType] = useState("structure");
+  const [characterAnalysisType, setCharacterAnalysisType] = useState("voice");
+  const [grammarCheckLevel, setGrammarCheckLevel] = useState("basic");
+  const [contextGenType, setContextGenType] = useState("continuation");
+  const [contextWordLimit, setContextWordLimit] = useState("250");
+
   // Fetch AI providers to show available options
   const { data: providers } = useQuery({
     queryKey: ["/api/ai/providers"],
@@ -491,18 +499,82 @@ export default function AIWritingAssistant() {
   // Real-time writing analysis mutation
   const realTimeAnalysisMutation = useMutation({
     mutationFn: async (request: RealTimeAnalysisRequest): Promise<RealTimeAnalysisResponse> => {
-      return apiRequest("/api/ai/real-time-analysis", request);
+      const response = await apiRequest("POST", "/api/ai/realtime-analysis", request);
+      return response.json();
     },
-    onSuccess: (data) => {
+    onSuccess: (data: RealTimeAnalysisResponse) => {
       toast({
         title: "Real-time Analysis Complete",
-        description: `Found ${data.suggestions.length} suggestions to improve your writing flow.`,
+        description: `Found ${data.suggestions.length} suggestions with ${data.overallScore}/100 score.`,
       });
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       toast({
         title: "Real-time Analysis Failed",
-        description: error.message || "Failed to analyze writing in real-time.",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Grammar check mutation
+  const grammarCheckMutation = useMutation({
+    mutationFn: async (request: { text: string; level: string }): Promise<AdvancedGrammarCheck> => {
+      const response = await apiRequest("POST", "/api/ai/grammar-check", request);
+      return response.json();
+    },
+    onSuccess: (data: AdvancedGrammarCheck) => {
+      toast({
+        title: "Grammar Check Complete",
+        description: `Found ${data.errors.length} issues with ${data.statistics.readabilityGrade} grade level.`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Grammar Check Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Context-aware content generation mutation
+  const contextAwareGenerationMutation = useMutation({
+    mutationFn: async (request: ContextAwareContentRequest): Promise<ContextAwareContentResponse> => {
+      const response = await apiRequest("POST", "/api/ai/context-generation", request);
+      return response.json();
+    },
+    onSuccess: (data: ContextAwareContentResponse) => {
+      toast({
+        title: "Content Generation Complete",
+        description: `Generated ${data.metadata.wordCount} words with ${data.confidence}% confidence.`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Content Generation Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Character analysis mutation
+  const characterAnalysisMutation = useMutation({
+    mutationFn: async (request: { text: string; characterList: string; characterName: string; characterProfile: string; analysisType: string }) => {
+      const response = await apiRequest("POST", "/api/ai/analyze-character-voice", request);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Character Analysis Complete",
+        description: "Character voice and consistency have been analyzed.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Character Analysis Failed",
+        description: error.message,
         variant: "destructive",
       });
     },
@@ -614,6 +686,129 @@ export default function AIWritingAssistant() {
     };
 
     analysisMutation.mutate(request);
+  };
+
+  // Handler functions for Phase 2 features
+  const handleStyleAnalysis = () => {
+    if (!currentText.trim()) {
+      toast({
+        title: "No Content",
+        description: "Please enter text to analyze.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    styleAnalysisMutation.mutate({
+      text: currentText,
+      targetGenre: genre || styleTargetGenre,
+      targetTone: styleTargetTone,
+      targetAudience: targetAudience || styleTargetAudience,
+      analysisType: styleAnalysisType
+    });
+  };
+
+  const handlePlotAnalysis = () => {
+    if (!currentText.trim()) {
+      toast({
+        title: "No Content",
+        description: "Please enter text to analyze.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    plotAnalysisMutation.mutate({
+      text: currentText,
+      genre: genre || plotGenre,
+      plotType: plotType,
+      analysisType: plotAnalysisType
+    });
+  };
+
+  const handleCharacterAnalysis = () => {
+    if (!currentText.trim()) {
+      toast({
+        title: "No Content",
+        description: "Please enter text to analyze.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    characterAnalysisMutation.mutate({
+      text: currentText,
+      characterList: characterList,
+      characterName: characterName,
+      characterProfile: characterProfile,
+      analysisType: characterAnalysisType
+    });
+  };
+
+  const handleRealTimeAnalysis = () => {
+    if (!currentText.trim()) {
+      toast({
+        title: "No Content",
+        description: "Please enter text to analyze.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    realTimeAnalysisMutation.mutate({
+      text: currentText,
+      cursorPosition: cursorPosition,
+      contextBefore: currentText.substring(0, cursorPosition),
+      contextAfter: currentText.substring(cursorPosition),
+      writingGoal: writingGoal,
+      genre: genre,
+      targetAudience: targetAudience
+    });
+  };
+
+  const handleGrammarCheck = () => {
+    if (!currentText.trim()) {
+      toast({
+        title: "No Content",
+        description: "Please enter text to check.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    grammarCheckMutation.mutate({
+      text: currentText,
+      level: grammarCheckLevel
+    });
+  };
+
+  const handleContextGeneration = () => {
+    if (!currentText.trim()) {
+      toast({
+        title: "No Content",
+        description: "Please enter context text for generation.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    contextAwareGenerationMutation.mutate({
+      prompt: contextPrompt || "Continue this story",
+      context: {
+        precedingText: currentText,
+        followingText: contextFollowingText,
+        documentType: contextDocumentType,
+        tone: contextTone,
+        style: contextStyle
+      },
+      generationType: contextGenType as any,
+      constraints: {
+        maxWords: parseInt(contextWordLimit),
+        maintainTone: maintainTone,
+        preserveStyle: preserveStyle,
+        followPlot: followPlot
+      }
+    });
   };
 
   const handleSuggestionAction = (index: number, action: 'accept' | 'reject') => {
