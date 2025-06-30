@@ -225,10 +225,10 @@ export function UltraDeploymentSafeHeader() {
 
   return (
     <>
-      {/* Enhanced Mobile Header - Yellow/Warm Styling with Sign In/Sign Out */}
+      {/* Enhanced Glassmorphic Header */}
       <header 
-        className="fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-yellow-100 via-amber-50 to-yellow-100 dark:from-amber-900 dark:via-yellow-900 dark:to-amber-900 border-b-2 border-yellow-300 dark:border-yellow-600 shadow-sm" 
-        data-deployment-version="2025-06-25-mobile-v1"
+        className="fixed top-0 left-0 right-0 z-50 backdrop-blur-md bg-gradient-to-r from-slate-900/95 via-blue-900/90 to-purple-900/85 border-b border-slate-700/50 shadow-2xl" 
+        data-deployment-version="2025-06-30-glassmorphic-v1"
         data-force-render={forceRender}
         key={`header-${forceRender}`}
       >
@@ -244,7 +244,7 @@ export function UltraDeploymentSafeHeader() {
             <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
               <BookOpen className="text-white text-lg" />
             </div>
-            <span className="text-xl font-serif font-bold text-gray-900 dark:text-gray-100">BookBridge</span>
+            <span className="text-xl font-serif font-bold text-white drop-shadow-lg">BookBridge</span>
           </div>
 
           {/* Authentication Buttons - Sign In/Sign Out */}
@@ -255,7 +255,7 @@ export function UltraDeploymentSafeHeader() {
                   console.log('🚪 Logging out from header...');
                   window.location.href = "/api/logout";
                 }}
-                className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-xs font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-red-100 hover:text-red-700 h-8 px-3 py-1 text-red-600 border border-red-300 bg-red-50"
+                className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-xs font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-red-600/20 hover:text-red-300 h-8 px-3 py-1 text-red-300 border border-red-400/50 bg-red-600/10 backdrop-blur-sm"
                 title="Sign Out"
               >
                 SIGN OUT
@@ -264,14 +264,14 @@ export function UltraDeploymentSafeHeader() {
               <>
                 <button 
                   onClick={() => navigateToPage("/auth-login")}
-                  className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-xs font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-blue-100 hover:text-blue-700 h-8 px-3 py-1 text-blue-600 border border-blue-300 bg-blue-50"
+                  className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-xs font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-blue-600/20 hover:text-blue-300 h-8 px-3 py-1 text-blue-300 border border-blue-400/50 bg-blue-600/10 backdrop-blur-sm"
                   title="Sign In"
                 >
                   SIGN IN
                 </button>
                 <button 
                   onClick={() => navigateToPage("/auth-register")}
-                  className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-xs font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-green-100 hover:text-green-700 h-8 px-3 py-1 text-green-600 border border-green-300 bg-green-50"
+                  className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-xs font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-green-600/20 hover:text-green-300 h-8 px-3 py-1 text-green-300 border border-green-400/50 bg-green-600/10 backdrop-blur-sm"
                   title="Sign Up"
                 >
                   SIGN UP
@@ -284,8 +284,8 @@ export function UltraDeploymentSafeHeader() {
 
       {/* Mobile Quick Access Bar - Below Header */}
       <div 
-        className="fixed top-16 left-0 right-0 z-40 lg:hidden bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700"
-        data-deployment-version="2025-06-25-mobile-v1"
+        className="fixed top-16 left-0 right-0 z-40 lg:hidden backdrop-blur-md bg-slate-800/90 border-b border-slate-600/50"
+        data-deployment-version="2025-06-30-glassmorphic-v1"
       >
         <div className="flex items-center justify-between px-4 py-2">
           {/* Enhanced Menu Button - More Visible */}
