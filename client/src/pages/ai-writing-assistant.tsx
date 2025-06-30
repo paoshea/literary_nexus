@@ -805,23 +805,23 @@ export default function AIWritingAssistant() {
           </CardHeader>
           <CardContent>
             <Tabs defaultValue="assistance" className="space-y-4">
-              <TabsList className="grid w-full grid-cols-4 lg:grid-cols-8">
-                <TabsTrigger value="assistance">Writing Assistance</TabsTrigger>
-                <TabsTrigger value="analysis">Document Analysis</TabsTrigger>
-                <TabsTrigger value="style">Style Analysis</TabsTrigger>
-                <TabsTrigger value="plot">Plot Analysis</TabsTrigger>
-                <TabsTrigger value="character">Character Voice</TabsTrigger>
-                <TabsTrigger value="realtime">
-                  <Zap className="h-4 w-4 mr-1" />
+              <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-1">
+                <TabsTrigger value="assistance" className="text-xs px-2 py-1">Writing</TabsTrigger>
+                <TabsTrigger value="analysis" className="text-xs px-2 py-1">Analysis</TabsTrigger>
+                <TabsTrigger value="style" className="text-xs px-2 py-1">Style</TabsTrigger>
+                <TabsTrigger value="plot" className="text-xs px-2 py-1">Plot</TabsTrigger>
+                <TabsTrigger value="character" className="text-xs px-2 py-1">Character</TabsTrigger>
+                <TabsTrigger value="realtime" className="text-xs px-2 py-1">
+                  <Zap className="h-3 w-3 mr-0.5" />
                   Real-time
                 </TabsTrigger>
-                <TabsTrigger value="grammar">
-                  <CheckSquare className="h-4 w-4 mr-1" />
+                <TabsTrigger value="grammar" className="text-xs px-2 py-1">
+                  <CheckSquare className="h-3 w-3 mr-0.5" />
                   Grammar
                 </TabsTrigger>
-                <TabsTrigger value="contextgen">
-                  <PenTool className="h-4 w-4 mr-1" />
-                  Context Gen
+                <TabsTrigger value="contextgen" className="text-xs px-2 py-1">
+                  <PenTool className="h-3 w-3 mr-0.5" />
+                  Context
                 </TabsTrigger>
               </TabsList>
               
