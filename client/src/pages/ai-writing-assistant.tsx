@@ -1318,6 +1318,8 @@ export default function AIWritingAssistant() {
                     </>
                   )}
                 </Button>
+                
+                <CustomFieldSection tabName="plot" label="Plot Analysis Focus" />
               </TabsContent>
 
               {/* Character Analysis Tab */}

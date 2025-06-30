@@ -71,6 +71,29 @@ export const passwordResetTokens = pgTable("password_reset_tokens", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// AI Custom Fields table for storing user custom fields across AI tabs
+export const aiCustomFields = pgTable("ai_custom_fields", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  tabName: varchar("tab_name").notNull(), // 'style', 'plot', 'character', 'realtime', 'grammar', 'context'
+  fieldName: varchar("field_name").notNull(),
+  fieldValue: text("field_value").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// AI Favorites table for storing user favorite custom field combinations
+export const aiFavorites = pgTable("ai_favorites", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  tabName: varchar("tab_name").notNull(), // 'style', 'plot', 'character', 'realtime', 'grammar', 'context'
+  favoriteName: varchar("favorite_name").notNull(),
+  favoriteData: jsonb("favorite_data").notNull(), // JSON object containing all field values
+  usageCount: integer("usage_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Books table
 export const books = pgTable("books", {
   id: serial("id").primaryKey(),
@@ -4157,6 +4180,31 @@ export type InsertBulletJournalEntry = z.infer<typeof insertBulletJournalEntrySc
 export type InsertBulletJournalGoal = z.infer<typeof insertBulletJournalGoalSchema>;
 export type InsertGoalProgressUpdate = z.infer<typeof insertGoalProgressUpdateSchema>;
 export type InsertBulletJournalPrompt = z.infer<typeof insertBulletJournalPromptSchema>;
+
+// AI Custom Fields and Favorites Relations
+export const aiCustomFieldsRelations = relations(aiCustomFields, ({ one }) => ({
+  user: one(users, {
+    fields: [aiCustomFields.userId],
+    references: [users.id],
+  }),
+}));
+
+export const aiFavoritesRelations = relations(aiFavorites, ({ one }) => ({
+  user: one(users, {
+    fields: [aiFavorites.userId],
+    references: [users.id],
+  }),
+}));
+
+// AI Custom Fields and Favorites Schemas and Types
+export const insertAiCustomFieldSchema = createInsertSchema(aiCustomFields);
+export const insertAiFavoriteSchema = createInsertSchema(aiFavorites);
+
+export type AiCustomField = typeof aiCustomFields.$inferSelect;
+export type AiFavorite = typeof aiFavorites.$inferSelect;
+
+export type InsertAiCustomField = z.infer<typeof insertAiCustomFieldSchema>;
+export type InsertAiFavorite = z.infer<typeof insertAiFavoriteSchema>;
 
 
 
