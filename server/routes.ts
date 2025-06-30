@@ -18214,19 +18214,14 @@ Keep your response focused, practical, and directly applicable to the text provi
       const contentRequest = {
         draftText: text,
         expansionType: "enhance_description" as const,
-        targetLength: "medium",
-        tone: "analytical",
-        style: "professional",
+        targetLength: "double" as const,
         styleOptions: {
           tone: "formal" as const,
-          complexity: "medium" as const,
           perspective: "third_person" as const,
-          tense: "present" as const,
           voice: "active" as const
         },
         genre: contextType || "general",
-        targetAudience: targetAudience || "writers",
-        additionalInstructions: analysisPrompt
+        targetAudience: targetAudience || "writers"
       };
 
       const result = await aiService.generateContent(fullUser, contentRequest);
@@ -18437,11 +18432,11 @@ Format your response as a structured analysis with clear sections.`;
 
       // Use the working getWritingAssistance method for collaborative editing
       const writingRequest = {
-        text: originalText,
+        text: req.body.originalText,
         assistanceType: 'dialogue' as const,
-        context: `Collaborative editing - Edit type: ${editType}, Changes: ${changes}`,
-        genre: genre || 'general',
-        targetAudience: targetAudience || 'general'
+        context: `Collaborative editing - Edit type: ${req.body.editType}, Changes: ${req.body.changes}`,
+        genre: req.body.genre || 'general',
+        targetAudience: req.body.targetAudience || 'general'
       };
 
       const result = await aiService.getWritingAssistance(fullUser, writingRequest);
@@ -18474,14 +18469,15 @@ Format your response as a structured analysis with clear sections.`;
       try {
         const contentRequest = {
           draftText: `${contextRequest}\n\n${text ? `Text to analyze: "${text.substring(0, 1000)}"` : 'No text provided for analysis.'}`,
-          expansionType: 'analysis',
-          targetLength: 'medium',
-          tone: 'professional',
-          style: 'analytical',
-          styleOptions: {},
+          expansionType: "enhance_description" as const,
+          targetLength: "double" as const,
+          styleOptions: {
+            tone: "maintain_original" as const,
+            perspective: "maintain_original" as const,
+            voice: "maintain_original" as const
+          },
           genre: genre || 'general',
-          targetAudience: targetAudience || 'general',
-          additionalInstructions: `You are an expert writing coach specializing in ${contextType || 'general'} writing. Provide specific, actionable feedback that directly addresses the user's request. Focus on being practical and specific rather than general advice.`
+          targetAudience: targetAudience || 'general'
         };
 
         const aiResponse = await aiService.generateContent(user as any, contentRequest);
