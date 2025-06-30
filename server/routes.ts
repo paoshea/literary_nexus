@@ -18321,7 +18321,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Parse favoriteData for each favorite
       const parsedFavorites = favorites.map(fav => ({
         ...fav,
-        data: JSON.parse(fav.favoriteData)
+        data: typeof fav.favoriteData === 'string' ? JSON.parse(fav.favoriteData) : fav.favoriteData
       }));
       
       res.json(parsedFavorites);
