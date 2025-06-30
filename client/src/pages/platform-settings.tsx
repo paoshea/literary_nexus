@@ -1303,8 +1303,12 @@ function TestZoneWithNotifications() {
         leaderboards: null,
         badgeSystem: null,
         progressAnalytics: null,
+        socialFriends: null,
+        socialMentorship: null,
+        socialChallenges: null,
+        socialSharing: null,
         testsPassed: 0,
-        totalTests: 8
+        totalTests: 12
       };
 
       // Test 1: Quote Streak Tracking
@@ -1431,6 +1435,75 @@ function TestZoneWithNotifications() {
         results.testsPassed++;
       } catch (error) {
         results.progressAnalytics = { status: 'error', message: 'Failed to fetch analytics' };
+      }
+
+      // Test 9: Social Friends System
+      try {
+        const friendsResponse = await apiRequest('GET', '/api/social/friends');
+        const friendsData = await friendsResponse.json();
+        results.socialFriends = {
+          status: 'success',
+          totalFriends: friendsData.friends?.length || 0,
+          pendingRequests: friendsData.pendingRequests || 0,
+          recentActivity: friendsData.recentActivity?.length || 0,
+          message: `${friendsData.friends?.length || 0} friends, ${friendsData.pendingRequests || 0} pending`
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.socialFriends = { status: 'error', message: 'Failed to fetch friends data' };
+      }
+
+      // Test 10: Social Mentorship System
+      try {
+        const mentorshipResponse = await apiRequest('GET', '/api/social/mentorship/available');
+        const mentorshipData = await mentorshipResponse.json();
+        results.socialMentorship = {
+          status: 'success',
+          availableMentors: mentorshipData.mentors?.length || 0,
+          matchingScore: mentorshipData.bestMatch?.compatibilityScore || 0,
+          activeSessions: mentorshipData.activeSessions || 0,
+          message: `${mentorshipData.mentors?.length || 0} mentors available`
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.socialMentorship = { status: 'error', message: 'Failed to fetch mentorship data' };
+      }
+
+      // Test 11: Social Community Challenges
+      try {
+        const challengesResponse = await apiRequest('GET', '/api/social/challenges/active');
+        const challengesData = await challengesResponse.json();
+        results.socialChallenges = {
+          status: 'success',
+          activeChallenges: challengesData.challenges?.length || 0,
+          userParticipation: challengesData.userChallenges?.length || 0,
+          completedChallenges: challengesData.completed || 0,
+          message: `${challengesData.challenges?.length || 0} active challenges`
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.socialChallenges = { status: 'error', message: 'Failed to fetch challenges data' };
+      }
+
+      // Test 12: Social Sharing Features
+      try {
+        const sharingResponse = await apiRequest('POST', '/api/social/share', {
+          contentType: 'achievement',
+          contentId: 'test-achievement',
+          platform: 'internal',
+          message: 'Test sharing functionality'
+        });
+        const sharingData = await sharingResponse.json();
+        results.socialSharing = {
+          status: 'success',
+          shareId: sharingData.shareId || 'test-share',
+          estimatedReach: sharingData.estimatedReach || 0,
+          previewGenerated: sharingData.previewUrl ? true : false,
+          message: `Share created with ${sharingData.estimatedReach || 0} estimated reach`
+        };
+        results.testsPassed++;
+      } catch (error) {
+        results.socialSharing = { status: 'error', message: 'Failed to test sharing functionality' };
       }
 
       setGamificationResults(results);

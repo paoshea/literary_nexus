@@ -1,14 +1,93 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { RealTimeAnalyticsDashboard } from '@/components/real-time-analytics-dashboard';
 import { EnhancedRealTimeDashboard } from '@/components/enhanced-real-time-dashboard';
-import { Activity, Users, BarChart3, TrendingUp, Zap, Globe, Server } from 'lucide-react';
+import { Activity, Users, BarChart3, TrendingUp, Zap, Globe, Server, Wifi, WifiOff } from 'lucide-react';
 
 export default function RealTimeAnalytics() {
   const { user, isAuthenticated, isLoading } = useAuth();
+  const [isConnected, setIsConnected] = useState(false);
+  const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'disconnected' | 'error'>('disconnected');
+  const [liveMetrics, setLiveMetrics] = useState<any>(null);
+  const [mlProcessingStatus, setMlProcessingStatus] = useState<any>(null);
+  const wsRef = useRef<WebSocket | null>(null);
+
+  // WebSocket connection management
+  const connectWebSocket = () => {
+    if (wsRef.current?.readyState === WebSocket.OPEN) return;
+    
+    setConnectionStatus('connecting');
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const wsUrl = `${protocol}//${window.location.host}/ws`;
+    
+    try {
+      wsRef.current = new WebSocket(wsUrl);
+      
+      wsRef.current.onopen = () => {
+        setConnectionStatus('connected');
+        setIsConnected(true);
+        // Subscribe to real-time analytics stream
+        wsRef.current?.send(JSON.stringify({
+          type: 'subscribe',
+          channel: 'analytics',
+          userId: user?.id
+        }));
+      };
+      
+      wsRef.current.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          
+          if (data.type === 'analytics_update') {
+            setLiveMetrics(data.metrics);
+          } else if (data.type === 'ml_processing') {
+            setMlProcessingStatus(data.processing);
+          }
+        } catch (error) {
+          console.error('WebSocket message parsing error:', error);
+        }
+      };
+      
+      wsRef.current.onclose = () => {
+        setConnectionStatus('disconnected');
+        setIsConnected(false);
+        // Auto-reconnect after 3 seconds
+        setTimeout(connectWebSocket, 3000);
+      };
+      
+      wsRef.current.onerror = () => {
+        setConnectionStatus('error');
+        setIsConnected(false);
+      };
+    } catch (error) {
+      setConnectionStatus('error');
+      setIsConnected(false);
+    }
+  };
+
+  const disconnectWebSocket = () => {
+    if (wsRef.current) {
+      wsRef.current.close();
+      wsRef.current = null;
+    }
+    setConnectionStatus('disconnected');
+    setIsConnected(false);
+  };
+
+  // Initialize WebSocket connection on mount
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      connectWebSocket();
+    }
+    
+    return () => {
+      disconnectWebSocket();
+    };
+  }, [isAuthenticated, user]);
 
   if (isLoading) {
     return (
@@ -50,6 +129,55 @@ export default function RealTimeAnalytics() {
         <p className="text-xs sm:text-sm lg:text-base text-muted-foreground mt-1 sm:mt-2">
           Live dashboard updates powered by WebSocket technology
         </p>
+      </div>
+
+      {/* Live Connection Status */}
+      <div className="mb-6">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium flex items-center gap-2">
+              WebSocket Live Streaming
+              {isConnected ? (
+                <Wifi className="h-4 w-4 text-green-500" />
+              ) : (
+                <WifiOff className="h-4 w-4 text-red-500" />
+              )}
+            </CardTitle>
+            <div className="flex gap-2">
+              <Badge 
+                variant={connectionStatus === 'connected' ? 'default' : 'secondary'}
+                className="text-xs"
+              >
+                {connectionStatus}
+              </Badge>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={isConnected ? disconnectWebSocket : connectWebSocket}
+                className="text-xs"
+              >
+                {isConnected ? 'Disconnect' : 'Connect'}
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-xs text-muted-foreground mb-2">
+              Real-time ML processing pipeline with live data streaming
+            </div>
+            {mlProcessingStatus && (
+              <div className="text-xs">
+                <span className="text-green-600">Processing: </span>
+                {mlProcessingStatus.stage || 'Initializing'} - {mlProcessingStatus.progress || 0}%
+              </div>
+            )}
+            {liveMetrics && (
+              <div className="text-xs mt-1">
+                <span className="text-blue-600">Live Metrics: </span>
+                {liveMetrics.activeUsers || 0} users, {liveMetrics.dataPoints || 0} data points
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       {/* Enhanced Feature Overview */}
