@@ -2129,37 +2129,8 @@ export default function AIWritingAssistant() {
                   </div>
                   
                   <Button 
-                    onClick={() => {
-                      if (!contextPrompt.trim() || !contextPrecedingText.trim() || !contextTone.trim() || !contextStyle.trim()) {
-                        toast({
-                          title: "Missing Required Fields",
-                          description: "Please fill in prompt, preceding text, tone, and style fields.",
-                          variant: "destructive",
-                        });
-                        return;
-                      }
-                      
-                      const request: ContextAwareContentRequest = {
-                        prompt: contextPrompt,
-                        context: {
-                          precedingText: contextPrecedingText,
-                          followingText: contextFollowingText || undefined,
-                          documentType: contextDocumentType,
-                          tone: contextTone,
-                          style: contextStyle,
-                        },
-                        generationType,
-                        constraints: {
-                          maxWords,
-                          maintainTone,
-                          preserveStyle,
-                          followPlot,
-                        },
-                      };
-                      
-                      contextAwareGenerationMutation.mutate(request);
-                    }}
-                    disabled={contextAwareGenerationMutation.isPending || !contextPrompt.trim()}
+                    onClick={handleContextGeneration}
+                    disabled={contextAwareGenerationMutation.isPending || !currentText.trim()}
                     className="w-full"
                   >
                     {contextAwareGenerationMutation.isPending ? (
@@ -2288,17 +2259,32 @@ export default function AIWritingAssistant() {
                     </div>
                   </div>
                   
-                  <Button className="w-full" disabled>
-                    <Brain className="h-4 w-4 mr-2" />
-                    Get Context AI Assistance
+                  <Button 
+                    onClick={handleContextAI}
+                    disabled={contextAiMutation.isPending || !contextRequest.trim()}
+                    className="w-full"
+                  >
+                    {contextAiMutation.isPending ? (
+                      <>
+                        <Brain className="h-4 w-4 mr-2 animate-spin" />
+                        Processing...
+                      </>
+                    ) : (
+                      <>
+                        <Brain className="h-4 w-4 mr-2" />
+                        Get Context AI Assistance
+                      </>
+                    )}
                   </Button>
                   
-                  <div className="p-3 bg-amber-50 dark:bg-amber-950/20 rounded-lg">
-                    <p className="text-sm text-amber-800 dark:text-amber-200">
-                      <AlertCircle className="h-4 w-4 inline mr-1" />
-                      Context AI is currently being enhanced. Use other tabs for immediate assistance.
-                    </p>
-                  </div>
+                  {contextAiMutation.data && (
+                    <div className="space-y-3 p-4 border rounded-lg bg-blue-50 dark:bg-blue-950/20">
+                      <h3 className="font-semibold text-blue-900 dark:text-blue-100">AI Context Response</h3>
+                      <div className="p-3 border rounded bg-white dark:bg-gray-800">
+                        <p className="text-sm whitespace-pre-wrap">{contextAiMutation.data.response}</p>
+                      </div>
+                    </div>
+                  )}
                 </div>
                 
                 <CustomFieldSection tabName="context" label="Context AI Preferences" />
