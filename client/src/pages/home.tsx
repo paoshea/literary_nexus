@@ -238,7 +238,7 @@ export default function Home() {
                     </DialogHeader>
                     <div className="space-y-4 pb-4">
                       <div>
-                        <label className="text-sm font-medium">Quote Text *</label>
+                        <label className="text-sm font-medium text-gray-900 dark:text-gray-100">Quote Text *</label>
                         <Textarea
                           placeholder="Enter the quote..."
                           value={quickQuote.quoteText}
@@ -248,7 +248,7 @@ export default function Home() {
                       </div>
                       
                       <div>
-                        <label className="text-sm font-medium">Author *</label>
+                        <label className="text-sm font-medium text-gray-900 dark:text-gray-100">Author *</label>
                         <Select
                           value={quickQuote.author}
                           onValueChange={(value) => setQuickQuote(prev => ({ ...prev, author: value }))}
@@ -269,7 +269,7 @@ export default function Home() {
                       
                       {quickQuote.author === "Custom" && (
                         <div>
-                          <label className="text-sm font-medium">Custom Author *</label>
+                          <label className="text-sm font-medium text-gray-900 dark:text-gray-100">Custom Author *</label>
                           <Input
                             placeholder="Enter author name..."
                             value={quickQuote.customAuthor}
@@ -279,7 +279,7 @@ export default function Home() {
                       )}
                       
                       <div>
-                        <label className="text-sm font-medium">Source</label>
+                        <label className="text-sm font-medium text-gray-900 dark:text-gray-100">Source</label>
                         <Input
                           placeholder="Book, speech, etc. (optional)"
                           value={quickQuote.source}
@@ -288,7 +288,7 @@ export default function Home() {
                       </div>
                       
                       <div>
-                        <label className="text-sm font-medium">Theme</label>
+                        <label className="text-sm font-medium text-gray-900 dark:text-gray-100">Theme</label>
                         <Select
                           value={quickQuote.theme}
                           onValueChange={(value) => setQuickQuote(prev => ({ ...prev, theme: value }))}
@@ -307,7 +307,7 @@ export default function Home() {
                       </div>
                       
                       <div>
-                        <label className="text-sm font-medium">Your Reflection</label>
+                        <label className="text-sm font-medium text-gray-900 dark:text-gray-100">Your Reflection</label>
                         <Textarea
                           placeholder="Why does this quote inspire you? (Leave blank for Nexus One AI reflection)"
                           value={quickQuote.reflection}
