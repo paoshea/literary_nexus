@@ -621,7 +621,7 @@ export default function AIWritingAssistant() {
                     </Button>
                   </div>
                   
-                  {grammarCheckMutation.data && (
+                  {grammarCheckMutation.isSuccess && grammarCheckMutation.data && (
                     <div className="mt-4 border rounded-lg">
                       <div className="p-4 border-b bg-muted/50">
                         <h4 className="font-semibold flex items-center">
@@ -631,9 +631,19 @@ export default function AIWritingAssistant() {
                       </div>
                       <div className="p-4 max-h-96 overflow-y-auto">
                         <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                          {(grammarCheckMutation.data as any).response}
+                          {typeof grammarCheckMutation.data === 'string' 
+                            ? grammarCheckMutation.data 
+                            : grammarCheckMutation.data?.response || 'No grammar analysis results received'}
                         </div>
                       </div>
+                    </div>
+                  )}
+                  
+                  {grammarCheckMutation.isError && (
+                    <div className="mt-4 p-4 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 rounded-lg">
+                      <p className="text-red-800 dark:text-red-200 text-sm">
+                        Failed to get grammar analysis. Please try again.
+                      </p>
                     </div>
                   )}
                 </div>
@@ -703,7 +713,7 @@ export default function AIWritingAssistant() {
                     </Button>
                   </div>
                   
-                  {structureAnalysisMutation.data && (
+                  {structureAnalysisMutation.isSuccess && structureAnalysisMutation.data && (
                     <div className="mt-4 border rounded-lg">
                       <div className="p-4 border-b bg-muted/50">
                         <h4 className="font-semibold flex items-center">
@@ -786,7 +796,7 @@ export default function AIWritingAssistant() {
                     </Button>
                   </div>
                   
-                  {enhancementMutation.data && (
+                  {enhancementMutation.isSuccess && enhancementMutation.data && (
                     <div className="mt-4 border rounded-lg">
                       <div className="p-4 border-b bg-muted/50">
                         <h4 className="font-semibold flex items-center">
@@ -880,7 +890,7 @@ export default function AIWritingAssistant() {
                     </Button>
                   </div>
                   
-                  {collaborationMutation.data && (
+                  {collaborationMutation.isSuccess && collaborationMutation.data && (
                     <div className="mt-4 border rounded-lg">
                       <div className="p-4 border-b bg-muted/50">
                         <h4 className="font-semibold flex items-center">
