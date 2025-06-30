@@ -304,7 +304,7 @@ export default function AIWritingAssistant() {
 
         {/* AI Analysis Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-7">
+          <TabsList className="grid w-full grid-cols-6">
             <TabsTrigger value="context" className="flex items-center gap-2">
               <MessageSquare className="h-4 w-4" />
               Context AI
@@ -328,10 +328,6 @@ export default function AIWritingAssistant() {
             <TabsTrigger value="collaboration" className="flex items-center gap-2">
               <Users className="h-4 w-4" />
               Collaborate
-            </TabsTrigger>
-            <TabsTrigger value="favorites" className="flex items-center gap-2">
-              <Star className="h-4 w-4" />
-              Test Zone Favorites
             </TabsTrigger>
           </TabsList>
 
@@ -884,60 +880,7 @@ export default function AIWritingAssistant() {
             </Card>
           </TabsContent>
 
-          {/* Test Zone Favorites Tab */}
-          <TabsContent value="favorites" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Star className="h-5 w-5" />
-                  Test Zone Favorites
-                </CardTitle>
-                <CardDescription>
-                  View and manage your saved custom settings for all AI tools
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid gap-4">
-                  {Array.isArray(favorites) && favorites.length === 0 ? (
-                    <div className="text-center py-8 text-gray-500">
-                      <Star className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                      <p>No favorites saved yet</p>
-                      <p className="text-sm">Use the "Save as Custom" button in any tab to save your settings</p>
-                    </div>
-                  ) : (
-                    Array.isArray(favorites) && favorites.map((favorite: any) => (
-                      <div key={favorite.id} className="border rounded-lg p-4 space-y-2">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <h4 className="font-medium">{favorite.name}</h4>
-                            <p className="text-sm text-gray-600">{favorite.description}</p>
-                            <p className="text-xs text-gray-500 capitalize">{favorite.category} settings</p>
-                          </div>
-                          <div className="flex gap-2">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => loadFavoriteSettings(favorite)}
-                            >
-                              Load Settings
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => deleteFavoriteMutation.mutate(favorite.id)}
-                              disabled={deleteFavoriteMutation.isPending}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+
         </Tabs>
 
         {/* Save Favorite Dialog */}
