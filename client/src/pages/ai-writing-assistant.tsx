@@ -1540,58 +1540,7 @@ export default function AIWritingAssistant() {
                 <CustomFieldSection tabName="grammar" label="Grammar Focus" />
               </TabsContent>
 
-              {/* Context Generation Tab */}
-              <TabsContent value="context" className="space-y-4">
-                <div>
-                  <label className="text-sm font-medium mb-2 block">Generation Type</label>
-                  <Select value={contextGenType} onValueChange={setContextGenType}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select content generation type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="continuation">Story Continuation</SelectItem>
-                      <SelectItem value="dialogue">Dialogue Generation</SelectItem>
-                      <SelectItem value="description">Scene Description</SelectItem>
-                      <SelectItem value="transition">Transition Text</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                
-                <div>
-                  <label className="text-sm font-medium mb-2 block">Word Limit</label>
-                  <Select value={contextWordLimit} onValueChange={setContextWordLimit}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select word limit" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="100">100 words</SelectItem>
-                      <SelectItem value="250">250 words</SelectItem>
-                      <SelectItem value="500">500 words</SelectItem>
-                      <SelectItem value="1000">1000 words</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                
-                <Button 
-                  onClick={handleContextGeneration}
-                  disabled={contextAwareGenerationMutation.isPending || !currentText.trim()}
-                  className="w-full"
-                >
-                  {contextAwareGenerationMutation.isPending ? (
-                    <>
-                      <PenTool className="h-4 w-4 mr-2 animate-spin" />
-                      Generating Content...
-                    </>
-                  ) : (
-                    <>
-                      <PenTool className="h-4 w-4 mr-2" />
-                      Generate Content
-                    </>
-                  )}
-                </Button>
-                
-                <CustomFieldSection tabName="context" label="Context Style" />
-              </TabsContent>
+
             </Tabs>
           </CardContent>
         </Card>
