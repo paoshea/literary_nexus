@@ -441,10 +441,7 @@ export default function AIWritingAssistant() {
 
   const characterVoiceAnalysisMutation = useMutation({
     mutationFn: async (data: { text: string; characterName: string; characterProfile?: any; previousDialogue?: string[] }) => {
-      return apiRequest("/api/ai/analyze-character-voice", {
-        method: 'POST',
-        body: JSON.stringify(data),
-      });
+      return apiRequest("/api/ai/analyze-character-voice", data);
     },
     onSuccess: () => {
       toast({
@@ -472,8 +469,7 @@ export default function AIWritingAssistant() {
       includeCharacterAnalysis?: boolean;
       characterList?: string[];
     }) => {
-      const response = await apiRequest("POST", "/api/ai/enhance-content", data);
-      return response.json();
+      return apiRequest("/api/ai/enhance-content", data);
     },
     onSuccess: () => {
       toast({
@@ -495,8 +491,7 @@ export default function AIWritingAssistant() {
   // Real-time writing analysis mutation
   const realTimeAnalysisMutation = useMutation({
     mutationFn: async (request: RealTimeAnalysisRequest): Promise<RealTimeAnalysisResponse> => {
-      const response = await apiRequest("POST", "/api/ai/real-time-analysis", request);
-      return response.json();
+      return apiRequest("/api/ai/real-time-analysis", request);
     },
     onSuccess: (data) => {
       toast({
@@ -516,8 +511,7 @@ export default function AIWritingAssistant() {
   // Advanced grammar check mutation
   const grammarCheckMutation = useMutation({
     mutationFn: async (text: string): Promise<AdvancedGrammarCheck> => {
-      const response = await apiRequest("POST", "/api/ai/grammar-check", { text });
-      return response.json();
+      return apiRequest("/api/ai/grammar-check", { text });
     },
     onSuccess: (data) => {
       toast({
@@ -537,8 +531,7 @@ export default function AIWritingAssistant() {
   // Context-aware content generation mutation
   const contextAwareGenerationMutation = useMutation({
     mutationFn: async (request: ContextAwareContentRequest): Promise<ContextAwareContentResponse> => {
-      const response = await apiRequest("POST", "/api/ai/generate-context-aware", request);
-      return response.json();
+      return apiRequest("/api/ai/generate-context-aware", request);
     },
     onSuccess: (data) => {
       toast({
