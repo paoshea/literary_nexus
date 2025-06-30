@@ -517,9 +517,12 @@ export default function AIWritingAssistant() {
           </CardHeader>
           <CardContent>
             <Tabs defaultValue="assistance" className="space-y-4">
-              <TabsList className="grid w-full grid-cols-2">
+              <TabsList className="grid w-full grid-cols-5">
                 <TabsTrigger value="assistance">Writing Assistance</TabsTrigger>
                 <TabsTrigger value="analysis">Document Analysis</TabsTrigger>
+                <TabsTrigger value="style">Style Analysis</TabsTrigger>
+                <TabsTrigger value="plot">Plot Analysis</TabsTrigger>
+                <TabsTrigger value="character">Character Voice</TabsTrigger>
               </TabsList>
               
               <TabsContent value="assistance" className="space-y-4">
