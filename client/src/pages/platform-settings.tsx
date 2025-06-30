@@ -36,6 +36,7 @@ function TestZoneWithNotifications() {
   const [tagUsageResults, setTagUsageResults] = useState<any>(null);
   const [themeResults, setThemeResults] = useState<any>(null);
   const [publishingResults, setPublishingResults] = useState<any>(null);
+  const [favoritesResults, setFavoritesResults] = useState<any>(null);
   const [templates, setTemplates] = useState<any[]>([]);
   const [loading, setLoading] = useState<string | null>(null);
   const [isLoadingTagUsage, setIsLoadingTagUsage] = useState(false);
@@ -1886,6 +1887,10 @@ function TestZoneWithNotifications() {
           <TabsTrigger value="publish" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
             <BookOpen className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
             <span className="text-center leading-tight sm:leading-normal">Publish</span>
+          </TabsTrigger>
+          <TabsTrigger value="favorites" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 h-auto min-h-[3rem] sm:min-h-[2.5rem]">
+            <Star className="h-4 w-4 sm:h-4 sm:w-4 shrink-0" />
+            <span className="text-center leading-tight sm:leading-normal">Favorites</span>
           </TabsTrigger>
 
         </TabsList>
