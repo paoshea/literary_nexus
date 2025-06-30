@@ -18373,14 +18373,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Testing endpoints for Platform Owner favorites backend testing (no authentication required)
   app.post('/api/ai/custom-fields/test', async (req, res) => {
     try {
-      const { userId, fieldName, fieldValue } = req.body;
+      const { userId, fieldName, fieldValue, tabName } = req.body;
       
-      // Use correct storage method
+      // Use correct storage method with proper typing
       const result = await storage.saveAiCustomField({
         userId: userId || '1',
+        tabName: tabName || 'test',
         fieldName: fieldName || 'testField',
-        fieldValue: fieldValue || 'testValue',
-        fieldType: 'string'
+        fieldValue: fieldValue || 'testValue'
       });
       
       res.json({ success: true, id: result.id });
@@ -18424,7 +18424,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { userId } = req.params;
       
       // Get favorites from storage with correct parameters
-      const favorites = await storage.getAiFavorites(parseInt(userId) || 1, undefined, 10);
+      const favorites = await storage.getAiFavorites(userId, undefined, 10);
       
       res.json(favorites);
     } catch (error) {
@@ -18435,8 +18435,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/ai/schema-verify', async (req, res) => {
     try {
       // Check if tables exist by attempting to query them
-      const customFields = await storage.getAiCustomFields(1, 5);
-      const favorites = await storage.getAiFavorites(1, undefined, 5);
+      const customFields = await storage.getAiCustomFields('1', 5);
+      const favorites = await storage.getAiFavorites('1', undefined, 5);
       
       res.json({ 
         tablesExist: true, 
@@ -18453,7 +18453,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-
+  // Setup Vite middleware for development (after all API routes)
+  if (process.env.NODE_ENV === 'development') {
+    const { setupVite } = await import('./vite');
+    await setupVite(app, httpServer);
+  }
 
   return httpServer;
 }
