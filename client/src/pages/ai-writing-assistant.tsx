@@ -319,13 +319,17 @@ export default function AIWritingAssistant() {
                 </Button>
                 
                 {contextAiMutation.data && (
-                  <div className="mt-4 p-4 bg-muted rounded-lg">
-                    <h4 className="font-semibold mb-2 flex items-center">
-                      <Bot className="w-4 h-4 mr-2" />
-                      AI Analysis & Recommendations
-                    </h4>
-                    <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                      {(contextAiMutation.data as any).response}
+                  <div className="mt-4 border rounded-lg">
+                    <div className="p-4 border-b bg-muted/50">
+                      <h4 className="font-semibold flex items-center">
+                        <Bot className="w-4 h-4 mr-2" />
+                        AI Analysis & Recommendations
+                      </h4>
+                    </div>
+                    <div className="p-4 max-h-96 overflow-y-auto">
+                      <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                        {(contextAiMutation.data as any).response}
+                      </div>
                     </div>
                   </div>
                 )}
@@ -388,13 +392,17 @@ export default function AIWritingAssistant() {
                   </Button>
                   
                   {contextAiMutation.data && (
-                    <div className="mt-4 p-4 bg-muted rounded-lg">
-                      <h4 className="font-semibold mb-2 flex items-center">
-                        <Palette className="w-4 h-4 mr-2" />
-                        Style Analysis Results
-                      </h4>
-                      <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                        {(contextAiMutation.data as any).response}
+                    <div className="mt-4 border rounded-lg">
+                      <div className="p-4 border-b bg-muted/50">
+                        <h4 className="font-semibold flex items-center">
+                          <Palette className="w-4 h-4 mr-2" />
+                          Style Analysis Results
+                        </h4>
+                      </div>
+                      <div className="p-4 max-h-96 overflow-y-auto">
+                        <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                          {(contextAiMutation.data as any).response}
+                        </div>
                       </div>
                     </div>
                   )}
@@ -436,34 +444,41 @@ export default function AIWritingAssistant() {
                   </Button>
                   
                   {grammarCheckMutation.data && (
-                    <div className="mt-4 p-4 bg-muted rounded-lg">
-                      <h4 className="font-semibold mb-2">Grammar Check Results</h4>
-                      <div className="space-y-3">
-                        {(grammarCheckMutation.data as any).suggestions?.map((suggestion: any, index: number) => (
-                          <div key={index} className="p-3 border rounded-lg bg-background">
-                            <div className="mb-2">
-                              <span className="inline-block px-2 py-1 text-xs bg-red-100 text-red-800 rounded mb-2">
-                                {suggestion.type || 'Grammar'}
-                              </span>
-                              <p className="text-sm"><strong>Original:</strong> "{suggestion.original}"</p>
+                    <div className="mt-4 border rounded-lg">
+                      <div className="p-4 border-b bg-muted/50">
+                        <h4 className="font-semibold flex items-center">
+                          <CheckCircle className="w-4 h-4 mr-2" />
+                          Grammar Check Results
+                        </h4>
+                      </div>
+                      <div className="p-4 max-h-96 overflow-y-auto">
+                        <div className="space-y-3">
+                          {(grammarCheckMutation.data as any).suggestions?.map((suggestion: any, index: number) => (
+                            <div key={index} className="p-3 border rounded-lg bg-background">
+                              <div className="mb-2">
+                                <span className="inline-block px-2 py-1 text-xs bg-red-100 text-red-800 rounded mb-2">
+                                  {suggestion.type || 'Grammar'}
+                                </span>
+                                <p className="text-sm"><strong>Original:</strong> "{suggestion.original}"</p>
+                              </div>
+                              <p className="text-sm text-green-700 dark:text-green-300">
+                                <strong>Suggestion:</strong> "{suggestion.suggestion}"
+                              </p>
+                              <p className="text-xs text-muted-foreground mt-2">
+                                {suggestion.explanation}
+                              </p>
+                              <div className="mt-2 text-xs text-blue-600">
+                                Confidence: {Math.round((suggestion.confidence || 0) * 100)}%
+                              </div>
                             </div>
-                            <p className="text-sm text-green-700 dark:text-green-300">
-                              <strong>Suggestion:</strong> "{suggestion.suggestion}"
-                            </p>
-                            <p className="text-xs text-muted-foreground mt-2">
-                              {suggestion.explanation}
-                            </p>
-                            <div className="mt-2 text-xs text-blue-600">
-                              Confidence: {Math.round((suggestion.confidence || 0) * 100)}%
+                          ))}
+                          {(grammarCheckMutation.data as any).summary && (
+                            <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                              <p className="text-sm font-medium">Overall Score: {(grammarCheckMutation.data as any).overallScore}/100</p>
+                              <p className="text-sm text-muted-foreground mt-1">{(grammarCheckMutation.data as any).summary}</p>
                             </div>
-                          </div>
-                        ))}
-                        {(grammarCheckMutation.data as any).summary && (
-                          <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                            <p className="text-sm font-medium">Overall Score: {(grammarCheckMutation.data as any).overallScore}/100</p>
-                            <p className="text-sm text-muted-foreground mt-1">{(grammarCheckMutation.data as any).summary}</p>
-                          </div>
-                        )}
+                          )}
+                        </div>
                       </div>
                     </div>
                   )}
@@ -528,13 +543,17 @@ export default function AIWritingAssistant() {
                   </Button>
                   
                   {contextAiMutation.data && (
-                    <div className="mt-4 p-4 bg-muted rounded-lg">
-                      <h4 className="font-semibold mb-2 flex items-center">
-                        <FileText className="w-4 h-4 mr-2" />
-                        Structure Analysis Results
-                      </h4>
-                      <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                        {(contextAiMutation.data as any).response}
+                    <div className="mt-4 border rounded-lg">
+                      <div className="p-4 border-b bg-muted/50">
+                        <h4 className="font-semibold flex items-center">
+                          <FileText className="w-4 h-4 mr-2" />
+                          Structure Analysis Results
+                        </h4>
+                      </div>
+                      <div className="p-4 max-h-96 overflow-y-auto">
+                        <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                          {(contextAiMutation.data as any).response}
+                        </div>
                       </div>
                     </div>
                   )}
