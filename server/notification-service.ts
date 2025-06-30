@@ -1,4 +1,5 @@
 import { DatabaseStorage } from './storage';
+import { db } from './db'; // Import database connection directly
 import { users, notifications, userNotificationSettings } from '../shared/schema';
 import { eq, and, desc, gte, lte } from 'drizzle-orm';
 
@@ -107,7 +108,7 @@ class NotificationService {
     };
 
     // Store in database
-    await this.storage.db.insert(notifications).values({
+    await db.insert(notifications).values({
       id: newNotification.id,
       userId: newNotification.userId,
       type: newNotification.type,
@@ -506,6 +507,58 @@ class NotificationService {
           .where(eq(notifications.id, notification.id));
       }
     }
+  }
+
+  /**
+   * Notify about Family Book contribution
+   */
+  async notifyFamilyBookContribution(userId: number, contributorName: string, quoteText: string, bookTitle: string): Promise<void> {
+    await this.createNotification({
+      userId,
+      type: 'milestone',
+      title: 'New Family Book Contribution',
+      message: `${contributorName} added a new quote to "${bookTitle}": "${quoteText.substring(0, 100)}${quoteText.length > 100 ? '...' : ''}"`,
+      priority: 'normal',
+      isRead: false,
+      data: {
+        bookTitle,
+        contributorName,
+        quoteText
+      }
+    });
+  }
+
+  /**
+   * Notify about platform events
+   */
+  async notifyPlatformEvent(userId: number, eventType: string, eventData: any): Promise<void> {
+    await this.createNotification({
+      userId,
+      type: 'milestone',
+      title: 'Platform Event',
+      message: `Platform event: ${eventType}`,
+      priority: 'normal',
+      isRead: false,
+      data: eventData
+    });
+  }
+
+  /**
+   * Notify about new user signup
+   */
+  async notifyNewUserSignup(userId: number, userEmail: string): Promise<void> {
+    await this.createNotification({
+      userId,
+      type: 'milestone',
+      title: 'Welcome to BookBridge',
+      message: `Welcome ${userEmail}! Your account has been created successfully.`,
+      priority: 'normal',
+      isRead: false,
+      data: {
+        userEmail,
+        signupDate: new Date()
+      }
+    });
   }
 }
 
