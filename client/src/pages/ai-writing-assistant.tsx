@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import AITagSuggestions from "@/components/ai-tag-suggestions";
@@ -17,9 +18,12 @@ import {
   Palette, 
   Users, 
   Zap, 
-  CheckSquare, 
-  PenTool, 
-  MessageSquare, 
+  CheckSquare,
+  CheckCircle,
+  MessageSquare,
+  FileText,
+  Bot, 
+  PenTool,
   Eye, 
   BarChart3,
   Star,
@@ -27,7 +31,6 @@ import {
   ThumbsUp,
   ThumbsDown,
   Sparkles, 
-  FileText, 
   CheckCircle, 
   XCircle,
   Lightbulb,
@@ -341,10 +344,11 @@ export default function AIWritingAssistant() {
   const [followPlot, setFollowPlot] = useState(true);
 
   // Additional state for new tab controls
+  const [activeTab, setActiveTab] = useState("context");
   const [styleAnalysisType, setStyleAnalysisType] = useState("tone");
   const [plotAnalysisType, setPlotAnalysisType] = useState("structure");
-  const [characterAnalysisType, setCharacterAnalysisType] = useState("voice");
   const [grammarCheckLevel, setGrammarCheckLevel] = useState("basic");
+  const [characterAnalysisType, setCharacterAnalysisType] = useState("voice");
   const [contextGenType, setContextGenType] = useState("continuation");
   const [contextWordLimit, setContextWordLimit] = useState("250");
   const [contextRequest, setContextRequest] = useState("");

@@ -18243,6 +18243,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           targetLength: 'medium',
           tone: 'professional',
           style: 'analytical',
+          styleOptions: {},
           genre: genre || 'general',
           targetAudience: targetAudience || 'general',
           additionalInstructions: `You are an expert writing coach specializing in ${contextType || 'general'} writing. Provide specific, actionable feedback that directly addresses the user's request. Focus on being practical and specific rather than general advice.`
