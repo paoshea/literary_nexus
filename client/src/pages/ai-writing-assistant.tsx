@@ -786,7 +786,7 @@ export default function AIWritingAssistant() {
 
   // Context-aware content generation mutation
   const contextAwareGenerationMutation = useMutation({
-    mutationFn: async (request: ContextAwareContentRequest): Promise<ContextAwareContentResponse> => {
+    mutationFn: async (request: any) => {
       const response = await apiRequest("POST", "/api/ai/context-generation", request);
       return response.json();
     },
@@ -830,8 +830,8 @@ export default function AIWritingAssistant() {
 
   // Context AI assistance mutation
   const contextAiMutation = useMutation({
-    mutationFn: async (request: { contextRequest: string; contextType: string; targetAudience?: string; genre?: string }) => {
-      const response = await apiRequest("POST", "/api/ai/context-assistance", request);
+    mutationFn: async (request: { request: string; type: string; targetAudience?: string; genre?: string }) => {
+      const response = await apiRequest("POST", "/api/ai/context-ai", request);
       return response.json();
     },
     onSuccess: () => {
@@ -1055,8 +1055,8 @@ export default function AIWritingAssistant() {
     }
 
     contextAiMutation.mutate({
-      contextRequest: contextRequest,
-      contextType: contextType,
+      request: contextRequest,
+      type: contextType,
       targetAudience: targetAudience,
       genre: genre
     });
