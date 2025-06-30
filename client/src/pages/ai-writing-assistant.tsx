@@ -92,7 +92,7 @@ export default function AIWritingAssistant() {
       targetAudience: string; 
     }) => {
       const response = await apiRequest("POST", "/api/ai/context-ai", request);
-      return response;
+      return await response.json();
     },
     onSuccess: () => {
       toast({
@@ -118,7 +118,7 @@ export default function AIWritingAssistant() {
       targetAudience: string;
     }) => {
       const response = await apiRequest("POST", "/api/ai/style-analysis", request);
-      return response;
+      return await response.json();
     },
     onSuccess: () => {
       toast({
@@ -135,7 +135,7 @@ export default function AIWritingAssistant() {
       checkLevel: string;
     }) => {
       const response = await apiRequest("POST", "/api/ai/grammar-check", request);
-      return response;
+      return await response.json();
     },
     onSuccess: () => {
       toast({
@@ -152,7 +152,7 @@ export default function AIWritingAssistant() {
       analysisType: string;
     }) => {
       const response = await apiRequest("POST", "/api/ai/structure-analysis", request);
-      return response;
+      return await response.json();
     },
     onSuccess: () => {
       toast({
@@ -169,7 +169,7 @@ export default function AIWritingAssistant() {
       enhancementType: string;
     }) => {
       const response = await apiRequest("POST", "/api/ai/enhancement", request);
-      return response;
+      return await response.json();
     },
     onSuccess: () => {
       toast({
