@@ -136,6 +136,115 @@ export interface ContentSuggestion {
   reasoning: string;
 }
 
+// Phase 1: Content Analysis & Enhancement Types
+export interface StyleAnalysisRequest {
+  text: string;
+  targetGenre: string;
+  targetTone: 'formal' | 'casual' | 'conversational' | 'academic' | 'creative';
+  targetAudience: string;
+  currentStyle?: StyleProfile;
+}
+
+export interface StyleProfile {
+  tone: string;
+  formality: number; // 1-10 scale
+  complexity: number; // 1-10 scale
+  voiceConsistency: number; // 1-10 scale
+  genreAlignment: number; // 1-10 scale
+}
+
+export interface StyleAdaptationResponse {
+  currentProfile: StyleProfile;
+  targetProfile: StyleProfile;
+  adaptedText: string;
+  adaptationChanges: Array<{
+    type: 'tone' | 'formality' | 'complexity' | 'voice';
+    original: string;
+    adapted: string;
+    reasoning: string;
+  }>;
+  alignmentScore: number; // How well adapted text matches target
+}
+
+export interface PlotAnalysisRequest {
+  text: string;
+  genre: string;
+  plotType?: 'three-act' | 'hero-journey' | 'mystery' | 'romance' | 'custom';
+  characterList?: string[];
+  previousChapters?: string[];
+}
+
+export interface PlotIssue {
+  type: 'plot_hole' | 'timeline_inconsistency' | 'character_inconsistency' | 'pacing_issue' | 'logic_gap';
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  location: string; // Reference to where in text
+  description: string;
+  suggestion: string;
+  confidence: number; // 0-1 scale
+}
+
+export interface PlotAnalysisResponse {
+  overallCoherence: number; // 1-10 scale
+  plotStructure: {
+    actBreakdown: Array<{
+      act: number;
+      startPercent: number;
+      endPercent: number;
+      purpose: string;
+      effectiveness: number; // 1-10 scale
+    }>;
+    pacing: {
+      overall: number; // 1-10 scale
+      sections: Array<{
+        section: string;
+        pace: 'slow' | 'moderate' | 'fast' | 'rushed';
+        recommendation: string;
+      }>;
+    };
+  };
+  characterConsistency: Array<{
+    character: string;
+    consistencyScore: number; // 1-10 scale
+    issues: string[];
+  }>;
+  timelineAnalysis: {
+    consistency: number; // 1-10 scale
+    gaps: string[];
+    conflicts: string[];
+  };
+  plotIssues: PlotIssue[];
+  recommendations: string[];
+}
+
+export interface CharacterVoiceRequest {
+  text: string;
+  characterName: string;
+  characterProfile?: {
+    personality: string;
+    background: string;
+    speechPatterns: string[];
+    vocabulary: string;
+  };
+  previousDialogue?: string[];
+}
+
+export interface CharacterVoiceResponse {
+  consistencyScore: number; // 1-10 scale
+  voiceProfile: {
+    tone: string;
+    formalityLevel: number;
+    vocabularyComplexity: number;
+    speechPatterns: string[];
+    emotionalRange: string[];
+  };
+  inconsistencies: Array<{
+    text: string;
+    issue: string;
+    suggestion: string;
+  }>;
+  enhancedDialogue: string;
+}
+
 export interface AIMetadata {
   aiModel: string;
   tokensUsed: number;
@@ -838,6 +947,378 @@ class AIService {
       case 'long': return 2000;
       case 'very-long': return 3000;
       default: return 1000;
+    }
+  }
+
+  // Phase 1: Content Analysis & Enhancement Methods
+
+  /**
+   * Analyze and adapt writing style to match target genre, tone, and audience
+   */
+  async analyzeAndAdaptStyle(user: User, request: StyleAnalysisRequest): Promise<StyleAdaptationResponse> {
+    const startTime = Date.now();
+    try {
+      const { client, provider, model } = await this.getUserAIClient(user);
+      
+      // First, analyze current style
+      const styleAnalysisPrompt = `You are a professional writing style analyst. Analyze the following text and provide a detailed style profile.
+
+Text to analyze: "${request.text}"
+
+Target specifications:
+- Genre: ${request.targetGenre}
+- Tone: ${request.targetTone}
+- Audience: ${request.targetAudience}
+
+Respond with JSON in this exact format:
+{
+  "currentProfile": {
+    "tone": "current tone description",
+    "formality": 7,
+    "complexity": 6,
+    "voiceConsistency": 8,
+    "genreAlignment": 5
+  },
+  "targetProfile": {
+    "tone": "target tone description",
+    "formality": 8,
+    "complexity": 7,
+    "voiceConsistency": 9,
+    "genreAlignment": 9
+  },
+  "adaptedText": "rewritten text that matches target style",
+  "adaptationChanges": [
+    {
+      "type": "tone",
+      "original": "original phrase",
+      "adapted": "adapted phrase",
+      "reasoning": "explanation for change"
+    }
+  ],
+  "alignmentScore": 0.85
+}`;
+
+      const response = await this.makeAICall(client, provider, model, [
+        {
+          role: "system",
+          content: styleAnalysisPrompt
+        },
+        {
+          role: "user",
+          content: `Analyze and adapt this text for ${request.targetGenre} genre with ${request.targetTone} tone for ${request.targetAudience} audience.`
+        }
+      ], 2000, true);
+
+      const result = this.safeJsonParse<StyleAdaptationResponse>(response.content, {
+        currentProfile: {
+          tone: "neutral",
+          formality: 5,
+          complexity: 5,
+          voiceConsistency: 5,
+          genreAlignment: 5
+        },
+        targetProfile: {
+          tone: request.targetTone,
+          formality: 7,
+          complexity: 6,
+          voiceConsistency: 8,
+          genreAlignment: 8
+        },
+        adaptedText: request.text,
+        adaptationChanges: [],
+        alignmentScore: 0.7
+      });
+
+      return result;
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Style Analysis Error:', error);
+      throw new Error(`Style analysis failed: ${errorMessage}`);
+    }
+  }
+
+  /**
+   * Comprehensive plot analysis for coherence, structure, and character consistency
+   */
+  async analyzePlotStructure(user: User, request: PlotAnalysisRequest): Promise<PlotAnalysisResponse> {
+    const startTime = Date.now();
+    try {
+      const { client, provider, model } = await this.getUserAIClient(user);
+      
+      const plotAnalysisPrompt = `You are a professional story analyst and developmental editor. Analyze the plot structure, character consistency, timeline, and overall coherence of the provided text.
+
+Text to analyze: "${request.text}"
+
+Genre: ${request.genre}
+Plot type: ${request.plotType || 'three-act'}
+Characters: ${request.characterList?.join(', ') || 'Not specified'}
+
+Provide comprehensive analysis in JSON format:
+{
+  "overallCoherence": 8,
+  "plotStructure": {
+    "actBreakdown": [
+      {
+        "act": 1,
+        "startPercent": 0,
+        "endPercent": 25,
+        "purpose": "Setup and introduction",
+        "effectiveness": 7
+      }
+    ],
+    "pacing": {
+      "overall": 7,
+      "sections": [
+        {
+          "section": "Opening",
+          "pace": "moderate",
+          "recommendation": "Consider adding more tension"
+        }
+      ]
+    }
+  },
+  "characterConsistency": [
+    {
+      "character": "Main Character",
+      "consistencyScore": 8,
+      "issues": ["Minor personality shift in chapter 3"]
+    }
+  ],
+  "timelineAnalysis": {
+    "consistency": 9,
+    "gaps": [],
+    "conflicts": []
+  },
+  "plotIssues": [
+    {
+      "type": "plot_hole",
+      "severity": "medium",
+      "location": "Chapter 2, paragraph 3",
+      "description": "Character motivation unclear",
+      "suggestion": "Add backstory or internal monologue",
+      "confidence": 0.8
+    }
+  ],
+  "recommendations": ["Strengthen character arcs", "Improve pacing in middle section"]
+}`;
+
+      const response = await this.makeAICall(client, provider, model, [
+        {
+          role: "system",
+          content: plotAnalysisPrompt
+        },
+        {
+          role: "user",
+          content: `Analyze this ${request.genre} story for plot structure, character consistency, and narrative coherence.`
+        }
+      ], 2500, true);
+
+      const result = this.safeJsonParse<PlotAnalysisResponse>(response.content, {
+        overallCoherence: 7,
+        plotStructure: {
+          actBreakdown: [
+            {
+              act: 1,
+              startPercent: 0,
+              endPercent: 25,
+              purpose: "Setup",
+              effectiveness: 7
+            }
+          ],
+          pacing: {
+            overall: 7,
+            sections: [
+              {
+                section: "Overall",
+                pace: "moderate",
+                recommendation: "Analysis in progress"
+              }
+            ]
+          }
+        },
+        characterConsistency: [],
+        timelineAnalysis: {
+          consistency: 8,
+          gaps: [],
+          conflicts: []
+        },
+        plotIssues: [],
+        recommendations: ["Continue developing the story"]
+      });
+
+      return result;
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Plot Analysis Error:', error);
+      throw new Error(`Plot analysis failed: ${errorMessage}`);
+    }
+  }
+
+  /**
+   * Analyze character voice consistency and enhance dialogue
+   */
+  async analyzeCharacterVoice(user: User, request: CharacterVoiceRequest): Promise<CharacterVoiceResponse> {
+    const startTime = Date.now();
+    try {
+      const { client, provider, model } = await this.getUserAIClient(user);
+      
+      const voiceAnalysisPrompt = `You are a character voice specialist and dialogue coach. Analyze the character's voice consistency and enhance their dialogue.
+
+Character: ${request.characterName}
+Text/Dialogue: "${request.text}"
+Character Profile: ${JSON.stringify(request.characterProfile || {})}
+Previous Dialogue Context: ${request.previousDialogue?.join('\n') || 'None provided'}
+
+Analyze voice consistency and provide enhanced dialogue in JSON format:
+{
+  "consistencyScore": 8,
+  "voiceProfile": {
+    "tone": "friendly yet authoritative",
+    "formalityLevel": 6,
+    "vocabularyComplexity": 7,
+    "speechPatterns": ["uses metaphors", "asks rhetorical questions"],
+    "emotionalRange": ["confident", "empathetic", "occasionally stern"]
+  },
+  "inconsistencies": [
+    {
+      "text": "specific dialogue that's inconsistent",
+      "issue": "too formal for this character",
+      "suggestion": "make more casual and direct"
+    }
+  ],
+  "enhancedDialogue": "improved version of the dialogue"
+}`;
+
+      const response = await this.makeAICall(client, provider, model, [
+        {
+          role: "system",
+          content: voiceAnalysisPrompt
+        },
+        {
+          role: "user",
+          content: `Analyze and enhance the voice consistency for ${request.characterName}.`
+        }
+      ], 1500, true);
+
+      const result = this.safeJsonParse<CharacterVoiceResponse>(response.content, {
+        consistencyScore: 7,
+        voiceProfile: {
+          tone: "neutral",
+          formalityLevel: 5,
+          vocabularyComplexity: 5,
+          speechPatterns: [],
+          emotionalRange: ["neutral"]
+        },
+        inconsistencies: [],
+        enhancedDialogue: request.text
+      });
+
+      return result;
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Character Voice Analysis Error:', error);
+      throw new Error(`Character voice analysis failed: ${errorMessage}`);
+    }
+  }
+
+  /**
+   * Comprehensive content enhancement combining style, plot, and character analysis
+   */
+  async enhanceContentComprehensively(user: User, text: string, options: {
+    genre: string;
+    targetTone: 'formal' | 'casual' | 'conversational' | 'academic' | 'creative';
+    targetAudience: string;
+    includeStyleAnalysis?: boolean;
+    includePlotAnalysis?: boolean;
+    includeCharacterAnalysis?: boolean;
+    characterList?: string[];
+  }): Promise<{
+    originalText: string;
+    enhancedText: string;
+    styleAnalysis?: StyleAdaptationResponse;
+    plotAnalysis?: PlotAnalysisResponse;
+    characterAnalysis?: CharacterVoiceResponse[];
+    overallImprovements: string[];
+    confidenceScore: number;
+  }> {
+    const startTime = Date.now();
+    const results: any = {
+      originalText: text,
+      enhancedText: text,
+      overallImprovements: [],
+      confidenceScore: 0.8
+    };
+
+    try {
+      // Style analysis and adaptation
+      if (options.includeStyleAnalysis !== false) {
+        const styleRequest: StyleAnalysisRequest = {
+          text,
+          targetGenre: options.genre,
+          targetTone: options.targetTone,
+          targetAudience: options.targetAudience
+        };
+        results.styleAnalysis = await this.analyzeAndAdaptStyle(user, styleRequest);
+        results.enhancedText = results.styleAnalysis.adaptedText;
+        results.overallImprovements.push(`Style adapted for ${options.genre} genre with ${options.targetTone} tone`);
+      }
+
+      // Plot structure analysis
+      if (options.includePlotAnalysis !== false && text.length > 500) {
+        const plotRequest: PlotAnalysisRequest = {
+          text: results.enhancedText,
+          genre: options.genre,
+          characterList: options.characterList
+        };
+        results.plotAnalysis = await this.analyzePlotStructure(user, plotRequest);
+        
+        if (results.plotAnalysis.plotIssues.length > 0) {
+          results.overallImprovements.push(`Identified ${results.plotAnalysis.plotIssues.length} plot issues for revision`);
+        }
+      }
+
+      // Character voice analysis
+      if (options.includeCharacterAnalysis !== false && options.characterList && options.characterList.length > 0) {
+        results.characterAnalysis = [];
+        
+        for (const character of options.characterList) {
+          const voiceRequest: CharacterVoiceRequest = {
+            text: results.enhancedText,
+            characterName: character
+          };
+          const voiceAnalysis = await this.analyzeCharacterVoice(user, voiceRequest);
+          results.characterAnalysis.push(voiceAnalysis);
+          
+          if (voiceAnalysis.inconsistencies.length === 0) {
+            results.overallImprovements.push(`${character}'s voice is consistent`);
+          } else {
+            results.overallImprovements.push(`Found ${voiceAnalysis.inconsistencies.length} voice inconsistencies for ${character}`);
+          }
+        }
+      }
+
+      // Calculate overall confidence score
+      const analyses = [results.styleAnalysis, results.plotAnalysis, ...(results.characterAnalysis || [])];
+      const scores = analyses.filter(a => a).map(a => {
+        if ('alignmentScore' in a) return a.alignmentScore;
+        if ('overallCoherence' in a) return a.overallCoherence / 10;
+        if ('consistencyScore' in a) return a.consistencyScore / 10;
+        return 0.8;
+      });
+      
+      if (scores.length > 0) {
+        results.confidenceScore = scores.reduce((sum, score) => sum + score, 0) / scores.length;
+      }
+
+      return results;
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Comprehensive Enhancement Error:', error);
+      throw new Error(`Content enhancement failed: ${errorMessage}`);
     }
   }
 }
