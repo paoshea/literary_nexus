@@ -574,8 +574,7 @@ export default function AIWritingAssistant() {
     // If a book/chapter is selected, fetch its content
     if (selectedBookId && selectedChapterId) {
       try {
-        const response = await apiRequest("GET", `/api/chapters/${selectedChapterId}`);
-        const chapterData = await response.json();
+        const chapterData = await apiRequest(`/api/chapters/${selectedChapterId}`);
         contentToAnalyze = chapterData.content || "";
       } catch (error) {
         toast({
@@ -587,8 +586,7 @@ export default function AIWritingAssistant() {
       }
     } else if (selectedBookId && analysisType === 'full_manuscript') {
       try {
-        const response = await apiRequest("GET", `/api/books/${selectedBookId}/content`);
-        const bookData = await response.json();
+        const bookData = await apiRequest(`/api/books/${selectedBookId}/content`);
         contentToAnalyze = bookData.content || "";
       } catch (error) {
         toast({
