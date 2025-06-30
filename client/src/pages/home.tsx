@@ -319,7 +319,7 @@ export default function Home() {
                       <Button 
                         onClick={handleQuickQuoteSubmit} 
                         disabled={!quickQuote.quoteText || !quickQuote.author || (quickQuote.author === "Custom" && !quickQuote.customAuthor) || quickQuoteMutation.isPending}
-                        className="w-full"
+                        className="w-full glass-button bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0 shadow-lg font-semibold backdrop-blur-sm"
                       >
                         {quickQuoteMutation.isPending ? "Adding..." : "Add Quote"}
                       </Button>
