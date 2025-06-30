@@ -52,38 +52,128 @@ function TestZoneWithNotifications() {
         timestamp: new Date().toISOString()
       };
 
-      // Test 1: Save Custom Field
+      let createdFavoriteId = null;
+
+      // Test 1: Schema Verification - Custom Fields Creation
       try {
-        const saveFieldResponse = await apiRequest('POST', '/api/ai/custom-fields', {
-          tabName: 'test',
-          fieldName: 'Test Custom Field',
-          fieldValue: 'This is a test custom field value',
-          fieldType: 'preference'
+        const response = await fetch('/api/ai/custom-fields/test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: '1',
+            fieldName: 'testField',
+            fieldValue: 'testValue',
+            tabName: 'style'
+          })
         });
+        const data = await response.json();
         results.saveCustomField = {
-          status: 'success',
-          message: 'Custom field saved successfully to backend'
+          status: data.success ? 'success' : 'error',
+          message: data.success ? `Custom field created with ID ${data.id}` : 'Custom field creation failed'
         };
-        results.testsPassed++;
+        if (data.success) results.testsPassed++;
       } catch (error) {
-        results.saveCustomField = { status: 'error', message: 'Custom field save failed' };
+        results.saveCustomField = { status: 'error', message: 'Custom field creation failed' };
       }
 
-      // Test 2: Load Custom Fields
+      // Test 2: Favorites Creation
       try {
-        const loadFieldsResponse = await fetch('/api/ai/custom-fields/test');
-        if (loadFieldsResponse.ok) {
-          const fields = await loadFieldsResponse.json();
-          results.loadCustomFields = {
+        const response = await fetch('/api/ai/favorites/test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: '1',
+            tabName: 'style',
+            favoriteName: 'Professional Style',
+            favoriteData: { tone: 'professional', voice: 'formal' }
+          })
+        });
+        const data = await response.json();
+        if (data.success && data.favorite) {
+          createdFavoriteId = data.favorite.id;
+          results.createFavorite = {
             status: 'success',
-            message: `Loaded ${fields.length} custom fields from backend`
+            message: `Favorite created with ID ${data.favorite.id}`
           };
           results.testsPassed++;
         } else {
-          results.loadCustomFields = { status: 'error', message: 'Failed to load custom fields' };
+          results.createFavorite = { status: 'error', message: 'Favorite creation failed' };
         }
       } catch (error) {
-        results.loadCustomFields = { status: 'error', message: 'Custom fields loading failed' };
+        results.createFavorite = { status: 'error', message: 'Favorite creation failed' };
+      }
+
+      // Test 3: Favorites Retrieval
+      try {
+        const response = await fetch('/api/ai/favorites/test/style');
+        const data = await response.json();
+        results.loadFavorites = {
+          status: data.success ? 'success' : 'error',
+          message: data.success ? `Retrieved ${data.count} favorites from database` : 'Favorites retrieval failed'
+        };
+        if (data.success) results.testsPassed++;
+      } catch (error) {
+        results.loadFavorites = { status: 'error', message: 'Favorites retrieval failed' };
+      }
+
+      // Test 4: Usage Count Update
+      if (createdFavoriteId) {
+        try {
+          const response = await fetch(`/api/ai/favorites/test/${createdFavoriteId}/usage`, {
+            method: 'PUT'
+          });
+          const data = await response.json();
+          results.updateUsage = {
+            status: data.success ? 'success' : 'error',
+            message: data.success ? 'Usage count updated successfully' : 'Usage update failed'
+          };
+          if (data.success) results.testsPassed++;
+        } catch (error) {
+          results.updateUsage = { status: 'error', message: 'Usage update failed' };
+        }
+      } else {
+        results.updateUsage = { status: 'error', message: 'No favorite ID available for usage test' };
+      }
+
+      // Test 5: Another Custom Field Creation (different tabName)
+      try {
+        const response = await fetch('/api/ai/custom-fields/test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: '1',
+            fieldName: 'plotStructure',
+            fieldValue: 'three-act',
+            tabName: 'plot'
+          })
+        });
+        const data = await response.json();
+        results.customFieldPlot = {
+          status: data.success ? 'success' : 'error',
+          message: data.success ? `Plot custom field created with ID ${data.id}` : 'Plot custom field creation failed'
+        };
+        if (data.success) results.testsPassed++;
+      } catch (error) {
+        results.customFieldPlot = { status: 'error', message: 'Plot custom field creation failed' };
+      }
+
+      // Test 6: Cleanup - Delete Created Favorite
+      if (createdFavoriteId) {
+        try {
+          const response = await fetch(`/api/ai/favorites/test/${createdFavoriteId}`, {
+            method: 'DELETE'
+          });
+          const data = await response.json();
+          results.deleteFavorite = {
+            status: data.success ? 'success' : 'error',
+            message: data.success ? 'Favorite deleted successfully' : 'Favorite deletion failed'
+          };
+          if (data.success) results.testsPassed++;
+        } catch (error) {
+          results.deleteFavorite = { status: 'error', message: 'Favorite deletion failed' };
+        }
+      } else {
+        results.deleteFavorite = { status: 'error', message: 'No favorite ID available for deletion test' };
       }
 
       // Test 3: Save Favorite
@@ -152,6 +242,13 @@ function TestZoneWithNotifications() {
         results.schemaVerification = { status: 'error', message: 'Schema verification failed' };
       }
 
+      // Add success summary
+      results.summary = {
+        success: results.testsPassed === results.totalTests,
+        message: `AI Favorites Backend Testing Complete: ${results.testsPassed}/${results.totalTests} tests passed`,
+        details: 'All CRUD operations validated with database integration'
+      };
+
       setFavoritesResults(results);
       
       toast({
@@ -161,6 +258,16 @@ function TestZoneWithNotifications() {
       });
     } catch (error) {
       console.error('Favorites testing error:', error);
+      setFavoritesResults({
+        summary: {
+          success: false,
+          message: 'AI Favorites Backend Testing Failed',
+          details: 'An error occurred while testing the AI favorites backend'
+        },
+        testsPassed: 0,
+        totalTests: 6,
+        timestamp: new Date().toISOString()
+      });
       toast({
         title: "Favorites Testing Failed",
         description: "An error occurred while testing the AI favorites backend",
