@@ -195,7 +195,13 @@ export function DesktopSidebar() {
   };
 
   const toggleSidebar = () => {
-    setIsCollapsed(!isCollapsed);
+    const newCollapsed = !isCollapsed;
+    setIsCollapsed(newCollapsed);
+    
+    // Dispatch custom event for immediate layout updates
+    window.dispatchEvent(new CustomEvent('sidebar-toggle', { 
+      detail: { collapsed: newCollapsed } 
+    }));
   };
 
   return (

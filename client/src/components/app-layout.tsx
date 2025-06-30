@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { UltraDeploymentSafeHeader } from "@/components/ultra-deployment-safe-header";
 import { DesktopSidebar } from "@/components/desktop-sidebar";
 import { FoundingMemberCelebration } from "@/components/founding-member-celebration";
@@ -9,6 +10,39 @@ interface AppLayoutProps {
 }
 
 export function AppLayout({ children }: AppLayoutProps) {
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+
+  // Listen for sidebar collapse state changes
+  useEffect(() => {
+    const checkSidebarState = () => {
+      const collapsed = localStorage.getItem('sidebar-collapsed') === 'true';
+      setIsSidebarCollapsed(collapsed);
+    };
+
+    // Initial check
+    checkSidebarState();
+
+    // Listen for custom sidebar toggle events for immediate response
+    const handleSidebarToggle = (e: CustomEvent) => {
+      setIsSidebarCollapsed(e.detail.collapsed);
+    };
+
+    // Listen for storage changes (when sidebar is toggled)
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'sidebar-collapsed') {
+        checkSidebarState();
+      }
+    };
+
+    window.addEventListener('sidebar-toggle', handleSidebarToggle as EventListener);
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => {
+      window.removeEventListener('sidebar-toggle', handleSidebarToggle as EventListener);
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, []);
+
   return (
     <>
       {/* Safari mobile cache invalidation */}
@@ -21,8 +55,10 @@ export function AppLayout({ children }: AppLayoutProps) {
         <DesktopSidebar />
       </div>
       
-      {/* Responsive layout - mobile header spacing (64px header + 48px quick bar) on mobile, sidebar padding on desktop */}
-      <div className="pt-28 lg:pt-16 lg:pl-80">
+      {/* Responsive layout with dynamic sidebar padding */}
+      <div className={`pt-28 lg:pt-16 transition-all duration-300 ${
+        isSidebarCollapsed ? 'lg:pl-16' : 'lg:pl-80'
+      }`}>
         <main>
           {children}
         </main>
