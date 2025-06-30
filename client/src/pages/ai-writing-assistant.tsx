@@ -1342,7 +1342,7 @@ export default function AIWritingAssistant() {
             </div>
           </CardContent>
         </Card>
-      )}
+      </div>
     </div>
   );
 }
