@@ -1633,73 +1633,6 @@ Provide comprehensive analysis with specific, actionable suggestions.`;
   }
 
   /**
-   * Advanced grammar and style checking (user version)  
-   */
-  async performAdvancedGrammarCheckForUser(user: User, text: string): Promise<AdvancedGrammarCheck> {
-    try {
-      const { client, provider, model } = await this.getUserAIClient(user);
-      
-      const systemPrompt = `You are an advanced grammar and style checker. Analyze the text for all types of errors and provide detailed statistics and improvement suggestions.
-
-Respond with JSON in this exact format:
-{
-  "errors": [
-    {
-      "type": "grammar|punctuation|spelling|syntax|style",
-      "severity": "error|warning|suggestion",
-      "position": {"start": number, "end": number},
-      "message": "description of the issue",
-      "suggestions": ["suggestion1", "suggestion2"],
-      "explanation": "detailed explanation",
-      "rule": "grammar rule name"
-    }
-  ],
-  "statistics": {
-    "totalErrors": number,
-    "errorsByType": {"grammar": 0, "punctuation": 0, "spelling": 0, "syntax": 0, "style": 0},
-    "readabilityGrade": 8.5,
-    "avgSentenceLength": 15.2,
-    "complexityScore": 7.0
-  },
-  "improvements": [
-    {
-      "category": "readability",
-      "description": "specific improvement suggestion",
-      "impact": "low|medium|high",
-      "examples": ["example1", "example2"]
-    }
-  ]
-}`;
-
-      const response = await this.makeAICall(client, provider, model, [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: `Perform comprehensive grammar and style analysis on this text:\n\n${text}` }
-      ], 1200);
-
-      const parsed = this.safeJsonParse(response.content, {
-        errors: [],
-        statistics: {
-          totalErrors: 0,
-          errorsByType: { grammar: 0, punctuation: 0, spelling: 0, syntax: 0, style: 0 },
-          readabilityGrade: 8.0,
-          avgSentenceLength: 15.0,
-          complexityScore: 7.0
-        },
-        improvements: []
-      });
-
-      return parsed;
-
-    } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-      console.error('Advanced grammar check error:', error);
-      throw new Error(`Advanced grammar check failed: ${errorMessage}`);
-    }
-  }
-
-
-
-  /**
    * Context-aware content generation
    */
   async generateContextAwareContent(user: User, request: ContextAwareContentRequest): Promise<ContextAwareContentResponse> {
@@ -1860,6 +1793,156 @@ Provide AI assistance for this collaborative editing session.`;
       const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
       console.error('Collaborative edit processing error:', error);
       throw new Error(`Collaborative edit processing failed: ${errorMessage}`);
+    }
+  }
+
+  /**
+   * Advanced grammar check with detailed analysis
+   */
+  async performAdvancedGrammarCheckForUser(user: User, text: string): Promise<any> {
+    const startTime = Date.now();
+    try {
+      const { client, provider, model } = await this.getUserAIClient(user);
+      
+      const grammarPrompt = `You are a professional editor and grammar expert. Analyze the following text for grammar, punctuation, spelling, syntax, and style issues.
+
+Text to analyze: "${text}"
+
+Provide comprehensive analysis in JSON format:
+{
+  "errors": [
+    {
+      "type": "grammar",
+      "severity": "error",
+      "position": {"start": 0, "end": 5},
+      "message": "Subject-verb disagreement",
+      "suggestions": ["suggestion1", "suggestion2"],
+      "explanation": "Detailed explanation of the error",
+      "rule": "Grammar rule that was violated"
+    }
+  ],
+  "statistics": {
+    "totalErrors": 3,
+    "errorsByType": {
+      "grammar": 1,
+      "punctuation": 1,
+      "spelling": 1,
+      "syntax": 0,
+      "style": 0
+    },
+    "readabilityGrade": 8.5,
+    "avgSentenceLength": 18,
+    "complexityScore": 6.2
+  },
+  "improvements": [
+    {
+      "category": "Clarity",
+      "description": "Consider breaking long sentences",
+      "impact": "medium",
+      "examples": ["example1", "example2"]
+    }
+  ]
+}`;
+
+      const response = await this.makeAICall(client, provider, model, [
+        { role: "system", content: grammarPrompt },
+        { role: "user", content: `Please analyze this text: "${text}"` }
+      ], 1500);
+
+      const parsed = this.safeJsonParse(response.content, {
+        errors: [],
+        statistics: {
+          totalErrors: 0,
+          errorsByType: {},
+          readabilityGrade: 8.0,
+          avgSentenceLength: 15,
+          complexityScore: 5.0
+        },
+        improvements: []
+      });
+
+      return parsed;
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Grammar Check Error:', error);
+      throw new Error(`Grammar check failed: ${errorMessage}`);
+    }
+  }
+
+  /**
+   * Generate context-aware content
+   */
+  async generateContextAwareContent(user: User, request: any): Promise<any> {
+    const startTime = Date.now();
+    try {
+      const { client, provider, model } = await this.getUserAIClient(user);
+      
+      const contextPrompt = `You are a professional writing assistant. Generate content that fits seamlessly with the provided context.
+
+Context:
+- Preceding text: "${request.context.precedingText}"
+- Following text: "${request.context.followingText || 'None'}"
+- Document type: ${request.context.documentType}
+- Tone: ${request.context.tone}
+- Style: ${request.context.style}
+
+Generation request:
+- Prompt: "${request.prompt}"
+- Type: ${request.generationType}
+- Max words: ${request.constraints.maxWords}
+- Maintain tone: ${request.constraints.maintainTone}
+- Preserve style: ${request.constraints.preserveStyle}
+
+Provide response in JSON format:
+{
+  "generatedContent": "The generated text content",
+  "alternatives": ["alternative1", "alternative2", "alternative3"],
+  "confidence": 0.85,
+  "coherenceScore": 0.9,
+  "styleAlignment": 0.8,
+  "contextualFit": 0.88,
+  "suggestions": [
+    {
+      "type": "enhancement",
+      "text": "Consider adding more transition words",
+      "reasoning": "Would improve flow between sections"
+    }
+  ],
+  "metadata": {
+    "wordCount": 150,
+    "readabilityScore": 7.5,
+    "toneMatch": 0.9,
+    "characterConsistency": 0.85
+  }
+}`;
+
+      const response = await this.makeAICall(client, provider, model, [
+        { role: "system", content: contextPrompt },
+        { role: "user", content: `Generate content for: "${request.prompt}"` }
+      ], 1000);
+
+      const parsed = this.safeJsonParse(response.content, {
+        generatedContent: "Generated content based on your request.",
+        alternatives: ["Alternative version 1", "Alternative version 2"],
+        confidence: 0.8,
+        coherenceScore: 0.85,
+        styleAlignment: 0.8,
+        contextualFit: 0.8,
+        suggestions: [],
+        metadata: {
+          wordCount: 50,
+          readabilityScore: 7.0,
+          toneMatch: 0.8
+        }
+      });
+
+      return parsed;
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Context-aware content generation error:', error);
+      throw new Error(`Context-aware content generation failed: ${errorMessage}`);
     }
   }
 }

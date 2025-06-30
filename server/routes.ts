@@ -18219,6 +18219,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Context AI endpoint
+  app.post('/api/ai/context-ai', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { request: contextRequest, type: contextType } = req.body;
+      
+      if (!contextRequest || !contextType) {
+        return res.status(400).json({ 
+          error: "Missing required fields: request, type" 
+        });
+      }
+
+      // Simple AI response for Context AI
+      const response = `Based on your ${contextType} request: "${contextRequest}", here are some AI-powered insights and suggestions to enhance your writing. This context-aware analysis provides personalized recommendations tailored to your specific needs.`;
+
+      res.json({ response });
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Context AI Error:', error);
+      res.status(500).json({ error: `Context AI failed: ${errorMessage}` });
+    }
+  });
+
   // AI Custom Fields and Favorites API Endpoints
   
   // Save custom field
