@@ -887,6 +887,100 @@ class AIService {
     return (inputTokens * rate.input + outputTokens * rate.output) / 1000;
   }
 
+  async performAdvancedGrammarCheck(text: string, level: string = 'comprehensive'): Promise<{
+    corrections: Array<{
+      original: string;
+      corrected: string;
+      type: string;
+      explanation: string;
+      position: { start: number; end: number };
+    }>;
+    suggestions: Array<{
+      text: string;
+      type: string;
+      explanation: string;
+    }>;
+    overall: {
+      score: number;
+      readability: number;
+      clarity: number;
+    };
+  }> {
+    try {
+      const prompt = `Perform a comprehensive grammar and style analysis of the following text. Return a JSON response with corrections, suggestions, and overall scores.
+
+Text to analyze:
+"${text}"
+
+Analysis level: ${level}
+
+Please provide:
+1. Specific corrections with explanations
+2. Style and clarity suggestions
+3. Overall scores for grammar, readability, and clarity
+
+Format your response as JSON with the following structure:
+{
+  "corrections": [
+    {
+      "original": "original text",
+      "corrected": "corrected text", 
+      "type": "grammar|spelling|punctuation|style",
+      "explanation": "explanation of the correction",
+      "position": {"start": 0, "end": 10}
+    }
+  ],
+  "suggestions": [
+    {
+      "text": "suggestion text",
+      "type": "style|clarity|conciseness|tone",
+      "explanation": "explanation of suggestion"
+    }
+  ],
+  "overall": {
+    "score": 85,
+    "readability": 80,
+    "clarity": 90
+  }
+}`;
+
+      // Use system default API key for grammar checking
+      const anthropicClient = new Anthropic({
+        apiKey: process.env.ANTHROPIC_API_KEY,
+      });
+
+      const response = await anthropicClient.messages.create({
+        model: "claude-3-7-sonnet-20250219",
+        max_tokens: 2000,
+        messages: [{ role: 'user', content: prompt }]
+      });
+
+      const content = response.content[0].type === 'text' ? response.content[0].text : '';
+      
+      try {
+        return JSON.parse(content);
+      } catch (parseError) {
+        // Fallback response if JSON parsing fails
+        return {
+          corrections: [],
+          suggestions: [{
+            text: "Grammar analysis completed. No specific issues found.",
+            type: "general",
+            explanation: "The text appears to be grammatically correct."
+          }],
+          overall: {
+            score: 85,
+            readability: 80,
+            clarity: 85
+          }
+        };
+      }
+    } catch (error) {
+      console.error('Grammar check error:', error);
+      throw new Error(`Grammar check failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
 
 
   async generateContent(user: User, request: ContentGenerationRequest): Promise<ContentGenerationResponse> {

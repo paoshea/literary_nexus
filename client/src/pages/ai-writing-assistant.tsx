@@ -2180,6 +2180,78 @@ export default function AIWritingAssistant() {
                 
                 <CustomFieldSection tabName="contextgen" label="Content Generation Preferences" />
               </TabsContent>
+
+              {/* Context AI Tab */}
+              <TabsContent value="context" className="space-y-4">
+                <div className="space-y-4">
+                  <div className="p-4 border rounded-lg bg-blue-50 dark:bg-blue-950/20">
+                    <h3 className="font-medium text-blue-900 dark:text-blue-100 mb-2 flex items-center gap-2">
+                      <MessageSquare className="h-4 w-4" />
+                      Context AI Assistant
+                    </h3>
+                    <p className="text-sm text-blue-800 dark:text-blue-200">
+                      Get contextual writing assistance based on your current document, 
+                      writing style, and project goals. The AI adapts to your specific needs.
+                    </p>
+                  </div>
+                  
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Context Request</label>
+                    <Textarea
+                      placeholder="Ask for specific help: 'Help me improve this dialogue', 'Suggest better transitions', 'Analyze the tone of this paragraph'..."
+                      className="min-h-[100px]"
+                    />
+                  </div>
+                  
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Context Type</label>
+                      <Select defaultValue="general">
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="general">General Writing</SelectItem>
+                          <SelectItem value="dialogue">Dialogue Enhancement</SelectItem>
+                          <SelectItem value="description">Scene Description</SelectItem>
+                          <SelectItem value="transition">Transitions</SelectItem>
+                          <SelectItem value="pacing">Pacing Analysis</SelectItem>
+                          <SelectItem value="character">Character Development</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Assistance Level</label>
+                      <Select defaultValue="balanced">
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="minimal">Minimal Suggestions</SelectItem>
+                          <SelectItem value="balanced">Balanced Feedback</SelectItem>
+                          <SelectItem value="detailed">Detailed Analysis</SelectItem>
+                          <SelectItem value="comprehensive">Comprehensive Review</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  
+                  <Button className="w-full" disabled>
+                    <Brain className="h-4 w-4 mr-2" />
+                    Get Context AI Assistance
+                  </Button>
+                  
+                  <div className="p-3 bg-amber-50 dark:bg-amber-950/20 rounded-lg">
+                    <p className="text-sm text-amber-800 dark:text-amber-200">
+                      <AlertCircle className="h-4 w-4 inline mr-1" />
+                      Context AI is currently being enhanced. Use other tabs for immediate assistance.
+                    </p>
+                  </div>
+                </div>
+                
+                <CustomFieldSection tabName="context" label="Context AI Preferences" />
+              </TabsContent>
             </Tabs>
           </CardContent>
         </Card>
