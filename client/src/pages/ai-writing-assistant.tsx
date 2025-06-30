@@ -20,7 +20,11 @@ import {
   BookOpen,
   MessageSquare,
   BarChart3,
-  Wand2
+  Wand2,
+  Palette,
+  Users,
+  TrendingUp,
+  Star
 } from "lucide-react";
 
 interface WritingAssistanceRequest {
@@ -81,6 +85,16 @@ export default function AIWritingAssistant() {
   const [selectedChapterId, setSelectedChapterId] = useState<number | null>(null);
   const [acceptedSuggestions, setAcceptedSuggestions] = useState<Set<number>>(new Set());
   const [rejectedSuggestions, setRejectedSuggestions] = useState<Set<number>>(new Set());
+  
+  // Phase 1: Content Analysis state
+  const [styleTargetGenre, setStyleTargetGenre] = useState("");
+  const [styleTargetTone, setStyleTargetTone] = useState<'formal' | 'casual' | 'conversational' | 'academic' | 'creative'>('casual');
+  const [styleTargetAudience, setStyleTargetAudience] = useState("");
+  const [plotGenre, setPlotGenre] = useState("");
+  const [plotType, setPlotType] = useState<'three-act' | 'hero-journey' | 'mystery' | 'romance' | 'custom'>('three-act');
+  const [characterList, setCharacterList] = useState<string>("");
+  const [characterName, setCharacterName] = useState("");
+  const [characterProfile, setCharacterProfile] = useState("");
 
   // Fetch AI providers to show available options
   const { data: providers } = useQuery({
@@ -141,6 +155,104 @@ export default function AIWritingAssistant() {
       toast({
         title: "Analysis Failed",
         description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Phase 1: Content Analysis mutations
+  const styleAnalysisMutation = useMutation({
+    mutationFn: async (data: { text: string; targetGenre: string; targetTone: string; targetAudience: string; currentStyle?: any }) => {
+      return apiRequest("/api/ai/analyze-style", {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Style Analysis Complete",
+        description: "Your content has been analyzed and adapted for the target style.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Style Analysis Failed",
+        description: error.message || "Failed to analyze style. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const plotAnalysisMutation = useMutation({
+    mutationFn: async (data: { text: string; genre: string; plotType?: string; characterList?: string[]; previousChapters?: string[] }) => {
+      return apiRequest("/api/ai/analyze-plot", {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Plot Analysis Complete",
+        description: "Your plot structure has been analyzed for coherence and pacing.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Plot Analysis Failed",
+        description: error.message || "Failed to analyze plot. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const characterVoiceAnalysisMutation = useMutation({
+    mutationFn: async (data: { text: string; characterName: string; characterProfile?: any; previousDialogue?: string[] }) => {
+      return apiRequest("/api/ai/analyze-character-voice", {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Character Voice Analysis Complete",
+        description: "Character voice consistency has been analyzed and enhanced.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Character Voice Analysis Failed",
+        description: error.message || "Failed to analyze character voice. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const comprehensiveEnhancementMutation = useMutation({
+    mutationFn: async (data: { 
+      text: string; 
+      genre: string; 
+      targetTone: string; 
+      targetAudience: string; 
+      includeStyleAnalysis?: boolean;
+      includePlotAnalysis?: boolean;
+      includeCharacterAnalysis?: boolean;
+      characterList?: string[];
+    }) => {
+      return apiRequest("/api/ai/enhance-content", {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Comprehensive Enhancement Complete",
+        description: "Your content has been enhanced with style, plot, and character analysis.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Comprehensive Enhancement Failed",
+        description: error.message || "Failed to enhance content. Please try again.",
         variant: "destructive",
       });
     },

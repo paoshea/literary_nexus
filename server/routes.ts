@@ -17893,5 +17893,153 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   console.log('🌐 WebSocket server configured for real-time analytics streaming');
 
+  // Phase 1: Content Analysis & Enhancement API Endpoints
+
+  // Style Analysis and Adaptation
+  app.post('/api/ai/analyze-style', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { text, targetGenre, targetTone, targetAudience, currentStyle } = req.body;
+      
+      if (!text || !targetGenre || !targetTone || !targetAudience) {
+        return res.status(400).json({ 
+          error: "Missing required fields: text, targetGenre, targetTone, targetAudience" 
+        });
+      }
+
+      const request = {
+        text,
+        targetGenre,
+        targetTone,
+        targetAudience,
+        currentStyle
+      };
+
+      const result = await aiService.analyzeAndAdaptStyle(user, request);
+      res.json(result);
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Style Analysis API Error:', error);
+      res.status(500).json({ error: `Style analysis failed: ${errorMessage}` });
+    }
+  });
+
+  // Plot Structure Analysis
+  app.post('/api/ai/analyze-plot', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { text, genre, plotType, characterList, previousChapters } = req.body;
+      
+      if (!text || !genre) {
+        return res.status(400).json({ 
+          error: "Missing required fields: text, genre" 
+        });
+      }
+
+      const request = {
+        text,
+        genre,
+        plotType,
+        characterList,
+        previousChapters
+      };
+
+      const result = await aiService.analyzePlotStructure(user, request);
+      res.json(result);
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Plot Analysis API Error:', error);
+      res.status(500).json({ error: `Plot analysis failed: ${errorMessage}` });
+    }
+  });
+
+  // Character Voice Analysis
+  app.post('/api/ai/analyze-character-voice', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { text, characterName, characterProfile, previousDialogue } = req.body;
+      
+      if (!text || !characterName) {
+        return res.status(400).json({ 
+          error: "Missing required fields: text, characterName" 
+        });
+      }
+
+      const request = {
+        text,
+        characterName,
+        characterProfile,
+        previousDialogue
+      };
+
+      const result = await aiService.analyzeCharacterVoice(user, request);
+      res.json(result);
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Character Voice Analysis API Error:', error);
+      res.status(500).json({ error: `Character voice analysis failed: ${errorMessage}` });
+    }
+  });
+
+  // Comprehensive Content Enhancement
+  app.post('/api/ai/enhance-content', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { 
+        text, 
+        genre, 
+        targetTone, 
+        targetAudience, 
+        includeStyleAnalysis, 
+        includePlotAnalysis, 
+        includeCharacterAnalysis, 
+        characterList 
+      } = req.body;
+      
+      if (!text || !genre || !targetTone || !targetAudience) {
+        return res.status(400).json({ 
+          error: "Missing required fields: text, genre, targetTone, targetAudience" 
+        });
+      }
+
+      const options = {
+        genre,
+        targetTone,
+        targetAudience,
+        includeStyleAnalysis,
+        includePlotAnalysis,
+        includeCharacterAnalysis,
+        characterList
+      };
+
+      const result = await aiService.enhanceContentComprehensively(user, text, options);
+      res.json(result);
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Comprehensive Enhancement API Error:', error);
+      res.status(500).json({ error: `Content enhancement failed: ${errorMessage}` });
+    }
+  });
+
   return httpServer;
 }
