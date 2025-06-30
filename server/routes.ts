@@ -18611,6 +18611,166 @@ ${genre ? `Genre-specific note: ${genre} writing benefits from ${genre === 'myst
     }
   });
 
+  // Style Analysis endpoint
+  app.post('/api/ai/style-analysis', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { text, analysisType, genre, targetAudience } = req.body;
+      
+      if (!text) {
+        return res.status(400).json({ error: "Text is required" });
+      }
+
+      const prompt = `Analyze the writing style of this text for ${analysisType || 'general style'}:
+
+Text: ${text}
+
+${genre ? `Genre: ${genre}` : ''}
+${targetAudience ? `Target Audience: ${targetAudience}` : ''}
+
+Provide detailed analysis covering:
+1. Tone and voice
+2. Sentence structure and rhythm  
+3. Word choice and vocabulary
+4. Readability and flow
+5. Specific recommendations for improvement
+
+Focus on actionable feedback the writer can implement.`;
+
+      const aiResponse = await aiService.chat([{ role: 'user', content: prompt }], user);
+      
+      res.json({ response: aiResponse.content, analysisType: analysisType || 'general' });
+
+    } catch (error: any) {
+      console.error('Style analysis error:', error);
+      res.status(500).json({ error: "Failed to analyze style" });
+    }
+  });
+
+  // Grammar Check endpoint  
+  app.post('/api/ai/grammar-check', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { text, checkLevel } = req.body;
+      
+      if (!text) {
+        return res.status(400).json({ error: "Text is required" });
+      }
+
+      let prompt = `Perform a ${checkLevel || 'basic'} grammar and language check on this text:
+
+Text: ${text}
+
+`;
+
+      if (checkLevel === 'basic') {
+        prompt += `Check for:
+1. Grammar errors
+2. Spelling mistakes
+3. Punctuation issues
+4. Basic clarity problems`;
+      } else if (checkLevel === 'advanced') {
+        prompt += `Check for:
+1. Grammar and spelling
+2. Style inconsistencies
+3. Clarity and flow issues
+4. Word choice improvements
+5. Sentence structure optimization`;
+      } else if (checkLevel === 'professional') {
+        prompt += `Perform publication-ready editing:
+1. All grammar and spelling corrections
+2. Style and tone consistency
+3. Clarity and professional presentation
+4. Advanced language improvements
+5. Publication standards compliance`;
+      }
+
+      prompt += `
+
+Provide specific corrections and suggestions with explanations.`;
+
+      const aiResponse = await aiService.chat([{ role: 'user', content: prompt }], user);
+      
+      res.json({ response: aiResponse.content, checkLevel: checkLevel || 'basic' });
+
+    } catch (error: any) {
+      console.error('Grammar check error:', error);
+      res.status(500).json({ error: "Failed to check grammar" });
+    }
+  });
+
+  // Structure Analysis endpoint
+  app.post('/api/ai/structure-analysis', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { text, analysisType } = req.body;
+      
+      if (!text) {
+        return res.status(400).json({ error: "Text is required" });
+      }
+
+      let prompt = `Analyze the structural elements of this text focusing on ${analysisType || 'paragraph structure'}:
+
+Text: ${text}
+
+`;
+
+      if (analysisType === 'paragraph') {
+        prompt += `Analyze:
+1. Paragraph structure and organization
+2. Topic sentences and supporting details
+3. Paragraph length and balance
+4. Internal coherence within paragraphs
+5. Suggestions for improvement`;
+      } else if (analysisType === 'flow') {
+        prompt += `Analyze:
+1. Flow between sentences and paragraphs
+2. Transition words and phrases
+3. Logical progression of ideas
+4. Smooth connections between concepts
+5. Areas where flow could be improved`;
+      } else if (analysisType === 'organization') {
+        prompt += `Analyze:
+1. Overall organization and structure
+2. Introduction, body, and conclusion effectiveness
+3. Logical arrangement of main points
+4. Hierarchical structure of ideas
+5. Organizational improvements`;
+      } else if (analysisType === 'coherence') {
+        prompt += `Analyze:
+1. Overall coherence and unity
+2. Consistency of theme and message
+3. Logical relationships between ideas
+4. Clarity of main argument or purpose
+5. Areas lacking coherence`;
+      }
+
+      prompt += `
+
+Provide specific analysis with actionable recommendations.`;
+
+      const aiResponse = await aiService.chat([{ role: 'user', content: prompt }], user);
+      
+      res.json({ response: aiResponse.content, analysisType: analysisType || 'paragraph' });
+
+    } catch (error: any) {
+      console.error('Structure analysis error:', error);
+      res.status(500).json({ error: "Failed to analyze structure" });
+    }
+  });
+
   // Context Generation endpoint
   app.post('/api/ai/context-generation', isAuthenticated, async (req: any, res) => {
     try {
