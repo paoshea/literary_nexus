@@ -18090,6 +18090,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Context AI Feedback API
+  app.post('/api/ai/context-feedback', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { text, contextRequest, contextType, genre, targetAudience } = req.body;
+      
+      if (!text || !contextRequest) {
+        return res.status(400).json({ 
+          error: "Missing required fields: text, contextRequest" 
+        });
+      }
+
+      // Create a focused prompt for the AI to analyze the specific context
+      const analysisPrompt = `Please analyze the following text and provide specific, actionable feedback based on this request: "${contextRequest}"
+
+Text to analyze:
+${text}
+
+Focus area: ${contextType || 'general'}
+Genre: ${genre || 'general'}
+Target audience: ${targetAudience || 'general'}
+
+Please provide:
+1. Specific analysis of the requested aspect
+2. Concrete suggestions for improvement
+3. Examples of how to implement changes
+4. Any relevant techniques or best practices
+
+Keep your response focused, practical, and directly applicable to the text provided.`;
+
+      const result = await aiService.generateContent({
+        prompt: analysisPrompt,
+        maxTokens: 1500,
+        temperature: 0.7
+      });
+
+      res.json({
+        response: result.content,
+        contextType,
+        genre,
+        targetAudience,
+        wordCount: text.trim().split(/\s+/).length
+      });
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Context AI API Error:', error);
+      res.status(500).json({ error: `Context analysis failed: ${errorMessage}` });
+    }
+  });
+
   // Advanced Grammar Check
   app.post('/api/ai/grammar-check', isAuthenticated, async (req: any, res) => {
     try {
@@ -18098,7 +18153,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Authentication required" });
       }
 
-      const { text, level = 'standard' } = req.body;
+      const { text, level = 'basic' } = req.body;
       
       if (!text) {
         return res.status(400).json({ 
@@ -18106,8 +18161,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      const result = await aiService.performAdvancedGrammarCheckForUser(req.user, { text, level });
-      res.json(result);
+      // Create a grammar check prompt based on the level
+      const grammarPrompts = {
+        basic: "Check for basic grammar, spelling, and punctuation errors in this text:",
+        intermediate: "Perform a comprehensive grammar check including sentence structure, clarity, and style improvements:",
+        advanced: "Provide advanced grammar analysis including rhetorical effectiveness, flow, and sophisticated writing improvements:"
+      };
+
+      const grammarPrompt = `${grammarPrompts[level as keyof typeof grammarPrompts] || grammarPrompts.basic}
+
+${text}
+
+Please provide:
+1. A list of specific issues found
+2. Suggested corrections
+3. Brief explanations for each suggestion
+4. Overall assessment of writing quality
+
+Format your response as a structured analysis with clear sections.`;
+
+      const result = await aiService.generateContent({
+        prompt: grammarPrompt,
+        maxTokens: 1200,
+        temperature: 0.3
+      });
+
+      res.json({
+        suggestions: [{
+          issue: "Grammar analysis complete",
+          suggestion: result.content,
+          type: level,
+          confidence: 0.9
+        }],
+        level,
+        wordCount: text.trim().split(/\s+/).length
+      });
 
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
