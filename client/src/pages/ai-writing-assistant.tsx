@@ -618,13 +618,17 @@ export default function AIWritingAssistant() {
                   </Button>
                   
                   {contextAiMutation.data && (
-                    <div className="mt-4 p-4 bg-muted rounded-lg">
-                      <h4 className="font-semibold mb-2 flex items-center">
-                        <Zap className="w-4 h-4 mr-2" />
-                        Enhancement Suggestions
-                      </h4>
-                      <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                        {(contextAiMutation.data as any).response}
+                    <div className="mt-4 border rounded-lg">
+                      <div className="p-4 border-b bg-muted/50">
+                        <h4 className="font-semibold flex items-center">
+                          <Zap className="w-4 h-4 mr-2" />
+                          Enhancement Suggestions
+                        </h4>
+                      </div>
+                      <div className="p-4 max-h-96 overflow-y-auto">
+                        <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                          {(contextAiMutation.data as any).response}
+                        </div>
                       </div>
                     </div>
                   )}
@@ -700,13 +704,17 @@ export default function AIWritingAssistant() {
                   </Button>
                   
                   {contextAiMutation.data && (
-                    <div className="mt-4 p-4 bg-muted rounded-lg">
-                      <h4 className="font-semibold mb-2 flex items-center">
-                        <Users className="w-4 h-4 mr-2" />
-                        Collaboration Recommendations
-                      </h4>
-                      <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                        {(contextAiMutation.data as any).response}
+                    <div className="mt-4 border rounded-lg">
+                      <div className="p-4 border-b bg-muted/50">
+                        <h4 className="font-semibold flex items-center">
+                          <Users className="w-4 h-4 mr-2" />
+                          Collaboration Recommendations
+                        </h4>
+                      </div>
+                      <div className="p-4 max-h-96 overflow-y-auto">
+                        <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                          {(contextAiMutation.data as any).response}
+                        </div>
                       </div>
                     </div>
                   )}
