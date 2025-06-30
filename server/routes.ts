@@ -18483,8 +18483,8 @@ Format your response as a structured analysis with clear sections.`;
         const aiResponse = await aiService.generateContent(user as any, contentRequest);
         const response = aiResponse.generatedContent;
 
-        res.json({ 
-          response: aiResponse,
+        return res.json({ 
+          response: aiResponse.generatedContent,
           contextType: contextType || 'general',
           confidence: 0.92
         });
@@ -18515,7 +18515,7 @@ ${contextType === 'dialogue' ?
 
 ${genre ? `Genre-specific note: ${genre} writing benefits from ${genre === 'mystery' ? 'tension and revealing information gradually' : 'appropriate tone and pacing'}` : ''}`;
 
-        res.json({ 
+        return res.json({ 
           response,
           contextType: contextType || 'general',
           confidence: 0.75

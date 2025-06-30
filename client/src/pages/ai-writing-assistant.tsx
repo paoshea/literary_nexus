@@ -627,13 +627,70 @@ export default function AIWritingAssistant() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="text-center py-8">
-                  <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">Collaborative Writing</h3>
-                  <p className="text-muted-foreground mb-4">
-                    Work together with AI assistance for better content
-                  </p>
-                  <Button disabled>Coming Soon</Button>
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="collaborationType">Collaboration Focus</Label>
+                    <Select value={contextType} onValueChange={setContextType}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select collaboration type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="consistency">Style Consistency</SelectItem>
+                        <SelectItem value="voice_matching">Voice Matching</SelectItem>
+                        <SelectItem value="transition_smoothing">Transition Smoothing</SelectItem>
+                        <SelectItem value="conflict_resolution">Content Conflict Resolution</SelectItem>
+                        <SelectItem value="merge_suggestions">Merge Suggestions</SelectItem>
+                        <SelectItem value="coordination">Team Coordination</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="collaborationText">Additional Context</Label>
+                    <Textarea
+                      placeholder="Describe the collaboration challenge or what type of assistance you need..."
+                      value={contextRequest}
+                      onChange={(e) => setContextRequest(e.target.value)}
+                      className="mt-1"
+                      rows={2}
+                    />
+                  </div>
+                  
+                  <Button 
+                    onClick={() => {
+                      if (!currentText.trim()) {
+                        toast({
+                          title: "No Text to Analyze",
+                          description: "Please enter some text before requesting collaboration assistance.",
+                          variant: "destructive",
+                        });
+                        return;
+                      }
+                      contextAiMutation.mutate({
+                        text: currentText,
+                        request: `Provide collaborative writing assistance. Focus on ${contextType || 'general collaboration'}: ${contextRequest || 'Help with multi-author coordination and consistency.'}`,
+                        type: contextType || 'collaboration',
+                        genre: genre,
+                        targetAudience: targetAudience
+                      });
+                    }}
+                    disabled={contextAiMutation.isPending || !currentText.trim()}
+                    className="w-full"
+                  >
+                    {contextAiMutation.isPending ? 'Analyzing Collaboration...' : 'Get Collaboration Assistance'}
+                  </Button>
+                  
+                  {contextAiMutation.data && (
+                    <div className="mt-4 p-4 bg-muted rounded-lg">
+                      <h4 className="font-semibold mb-2 flex items-center">
+                        <Users className="w-4 h-4 mr-2" />
+                        Collaboration Recommendations
+                      </h4>
+                      <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                        {(contextAiMutation.data as any).response}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
