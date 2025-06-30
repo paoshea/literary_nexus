@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import AITagSuggestions from "@/components/ai-tag-suggestions";
@@ -343,6 +344,143 @@ export default function AIWritingAssistant() {
   const [grammarCheckLevel, setGrammarCheckLevel] = useState("basic");
   const [contextGenType, setContextGenType] = useState("continuation");
   const [contextWordLimit, setContextWordLimit] = useState("250");
+
+  // Custom fields and favorites functionality
+  const [customFields, setCustomFields] = useState({
+    style: "",
+    plot: "",
+    character: "",
+    realtime: "",
+    grammar: "",
+    context: ""
+  });
+  
+  const [favorites, setFavorites] = useState({
+    style: [] as string[],
+    plot: [] as string[],
+    character: [] as string[],
+    realtime: [] as string[],
+    grammar: [] as string[],
+    context: [] as string[]
+  });
+
+  // Load favorites from localStorage on component mount
+  useEffect(() => {
+    const savedFavorites = localStorage.getItem('ai-assistant-favorites');
+    if (savedFavorites) {
+      setFavorites(JSON.parse(savedFavorites));
+    }
+  }, []);
+
+  // Save favorites to localStorage
+  const saveFavorites = (newFavorites: typeof favorites) => {
+    setFavorites(newFavorites);
+    localStorage.setItem('ai-assistant-favorites', JSON.stringify(newFavorites));
+  };
+
+  // Add to favorites function
+  const addToFavorites = (tabName: keyof typeof favorites, value: string) => {
+    if (!value.trim()) {
+      toast({
+        title: "Cannot Add to Favorites",
+        description: "Please enter a custom value first.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const newFavorites = {
+      ...favorites,
+      [tabName]: [...favorites[tabName], value.trim()]
+    };
+    saveFavorites(newFavorites);
+    
+    toast({
+      title: "Added to Favorites",
+      description: `"${value.trim()}" has been saved to your ${tabName} favorites.`,
+    });
+  };
+
+  // Remove from favorites function
+  const removeFromFavorites = (tabName: keyof typeof favorites, index: number) => {
+    const newFavorites = {
+      ...favorites,
+      [tabName]: favorites[tabName].filter((_, i) => i !== index)
+    };
+    saveFavorites(newFavorites);
+    
+    toast({
+      title: "Removed from Favorites",
+      description: "Item has been removed from your favorites.",
+    });
+  };
+
+  // Load favorite into custom field
+  const loadFavorite = (tabName: keyof typeof favorites, value: string) => {
+    setCustomFields(prev => ({
+      ...prev,
+      [tabName]: value
+    }));
+  };
+
+  // Custom Field Component for all tabs
+  const CustomFieldSection = ({ tabName, label }: { tabName: keyof typeof favorites; label: string }) => (
+    <div className="space-y-3 mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+      <div className="flex items-center gap-2">
+        <Star className="h-4 w-4 text-amber-500" />
+        <label className="text-sm font-medium">Custom {label}</label>
+      </div>
+      
+      <div className="flex gap-2">
+        <Input
+          value={customFields[tabName]}
+          onChange={(e) => setCustomFields(prev => ({ ...prev, [tabName]: e.target.value }))}
+          placeholder={`Enter your custom ${label.toLowerCase()}...`}
+          className="flex-1"
+        />
+        <Button
+          onClick={() => addToFavorites(tabName, customFields[tabName])}
+          variant="outline"
+          size="sm"
+          disabled={!customFields[tabName].trim()}
+        >
+          <Star className="h-3 w-3 mr-1" />
+          Add to Favorites
+        </Button>
+      </div>
+
+      {favorites[tabName].length > 0 && (
+        <div className="space-y-2">
+          <div className="text-xs font-medium text-gray-600 dark:text-gray-400">Your Favorites:</div>
+          <div className="space-y-1 max-h-32 overflow-y-auto">
+            {favorites[tabName].map((favorite, index) => (
+              <div key={index} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded text-sm">
+                <span className="flex-1 truncate">{favorite}</span>
+                <div className="flex gap-1 ml-2">
+                  <Button
+                    onClick={() => loadFavorite(tabName, favorite)}
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-2 text-xs"
+                  >
+                    Use
+                  </Button>
+                  <Button
+                    onClick={() => removeFromFavorites(tabName, index)}
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-2 text-xs text-red-500 hover:text-red-700"
+                  >
+                    ×
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 
   // Fetch AI providers to show available options
   const { data: providers } = useQuery({
@@ -1139,6 +1277,8 @@ export default function AIWritingAssistant() {
                     </>
                   )}
                 </Button>
+                
+                <CustomFieldSection tabName="style" label="Style Preference" />
               </TabsContent>
 
               {/* Plot Analysis Tab */}
@@ -1211,6 +1351,8 @@ export default function AIWritingAssistant() {
                     </>
                   )}
                 </Button>
+                
+                <CustomFieldSection tabName="character" label="Character Analysis" />
               </TabsContent>
 
               {/* Real-time Analysis Tab */}
