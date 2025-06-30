@@ -18642,7 +18642,11 @@ Provide detailed analysis covering:
 Focus on actionable feedback the writer can implement.`;
 
       try {
-        const aiResponse = await aiService.chatWithAI([{ role: 'user', content: prompt }], user);
+        const fullUser = await storage.getUser(parseInt(user.id));
+        if (!fullUser) {
+          throw new Error('User not found');
+        }
+        const aiResponse = await aiService.sendChatMessage(fullUser, [{ role: 'user', content: prompt }]);
         res.json({ response: aiResponse.content, analysisType: analysisType || 'general' });
       } catch (aiError) {
         console.error('AI service error, using fallback:', aiError);
@@ -18718,7 +18722,11 @@ Text: ${text}
 Provide specific corrections and suggestions with explanations.`;
 
       try {
-        const aiResponse = await aiService.chatWithAI([{ role: 'user', content: prompt }], user);
+        const fullUser = await storage.getUser(parseInt(user.id));
+        if (!fullUser) {
+          throw new Error('User not found');
+        }
+        const aiResponse = await aiService.sendChatMessage(fullUser, [{ role: 'user', content: prompt }]);
         res.json({ response: aiResponse.content, checkLevel: checkLevel || 'basic' });
       } catch (aiError) {
         console.error('AI service error, using fallback:', aiError);
@@ -18806,7 +18814,11 @@ Text: ${text}
 Provide specific analysis with actionable recommendations.`;
 
       try {
-        const aiResponse = await aiService.chatWithAI([{ role: 'user', content: prompt }], user);
+        const fullUser = await storage.getUser(parseInt(user.id));
+        if (!fullUser) {
+          throw new Error('User not found');
+        }
+        const aiResponse = await aiService.sendChatMessage(fullUser, [{ role: 'user', content: prompt }]);
         res.json({ response: aiResponse.content, analysisType: analysisType || 'paragraph' });
       } catch (aiError) {
         console.error('AI service error, using fallback:', aiError);
