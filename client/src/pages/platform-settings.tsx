@@ -4773,52 +4773,52 @@ export default function PlatformSettings() {
   return (
     <div className="container mx-auto py-8 px-4">
       <div className="max-w-6xl mx-auto">
-        {/* Glassmorphic Header Banner */}
-        <div className="mb-8 relative overflow-hidden rounded-2xl backdrop-blur-md bg-gradient-to-br from-white/10 via-white/5 to-transparent border border-white/20 shadow-2xl">
-          {/* Background Pattern */}
-          <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 via-purple-500/5 to-amber-500/10"></div>
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(120,119,198,0.1),transparent_50%)]"></div>
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,rgba(255,179,66,0.08),transparent_50%)]"></div>
+        {/* Enhanced Glassmorphic Header Banner */}
+        <div className="mb-8 relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900/95 via-blue-900/90 to-purple-900/85 backdrop-blur-xl border border-slate-700/50 shadow-2xl">
+          {/* Enhanced Background Pattern */}
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-600/20 via-purple-600/15 to-amber-600/20"></div>
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(59,130,246,0.3),transparent_70%)]"></div>
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,rgba(147,51,234,0.2),transparent_70%)]"></div>
           
           {/* Content */}
           <div className="relative p-8 sm:p-10">
             <div className="flex items-center justify-between">
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {/* Welcome Message */}
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 rounded-xl bg-gradient-to-br from-blue-500/20 to-purple-500/20 backdrop-blur-sm border border-white/30">
-                    <Settings className="h-6 w-6 text-blue-200" />
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="p-3 rounded-xl bg-gradient-to-br from-blue-500/30 to-purple-500/30 backdrop-blur-sm border border-white/40 shadow-lg">
+                    <Settings className="h-6 w-6 text-white" />
                   </div>
-                  <span className="text-sm font-medium text-blue-200/80 tracking-wide uppercase">
+                  <span className="text-sm font-semibold text-blue-200 tracking-wide uppercase">
                     Administrator Console
                   </span>
                 </div>
                 
                 {/* Main Title */}
-                <h1 className="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-white via-blue-100 to-amber-100 bg-clip-text text-transparent leading-tight">
+                <h1 className="text-4xl sm:text-5xl font-bold text-white drop-shadow-lg leading-tight">
                   Welcome back!
                 </h1>
                 
                 {/* Subtitle */}
-                <h2 className="text-xl sm:text-2xl font-semibold text-white/90 mb-2">
+                <h2 className="text-xl sm:text-2xl font-semibold text-slate-100 mb-2">
                   Platform Settings
                 </h2>
                 
                 {/* Description */}
-                <p className="text-white/70 text-base max-w-2xl leading-relaxed">
+                <p className="text-slate-200 text-base max-w-2xl leading-relaxed">
                   Manage platform-wide settings, configurations, and comprehensive testing suite for all features and integrations.
                 </p>
               </div>
               
               {/* Status Badge */}
               <div className="hidden sm:flex flex-col items-end gap-3">
-                <div className="px-4 py-2 rounded-full bg-gradient-to-r from-green-500/20 to-emerald-500/20 backdrop-blur-sm border border-green-400/30">
+                <div className="px-4 py-2 rounded-full bg-gradient-to-r from-green-600/40 to-emerald-600/40 backdrop-blur-sm border border-green-400/50 shadow-lg">
                   <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                    <span className="text-green-200 text-sm font-medium">System Operational</span>
+                    <div className="w-2 h-2 bg-green-300 rounded-full animate-pulse shadow-sm"></div>
+                    <span className="text-green-100 text-sm font-medium">System Operational</span>
                   </div>
                 </div>
-                <div className="text-white/60 text-sm">
+                <div className="text-slate-300 text-sm font-medium">
                   Platform Owner Access
                 </div>
               </div>
@@ -4826,7 +4826,7 @@ export default function PlatformSettings() {
           </div>
           
           {/* Bottom Gradient Border */}
-          <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent"></div>
+          <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-slate-400/50 to-transparent"></div>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
