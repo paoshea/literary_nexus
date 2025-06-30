@@ -434,7 +434,7 @@ export default function AIWritingAssistant() {
                   </Button>
                 </div>
                 
-                {contextAiMutation.data && (
+                {contextAiMutation.isSuccess && contextAiMutation.data && (
                   <div className="mt-4 border rounded-lg">
                     <div className="p-4 border-b bg-muted/50">
                       <h4 className="font-semibold flex items-center">
@@ -444,9 +444,19 @@ export default function AIWritingAssistant() {
                     </div>
                     <div className="p-4 max-h-96 overflow-y-auto">
                       <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                        {(contextAiMutation.data as any).response}
+                        {typeof contextAiMutation.data === 'string' 
+                          ? contextAiMutation.data 
+                          : contextAiMutation.data?.response || 'No response received'}
                       </div>
                     </div>
+                  </div>
+                )}
+                
+                {contextAiMutation.isError && (
+                  <div className="mt-4 p-4 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 rounded-lg">
+                    <p className="text-red-800 dark:text-red-200 text-sm">
+                      Failed to get AI analysis. Please try again.
+                    </p>
                   </div>
                 )}
               </CardContent>
@@ -520,7 +530,7 @@ export default function AIWritingAssistant() {
                     </Button>
                   </div>
                   
-                  {styleAnalysisMutation.data && (
+                  {styleAnalysisMutation.isSuccess && styleAnalysisMutation.data && (
                     <div className="mt-4 border rounded-lg">
                       <div className="p-4 border-b bg-muted/50">
                         <h4 className="font-semibold flex items-center">
@@ -530,9 +540,19 @@ export default function AIWritingAssistant() {
                       </div>
                       <div className="p-4 max-h-96 overflow-y-auto">
                         <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                          {(styleAnalysisMutation.data as any).response}
+                          {typeof styleAnalysisMutation.data === 'string' 
+                            ? styleAnalysisMutation.data 
+                            : styleAnalysisMutation.data?.response || 'No analysis results received'}
                         </div>
                       </div>
+                    </div>
+                  )}
+                  
+                  {styleAnalysisMutation.isError && (
+                    <div className="mt-4 p-4 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 rounded-lg">
+                      <p className="text-red-800 dark:text-red-200 text-sm">
+                        Failed to get style analysis. Please try again.
+                      </p>
                     </div>
                   )}
                 </div>
