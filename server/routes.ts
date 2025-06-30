@@ -18124,11 +18124,26 @@ Please provide:
 
 Keep your response focused, practical, and directly applicable to the text provided.`;
 
-      const result = await aiService.generateContent({
-        prompt: analysisPrompt,
-        maxTokens: 1500,
-        temperature: 0.7
-      });
+      // Use simple AI client call instead of generateContent
+      const { client: aiClient, provider } = await aiService.getUserAIClient(user);
+      
+      let result;
+      if (provider === 'anthropic') {
+        const response = await (aiClient as any).messages.create({
+          model: "claude-3-5-sonnet-20241022",
+          max_tokens: 1500,
+          messages: [{ role: "user", content: analysisPrompt }]
+        });
+        result = { content: response.content[0].text };
+      } else {
+        const response = await (aiClient as any).chat.completions.create({
+          model: "gpt-4o",
+          messages: [{ role: "user", content: analysisPrompt }],
+          max_tokens: 1500,
+          temperature: 0.7
+        });
+        result = { content: response.choices[0].message.content };
+      }
 
       res.json({
         response: result.content,
@@ -18180,11 +18195,26 @@ Please provide:
 
 Format your response as a structured analysis with clear sections.`;
 
-      const result = await aiService.generateContent({
-        prompt: grammarPrompt,
-        maxTokens: 1200,
-        temperature: 0.3
-      });
+      // Use simple AI client call instead of generateContent
+      const { client: aiClient, provider } = await aiService.getUserAIClient(user);
+      
+      let result;
+      if (provider === 'anthropic') {
+        const response = await (aiClient as any).messages.create({
+          model: "claude-3-5-sonnet-20241022",
+          max_tokens: 1200,
+          messages: [{ role: "user", content: grammarPrompt }]
+        });
+        result = { content: response.content[0].text };
+      } else {
+        const response = await (aiClient as any).chat.completions.create({
+          model: "gpt-4o",
+          messages: [{ role: "user", content: grammarPrompt }],
+          max_tokens: 1200,
+          temperature: 0.3
+        });
+        result = { content: response.choices[0].message.content };
+      }
 
       res.json({
         suggestions: [{

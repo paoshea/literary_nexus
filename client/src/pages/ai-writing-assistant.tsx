@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import AITagSuggestions from "@/components/ai-tag-suggestions";
+// AITagSuggestions temporarily removed for compatibility
 import { 
   MessageSquare,
   Palette,
@@ -153,12 +153,7 @@ export default function AIWritingAssistant() {
               className="min-h-48 text-base leading-relaxed"
             />
             
-            <AITagSuggestions 
-              content={currentText}
-              contentType="book"
-              onTagsChange={() => {}}
-              className="border-l-4 border-l-purple-500"
-            />
+            {/* AI Tag Suggestions will be added in future update */}
             
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
@@ -330,7 +325,7 @@ export default function AIWritingAssistant() {
                       AI Analysis & Recommendations
                     </h4>
                     <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                      {contextAiMutation.data.response}
+                      {(contextAiMutation.data as any).response}
                     </div>
                   </div>
                 )}
@@ -399,7 +394,7 @@ export default function AIWritingAssistant() {
                     <div className="mt-4 p-4 bg-muted rounded-lg">
                       <h4 className="font-semibold mb-2">Grammar Check Results</h4>
                       <div className="text-sm">
-                        {grammarCheckMutation.data.suggestions?.map((suggestion: any, index: number) => (
+                        {(grammarCheckMutation.data as any).suggestions?.map((suggestion: any, index: number) => (
                           <div key={index} className="mb-2 p-2 border rounded">
                             <p><strong>Issue:</strong> {suggestion.issue}</p>
                             <p><strong>Suggestion:</strong> {suggestion.suggestion}</p>
