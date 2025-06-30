@@ -18124,33 +18124,39 @@ Please provide:
 
 Keep your response focused, practical, and directly applicable to the text provided.`;
 
-      // Use simple AI client call instead of generateContent
-      const { client: aiClient, provider } = await aiService.getUserAIClient(user);
-      
-      let result;
-      if (provider === 'anthropic') {
-        const response = await (aiClient as any).messages.create({
-          model: "claude-3-5-sonnet-20241022",
-          max_tokens: 1500,
-          messages: [{ role: "user", content: analysisPrompt }]
-        });
-        result = { content: response.content[0].text };
-      } else {
-        const response = await (aiClient as any).chat.completions.create({
-          model: "gpt-4o",
-          messages: [{ role: "user", content: analysisPrompt }],
-          max_tokens: 1500,
-          temperature: 0.7
-        });
-        result = { content: response.choices[0].message.content };
+      // Get user from database with full schema
+      const fullUser = await storage.getUser(user.id);
+      if (!fullUser) {
+        throw new Error('User not found');
       }
 
+      // Use the working generateContent method with proper request structure
+      const contentRequest = {
+        draftText: text,
+        expansionType: "enhance_description" as const,
+        targetLength: "medium",
+        tone: "analytical",
+        style: "professional",
+        styleOptions: {
+          tone: "formal" as const,
+          complexity: "medium" as const,
+          perspective: "third-person" as const,
+          tense: "present" as const,
+          voice: "active" as const
+        },
+        genre: contextType || "general",
+        targetAudience: targetAudience || "writers",
+        additionalInstructions: analysisPrompt
+      };
+
+      const result = await aiService.generateContent(fullUser, contentRequest);
+
       res.json({
-        response: result.content,
+        response: result.generatedContent,
         contextType,
         genre,
         targetAudience,
-        wordCount: text ? text.trim().split(/\s+/).filter(word => word.length > 0).length : 0
+        wordCount: text ? text.trim().split(/\s+/).filter((word: string) => word.length > 0).length : 0
       });
 
     } catch (error: unknown) {
