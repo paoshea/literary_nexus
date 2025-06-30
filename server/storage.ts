@@ -2632,6 +2632,39 @@ export class DatabaseStorage implements IStorage {
     return await query.orderBy(desc(collaborationSessions.createdAt));
   }
 
+  // AI Assistant Favorites Methods
+  async getAiAssistantFavorites(userId: string, category: string): Promise<any[]> {
+    return await db
+      .select()
+      .from(aiAssistantFavorites)
+      .where(and(
+        eq(aiAssistantFavorites.userId, userId),
+        eq(aiAssistantFavorites.category, category)
+      ))
+      .orderBy(desc(aiAssistantFavorites.createdAt));
+  }
+
+  async createAiAssistantFavorite(favoriteData: any): Promise<any> {
+    const [favorite] = await db
+      .insert(aiAssistantFavorites)
+      .values({
+        ...favoriteData,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
+    return favorite;
+  }
+
+  async deleteAiAssistantFavorite(favoriteId: number, userId: string): Promise<void> {
+    await db
+      .delete(aiAssistantFavorites)
+      .where(and(
+        eq(aiAssistantFavorites.id, favoriteId),
+        eq(aiAssistantFavorites.userId, userId)
+      ));
+  }
+
   async getAllReadingProgress(userId: string): Promise<ReadingProgress[]> {
     return await db
       .select()

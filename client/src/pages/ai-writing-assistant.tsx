@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -7,9 +7,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-// AITagSuggestions temporarily removed for compatibility
 import { 
   MessageSquare,
   Palette,
@@ -17,7 +17,11 @@ import {
   FileText,
   Zap,
   Users,
-  Bot
+  Bot,
+  Star,
+  Save,
+  Trash2,
+  Plus
 } from "lucide-react";
 
 export default function AIWritingAssistant() {
@@ -35,6 +39,49 @@ export default function AIWritingAssistant() {
   
   // Grammar check state
   const [grammarCheckLevel, setGrammarCheckLevel] = useState("basic");
+
+  // Custom favorites state
+  const [saveFavoriteDialog, setSaveFavoriteDialog] = useState(false);
+  const [favoriteToSave, setFavoriteToSave] = useState<{
+    category: string;
+    name: string;
+    description: string;
+    configuration: any;
+  } | null>(null);
+
+  // Fetch favorites for current tab
+  const { data: favorites = [] } = useQuery({
+    queryKey: ['/api/ai-assistant/favorites', activeTab],
+    enabled: true,
+  });
+
+  // Save favorite mutation
+  const saveFavoriteMutation = useMutation({
+    mutationFn: async (favoriteData: any) => {
+      return await apiRequest("POST", "/api/ai-assistant/favorites", favoriteData);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Favorite Saved",
+        description: "Your custom settings have been saved successfully.",
+      });
+      setSaveFavoriteDialog(false);
+      setFavoriteToSave(null);
+    },
+  });
+
+  // Delete favorite mutation
+  const deleteFavoriteMutation = useMutation({
+    mutationFn: async (favoriteId: number) => {
+      return await apiRequest("DELETE", `/api/ai-assistant/favorites/${favoriteId}`);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Favorite Deleted",
+        description: "Your custom setting has been removed.",
+      });
+    },
+  });
 
   // Context AI mutation for targeted feedback
   const contextAiMutation = useMutation({
@@ -83,6 +130,39 @@ export default function AIWritingAssistant() {
       });
     },
   });
+
+  // Helper functions for custom options
+  const saveCustomSettings = (category: string, configuration: any) => {
+    setFavoriteToSave({
+      category,
+      name: `Custom ${category} Settings`,
+      description: `Saved on ${new Date().toLocaleDateString()}`,
+      configuration
+    });
+    setSaveFavoriteDialog(true);
+  };
+
+  const loadFavoriteSettings = (favorite: any) => {
+    const config = favorite.configuration;
+    
+    // Apply settings based on category
+    switch (favorite.category) {
+      case 'context':
+        setContextType(config.contextType || 'dialogue');
+        setGenre(config.genre || '');
+        setTargetAudience(config.targetAudience || '');
+        break;
+      case 'grammar':
+        setGrammarCheckLevel(config.level || 'basic');
+        break;
+      // Add more cases for other tabs
+    }
+    
+    toast({
+      title: "Settings Loaded",
+      description: `Applied ${favorite.name} settings`,
+    });
+  };
 
   // Handler functions
   const handleContextAI = () => {
@@ -202,7 +282,7 @@ export default function AIWritingAssistant() {
 
         {/* AI Analysis Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-6">
+          <TabsList className="grid w-full grid-cols-7">
             <TabsTrigger value="context" className="flex items-center gap-2">
               <MessageSquare className="h-4 w-4" />
               Context AI
@@ -226,6 +306,10 @@ export default function AIWritingAssistant() {
             <TabsTrigger value="collaboration" className="flex items-center gap-2">
               <Users className="h-4 w-4" />
               Collaborate
+            </TabsTrigger>
+            <TabsTrigger value="favorites" className="flex items-center gap-2">
+              <Star className="h-4 w-4" />
+              Test Zone Favorites
             </TabsTrigger>
           </TabsList>
 
@@ -722,7 +806,114 @@ export default function AIWritingAssistant() {
               </CardContent>
             </Card>
           </TabsContent>
+
+          {/* Test Zone Favorites Tab */}
+          <TabsContent value="favorites" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Star className="h-5 w-5" />
+                  Test Zone Favorites
+                </CardTitle>
+                <CardDescription>
+                  View and manage your saved custom settings for all AI tools
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid gap-4">
+                  {favorites.length === 0 ? (
+                    <div className="text-center py-8 text-gray-500">
+                      <Star className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                      <p>No favorites saved yet</p>
+                      <p className="text-sm">Use the "Custom" option in any tab to save your settings</p>
+                    </div>
+                  ) : (
+                    favorites.map((favorite: any) => (
+                      <div key={favorite.id} className="border rounded-lg p-4 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h4 className="font-medium">{favorite.name}</h4>
+                            <p className="text-sm text-gray-600">{favorite.description}</p>
+                            <p className="text-xs text-gray-500 capitalize">{favorite.category} settings</p>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => loadFavoriteSettings(favorite)}
+                            >
+                              Load Settings
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => deleteFavoriteMutation.mutate(favorite.id)}
+                              disabled={deleteFavoriteMutation.isPending}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
         </Tabs>
+
+        {/* Save Favorite Dialog */}
+        <Dialog open={saveFavoriteDialog} onOpenChange={setSaveFavoriteDialog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Save Custom Settings</DialogTitle>
+              <DialogDescription>
+                Save your current settings as a favorite for quick access later
+              </DialogDescription>
+            </DialogHeader>
+            {favoriteToSave && (
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="favoriteName">Name</Label>
+                  <Input
+                    id="favoriteName"
+                    value={favoriteToSave.name}
+                    onChange={(e) => setFavoriteToSave({
+                      ...favoriteToSave,
+                      name: e.target.value
+                    })}
+                    placeholder="Enter a name for this setting"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="favoriteDescription">Description (Optional)</Label>
+                  <Textarea
+                    id="favoriteDescription"
+                    value={favoriteToSave.description}
+                    onChange={(e) => setFavoriteToSave({
+                      ...favoriteToSave,
+                      description: e.target.value
+                    })}
+                    placeholder="Describe what this setting is for"
+                    rows={2}
+                  />
+                </div>
+              </div>
+            )}
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setSaveFavoriteDialog(false)}>
+                Cancel
+              </Button>
+              <Button 
+                onClick={() => favoriteToSave && saveFavoriteMutation.mutate(favoriteToSave)}
+                disabled={saveFavoriteMutation.isPending || !favoriteToSave?.name.trim()}
+              >
+                {saveFavoriteMutation.isPending ? 'Saving...' : 'Save Favorite'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
