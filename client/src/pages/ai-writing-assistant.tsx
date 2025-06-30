@@ -834,7 +834,7 @@ export default function AIWritingAssistant() {
       const response = await apiRequest("POST", "/api/ai/context-ai", request);
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast({
         title: "Context AI Complete",
         description: "AI context assistance has been provided.",
