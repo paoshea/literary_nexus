@@ -18106,7 +18106,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      const result = await aiService.performAdvancedGrammarCheck(user, text);
+      const result = await aiService.performAdvancedGrammarCheck(text);
       res.json(result);
 
     } catch (error: unknown) {
