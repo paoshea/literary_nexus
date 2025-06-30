@@ -23,16 +23,16 @@ import {
   Wand2,
   Palette,
   Users,
-  TrendingUp,
-  Star,
   Zap,
-  Gauge,
   CheckSquare,
   PenTool,
+  Gauge,
+  Target,
+  TrendingUp,
+  Star,
   GitMerge,
   AlertCircle,
-  Clock,
-  Target
+  Clock
 } from "lucide-react";
 
 interface WritingAssistanceRequest {
@@ -41,6 +41,112 @@ interface WritingAssistanceRequest {
   context?: string;
   genre?: string;
   targetAudience?: string;
+}
+
+// Phase 2: Advanced Writing Assistance interfaces
+interface RealTimeAnalysisRequest {
+  text: string;
+  cursorPosition: number;
+  contextBefore: string;
+  contextAfter: string;
+  writingGoal: 'draft' | 'edit' | 'polish' | 'creative' | 'academic';
+  genre?: string;
+  targetAudience?: string;
+  previousSuggestions?: string[];
+}
+
+interface RealTimeAnalysisResponse {
+  suggestions: Array<{
+    type: string;
+    severity: 'low' | 'medium' | 'high' | 'critical';
+    position: { start: number; end: number };
+    originalText: string;
+    suggestion: string;
+    explanation: string;
+    confidence: number;
+    category: string;
+  }>;
+  overallScore: number;
+  nextWordPredictions: string[];
+  sentenceCompletions: string[];
+  flowAnalysis: {
+    readabilityScore: number;
+    transitionQuality: number;
+    paragraphCoherence: number;
+    sentenceVariety: number;
+  };
+  contextualInsights: {
+    toneConsistency: number;
+    voiceStrength: number;
+    paceAssessment: string;
+    moodIndicators: string[];
+  };
+}
+
+interface AdvancedGrammarCheck {
+  errors: Array<{
+    type: 'grammar' | 'punctuation' | 'spelling' | 'syntax' | 'style';
+    severity: 'error' | 'warning' | 'suggestion';
+    position: { start: number; end: number };
+    message: string;
+    suggestions: string[];
+    explanation: string;
+    rule: string;
+  }>;
+  statistics: {
+    totalErrors: number;
+    errorsByType: Record<string, number>;
+    readabilityGrade: number;
+    avgSentenceLength: number;
+    complexityScore: number;
+  };
+  improvements: Array<{
+    category: string;
+    description: string;
+    impact: 'low' | 'medium' | 'high';
+    examples: string[];
+  }>;
+}
+
+interface ContextAwareContentRequest {
+  prompt: string;
+  context: {
+    precedingText: string;
+    followingText?: string;
+    documentType: 'novel' | 'short_story' | 'article' | 'essay' | 'script' | 'poem';
+    characterContext?: string[];
+    plotContext?: string;
+    worldBuilding?: string;
+    tone: string;
+    style: string;
+  };
+  generationType: 'continuation' | 'insertion' | 'expansion' | 'dialogue' | 'description' | 'transition';
+  constraints: {
+    maxWords: number;
+    maintainTone: boolean;
+    preserveStyle: boolean;
+    followPlot: boolean;
+  };
+}
+
+interface ContextAwareContentResponse {
+  generatedContent: string;
+  alternatives: string[];
+  confidence: number;
+  coherenceScore: number;
+  styleAlignment: number;
+  contextualFit: number;
+  suggestions: Array<{
+    type: string;
+    text: string;
+    reasoning: string;
+  }>;
+  metadata: {
+    wordCount: number;
+    readabilityScore: number;
+    toneMatch: number;
+    characterConsistency?: number;
+  };
 }
 
 interface WritingSuggestion {
@@ -372,10 +478,8 @@ export default function AIWritingAssistant() {
       includeCharacterAnalysis?: boolean;
       characterList?: string[];
     }) => {
-      return apiRequest("/api/ai/enhance-content", {
-        method: 'POST',
-        body: JSON.stringify(data),
-      });
+      const response = await apiRequest("POST", "/api/ai/enhance-content", data);
+      return response.json();
     },
     onSuccess: () => {
       toast({
@@ -387,6 +491,71 @@ export default function AIWritingAssistant() {
       toast({
         title: "Comprehensive Enhancement Failed",
         description: error.message || "Failed to enhance content. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Phase 2: Advanced Writing Assistance mutations
+
+  // Real-time writing analysis mutation
+  const realTimeAnalysisMutation = useMutation({
+    mutationFn: async (request: RealTimeAnalysisRequest): Promise<RealTimeAnalysisResponse> => {
+      const response = await apiRequest("POST", "/api/ai/real-time-analysis", request);
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Real-time Analysis Complete",
+        description: `Found ${data.suggestions.length} suggestions to improve your writing flow.`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Real-time Analysis Failed",
+        description: error.message || "Failed to analyze writing in real-time.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Advanced grammar check mutation
+  const grammarCheckMutation = useMutation({
+    mutationFn: async (text: string): Promise<AdvancedGrammarCheck> => {
+      const response = await apiRequest("POST", "/api/ai/grammar-check", { text });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Grammar Check Complete",
+        description: `Found ${data.errors.length} grammar issues with readability grade: ${data.statistics.readabilityGrade}`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Grammar Check Failed",
+        description: error.message || "Failed to perform advanced grammar check.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Context-aware content generation mutation
+  const contextAwareGenerationMutation = useMutation({
+    mutationFn: async (request: ContextAwareContentRequest): Promise<ContextAwareContentResponse> => {
+      const response = await apiRequest("POST", "/api/ai/generate-context-aware", request);
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Content Generation Complete",
+        description: `Generated ${data.metadata.wordCount} words with ${Math.round(data.confidence * 100)}% confidence.`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Content Generation Failed",
+        description: error.message || "Failed to generate context-aware content.",
         variant: "destructive",
       });
     },
@@ -651,12 +820,24 @@ export default function AIWritingAssistant() {
           </CardHeader>
           <CardContent>
             <Tabs defaultValue="assistance" className="space-y-4">
-              <TabsList className="grid w-full grid-cols-5">
+              <TabsList className="grid w-full grid-cols-4 lg:grid-cols-8">
                 <TabsTrigger value="assistance">Writing Assistance</TabsTrigger>
                 <TabsTrigger value="analysis">Document Analysis</TabsTrigger>
                 <TabsTrigger value="style">Style Analysis</TabsTrigger>
                 <TabsTrigger value="plot">Plot Analysis</TabsTrigger>
                 <TabsTrigger value="character">Character Voice</TabsTrigger>
+                <TabsTrigger value="realtime">
+                  <Zap className="h-4 w-4 mr-1" />
+                  Real-time
+                </TabsTrigger>
+                <TabsTrigger value="grammar">
+                  <CheckSquare className="h-4 w-4 mr-1" />
+                  Grammar
+                </TabsTrigger>
+                <TabsTrigger value="contextgen">
+                  <PenTool className="h-4 w-4 mr-1" />
+                  Context Gen
+                </TabsTrigger>
               </TabsList>
               
               <TabsContent value="assistance" className="space-y-4">
@@ -950,6 +1131,472 @@ export default function AIWritingAssistant() {
                   </div>
                 </TabsContent>
               )}
+
+              {/* Phase 2: Advanced Writing Assistance Tabs */}
+              
+              <TabsContent value="realtime" className="space-y-4">
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Real-time Writing Text</label>
+                    <Textarea
+                      value={realTimeText}
+                      onChange={(e) => {
+                        setRealTimeText(e.target.value);
+                        setCursorPosition(e.target.selectionStart || 0);
+                      }}
+                      placeholder="Start typing to get real-time writing suggestions..."
+                      className="min-h-[120px]"
+                    />
+                    <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                      Cursor position: {cursorPosition}
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Writing Goal</label>
+                      <Select value={writingGoal} onValueChange={(value: any) => setWritingGoal(value)}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="draft">Draft</SelectItem>
+                          <SelectItem value="edit">Edit</SelectItem>
+                          <SelectItem value="polish">Polish</SelectItem>
+                          <SelectItem value="creative">Creative</SelectItem>
+                          <SelectItem value="academic">Academic</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Genre (Optional)</label>
+                      <Select value={genre} onValueChange={setGenre}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select genre" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="fiction">Fiction</SelectItem>
+                          <SelectItem value="non-fiction">Non-Fiction</SelectItem>
+                          <SelectItem value="academic">Academic</SelectItem>
+                          <SelectItem value="business">Business</SelectItem>
+                          <SelectItem value="creative">Creative Writing</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  
+                  <Button 
+                    onClick={() => {
+                      if (!realTimeText.trim()) {
+                        toast({
+                          title: "No Text Provided",
+                          description: "Please enter some text for real-time analysis.",
+                          variant: "destructive",
+                        });
+                        return;
+                      }
+                      
+                      const request: RealTimeAnalysisRequest = {
+                        text: realTimeText,
+                        cursorPosition,
+                        contextBefore: realTimeText.substring(0, cursorPosition),
+                        contextAfter: realTimeText.substring(cursorPosition),
+                        writingGoal,
+                        genre: genre || undefined,
+                        targetAudience: targetAudience || undefined,
+                      };
+                      
+                      realTimeAnalysisMutation.mutate(request);
+                    }}
+                    disabled={realTimeAnalysisMutation.isPending || !realTimeText.trim()}
+                    className="w-full"
+                  >
+                    {realTimeAnalysisMutation.isPending ? (
+                      <>
+                        <Zap className="h-4 w-4 mr-2 animate-spin" />
+                        Analyzing...
+                      </>
+                    ) : (
+                      <>
+                        <Gauge className="h-4 w-4 mr-2" />
+                        Analyze Real-time
+                      </>
+                    )}
+                  </Button>
+                </div>
+                
+                {realTimeAnalysisMutation.data && (
+                  <div className="space-y-4 mt-6">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                      <div className="text-center p-3 bg-blue-50 dark:bg-blue-950 rounded">
+                        <div className="text-lg font-bold text-blue-600 dark:text-blue-400">
+                          {realTimeAnalysisMutation.data.overallScore}%
+                        </div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">Overall Score</div>
+                      </div>
+                      <div className="text-center p-3 bg-green-50 dark:bg-green-950 rounded">
+                        <div className="text-lg font-bold text-green-600 dark:text-green-400">
+                          {realTimeAnalysisMutation.data.flowAnalysis.readabilityScore}%
+                        </div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">Readability</div>
+                      </div>
+                      <div className="text-center p-3 bg-purple-50 dark:bg-purple-950 rounded">
+                        <div className="text-lg font-bold text-purple-600 dark:text-purple-400">
+                          {realTimeAnalysisMutation.data.suggestions.length}
+                        </div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">Suggestions</div>
+                      </div>
+                      <div className="text-center p-3 bg-amber-50 dark:bg-amber-950 rounded">
+                        <div className="text-lg font-bold text-amber-600 dark:text-amber-400">
+                          {realTimeAnalysisMutation.data.contextualInsights.toneConsistency}%
+                        </div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">Tone Consistency</div>
+                      </div>
+                    </div>
+                    
+                    {realTimeAnalysisMutation.data.suggestions.length > 0 && (
+                      <div className="space-y-2">
+                        <h3 className="font-semibold">Real-time Suggestions</h3>
+                        <div className="space-y-2 max-h-60 overflow-y-auto">
+                          {realTimeAnalysisMutation.data.suggestions.map((suggestion, index) => (
+                            <div key={index} className="p-3 border rounded bg-white dark:bg-gray-800">
+                              <div className="flex items-center justify-between mb-2">
+                                <Badge variant={suggestion.severity === 'critical' ? 'destructive' : 'secondary'}>
+                                  {suggestion.type}
+                                </Badge>
+                                <Badge variant="outline">
+                                  {Math.round(suggestion.confidence * 100)}% confidence
+                                </Badge>
+                              </div>
+                              <div className="text-sm text-gray-600 dark:text-gray-400 mb-1">
+                                Original: "{suggestion.originalText}"
+                              </div>
+                              <div className="text-sm font-medium mb-1">
+                                Suggestion: "{suggestion.suggestion}"
+                              </div>
+                              <div className="text-xs text-gray-500 dark:text-gray-400">
+                                {suggestion.explanation}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </TabsContent>
+              
+              <TabsContent value="grammar" className="space-y-4">
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Text for Grammar Check</label>
+                    <Textarea
+                      value={grammarText}
+                      onChange={(e) => setGrammarText(e.target.value)}
+                      placeholder="Enter text for comprehensive grammar and style checking..."
+                      className="min-h-[120px]"
+                    />
+                  </div>
+                  
+                  <Button 
+                    onClick={() => {
+                      if (!grammarText.trim()) {
+                        toast({
+                          title: "No Text Provided",
+                          description: "Please enter some text for grammar checking.",
+                          variant: "destructive",
+                        });
+                        return;
+                      }
+                      
+                      grammarCheckMutation.mutate(grammarText);
+                    }}
+                    disabled={grammarCheckMutation.isPending || !grammarText.trim()}
+                    className="w-full"
+                  >
+                    {grammarCheckMutation.isPending ? (
+                      <>
+                        <CheckSquare className="h-4 w-4 mr-2 animate-spin" />
+                        Checking...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle className="h-4 w-4 mr-2" />
+                        Check Grammar & Style
+                      </>
+                    )}
+                  </Button>
+                </div>
+                
+                {grammarCheckMutation.data && (
+                  <div className="space-y-4 mt-6">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                      <div className="text-center p-3 bg-red-50 dark:bg-red-950 rounded">
+                        <div className="text-lg font-bold text-red-600 dark:text-red-400">
+                          {grammarCheckMutation.data.errors.length}
+                        </div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">Total Errors</div>
+                      </div>
+                      <div className="text-center p-3 bg-blue-50 dark:bg-blue-950 rounded">
+                        <div className="text-lg font-bold text-blue-600 dark:text-blue-400">
+                          {grammarCheckMutation.data.statistics.readabilityGrade}
+                        </div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">Grade Level</div>
+                      </div>
+                      <div className="text-center p-3 bg-green-50 dark:bg-green-950 rounded">
+                        <div className="text-lg font-bold text-green-600 dark:text-green-400">
+                          {grammarCheckMutation.data.statistics.avgSentenceLength}
+                        </div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">Avg Sentence Length</div>
+                      </div>
+                      <div className="text-center p-3 bg-purple-50 dark:bg-purple-950 rounded">
+                        <div className="text-lg font-bold text-purple-600 dark:text-purple-400">
+                          {grammarCheckMutation.data.statistics.complexityScore}%
+                        </div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">Complexity</div>
+                      </div>
+                    </div>
+                    
+                    {grammarCheckMutation.data.errors.length > 0 && (
+                      <div className="space-y-2">
+                        <h3 className="font-semibold">Grammar & Style Issues</h3>
+                        <div className="space-y-2 max-h-60 overflow-y-auto">
+                          {grammarCheckMutation.data.errors.map((error, index) => (
+                            <div key={index} className="p-3 border rounded bg-white dark:bg-gray-800">
+                              <div className="flex items-center justify-between mb-2">
+                                <Badge variant={error.severity === 'error' ? 'destructive' : 'secondary'}>
+                                  {error.type}
+                                </Badge>
+                                <Badge variant="outline">
+                                  {error.severity}
+                                </Badge>
+                              </div>
+                              <div className="text-sm font-medium mb-1">
+                                {error.message}
+                              </div>
+                              <div className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+                                {error.explanation}
+                              </div>
+                              {error.suggestions.length > 0 && (
+                                <div className="text-xs text-blue-600 dark:text-blue-400">
+                                  Suggestions: {error.suggestions.join(', ')}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </TabsContent>
+              
+              <TabsContent value="contextgen" className="space-y-4">
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Content Generation Prompt</label>
+                    <Textarea
+                      value={contextPrompt}
+                      onChange={(e) => setContextPrompt(e.target.value)}
+                      placeholder="Describe what content you want to generate..."
+                      className="min-h-[80px]"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Preceding Text (Context)</label>
+                    <Textarea
+                      value={contextPrecedingText}
+                      onChange={(e) => setContextPrecedingText(e.target.value)}
+                      placeholder="Enter the text that comes before where you want to insert new content..."
+                      className="min-h-[100px]"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Following Text (Optional)</label>
+                    <Textarea
+                      value={contextFollowingText}
+                      onChange={(e) => setContextFollowingText(e.target.value)}
+                      placeholder="Enter the text that comes after (optional)..."
+                      className="min-h-[80px]"
+                    />
+                  </div>
+                  
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Document Type</label>
+                      <Select value={contextDocumentType} onValueChange={(value: any) => setContextDocumentType(value)}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="novel">Novel</SelectItem>
+                          <SelectItem value="short_story">Short Story</SelectItem>
+                          <SelectItem value="article">Article</SelectItem>
+                          <SelectItem value="essay">Essay</SelectItem>
+                          <SelectItem value="script">Script</SelectItem>
+                          <SelectItem value="poem">Poem</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Generation Type</label>
+                      <Select value={generationType} onValueChange={(value: any) => setGenerationType(value)}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="continuation">Continuation</SelectItem>
+                          <SelectItem value="insertion">Insertion</SelectItem>
+                          <SelectItem value="expansion">Expansion</SelectItem>
+                          <SelectItem value="dialogue">Dialogue</SelectItem>
+                          <SelectItem value="description">Description</SelectItem>
+                          <SelectItem value="transition">Transition</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Max Words</label>
+                      <Select value={maxWords.toString()} onValueChange={(value) => setMaxWords(parseInt(value))}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="50">50 words</SelectItem>
+                          <SelectItem value="100">100 words</SelectItem>
+                          <SelectItem value="200">200 words</SelectItem>
+                          <SelectItem value="300">300 words</SelectItem>
+                          <SelectItem value="500">500 words</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Tone</label>
+                      <Textarea
+                        value={contextTone}
+                        onChange={(e) => setContextTone(e.target.value)}
+                        placeholder="Describe the desired tone..."
+                        className="min-h-[60px]"
+                      />
+                    </div>
+                    
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Style</label>
+                      <Textarea
+                        value={contextStyle}
+                        onChange={(e) => setContextStyle(e.target.value)}
+                        placeholder="Describe the writing style..."
+                        className="min-h-[60px]"
+                      />
+                    </div>
+                  </div>
+                  
+                  <Button 
+                    onClick={() => {
+                      if (!contextPrompt.trim() || !contextPrecedingText.trim() || !contextTone.trim() || !contextStyle.trim()) {
+                        toast({
+                          title: "Missing Required Fields",
+                          description: "Please fill in prompt, preceding text, tone, and style fields.",
+                          variant: "destructive",
+                        });
+                        return;
+                      }
+                      
+                      const request: ContextAwareContentRequest = {
+                        prompt: contextPrompt,
+                        context: {
+                          precedingText: contextPrecedingText,
+                          followingText: contextFollowingText || undefined,
+                          documentType: contextDocumentType,
+                          tone: contextTone,
+                          style: contextStyle,
+                        },
+                        generationType,
+                        constraints: {
+                          maxWords,
+                          maintainTone,
+                          preserveStyle,
+                          followPlot,
+                        },
+                      };
+                      
+                      contextAwareGenerationMutation.mutate(request);
+                    }}
+                    disabled={contextAwareGenerationMutation.isPending || !contextPrompt.trim()}
+                    className="w-full"
+                  >
+                    {contextAwareGenerationMutation.isPending ? (
+                      <>
+                        <PenTool className="h-4 w-4 mr-2 animate-spin" />
+                        Generating...
+                      </>
+                    ) : (
+                      <>
+                        <Target className="h-4 w-4 mr-2" />
+                        Generate Content
+                      </>
+                    )}
+                  </Button>
+                </div>
+                
+                {contextAwareGenerationMutation.data && (
+                  <div className="space-y-4 mt-6">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                      <div className="text-center p-3 bg-green-50 dark:bg-green-950 rounded">
+                        <div className="text-lg font-bold text-green-600 dark:text-green-400">
+                          {Math.round(contextAwareGenerationMutation.data.confidence * 100)}%
+                        </div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">Confidence</div>
+                      </div>
+                      <div className="text-center p-3 bg-blue-50 dark:bg-blue-950 rounded">
+                        <div className="text-lg font-bold text-blue-600 dark:text-blue-400">
+                          {contextAwareGenerationMutation.data.metadata.wordCount}
+                        </div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">Words Generated</div>
+                      </div>
+                      <div className="text-center p-3 bg-purple-50 dark:bg-purple-950 rounded">
+                        <div className="text-lg font-bold text-purple-600 dark:text-purple-400">
+                          {Math.round(contextAwareGenerationMutation.data.styleAlignment * 100)}%
+                        </div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">Style Match</div>
+                      </div>
+                      <div className="text-center p-3 bg-amber-50 dark:bg-amber-950 rounded">
+                        <div className="text-lg font-bold text-amber-600 dark:text-amber-400">
+                          {Math.round(contextAwareGenerationMutation.data.contextualFit * 100)}%
+                        </div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">Context Fit</div>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-3">
+                      <h3 className="font-semibold">Generated Content</h3>
+                      <div className="p-4 border rounded bg-gray-50 dark:bg-gray-800">
+                        <p className="text-sm whitespace-pre-wrap">
+                          {contextAwareGenerationMutation.data.generatedContent}
+                        </p>
+                      </div>
+                      
+                      {contextAwareGenerationMutation.data.alternatives.length > 0 && (
+                        <div className="space-y-2">
+                          <h4 className="text-sm font-medium">Alternative Versions</h4>
+                          {contextAwareGenerationMutation.data.alternatives.map((alternative, index) => (
+                            <div key={index} className="p-3 border rounded bg-white dark:bg-gray-800">
+                              <p className="text-sm whitespace-pre-wrap">{alternative}</p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </TabsContent>
             </Tabs>
           </CardContent>
         </Card>
