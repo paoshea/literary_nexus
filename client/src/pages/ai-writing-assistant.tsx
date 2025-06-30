@@ -1250,7 +1250,7 @@ export default function AIWritingAssistant() {
             <CardDescription>Choose the type of assistance you need</CardDescription>
           </CardHeader>
           <CardContent>
-            <Tabs defaultValue="assistance" className="space-y-4">
+            <Tabs defaultValue="context" className="space-y-4">
               <div className="w-full">
                 <TabsList className="flex flex-wrap gap-1 h-auto p-1 bg-muted rounded-lg w-full justify-center">
                   <TabsTrigger value="assistance" className="text-xs px-2 py-1 min-w-fit">Writing</TabsTrigger>
