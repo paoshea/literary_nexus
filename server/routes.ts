@@ -68,6 +68,7 @@ import { optimizedDbService } from './optimized-db';
 import { cacheService } from './cache-service';
 import { aiTagSuggestionService } from './ai-tag-suggestion-service';
 import { PublishingEcosystemService } from './publishing-ecosystem-service';
+import { aiCustomFields } from '../shared/schema';
 
 // Helper functions for smart tag categorization
 function getSmartCategory(tagName: string): string {
@@ -18375,15 +18376,75 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { userId, fieldName, fieldValue, tabName } = req.body;
       
-      // Use correct storage method with proper typing
-      const result = await storage.saveAiCustomField({
-        userId: userId || '1',
-        tabName: tabName || 'test',
-        fieldName: fieldName || 'testField',
-        fieldValue: fieldValue || 'testValue'
-      });
+      // Create custom field directly using correct parameters
+      const [result] = await db
+        .insert(aiCustomFields)
+        .values({
+          userId: userId || '1',
+          tabName: tabName || 'style',
+          fieldName: fieldName || 'testField',
+          fieldValue: fieldValue || 'testValue',
+          createdAt: new Date(),
+          updatedAt: new Date()
+        })
+        .returning();
       
       res.json({ success: true, id: result.id });
+    } catch (error) {
+      res.status(500).json({ success: false, error: error instanceof Error ? error.message : 'Unknown error' });
+    }
+  });
+
+  // Get favorites test endpoint
+  app.get('/api/ai/favorites/test/:tabName', async (req, res) => {
+    try {
+      const { tabName } = req.params;
+      const userId = '1'; // Test user ID
+      
+      const favorites = await storage.getAiFavorites(userId, tabName, 5);
+      res.json({ success: true, favorites, count: favorites.length });
+    } catch (error) {
+      res.status(500).json({ success: false, error: error instanceof Error ? error.message : 'Unknown error' });
+    }
+  });
+
+  // Create favorite test endpoint
+  app.post('/api/ai/favorites/test', async (req, res) => {
+    try {
+      const { userId, tabName, favoriteName, favoriteData } = req.body;
+      
+      const favorite = await storage.createAiFavorite({
+        userId: userId || '1',
+        tabName: tabName || 'style',
+        favoriteName: favoriteName || 'Test Favorite',
+        favoriteData: favoriteData || { testField: 'testValue' }
+      });
+      
+      res.json({ success: true, favorite });
+    } catch (error) {
+      res.status(500).json({ success: false, error: error instanceof Error ? error.message : 'Unknown error' });
+    }
+  });
+
+  // Update favorite usage test endpoint
+  app.put('/api/ai/favorites/test/:id/usage', async (req, res) => {
+    try {
+      const favoriteId = parseInt(req.params.id);
+      
+      await storage.updateAiFavoriteUsage(favoriteId);
+      res.json({ success: true, message: 'Usage count updated' });
+    } catch (error) {
+      res.status(500).json({ success: false, error: error instanceof Error ? error.message : 'Unknown error' });
+    }
+  });
+
+  // Delete favorite test endpoint
+  app.delete('/api/ai/favorites/test/:id', async (req, res) => {
+    try {
+      const favoriteId = parseInt(req.params.id);
+      
+      await storage.deleteAiFavorite(favoriteId);
+      res.json({ success: true, message: 'Favorite deleted successfully' });
     } catch (error) {
       res.status(500).json({ success: false, error: error instanceof Error ? error.message : 'Unknown error' });
     }
