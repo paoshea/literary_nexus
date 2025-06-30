@@ -4920,10 +4920,10 @@ export default function PlatformSettings() {
               <CardContent className="space-y-4">
                 <Button 
                   onClick={runFavoritesTests}
-                  disabled={loading === 'favorites'}
+                  disabled={loading === true}
                   className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base w-full sm:w-auto"
                 >
-                  {loading === 'favorites' ? (
+                  {loading === true ? (
                     <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
                   ) : (
                     <Star className="h-4 w-4" />

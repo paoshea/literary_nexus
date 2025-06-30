@@ -1208,28 +1208,26 @@ export default function AIWritingAssistant() {
           </CardHeader>
           <CardContent>
             <Tabs defaultValue="assistance" className="space-y-4">
-              <div className="flex flex-wrap gap-1 justify-center">
-                <TabsList className="grid grid-cols-5 gap-1 mb-2">
-                  <TabsTrigger value="assistance" className="text-xs px-2 py-1">Writing</TabsTrigger>
-                  <TabsTrigger value="analysis" className="text-xs px-2 py-1">Analysis</TabsTrigger>
-                  <TabsTrigger value="style" className="text-xs px-2 py-1">Style</TabsTrigger>
-                  <TabsTrigger value="plot" className="text-xs px-2 py-1">Plot</TabsTrigger>
-                  <TabsTrigger value="character" className="text-xs px-2 py-1">Character</TabsTrigger>
-                </TabsList>
-                <TabsList className="grid grid-cols-4 gap-1">
-                  <TabsTrigger value="realtime" className="text-xs px-2 py-1">
+              <div className="w-full">
+                <TabsList className="flex flex-wrap gap-1 h-auto p-1 bg-muted rounded-lg w-full justify-center">
+                  <TabsTrigger value="assistance" className="text-xs px-2 py-1 min-w-fit">Writing</TabsTrigger>
+                  <TabsTrigger value="analysis" className="text-xs px-2 py-1 min-w-fit">Analysis</TabsTrigger>
+                  <TabsTrigger value="style" className="text-xs px-2 py-1 min-w-fit">Style</TabsTrigger>
+                  <TabsTrigger value="plot" className="text-xs px-2 py-1 min-w-fit">Plot</TabsTrigger>
+                  <TabsTrigger value="character" className="text-xs px-2 py-1 min-w-fit">Character</TabsTrigger>
+                  <TabsTrigger value="realtime" className="text-xs px-2 py-1 min-w-fit">
                     <Zap className="h-3 w-3 mr-0.5" />
                     Real-time
                   </TabsTrigger>
-                  <TabsTrigger value="grammar" className="text-xs px-2 py-1">
+                  <TabsTrigger value="grammar" className="text-xs px-2 py-1 min-w-fit">
                     <CheckSquare className="h-3 w-3 mr-0.5" />
                     Grammar
                   </TabsTrigger>
-                  <TabsTrigger value="contextgen" className="text-xs px-2 py-1">
+                  <TabsTrigger value="contextgen" className="text-xs px-2 py-1 min-w-fit">
                     <PenTool className="h-3 w-3 mr-0.5" />
                     Context Gen
                   </TabsTrigger>
-                  <TabsTrigger value="context" className="text-xs px-2 py-1">
+                  <TabsTrigger value="context" className="text-xs px-2 py-1 min-w-fit">
                     <MessageSquare className="h-3 w-3 mr-0.5" />
                     Context AI
                   </TabsTrigger>
