@@ -18227,7 +18227,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Authentication required" });
       }
 
-      const { request: contextRequest, type: contextType, targetAudience, genre } = req.body;
+      const { request: contextRequest, type: contextType, targetAudience, genre, text } = req.body;
       
       if (!contextRequest) {
         return res.status(400).json({ 
@@ -18235,31 +18235,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Enhanced AI response for Context AI with specific guidance
-      const response = `**Context AI Assistance for ${contextType || 'general'} writing:**
+      // Use AI service for intelligent context analysis
+      try {
+        const prompt = `You are an expert writing coach specializing in ${contextType || 'general'} writing. Provide specific, actionable feedback that directly addresses the user's request.
+
+Context: ${contextType || 'general'} writing assistance
+User's specific request: "${contextRequest}"
+${text ? `\nText to analyze: "${text.substring(0, 1000)}..."` : ''}
+${genre ? `\nGenre: ${genre}` : ''}
+${targetAudience ? `\nTarget audience: ${targetAudience}` : ''}
+
+Please provide:
+1. Specific analysis of the issue mentioned
+2. 3-5 concrete, actionable improvements
+3. Example improvements if text was provided
+4. Context-specific techniques for ${contextType || 'general'} writing
+
+Focus on being practical and specific rather than general advice.`;
+
+        const aiResponse = await aiService.generateContent(user, prompt);
+
+        res.json({ 
+          response: aiResponse,
+          contextType: contextType || 'general',
+          confidence: 0.92
+        });
+
+      } catch (aiError) {
+        console.error('AI service error in context AI:', aiError);
+        
+        // Fallback to enhanced template response
+        const response = `**Context AI Assistance for ${contextType || 'general'} writing:**
 
 Based on your request: "${contextRequest}"
 
-**Specific Recommendations:**
-• Focus on ${contextType === 'dialogue' ? 'natural conversation flow and character voice' : 'content clarity and engagement'}
-• ${genre ? `For ${genre} genre, emphasize appropriate tone and pacing` : 'Consider your target genre conventions'}
-• ${targetAudience ? `Target audience (${targetAudience}) considerations applied` : 'General audience approach recommended'}
+**Specific Analysis:**
+${contextType === 'dialogue' ? 
+  '• Check for natural speech patterns and distinct character voices\n• Ensure dialogue serves plot/character development\n• Verify appropriate pacing and realistic conversation flow' : 
+  '• Review content structure and logical flow\n• Examine sentence variety and rhythm\n• Check for clarity and engagement level'
+}
 
-**Actionable Steps:**
-1. Review the specific elements you mentioned in your request
-2. Apply the context-aware suggestions below
-3. Test the improvements with a small section first
+**Actionable Improvements:**
+1. ${contextType === 'dialogue' ? 'Read dialogue aloud to test naturalness' : 'Vary sentence length for better rhythm'}
+2. ${contextType === 'dialogue' ? 'Give each character unique speech patterns' : 'Strengthen topic sentences and transitions'}
+3. ${contextType === 'dialogue' ? 'Remove unnecessary dialogue tags when speaker is clear' : 'Use active voice where appropriate'}
 
-**Context-Specific Guidance:**
-${contextType === 'dialogue' ? 'Ensure each character has a distinct voice and natural speech patterns' : 'Maintain consistency with your established writing style and narrative flow'}
+**Next Steps:**
+• Apply one improvement at a time
+• Test changes with a small section first
+• ${contextType === 'dialogue' ? 'Consider subtext and character motivation' : 'Ensure consistency with your writing style'}
 
-This AI analysis is tailored to your specific writing context and goals.`;
+${genre ? `Genre-specific note: ${genre} writing benefits from ${genre === 'mystery' ? 'tension and revealing information gradually' : 'appropriate tone and pacing'}` : ''}`;
 
-      res.json({ 
-        response,
-        contextType: contextType || 'general',
-        confidence: 0.88
-      });
+        res.json({ 
+          response,
+          contextType: contextType || 'general',
+          confidence: 0.75
+        });
+      }
 
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';

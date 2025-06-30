@@ -830,14 +830,14 @@ export default function AIWritingAssistant() {
 
   // Context AI assistance mutation
   const contextAiMutation = useMutation({
-    mutationFn: async (request: { request: string; type: string; targetAudience?: string; genre?: string }) => {
+    mutationFn: async (request: { request: string; type: string; targetAudience?: string; genre?: string; text?: string }) => {
       const response = await apiRequest("POST", "/api/ai/context-ai", request);
       return response.json();
     },
     onSuccess: (data) => {
       toast({
         title: "Context AI Complete",
-        description: "AI context assistance has been provided.",
+        description: "AI has analyzed your content and provided specific feedback.",
       });
     },
     onError: (error: Error) => {
@@ -1054,11 +1054,13 @@ export default function AIWritingAssistant() {
       return;
     }
 
+    // Include the actual text content for specific analysis
     contextAiMutation.mutate({
       request: contextRequest,
       type: contextType,
       targetAudience: targetAudience,
-      genre: genre
+      genre: genre,
+      text: currentText // Send the actual text for analysis
     });
   };
 
