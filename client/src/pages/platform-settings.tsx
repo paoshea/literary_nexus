@@ -4920,10 +4920,10 @@ export default function PlatformSettings() {
               <CardContent className="space-y-4">
                 <Button 
                   onClick={runFavoritesTests}
-                  disabled={loading === true}
+                  disabled={loading === 'favorites'}
                   className="flex items-center justify-center gap-2 h-11 text-sm sm:text-base w-full sm:w-auto"
                 >
-                  {loading === true ? (
+                  {loading === 'favorites' ? (
                     <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
                   ) : (
                     <Star className="h-4 w-4" />
@@ -4946,14 +4946,9 @@ export default function PlatformSettings() {
                               <span className="font-medium">Save Custom Field:</span> {favoritesResults.saveCustomField.message}
                             </div>
                           )}
-                          {favoritesResults.loadCustomFields && (
-                            <div className={`p-2 rounded text-sm ${favoritesResults.loadCustomFields.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
-                              <span className="font-medium">Load Custom Fields:</span> {favoritesResults.loadCustomFields.message}
-                            </div>
-                          )}
-                          {favoritesResults.saveFavorite && (
-                            <div className={`p-2 rounded text-sm ${favoritesResults.saveFavorite.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
-                              <span className="font-medium">Save Favorite:</span> {favoritesResults.saveFavorite.message}
+                          {favoritesResults.createFavorite && (
+                            <div className={`p-2 rounded text-sm ${favoritesResults.createFavorite.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                              <span className="font-medium">Create Favorite:</span> {favoritesResults.createFavorite.message}
                             </div>
                           )}
                           {favoritesResults.loadFavorites && (
@@ -4961,14 +4956,19 @@ export default function PlatformSettings() {
                               <span className="font-medium">Load Favorites:</span> {favoritesResults.loadFavorites.message}
                             </div>
                           )}
-                          {favoritesResults.updateUsageCount && (
-                            <div className={`p-2 rounded text-sm ${favoritesResults.updateUsageCount.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
-                              <span className="font-medium">Update Usage Count:</span> {favoritesResults.updateUsageCount.message}
+                          {favoritesResults.updateUsage && (
+                            <div className={`p-2 rounded text-sm ${favoritesResults.updateUsage.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                              <span className="font-medium">Update Usage:</span> {favoritesResults.updateUsage.message}
                             </div>
                           )}
-                          {favoritesResults.schemaVerification && (
-                            <div className={`p-2 rounded text-sm ${favoritesResults.schemaVerification.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
-                              <span className="font-medium">Schema Verification:</span> {favoritesResults.schemaVerification.message}
+                          {favoritesResults.customFieldPlot && (
+                            <div className={`p-2 rounded text-sm ${favoritesResults.customFieldPlot.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                              <span className="font-medium">Plot Custom Field:</span> {favoritesResults.customFieldPlot.message}
+                            </div>
+                          )}
+                          {favoritesResults.deleteFavorite && (
+                            <div className={`p-2 rounded text-sm ${favoritesResults.deleteFavorite.status === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                              <span className="font-medium">Delete Favorite:</span> {favoritesResults.deleteFavorite.message}
                             </div>
                           )}
                         </div>
