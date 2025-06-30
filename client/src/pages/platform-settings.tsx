@@ -4773,14 +4773,60 @@ export default function PlatformSettings() {
   return (
     <div className="container mx-auto py-8 px-4">
       <div className="max-w-6xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <Settings className="h-8 w-8" />
-            Platform Settings
-          </h1>
-          <p className="text-muted-foreground mt-2">
-            Manage platform-wide settings and configurations
-          </p>
+        {/* Glassmorphic Header Banner */}
+        <div className="mb-8 relative overflow-hidden rounded-2xl backdrop-blur-md bg-gradient-to-br from-white/10 via-white/5 to-transparent border border-white/20 shadow-2xl">
+          {/* Background Pattern */}
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 via-purple-500/5 to-amber-500/10"></div>
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(120,119,198,0.1),transparent_50%)]"></div>
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,rgba(255,179,66,0.08),transparent_50%)]"></div>
+          
+          {/* Content */}
+          <div className="relative p-8 sm:p-10">
+            <div className="flex items-center justify-between">
+              <div className="space-y-3">
+                {/* Welcome Message */}
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="p-2 rounded-xl bg-gradient-to-br from-blue-500/20 to-purple-500/20 backdrop-blur-sm border border-white/30">
+                    <Settings className="h-6 w-6 text-blue-200" />
+                  </div>
+                  <span className="text-sm font-medium text-blue-200/80 tracking-wide uppercase">
+                    Administrator Console
+                  </span>
+                </div>
+                
+                {/* Main Title */}
+                <h1 className="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-white via-blue-100 to-amber-100 bg-clip-text text-transparent leading-tight">
+                  Welcome back!
+                </h1>
+                
+                {/* Subtitle */}
+                <h2 className="text-xl sm:text-2xl font-semibold text-white/90 mb-2">
+                  Platform Settings
+                </h2>
+                
+                {/* Description */}
+                <p className="text-white/70 text-base max-w-2xl leading-relaxed">
+                  Manage platform-wide settings, configurations, and comprehensive testing suite for all features and integrations.
+                </p>
+              </div>
+              
+              {/* Status Badge */}
+              <div className="hidden sm:flex flex-col items-end gap-3">
+                <div className="px-4 py-2 rounded-full bg-gradient-to-r from-green-500/20 to-emerald-500/20 backdrop-blur-sm border border-green-400/30">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                    <span className="text-green-200 text-sm font-medium">System Operational</span>
+                  </div>
+                </div>
+                <div className="text-white/60 text-sm">
+                  Platform Owner Access
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          {/* Bottom Gradient Border */}
+          <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent"></div>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
