@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { 
@@ -49,10 +49,9 @@ export default function AIWritingAssistant() {
     configuration: any;
   } | null>(null);
 
-  // Fetch favorites for current tab
+  // Fetch user favorites
   const { data: favorites = [] } = useQuery({
-    queryKey: ['/api/ai-assistant/favorites', activeTab],
-    enabled: true,
+    queryKey: ['/api/ai-assistant/favorites'],
   });
 
   // Save favorite mutation
@@ -101,75 +100,109 @@ export default function AIWritingAssistant() {
         description: "AI has analyzed your text and provided targeted feedback.",
       });
     },
-    onError: (error: Error) => {
+    onError: () => {
       toast({
-        title: "Context Analysis Failed",
-        description: error.message,
+        title: "Analysis Failed",
+        description: "There was an error analyzing your text. Please try again.",
         variant: "destructive",
+      });
+    },
+  });
+
+  // Style analysis mutation
+  const styleAnalysisMutation = useMutation({
+    mutationFn: async (request: {
+      text: string;
+      analysisType: string;
+      genre: string;
+      targetAudience: string;
+    }) => {
+      const response = await apiRequest("POST", "/api/ai/style-analysis", request);
+      return response;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Style Analysis Complete",
+        description: "Your writing style has been analyzed.",
       });
     },
   });
 
   // Grammar check mutation
   const grammarCheckMutation = useMutation({
-    mutationFn: async (request: { text: string; level: string }) => {
+    mutationFn: async (request: {
+      text: string;
+      checkLevel: string;
+    }) => {
       const response = await apiRequest("POST", "/api/ai/grammar-check", request);
       return response;
     },
     onSuccess: () => {
       toast({
         title: "Grammar Check Complete",
-        description: "Your text has been analyzed for grammar and style issues.",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Grammar Check Failed",
-        description: error.message,
-        variant: "destructive",
+        description: "Grammar analysis has been completed.",
       });
     },
   });
 
-  // Helper functions for custom options
-  const saveCustomSettings = (category: string, configuration: any) => {
-    setFavoriteToSave({
-      category,
-      name: `Custom ${category} Settings`,
-      description: `Saved on ${new Date().toLocaleDateString()}`,
-      configuration
-    });
-    setSaveFavoriteDialog(true);
-  };
-
-  const loadFavoriteSettings = (favorite: any) => {
-    const config = favorite.configuration;
-    
-    // Apply settings based on category
-    switch (favorite.category) {
-      case 'context':
-        setContextType(config.contextType || 'dialogue');
-        setGenre(config.genre || '');
-        setTargetAudience(config.targetAudience || '');
-        break;
-      case 'grammar':
-        setGrammarCheckLevel(config.level || 'basic');
-        break;
-      // Add more cases for other tabs
-    }
-    
-    toast({
-      title: "Settings Loaded",
-      description: `Applied ${favorite.name} settings`,
-    });
-  };
-
-  // Handler functions
-  const handleContextAI = () => {
-    if (!contextRequest.trim()) {
+  // Structure analysis mutation
+  const structureAnalysisMutation = useMutation({
+    mutationFn: async (request: {
+      text: string;
+      analysisType: string;
+    }) => {
+      const response = await apiRequest("POST", "/api/ai/structure-analysis", request);
+      return response;
+    },
+    onSuccess: () => {
       toast({
-        title: "Missing Request",
-        description: "Please describe what specific feedback you need.",
+        title: "Structure Analysis Complete",
+        description: "Text structure has been analyzed.",
+      });
+    },
+  });
+
+  // Enhancement mutation
+  const enhancementMutation = useMutation({
+    mutationFn: async (request: {
+      text: string;
+      enhancementType: string;
+    }) => {
+      const response = await apiRequest("POST", "/api/ai/enhancement", request);
+      return response;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Enhancement Complete",
+        description: "Text enhancement suggestions are ready.",
+      });
+    },
+  });
+
+  // Collaboration mutation
+  const collaborationMutation = useMutation({
+    mutationFn: async (request: {
+      text: string;
+      collaborationType: string;
+      context: string;
+    }) => {
+      const response = await apiRequest("POST", "/api/ai/collaboration", request);
+      return response;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Collaboration Analysis Complete",
+        description: "Collaboration feedback is ready.",
+      });
+    },
+  });
+
+  // Handle Context AI analysis
+  const handleContextAI = () => {
+    if (!currentText.trim()) {
+      toast({
+        title: "No Text to Analyze",
+        description: "Please enter some text before requesting analysis.",
         variant: "destructive",
       });
       return;
@@ -184,98 +217,87 @@ export default function AIWritingAssistant() {
     });
   };
 
-  const handleGrammarCheck = () => {
-    if (!currentText.trim()) {
-      toast({
-        title: "No Text to Check",
-        description: "Please enter some text before checking grammar.",
-        variant: "destructive",
-      });
-      return;
-    }
+  // Save custom settings function
+  const saveCustomSettings = (category: string, configuration: any) => {
+    setFavoriteToSave({
+      category,
+      name: '',
+      description: '',
+      configuration
+    });
+    setSaveFavoriteDialog(true);
+  };
 
-    grammarCheckMutation.mutate({
-      text: currentText,
-      level: grammarCheckLevel
+  // Load favorite settings function
+  const loadFavoriteSettings = (favorite: any) => {
+    const config = favorite.configuration;
+    
+    switch (favorite.category) {
+      case 'context':
+        setContextType(config.contextType || 'dialogue');
+        setGenre(config.genre || '');
+        setTargetAudience(config.targetAudience || '');
+        setContextRequest(config.contextRequest || '');
+        setActiveTab('context');
+        break;
+      case 'style':
+        setContextType(config.analysisType || 'tone');
+        setActiveTab('style');
+        break;
+      case 'grammar':
+        setGrammarCheckLevel(config.checkLevel || 'basic');
+        setActiveTab('grammar');
+        break;
+      case 'structure':
+        setActiveTab('structure');
+        break;
+      case 'enhancement':
+        setActiveTab('enhancement');
+        break;
+      case 'collaboration':
+        setContextType(config.collaborationType || 'feedback');
+        setActiveTab('collaboration');
+        break;
+    }
+    
+    toast({
+      title: "Settings Loaded",
+      description: `Applied ${favorite.name} settings to ${favorite.category} tab.`
     });
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
-      <div className="max-w-6xl mx-auto px-4 space-y-6">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-6">
+      <div className="max-w-6xl mx-auto space-y-6">
         {/* Header */}
-        <div className="text-center space-y-4">
-          <h1 className="text-4xl font-bold text-gray-900 dark:text-gray-100">
-            AI Writing Assistant
-          </h1>
-          <p className="text-lg text-gray-600 dark:text-gray-400 max-w-3xl mx-auto">
-            Advanced AI-powered writing tools to help you craft better content. Get targeted feedback, 
-            grammar checking, and style improvements.
+        <div className="text-center space-y-2">
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">AI Writing Assistant</h1>
+          <p className="text-gray-600 dark:text-gray-300">
+            Get targeted AI feedback and analysis for your writing across multiple dimensions
           </p>
         </div>
 
-        {/* Text Input Section */}
+        {/* Text Input Area */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5" />
-              Your Writing
+              <Bot className="h-5 w-5" />
+              Your Text
             </CardTitle>
             <CardDescription>
-              Paste or type your text below to get AI-powered feedback and suggestions
+              Paste or type your text here for AI analysis and feedback
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent>
             <Textarea
               placeholder="Enter your text here for AI analysis..."
               value={currentText}
               onChange={(e) => setCurrentText(e.target.value)}
-              className="min-h-48 text-base leading-relaxed"
+              className="min-h-[200px] resize-none"
+              rows={8}
             />
-            
-            {/* AI Tag Suggestions will be added in future update */}
-            
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div>
-                <label className="text-sm font-medium mb-2 block">Genre (Optional)</label>
-                <Select value={genre} onValueChange={setGenre}>
-                  <SelectTrigger className="text-sm">
-                    <SelectValue placeholder="Select genre" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="fiction">Fiction</SelectItem>
-                    <SelectItem value="mystery">Mystery</SelectItem>
-                    <SelectItem value="romance">Romance</SelectItem>
-                    <SelectItem value="scifi">Science Fiction</SelectItem>
-                    <SelectItem value="fantasy">Fantasy</SelectItem>
-                    <SelectItem value="horror">Horror</SelectItem>
-                    <SelectItem value="thriller">Thriller</SelectItem>
-                    <SelectItem value="nonfiction">Non-Fiction</SelectItem>
-                    <SelectItem value="memoir">Memoir</SelectItem>
-                    <SelectItem value="biography">Biography</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              
-              <div>
-                <label className="text-sm font-medium mb-2 block">Target Audience (Optional)</label>
-                <Select value={targetAudience} onValueChange={setTargetAudience}>
-                  <SelectTrigger className="text-sm">
-                    <SelectValue placeholder="Select audience" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="children">Children</SelectItem>
-                    <SelectItem value="young_adult">Young Adult</SelectItem>
-                    <SelectItem value="adult">Adult</SelectItem>
-                    <SelectItem value="academic">Academic</SelectItem>
-                    <SelectItem value="professional">Professional</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="text-sm text-gray-600 dark:text-gray-400">
-              Word count: {currentText ? currentText.trim().split(/\s+/).filter(word => word.length > 0).length : 0}
+            <div className="mt-2 text-sm text-gray-500">
+              {currentText.length} characters
             </div>
           </CardContent>
         </Card>
@@ -319,25 +341,13 @@ export default function AIWritingAssistant() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <MessageSquare className="h-5 w-5" />
-                  Context AI Assistant
+                  Context AI Analysis
                 </CardTitle>
                 <CardDescription>
-                  Get specific, actionable feedback on your writing. The AI analyzes your actual text to provide targeted improvements.
+                  Get targeted, context-aware feedback for specific writing challenges
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div>
-                  <Label htmlFor="contextRequest">What specific feedback do you need?</Label>
-                  <Textarea
-                    id="contextRequest"
-                    placeholder="e.g., How can I improve the dialogue in this scene? Make it more natural and engaging."
-                    value={contextRequest}
-                    onChange={(e) => setContextRequest(e.target.value)}
-                    className="mt-1"
-                    rows={3}
-                  />
-                </div>
-                
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <Label htmlFor="contextType">Focus Area</Label>
@@ -394,13 +404,39 @@ export default function AIWritingAssistant() {
                   </div>
                 </div>
                 
-                <Button 
-                  onClick={handleContextAI}
-                  disabled={contextAiMutation.isPending || !contextRequest.trim()}
-                  className="w-full"
-                >
-                  {contextAiMutation.isPending ? 'Analyzing Your Content...' : 'Get AI Feedback'}
-                </Button>
+                <div>
+                  <Label htmlFor="contextRequest">Specific Request</Label>
+                  <Textarea
+                    placeholder="Describe the specific feedback you're looking for..."
+                    value={contextRequest}
+                    onChange={(e) => setContextRequest(e.target.value)}
+                    className="mt-1"
+                    rows={3}
+                  />
+                </div>
+                
+                <div className="flex gap-2">
+                  <Button 
+                    onClick={handleContextAI}
+                    disabled={contextAiMutation.isPending || !contextRequest.trim()}
+                    className="flex-1"
+                  >
+                    {contextAiMutation.isPending ? 'Analyzing Your Content...' : 'Get AI Feedback'}
+                  </Button>
+                  <Button 
+                    variant="outline"
+                    onClick={() => saveCustomSettings('context', {
+                      contextType,
+                      genre,
+                      targetAudience,
+                      contextRequest
+                    })}
+                    className="flex items-center gap-2"
+                  >
+                    <Save className="h-4 w-4" />
+                    Save as Custom
+                  </Button>
+                </div>
                 
                 {contextAiMutation.data && (
                   <div className="mt-4 border rounded-lg">
@@ -451,31 +487,44 @@ export default function AIWritingAssistant() {
                     </Select>
                   </div>
                   
-                  <Button 
-                    onClick={() => {
-                      if (!currentText.trim()) {
-                        toast({
-                          title: "No Text to Analyze",
-                          description: "Please enter some text before analyzing style.",
-                          variant: "destructive",
+                  <div className="flex gap-2">
+                    <Button 
+                      onClick={() => {
+                        if (!currentText.trim()) {
+                          toast({
+                            title: "No Text to Analyze",
+                            description: "Please enter some text before requesting style analysis.",
+                            variant: "destructive",
+                          });
+                          return;
+                        }
+                        styleAnalysisMutation.mutate({
+                          text: currentText,
+                          analysisType: contextType || 'tone',
+                          genre: genre,
+                          targetAudience: targetAudience
                         });
-                        return;
-                      }
-                      contextAiMutation.mutate({
-                        text: currentText,
-                        request: `Analyze the writing style, tone, and voice of this text. Focus on ${contextType || 'overall style'} and provide specific improvement suggestions.`,
-                        type: contextType || 'style',
-                        genre: genre,
-                        targetAudience: targetAudience
-                      });
-                    }}
-                    disabled={contextAiMutation.isPending || !currentText.trim()}
-                    className="w-full"
-                  >
-                    {contextAiMutation.isPending ? 'Analyzing Style...' : 'Analyze Writing Style'}
-                  </Button>
+                      }}
+                      disabled={styleAnalysisMutation.isPending || !currentText.trim()}
+                      className="flex-1"
+                    >
+                      {styleAnalysisMutation.isPending ? 'Analyzing Style...' : 'Analyze Writing Style'}
+                    </Button>
+                    <Button 
+                      variant="outline"
+                      onClick={() => saveCustomSettings('style', {
+                        analysisType: contextType,
+                        genre,
+                        targetAudience
+                      })}
+                      className="flex items-center gap-2"
+                    >
+                      <Save className="h-4 w-4" />
+                      Save as Custom
+                    </Button>
+                  </div>
                   
-                  {contextAiMutation.data && (
+                  {styleAnalysisMutation.data && (
                     <div className="mt-4 border rounded-lg">
                       <div className="p-4 border-b bg-muted/50">
                         <h4 className="font-semibold flex items-center">
@@ -485,7 +534,7 @@ export default function AIWritingAssistant() {
                       </div>
                       <div className="p-4 max-h-96 overflow-y-auto">
                         <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                          {(contextAiMutation.data as any).response}
+                          {(styleAnalysisMutation.data as any).response}
                         </div>
                       </div>
                     </div>
@@ -501,10 +550,10 @@ export default function AIWritingAssistant() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <CheckCircle className="h-5 w-5" />
-                  Grammar Check
+                  Grammar & Language Check
                 </CardTitle>
                 <CardDescription>
-                  Advanced grammar and language checking with explanations
+                  Comprehensive grammar, spelling, and language analysis
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -513,19 +562,48 @@ export default function AIWritingAssistant() {
                     <Label htmlFor="grammarLevel">Check Level</Label>
                     <Select value={grammarCheckLevel} onValueChange={setGrammarCheckLevel}>
                       <SelectTrigger>
-                        <SelectValue />
+                        <SelectValue placeholder="Select check level" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="basic">Basic</SelectItem>
-                        <SelectItem value="intermediate">Intermediate</SelectItem>
-                        <SelectItem value="advanced">Advanced</SelectItem>
+                        <SelectItem value="basic">Basic (Grammar & Spelling)</SelectItem>
+                        <SelectItem value="advanced">Advanced (Style & Clarity)</SelectItem>
+                        <SelectItem value="professional">Professional (Publication Ready)</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   
-                  <Button onClick={handleGrammarCheck} disabled={grammarCheckMutation.isPending} className="w-full">
-                    {grammarCheckMutation.isPending ? 'Checking Grammar...' : 'Check Grammar'}
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button 
+                      onClick={() => {
+                        if (!currentText.trim()) {
+                          toast({
+                            title: "No Text to Analyze",
+                            description: "Please enter some text before requesting grammar check.",
+                            variant: "destructive",
+                          });
+                          return;
+                        }
+                        grammarCheckMutation.mutate({
+                          text: currentText,
+                          checkLevel: grammarCheckLevel
+                        });
+                      }}
+                      disabled={grammarCheckMutation.isPending || !currentText.trim()}
+                      className="flex-1"
+                    >
+                      {grammarCheckMutation.isPending ? 'Checking Grammar...' : 'Check Grammar & Language'}
+                    </Button>
+                    <Button 
+                      variant="outline"
+                      onClick={() => saveCustomSettings('grammar', {
+                        checkLevel: grammarCheckLevel
+                      })}
+                      className="flex items-center gap-2"
+                    >
+                      <Save className="h-4 w-4" />
+                      Save as Custom
+                    </Button>
+                  </div>
                   
                   {grammarCheckMutation.data && (
                     <div className="mt-4 border rounded-lg">
@@ -536,32 +614,8 @@ export default function AIWritingAssistant() {
                         </h4>
                       </div>
                       <div className="p-4 max-h-96 overflow-y-auto">
-                        <div className="space-y-3">
-                          {(grammarCheckMutation.data as any).suggestions?.map((suggestion: any, index: number) => (
-                            <div key={index} className="p-3 border rounded-lg bg-background">
-                              <div className="mb-2">
-                                <span className="inline-block px-2 py-1 text-xs bg-red-100 text-red-800 rounded mb-2">
-                                  {suggestion.type || 'Grammar'}
-                                </span>
-                                <p className="text-sm"><strong>Original:</strong> "{suggestion.original}"</p>
-                              </div>
-                              <p className="text-sm text-green-700 dark:text-green-300">
-                                <strong>Suggestion:</strong> "{suggestion.suggestion}"
-                              </p>
-                              <p className="text-xs text-muted-foreground mt-2">
-                                {suggestion.explanation}
-                              </p>
-                              <div className="mt-2 text-xs text-blue-600">
-                                Confidence: {Math.round((suggestion.confidence || 0) * 100)}%
-                              </div>
-                            </div>
-                          ))}
-                          {(grammarCheckMutation.data as any).summary && (
-                            <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                              <p className="text-sm font-medium">Overall Score: {(grammarCheckMutation.data as any).overallScore}/100</p>
-                              <p className="text-sm text-muted-foreground mt-1">{(grammarCheckMutation.data as any).summary}</p>
-                            </div>
-                          )}
+                        <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                          {(grammarCheckMutation.data as any).response}
                         </div>
                       </div>
                     </div>
@@ -572,7 +626,7 @@ export default function AIWritingAssistant() {
           </TabsContent>
 
           {/* Structure Analysis Tab */}
-          <TabsContent value="structure">
+          <TabsContent value="structure" className="space-y-6">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -580,7 +634,7 @@ export default function AIWritingAssistant() {
                   Structure Analysis
                 </CardTitle>
                 <CardDescription>
-                  Analyze your content structure and organization
+                  Analyze the structural elements of your writing
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -592,41 +646,48 @@ export default function AIWritingAssistant() {
                         <SelectValue placeholder="Select structure focus" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="plot">Plot Structure</SelectItem>
-                        <SelectItem value="narrative_flow">Narrative Flow</SelectItem>
-                        <SelectItem value="paragraph_structure">Paragraph Structure</SelectItem>
-                        <SelectItem value="chapter_organization">Chapter Organization</SelectItem>
-                        <SelectItem value="pacing">Pacing & Tension</SelectItem>
-                        <SelectItem value="transitions">Transitions</SelectItem>
+                        <SelectItem value="paragraph">Paragraph Structure</SelectItem>
+                        <SelectItem value="flow">Flow & Transitions</SelectItem>
+                        <SelectItem value="organization">Organization</SelectItem>
+                        <SelectItem value="coherence">Coherence</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   
-                  <Button 
-                    onClick={() => {
-                      if (!currentText.trim()) {
-                        toast({
-                          title: "No Text to Analyze",
-                          description: "Please enter some text before analyzing structure.",
-                          variant: "destructive",
+                  <div className="flex gap-2">
+                    <Button 
+                      onClick={() => {
+                        if (!currentText.trim()) {
+                          toast({
+                            title: "No Text to Analyze",
+                            description: "Please enter some text before requesting structure analysis.",
+                            variant: "destructive",
+                          });
+                          return;
+                        }
+                        structureAnalysisMutation.mutate({
+                          text: currentText,
+                          analysisType: contextType || 'paragraph'
                         });
-                        return;
-                      }
-                      contextAiMutation.mutate({
-                        text: currentText,
-                        request: `Analyze the structural elements of this text. Focus on ${contextType || 'overall structure'} and provide specific recommendations for improvement.`,
-                        type: contextType || 'structure',
-                        genre: genre,
-                        targetAudience: targetAudience
-                      });
-                    }}
-                    disabled={contextAiMutation.isPending || !currentText.trim()}
-                    className="w-full"
-                  >
-                    {contextAiMutation.isPending ? 'Analyzing Structure...' : 'Analyze Content Structure'}
-                  </Button>
+                      }}
+                      disabled={structureAnalysisMutation.isPending || !currentText.trim()}
+                      className="flex-1"
+                    >
+                      {structureAnalysisMutation.isPending ? 'Analyzing Structure...' : 'Analyze Structure'}
+                    </Button>
+                    <Button 
+                      variant="outline"
+                      onClick={() => saveCustomSettings('structure', {
+                        analysisType: contextType
+                      })}
+                      className="flex items-center gap-2"
+                    >
+                      <Save className="h-4 w-4" />
+                      Save as Custom
+                    </Button>
+                  </div>
                   
-                  {contextAiMutation.data && (
+                  {structureAnalysisMutation.data && (
                     <div className="mt-4 border rounded-lg">
                       <div className="p-4 border-b bg-muted/50">
                         <h4 className="font-semibold flex items-center">
@@ -636,7 +697,7 @@ export default function AIWritingAssistant() {
                       </div>
                       <div className="p-4 max-h-96 overflow-y-auto">
                         <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                          {(contextAiMutation.data as any).response}
+                          {(structureAnalysisMutation.data as any).response}
                         </div>
                       </div>
                     </div>
@@ -647,15 +708,15 @@ export default function AIWritingAssistant() {
           </TabsContent>
 
           {/* Enhancement Tab */}
-          <TabsContent value="enhancement">
+          <TabsContent value="enhancement" className="space-y-6">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Zap className="h-5 w-5" />
-                  Content Enhancement
+                  Writing Enhancement
                 </CardTitle>
                 <CardDescription>
-                  AI-powered content improvement suggestions
+                  Get suggestions to enhance and improve your writing
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -668,40 +729,48 @@ export default function AIWritingAssistant() {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="vocabulary">Vocabulary Enhancement</SelectItem>
-                        <SelectItem value="sentence_variety">Sentence Variety</SelectItem>
-                        <SelectItem value="word_choice">Word Choice</SelectItem>
+                        <SelectItem value="sentence-variety">Sentence Variety</SelectItem>
                         <SelectItem value="imagery">Imagery & Description</SelectItem>
-                        <SelectItem value="emotional_impact">Emotional Impact</SelectItem>
-                        <SelectItem value="clarity">Clarity & Precision</SelectItem>
+                        <SelectItem value="emotional-impact">Emotional Impact</SelectItem>
+                        <SelectItem value="conciseness">Conciseness</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   
-                  <Button 
-                    onClick={() => {
-                      if (!currentText.trim()) {
-                        toast({
-                          title: "No Text to Enhance",
-                          description: "Please enter some text before requesting enhancements.",
-                          variant: "destructive",
+                  <div className="flex gap-2">
+                    <Button 
+                      onClick={() => {
+                        if (!currentText.trim()) {
+                          toast({
+                            title: "No Text to Analyze",
+                            description: "Please enter some text before requesting enhancement suggestions.",
+                            variant: "destructive",
+                          });
+                          return;
+                        }
+                        enhancementMutation.mutate({
+                          text: currentText,
+                          enhancementType: contextType || 'vocabulary'
                         });
-                        return;
-                      }
-                      contextAiMutation.mutate({
-                        text: currentText,
-                        request: `Provide specific enhancement suggestions for this text. Focus on ${contextType || 'overall improvements'} and suggest concrete improvements with examples.`,
-                        type: contextType || 'enhancement',
-                        genre: genre,
-                        targetAudience: targetAudience
-                      });
-                    }}
-                    disabled={contextAiMutation.isPending || !currentText.trim()}
-                    className="w-full"
-                  >
-                    {contextAiMutation.isPending ? 'Generating Enhancements...' : 'Get Enhancement Suggestions'}
-                  </Button>
+                      }}
+                      disabled={enhancementMutation.isPending || !currentText.trim()}
+                      className="flex-1"
+                    >
+                      {enhancementMutation.isPending ? 'Generating Enhancements...' : 'Get Enhancement Suggestions'}
+                    </Button>
+                    <Button 
+                      variant="outline"
+                      onClick={() => saveCustomSettings('enhancement', {
+                        enhancementType: contextType
+                      })}
+                      className="flex items-center gap-2"
+                    >
+                      <Save className="h-4 w-4" />
+                      Save as Custom
+                    </Button>
+                  </div>
                   
-                  {contextAiMutation.data && (
+                  {enhancementMutation.data && (
                     <div className="mt-4 border rounded-lg">
                       <div className="p-4 border-b bg-muted/50">
                         <h4 className="font-semibold flex items-center">
@@ -711,7 +780,7 @@ export default function AIWritingAssistant() {
                       </div>
                       <div className="p-4 max-h-96 overflow-y-auto">
                         <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                          {(contextAiMutation.data as any).response}
+                          {(enhancementMutation.data as any).response}
                         </div>
                       </div>
                     </div>
@@ -722,31 +791,28 @@ export default function AIWritingAssistant() {
           </TabsContent>
 
           {/* Collaboration Tab */}
-          <TabsContent value="collaboration">
+          <TabsContent value="collaboration" className="space-y-6">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Users className="h-5 w-5" />
-                  Collaborative Writing
+                  Collaboration Assistance
                 </CardTitle>
                 <CardDescription>
-                  AI-assisted collaborative writing features
+                  Get feedback for collaborative writing and team coordination
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="collaborationType">Collaboration Focus</Label>
+                    <Label htmlFor="collaborationType">Collaboration Type</Label>
                     <Select value={contextType} onValueChange={setContextType}>
                       <SelectTrigger>
                         <SelectValue placeholder="Select collaboration type" />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="feedback">Feedback & Review</SelectItem>
                         <SelectItem value="consistency">Style Consistency</SelectItem>
-                        <SelectItem value="voice_matching">Voice Matching</SelectItem>
-                        <SelectItem value="transition_smoothing">Transition Smoothing</SelectItem>
-                        <SelectItem value="conflict_resolution">Content Conflict Resolution</SelectItem>
-                        <SelectItem value="merge_suggestions">Merge Suggestions</SelectItem>
                         <SelectItem value="coordination">Team Coordination</SelectItem>
                       </SelectContent>
                     </Select>
@@ -763,31 +829,42 @@ export default function AIWritingAssistant() {
                     />
                   </div>
                   
-                  <Button 
-                    onClick={() => {
-                      if (!currentText.trim()) {
-                        toast({
-                          title: "No Text to Analyze",
-                          description: "Please enter some text before requesting collaboration assistance.",
-                          variant: "destructive",
+                  <div className="flex gap-2">
+                    <Button 
+                      onClick={() => {
+                        if (!currentText.trim()) {
+                          toast({
+                            title: "No Text to Analyze",
+                            description: "Please enter some text before requesting collaboration assistance.",
+                            variant: "destructive",
+                          });
+                          return;
+                        }
+                        collaborationMutation.mutate({
+                          text: currentText,
+                          collaborationType: contextType || 'feedback',
+                          context: contextRequest
                         });
-                        return;
-                      }
-                      contextAiMutation.mutate({
-                        text: currentText,
-                        request: `Provide collaborative writing assistance. Focus on ${contextType || 'general collaboration'}: ${contextRequest || 'Help with multi-author coordination and consistency.'}`,
-                        type: contextType || 'collaboration',
-                        genre: genre,
-                        targetAudience: targetAudience
-                      });
-                    }}
-                    disabled={contextAiMutation.isPending || !currentText.trim()}
-                    className="w-full"
-                  >
-                    {contextAiMutation.isPending ? 'Analyzing Collaboration...' : 'Get Collaboration Assistance'}
-                  </Button>
+                      }}
+                      disabled={collaborationMutation.isPending || !currentText.trim()}
+                      className="flex-1"
+                    >
+                      {collaborationMutation.isPending ? 'Analyzing Collaboration...' : 'Get Collaboration Assistance'}
+                    </Button>
+                    <Button 
+                      variant="outline"
+                      onClick={() => saveCustomSettings('collaboration', {
+                        collaborationType: contextType,
+                        context: contextRequest
+                      })}
+                      className="flex items-center gap-2"
+                    >
+                      <Save className="h-4 w-4" />
+                      Save as Custom
+                    </Button>
+                  </div>
                   
-                  {contextAiMutation.data && (
+                  {collaborationMutation.data && (
                     <div className="mt-4 border rounded-lg">
                       <div className="p-4 border-b bg-muted/50">
                         <h4 className="font-semibold flex items-center">
@@ -797,7 +874,7 @@ export default function AIWritingAssistant() {
                       </div>
                       <div className="p-4 max-h-96 overflow-y-auto">
                         <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                          {(contextAiMutation.data as any).response}
+                          {(collaborationMutation.data as any).response}
                         </div>
                       </div>
                     </div>
@@ -821,14 +898,14 @@ export default function AIWritingAssistant() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid gap-4">
-                  {favorites.length === 0 ? (
+                  {Array.isArray(favorites) && favorites.length === 0 ? (
                     <div className="text-center py-8 text-gray-500">
                       <Star className="h-12 w-12 mx-auto mb-4 opacity-50" />
                       <p>No favorites saved yet</p>
-                      <p className="text-sm">Use the "Custom" option in any tab to save your settings</p>
+                      <p className="text-sm">Use the "Save as Custom" button in any tab to save your settings</p>
                     </div>
                   ) : (
-                    favorites.map((favorite: any) => (
+                    Array.isArray(favorites) && favorites.map((favorite: any) => (
                       <div key={favorite.id} className="border rounded-lg p-4 space-y-2">
                         <div className="flex items-center justify-between">
                           <div>
