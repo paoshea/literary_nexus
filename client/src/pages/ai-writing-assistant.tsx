@@ -1208,7 +1208,7 @@ export default function AIWritingAssistant() {
           </CardHeader>
           <CardContent>
             <Tabs defaultValue="assistance" className="space-y-4">
-              <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-1">
+              <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-9 gap-1">
                 <TabsTrigger value="assistance" className="text-xs px-2 py-1">Writing</TabsTrigger>
                 <TabsTrigger value="analysis" className="text-xs px-2 py-1">Analysis</TabsTrigger>
                 <TabsTrigger value="style" className="text-xs px-2 py-1">Style</TabsTrigger>
@@ -1224,7 +1224,11 @@ export default function AIWritingAssistant() {
                 </TabsTrigger>
                 <TabsTrigger value="contextgen" className="text-xs px-2 py-1">
                   <PenTool className="h-3 w-3 mr-0.5" />
-                  Context
+                  Context Gen
+                </TabsTrigger>
+                <TabsTrigger value="context" className="text-xs px-2 py-1">
+                  <MessageSquare className="h-3 w-3 mr-0.5" />
+                  Context AI
                 </TabsTrigger>
               </TabsList>
               
