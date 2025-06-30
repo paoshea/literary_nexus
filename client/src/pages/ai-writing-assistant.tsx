@@ -57,7 +57,8 @@ export default function AIWritingAssistant() {
   // Save favorite mutation
   const saveFavoriteMutation = useMutation({
     mutationFn: async (favoriteData: any) => {
-      return await apiRequest("POST", "/api/ai-assistant/favorites", favoriteData);
+      const response = await apiRequest("POST", "/api/ai-assistant/favorites", favoriteData);
+      return await response.json();
     },
     onSuccess: () => {
       toast({
@@ -72,7 +73,8 @@ export default function AIWritingAssistant() {
   // Delete favorite mutation
   const deleteFavoriteMutation = useMutation({
     mutationFn: async (favoriteId: number) => {
-      return await apiRequest("DELETE", `/api/ai-assistant/favorites/${favoriteId}`);
+      const response = await apiRequest("DELETE", `/api/ai-assistant/favorites/${favoriteId}`);
+      return await response.json();
     },
     onSuccess: () => {
       toast({
@@ -187,7 +189,7 @@ export default function AIWritingAssistant() {
       context: string;
     }) => {
       const response = await apiRequest("POST", "/api/ai/collaboration", request);
-      return response;
+      return await response.json();
     },
     onSuccess: () => {
       toast({
