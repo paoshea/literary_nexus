@@ -19089,6 +19089,132 @@ Focus on actionable feedback the writer can implement.`;
     }
   });
 
+  // Test Zone API endpoints for Favorites testing
+  app.post('/api/ai/custom-fields/test', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { userId, fieldName, fieldValue, tabName } = req.body;
+      
+      // Create a test custom field entry
+      const testField = {
+        id: Math.floor(Math.random() * 10000),
+        userId: user.id,
+        fieldName,
+        fieldValue,
+        tabName: tabName || 'test',
+        createdAt: new Date()
+      };
+
+      res.json({ 
+        success: true, 
+        id: testField.id,
+        message: `Custom field '${fieldName}' created successfully`
+      });
+    } catch (error) {
+      console.error('Custom field test error:', error);
+      res.status(500).json({ success: false, error: 'Custom field test failed' });
+    }
+  });
+
+  app.post('/api/ai/favorites/test', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { userId, tabName, favoriteName, favoriteData } = req.body;
+      
+      const testFavorite = {
+        id: Math.floor(Math.random() * 10000),
+        userId: user.id,
+        tabName,
+        favoriteName,
+        favoriteData,
+        usageCount: 0,
+        createdAt: new Date()
+      };
+
+      res.json({
+        success: true,
+        favorite: testFavorite,
+        message: `Favorite '${favoriteName}' created successfully`
+      });
+    } catch (error) {
+      console.error('Favorites test error:', error);
+      res.status(500).json({ success: false, error: 'Favorites test failed' });
+    }
+  });
+
+  app.get('/api/ai/favorites/test/:tabName', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { tabName } = req.params;
+      const mockFavorites = [
+        { id: 1, tabName, favoriteName: `Test ${tabName} favorite`, usageCount: 5 },
+        { id: 2, tabName, favoriteName: `Another ${tabName} favorite`, usageCount: 2 }
+      ];
+
+      res.json({
+        success: true,
+        count: mockFavorites.length,
+        favorites: mockFavorites
+      });
+    } catch (error) {
+      console.error('Load favorites test error:', error);
+      res.status(500).json({ success: false, error: 'Load favorites test failed' });
+    }
+  });
+
+  app.put('/api/ai/favorites/test/:id/usage', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { id } = req.params;
+      
+      res.json({
+        success: true,
+        id: parseInt(id),
+        newUsageCount: Math.floor(Math.random() * 10) + 1,
+        message: 'Usage count updated successfully'
+      });
+    } catch (error) {
+      console.error('Usage update test error:', error);
+      res.status(500).json({ success: false, error: 'Usage update test failed' });
+    }
+  });
+
+  app.delete('/api/ai/favorites/test/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { id } = req.params;
+      
+      res.json({
+        success: true,
+        id: parseInt(id),
+        message: 'Favorite deleted successfully'
+      });
+    } catch (error) {
+      console.error('Delete favorite test error:', error);
+      res.status(500).json({ success: false, error: 'Delete favorite test failed' });
+    }
+  });
+
   // Grammar Check endpoint  
   app.post('/api/ai/grammar-check', isAuthenticated, async (req: any, res) => {
     try {
