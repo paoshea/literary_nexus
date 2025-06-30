@@ -18135,7 +18135,7 @@ Keep your response focused, practical, and directly applicable to the text provi
         contextType,
         genre,
         targetAudience,
-        wordCount: text.trim().split(/\s+/).length
+        wordCount: text ? text.trim().split(/\s+/).filter(word => word.length > 0).length : 0
       });
 
     } catch (error: unknown) {
@@ -18194,7 +18194,7 @@ Format your response as a structured analysis with clear sections.`;
           confidence: 0.9
         }],
         level,
-        wordCount: text.trim().split(/\s+/).length
+        wordCount: text ? text.trim().split(/\s+/).filter(word => word.length > 0).length : 0
       });
 
     } catch (error: unknown) {

@@ -155,7 +155,7 @@ export default function AIWritingAssistant() {
             
             <AITagSuggestions 
               content={currentText}
-              contentType="writing"
+              contentType="book"
               onTagsChange={() => {}}
               className="border-l-4 border-l-purple-500"
             />
@@ -200,7 +200,7 @@ export default function AIWritingAssistant() {
             </div>
 
             <div className="text-sm text-gray-600 dark:text-gray-400">
-              Word count: {currentText.trim().split(/\s+/).filter(word => word.length > 0).length}
+              Word count: {currentText ? currentText.trim().split(/\s+/).filter(word => word.length > 0).length : 0}
             </div>
           </CardContent>
         </Card>
