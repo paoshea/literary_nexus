@@ -18642,7 +18642,7 @@ Provide detailed analysis covering:
 Focus on actionable feedback the writer can implement.`;
 
       try {
-        const fullUser = await storage.getUser(parseInt(user.id));
+        const fullUser = await storage.getUser(user.id);
         if (!fullUser) {
           throw new Error('User not found');
         }
@@ -18722,7 +18722,7 @@ Text: ${text}
 Provide specific corrections and suggestions with explanations.`;
 
       try {
-        const fullUser = await storage.getUser(parseInt(user.id));
+        const fullUser = await storage.getUser(user.id);
         if (!fullUser) {
           throw new Error('User not found');
         }
@@ -18814,7 +18814,7 @@ Text: ${text}
 Provide specific analysis with actionable recommendations.`;
 
       try {
-        const fullUser = await storage.getUser(parseInt(user.id));
+        const fullUser = await storage.getUser(user.id);
         if (!fullUser) {
           throw new Error('User not found');
         }
