@@ -347,6 +347,8 @@ export default function AIWritingAssistant() {
   const [grammarCheckLevel, setGrammarCheckLevel] = useState("basic");
   const [contextGenType, setContextGenType] = useState("continuation");
   const [contextWordLimit, setContextWordLimit] = useState("250");
+  const [contextRequest, setContextRequest] = useState("");
+  const [contextType, setContextType] = useState("general");
 
   // Custom fields and favorites functionality
   const [customFields, setCustomFields] = useState({
@@ -826,6 +828,29 @@ export default function AIWritingAssistant() {
 
 
 
+  // Context AI assistance mutation
+  const contextAiMutation = useMutation({
+    mutationFn: async (request: { contextRequest: string; contextType: string; targetAudience?: string; genre?: string }) => {
+      const response = await apiRequest("POST", "/api/ai/context-assistance", request);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Context AI Complete",
+        description: "AI context assistance has been provided.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Context AI Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+
+
 
 
   const handleWritingAssistance = () => {
@@ -1016,6 +1041,24 @@ export default function AIWritingAssistant() {
         preserveStyle: preserveStyle,
         followPlot: followPlot
       }
+    });
+  };
+
+  const handleContextAI = () => {
+    if (!contextRequest.trim()) {
+      toast({
+        title: "No Request",
+        description: "Please enter a context request.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    contextAiMutation.mutate({
+      contextRequest: contextRequest,
+      contextType: contextType,
+      targetAudience: targetAudience,
+      genre: genre
     });
   };
 
@@ -2204,6 +2247,8 @@ export default function AIWritingAssistant() {
                   <div>
                     <label className="text-sm font-medium mb-2 block">Context Request</label>
                     <Textarea
+                      value={contextRequest}
+                      onChange={(e) => setContextRequest(e.target.value)}
                       placeholder="Ask for specific help: 'Help me improve this dialogue', 'Suggest better transitions', 'Analyze the tone of this paragraph'..."
                       className="min-h-[100px]"
                     />
@@ -2212,7 +2257,7 @@ export default function AIWritingAssistant() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="text-sm font-medium mb-2 block">Context Type</label>
-                      <Select defaultValue="general">
+                      <Select value={contextType} onValueChange={setContextType}>
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
