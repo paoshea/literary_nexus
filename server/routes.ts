@@ -17920,7 +17920,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         currentStyle
       };
 
-      const result = await aiService.analyzeAndAdaptStyle(user, request);
+      // Get full user from database for AI service
+      const fullUser = await storage.getUser(user.id);
+      if (!fullUser) {
+        throw new Error('User not found');
+      }
+
+      // Use the working getWritingAssistance method for style analysis
+      const writingRequest = {
+        text: text,
+        assistanceType: 'style' as const,
+        context: `Target style: ${targetTone}, Genre: ${targetGenre}, Audience: ${targetAudience}`,
+        genre: targetGenre,
+        targetAudience: targetAudience
+      };
+
+      const result = await aiService.getWritingAssistance(fullUser, writingRequest);
       res.json(result);
 
     } catch (error: unknown) {
@@ -17954,7 +17969,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         previousChapters
       };
 
-      const result = await aiService.analyzePlotStructure(user, request);
+      // Get full user from database for AI service
+      const fullUser = await storage.getUser(user.id);
+      if (!fullUser) {
+        throw new Error('User not found');
+      }
+
+      // Use the working getWritingAssistance method for plot analysis
+      const writingRequest = {
+        text: text,
+        assistanceType: 'plot_analysis' as const,
+        context: `Plot type: ${plotType || 'general'}, Characters: ${characterList || 'none specified'}`,
+        genre: genre,
+        targetAudience: 'general'
+      };
+
+      const result = await aiService.getWritingAssistance(fullUser, writingRequest);
       res.json(result);
 
     } catch (error: unknown) {
@@ -17987,7 +18017,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         previousDialogue
       };
 
-      const result = await aiService.analyzeCharacterVoice(user, request);
+      // Get full user from database for AI service
+      const fullUser = await storage.getUser(user.id);
+      if (!fullUser) {
+        throw new Error('User not found');
+      }
+
+      // Use the working getWritingAssistance method for character analysis
+      const writingRequest = {
+        text: text,
+        assistanceType: 'character_development' as const,
+        context: `Characters: ${characterNames || 'not specified'}, Previous chapters: ${previousChapters ? 'yes' : 'no'}`,
+        genre: genre,
+        targetAudience: 'general'
+      };
+
+      const result = await aiService.getWritingAssistance(fullUser, writingRequest);
       res.json(result);
 
     } catch (error: unknown) {
@@ -18140,7 +18185,7 @@ Keep your response focused, practical, and directly applicable to the text provi
         styleOptions: {
           tone: "formal" as const,
           complexity: "medium" as const,
-          perspective: "third-person" as const,
+          perspective: "third_person" as const,
           tense: "present" as const,
           voice: "active" as const
         },
@@ -18201,36 +18246,32 @@ Please provide:
 
 Format your response as a structured analysis with clear sections.`;
 
-      // Use simple AI client call instead of generateContent
-      const { client: aiClient, provider } = await aiService.getUserAIClient(user);
-      
-      let result;
-      if (provider === 'anthropic') {
-        const response = await (aiClient as any).messages.create({
-          model: "claude-3-5-sonnet-20241022",
-          max_tokens: 1200,
-          messages: [{ role: "user", content: grammarPrompt }]
-        });
-        result = { content: response.content[0].text };
-      } else {
-        const response = await (aiClient as any).chat.completions.create({
-          model: "gpt-4o",
-          messages: [{ role: "user", content: grammarPrompt }],
-          max_tokens: 1200,
-          temperature: 0.3
-        });
-        result = { content: response.choices[0].message.content };
+      // Get full user from database for AI service
+      const fullUser = await storage.getUser(user.id);
+      if (!fullUser) {
+        throw new Error('User not found');
       }
 
+      // Use the working getWritingAssistance method
+      const writingRequest = {
+        text: text,
+        assistanceType: 'grammar' as const,
+        context: level,
+        genre: 'general',
+        targetAudience: 'general'
+      };
+
+      const result = await aiService.getWritingAssistance(fullUser, writingRequest);
+
       res.json({
-        suggestions: [{
-          issue: "Grammar analysis complete",
-          suggestion: result.content,
+        suggestions: result.suggestions.map((suggestion: any) => ({
+          issue: suggestion.issue || "Grammar Issue",
+          suggestion: suggestion.suggestion || suggestion.text || suggestion.description,
           type: level,
-          confidence: 0.9
-        }],
+          confidence: suggestion.confidence || 0.9
+        })),
         level,
-        wordCount: text ? text.trim().split(/\s+/).filter(word => word.length > 0).length : 0
+        wordCount: text ? text.trim().split(/\s+/).filter((word: string) => word.length > 0).length : 0
       });
 
     } catch (error: unknown) {
