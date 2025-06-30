@@ -40,12 +40,12 @@ export default function AIWritingAssistant() {
   const contextAiMutation = useMutation({
     mutationFn: async (request: { 
       text: string; 
-      contextRequest: string; 
-      contextType: string; 
+      request: string; 
+      type: string; 
       genre: string; 
       targetAudience: string; 
     }) => {
-      const response = await apiRequest("POST", "/api/ai/context-feedback", request);
+      const response = await apiRequest("POST", "/api/ai/context-ai", request);
       return response;
     },
     onSuccess: () => {
@@ -97,8 +97,8 @@ export default function AIWritingAssistant() {
 
     contextAiMutation.mutate({
       text: currentText,
-      contextRequest: contextRequest,
-      contextType: contextType,
+      request: contextRequest,
+      type: contextType,
       genre: genre,
       targetAudience: targetAudience
     });
@@ -346,13 +346,58 @@ export default function AIWritingAssistant() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="text-center py-8">
-                  <Palette className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">Style Analysis</h3>
-                  <p className="text-muted-foreground mb-4">
-                    Get detailed feedback on your writing style, tone, and voice
-                  </p>
-                  <Button disabled>Coming Soon</Button>
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="styleAnalysisType">Analysis Type</Label>
+                    <Select value={contextType} onValueChange={setContextType}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select analysis type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="tone">Tone Analysis</SelectItem>
+                        <SelectItem value="voice">Voice Consistency</SelectItem>
+                        <SelectItem value="readability">Readability</SelectItem>
+                        <SelectItem value="engagement">Engagement Level</SelectItem>
+                        <SelectItem value="clarity">Clarity & Flow</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <Button 
+                    onClick={() => {
+                      if (!currentText.trim()) {
+                        toast({
+                          title: "No Text to Analyze",
+                          description: "Please enter some text before analyzing style.",
+                          variant: "destructive",
+                        });
+                        return;
+                      }
+                      contextAiMutation.mutate({
+                        text: currentText,
+                        request: `Analyze the writing style, tone, and voice of this text. Focus on ${contextType || 'overall style'} and provide specific improvement suggestions.`,
+                        type: contextType || 'style',
+                        genre: genre,
+                        targetAudience: targetAudience
+                      });
+                    }}
+                    disabled={contextAiMutation.isPending || !currentText.trim()}
+                    className="w-full"
+                  >
+                    {contextAiMutation.isPending ? 'Analyzing Style...' : 'Analyze Writing Style'}
+                  </Button>
+                  
+                  {contextAiMutation.data && (
+                    <div className="mt-4 p-4 bg-muted rounded-lg">
+                      <h4 className="font-semibold mb-2 flex items-center">
+                        <Palette className="w-4 h-4 mr-2" />
+                        Style Analysis Results
+                      </h4>
+                      <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                        {(contextAiMutation.data as any).response}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -393,13 +438,32 @@ export default function AIWritingAssistant() {
                   {grammarCheckMutation.data && (
                     <div className="mt-4 p-4 bg-muted rounded-lg">
                       <h4 className="font-semibold mb-2">Grammar Check Results</h4>
-                      <div className="text-sm">
+                      <div className="space-y-3">
                         {(grammarCheckMutation.data as any).suggestions?.map((suggestion: any, index: number) => (
-                          <div key={index} className="mb-2 p-2 border rounded">
-                            <p><strong>Issue:</strong> {suggestion.issue}</p>
-                            <p><strong>Suggestion:</strong> {suggestion.suggestion}</p>
+                          <div key={index} className="p-3 border rounded-lg bg-background">
+                            <div className="mb-2">
+                              <span className="inline-block px-2 py-1 text-xs bg-red-100 text-red-800 rounded mb-2">
+                                {suggestion.type || 'Grammar'}
+                              </span>
+                              <p className="text-sm"><strong>Original:</strong> "{suggestion.original}"</p>
+                            </div>
+                            <p className="text-sm text-green-700 dark:text-green-300">
+                              <strong>Suggestion:</strong> "{suggestion.suggestion}"
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-2">
+                              {suggestion.explanation}
+                            </p>
+                            <div className="mt-2 text-xs text-blue-600">
+                              Confidence: {Math.round((suggestion.confidence || 0) * 100)}%
+                            </div>
                           </div>
                         ))}
+                        {(grammarCheckMutation.data as any).summary && (
+                          <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                            <p className="text-sm font-medium">Overall Score: {(grammarCheckMutation.data as any).overallScore}/100</p>
+                            <p className="text-sm text-muted-foreground mt-1">{(grammarCheckMutation.data as any).summary}</p>
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}
@@ -421,13 +485,59 @@ export default function AIWritingAssistant() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="text-center py-8">
-                  <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">Structure Analysis</h3>
-                  <p className="text-muted-foreground mb-4">
-                    Get insights on your content organization and flow
-                  </p>
-                  <Button disabled>Coming Soon</Button>
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="structureType">Structure Focus</Label>
+                    <Select value={contextType} onValueChange={setContextType}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select structure focus" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="plot">Plot Structure</SelectItem>
+                        <SelectItem value="narrative_flow">Narrative Flow</SelectItem>
+                        <SelectItem value="paragraph_structure">Paragraph Structure</SelectItem>
+                        <SelectItem value="chapter_organization">Chapter Organization</SelectItem>
+                        <SelectItem value="pacing">Pacing & Tension</SelectItem>
+                        <SelectItem value="transitions">Transitions</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <Button 
+                    onClick={() => {
+                      if (!currentText.trim()) {
+                        toast({
+                          title: "No Text to Analyze",
+                          description: "Please enter some text before analyzing structure.",
+                          variant: "destructive",
+                        });
+                        return;
+                      }
+                      contextAiMutation.mutate({
+                        text: currentText,
+                        request: `Analyze the structural elements of this text. Focus on ${contextType || 'overall structure'} and provide specific recommendations for improvement.`,
+                        type: contextType || 'structure',
+                        genre: genre,
+                        targetAudience: targetAudience
+                      });
+                    }}
+                    disabled={contextAiMutation.isPending || !currentText.trim()}
+                    className="w-full"
+                  >
+                    {contextAiMutation.isPending ? 'Analyzing Structure...' : 'Analyze Content Structure'}
+                  </Button>
+                  
+                  {contextAiMutation.data && (
+                    <div className="mt-4 p-4 bg-muted rounded-lg">
+                      <h4 className="font-semibold mb-2 flex items-center">
+                        <FileText className="w-4 h-4 mr-2" />
+                        Structure Analysis Results
+                      </h4>
+                      <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                        {(contextAiMutation.data as any).response}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -446,13 +556,59 @@ export default function AIWritingAssistant() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="text-center py-8">
-                  <Zap className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">Content Enhancement</h3>
-                  <p className="text-muted-foreground mb-4">
-                    Get AI suggestions to enhance your content quality
-                  </p>
-                  <Button disabled>Coming Soon</Button>
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="enhancementType">Enhancement Focus</Label>
+                    <Select value={contextType} onValueChange={setContextType}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select enhancement type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="vocabulary">Vocabulary Enhancement</SelectItem>
+                        <SelectItem value="sentence_variety">Sentence Variety</SelectItem>
+                        <SelectItem value="word_choice">Word Choice</SelectItem>
+                        <SelectItem value="imagery">Imagery & Description</SelectItem>
+                        <SelectItem value="emotional_impact">Emotional Impact</SelectItem>
+                        <SelectItem value="clarity">Clarity & Precision</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <Button 
+                    onClick={() => {
+                      if (!currentText.trim()) {
+                        toast({
+                          title: "No Text to Enhance",
+                          description: "Please enter some text before requesting enhancements.",
+                          variant: "destructive",
+                        });
+                        return;
+                      }
+                      contextAiMutation.mutate({
+                        text: currentText,
+                        request: `Provide specific enhancement suggestions for this text. Focus on ${contextType || 'overall improvements'} and suggest concrete improvements with examples.`,
+                        type: contextType || 'enhancement',
+                        genre: genre,
+                        targetAudience: targetAudience
+                      });
+                    }}
+                    disabled={contextAiMutation.isPending || !currentText.trim()}
+                    className="w-full"
+                  >
+                    {contextAiMutation.isPending ? 'Generating Enhancements...' : 'Get Enhancement Suggestions'}
+                  </Button>
+                  
+                  {contextAiMutation.data && (
+                    <div className="mt-4 p-4 bg-muted rounded-lg">
+                      <h4 className="font-semibold mb-2 flex items-center">
+                        <Zap className="w-4 h-4 mr-2" />
+                        Enhancement Suggestions
+                      </h4>
+                      <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                        {(contextAiMutation.data as any).response}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
