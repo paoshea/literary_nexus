@@ -580,45 +580,9 @@ export default function AIWritingAssistant() {
     },
   });
 
-  // Advanced grammar check mutation
-  const grammarCheckMutation = useMutation({
-    mutationFn: async (text: string): Promise<AdvancedGrammarCheck> => {
-      return apiRequest("/api/ai/grammar-check", { text });
-    },
-    onSuccess: (data) => {
-      toast({
-        title: "Grammar Check Complete",
-        description: `Found ${data.errors.length} grammar issues with readability grade: ${data.statistics.readabilityGrade}`,
-      });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Grammar Check Failed",
-        description: error.message || "Failed to perform advanced grammar check.",
-        variant: "destructive",
-      });
-    },
-  });
 
-  // Context-aware content generation mutation
-  const contextAwareGenerationMutation = useMutation({
-    mutationFn: async (request: ContextAwareContentRequest): Promise<ContextAwareContentResponse> => {
-      return apiRequest("/api/ai/generate-context-aware", request);
-    },
-    onSuccess: (data) => {
-      toast({
-        title: "Content Generation Complete",
-        description: `Generated ${data.metadata.wordCount} words with ${Math.round(data.confidence * 100)}% confidence.`,
-      });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Content Generation Failed",
-        description: error.message || "Failed to generate context-aware content.",
-        variant: "destructive",
-      });
-    },
-  });
+
+
 
   const handleWritingAssistance = () => {
     if (!currentText.trim()) {
@@ -1136,6 +1100,238 @@ export default function AIWritingAssistant() {
                     <>
                       <Eye className="h-4 w-4 mr-2" />
                       Analyze Document
+                    </>
+                  )}
+                </Button>
+              </TabsContent>
+
+              {/* Style Analysis Tab */}
+              <TabsContent value="style" className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Style Focus</label>
+                  <Select value={styleAnalysisType} onValueChange={setStyleAnalysisType}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose style analysis type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="tone">Tone Analysis</SelectItem>
+                      <SelectItem value="voice">Voice Consistency</SelectItem>
+                      <SelectItem value="genre">Genre Adaptation</SelectItem>
+                      <SelectItem value="readability">Readability Assessment</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <Button 
+                  onClick={handleStyleAnalysis}
+                  disabled={styleAnalysisMutation.isPending || !currentText.trim()}
+                  className="w-full"
+                >
+                  {styleAnalysisMutation.isPending ? (
+                    <>
+                      <Palette className="h-4 w-4 mr-2 animate-spin" />
+                      Analyzing Style...
+                    </>
+                  ) : (
+                    <>
+                      <Palette className="h-4 w-4 mr-2" />
+                      Analyze Style
+                    </>
+                  )}
+                </Button>
+              </TabsContent>
+
+              {/* Plot Analysis Tab */}
+              <TabsContent value="plot" className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Plot Analysis Type</label>
+                  <Select value={plotAnalysisType} onValueChange={setPlotAnalysisType}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose plot analysis focus" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="structure">Story Structure</SelectItem>
+                      <SelectItem value="pacing">Pacing Analysis</SelectItem>
+                      <SelectItem value="tension">Tension & Conflict</SelectItem>
+                      <SelectItem value="coherence">Plot Coherence</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <Button 
+                  onClick={handlePlotAnalysis}
+                  disabled={plotAnalysisMutation.isPending || !currentText.trim()}
+                  className="w-full"
+                >
+                  {plotAnalysisMutation.isPending ? (
+                    <>
+                      <BookOpen className="h-4 w-4 mr-2 animate-spin" />
+                      Analyzing Plot...
+                    </>
+                  ) : (
+                    <>
+                      <BookOpen className="h-4 w-4 mr-2" />
+                      Analyze Plot Structure
+                    </>
+                  )}
+                </Button>
+              </TabsContent>
+
+              {/* Character Analysis Tab */}
+              <TabsContent value="character" className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Character Focus</label>
+                  <Select value={characterAnalysisType} onValueChange={setCharacterAnalysisType}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose character analysis type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="voice">Character Voice</SelectItem>
+                      <SelectItem value="development">Character Development</SelectItem>
+                      <SelectItem value="dialogue">Dialogue Consistency</SelectItem>
+                      <SelectItem value="motivation">Character Motivation</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <Button 
+                  onClick={handleCharacterAnalysis}
+                  disabled={characterAnalysisMutation.isPending || !currentText.trim()}
+                  className="w-full"
+                >
+                  {characterAnalysisMutation.isPending ? (
+                    <>
+                      <Users className="h-4 w-4 mr-2 animate-spin" />
+                      Analyzing Characters...
+                    </>
+                  ) : (
+                    <>
+                      <Users className="h-4 w-4 mr-2" />
+                      Analyze Characters
+                    </>
+                  )}
+                </Button>
+              </TabsContent>
+
+              {/* Real-time Analysis Tab */}
+              <TabsContent value="realtime" className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Writing Goal</label>
+                  <Select value={writingGoal} onValueChange={setWritingGoal}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select your writing goal" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="draft">First Draft</SelectItem>
+                      <SelectItem value="edit">Editing Phase</SelectItem>
+                      <SelectItem value="polish">Final Polish</SelectItem>
+                      <SelectItem value="creative">Creative Writing</SelectItem>
+                      <SelectItem value="academic">Academic Writing</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <Button 
+                  onClick={handleRealTimeAnalysis}
+                  disabled={realTimeAnalysisMutation.isPending || !currentText.trim()}
+                  className="w-full"
+                >
+                  {realTimeAnalysisMutation.isPending ? (
+                    <>
+                      <Zap className="h-4 w-4 mr-2 animate-spin" />
+                      Analyzing...
+                    </>
+                  ) : (
+                    <>
+                      <Zap className="h-4 w-4 mr-2" />
+                      Real-time Analysis
+                    </>
+                  )}
+                </Button>
+              </TabsContent>
+
+              {/* Grammar Check Tab */}
+              <TabsContent value="grammar" className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Grammar Check Level</label>
+                  <Select value={grammarCheckLevel} onValueChange={setGrammarCheckLevel}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select grammar check depth" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="basic">Basic Grammar</SelectItem>
+                      <SelectItem value="advanced">Advanced Grammar</SelectItem>
+                      <SelectItem value="style">Grammar + Style</SelectItem>
+                      <SelectItem value="comprehensive">Comprehensive Check</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <Button 
+                  onClick={handleGrammarCheck}
+                  disabled={grammarCheckMutation.isPending || !currentText.trim()}
+                  className="w-full"
+                >
+                  {grammarCheckMutation.isPending ? (
+                    <>
+                      <CheckSquare className="h-4 w-4 mr-2 animate-spin" />
+                      Checking Grammar...
+                    </>
+                  ) : (
+                    <>
+                      <CheckSquare className="h-4 w-4 mr-2" />
+                      Check Grammar
+                    </>
+                  )}
+                </Button>
+              </TabsContent>
+
+              {/* Context Generation Tab */}
+              <TabsContent value="context" className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Generation Type</label>
+                  <Select value={contextGenType} onValueChange={setContextGenType}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select content generation type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="continuation">Story Continuation</SelectItem>
+                      <SelectItem value="dialogue">Dialogue Generation</SelectItem>
+                      <SelectItem value="description">Scene Description</SelectItem>
+                      <SelectItem value="transition">Transition Text</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Word Limit</label>
+                  <Select value={contextWordLimit} onValueChange={setContextWordLimit}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select word limit" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="100">100 words</SelectItem>
+                      <SelectItem value="250">250 words</SelectItem>
+                      <SelectItem value="500">500 words</SelectItem>
+                      <SelectItem value="1000">1000 words</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <Button 
+                  onClick={handleContextGeneration}
+                  disabled={contextAwareGenerationMutation.isPending || !currentText.trim()}
+                  className="w-full"
+                >
+                  {contextAwareGenerationMutation.isPending ? (
+                    <>
+                      <PenTool className="h-4 w-4 mr-2 animate-spin" />
+                      Generating Content...
+                    </>
+                  ) : (
+                    <>
+                      <PenTool className="h-4 w-4 mr-2" />
+                      Generate Content
                     </>
                   )}
                 </Button>
