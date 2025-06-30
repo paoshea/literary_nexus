@@ -12,27 +12,30 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import AITagSuggestions from "@/components/ai-tag-suggestions";
 import { 
+  Brain, 
+  BookOpen, 
+  Palette, 
+  Users, 
+  Zap, 
+  CheckSquare, 
+  PenTool, 
+  MessageSquare, 
+  Eye, 
+  BarChart3,
+  Star,
+  AlertCircle,
+  ThumbsUp,
+  ThumbsDown,
   Sparkles, 
   FileText, 
-  Eye, 
   CheckCircle, 
   XCircle,
   Lightbulb,
-  BookOpen,
-  MessageSquare,
-  BarChart3,
   Wand2,
-  Palette,
-  Users,
-  Zap,
-  CheckSquare,
-  PenTool,
   Gauge,
   Target,
   TrendingUp,
-  Star,
   GitMerge,
-  AlertCircle,
   Clock
 } from "lucide-react";
 
@@ -1390,6 +1393,8 @@ export default function AIWritingAssistant() {
                     </>
                   )}
                 </Button>
+                
+                <CustomFieldSection tabName="realtime" label="Writing Focus" />
               </TabsContent>
 
               {/* Grammar Check Tab */}
@@ -1426,6 +1431,8 @@ export default function AIWritingAssistant() {
                     </>
                   )}
                 </Button>
+                
+                <CustomFieldSection tabName="grammar" label="Grammar Focus" />
               </TabsContent>
 
               {/* Context Generation Tab */}
@@ -1477,6 +1484,8 @@ export default function AIWritingAssistant() {
                     </>
                   )}
                 </Button>
+                
+                <CustomFieldSection tabName="context" label="Context Style" />
               </TabsContent>
             </Tabs>
           </CardContent>
