@@ -24,7 +24,15 @@ import {
   Palette,
   Users,
   TrendingUp,
-  Star
+  Star,
+  Zap,
+  Gauge,
+  CheckSquare,
+  PenTool,
+  GitMerge,
+  AlertCircle,
+  Clock,
+  Target
 } from "lucide-react";
 
 interface WritingAssistanceRequest {
@@ -47,6 +55,115 @@ interface WritingAssistanceResponse {
   suggestions: WritingSuggestion[];
   overallScore: number;
   summary: string;
+}
+
+// Phase 2: Advanced Writing Assistance Interfaces
+
+interface RealTimeAnalysisRequest {
+  text: string;
+  cursorPosition: number;
+  contextBefore: string;
+  contextAfter: string;
+  writingGoal: 'draft' | 'edit' | 'polish' | 'creative' | 'academic';
+  genre?: string;
+  targetAudience?: string;
+  previousSuggestions?: string[];
+}
+
+interface RealTimeWritingSuggestion {
+  type: 'grammar' | 'style' | 'clarity' | 'flow' | 'vocabulary' | 'structure';
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  position: { start: number; end: number };
+  originalText: string;
+  suggestion: string;
+  explanation: string;
+  confidence: number;
+  category: string;
+}
+
+interface RealTimeAnalysisResponse {
+  suggestions: RealTimeWritingSuggestion[];
+  overallScore: number;
+  nextWordPredictions: string[];
+  sentenceCompletions: string[];
+  flowAnalysis: {
+    readabilityScore: number;
+    transitionQuality: number;
+    paragraphCoherence: number;
+    sentenceVariety: number;
+  };
+  contextualInsights: {
+    toneConsistency: number;
+    voiceStrength: number;
+    paceAssessment: string;
+    moodIndicators: string[];
+  };
+}
+
+interface AdvancedGrammarCheck {
+  errors: Array<{
+    type: 'grammar' | 'punctuation' | 'spelling' | 'syntax' | 'style';
+    severity: 'error' | 'warning' | 'suggestion';
+    position: { start: number; end: number };
+    message: string;
+    suggestions: string[];
+    explanation: string;
+    rule: string;
+  }>;
+  statistics: {
+    totalErrors: number;
+    errorsByType: Record<string, number>;
+    readabilityGrade: number;
+    avgSentenceLength: number;
+    complexityScore: number;
+  };
+  improvements: Array<{
+    category: string;
+    description: string;
+    impact: 'low' | 'medium' | 'high';
+    examples: string[];
+  }>;
+}
+
+interface ContextAwareContentRequest {
+  prompt: string;
+  context: {
+    precedingText: string;
+    followingText?: string;
+    documentType: 'novel' | 'short_story' | 'article' | 'essay' | 'script' | 'poem';
+    characterContext?: string[];
+    plotContext?: string;
+    worldBuilding?: string;
+    tone: string;
+    style: string;
+  };
+  generationType: 'continuation' | 'insertion' | 'expansion' | 'dialogue' | 'description' | 'transition';
+  constraints: {
+    maxWords: number;
+    maintainTone: boolean;
+    preserveStyle: boolean;
+    followPlot: boolean;
+  };
+}
+
+interface ContextAwareContentResponse {
+  generatedContent: string;
+  alternatives: string[];
+  confidence: number;
+  coherenceScore: number;
+  styleAlignment: number;
+  contextualFit: number;
+  suggestions: Array<{
+    type: string;
+    text: string;
+    reasoning: string;
+  }>;
+  metadata: {
+    wordCount: number;
+    readabilityScore: number;
+    toneMatch: number;
+    characterConsistency?: number;
+  };
 }
 
 interface DocumentAnalysisRequest {
@@ -95,6 +212,23 @@ export default function AIWritingAssistant() {
   const [characterList, setCharacterList] = useState<string>("");
   const [characterName, setCharacterName] = useState("");
   const [characterProfile, setCharacterProfile] = useState("");
+
+  // Phase 2: Advanced Writing Assistance state
+  const [realTimeText, setRealTimeText] = useState("");
+  const [cursorPosition, setCursorPosition] = useState(0);
+  const [writingGoal, setWritingGoal] = useState<'draft' | 'edit' | 'polish' | 'creative' | 'academic'>('draft');
+  const [grammarText, setGrammarText] = useState("");
+  const [contextPrompt, setContextPrompt] = useState("");
+  const [contextPrecedingText, setContextPrecedingText] = useState("");
+  const [contextFollowingText, setContextFollowingText] = useState("");
+  const [contextDocumentType, setContextDocumentType] = useState<'novel' | 'short_story' | 'article' | 'essay' | 'script' | 'poem'>('novel');
+  const [contextTone, setContextTone] = useState("");
+  const [contextStyle, setContextStyle] = useState("");
+  const [generationType, setGenerationType] = useState<'continuation' | 'insertion' | 'expansion' | 'dialogue' | 'description' | 'transition'>('continuation');
+  const [maxWords, setMaxWords] = useState(200);
+  const [maintainTone, setMaintainTone] = useState(true);
+  const [preserveStyle, setPreserveStyle] = useState(true);
+  const [followPlot, setFollowPlot] = useState(true);
 
   // Fetch AI providers to show available options
   const { data: providers } = useQuery({

@@ -18041,5 +18041,182 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Phase 2: Advanced Writing Assistance API Endpoints
+
+  // Real-time Writing Analysis
+  app.post('/api/ai/real-time-analysis', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { 
+        text, 
+        cursorPosition, 
+        contextBefore, 
+        contextAfter, 
+        writingGoal, 
+        genre, 
+        targetAudience, 
+        previousSuggestions 
+      } = req.body;
+      
+      if (!text || cursorPosition === undefined || !contextBefore || !writingGoal) {
+        return res.status(400).json({ 
+          error: "Missing required fields: text, cursorPosition, contextBefore, writingGoal" 
+        });
+      }
+
+      const request = {
+        text,
+        cursorPosition,
+        contextBefore,
+        contextAfter: contextAfter || '',
+        writingGoal,
+        genre,
+        targetAudience,
+        previousSuggestions
+      };
+
+      const result = await aiService.analyzeRealTimeWriting(user, request);
+      res.json(result);
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Real-time Analysis API Error:', error);
+      res.status(500).json({ error: `Real-time analysis failed: ${errorMessage}` });
+    }
+  });
+
+  // Advanced Grammar Check
+  app.post('/api/ai/grammar-check', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { text } = req.body;
+      
+      if (!text) {
+        return res.status(400).json({ 
+          error: "Missing required field: text" 
+        });
+      }
+
+      const result = await aiService.performAdvancedGrammarCheck(user, text);
+      res.json(result);
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Grammar Check API Error:', error);
+      res.status(500).json({ error: `Grammar check failed: ${errorMessage}` });
+    }
+  });
+
+  // Context-aware Content Generation
+  app.post('/api/ai/generate-context-aware', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { 
+        prompt, 
+        context, 
+        generationType, 
+        constraints 
+      } = req.body;
+      
+      if (!prompt || !context || !generationType || !constraints) {
+        return res.status(400).json({ 
+          error: "Missing required fields: prompt, context, generationType, constraints" 
+        });
+      }
+
+      // Validate context structure
+      if (!context.precedingText || !context.documentType || !context.tone || !context.style) {
+        return res.status(400).json({ 
+          error: "Context must include: precedingText, documentType, tone, style" 
+        });
+      }
+
+      // Validate constraints structure
+      if (constraints.maxWords === undefined || constraints.maintainTone === undefined) {
+        return res.status(400).json({ 
+          error: "Constraints must include: maxWords, maintainTone" 
+        });
+      }
+
+      const request = {
+        prompt,
+        context,
+        generationType,
+        constraints
+      };
+
+      const result = await aiService.generateContextAwareContent(user, request);
+      res.json(result);
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Context-aware Generation API Error:', error);
+      res.status(500).json({ error: `Context-aware generation failed: ${errorMessage}` });
+    }
+  });
+
+  // Collaborative Edit Processing
+  app.post('/api/ai/collaborative-edit', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { 
+        sessionId, 
+        edit, 
+        context 
+      } = req.body;
+      
+      if (!sessionId || !edit || !context) {
+        return res.status(400).json({ 
+          error: "Missing required fields: sessionId, edit, context" 
+        });
+      }
+
+      // Validate edit structure
+      if (!edit.type || edit.position === undefined) {
+        return res.status(400).json({ 
+          error: "Edit must include: type, position" 
+        });
+      }
+
+      // Validate context structure
+      if (!context.intention || !context.targetImprovement) {
+        return res.status(400).json({ 
+          error: "Context must include: intention, targetImprovement" 
+        });
+      }
+
+      const request = {
+        sessionId,
+        userId: user.id,
+        edit,
+        context
+      };
+
+      const result = await aiService.processCollaborativeEdit(user, request);
+      res.json(result);
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Collaborative Edit API Error:', error);
+      res.status(500).json({ error: `Collaborative edit processing failed: ${errorMessage}` });
+    }
+  });
+
   return httpServer;
 }

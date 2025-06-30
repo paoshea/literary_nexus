@@ -245,6 +245,173 @@ export interface CharacterVoiceResponse {
   enhancedDialogue: string;
 }
 
+// Phase 2: Advanced Writing Assistance Interfaces
+
+export interface RealTimeWritingSuggestion {
+  type: 'grammar' | 'style' | 'clarity' | 'flow' | 'vocabulary' | 'structure';
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  position: {
+    start: number;
+    end: number;
+  };
+  originalText: string;
+  suggestion: string;
+  explanation: string;
+  confidence: number; // 0-1 scale
+  category: string;
+}
+
+export interface RealTimeAnalysisRequest {
+  text: string;
+  cursorPosition: number;
+  contextBefore: string;
+  contextAfter: string;
+  writingGoal: 'draft' | 'edit' | 'polish' | 'creative' | 'academic';
+  genre?: string;
+  targetAudience?: string;
+  previousSuggestions?: string[];
+}
+
+export interface RealTimeAnalysisResponse {
+  suggestions: RealTimeWritingSuggestion[];
+  overallScore: number; // 1-10 scale
+  nextWordPredictions: string[];
+  sentenceCompletions: string[];
+  flowAnalysis: {
+    readabilityScore: number;
+    transitionQuality: number;
+    paragraphCoherence: number;
+    sentenceVariety: number;
+  };
+  contextualInsights: {
+    toneConsistency: number;
+    voiceStrength: number;
+    paceAssessment: string;
+    moodIndicators: string[];
+  };
+}
+
+export interface AdvancedGrammarCheck {
+  errors: Array<{
+    type: 'grammar' | 'punctuation' | 'spelling' | 'syntax' | 'style';
+    severity: 'error' | 'warning' | 'suggestion';
+    position: { start: number; end: number };
+    message: string;
+    suggestions: string[];
+    explanation: string;
+    rule: string;
+  }>;
+  statistics: {
+    totalErrors: number;
+    errorsByType: Record<string, number>;
+    readabilityGrade: number;
+    avgSentenceLength: number;
+    complexityScore: number;
+  };
+  improvements: Array<{
+    category: string;
+    description: string;
+    impact: 'low' | 'medium' | 'high';
+    examples: string[];
+  }>;
+}
+
+export interface ContextAwareContentRequest {
+  prompt: string;
+  context: {
+    precedingText: string;
+    followingText?: string;
+    documentType: 'novel' | 'short_story' | 'article' | 'essay' | 'script' | 'poem';
+    characterContext?: string[];
+    plotContext?: string;
+    worldBuilding?: string;
+    tone: string;
+    style: string;
+  };
+  generationType: 'continuation' | 'insertion' | 'expansion' | 'dialogue' | 'description' | 'transition';
+  constraints: {
+    maxWords: number;
+    maintainTone: boolean;
+    preserveStyle: boolean;
+    followPlot: boolean;
+  };
+}
+
+export interface ContextAwareContentResponse {
+  generatedContent: string;
+  alternatives: string[];
+  confidence: number;
+  coherenceScore: number;
+  styleAlignment: number;
+  contextualFit: number;
+  suggestions: Array<{
+    type: string;
+    text: string;
+    reasoning: string;
+  }>;
+  metadata: {
+    wordCount: number;
+    readabilityScore: number;
+    toneMatch: number;
+    characterConsistency?: number;
+  };
+}
+
+export interface CollaborativeWritingSession {
+  sessionId: string;
+  participants: Array<{
+    userId: string;
+    name: string;
+    role: 'writer' | 'editor' | 'reviewer' | 'observer';
+    permissions: string[];
+  }>;
+  document: {
+    content: string;
+    currentVersion: number;
+    editorPositions: Array<{
+      userId: string;
+      position: number;
+      selection?: { start: number; end: number };
+    }>;
+  };
+  aiAssistance: {
+    enabled: boolean;
+    suggestionLevel: 'minimal' | 'balanced' | 'aggressive';
+    focusAreas: string[];
+  };
+}
+
+export interface CollaborativeEditRequest {
+  sessionId: string;
+  userId: string;
+  edit: {
+    type: 'insert' | 'delete' | 'replace';
+    position: number;
+    content?: string;
+    length?: number;
+  };
+  context: {
+    intention: string;
+    targetImprovement: string[];
+  };
+}
+
+export interface CollaborativeEditResponse {
+  success: boolean;
+  newVersion: number;
+  aiSuggestions?: RealTimeWritingSuggestion[];
+  conflictResolution?: {
+    hasConflicts: boolean;
+    suggestedMerge?: string;
+    alternativeVersions?: string[];
+  };
+  qualityMetrics: {
+    coherenceChange: number;
+    styleConsistency: number;
+    overallImprovement: number;
+  };
+}
+
 export interface AIMetadata {
   aiModel: string;
   tokensUsed: number;
@@ -1319,6 +1486,323 @@ Analyze voice consistency and provide enhanced dialogue in JSON format:
       const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
       console.error('Comprehensive Enhancement Error:', error);
       throw new Error(`Content enhancement failed: ${errorMessage}`);
+    }
+  }
+
+  // Phase 2: Advanced Writing Assistance Methods
+
+  /**
+   * Real-time writing analysis with contextual suggestions
+   */
+  async analyzeRealTimeWriting(user: User, request: RealTimeAnalysisRequest): Promise<RealTimeAnalysisResponse> {
+    try {
+      const { client, provider, model } = await this.getUserAIClient(user);
+      
+      const systemPrompt = `You are an advanced real-time writing assistant. Analyze the provided text and provide comprehensive feedback including suggestions, flow analysis, and contextual insights. 
+
+Writing Goal: ${request.writingGoal}
+Genre: ${request.genre || 'general'}
+Target Audience: ${request.targetAudience || 'general'}
+
+Respond with JSON in this exact format:
+{
+  "suggestions": [
+    {
+      "type": "grammar|style|clarity|flow|vocabulary|structure",
+      "severity": "low|medium|high|critical",
+      "position": {"start": number, "end": number},
+      "originalText": "text to replace",
+      "suggestion": "suggested replacement",
+      "explanation": "why this change helps",
+      "confidence": 0.95,
+      "category": "specific category"
+    }
+  ],
+  "overallScore": 8.5,
+  "nextWordPredictions": ["word1", "word2", "word3"],
+  "sentenceCompletions": ["completion1", "completion2"],
+  "flowAnalysis": {
+    "readabilityScore": 8.0,
+    "transitionQuality": 7.5,
+    "paragraphCoherence": 8.2,
+    "sentenceVariety": 7.8
+  },
+  "contextualInsights": {
+    "toneConsistency": 8.0,
+    "voiceStrength": 7.5,
+    "paceAssessment": "well-paced",
+    "moodIndicators": ["engaging", "confident"]
+  }
+}`;
+
+      const userPrompt = `Analyze this text for real-time writing assistance:
+
+Current text: "${request.text}"
+Cursor position: ${request.cursorPosition}
+Context before: "${request.contextBefore}"
+Context after: "${request.contextAfter}"
+
+Provide comprehensive analysis with specific, actionable suggestions.`;
+
+      const response = await this.makeAICall(client, provider, model, [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt }
+      ], 1000);
+
+      const parsed = this.safeJsonParse(response.content, {
+        suggestions: [],
+        overallScore: 7.0,
+        nextWordPredictions: [],
+        sentenceCompletions: [],
+        flowAnalysis: {
+          readabilityScore: 7.0,
+          transitionQuality: 7.0,
+          paragraphCoherence: 7.0,
+          sentenceVariety: 7.0
+        },
+        contextualInsights: {
+          toneConsistency: 7.0,
+          voiceStrength: 7.0,
+          paceAssessment: "moderate",
+          moodIndicators: ["neutral"]
+        }
+      });
+
+      return parsed;
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Real-time analysis error:', error);
+      throw new Error(`Real-time analysis failed: ${errorMessage}`);
+    }
+  }
+
+  /**
+   * Advanced grammar and style checking
+   */
+  async performAdvancedGrammarCheck(user: User, text: string): Promise<AdvancedGrammarCheck> {
+    try {
+      const { client, provider, model } = await this.getUserAIClient(user);
+      
+      const systemPrompt = `You are an advanced grammar and style checker. Analyze the text for all types of errors and provide detailed statistics and improvement suggestions.
+
+Respond with JSON in this exact format:
+{
+  "errors": [
+    {
+      "type": "grammar|punctuation|spelling|syntax|style",
+      "severity": "error|warning|suggestion",
+      "position": {"start": number, "end": number},
+      "message": "description of the issue",
+      "suggestions": ["suggestion1", "suggestion2"],
+      "explanation": "detailed explanation",
+      "rule": "grammar rule name"
+    }
+  ],
+  "statistics": {
+    "totalErrors": number,
+    "errorsByType": {"grammar": 0, "punctuation": 0, "spelling": 0, "syntax": 0, "style": 0},
+    "readabilityGrade": 8.5,
+    "avgSentenceLength": 15.2,
+    "complexityScore": 7.0
+  },
+  "improvements": [
+    {
+      "category": "readability",
+      "description": "specific improvement suggestion",
+      "impact": "low|medium|high",
+      "examples": ["example1", "example2"]
+    }
+  ]
+}`;
+
+      const response = await this.makeAICall(client, provider, model, [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: `Perform comprehensive grammar and style analysis on this text:\n\n${text}` }
+      ], 1200);
+
+      const parsed = this.safeJsonParse(response.content, {
+        errors: [],
+        statistics: {
+          totalErrors: 0,
+          errorsByType: { grammar: 0, punctuation: 0, spelling: 0, syntax: 0, style: 0 },
+          readabilityGrade: 8.0,
+          avgSentenceLength: 15.0,
+          complexityScore: 7.0
+        },
+        improvements: []
+      });
+
+      return parsed;
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Advanced grammar check error:', error);
+      throw new Error(`Advanced grammar check failed: ${errorMessage}`);
+    }
+  }
+
+  /**
+   * Context-aware content generation
+   */
+  async generateContextAwareContent(user: User, request: ContextAwareContentRequest): Promise<ContextAwareContentResponse> {
+    try {
+      const { client, provider, model } = await this.getUserAIClient(user);
+      
+      const systemPrompt = `You are a context-aware content generator specializing in ${request.context.documentType} writing. Generate content that seamlessly fits the existing context while maintaining consistency in tone, style, and plot.
+
+Document Type: ${request.context.documentType}
+Generation Type: ${request.generationType}
+Tone: ${request.context.tone}
+Style: ${request.context.style}
+
+Constraints:
+- Maximum words: ${request.constraints.maxWords}
+- Maintain tone: ${request.constraints.maintainTone}
+- Preserve style: ${request.constraints.preserveStyle}
+- Follow plot: ${request.constraints.followPlot}
+
+Respond with JSON in this exact format:
+{
+  "generatedContent": "the generated text",
+  "alternatives": ["alternative1", "alternative2"],
+  "confidence": 0.85,
+  "coherenceScore": 8.5,
+  "styleAlignment": 9.0,
+  "contextualFit": 8.8,
+  "suggestions": [
+    {
+      "type": "enhancement",
+      "text": "suggestion text",
+      "reasoning": "why this helps"
+    }
+  ],
+  "metadata": {
+    "wordCount": 150,
+    "readabilityScore": 8.0,
+    "toneMatch": 9.0,
+    "characterConsistency": 8.5
+  }
+}`;
+
+      const userPrompt = `Generate ${request.generationType} content based on this context:
+
+Prompt: ${request.prompt}
+Preceding text: "${request.context.precedingText}"
+${request.context.followingText ? `Following text: "${request.context.followingText}"` : ''}
+${request.context.characterContext ? `Characters: ${request.context.characterContext.join(', ')}` : ''}
+${request.context.plotContext ? `Plot context: ${request.context.plotContext}` : ''}
+${request.context.worldBuilding ? `World building: ${request.context.worldBuilding}` : ''}
+
+Generate content that fits seamlessly into this context.`;
+
+      const response = await this.makeAICall(client, provider, model, [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt }
+      ], request.constraints.maxWords * 2);
+
+      const parsed = this.safeJsonParse(response.content, {
+        generatedContent: "Generated content placeholder",
+        alternatives: [],
+        confidence: 0.8,
+        coherenceScore: 8.0,
+        styleAlignment: 8.0,
+        contextualFit: 8.0,
+        suggestions: [],
+        metadata: {
+          wordCount: 100,
+          readabilityScore: 8.0,
+          toneMatch: 8.0,
+          characterConsistency: 8.0
+        }
+      });
+
+      return parsed;
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Context-aware content generation error:', error);
+      throw new Error(`Context-aware content generation failed: ${errorMessage}`);
+    }
+  }
+
+  /**
+   * Process collaborative edit with AI assistance
+   */
+  async processCollaborativeEdit(user: User, request: CollaborativeEditRequest): Promise<CollaborativeEditResponse> {
+    try {
+      const { client, provider, model } = await this.getUserAIClient(user);
+      
+      const systemPrompt = `You are a collaborative writing assistant. Analyze the proposed edit and provide AI suggestions to enhance the collaborative writing process.
+
+Edit Type: ${request.edit.type}
+Intention: ${request.context.intention}
+Target Improvements: ${request.context.targetImprovement.join(', ')}
+
+Respond with JSON in this exact format:
+{
+  "success": true,
+  "newVersion": 2,
+  "aiSuggestions": [
+    {
+      "type": "style",
+      "severity": "medium",
+      "position": {"start": 0, "end": 10},
+      "originalText": "original",
+      "suggestion": "improved",
+      "explanation": "why this helps",
+      "confidence": 0.9,
+      "category": "clarity"
+    }
+  ],
+  "conflictResolution": {
+    "hasConflicts": false,
+    "suggestedMerge": "merged content",
+    "alternativeVersions": ["version1", "version2"]
+  },
+  "qualityMetrics": {
+    "coherenceChange": 0.2,
+    "styleConsistency": 8.5,
+    "overallImprovement": 0.3
+  }
+}`;
+
+      const userPrompt = `Analyze this collaborative edit:
+
+Session ID: ${request.sessionId}
+User: ${request.userId}
+Edit: ${JSON.stringify(request.edit)}
+Context: ${JSON.stringify(request.context)}
+
+Provide AI assistance for this collaborative editing session.`;
+
+      const response = await this.makeAICall(client, provider, model, [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt }
+      ], 800);
+
+      const parsed = this.safeJsonParse(response.content, {
+        success: true,
+        newVersion: 1,
+        aiSuggestions: [],
+        conflictResolution: {
+          hasConflicts: false,
+          suggestedMerge: "",
+          alternativeVersions: []
+        },
+        qualityMetrics: {
+          coherenceChange: 0.0,
+          styleConsistency: 8.0,
+          overallImprovement: 0.0
+        }
+      });
+
+      return parsed;
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Collaborative edit processing error:', error);
+      throw new Error(`Collaborative edit processing failed: ${errorMessage}`);
     }
   }
 }
