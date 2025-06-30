@@ -328,10 +328,10 @@ export default function AIWritingAssistant() {
   const [contextPrecedingText, setContextPrecedingText] = useState("");
   const [contextFollowingText, setContextFollowingText] = useState("");
   const [contextDocumentType, setContextDocumentType] = useState<'novel' | 'short_story' | 'article' | 'essay' | 'script' | 'poem'>('novel');
-  const [contextTone, setContextTone] = useState("");
-  const [contextStyle, setContextStyle] = useState("");
   const [generationType, setGenerationType] = useState<'continuation' | 'insertion' | 'expansion' | 'dialogue' | 'description' | 'transition'>('continuation');
   const [maxWords, setMaxWords] = useState(200);
+  const [contextTone, setContextTone] = useState("");
+  const [contextStyle, setContextStyle] = useState("");
   const [maintainTone, setMaintainTone] = useState(true);
   const [preserveStyle, setPreserveStyle] = useState(true);
   const [followPlot, setFollowPlot] = useState(true);
@@ -403,10 +403,7 @@ export default function AIWritingAssistant() {
   // Phase 1: Content Analysis mutations
   const styleAnalysisMutation = useMutation({
     mutationFn: async (data: { text: string; targetGenre: string; targetTone: string; targetAudience: string; currentStyle?: any }) => {
-      return apiRequest("/api/ai/analyze-style", {
-        method: 'POST',
-        body: JSON.stringify(data),
-      });
+      return apiRequest("/api/ai/analyze-style", data);
     },
     onSuccess: () => {
       toast({
@@ -425,10 +422,7 @@ export default function AIWritingAssistant() {
 
   const plotAnalysisMutation = useMutation({
     mutationFn: async (data: { text: string; genre: string; plotType?: string; characterList?: string[]; previousChapters?: string[] }) => {
-      return apiRequest("/api/ai/analyze-plot", {
-        method: 'POST',
-        body: JSON.stringify(data),
-      });
+      return apiRequest("/api/ai/analyze-plot", data);
     },
     onSuccess: () => {
       toast({
