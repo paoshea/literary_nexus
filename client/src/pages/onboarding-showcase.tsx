@@ -22,7 +22,8 @@ import {
   MessageSquare,
   Crown,
   Target,
-  Tag
+  Tag,
+  Home
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -165,10 +166,17 @@ export default function OnboardingShowcase() {
       <div className="container mx-auto px-4 py-12 relative z-10">
         {/* Header */}
         <div className="text-center mb-8 sm:mb-16 px-4">
-          <div className="flex items-center justify-center mb-4 sm:mb-6">
+          <div className="flex items-center justify-between mb-4 sm:mb-6">
+            <Link href="/">
+              <Button variant="outline" className="glass-card bg-white/10 border-white/20 text-white hover:bg-white/20 backdrop-blur-sm">
+                <Home className="h-4 w-4 mr-2" />
+                Home
+              </Button>
+            </Link>
             <div className="glass-card w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-blue-600/90 to-purple-600/90 rounded-full flex items-center justify-center backdrop-blur-md shadow-lg border border-white/20">
               <Sparkles className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
             </div>
+            <div className="w-[100px]"></div> {/* Spacer for balance */}
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4 leading-tight text-white">
             BookBridge <span className="bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">Onboarding Experience</span>
