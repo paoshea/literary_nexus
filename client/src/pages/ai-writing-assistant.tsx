@@ -2023,7 +2023,8 @@ export default function AIWritingAssistant() {
               </TabsContent>
               
               <TabsContent value="contextgen" className="space-y-4">
-                <div className="space-y-4">
+                <div className="space-y-4 p-4 border-2 border-green-500 bg-green-100">
+                  <h1 className="text-2xl font-bold text-green-600">CONTEXT GEN TAB IS RENDERING!</h1>
                   <div>
                     <label className="text-sm font-medium mb-2 block">Content Generation Prompt</label>
                     <Textarea
@@ -2203,7 +2204,8 @@ export default function AIWritingAssistant() {
 
               {/* Context AI Tab */}
               <TabsContent value="context" className="space-y-4">
-                <div className="space-y-4">
+                <div className="space-y-4 p-4 border-2 border-red-500 bg-yellow-100">
+                  <h1 className="text-2xl font-bold text-red-600">CONTEXT AI TAB IS RENDERING!</h1>
                   <div className="p-4 border rounded-lg bg-blue-50 dark:bg-blue-950/20">
                     <h3 className="font-medium text-blue-900 dark:text-blue-100 mb-2 flex items-center gap-2">
                       <MessageSquare className="h-4 w-4" />
