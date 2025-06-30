@@ -18237,23 +18237,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Use AI service for intelligent context analysis
       try {
-        const prompt = `You are an expert writing coach specializing in ${contextType || 'general'} writing. Provide specific, actionable feedback that directly addresses the user's request.
+        const contentRequest = {
+          draftText: `${contextRequest}\n\n${text ? `Text to analyze: "${text.substring(0, 1000)}"` : 'No text provided for analysis.'}`,
+          expansionType: 'analysis',
+          targetLength: 'medium',
+          tone: 'professional',
+          style: 'analytical',
+          genre: genre || 'general',
+          targetAudience: targetAudience || 'general',
+          additionalInstructions: `You are an expert writing coach specializing in ${contextType || 'general'} writing. Provide specific, actionable feedback that directly addresses the user's request. Focus on being practical and specific rather than general advice.`
+        };
 
-Context: ${contextType || 'general'} writing assistance
-User's specific request: "${contextRequest}"
-${text ? `\nText to analyze: "${text.substring(0, 1000)}..."` : ''}
-${genre ? `\nGenre: ${genre}` : ''}
-${targetAudience ? `\nTarget audience: ${targetAudience}` : ''}
-
-Please provide:
-1. Specific analysis of the issue mentioned
-2. 3-5 concrete, actionable improvements
-3. Example improvements if text was provided
-4. Context-specific techniques for ${contextType || 'general'} writing
-
-Focus on being practical and specific rather than general advice.`;
-
-        const aiResponse = await aiService.generateContent(user, prompt);
+        const aiResponse = await aiService.generateContent(user as any, contentRequest);
+        const response = aiResponse.generatedContent;
 
         res.json({ 
           response: aiResponse,

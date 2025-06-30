@@ -1242,73 +1242,111 @@ export default function AIWritingAssistant() {
           </CardContent>
         </Card>
 
-        {/* Analysis Options */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center">
-              <Wand2 className="h-5 w-5 mr-2" />
-              AI Analysis Tools
-            </CardTitle>
-            <CardDescription>Choose the type of assistance you need</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="text-center p-4 bg-blue-100 border-2 border-blue-500">
-                <h2 className="text-xl font-bold text-blue-800">SIMPLE TEST - Context AI Interface</h2>
-              </div>
-              
-              <div className="space-y-4 p-4 border-2 border-red-500 bg-yellow-100">
-                <h1 className="text-2xl font-bold text-red-600">CONTEXT AI TAB IS RENDERING!</h1>
-                <div className="p-4 border rounded-lg bg-blue-50 dark:bg-blue-950/20">
-                  <h3 className="font-medium text-blue-900 dark:text-blue-100 mb-2 flex items-center gap-2">
-                    <MessageSquare className="h-4 w-4" />
-                    Context AI Assistant
-                  </h3>
-                  <p className="text-sm text-blue-800 dark:text-blue-200">
-                    Get contextual writing assistance based on your current document, 
-                    writing style, and project goals. The AI adapts to your specific needs.
-                  </p>
-                </div>
-                
+        {/* AI Analysis Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid w-full grid-cols-6">
+            <TabsTrigger value="context" className="flex items-center gap-2">
+              <MessageSquare className="h-4 w-4" />
+              Context AI
+            </TabsTrigger>
+            <TabsTrigger value="style" className="flex items-center gap-2">
+              <Palette className="h-4 w-4" />
+              Style
+            </TabsTrigger>
+            <TabsTrigger value="grammar" className="flex items-center gap-2">
+              <CheckCircle className="h-4 w-4" />
+              Grammar
+            </TabsTrigger>
+            <TabsTrigger value="structure" className="flex items-center gap-2">
+              <FileText className="h-4 w-4" />
+              Structure
+            </TabsTrigger>
+            <TabsTrigger value="enhancement" className="flex items-center gap-2">
+              <Zap className="h-4 w-4" />
+              Enhancement
+            </TabsTrigger>
+            <TabsTrigger value="collaboration" className="flex items-center gap-2">
+              <Users className="h-4 w-4" />
+              Collaborate
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Context AI Tab */}
+          <TabsContent value="context" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <MessageSquare className="h-5 w-5" />
+                  Context AI Assistant
+                </CardTitle>
+                <CardDescription>
+                  Get specific, actionable feedback on your writing. The AI analyzes your actual text to provide targeted improvements.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
                 <div>
-                  <label className="text-sm font-medium mb-2 block">Context Request</label>
+                  <Label htmlFor="contextRequest">What specific feedback do you need?</Label>
                   <Textarea
+                    id="contextRequest"
+                    placeholder="e.g., How can I improve the dialogue in this scene? Make it more natural and engaging."
                     value={contextRequest}
                     onChange={(e) => setContextRequest(e.target.value)}
-                    placeholder="Ask for specific help: 'Help me improve this dialogue', 'Suggest better transitions', 'Analyze the tone of this paragraph'..."
-                    className="min-h-[100px]"
+                    className="mt-1"
+                    rows={3}
                   />
                 </div>
                 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label className="text-sm font-medium mb-2 block">Context Type</label>
+                    <Label htmlFor="contextType">Focus Area</Label>
                     <Select value={contextType} onValueChange={setContextType}>
                       <SelectTrigger>
-                        <SelectValue />
+                        <SelectValue placeholder="Select focus" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="general">General Writing</SelectItem>
-                        <SelectItem value="dialogue">Dialogue Enhancement</SelectItem>
-                        <SelectItem value="description">Scene Description</SelectItem>
-                        <SelectItem value="transition">Transitions</SelectItem>
-                        <SelectItem value="pacing">Pacing Analysis</SelectItem>
+                        <SelectItem value="dialogue">Dialogue</SelectItem>
+                        <SelectItem value="narrative">Narrative</SelectItem>
                         <SelectItem value="character">Character Development</SelectItem>
+                        <SelectItem value="plot">Plot Structure</SelectItem>
+                        <SelectItem value="style">Writing Style</SelectItem>
+                        <SelectItem value="pacing">Pacing</SelectItem>
+                        <SelectItem value="description">Description</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   
                   <div>
-                    <label className="text-sm font-medium mb-2 block">Assistance Level</label>
-                    <Select defaultValue="balanced">
+                    <Label htmlFor="genre">Genre</Label>
+                    <Select value={genre} onValueChange={setGenre}>
                       <SelectTrigger>
-                        <SelectValue />
+                        <SelectValue placeholder="Select genre" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="minimal">Minimal Suggestions</SelectItem>
-                        <SelectItem value="balanced">Balanced Feedback</SelectItem>
-                        <SelectItem value="detailed">Detailed Analysis</SelectItem>
-                        <SelectItem value="comprehensive">Comprehensive Review</SelectItem>
+                        <SelectItem value="fiction">Fiction</SelectItem>
+                        <SelectItem value="non-fiction">Non-Fiction</SelectItem>
+                        <SelectItem value="fantasy">Fantasy</SelectItem>
+                        <SelectItem value="mystery">Mystery</SelectItem>
+                        <SelectItem value="romance">Romance</SelectItem>
+                        <SelectItem value="thriller">Thriller</SelectItem>
+                        <SelectItem value="literary">Literary</SelectItem>
+                        <SelectItem value="sci-fi">Science Fiction</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="targetAudience">Target Audience</Label>
+                    <Select value={targetAudience} onValueChange={setTargetAudience}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select audience" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="general">General</SelectItem>
+                        <SelectItem value="young-adult">Young Adult</SelectItem>
+                        <SelectItem value="children">Children</SelectItem>
+                        <SelectItem value="adult">Adult</SelectItem>
+                        <SelectItem value="academic">Academic</SelectItem>
+                        <SelectItem value="professional">Professional</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -1319,31 +1357,127 @@ export default function AIWritingAssistant() {
                   disabled={contextAiMutation.isPending || !contextRequest.trim()}
                   className="w-full"
                 >
-                  {contextAiMutation.isPending ? (
-                    <>
-                      <Brain className="h-4 w-4 mr-2 animate-spin" />
-                      Processing...
-                    </>
-                  ) : (
-                    <>
-                      <Brain className="h-4 w-4 mr-2" />
-                      Get Context AI Assistance
-                    </>
-                  )}
+                  {contextAiMutation.isPending ? 'Analyzing Your Content...' : 'Get AI Feedback'}
                 </Button>
                 
                 {contextAiMutation.data && (
-                  <div className="space-y-3 p-4 border rounded-lg bg-blue-50 dark:bg-blue-950/20">
-                    <h3 className="font-semibold text-blue-900 dark:text-blue-100">AI Context Response</h3>
-                    <div className="p-3 border rounded bg-white dark:bg-gray-800">
-                      <p className="text-sm whitespace-pre-wrap">{contextAiMutation.data.response}</p>
+                  <div className="mt-4 p-4 bg-muted rounded-lg">
+                    <h4 className="font-semibold mb-2 flex items-center">
+                      <Bot className="w-4 h-4 mr-2" />
+                      AI Analysis & Recommendations
+                    </h4>
+                    <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                      {contextAiMutation.data.response}
                     </div>
                   </div>
                 )}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Style Analysis Tab */}
+          <TabsContent value="style" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Palette className="h-5 w-5" />
+                  Style Analysis
+                </CardTitle>
+                <CardDescription>
+                  Analyze and improve your writing style for better engagement
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="text-center py-8">
+                  <Palette className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">Style Analysis</h3>
+                  <p className="text-muted-foreground mb-4">
+                    Get detailed feedback on your writing style, tone, and voice
+                  </p>
+                  <Button disabled>Coming Soon</Button>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Grammar Check Tab */}
+          <TabsContent value="grammar" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <CheckCircle className="h-5 w-5" />
+                  Grammar Check
+                </CardTitle>
+                <CardDescription>
+                  Advanced grammar and language checking with explanations
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="grammarLevel">Check Level</Label>
+                    <Select value={grammarCheckLevel} onValueChange={setGrammarCheckLevel}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="basic">Basic</SelectItem>
+                        <SelectItem value="intermediate">Intermediate</SelectItem>
+                        <SelectItem value="advanced">Advanced</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <Button onClick={handleGrammarCheck} disabled={grammarCheckMutation.isPending} className="w-full">
+                    {grammarCheckMutation.isPending ? 'Checking Grammar...' : 'Check Grammar'}
+                  </Button>
+                  
+                  {grammarCheckMutation.data && (
+                    <div className="mt-4 p-4 bg-muted rounded-lg">
+                      <h4 className="font-semibold mb-2">Grammar Check Results</h4>
+                      <div className="text-sm">
+                        {grammarCheckMutation.data.suggestions?.map((suggestion: any, index: number) => (
+                          <div key={index} className="mb-2 p-2 border rounded">
+                            <p><strong>Issue:</strong> {suggestion.issue}</p>
+                            <p><strong>Suggestion:</strong> {suggestion.suggestion}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Other tabs can be added here with similar structure */}
+          <TabsContent value="structure">
+            <Card>
+              <CardHeader>
+                <CardTitle>Structure Analysis</CardTitle>
+                <CardDescription>Coming soon</CardDescription>
+              </CardHeader>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="enhancement">
+            <Card>
+              <CardHeader>
+                <CardTitle>Content Enhancement</CardTitle>
+                <CardDescription>Coming soon</CardDescription>
+              </CardHeader>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="collaboration">
+            <Card>
+              <CardHeader>
+                <CardTitle>Collaborative Writing</CardTitle>
+                <CardDescription>Coming soon</CardDescription>
+              </CardHeader>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );
