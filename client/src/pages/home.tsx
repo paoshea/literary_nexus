@@ -232,7 +232,7 @@ export default function Home() {
                       <Sparkles className="ml-2 w-5 h-5" />
                     </Button>
                   </DialogTrigger>
-                  <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto mx-4">
+                  <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto mx-4 bg-white/10 dark:bg-gray-900/10 backdrop-blur-md border border-white/20 dark:border-gray-700/30">
                     <DialogHeader>
                       <DialogTitle>Add Quick Quote</DialogTitle>
                     </DialogHeader>
