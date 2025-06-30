@@ -18218,5 +18218,158 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI Custom Fields and Favorites API Endpoints
+  
+  // Save custom field
+  app.post('/api/ai/custom-fields', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { tabName, fieldName, fieldValue, fieldType } = req.body;
+      
+      if (!tabName || !fieldName || !fieldValue) {
+        return res.status(400).json({ 
+          error: "Missing required fields: tabName, fieldName, fieldValue" 
+        });
+      }
+
+      const customField = await storage.saveAiCustomField({
+        userId: user.id,
+        tabName,
+        fieldName,
+        fieldValue,
+        fieldType: fieldType || 'text'
+      });
+
+      res.json(customField);
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Save Custom Field API Error:', error);
+      res.status(500).json({ error: `Failed to save custom field: ${errorMessage}` });
+    }
+  });
+
+  // Get custom fields for a tab
+  app.get('/api/ai/custom-fields/:tabName', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { tabName } = req.params;
+      const customFields = await storage.getAiCustomFields(user.id, tabName);
+      res.json(customFields);
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Get Custom Fields API Error:', error);
+      res.status(500).json({ error: `Failed to get custom fields: ${errorMessage}` });
+    }
+  });
+
+  // Create favorite
+  app.post('/api/ai/favorites', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { tabName, favoriteName, favoriteData } = req.body;
+      
+      if (!tabName || !favoriteName || !favoriteData) {
+        return res.status(400).json({ 
+          error: "Missing required fields: tabName, favoriteName, favoriteData" 
+        });
+      }
+
+      const favorite = await storage.createAiFavorite({
+        userId: user.id,
+        tabName,
+        favoriteName,
+        favoriteData: JSON.stringify(favoriteData),
+        usageCount: 0
+      });
+
+      res.json(favorite);
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Create Favorite API Error:', error);
+      res.status(500).json({ error: `Failed to create favorite: ${errorMessage}` });
+    }
+  });
+
+  // Get favorites for a tab
+  app.get('/api/ai/favorites/:tabName', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { tabName } = req.params;
+      const limit = parseInt(req.query.limit as string) || undefined;
+      
+      const favorites = await storage.getAiFavorites(user.id, tabName, limit);
+      
+      // Parse favoriteData for each favorite
+      const parsedFavorites = favorites.map(fav => ({
+        ...fav,
+        data: JSON.parse(fav.favoriteData)
+      }));
+      
+      res.json(parsedFavorites);
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Get Favorites API Error:', error);
+      res.status(500).json({ error: `Failed to get favorites: ${errorMessage}` });
+    }
+  });
+
+  // Update favorite usage count
+  app.post('/api/ai/favorites/:favoriteId/use', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { favoriteId } = req.params;
+      await storage.updateAiFavoriteUsage(parseInt(favoriteId));
+      res.json({ success: true });
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Update Favorite Usage API Error:', error);
+      res.status(500).json({ error: `Failed to update favorite usage: ${errorMessage}` });
+    }
+  });
+
+  // Delete favorite
+  app.delete('/api/ai/favorites/:favoriteId', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { favoriteId } = req.params;
+      await storage.deleteAiFavorite(parseInt(favoriteId));
+      res.json({ success: true });
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Delete Favorite API Error:', error);
+      res.status(500).json({ error: `Failed to delete favorite: ${errorMessage}` });
+    }
+  });
+
   return httpServer;
 }

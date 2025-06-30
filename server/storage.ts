@@ -8057,6 +8057,117 @@ export class DatabaseStorage implements IStorage {
     await db.delete(bulletJournalPrompts).where(eq(bulletJournalPrompts.id, id));
   }
 
+  // AI Custom Fields and Favorites operations
+  async saveAiCustomField(field: InsertAiCustomField): Promise<AiCustomField> {
+    try {
+      const [customField] = await db
+        .insert(aiCustomFields)
+        .values({
+          ...field,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        })
+        .returning();
+      
+      return customField;
+    } catch (error) {
+      console.error('Error saving AI custom field:', error);
+      throw error;
+    }
+  }
+
+  async getAiCustomFields(userId: string, tabName: string): Promise<AiCustomField[]> {
+    try {
+      const fields = await db
+        .select()
+        .from(aiCustomFields)
+        .where(and(
+          eq(aiCustomFields.userId, userId),
+          eq(aiCustomFields.tabName, tabName)
+        ))
+        .orderBy(desc(aiCustomFields.createdAt));
+      
+      return fields;
+    } catch (error) {
+      console.error('Error fetching AI custom fields:', error);
+      return [];
+    }
+  }
+
+  async deleteAiCustomField(fieldId: number): Promise<void> {
+    try {
+      await db.delete(aiCustomFields).where(eq(aiCustomFields.id, fieldId));
+    } catch (error) {
+      console.error('Error deleting AI custom field:', error);
+      throw error;
+    }
+  }
+
+  async createAiFavorite(favorite: InsertAiFavorite): Promise<AiFavorite> {
+    try {
+      const [newFavorite] = await db
+        .insert(aiFavorites)
+        .values({
+          ...favorite,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        })
+        .returning();
+      
+      return newFavorite;
+    } catch (error) {
+      console.error('Error creating AI favorite:', error);
+      throw error;
+    }
+  }
+
+  async getAiFavorites(userId: string, tabName: string, limit?: number): Promise<AiFavorite[]> {
+    try {
+      let query = db
+        .select()
+        .from(aiFavorites)
+        .where(and(
+          eq(aiFavorites.userId, userId),
+          eq(aiFavorites.tabName, tabName)
+        ))
+        .orderBy(desc(aiFavorites.usageCount), desc(aiFavorites.createdAt));
+      
+      if (limit) {
+        query = query.limit(limit) as any;
+      }
+      
+      const favorites = await query;
+      return favorites;
+    } catch (error) {
+      console.error('Error fetching AI favorites:', error);
+      return [];
+    }
+  }
+
+  async updateAiFavoriteUsage(favoriteId: number): Promise<void> {
+    try {
+      await db
+        .update(aiFavorites)
+        .set({ 
+          usageCount: sql`${aiFavorites.usageCount} + 1`,
+          updatedAt: new Date()
+        })
+        .where(eq(aiFavorites.id, favoriteId));
+    } catch (error) {
+      console.error('Error updating AI favorite usage:', error);
+      throw error;
+    }
+  }
+
+  async deleteAiFavorite(favoriteId: number): Promise<void> {
+    try {
+      await db.delete(aiFavorites).where(eq(aiFavorites.id, favoriteId));
+    } catch (error) {
+      console.error('Error deleting AI favorite:', error);
+      throw error;
+    }
+  }
+
   async getBulletJournalStreak(userId: string): Promise<{ currentStreak: number; totalEntries: number; totalPoints: number }> {
     const entries = await db.select().from(bulletJournalEntries)
       .where(eq(bulletJournalEntries.userId, userId))
