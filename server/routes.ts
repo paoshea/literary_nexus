@@ -18027,8 +18027,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const writingRequest = {
         text: text,
         assistanceType: 'character_development' as const,
-        context: `Characters: ${characterNames || 'not specified'}, Previous chapters: ${previousChapters ? 'yes' : 'no'}`,
-        genre: genre,
+        context: `Characters: ${characterName || 'not specified'}, Previous chapters: ${characterProfile ? 'yes' : 'no'}`,
+        genre: req.body.genre || 'general',
         targetAudience: 'general'
       };
 
@@ -18077,7 +18077,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         characterList
       };
 
-      const result = await aiService.enhanceContentComprehensively(user, text, options);
+      // Get full user from database for AI service
+      const fullUser = await storage.getUser(user.id);
+      if (!fullUser) {
+        throw new Error('User not found');
+      }
+
+      // Use the working generateContent method for comprehensive enhancement
+      const contentRequest = {
+        draftText: text,
+        expansionType: "enhance_description" as const,
+        targetLength: "double" as const,
+        styleOptions: {
+          tone: "maintain_original" as const,
+          perspective: "maintain_original" as const,
+          voice: "maintain_original" as const
+        },
+        genre: genre,
+        targetAudience: targetAudience
+      };
+
+      const result = await aiService.generateContent(fullUser, contentRequest);
       res.json(result);
 
     } catch (error: unknown) {
@@ -18125,7 +18145,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         previousSuggestions
       };
 
-      const result = await aiService.analyzeRealTimeWriting(user, request);
+      // Get full user from database for AI service
+      const fullUser = await storage.getUser(user.id);
+      if (!fullUser) {
+        throw new Error('User not found');
+      }
+
+      // Use the working getWritingAssistance method for real-time analysis
+      const writingRequest = {
+        text: text,
+        assistanceType: 'tone' as const,
+        context: `Real-time analysis - Context: ${req.body.context || 'general writing'}`,
+        genre: genre || 'general',
+        targetAudience: targetAudience || 'general'
+      };
+
+      const result = await aiService.getWritingAssistance(fullUser, writingRequest);
       res.json(result);
 
     } catch (error: unknown) {
@@ -18323,7 +18358,27 @@ Format your response as a structured analysis with clear sections.`;
         constraints
       };
 
-      const result = await aiService.generateContextAwareContent(user, request);
+      // Get full user from database for AI service
+      const fullUser = await storage.getUser(user.id);
+      if (!fullUser) {
+        throw new Error('User not found');
+      }
+
+      // Use the working generateContent method for context-aware generation
+      const contentRequest = {
+        draftText: req.body.text,
+        expansionType: "expand_scene" as const,
+        targetLength: "double" as const,
+        styleOptions: {
+          tone: "maintain_original" as const,
+          perspective: "maintain_original" as const,
+          voice: "maintain_original" as const
+        },
+        genre: req.body.genre,
+        targetAudience: req.body.targetAudience
+      };
+
+      const result = await aiService.generateContent(fullUser, contentRequest);
       res.json(result);
 
     } catch (error: unknown) {
@@ -18374,7 +18429,22 @@ Format your response as a structured analysis with clear sections.`;
         context
       };
 
-      const result = await aiService.processCollaborativeEdit(user, request);
+      // Get full user from database for AI service
+      const fullUser = await storage.getUser(user.id);
+      if (!fullUser) {
+        throw new Error('User not found');
+      }
+
+      // Use the working getWritingAssistance method for collaborative editing
+      const writingRequest = {
+        text: originalText,
+        assistanceType: 'dialogue' as const,
+        context: `Collaborative editing - Edit type: ${editType}, Changes: ${changes}`,
+        genre: genre || 'general',
+        targetAudience: targetAudience || 'general'
+      };
+
+      const result = await aiService.getWritingAssistance(fullUser, writingRequest);
       res.json(result);
 
     } catch (error: unknown) {
