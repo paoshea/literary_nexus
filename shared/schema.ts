@@ -835,6 +835,19 @@ export const dashboardViews = pgTable("dashboard_views", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// User AI Assistant Favorites for custom options
+export const aiAssistantFavorites = pgTable("ai_assistant_favorites", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  category: varchar("category").notNull(), // 'context', 'style', 'grammar', 'structure', 'enhancement', 'collaboration'
+  name: varchar("name").notNull(),
+  description: text("description"),
+  configuration: jsonb("configuration").notNull(), // Stores the custom settings
+  isDefault: boolean("is_default").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Live Q&A Sessions for author-reader interactions
 export const qaSessions = pgTable("qa_sessions", {
   id: serial("id").primaryKey(),
@@ -2657,6 +2670,13 @@ export const aiEditingSuggestionsRelations = relations(aiEditingSuggestions, ({ 
   }),
 }));
 
+export const aiAssistantFavoritesRelations = relations(aiAssistantFavorites, ({ one }) => ({
+  user: one(users, {
+    fields: [aiAssistantFavorites.userId],
+    references: [users.id],
+  }),
+}));
+
 export const readingHeatmapsRelations = relations(readingHeatmaps, ({ one }) => ({
   book: one(books, {
     fields: [readingHeatmaps.bookId],
@@ -3426,6 +3446,10 @@ export type ReadingPreferences = typeof readingPreferences.$inferSelect;
 export type InsertReadingPreferences = typeof readingPreferences.$inferInsert;
 export type InsertWritingSessionTimer = typeof writingSessionTimers.$inferInsert;
 export type InsertUserWritingStats = typeof userWritingStats.$inferInsert;
+
+// AI Assistant Favorites Types
+export type AiAssistantFavorite = typeof aiAssistantFavorites.$inferSelect;
+export type InsertAiAssistantFavorite = typeof aiAssistantFavorites.$inferInsert;
 
 
 

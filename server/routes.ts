@@ -18529,6 +18529,72 @@ ${genre ? `Genre-specific note: ${genre} writing benefits from ${genre === 'myst
     }
   });
 
+  // AI Assistant Favorites endpoints
+  app.get('/api/ai-assistant/favorites/:category', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { category } = req.params;
+      const favorites = await storage.getAiAssistantFavorites(user.id, category);
+      
+      res.json(favorites);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Get AI favorites error:', error);
+      res.status(500).json({ error: `Failed to get favorites: ${errorMessage}` });
+    }
+  });
+
+  app.post('/api/ai-assistant/favorites', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { category, name, description, configuration } = req.body;
+      
+      if (!category || !name || !configuration) {
+        return res.status(400).json({ error: "Missing required fields: category, name, configuration" });
+      }
+
+      const favorite = await storage.createAiAssistantFavorite({
+        userId: user.id,
+        category,
+        name,
+        description: description || '',
+        configuration
+      });
+      
+      res.json(favorite);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Create AI favorite error:', error);
+      res.status(500).json({ error: `Failed to create favorite: ${errorMessage}` });
+    }
+  });
+
+  app.delete('/api/ai-assistant/favorites/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { id } = req.params;
+      await storage.deleteAiAssistantFavorite(parseInt(id), user.id);
+      
+      res.json({ success: true });
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Delete AI favorite error:', error);
+      res.status(500).json({ error: `Failed to delete favorite: ${errorMessage}` });
+    }
+  });
+
   // Context Generation endpoint
   app.post('/api/ai/context-generation', isAuthenticated, async (req: any, res) => {
     try {

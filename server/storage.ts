@@ -48,6 +48,7 @@ import {
   bookSales,
   photoBooks,
   photoBookCollaborators,
+  aiAssistantFavorites,
   photos,
   photoComments,
   photoBookInvitations,
