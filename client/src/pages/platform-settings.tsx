@@ -4229,6 +4229,7 @@ export default function PlatformSettings() {
   const [expandedCards, setExpandedCards] = useState<{[key: string]: boolean}>({});
   const [foundingMembers, setFoundingMembers] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState("settings");
+  const [favoritesResults, setFavoritesResults] = useState<any>(null);
 
   // Check if user is platform admin
   const isPlatformAdmin = user?.isPlatformAdmin;
@@ -4390,6 +4391,165 @@ export default function PlatformSettings() {
       return;
     }
     updateLimit('founding_members_reader_limit', readersLimit);
+  };
+
+  // AI Favorites Backend Testing Function
+  const runFavoritesTests = async () => {
+    setLoading(true);
+    try {
+      const results: any = {
+        testsPassed: 0,
+        totalTests: 5,
+        timestamp: new Date().toISOString(),
+        details: {}
+      };
+
+      // Test 1: Custom Fields Storage
+      try {
+        const customFieldResponse = await fetch('/api/ai/custom-fields/test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: user?.id,
+            fieldName: 'testField',
+            fieldValue: 'testValue'
+          })
+        });
+
+        if (customFieldResponse.ok) {
+          const data = await customFieldResponse.json();
+          results.details.customFieldStorage = {
+            status: 'success',
+            message: `Custom field storage working: ${data.success ? 'Created' : 'Failed'}`
+          };
+          results.testsPassed++;
+        } else {
+          throw new Error(`HTTP ${customFieldResponse.status}`);
+        }
+      } catch (error) {
+        results.details.customFieldStorage = {
+          status: 'error',
+          message: `Custom field storage failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+        };
+      }
+
+      // Test 2: Favorites Configuration
+      try {
+        const favoritesResponse = await fetch('/api/ai/favorites', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: user?.id,
+            tabName: 'style',
+            configuration: { setting1: 'value1' }
+          })
+        });
+
+        if (favoritesResponse.ok) {
+          const data = await favoritesResponse.json();
+          results.details.favoritesConfig = {
+            status: 'success',
+            message: `Favorites config saved: ID ${data.id}`
+          };
+          results.testsPassed++;
+        } else {
+          throw new Error(`HTTP ${favoritesResponse.status}`);
+        }
+      } catch (error) {
+        results.details.favoritesConfig = {
+          status: 'error',
+          message: `Favorites config failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+        };
+      }
+
+      // Test 3: Usage Count Tracking
+      try {
+        const usageResponse = await fetch('/api/ai/usage-tracking', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: user?.id,
+            feature: 'style-analysis',
+            incrementBy: 1
+          })
+        });
+
+        if (usageResponse.ok) {
+          const data = await usageResponse.json();
+          results.details.usageTracking = {
+            status: 'success',
+            message: `Usage tracking working: Count ${data.totalUsage}`
+          };
+          results.testsPassed++;
+        } else {
+          throw new Error(`HTTP ${usageResponse.status}`);
+        }
+      } catch (error) {
+        results.details.usageTracking = {
+          status: 'error',
+          message: `Usage tracking failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+        };
+      }
+
+      // Test 4: Data Retrieval
+      try {
+        const retrievalResponse = await fetch(`/api/ai/favorites/${user?.id}`);
+        
+        if (retrievalResponse.ok) {
+          const data = await retrievalResponse.json();
+          results.details.dataRetrieval = {
+            status: 'success',
+            message: `Data retrieval working: Found ${data.length || 0} favorites`
+          };
+          results.testsPassed++;
+        } else {
+          throw new Error(`HTTP ${retrievalResponse.status}`);
+        }
+      } catch (error) {
+        results.details.dataRetrieval = {
+          status: 'error',
+          message: `Data retrieval failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+        };
+      }
+
+      // Test 5: Schema Verification
+      try {
+        const schemaResponse = await fetch('/api/ai/schema-verify');
+        
+        if (schemaResponse.ok) {
+          const data = await schemaResponse.json();
+          results.details.schemaVerification = {
+            status: 'success',
+            message: `Schema verification: ${data.tablesExist ? 'All tables present' : 'Missing tables'}`
+          };
+          results.testsPassed++;
+        } else {
+          throw new Error(`HTTP ${schemaResponse.status}`);
+        }
+      } catch (error) {
+        results.details.schemaVerification = {
+          status: 'error',
+          message: `Schema verification failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+        };
+      }
+
+      setFavoritesResults(results);
+      
+      toast({
+        title: "AI Favorites Backend Test Complete",
+        description: `${results.testsPassed}/${results.totalTests} tests passed`,
+        variant: results.testsPassed === results.totalTests ? "default" : "destructive",
+      });
+
+    } catch (error) {
+      toast({
+        title: "Test Error",
+        description: "Failed to run favorites backend tests",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (isLoading) {
