@@ -73,6 +73,8 @@ import PlatformSettings from "@/pages/platform-settings";
 import PlatformOwnerAnalytics from "@/pages/platform-owner-analytics";
 import FoundingMembersPage from "@/pages/founding-members";
 import FeaturingNow from "@/pages/featuring-now";
+import DemoWhimsicalLoading from "@/pages/demo-whimsical-loading";
+import { AccessibilityEnhancer } from "@/components/accessibility-enhancer";
 import ComingSoon from "@/pages/coming-soon";
 import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import SelfPublishingMarketplace from "@/pages/self-publishing-marketplace";
@@ -190,6 +192,7 @@ function Router() {
         <Route path="/community-forum" component={CommunityForum} />
         <Route path="/founding-members" component={FoundingMembersShowcase} />
         <Route path="/onboarding-showcase" component={OnboardingShowcase} />
+        <Route path="/demo-whimsical-loading" component={DemoWhimsicalLoading} />
         <Route path="/shared/quote-book/:id" component={SharedQuoteBook} />
         <Route component={Landing} />
       </Switch>
@@ -379,6 +382,7 @@ function App() {
         <ThemeProvider>
           <EnhancedThemeProvider>
             <TooltipProvider>
+              <AccessibilityEnhancer />
               <SafariCacheFix />
               <DeploymentVerification />
               <Router />

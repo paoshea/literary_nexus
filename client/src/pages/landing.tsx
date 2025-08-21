@@ -20,6 +20,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { AccessibilityEnhancer } from "@/components/accessibility-enhancer";
+import { InteractiveButton, HoverCard } from "@/components/micro-interactions";
+import { CompactThemeToggle } from "@/components/playful-theme-toggle";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link } from "wouter";
 
@@ -143,11 +146,17 @@ export default function Landing() {
         </div>
       </header>
 
+      <AccessibilityEnhancer />
+      
       {/* Hero Section */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+      <section className="py-20 px-4 sm:px-6 lg:px-8 relative overflow-hidden gradient-bg-literary">
         <div className="absolute inset-0 glass-bg opacity-60"></div>
         <div className="max-w-7xl mx-auto relative z-10">
           <div className="text-center space-y-8">
+            {/* Theme Toggle */}
+            <div className="flex justify-end mb-4">
+              <CompactThemeToggle />
+            </div>
             {/* Founding Member Badge */}
             <div className="flex justify-center">
               {(stats && typeof stats === 'object' && 'remaining' in stats) ? (
@@ -169,18 +178,25 @@ export default function Landing() {
             </p>
             
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button size="lg" className="glass-button text-lg px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0 shadow-lg font-semibold drop-shadow-sm" asChild>
-                <a href="/" className="text-white font-semibold drop-shadow-sm">
+              <InteractiveButton 
+                size="large"
+                className="glass-button text-lg px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0 shadow-lg font-semibold drop-shadow-sm micro-lift"
+              >
+                <a href="/" className="text-white font-semibold drop-shadow-sm flex items-center">
                   Start Your Free Trial
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </a>
-              </Button>
-              <Button size="lg" variant="outline" className="glass-button text-lg px-8 py-4 border-gray-300 dark:border-gray-300/50 hover:border-blue-600 hover:text-blue-600 dark:hover:text-blue-600 backdrop-blur-md shadow-lg font-semibold bg-white/90 dark:bg-white/20 text-gray-900 dark:text-white" asChild>
-                <a href="/onboarding-showcase" className="font-semibold">
+              </InteractiveButton>
+              <InteractiveButton 
+                variant="outline" 
+                size="large"
+                className="glass-button text-lg px-8 py-4 border-gray-300 dark:border-gray-300/50 hover:border-blue-600 hover:text-blue-600 dark:hover:text-blue-600 backdrop-blur-md shadow-lg font-semibold bg-white/90 dark:bg-white/20 text-gray-900 dark:text-white interactive-button"
+              >
+                <a href="/onboarding-showcase" className="font-semibold flex items-center">
                   Explore Demo First
                   <Play className="ml-2 w-5 h-5" />
                 </a>
-              </Button>
+              </InteractiveButton>
             </div>
 
             {/* Quick Stats */}
@@ -377,13 +393,13 @@ export default function Landing() {
             ].map((feature, index) => {
               const Icon = feature.icon;
               return (
-                <Card key={index} className="glass-card border-2 border-gray-200/20 dark:border-gray-700/20 hover:border-blue-400/30 dark:hover:border-blue-600/30 transition-all duration-300 glass-hover-effect shadow-lg backdrop-blur-md">
+                <HoverCard key={index} className="glass-card border-2 border-gray-200/20 dark:border-gray-700/20 hover:border-blue-400/30 dark:hover:border-blue-600/30 transition-all duration-300 glass-hover-effect shadow-lg backdrop-blur-md micro-lift">
                   <CardContent className="p-6">
                     <div className="flex items-start justify-between mb-4">
-                      <div className="w-12 h-12 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
+                      <div className="w-12 h-12 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center micro-glow">
                         <Icon className="w-6 h-6 text-white" />
                       </div>
-                      <Badge variant="secondary" className="text-xs">
+                      <Badge variant="secondary" className="text-xs micro-bounce">
                         {feature.badge}
                       </Badge>
                     </div>
@@ -394,7 +410,7 @@ export default function Landing() {
                       {feature.description}
                     </p>
                   </CardContent>
-                </Card>
+                </HoverCard>
               );
             })}
           </div>
@@ -402,7 +418,7 @@ export default function Landing() {
       </section>
 
       {/* Pricing Section */}
-      <section id="pricing" className="py-20 glass-bg relative overflow-hidden">
+      <section id="pricing" className="py-20 glass-bg relative overflow-hidden gradient-bg-professional">
         <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-purple-500/5"></div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center mb-16">
@@ -457,7 +473,7 @@ export default function Landing() {
                 popular: false
               }
             ].map((plan, index) => (
-              <Card key={index} className={`relative border-2 ${plan.popular ? 'border-blue-500 dark:border-blue-400' : 'border-gray-200 dark:border-gray-700'} ${plan.popular ? 'scale-105' : ''} transition-all duration-300`}>
+              <HoverCard key={index} className={`relative border-2 ${plan.popular ? 'border-blue-500 dark:border-blue-400' : 'border-gray-200 dark:border-gray-700'} ${plan.popular ? 'scale-105 micro-glow' : ''} transition-all duration-300 micro-lift`}>
                 {plan.popular && (
                   <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
                     <Badge className="bg-blue-600 text-white px-3 py-1">
@@ -486,17 +502,16 @@ export default function Landing() {
                       </li>
                     ))}
                   </ul>
-                  <Button 
-                    className={`w-full ${plan.popular ? 'bg-blue-600 hover:bg-blue-700' : ''}`} 
+                  <InteractiveButton 
+                    className={`w-full ${plan.popular ? 'bg-blue-600 hover:bg-blue-700' : ''} interactive-button`} 
                     variant={plan.popular ? 'default' : 'outline'}
-                    asChild
                   >
-                    <a href="/">
+                    <a href="/" className="flex items-center justify-center">
                       {plan.cta}
                     </a>
-                  </Button>
+                  </InteractiveButton>
                 </CardContent>
-              </Card>
+              </HoverCard>
             ))}
           </div>
 
@@ -518,8 +533,13 @@ export default function Landing() {
       </section>
 
       {/* Call to Action */}
-      <section className="py-20 bg-gradient-to-r from-blue-600 to-purple-600">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+      <section className="py-20 bg-gradient-to-r from-blue-600 to-purple-600 gradient-bg-vibrant relative overflow-hidden">
+        <div className="absolute inset-0 opacity-30">
+          <div className="absolute top-10 left-10 w-32 h-32 bg-white/10 rounded-full blur-xl animate-pulse"></div>
+          <div className="absolute top-40 right-20 w-24 h-24 bg-purple-300/20 rounded-full blur-lg animate-pulse" style={{ animationDelay: '1s' }}></div>
+          <div className="absolute bottom-20 left-1/3 w-40 h-40 bg-blue-300/15 rounded-full blur-2xl animate-pulse" style={{ animationDelay: '2s' }}></div>
+        </div>
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <h2 className="text-4xl lg:text-5xl font-serif font-bold text-white mb-6">
             Ready to Transform Your Book Experience?
           </h2>
@@ -528,18 +548,25 @@ export default function Landing() {
             to revolutionize how they interact with books.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button size="lg" className="bg-white text-blue-600 hover:bg-gray-100 text-lg px-8 py-4" asChild>
-              <a href="/auth/register">
+            <InteractiveButton 
+              size="large"
+              className="bg-white text-blue-600 hover:bg-gray-100 text-lg px-8 py-4 micro-lift interactive-button"
+            >
+              <a href="/auth/register" className="flex items-center">
                 Start Your Free Trial
                 <ArrowRight className="ml-2 w-5 h-5" />
               </a>
-            </Button>
-            <Button size="lg" variant="outline" className="border-white text-white hover:bg-white hover:text-blue-600 text-lg px-8 py-4" asChild>
-              <a href="/onboarding-showcase">
+            </InteractiveButton>
+            <InteractiveButton 
+              variant="outline"
+              size="large"
+              className="border-white text-white hover:bg-white hover:text-blue-600 text-lg px-8 py-4 micro-bounce interactive-button"
+            >
+              <a href="/onboarding-showcase" className="flex items-center">
                 Explore Demo First
                 <Play className="ml-2 w-5 h-5" />
               </a>
-            </Button>
+            </InteractiveButton>
           </div>
         </div>
       </section>
