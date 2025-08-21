@@ -116,23 +116,23 @@ export default function Landing() {
             
             {/* Navigation */}
             <nav className="hidden md:flex items-center space-x-8">
-              <a href="#features" className="glass-button text-white hover:text-blue-200 px-4 py-2 rounded-lg transition-all duration-300 bg-white/10 hover:bg-white/20 border border-white/20 font-medium backdrop-blur-sm">
+              <a href="#features" className="glass-button text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-200 px-4 py-2 rounded-lg transition-all duration-300 bg-white/90 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 border border-gray-200 dark:border-white/20 font-medium backdrop-blur-sm">
                 Features
               </a>
-              <a href="#pricing" className="glass-button text-white hover:text-blue-200 px-4 py-2 rounded-lg transition-all duration-300 bg-white/10 hover:bg-white/20 border border-white/20 font-medium backdrop-blur-sm">
+              <a href="#pricing" className="glass-button text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-200 px-4 py-2 rounded-lg transition-all duration-300 bg-white/90 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 border border-gray-200 dark:border-white/20 font-medium backdrop-blur-sm">
                 Pricing
               </a>
-              <a href="/onboarding-showcase" className="glass-button text-white hover:text-blue-200 px-4 py-2 rounded-lg transition-all duration-300 bg-white/10 hover:bg-white/20 border border-white/20 font-medium backdrop-blur-sm">
+              <a href="/onboarding-showcase" className="glass-button text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-200 px-4 py-2 rounded-lg transition-all duration-300 bg-white/90 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 border border-gray-200 dark:border-white/20 font-medium backdrop-blur-sm">
                 Demo
               </a>
-              <a href="/api-docs" className="glass-button text-white hover:text-blue-200 px-4 py-2 rounded-lg transition-all duration-300 bg-white/10 hover:bg-white/20 border border-white/20 font-medium backdrop-blur-sm">
+              <a href="/api-docs" className="glass-button text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-200 px-4 py-2 rounded-lg transition-all duration-300 bg-white/90 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 border border-gray-200 dark:border-white/20 font-medium backdrop-blur-sm">
                 API
               </a>
             </nav>
             
             {/* CTA Buttons */}
             <div className="flex items-center space-x-2 sm:space-x-4">
-              <Button variant="outline" asChild className="glass-button text-sm px-4 py-2 text-white hover:text-blue-200 border-white/30 hover:border-white/50 backdrop-blur-sm bg-white/10 hover:bg-white/20 font-medium">
+              <Button variant="outline" asChild className="glass-button text-sm px-4 py-2 text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-200 border-gray-300 dark:border-white/30 hover:border-blue-600 dark:hover:border-white/50 backdrop-blur-sm bg-white/90 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 font-medium">
                 <a href="/auth/login">Sign In</a>
               </Button>
               <Button asChild className="glass-button text-sm px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0 font-medium shadow-lg">
@@ -175,7 +175,7 @@ export default function Landing() {
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </a>
               </Button>
-              <Button size="lg" variant="outline" className="glass-button text-lg px-8 py-4 border-gray-300/50 hover:border-blue-600 hover:text-blue-600 backdrop-blur-md shadow-lg font-semibold bg-white/20" asChild>
+              <Button size="lg" variant="outline" className="glass-button text-lg px-8 py-4 border-gray-300 dark:border-gray-300/50 hover:border-blue-600 hover:text-blue-600 dark:hover:text-blue-600 backdrop-blur-md shadow-lg font-semibold bg-white/90 dark:bg-white/20 text-gray-900 dark:text-white" asChild>
                 <a href="/onboarding-showcase" className="font-semibold">
                   Explore Demo First
                   <Play className="ml-2 w-5 h-5" />
@@ -466,14 +466,14 @@ export default function Landing() {
                   </div>
                 )}
                 <CardHeader className="text-center pb-4">
-                  <CardTitle className="text-2xl font-bold text-white">
+                  <CardTitle className="text-2xl font-bold text-gray-900 dark:text-white">
                     {plan.name}
                   </CardTitle>
-                  <div className="text-4xl font-bold text-white">
+                  <div className="text-4xl font-bold text-gray-900 dark:text-white">
                     {plan.price}
-                    <span className="text-lg font-normal text-white/70">/month</span>
+                    <span className="text-lg font-normal text-gray-600 dark:text-white/70">/month</span>
                   </div>
-                  <p className="text-white/80">
+                  <p className="text-gray-600 dark:text-white/80">
                     {plan.description}
                   </p>
                 </CardHeader>
@@ -481,8 +481,8 @@ export default function Landing() {
                   <ul className="space-y-3 mb-6">
                     {plan.features.map((feature, featureIndex) => (
                       <li key={featureIndex} className="flex items-center gap-3">
-                        <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0" />
-                        <span className="text-white/90">{feature}</span>
+                        <CheckCircle className="w-5 h-5 text-green-500 dark:text-green-400 flex-shrink-0" />
+                        <span className="text-gray-700 dark:text-white/90">{feature}</span>
                       </li>
                     ))}
                   </ul>

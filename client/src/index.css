@@ -79,11 +79,14 @@
   --text-sm: 0.875rem;
   --text-xs: 0.75rem;
   
-  /* Enhanced Literary Color Palette */
+  /* Enhanced Literary Color Palette - High Contrast */
   --primary-amber: 212 165 116; /* #D4A574 - Warm amber for literary aesthetic */
   --text-primary: 28 25 23; /* #1C1917 - Rich dark for excellent readability */
   --text-secondary: 120 113 108; /* #78716C - Subtle gray for secondary text */
+  --text-on-light: 28 25 23; /* #1C1917 - Dark text for light backgrounds */
+  --text-on-dark: 249 250 251; /* #F9FAFB - Light text for dark backgrounds */
   --bg-literary: 249 250 251; /* #F9FAFB - Light blue-gray for better readability */
+  --bg-dark-literary: 17 24 39; /* #111827 - Dark background */
   --shadow-warm: 0 4px 12px rgba(212, 165, 116, 0.2);
   --radius-literary: 12px;
   --radius-button: 8px;

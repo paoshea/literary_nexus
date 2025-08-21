@@ -264,14 +264,14 @@ export function UltraDeploymentSafeHeader() {
               <>
                 <button 
                   onClick={() => navigateToPage("/auth-login")}
-                  className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-xs font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-blue-600/20 hover:text-blue-300 h-8 px-3 py-1 text-blue-300 border border-blue-400/50 bg-blue-600/10 backdrop-blur-sm"
+                  className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-xs font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-blue-600/20 hover:text-blue-600 dark:hover:text-blue-300 h-8 px-3 py-1 text-gray-900 dark:text-blue-300 border border-gray-300 dark:border-blue-400/50 bg-white/90 dark:bg-blue-600/10 backdrop-blur-sm"
                   title="Sign In"
                 >
                   SIGN IN
                 </button>
                 <button 
                   onClick={() => navigateToPage("/auth-register")}
-                  className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-xs font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-green-600/20 hover:text-green-300 h-8 px-3 py-1 text-green-300 border border-green-400/50 bg-green-600/10 backdrop-blur-sm"
+                  className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-xs font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-green-600/20 hover:text-green-600 dark:hover:text-green-300 h-8 px-3 py-1 text-gray-900 dark:text-green-300 border border-gray-300 dark:border-green-400/50 bg-white/90 dark:bg-green-600/10 backdrop-blur-sm"
                   title="Sign Up"
                 >
                   SIGN UP
