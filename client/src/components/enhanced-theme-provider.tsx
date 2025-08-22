@@ -82,6 +82,14 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
     colorIntensity: 'vibrant'
   });
   const [previewingTheme, setPreviewingTheme] = useState<string | null>(null);
+  
+  // Apply initial theme immediately
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!root.className || !root.classList.contains('blue-hour') && !root.classList.contains('dark') && !root.classList.contains('light')) {
+      root.classList.add('blue-hour');
+    }
+  }, []);
 
   // Load settings from localStorage
   useEffect(() => {
@@ -93,6 +101,18 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
       } catch (error) {
         console.error('Failed to parse theme settings:', error);
       }
+    } else {
+      // First time users get blue-hour (dark) theme by default
+      const defaultSettings = {
+        baseTheme: 'blue-hour' as BaseTheme,
+        tierTheme: 'tier-personalized' as TierTheme,
+        timeAdaptive: 'manual' as TimeBasedTheme,
+        animationLevel: 'standard' as const,
+        fontSize: 'comfortable' as const,
+        colorIntensity: 'vibrant' as const
+      };
+      setSettings(defaultSettings);
+      localStorage.setItem('enhanced-theme-settings', JSON.stringify(defaultSettings));
     }
   }, []);
 

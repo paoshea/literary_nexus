@@ -148,6 +148,35 @@
   color: hsl(var(--foreground));
 }
 
+/* Initial theme setup - apply blue-hour as default before React loads */
+html {
+  background-color: hsl(222 47% 11%);
+  color: hsl(213 27% 84%);
+}
+
+/* Apply blue-hour theme immediately */
+html.blue-hour {
+  --background: 222 47% 11%;
+  --foreground: 213 27% 84%;
+  --muted: 215 25% 20%;
+  --muted-foreground: 215 16% 58%;
+  --popover: 222 47% 11%;
+  --popover-foreground: 213 27% 84%;
+  --card: 222 47% 11%;
+  --card-foreground: 213 27% 84%;
+  --border: 215 25% 20%;
+  --input: 215 25% 20%;
+  --primary: 213 94% 68%;
+  --primary-foreground: 222 47% 11%;
+  --secondary: 215 25% 20%;
+  --secondary-foreground: 213 27% 84%;
+  --accent: 215 25% 20%;
+  --accent-foreground: 213 27% 84%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 213 27% 84%;
+  --ring: 215 25% 20%;
+}
+
 /* Warm Reading theme */
 .warm {
   --background: 39 100% 97%;
