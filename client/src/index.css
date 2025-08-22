@@ -129,6 +129,25 @@
   --glass-gradient-accent: linear-gradient(135deg, rgba(59, 130, 246, 0.3), rgba(147, 51, 234, 0.1));
 }
 
+/* Force dark mode styling for all pages */
+.dark,
+.dark *,
+.blue-hour,
+.blue-hour * {
+  color-scheme: dark;
+}
+
+/* Ensure proper background color application */
+.dark {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+.blue-hour {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
 /* Warm Reading theme */
 .warm {
   --background: 39 100% 97%;
