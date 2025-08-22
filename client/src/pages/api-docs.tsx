@@ -64,8 +64,8 @@ export default function ApiDocs() {
               <p className="text-gray-800 dark:text-gray-100">
                 Base URL: <code className="bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-2 py-1 rounded font-mono">https://api.bookbridge.com/v1</code>
               </p>
-              <div className="bg-gray-900 dark:bg-gray-800 text-gray-100 dark:text-gray-50 p-4 rounded-lg border border-gray-200 dark:border-gray-600">
-                <pre className="text-sm font-mono">
+              <div className="bg-gray-900 dark:bg-gray-900 text-white dark:text-white p-4 rounded-lg border border-gray-200 dark:border-gray-600">
+                <pre className="text-sm font-mono text-white dark:text-white">
 {`curl -H "Authorization: Bearer YOUR_API_KEY" \\
      -H "Content-Type: application/json" \\
      https://api.bookbridge.com/v1/books`}
@@ -99,8 +99,8 @@ export default function ApiDocs() {
                   <p className="text-gray-800 dark:text-gray-100 mb-4">
                     All API requests require authentication using an API key in the Authorization header.
                   </p>
-                  <div className="bg-gray-900 dark:bg-gray-800 text-gray-100 dark:text-gray-50 p-3 sm:p-4 rounded-lg overflow-x-auto border border-gray-200 dark:border-gray-600">
-                    <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all font-mono">Authorization: Bearer YOUR_API_KEY</pre>
+                  <div className="bg-gray-900 dark:bg-gray-900 text-white dark:text-white p-3 sm:p-4 rounded-lg overflow-x-auto border border-gray-200 dark:border-gray-600">
+                    <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all font-mono text-white dark:text-white">Authorization: Bearer YOUR_API_KEY</pre>
                   </div>
                 </div>
 
@@ -138,8 +138,8 @@ export default function ApiDocs() {
                       <code className="text-gray-900 dark:text-gray-100 font-mono">/books</code>
                     </div>
                     <p className="text-gray-800 dark:text-gray-100 mb-3">Retrieve a list of books</p>
-                    <div className="bg-gray-900 dark:bg-gray-800 text-gray-100 dark:text-gray-50 p-3 sm:p-4 rounded-lg overflow-x-auto border border-gray-200 dark:border-gray-600">
-                      <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all font-mono">
+                    <div className="bg-gray-900 dark:bg-gray-900 text-white dark:text-white p-3 sm:p-4 rounded-lg overflow-x-auto border border-gray-200 dark:border-gray-600">
+                      <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all font-mono text-white dark:text-white">
 {`curl -H "Authorization: Bearer YOUR_API_KEY" \\
      "https://api.bookbridge.com/v1/books?limit=10&offset=0"`}
                       </pre>
@@ -153,8 +153,8 @@ export default function ApiDocs() {
                       <code className="text-gray-900 dark:text-gray-100 font-mono">/books/{"{id}"}</code>
                     </div>
                     <p className="text-gray-800 dark:text-gray-100 mb-3">Retrieve a specific book</p>
-                    <div className="bg-gray-900 dark:bg-gray-800 text-gray-100 dark:text-gray-50 p-3 sm:p-4 rounded-lg overflow-x-auto border border-gray-200 dark:border-gray-600">
-                      <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all font-mono">
+                    <div className="bg-gray-900 dark:bg-gray-900 text-white dark:text-white p-3 sm:p-4 rounded-lg overflow-x-auto border border-gray-200 dark:border-gray-600">
+                      <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all font-mono text-white dark:text-white">
 {`curl -H "Authorization: Bearer YOUR_API_KEY" \\
      "https://api.bookbridge.com/v1/books/123"`}
                       </pre>
@@ -168,8 +168,8 @@ export default function ApiDocs() {
                       <code className="text-gray-900 dark:text-gray-100 font-mono">/books</code>
                     </div>
                     <p className="text-gray-800 dark:text-gray-100 mb-3">Create a new book</p>
-                    <div className="bg-gray-900 dark:bg-gray-800 text-gray-100 dark:text-gray-50 p-3 sm:p-4 rounded-lg overflow-x-auto border border-gray-200 dark:border-gray-600">
-                      <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all font-mono">
+                    <div className="bg-gray-900 dark:bg-gray-900 text-white dark:text-white p-3 sm:p-4 rounded-lg overflow-x-auto border border-gray-200 dark:border-gray-600">
+                      <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all font-mono text-white dark:text-white">
 {`curl -X POST \\
      -H "Authorization: Bearer YOUR_API_KEY" \\
      -H "Content-Type: application/json" \\
@@ -202,8 +202,8 @@ export default function ApiDocs() {
                     <code className="text-gray-900 dark:text-gray-100 font-mono">/authors</code>
                   </div>
                   <p className="text-gray-800 dark:text-gray-100 mb-3">Retrieve a list of authors</p>
-                  <div className="bg-gray-900 dark:bg-gray-800 text-gray-100 dark:text-gray-50 p-3 sm:p-4 rounded-lg overflow-x-auto border border-gray-200 dark:border-gray-600">
-                    <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all font-mono">
+                  <div className="bg-gray-900 dark:bg-gray-900 text-white dark:text-white p-3 sm:p-4 rounded-lg overflow-x-auto border border-gray-200 dark:border-gray-600">
+                    <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all font-mono text-white dark:text-white">
 {`curl -H "Authorization: Bearer YOUR_API_KEY" \\
      "https://api.bookbridge.com/v1/authors"`}
                     </pre>
@@ -217,8 +217,8 @@ export default function ApiDocs() {
                     <code className="text-gray-900 dark:text-gray-100 font-mono">/authors/{"{id}"}/books</code>
                   </div>
                   <p className="text-gray-800 dark:text-gray-100 mb-3">Get books by a specific author</p>
-                  <div className="bg-gray-900 dark:bg-gray-800 text-gray-100 dark:text-gray-50 p-3 sm:p-4 rounded-lg overflow-x-auto border border-gray-200 dark:border-gray-600">
-                    <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all font-mono">
+                  <div className="bg-gray-900 dark:bg-gray-900 text-white dark:text-white p-3 sm:p-4 rounded-lg overflow-x-auto border border-gray-200 dark:border-gray-600">
+                    <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all font-mono text-white dark:text-white">
 {`curl -H "Authorization: Bearer YOUR_API_KEY" \\
      "https://api.bookbridge.com/v1/authors/author-123/books"`}
                     </pre>
@@ -242,8 +242,8 @@ export default function ApiDocs() {
                     <code className="text-gray-900 dark:text-gray-100 font-mono">/users/me</code>
                   </div>
                   <p className="text-gray-800 dark:text-gray-100 mb-3">Get current user profile</p>
-                  <div className="bg-gray-900 dark:bg-gray-800 text-gray-100 dark:text-gray-50 p-3 sm:p-4 rounded-lg overflow-x-auto border border-gray-200 dark:border-gray-600">
-                    <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all font-mono">
+                  <div className="bg-gray-900 dark:bg-gray-900 text-white dark:text-white p-3 sm:p-4 rounded-lg overflow-x-auto border border-gray-200 dark:border-gray-600">
+                    <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all font-mono text-white dark:text-white">
 {`curl -H "Authorization: Bearer YOUR_API_KEY" \\
      "https://api.bookbridge.com/v1/users/me"`}
                     </pre>
@@ -257,8 +257,8 @@ export default function ApiDocs() {
                     <code className="text-gray-900 dark:text-gray-100 font-mono">/users/me</code>
                   </div>
                   <p className="text-gray-800 dark:text-gray-100 mb-3">Update user profile</p>
-                  <div className="bg-gray-900 dark:bg-gray-800 text-gray-100 dark:text-gray-50 p-3 sm:p-4 rounded-lg overflow-x-auto border border-gray-200 dark:border-gray-600">
-                    <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all font-mono">
+                  <div className="bg-gray-900 dark:bg-gray-900 text-white dark:text-white p-3 sm:p-4 rounded-lg overflow-x-auto border border-gray-200 dark:border-gray-600">
+                    <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all font-mono text-white dark:text-white">
 {`curl -X PUT \\
      -H "Authorization: Bearer YOUR_API_KEY" \\
      -H "Content-Type: application/json" \\
@@ -291,8 +291,8 @@ export default function ApiDocs() {
                     <code className="text-gray-900 dark:text-gray-100 font-mono">/analytics/books/{"{id}"}</code>
                   </div>
                   <p className="text-gray-800 dark:text-gray-100 mb-3">Get analytics for a specific book</p>
-                  <div className="bg-gray-900 dark:bg-gray-800 text-gray-100 dark:text-gray-50 p-3 sm:p-4 rounded-lg overflow-x-auto border border-gray-200 dark:border-gray-600">
-                    <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all font-mono">
+                  <div className="bg-gray-900 dark:bg-gray-900 text-white dark:text-white p-3 sm:p-4 rounded-lg overflow-x-auto border border-gray-200 dark:border-gray-600">
+                    <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all font-mono text-white dark:text-white">
 {`curl -H "Authorization: Bearer YOUR_API_KEY" \\
      "https://api.bookbridge.com/v1/analytics/books/123?period=30d"`}
                     </pre>
@@ -306,8 +306,8 @@ export default function ApiDocs() {
                     <code className="text-gray-900 dark:text-gray-100 font-mono">/analytics/authors/me</code>
                   </div>
                   <p className="text-gray-800 dark:text-gray-100 mb-3">Get analytics for current author</p>
-                  <div className="bg-gray-900 dark:bg-gray-800 text-gray-100 dark:text-gray-50 p-3 sm:p-4 rounded-lg overflow-x-auto border border-gray-200 dark:border-gray-600">
-                    <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all font-mono">
+                  <div className="bg-gray-900 dark:bg-gray-900 text-white dark:text-white p-3 sm:p-4 rounded-lg overflow-x-auto border border-gray-200 dark:border-gray-600">
+                    <pre className="text-xs sm:text-sm whitespace-pre-wrap break-all font-mono text-white dark:text-white">
 {`curl -H "Authorization: Bearer YOUR_API_KEY" \\
      "https://api.bookbridge.com/v1/analytics/authors/me"`}
                     </pre>
