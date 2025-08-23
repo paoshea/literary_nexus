@@ -8,6 +8,9 @@ import { AIFeaturesTest } from './core/test-ai-features.js';
 import { DataIntegrityTest } from './core/test-data-integrity.js';
 import { QuoteOperationsTest } from './core/test-quote-operations.js';
 import { AuthenticationSecurityTest } from './core/test-authentication-security.js';
+import { BusinessServicesTest } from './core/test-business-services.js';
+import { AnalyticsPerformanceTest } from './core/test-analytics-performance.js';
+import { IntegrationWorkflowTest } from './core/test-integration-workflows.js';
 
 class ModernizedTestSuite {
   constructor() {
