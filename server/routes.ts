@@ -18243,12 +18243,30 @@ Keep your response focused, practical, and directly applicable to the text provi
     }
   });
 
-  // Advanced Grammar Check
+  // Advanced Grammar Check - Platform Owner and Founding Members have access
   app.post('/api/ai/grammar-check', isAuthenticated, async (req: any, res) => {
     try {
       const user = await getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
+      }
+
+      // Get full user data to check permissions
+      const fullUser = await storage.getUser(user.id);
+      if (!fullUser) {
+        return res.status(401).json({ error: "User not found" });
+      }
+
+      // Check if user has access to AI features (Platform Owner or Founding Members)
+      const hasAIAccess = fullUser.platformRole === 'platform_owner' || 
+                         fullUser.isPlatformAdmin === true ||
+                         fullUser.isFoundingMember === true ||
+                         fullUser.subscriptionTier === 'platform_owner';
+
+      if (!hasAIAccess) {
+        return res.status(403).json({ 
+          error: "AI grammar check is available for Platform Owners and Founding Members. Upgrade your account to access this feature." 
+        });
       }
 
       const { text, level = 'basic' } = req.body;
@@ -18277,12 +18295,6 @@ Please provide:
 4. Overall assessment of writing quality
 
 Format your response as a structured analysis with clear sections.`;
-
-      // Get full user from database for AI service
-      const fullUser = await storage.getUser(user.id);
-      if (!fullUser) {
-        throw new Error('User not found');
-      }
 
       // Use the working getWritingAssistance method
       const writingRequest = {
