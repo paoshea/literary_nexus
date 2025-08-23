@@ -222,9 +222,10 @@ async function checkAndCreateFoundingMemberNotification(user: {
         const notificationMessage = `Congratulations! You've been granted ${foundingMemberType} status with lifetime membership benefits. As founding member #${user.foundingMemberNumber}, you now have access to exclusive features including AI-powered quote reflections, collaborative tools, and priority support. Thank you for being part of our community from the beginning!`;
 
         await storage.createNotification({
+          id: `founding_member_${user.id}_${Date.now()}`,
           userId: user.id,
           title: notificationTitle,
-          content: notificationMessage,
+          message: notificationMessage,
           type: 'founding_member_welcome',
           metadata: {
             foundingMemberNumber: user.foundingMemberNumber,
@@ -1347,24 +1348,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create a few test notifications
       const testNotifications = [
         {
+          id: `book_published_${userId}_${Date.now()}`,
           userId,
           type: 'book_published',
           title: 'Book Published',
-          content: 'Your book "Sample Book" has been published successfully!',
+          message: 'Your book "Sample Book" has been published successfully!',
           isRead: false
         },
         {
+          id: `live_session_${userId}_${Date.now() + 1}`,
           userId,
           type: 'live_session',
           title: 'Live Session Starting',
-          content: 'Your live session "Author Q&A" starts in 30 minutes.',
+          message: 'Your live session "Author Q&A" starts in 30 minutes.',
           isRead: false
         },
         {
+          id: `message_${userId}_${Date.now() + 2}`,
           userId,
           type: 'message',
           title: 'New Message',
-          content: 'You have received a new message from a reader.',
+          message: 'You have received a new message from a reader.',
           isRead: false
         }
       ];
@@ -1889,7 +1893,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { notificationService } = await import('./notification-service');
       const contribution = req.body;
       
-      await notificationService.notifyFamilyBookContribution(contribution);
+      await notificationService.notifyFamilyBookContribution(
+        contribution.userId,
+        contribution.bookId,
+        contribution.contributionType,
+        contribution
+      );
       res.json({ success: true, message: 'Family Book notification sent' });
     } catch (error) {
       console.error('Family Book notification error:', error);
@@ -1902,7 +1911,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { notificationService } = await import('./notification-service');
       const newUser = req.body;
       
-      await notificationService.notifyNewUserSignup(newUser);
+      await notificationService.notifyNewUserSignup(newUser, 'platform_owner');
       res.json({ success: true, message: 'Signup notification sent' });
     } catch (error) {
       console.error('Signup notification error:', error);
@@ -15062,11 +15071,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const notification = await storage.createNotification({
+        id: `realtime_${targetUserId}_${Date.now()}`,
         userId: targetUserId,
         type,
         title,
-        content: message,
-        metadata: data || {},
+        message: message,
+        data: JSON.stringify(data || {}),
         isRead: false
       });
 
@@ -16505,8 +16515,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             tags: data.tags || []
           });
           
-          // Check for achievements and celebrations
-          const achievements = await storage.checkAchievements?.(userId) || [];
+          // Check for achievements and celebrations (placeholder - to be implemented in storage)
+          const achievements: any[] = [];
           result = { quote: quoteResult, achievements };
           break;
           
@@ -16555,7 +16565,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             result: { processed: true, timestamp: new Date() }
           });
         } catch (error) {
-          results.push({ action, status: 'failed', error: error.message });
+          results.push({ action, status: 'failed', error: error instanceof Error ? error.message : 'Unknown error' });
         }
       }
 
@@ -16578,8 +16588,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Unauthorized" });
       }
 
-      // Get current streak data
-      const streakData = await storage.getQuoteStreak(userId);
+      // Get current streak data (placeholder - to be implemented in storage)
+      const streakData = { currentStreak: 0, longestStreak: 0 };
       
       // Get user stats for level calculation
       const userStats = await storage.getUserPhotoStories(userId);
@@ -18260,7 +18270,8 @@ Keep your response focused, practical, and directly applicable to the text provi
       // Check if user has access to AI features (Platform Owner or Founding Members)
       const hasAIAccess = fullUser.platformRole === 'platform_owner' || 
                          fullUser.isPlatformAdmin === true ||
-                         fullUser.isFoundingMember === true ||
+                         fullUser.isFoundingAuthor === true ||
+                         fullUser.isFoundingReader === true ||
                          fullUser.subscriptionTier === 'platform_owner';
 
       if (!hasAIAccess) {
