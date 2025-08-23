@@ -19,16 +19,19 @@ let pool: Pool;
 let db: any;
 
 try {
-  // Enhanced connection configuration for Replit environment
+  // Enhanced connection configuration for improved performance
   pool = new Pool({ 
     connectionString: process.env.DATABASE_URL,
-    connectionTimeoutMillis: 15000,
-    idleTimeoutMillis: 30000,
-    max: 3,
+    connectionTimeoutMillis: 5000,     // Reduced from 15000ms
+    idleTimeoutMillis: 10000,          // Reduced from 30000ms
+    max: 20,                           // Increased from 3 for better concurrency
+    min: 5,                            // Maintain minimum connections
     allowExitOnIdle: false,
+    maxUses: 7500,                     // Rotate connections to prevent memory leaks
+    maxLifetimeSeconds: 600,           // 10 minute max lifetime
     // Additional Neon-specific configuration
     ssl: process.env.DATABASE_URL?.includes('neon.tech') ? { rejectUnauthorized: false } : false,
-    keepAliveInitialDelayMillis: 10000,
+    keepAliveInitialDelayMillis: 5000, // Reduced from 10000ms
     keepAlive: true
   });
 
@@ -54,7 +57,15 @@ try {
   });
 
   db = drizzle({ client: pool, schema });
-  console.log('Database connection initialized successfully');
+  
+  // Initialize enhanced monitoring
+  const { createMonitoredDatabase } = await import('./enhanced-db-monitoring');
+  const monitoredDb = createMonitoredDatabase(pool, db);
+  
+  // Export monitored version
+  db = monitoredDb.db;
+  
+  console.log('Database connection initialized successfully with enhanced monitoring');
 } catch (error) {
   console.error('Database initialization failed:', error);
   // Fallback to prevent server crash
