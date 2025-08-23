@@ -73,6 +73,7 @@ import { aiTagSuggestionService } from './ai-tag-suggestion-service';
 import { PublishingEcosystemService } from './publishing-ecosystem-service';
 import { aiCustomFields } from '../shared/schema';
 import { dataConsistencyService } from './data-consistency-service';
+import subscriptionRoutes from './routes/subscription-routes.js';
 import { setupPlatformAnalyticsAPI } from './platform-analytics-api';
 import { comprehensiveAnalyticsService } from './comprehensive-analytics-service';
 
@@ -3823,6 +3824,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Subscription system routes integration
+  app.use('/api/subscription', subscriptionRoutes);
+
   app.get('/api/mobile/analytics', isAuthenticated, async (req, res) => {
     try {
       const sampleAnalytics = {
@@ -5099,6 +5103,177 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error('Error fetching subscription status:', error);
       res.status(500).json({ message: 'Failed to fetch subscription status' });
+    }
+  });
+
+  // Enhanced Subscription Management API Endpoints
+  app.get('/api/subscription/plans', generalRateLimit, async (req, res) => {
+    try {
+      const plans = await subscriptionBackend.getAllPlans();
+      res.json({ success: true, data: plans });
+    } catch (error) {
+      console.error('Error fetching subscription plans:', error);
+      res.status(500).json({ success: false, error: 'Failed to fetch subscription plans' });
+    }
+  });
+
+  app.get('/api/subscription/user-tier', isAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const user = req.user;
+      const subscription = await subscriptionBackend.getUserSubscription(user.id);
+      const currentTier = user.subscriptionTier || 'free';
+      
+      res.json({ 
+        success: true, 
+        data: { 
+          tier: currentTier, 
+          subscription: subscription 
+        } 
+      });
+    } catch (error) {
+      console.error('Error fetching user tier:', error);
+      res.status(500).json({ success: false, error: 'Failed to fetch user tier' });
+    }
+  });
+
+  app.post('/api/subscription/increment-usage', isAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { resourceType, amount = 1 } = req.body;
+      const user = req.user;
+      
+      if (!resourceType) {
+        return res.status(400).json({ success: false, error: 'Resource type is required' });
+      }
+
+      const result = await subscriptionBackend.incrementUsage(user.id, resourceType, amount);
+      
+      if (!result) {
+        return res.status(403).json({ success: false, error: 'Usage limit exceeded' });
+      }
+
+      res.json({ success: true, data: { message: 'Usage incremented successfully' } });
+    } catch (error) {
+      console.error('Error incrementing usage:', error);
+      res.status(500).json({ success: false, error: 'Failed to increment usage' });
+    }
+  });
+
+  app.get('/api/subscription/usage/:resourceType', isAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { resourceType } = req.params;
+      const user = req.user;
+      
+      const usage = await subscriptionBackend.getUsageForUser(user.id, resourceType);
+      res.json({ success: true, data: usage });
+    } catch (error) {
+      console.error('Error fetching usage:', error);
+      res.status(500).json({ success: false, error: 'Failed to fetch usage' });
+    }
+  });
+
+  app.post('/api/subscription/webhook', async (req, res) => {
+    try {
+      const sig = req.headers['stripe-signature'];
+      const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+      if (!sig || !endpointSecret) {
+        return res.status(400).json({ success: false, error: 'Missing webhook signature or secret' });
+      }
+
+      const event = stripe.webhooks.constructEvent(req.body, sig, endpointSecret);
+
+      switch (event.type) {
+        case 'customer.subscription.created':
+        case 'customer.subscription.updated':
+          const subscription = event.data.object as Stripe.Subscription;
+          console.log('Subscription event:', event.type, subscription.id);
+          break;
+        case 'customer.subscription.deleted':
+          console.log('Subscription canceled:', event.data.object);
+          break;
+        default:
+          console.log(`Unhandled event type ${event.type}`);
+      }
+
+      res.json({ success: true, received: true });
+    } catch (error) {
+      console.error('Webhook error:', error);
+      res.status(400).json({ success: false, error: 'Webhook processing failed' });
+    }
+  });
+
+  app.post('/api/stripe/create-subscription', isAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { planId, paymentMethodId } = req.body;
+      const user = req.user;
+      
+      if (!planId || !paymentMethodId) {
+        return res.status(400).json({ success: false, error: 'Plan ID and payment method ID are required' });
+      }
+
+      const plan = await subscriptionBackend.getPlanById(planId);
+      if (!plan) {
+        return res.status(404).json({ success: false, error: 'Plan not found' });
+      }
+
+      // Create or get customer
+      let customerId = user.stripeCustomerId;
+      if (!customerId) {
+        const customer = await stripe.customers.create({
+          email: user.email,
+          payment_method: paymentMethodId,
+          invoice_settings: { default_payment_method: paymentMethodId }
+        });
+        customerId = customer.id;
+      }
+
+      // Create subscription  
+      const stripeSubscription = await stripe.subscriptions.create({
+        customer: customerId,
+        items: [{ price: plan.stripePriceIdMonthly }],
+        payment_settings: { save_default_payment_method: 'on_subscription' }
+      });
+
+      // Create local subscription record
+      const subscription = await subscriptionBackend.createSubscription(
+        user.id,
+        planId,
+        customerId,
+        stripeSubscription.id
+      );
+
+      res.json({ 
+        success: true, 
+        data: { 
+          subscription,
+          stripeSubscriptionId: stripeSubscription.id
+        }
+      });
+    } catch (error) {
+      console.error('Error creating subscription:', error);
+      res.status(500).json({ success: false, error: 'Failed to create subscription' });
+    }
+  });
+
+  app.post('/api/stripe/cancel-subscription', isAuthenticated, async (req: AuthenticatedRequest, res) => {
+    try {
+      const user = req.user;
+      const subscription = await subscriptionBackend.getUserSubscription(user.id);
+      
+      if (!subscription || !subscription.stripeSubscriptionId) {
+        return res.status(404).json({ success: false, error: 'No active subscription found' });
+      }
+
+      // Cancel in Stripe
+      await stripe.subscriptions.cancel(subscription.stripeSubscriptionId);
+
+      // Update local subscription status
+      await subscriptionBackend.updateSubscriptionStatus(user.id, 'canceled');
+
+      res.json({ success: true, data: { message: 'Subscription canceled successfully' } });
+    } catch (error) {
+      console.error('Error canceling subscription:', error);
+      res.status(500).json({ success: false, error: 'Failed to cancel subscription' });
     }
   });
 
