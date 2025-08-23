@@ -1008,6 +1008,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // User Profile Endpoint (GET)
+  app.get('/api/user/profile', isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const fullUser = await storage.getUser(user.id);
+      if (!fullUser) {
+        return res.status(404).json({ message: "User profile not found" });
+      }
+
+      // Return safe user profile data (excluding sensitive info)
+      const safeProfile = {
+        id: fullUser.id,
+        email: fullUser.email,
+        username: fullUser.username,
+        subscriptionTier: fullUser.subscriptionTier,
+        platformRole: fullUser.platformRole,
+        isPlatformAdmin: fullUser.isPlatformAdmin,
+        isFoundingMember: fullUser.isFoundingAuthor || fullUser.isFoundingReader,
+        foundingMemberNumber: fullUser.foundingMemberNumber,
+        createdAt: fullUser.createdAt
+      };
+
+      res.json(safeProfile);
+    } catch (error) {
+      console.error("Error fetching user profile:", error);
+      res.status(500).json({ message: "Failed to fetch user profile" });
+    }
+  });
+
   // User role setup - updated to handle both OAuth and email/password auth
   app.post('/api/user/setup-role', async (req: Request, res: Response) => {
     try {
@@ -18250,6 +18283,48 @@ Keep your response focused, practical, and directly applicable to the text provi
       const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
       console.error('Context AI API Error:', error);
       res.status(500).json({ error: `Context analysis failed: ${errorMessage}` });
+    }
+  });
+
+  // Grammar Check Status Endpoint (GET)
+  app.get('/api/ai/grammar-check', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      // Get full user data to check permissions
+      const fullUser = await storage.getUser(user.id);
+      if (!fullUser) {
+        return res.status(401).json({ error: "User not found" });
+      }
+
+      // Check if user has access to AI features (Platform Owner or Founding Members)
+      const hasAIAccess = fullUser.platformRole === 'platform_owner' || 
+                         fullUser.isPlatformAdmin === true ||
+                         fullUser.isFoundingAuthor === true ||
+                         fullUser.isFoundingReader === true ||
+                         fullUser.subscriptionTier === 'platform_owner';
+
+      if (!hasAIAccess) {
+        return res.status(403).json({ 
+          error: "AI grammar check is available for Platform Owners and Founding Members. Upgrade your account to access this feature." 
+        });
+      }
+
+      res.json({
+        available: true,
+        userTier: fullUser.subscriptionTier,
+        platformRole: fullUser.platformRole,
+        hasAccess: hasAIAccess,
+        message: "Grammar check is available"
+      });
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Grammar Check Status Error:', error);
+      res.status(500).json({ error: `Grammar check status failed: ${errorMessage}` });
     }
   });
 

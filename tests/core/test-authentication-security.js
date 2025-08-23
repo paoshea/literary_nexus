@@ -53,20 +53,24 @@ class AuthenticationSecurityTest {
     
     const protectedEndpoints = [
       '/api/photo-stories',
-      '/api/notifications',
+      '/api/notifications'
+    ];
+    
+    const authRequiredEndpoints = [
       '/api/ai/grammar-check',
       '/api/user/profile'
     ];
 
-    let protectedEndpoints_count = 0;
+    let protectedCount = 0;
+    let authRequiredCount = 0;
     
+    // Test endpoints that should return 401 (unauthorized access)
     for (const endpoint of protectedEndpoints) {
       try {
         const response = await fetch(`${this.baseUrl}${endpoint}`);
         
-        // Protected endpoints should return 401 for unauthorized access
         if (response.status === 401) {
-          protectedEndpoints_count++;
+          protectedCount++;
           console.log(`  ${endpoint}: Properly protected (401)`);
         } else {
           console.log(`  ${endpoint}: ${response.status} (May need auth review)`);
@@ -75,14 +79,37 @@ class AuthenticationSecurityTest {
         console.log(`  ${endpoint}: Network error`);
       }
     }
+    
+    // Test endpoints that require authentication but may return 403 (forbidden) 
+    for (const endpoint of authRequiredEndpoints) {
+      try {
+        const response = await fetch(`${this.baseUrl}${endpoint}`);
+        
+        if (response.status === 401 || response.status === 403) {
+          authRequiredCount++;
+          console.log(`  ${endpoint}: Properly requires authentication (${response.status})`);
+        } else {
+          console.log(`  ${endpoint}: ${response.status} (May need auth review)`);
+        }
+      } catch (error) {
+        console.log(`  ${endpoint}: Network error`);
+      }
+    }
 
-    if (protectedEndpoints_count >= protectedEndpoints.length * 0.75) {
+    const totalExpected = protectedEndpoints.length + authRequiredEndpoints.length;
+    const totalSecured = protectedCount + authRequiredCount;
+    
+    if (totalSecured >= totalExpected) {
       this.testResults.push({ test: 'Unauthorized Access Protection', status: 'PASS' });
-      console.log('✅ Access Control: Protected endpoints properly secured');
+      console.log('✅ Access Control: All endpoints properly secured');
       return true;
-    } else {
+    } else if (totalSecured >= totalExpected * 0.75) {
       this.testResults.push({ test: 'Unauthorized Access Protection', status: 'PARTIAL' });
-      console.log('⚠️ Access Control: Some endpoints may need security review');
+      console.log('⚠️ Access Control: Most endpoints secured, some may need review');
+      return false;
+    } else {
+      this.testResults.push({ test: 'Unauthorized Access Protection', status: 'FAIL' });
+      console.log('❌ Access Control: Multiple endpoints need security review');
       return false;
     }
   }
