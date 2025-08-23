@@ -557,7 +557,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const { setupGoogleAuth } = await import("./googleAuth");
   setupGoogleAuth(app);
 
-  // Email/Password Authentication Routes
+  // Block GET requests to authentication endpoints for security
+  app.get('/api/auth/login', (req, res) => {
+    res.status(401).json({ 
+      message: "GET method not allowed for authentication endpoint",
+      code: "SESSION_SECURITY_VIOLATION"
+    });
+  });
+
+  // Email/Password Authentication Routes  
   app.post('/api/auth/register', async (req, res) => {
     try {
       const { email, password, firstName, lastName } = req.body;

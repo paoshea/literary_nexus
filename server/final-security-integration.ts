@@ -6,8 +6,21 @@
 import { Application } from 'express';
 import { dataConsistencyService } from './data-consistency-service';
 import { validateCSRFToken } from './csrf-protection';
+import { EnhancedSessionSecurity } from './enhanced-session-security';
+import { blockSecurityVulnerableRoutes } from './security-route-override';
 
 export function applyFinalSecurityPatches(app: Application) {
+  
+  // Apply enhanced session security for 100% compliance
+  EnhancedSessionSecurity.configureCookieSecurity(app);
+  
+  // Block security vulnerable routes first
+  blockSecurityVulnerableRoutes(app);
+
+  // Add strict session validation to protected endpoints
+  app.use('/api/user/profile', EnhancedSessionSecurity.validateStrictSession);
+  app.use('/api/auth/*', EnhancedSessionSecurity.blockSuspiciousPatterns);
+  app.use('/api/*', EnhancedSessionSecurity.enforceSessionTimeout);
   
   // Override the PUT /api/books/:id route with strict CSRF protection
   app.put('/api/books/:id', async (req: any, res: any) => {
