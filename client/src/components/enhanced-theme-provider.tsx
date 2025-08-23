@@ -83,10 +83,10 @@ export function EnhancedThemeProvider({ children }: { children: React.ReactNode 
   });
   const [previewingTheme, setPreviewingTheme] = useState<string | null>(null);
   
-  // Apply initial theme immediately
+  // Apply initial theme immediately (but check if already set by script in HTML)
   useEffect(() => {
     const root = document.documentElement;
-    if (!root.className || !root.classList.contains('blue-hour') && !root.classList.contains('dark') && !root.classList.contains('light')) {
+    if (!root.classList.contains('blue-hour') && !root.classList.contains('dark') && !root.classList.contains('light') && !root.classList.contains('warm') && !root.classList.contains('contrast')) {
       root.classList.add('blue-hour');
     }
   }, []);

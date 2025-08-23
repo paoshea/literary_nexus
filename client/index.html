@@ -1,8 +1,39 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="blue-hour">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+    <title>BookBridge - AI-Enhanced Writing Platform</title>
+    
+    <!-- Apply dark theme immediately to prevent flash -->
+    <script>
+      (function() {
+        try {
+          const savedSettings = localStorage.getItem('enhanced-theme-settings');
+          let theme = 'blue-hour'; // Default to dark theme
+          
+          if (savedSettings) {
+            const parsed = JSON.parse(savedSettings);
+            theme = parsed.baseTheme || 'blue-hour';
+          }
+          
+          // Apply theme class immediately
+          document.documentElement.className = theme;
+          
+          // Set basic styling to prevent flash
+          if (theme === 'blue-hour' || theme === 'dark') {
+            document.documentElement.style.backgroundColor = 'hsl(222 47% 11%)';
+            document.documentElement.style.color = 'hsl(213 27% 84%)';
+          }
+        } catch (e) {
+          // Fallback to dark theme
+          document.documentElement.className = 'blue-hour';
+          document.documentElement.style.backgroundColor = 'hsl(222 47% 11%)';
+          document.documentElement.style.color = 'hsl(213 27% 84%)';
+        }
+      })();
+    </script>
+    
     <!-- Enhanced Literary Typography System - Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
