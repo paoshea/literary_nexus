@@ -14,10 +14,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { z } from "zod";
-import { Building2, Users, BookOpen, DollarSign, Plus, Settings, TrendingUp, Calendar, Eye, MousePointer, Activity, Clock, Sparkles, Shield } from "lucide-react";
+import { Building2, Users, BookOpen, DollarSign, Plus, Settings, TrendingUp, Calendar, Eye, MousePointer, Activity, Clock, Sparkles, Shield, Database } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell } from "recharts";
+import DatabaseMonitoringDashboard from "./DatabaseMonitoringDashboard";
 
 const createOrganizationSchema = z.object({
   name: z.string().min(1, "Organization name is required"),
@@ -675,9 +676,10 @@ export default function PlatformAdmin() {
       </div>
 
       <Tabs defaultValue="organizations" className="space-y-4 sm:space-y-6">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 h-auto">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 h-auto">
           <TabsTrigger value="organizations" className="text-xs sm:text-sm">Organizations</TabsTrigger>
           <TabsTrigger value="users" className="text-xs sm:text-sm">Users</TabsTrigger>
+          <TabsTrigger value="database" className="text-xs sm:text-sm">Database</TabsTrigger>
           <TabsTrigger value="founding-members" className="text-xs sm:text-sm hidden sm:block">Founding</TabsTrigger>
           <TabsTrigger value="emoji-analytics" className="text-xs sm:text-sm hidden sm:block">Emoji</TabsTrigger>
           <TabsTrigger value="platform-updates" className="text-xs sm:text-sm hidden lg:block">Updates</TabsTrigger>
@@ -837,6 +839,10 @@ export default function PlatformAdmin() {
               Click the "View Details" button on the User Management card to access comprehensive user analytics and management tools.
             </p>
           </div>
+        </TabsContent>
+
+        <TabsContent value="database" className="space-y-4 sm:space-y-6">
+          <DatabaseMonitoringDashboard />
         </TabsContent>
 
         <TabsContent value="founding-members" className="space-y-6">
