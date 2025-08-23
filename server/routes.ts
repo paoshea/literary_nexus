@@ -73,6 +73,7 @@ import { aiTagSuggestionService } from './ai-tag-suggestion-service';
 import { PublishingEcosystemService } from './publishing-ecosystem-service';
 import { aiCustomFields } from '../shared/schema';
 import { dataConsistencyService } from './data-consistency-service';
+import aiSystemsRoutes from './routes/ai-systems-routes';
 import subscriptionRoutes from './routes/subscription-routes.js';
 import { setupPlatformAnalyticsAPI } from './platform-analytics-api';
 import { comprehensiveAnalyticsService } from './comprehensive-analytics-service';
@@ -3826,6 +3827,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Subscription system routes integration
   app.use('/api/subscription', subscriptionRoutes);
+  
+  // Mount AI Systems routes
+  app.use('/api/ai-systems', aiSystemsRoutes);
 
   app.get('/api/mobile/analytics', isAuthenticated, async (req, res) => {
     try {

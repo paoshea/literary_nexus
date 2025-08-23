@@ -2874,6 +2874,230 @@ export const insertForumSubscriptionSchema = createInsertSchema(forumSubscriptio
   createdAt: true,
 });
 
+// Voice AI System Tables
+export const voiceProfiles = pgTable("voice_profiles", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  voiceName: varchar("voice_name").notNull(),
+  voiceType: varchar("voice_type").notNull(), // 'system', 'custom', 'cloned'
+  voiceSettings: jsonb("voice_settings").default('{}'),
+  audioSampleUrl: varchar("audio_sample_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const voiceLearningProgress = pgTable("voice_learning_progress", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  contentType: varchar("content_type").notNull(), // 'pronunciation', 'comprehension', 'fluency'
+  progressData: jsonb("progress_data").default('{}'),
+  accuracyScore: decimal("accuracy_score", { precision: 5, scale: 2 }),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const audiobooks = pgTable("audiobooks", {
+  id: serial("id").primaryKey(),
+  bookId: integer("book_id").references(() => books.id),
+  voiceProfileId: integer("voice_profile_id").references(() => voiceProfiles.id),
+  audioFileUrl: varchar("audio_file_url").notNull(),
+  durationSeconds: integer("duration_seconds"),
+  generationStatus: varchar("generation_status").default('processing'),
+  metadata: jsonb("metadata").default('{}'),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Workflow Automation System Tables
+export const workflowDefinitions = pgTable("workflow_definitions", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  category: varchar("category").notNull(), // 'publishing', 'marketing', 'review', 'custom'
+  workflowData: jsonb("workflow_data").notNull(),
+  createdBy: varchar("created_by").references(() => users.id),
+  isTemplate: boolean("is_template").default(false),
+  isShared: boolean("is_shared").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const workflowExecutions = pgTable("workflow_executions", {
+  id: serial("id").primaryKey(),
+  workflowId: integer("workflow_id").references(() => workflowDefinitions.id),
+  triggeredBy: varchar("triggered_by").references(() => users.id),
+  entityId: varchar("entity_id").notNull(), // book_id, campaign_id, etc.
+  entityType: varchar("entity_type").notNull(),
+  status: varchar("status").default('running'),
+  currentStep: integer("current_step").default(0),
+  executionData: jsonb("execution_data").default('{}'),
+  startedAt: timestamp("started_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+});
+
+export const workflowSteps = pgTable("workflow_steps", {
+  id: serial("id").primaryKey(),
+  executionId: integer("execution_id").references(() => workflowExecutions.id),
+  stepNumber: integer("step_number").notNull(),
+  stepName: varchar("step_name").notNull(),
+  stepType: varchar("step_type").notNull(), // 'ai_analysis', 'human_review', 'automated_action'
+  status: varchar("status").default('pending'),
+  inputData: jsonb("input_data").default('{}'),
+  outputData: jsonb("output_data").default('{}'),
+  assignedTo: varchar("assigned_to").references(() => users.id),
+  completedAt: timestamp("completed_at"),
+});
+
+// AI Personalities System Tables
+export const aiPersonalities = pgTable("ai_personalities", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  personalityTraits: jsonb("personality_traits").default('{}'),
+  voiceCharacteristics: jsonb("voice_characteristics").default('{}'),
+  knowledgeDomains: jsonb("knowledge_domains").default('{}'),
+  conversationStyle: jsonb("conversation_style").default('{}'),
+  learningEnabled: boolean("learning_enabled").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const personalityConversations = pgTable("personality_conversations", {
+  id: serial("id").primaryKey(),
+  personalityId: integer("personality_id").references(() => aiPersonalities.id),
+  userId: varchar("user_id").references(() => users.id),
+  conversationData: jsonb("conversation_data").notNull(),
+  contextType: varchar("context_type"), // 'writing_assistance', 'general_chat', 'learning'
+  satisfactionScore: integer("satisfaction_score"), // 1-5 rating
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const personalityLearningData = pgTable("personality_learning_data", {
+  id: serial("id").primaryKey(),
+  personalityId: integer("personality_id").references(() => aiPersonalities.id),
+  learningType: varchar("learning_type").notNull(), // 'user_content', 'conversation', 'feedback'
+  inputData: jsonb("input_data").notNull(),
+  processedInsights: jsonb("processed_insights").default('{}'),
+  appliedAt: timestamp("applied_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Voice Reading Assistant Tables
+export const voiceCommands = pgTable("voice_commands", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  command: varchar("command").notNull(),
+  context: jsonb("context").default('{}'),
+  response: text("response"),
+  accuracy: decimal("accuracy", { precision: 3, scale: 2 }),
+  executedAt: timestamp("executed_at").defaultNow(),
+});
+
+export const voiceBookmarks = pgTable("voice_bookmarks", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  bookId: integer("book_id").references(() => books.id),
+  chapterId: integer("chapter_id").references(() => chapters.id),
+  voiceNote: text("voice_note"),
+  audioUrl: varchar("audio_url"),
+  position: jsonb("position").default('{}'), // page, paragraph, etc.
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Enhanced Collaboration AI Tables  
+export const collaborationInsights = pgTable("collaboration_insights", {
+  id: serial("id").primaryKey(),
+  sessionId: integer("session_id").references(() => collaborationSessions.id),
+  insightType: varchar("insight_type").notNull(), // 'conflict_resolution', 'style_analysis', 'suggestion'
+  content: text("content").notNull(),
+  confidence: decimal("confidence", { precision: 3, scale: 2 }),
+  aiModel: varchar("ai_model"),
+  generatedAt: timestamp("generated_at").defaultNow(),
+});
+
+// Relations for Voice AI system
+export const voiceProfilesRelations = relations(voiceProfiles, ({ one, many }) => ({
+  user: one(users, { fields: [voiceProfiles.userId], references: [users.id] }),
+  audiobooks: many(audiobooks),
+}));
+
+export const voiceLearningProgressRelations = relations(voiceLearningProgress, ({ one }) => ({
+  user: one(users, { fields: [voiceLearningProgress.userId], references: [users.id] }),
+}));
+
+export const audiobooksRelations = relations(audiobooks, ({ one }) => ({
+  book: one(books, { fields: [audiobooks.bookId], references: [books.id] }),
+  voiceProfile: one(voiceProfiles, { fields: [audiobooks.voiceProfileId], references: [voiceProfiles.id] }),
+}));
+
+// Relations for Workflow system
+export const workflowDefinitionsRelations = relations(workflowDefinitions, ({ one, many }) => ({
+  creator: one(users, { fields: [workflowDefinitions.createdBy], references: [users.id] }),
+  executions: many(workflowExecutions),
+}));
+
+export const workflowExecutionsRelations = relations(workflowExecutions, ({ one, many }) => ({
+  workflow: one(workflowDefinitions, { fields: [workflowExecutions.workflowId], references: [workflowDefinitions.id] }),
+  triggeredByUser: one(users, { fields: [workflowExecutions.triggeredBy], references: [users.id] }),
+  steps: many(workflowSteps),
+}));
+
+export const workflowStepsRelations = relations(workflowSteps, ({ one }) => ({
+  execution: one(workflowExecutions, { fields: [workflowSteps.executionId], references: [workflowExecutions.id] }),
+  assignee: one(users, { fields: [workflowSteps.assignedTo], references: [users.id] }),
+}));
+
+// Relations for AI Personalities
+export const aiPersonalitiesRelations = relations(aiPersonalities, ({ one, many }) => ({
+  user: one(users, { fields: [aiPersonalities.userId], references: [users.id] }),
+  conversations: many(personalityConversations),
+  learningData: many(personalityLearningData),
+}));
+
+export const personalityConversationsRelations = relations(personalityConversations, ({ one }) => ({
+  personality: one(aiPersonalities, { fields: [personalityConversations.personalityId], references: [aiPersonalities.id] }),
+  user: one(users, { fields: [personalityConversations.userId], references: [users.id] }),
+}));
+
+export const personalityLearningDataRelations = relations(personalityLearningData, ({ one }) => ({
+  personality: one(aiPersonalities, { fields: [personalityLearningData.personalityId], references: [aiPersonalities.id] }),
+}));
+
+// Relations for Voice Reading Assistant
+export const voiceCommandsRelations = relations(voiceCommands, ({ one }) => ({
+  user: one(users, { fields: [voiceCommands.userId], references: [users.id] }),
+}));
+
+export const voiceBookmarksRelations = relations(voiceBookmarks, ({ one }) => ({
+  user: one(users, { fields: [voiceBookmarks.userId], references: [users.id] }),
+  book: one(books, { fields: [voiceBookmarks.bookId], references: [books.id] }),
+  chapter: one(chapters, { fields: [voiceBookmarks.chapterId], references: [chapters.id] }),
+}));
+
+// Relations for Enhanced Collaboration AI
+export const collaborationInsightsRelations = relations(collaborationInsights, ({ one }) => ({
+  session: one(collaborationSessions, { fields: [collaborationInsights.sessionId], references: [collaborationSessions.id] }),
+}));
+
+// Voice AI Types
+export type VoiceProfile = typeof voiceProfiles.$inferSelect;
+export type VoiceLearningProgress = typeof voiceLearningProgress.$inferSelect;
+export type Audiobook = typeof audiobooks.$inferSelect;
+
+// Workflow Types
+export type WorkflowDefinition = typeof workflowDefinitions.$inferSelect;
+export type WorkflowExecution = typeof workflowExecutions.$inferSelect;
+export type WorkflowStep = typeof workflowSteps.$inferSelect;
+
+// AI Personality Types
+export type AIPersonality = typeof aiPersonalities.$inferSelect;
+export type PersonalityConversation = typeof personalityConversations.$inferSelect;
+export type PersonalityLearningData = typeof personalityLearningData.$inferSelect;
+
+// Voice Reading Assistant Types
+export type VoiceCommand = typeof voiceCommands.$inferSelect;
+export type VoiceBookmark = typeof voiceBookmarks.$inferSelect;
+
+// Enhanced Collaboration Types
+export type CollaborationInsight = typeof collaborationInsights.$inferSelect;
+
 export const insertReadingProgressSchema = createInsertSchema(readingProgress).omit({
   id: true,
   lastReadAt: true,
