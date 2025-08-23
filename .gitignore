@@ -9,6 +9,7 @@ vite.config.ts.*
 uploads/
 temp/
 attached_assets/
+dev-temp/
 
 # Document files that might be uploaded
 *.md
