@@ -214,7 +214,7 @@ subscriptionRoutes.post('/webhook', async (req: Request, res: Response) => {
 
 // Development and testing endpoints
 if (process.env.NODE_ENV === 'development') {
-  subscriptionRoutes.post('/seed-data', isAuthenticatedWithBypass, async (req: Request, res: Response) => {
+  subscriptionRoutes.post('/seed-data', async (req: Request, res: Response) => {
     try {
       const result = await subscriptionSeeder.seedAll();
       res.json({ 
@@ -228,7 +228,7 @@ if (process.env.NODE_ENV === 'development') {
     }
   });
 
-  subscriptionRoutes.delete('/cleanup-data', isAuthenticatedWithBypass, async (req: Request, res: Response) => {
+  subscriptionRoutes.delete('/cleanup-data', async (req: Request, res: Response) => {
     try {
       await subscriptionSeeder.cleanup();
       res.json({ success: true, message: 'Subscription data cleaned up successfully' });
@@ -238,7 +238,7 @@ if (process.env.NODE_ENV === 'development') {
     }
   });
 
-  subscriptionRoutes.get('/test-analytics', isAuthenticatedWithBypass, async (req: Request, res: Response) => {
+  subscriptionRoutes.get('/test-analytics', async (req: Request, res: Response) => {
     try {
       const analytics = await subscriptionSeeder.getSubscriptionAnalytics();
       res.json({ success: true, data: analytics });
