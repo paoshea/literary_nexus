@@ -5,6 +5,9 @@
 
 import { SystemHealthTest } from './core/test-system-health.js';
 import { AIFeaturesTest } from './core/test-ai-features.js';
+import { DataIntegrityTest } from './core/test-data-integrity.js';
+import { QuoteOperationsTest } from './core/test-quote-operations.js';
+import { AuthenticationSecurityTest } from './core/test-authentication-security.js';
 
 class ModernizedTestSuite {
   constructor() {
@@ -43,6 +46,37 @@ class ModernizedTestSuite {
     await aiTest.testGrammarCheckAvailability();
     
     this.aggregateResults('AI Features', aiTest.testResults);
+
+    // Run Data Integrity Tests
+    console.log('\n📋 DATA INTEGRITY TESTS');
+    console.log('-' .repeat(50));
+    const dataTest = new DataIntegrityTest();
+    await dataTest.testConcurrentOperationPrevention();
+    await dataTest.testDataValidation();
+    
+    this.aggregateResults('Data Integrity', dataTest.testResults);
+
+    // Run Quote Operations Tests
+    console.log('\n📋 QUOTE OPERATIONS TESTS');
+    console.log('-' .repeat(50));
+    const quoteTest = new QuoteOperationsTest();
+    await quoteTest.testQuoteEndpointAvailability();
+    await quoteTest.testQuoteSubmissionValidation();
+    await quoteTest.testQuoteDataStructure();
+    await quoteTest.testQuoteOperationSecurity();
+    
+    this.aggregateResults('Quote Operations', quoteTest.testResults);
+
+    // Run Authentication & Security Tests
+    console.log('\n📋 AUTHENTICATION & SECURITY TESTS');
+    console.log('-' .repeat(50));
+    const authTest = new AuthenticationSecurityTest();
+    await authTest.testAuthenticationEndpoints();
+    await authTest.testUnauthorizedAccess();
+    await authTest.testSessionHandling();
+    await authTest.testInputValidation();
+    
+    this.aggregateResults('Authentication & Security', authTest.testResults);
 
     this.generateFinalReport();
   }
