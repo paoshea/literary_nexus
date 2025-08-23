@@ -38,6 +38,7 @@ import Profile from "@/pages/profile";
 import Settings from "@/pages/settings";
 import Chat from "@/pages/chat";
 import PlatformAdmin from "@/pages/platform-admin";
+import PlatformOwnerDashboard from "@/pages/PlatformOwnerDashboard";
 import EnhancedOnboardingFlow from "@/pages/enhanced-onboarding-flow";
 import OnboardingShowcase from "@/pages/onboarding-showcase";
 import DemoOnboarding from "@/pages/demo-onboarding";
@@ -224,6 +225,7 @@ function Router() {
         <Route path="/reader-dashboard" component={ReaderDashboard} />
         <Route path="/publisher-dashboard" component={PublisherDashboard} />
         <Route path="/platform-admin" component={PlatformAdmin} />
+        <Route path="/platform-owner-dashboard" component={PlatformOwnerDashboard} />
         <Route path="/verify-book" component={BookVerification} />
         <Route path="/book-editor/:bookId" component={BookEditor} />
         <Route path="/book-editor" component={BookEditor} />

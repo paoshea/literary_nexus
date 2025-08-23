@@ -73,6 +73,8 @@ import { aiTagSuggestionService } from './ai-tag-suggestion-service';
 import { PublishingEcosystemService } from './publishing-ecosystem-service';
 import { aiCustomFields } from '../shared/schema';
 import { dataConsistencyService } from './data-consistency-service';
+import { setupPlatformAnalyticsAPI } from './platform-analytics-api';
+import { comprehensiveAnalyticsService } from './comprehensive-analytics-service';
 
 // Helper functions for smart tag categorization
 function getSmartCategory(tagName: string): string {
@@ -19966,6 +19968,9 @@ This AI-generated continuation demonstrates understanding of your context and pr
   const { applyFinalSecurityPatches } = await import('./final-security-integration');
   applyFinalSecurityPatches(app);
 
+  // Setup Platform Analytics API
+  setupPlatformAnalyticsAPI(app);
+  
   // Setup Vite middleware for development (after all API routes)
   if (process.env.NODE_ENV === 'development') {
     const { setupVite } = await import('./vite');
