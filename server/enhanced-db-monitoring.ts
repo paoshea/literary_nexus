@@ -207,19 +207,20 @@ export function createMonitoredDatabase(pool: Pool, db: any) {
     };
   }
 
-  // Setup periodic health monitoring
+  // Setup periodic health monitoring (reduced frequency to prevent spam)
   const healthCheckInterval = setInterval(async () => {
     try {
       monitor.updateConnectionMetrics(pool);
       const health = monitor.getHealthStatus();
       
-      if (health.status !== 'healthy') {
+      // Only log critical issues to reduce console spam
+      if (health.status === 'critical') {
         console.warn(`📊 Database Health ${health.status.toUpperCase()}:`, health.issues.join(', '));
       }
     } catch (error) {
       console.error('Database health check failed:', error);
     }
-  }, 60000); // Check every minute
+  }, 300000); // Check every 5 minutes instead of 1 minute
 
   // Cleanup function
   const cleanup = () => {

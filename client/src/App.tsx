@@ -73,6 +73,7 @@ import PlatformSettings from "@/pages/platform-settings";
 import PlatformOwnerAnalytics from "@/pages/platform-owner-analytics";
 import FoundingMembersPage from "@/pages/founding-members";
 import FeaturingNow from "@/pages/featuring-now";
+import DatabaseMonitoringDashboard from "@/pages/DatabaseMonitoringDashboard";
 import DemoWhimsicalLoading from "@/pages/demo-whimsical-loading";
 import { AccessibilityEnhancer } from "@/components/accessibility-enhancer";
 import ComingSoon from "@/pages/coming-soon";
@@ -249,6 +250,7 @@ function Router() {
         <Route path="/subscribe/success" component={Subscribe} />
         <Route path="/platform-settings" component={PlatformSettings} />
         <Route path="/platform-owner-analytics" component={PlatformOwnerAnalytics} />
+        <Route path="/database-monitoring" component={DatabaseMonitoringDashboard} />
         <Route path="/founding-members" component={FoundingMembersPage} />
         <Route path="/vip-lounge" component={VipLounge} />
         <Route path="/email-broadcast" component={EmailBroadcast} />

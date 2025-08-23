@@ -24,8 +24,8 @@ try {
     connectionString: process.env.DATABASE_URL,
     connectionTimeoutMillis: 5000,     // Reduced from 15000ms
     idleTimeoutMillis: 10000,          // Reduced from 30000ms
-    max: 20,                           // Increased from 3 for better concurrency
-    min: 5,                            // Maintain minimum connections
+    max: 15,                           // Reduced from 20 to prevent pool exhaustion
+    min: 2,                            // Reduced minimum connections
     allowExitOnIdle: false,
     maxUses: 7500,                     // Rotate connections to prevent memory leaks
     maxLifetimeSeconds: 600,           // 10 minute max lifetime
