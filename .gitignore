@@ -10,6 +10,7 @@ uploads/
 temp/
 attached_assets/
 dev-temp/
+scripts/
 
 # Document files that might be uploaded
 *.md
