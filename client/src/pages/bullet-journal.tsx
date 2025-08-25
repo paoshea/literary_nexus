@@ -324,11 +324,11 @@ export default function BulletJournal() {
   const limits = getTierLimits();
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
+    <div className="container mx-auto px-4 py-4 sm:py-6 space-y-4 sm:space-y-6 max-w-4xl">
       {/* Header */}
-      <div className="text-center space-y-4">
-        <h1 className="text-3xl font-bold">Bullet Journal</h1>
-        <p className="text-muted-foreground">Track your thoughts, goals, and inspiration</p>
+      <div className="text-center space-y-3 sm:space-y-4">
+        <h1 className="text-2xl sm:text-3xl font-bold">Bullet Journal</h1>
+        <p className="text-sm sm:text-base text-muted-foreground px-4">Track your thoughts, goals, and inspiration</p>
       </div>
 
       {/* AI-Powered Thought for the Day */}
@@ -358,13 +358,13 @@ export default function BulletJournal() {
       {/* Gamification Cards */}
       <div className="text-center mb-8">
         
-        {/* Gamification Stats */}
-        <div className="flex justify-center gap-4 mb-6">
-          <Card className="w-32">
+        {/* Gamification Stats - Mobile Responsive Grid */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 max-w-4xl mx-auto">
+          <Card className="min-h-[80px] touch-target">
             <CardContent className="p-3 text-center">
               <div className="flex items-center justify-center mb-1">
                 <Flame className="w-4 h-4 text-orange-500 mr-1" />
-                <span className="text-2xl font-bold text-orange-500">
+                <span className="text-xl sm:text-2xl font-bold text-orange-500">
                   {streakData?.currentStreak || 0}
                 </span>
               </div>
@@ -372,11 +372,11 @@ export default function BulletJournal() {
             </CardContent>
           </Card>
           
-          <Card className="w-32">
+          <Card className="min-h-[80px] touch-target">
             <CardContent className="p-3 text-center">
               <div className="flex items-center justify-center mb-1">
                 <Trophy className="w-4 h-4 text-yellow-500 mr-1" />
-                <span className="text-2xl font-bold text-yellow-500">
+                <span className="text-xl sm:text-2xl font-bold text-yellow-500">
                   {achievements?.totalPoints || 0}
                 </span>
               </div>
@@ -384,11 +384,11 @@ export default function BulletJournal() {
             </CardContent>
           </Card>
           
-          <Card className="w-32">
+          <Card className="min-h-[80px] touch-target">
             <CardContent className="p-3 text-center">
               <div className="flex items-center justify-center mb-1">
                 <Star className="w-4 h-4 text-purple-500 mr-1" />
-                <span className="text-2xl font-bold text-purple-500">
+                <span className="text-xl sm:text-2xl font-bold text-purple-500">
                   {(entries.filter((entry: any) => entry.isFavorite).length + 
                     goals.filter((goal: any) => goal.isFavorite).length + 
                     prompts.filter((prompt: any) => prompt.isFavorite).length) || 0}
@@ -398,11 +398,11 @@ export default function BulletJournal() {
             </CardContent>
           </Card>
           
-          <Card className="w-32">
+          <Card className="min-h-[80px] touch-target">
             <CardContent className="p-3 text-center">
               <div className="flex items-center justify-center mb-1">
                 <Zap className="w-4 h-4 text-blue-500 mr-1" />
-                <span className="text-2xl font-bold text-blue-500">
+                <span className="text-xl sm:text-2xl font-bold text-blue-500">
                   {entries?.length || 0}
                 </span>
               </div>
@@ -412,20 +412,23 @@ export default function BulletJournal() {
         </div>
       </div>
 
-      {/* Main Tabs */}
+      {/* Main Tabs - Mobile Optimized */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="journal" className="flex items-center gap-2">
+        <TabsList className="grid w-full grid-cols-3 h-12 sm:h-10">
+          <TabsTrigger value="journal" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm min-h-[44px] touch-target">
             <BookOpen className="w-4 h-4" />
-            Journal
+            <span className="hidden xs:inline">Journal</span>
+            <span className="xs:hidden">Notes</span>
           </TabsTrigger>
-          <TabsTrigger value="goals" className="flex items-center gap-2">
+          <TabsTrigger value="goals" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm min-h-[44px] touch-target">
             <Target className="w-4 h-4" />
-            Goals
+            <span className="hidden xs:inline">Goals</span>
+            <span className="xs:hidden">Goals</span>
           </TabsTrigger>
-          <TabsTrigger value="prompts" className="flex items-center gap-2">
+          <TabsTrigger value="prompts" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm min-h-[44px] touch-target">
             <Sparkles className="w-4 h-4" />
-            AI Prompts
+            <span className="hidden xs:inline">AI Prompts</span>
+            <span className="xs:hidden">AI</span>
           </TabsTrigger>
         </TabsList>
 
@@ -442,29 +445,30 @@ export default function BulletJournal() {
                 What's on your mind?
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-4 p-4 sm:p-6">
               <div>
                 <Textarea
                   placeholder="Start writing your thoughts, reflections, or tasks..."
                   value={newEntry}
                   onChange={(e) => setNewEntry(e.target.value)}
-                  className="min-h-[120px]"
+                  className="min-h-[120px] text-base sm:text-sm resize-none"
                 />
               </div>
               <div>
-                <Label htmlFor="tags">Tags (comma-separated)</Label>
+                <Label htmlFor="tags" className="text-sm font-medium">Tags (comma-separated)</Label>
                 <Input
                   id="tags"
                   placeholder="e.g., work, reflection, gratitude"
                   value={newEntryTags}
                   onChange={(e) => setNewEntryTags(e.target.value)}
+                  className="mt-1 text-base sm:text-sm"
                 />
-                <div className="mt-2 flex flex-wrap gap-1">
+                <div className="mt-3 flex flex-wrap gap-2">
                   {['gratitude', 'reflection', 'goals', 'work', 'personal', 'ideas', 'habits'].map((tag) => (
                     <Badge 
                       key={tag} 
                       variant="outline" 
-                      className="cursor-pointer hover:bg-blue-50 text-xs"
+                      className="cursor-pointer hover:bg-blue-50 text-xs touch-target min-h-[36px] px-3"
                       onClick={() => {
                         const currentTags = newEntryTags.split(',').map(t => t.trim()).filter(Boolean);
                         if (!currentTags.includes(tag)) {
@@ -480,10 +484,10 @@ export default function BulletJournal() {
               <Button 
                 onClick={handleAddEntry}
                 disabled={!newEntry.trim() || createEntryMutation.isPending}
-                className="w-full"
+                className="w-full min-h-[48px] touch-target text-base sm:text-sm"
               >
                 <Plus className="w-4 h-4 mr-2" />
-                Add Entry
+                {createEntryMutation.isPending ? 'Adding...' : 'Add Entry'}
               </Button>
             </CardContent>
           </Card>
@@ -576,24 +580,26 @@ export default function BulletJournal() {
                   onChange={(e) => setNewGoal({...newGoal, title: e.target.value})}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="target">Target Value</Label>
+                  <Label htmlFor="target" className="text-sm font-medium">Target Value</Label>
                   <Input
                     id="target"
                     type="number"
                     placeholder="5"
                     value={newGoal.targetValue || ''}
                     onChange={(e) => setNewGoal({...newGoal, targetValue: parseInt(e.target.value) || 0})}
+                    className="mt-1 text-base sm:text-sm"
                   />
                 </div>
                 <div>
-                  <Label htmlFor="date">Target Date</Label>
+                  <Label htmlFor="date" className="text-sm font-medium">Target Date</Label>
                   <Input
                     id="date"
                     type="date"
                     value={newGoal.targetDate}
                     onChange={(e) => setNewGoal({...newGoal, targetDate: e.target.value})}
+                    className="mt-1 text-base sm:text-sm"
                   />
                 </div>
               </div>
@@ -651,19 +657,25 @@ export default function BulletJournal() {
                           </div>
                           <Progress value={progress} className="h-2" />
                         </div>
-                        <div className="flex gap-2">
-                          <Button size="sm" variant="outline">
-                            <TrendingUp className="w-3 h-3 mr-1" />
-                            Update Progress
+                        <div className="flex flex-wrap gap-2">
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            className="min-h-[40px] touch-target flex-1 sm:flex-none"
+                          >
+                            <TrendingUp className="w-4 h-4 mr-1" />
+                            <span className="hidden sm:inline">Update Progress</span>
+                            <span className="sm:hidden">Update</span>
                           </Button>
                           <Button 
                             size="sm" 
                             variant="outline"
                             onClick={() => deleteGoalMutation.mutate(goal.id)}
-                            className="text-red-600 hover:text-red-700"
+                            className="text-red-600 hover:text-red-700 min-h-[40px] touch-target flex-1 sm:flex-none"
                           >
-                            <Trash2 className="w-3 h-3 mr-1" />
-                            Delete
+                            <Trash2 className="w-4 h-4 mr-1" />
+                            <span className="hidden sm:inline">Delete</span>
+                            <span className="sm:hidden">🗑️</span>
                           </Button>
                         </div>
                       </div>
@@ -736,33 +748,38 @@ export default function BulletJournal() {
                           ))}
                         </div>
                       )}
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
                         <Button 
                           size="sm" 
                           variant="outline"
                           onClick={() => usePromptInJournalMutation.mutate(prompt.promptText)}
                           disabled={usePromptInJournalMutation.isPending}
+                          className="min-h-[40px] touch-target flex-1 sm:flex-none"
                         >
-                          <BookOpen className="w-3 h-3 mr-1" />
-                          Use in Journal
+                          <BookOpen className="w-4 h-4 mr-1" />
+                          <span className="hidden sm:inline">Use in Journal</span>
+                          <span className="sm:hidden">Use</span>
                         </Button>
                         <Button 
                           size="sm" 
                           variant="outline"
                           onClick={() => togglePromptFavoriteMutation.mutate(prompt.id)}
                           disabled={togglePromptFavoriteMutation.isPending}
+                          className="min-h-[40px] touch-target flex-1 sm:flex-none"
                         >
-                          <Star className={`w-3 h-3 mr-1 ${prompt.isFavorite ? 'fill-current text-yellow-500' : ''}`} />
-                          {prompt.isFavorite ? 'Favorited' : 'Favorite'}
+                          <Star className={`w-4 h-4 mr-1 ${prompt.isFavorite ? 'fill-current text-yellow-500' : ''}`} />
+                          <span className="hidden sm:inline">{prompt.isFavorite ? 'Favorited' : 'Favorite'}</span>
+                          <span className="sm:hidden">❤️</span>
                         </Button>
                         <Button 
                           size="sm" 
                           variant="outline"
                           onClick={() => deletePromptMutation.mutate(prompt.id)}
-                          className="text-red-600 hover:text-red-700"
+                          className="text-red-600 hover:text-red-700 min-h-[40px] touch-target flex-1 sm:flex-none"
                         >
-                          <Trash2 className="w-3 h-3 mr-1" />
-                          Delete
+                          <Trash2 className="w-4 h-4 mr-1" />
+                          <span className="hidden sm:inline">Delete</span>
+                          <span className="sm:hidden">🗑️</span>
                         </Button>
                       </div>
                     </div>

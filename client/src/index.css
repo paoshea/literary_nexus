@@ -2335,3 +2335,23 @@ body {
     outline: 3px solid hsl(var(--primary));
   }
 }
+
+/* Bullet Journal Mobile Touch Targets */
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+}
+
+/* Mobile responsive breakpoints for Bullet Journal */
+@media (max-width: 475px) {
+  .xs\:hidden {
+    display: none !important;
+  }
+}
+
+@media (min-width: 475px) {
+  .xs\:inline {
+    display: inline !important;
+  }
+}
