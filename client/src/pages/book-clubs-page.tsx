@@ -9,6 +9,9 @@ import { BookClubCreationForm } from "@/components/book-club-creation-form";
 import { ReadingCoordination } from "@/components/reading-coordination";
 import { VirtualEvents } from "@/components/virtual-events";
 import { DynamicBookClubsShowcase } from "@/components/dynamic-book-clubs-showcase";
+import { ClubDiscussionForum } from "@/components/club-discussion-forum";
+import { ClubEventsManager } from "@/components/club-events-manager";
+import { ReadingProgressTracker } from "@/components/reading-progress-tracker";
 import { 
   Users, 
   BookOpen, 

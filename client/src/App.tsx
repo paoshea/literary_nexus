@@ -115,6 +115,7 @@ import ReaderGamification from "@/pages/reader-gamification";
 import RealTimeAnalytics from "@/pages/real-time-analytics";
 import DataExportCenter from "@/pages/data-export-center";
 import BookClubsPage from "@/pages/book-clubs-page";
+import BookClubDetailPage from "@/pages/book-club-detail";
 import ReadingStats from "@/pages/reading-stats";
 import AIWritingAssistant from "@/pages/ai-writing-assistant";
 import AuthorAnalytics from "@/pages/author-analytics";
@@ -311,6 +312,7 @@ function Router() {
         <Route path="/mobile-reader" component={MobileReader} />
         <Route path="/offline-library" component={OfflineLibrary} />
         <Route path="/book-clubs" component={BookClubsPage} />
+        <Route path="/book-clubs/:id" component={BookClubDetailPage} />
         <Route path="/book-clubs-page" component={BookClubsPage} />
         <Route path="/reading-stats" component={ReadingStats} />
         <Route path="/reading-timer" component={ReadingTimer} />
