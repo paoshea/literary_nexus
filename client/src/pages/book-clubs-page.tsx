@@ -497,7 +497,7 @@ export default function BookClubsPage() {
                 <p className="text-muted-foreground mb-4">
                   {searchQuery ? "Try adjusting your search criteria" : "Be the first to create a book club!"}
                 </p>
-                <Button onClick={() => setIsCreateDialogOpen(true)}>
+                <Button onClick={() => setIsCreateDialogOpen(true)} className="bg-primary text-primary-foreground hover:bg-primary/90">
                   <Plus className="h-4 w-4 mr-2" />
                   Create First Club
                 </Button>
@@ -561,7 +561,7 @@ export default function BookClubsPage() {
                           </Badge>
                         )}
                         <Link href={`/book-clubs/${club.id}`}>
-                          <Button variant="outline" size="sm">
+                          <Button variant="outline" size="sm" className="bg-background text-foreground border-border hover:bg-muted">
                             <ArrowRight className="h-4 w-4" />
                           </Button>
                         </Link>
@@ -630,7 +630,7 @@ export default function BookClubsPage() {
                             </Button>
                           </Link>
                           {(club.userRole === 'admin' || club.userRole === 'moderator') && (
-                            <Button variant="outline" size="sm">
+                            <Button variant="outline" size="sm" className="bg-background text-foreground border-border hover:bg-muted">
                               <Settings className="h-4 w-4" />
                             </Button>
                           )}
@@ -647,7 +647,7 @@ export default function BookClubsPage() {
                   <p className="text-muted-foreground mb-4">
                     Join some book clubs to start your collaborative reading journey!
                   </p>
-                  <Button onClick={() => setActiveTab('browse')}>
+                  <Button onClick={() => setActiveTab('browse')} className="bg-primary text-primary-foreground hover:bg-primary/90">
                     Browse Clubs
                   </Button>
                 </div>
