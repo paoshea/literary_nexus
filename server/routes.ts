@@ -6,16 +6,18 @@ import WebSocket from "ws";
 // Type definitions for user authentication
 interface AuthenticatedUser {
   id: string;
-  email: string;
-  username?: string;
-  subscriptionTier?: string;
-  platformRole?: string;
-  isPlatformAdmin?: boolean;
+  email: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  subscriptionTier?: string | null;
+  platformRole?: string | null;
+  isPlatformAdmin?: boolean | null;
   isFoundingMember?: boolean;
-  isFoundingAuthor?: boolean;
-  isFoundingReader?: boolean;
-  foundingMemberNumber?: number;
-  password?: string;
+  isFoundingAuthor?: boolean | null;
+  isFoundingReader?: boolean | null;
+  foundingMemberNumber?: number | null;
+  password?: string | null;
+  stripeCustomerId?: string | null;
 }
 
 // Enhanced request interface for authenticated routes
@@ -1216,7 +1218,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const safeProfile = {
         id: fullUser.id,
         email: fullUser.email,
-        username: fullUser.username,
+        firstName: fullUser.firstName,
+        lastName: fullUser.lastName,
         subscriptionTier: fullUser.subscriptionTier,
         platformRole: fullUser.platformRole,
         isPlatformAdmin: fullUser.isPlatformAdmin,

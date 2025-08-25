@@ -1274,8 +1274,6 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Reading progress operations
-  async updateReadingProgress(progress: any): Promise<any>;
-  async updateReadingProgress(userId: string, bookId: number, updates: any): Promise<any>;
   async updateReadingProgress(progressOrUserId: any, bookId?: number, updates?: any): Promise<any> {
     const progress = typeof progressOrUserId === 'object' ? progressOrUserId : { userId: progressOrUserId, bookId, ...updates };
     const [updatedProgress] = await db
@@ -1899,7 +1897,7 @@ export class DatabaseStorage implements IStorage {
           userId: updatedBook.authorUserId,
           type: "book_status_update",
           title: notificationTitle,
-          content: notificationContent,
+          message: notificationContent,
           actionUrl: `/author/books/${bookId}`,
           organizationId: updatedBook.organizationId
         });
@@ -9054,8 +9052,8 @@ export class DatabaseStorage implements IStorage {
       if (filters?.search) {
         query = query.where(
           or(
-            ilike(bookClubs.name, `%${filters.search}%`),
-            ilike(bookClubs.description, `%${filters.search}%`)
+            like(bookClubs.name, `%${filters.search}%`),
+            like(bookClubs.description, `%${filters.search}%`)
           )
         );
       }
@@ -9363,7 +9361,7 @@ export class DatabaseStorage implements IStorage {
     return rsvp;
   }
 
-  async updateReadingProgress(userId: string, clubId: number, progress: number): Promise<void> {
+  async updateBookClubReadingProgress(userId: string, clubId: number, progress: number): Promise<void> {
     const { bookClubMemberships } = await import("@shared/schema");
     
     await db.update(bookClubMemberships)

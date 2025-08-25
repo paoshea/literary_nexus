@@ -1870,9 +1870,7 @@ export const userNotificationSettings = pgTable("user_notification_settings", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Type definitions for Phase 6 notification system
-export type Notification = typeof notifications.$inferSelect;
-export type InsertNotification = typeof notifications.$inferInsert;
+// Type definitions for Phase 6 notification system  
 export type UserNotificationSettings = typeof userNotificationSettings.$inferSelect;
 export type InsertUserNotificationSettings = typeof userNotificationSettings.$inferInsert;
 

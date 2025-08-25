@@ -334,6 +334,53 @@ export class SubscriptionBackend {
       return null;
     }
   }
+
+  // Missing methods needed by routes
+  async canPerformAction(userId: string, action: string): Promise<boolean> {
+    try {
+      const subscription = await this.getUserSubscription(userId);
+      if (!subscription || subscription.status !== 'active') {
+        return false;
+      }
+      // Add specific action validation logic here based on subscription tier
+      return true;
+    } catch (error) {
+      console.error('Error checking action permission:', error);
+      return false;
+    }
+  }
+
+  async getUserSubscriptionTier(userId: string): Promise<string> {
+    try {
+      const user = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+      return user[0]?.subscriptionTier || 'free';
+    } catch (error) {
+      console.error('Error getting user subscription tier:', error);
+      return 'free';
+    }
+  }
+
+  async isUserSubscriptionActive(userId: string): Promise<boolean> {
+    try {
+      const subscription = await this.getUserSubscription(userId);
+      return subscription?.status === 'active' && 
+             subscription.currentPeriodEnd && 
+             new Date(subscription.currentPeriodEnd) > new Date();
+    } catch (error) {
+      console.error('Error checking subscription status:', error);
+      return false;
+    }
+  }
+
+  async handleStripeWebhook(event: any): Promise<void> {
+    try {
+      console.log('Processing Stripe webhook event:', event.type);
+      // Add webhook handling logic here
+    } catch (error) {
+      console.error('Error handling Stripe webhook:', error);
+      throw error;
+    }
+  }
 }
 
 export const subscriptionBackend = new SubscriptionBackend();
