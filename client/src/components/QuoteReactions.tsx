@@ -81,6 +81,7 @@ export function QuoteReactions({ storyId, storyType, quoteIndex, className }: Qu
   const userQuoteReactions = userReactions[quoteIndex] || [];
 
   const handleEmojiClick = (emoji: string, emojiCode: string) => {
+    console.log('handleEmojiClick called:', { emoji, emojiCode, storyId, storyType, quoteIndex });
     addReactionMutation.mutate({ emoji, emojiCode });
   };
 
