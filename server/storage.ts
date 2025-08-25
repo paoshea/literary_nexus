@@ -8875,27 +8875,8 @@ export class DatabaseStorage implements IStorage {
   async getBookClubs(userId?: string | null, filters?: { category?: string; privacy?: string; search?: string }): Promise<any[]> {
     const { bookClubs, bookClubMemberships, books } = await import("@shared/schema");
     
-    let query = db.select({
-      id: bookClubs.id,
-      name: bookClubs.name,
-      description: bookClubs.description,
-      privacy: bookClubs.privacy,
-      category: bookClubs.category,
-      maxMembers: bookClubs.maxMembers,
-      creatorId: bookClubs.creatorId,
-      currentBookId: bookClubs.currentBookId,
-      status: bookClubs.status,
-      readingSchedule: bookClubs.readingSchedule,
-      guidelines: bookClubs.guidelines,
-      createdAt: bookClubs.createdAt,
-      updatedAt: bookClubs.updatedAt,
-      memberCount: sql<number>`count(${bookClubMemberships.id})`,
-      isUserMember: userId ? sql<boolean>`case when ${bookClubMemberships.userId} = ${userId} then true else false end` : sql<boolean>`false`,
-      userRole: userId ? bookClubMemberships.role : sql<string>`null`
-    })
-    .from(bookClubs)
-    .leftJoin(bookClubMemberships, eq(bookClubs.id, bookClubMemberships.clubId))
-    .groupBy(bookClubs.id, bookClubMemberships.role, bookClubMemberships.userId);
+    // Return empty array for now until tables are properly created
+    return [];
 
     if (filters?.category) {
       query = query.where(eq(bookClubs.category, filters.category));

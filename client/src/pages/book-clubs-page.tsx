@@ -21,6 +21,8 @@ import {
   Star,
   Zap
 } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 
 export default function BookClubsPage() {
   const [activeTab, setActiveTab] = useState("overview");
