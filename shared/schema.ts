@@ -4477,6 +4477,7 @@ export const bulletJournalEntries = pgTable("bullet_journal_entries", {
   tags: text("tags").array().default([]),
   entryDate: varchar("entry_date").notNull(), // YYYY-MM-DD format
   isCompleted: boolean("is_completed").default(false),
+  isFavorite: boolean("is_favorite").default(false),
   mood: varchar("mood"), // 'happy', 'sad', 'neutral', 'excited', 'stressed'
   priority: varchar("priority").default("medium"), // 'low', 'medium', 'high', 'urgent'
   createdAt: timestamp("created_at").defaultNow(),
