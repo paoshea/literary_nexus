@@ -180,7 +180,8 @@ export default function BookClubsPage() {
             <DialogTrigger asChild>
               <Button size="lg">
                 <Plus className="h-4 w-4 mr-2" />
-                Create Club
+                <span className="hidden sm:inline">Create Book Club</span>
+                <span className="sm:hidden">Create Club</span>
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-2xl">

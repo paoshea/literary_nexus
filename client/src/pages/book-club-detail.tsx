@@ -61,6 +61,11 @@ export default function BookClubDetailPage() {
   const [activeTab, setActiveTab] = useState("overview");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  
+  // State for triggering component actions
+  const [triggerNewDiscussion, setTriggerNewDiscussion] = useState(false);
+  const [triggerNewEvent, setTriggerNewEvent] = useState(false);
+  const [triggerProgressUpdate, setTriggerProgressUpdate] = useState(false);
 
   // Fetch club details
   const { data: club, isLoading } = useQuery({
@@ -295,13 +300,66 @@ export default function BookClubDetailPage() {
 
       {/* Main Content Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2 lg:grid-cols-5">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="discussions">Discussions</TabsTrigger>
-          <TabsTrigger value="events">Events</TabsTrigger>
-          <TabsTrigger value="progress">Progress</TabsTrigger>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
-        </TabsList>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <TabsList className="grid w-full sm:w-auto grid-cols-2 lg:grid-cols-5">
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="discussions">Discussions</TabsTrigger>
+            <TabsTrigger value="events">Events</TabsTrigger>
+            <TabsTrigger value="progress">Progress</TabsTrigger>
+            <TabsTrigger value="analytics">Analytics</TabsTrigger>
+          </TabsList>
+
+          {/* Context-Specific Action Buttons */}
+          {club.isUserMember && (
+            <div className="flex gap-2">
+              {activeTab === "discussions" && (
+                <Button 
+                  className="flex-1 sm:flex-none"
+                  onClick={() => setTriggerNewDiscussion(true)}
+                >
+                  <MessageCircle className="h-4 w-4 mr-2" />
+                  <span className="hidden sm:inline">Start Discussion</span>
+                  <span className="sm:hidden">New Discussion</span>
+                </Button>
+              )}
+              {activeTab === "events" && (
+                <Button 
+                  className="flex-1 sm:flex-none"
+                  onClick={() => setTriggerNewEvent(true)}
+                >
+                  <Calendar className="h-4 w-4 mr-2" />
+                  <span className="hidden sm:inline">Create Event</span>
+                  <span className="sm:hidden">New Event</span>
+                </Button>
+              )}
+              {activeTab === "progress" && (
+                <Button 
+                  variant="outline" 
+                  className="flex-1 sm:flex-none"
+                  onClick={() => setTriggerProgressUpdate(true)}
+                >
+                  <TrendingUp className="h-4 w-4 mr-2" />
+                  <span className="hidden sm:inline">Update Progress</span>
+                  <span className="sm:hidden">Update</span>
+                </Button>
+              )}
+              {activeTab === "analytics" && (club.userRole === 'admin' || club.userRole === 'moderator') && (
+                <Button variant="outline" className="flex-1 sm:flex-none">
+                  <BarChart3 className="h-4 w-4 mr-2" />
+                  <span className="hidden sm:inline">Export Data</span>
+                  <span className="sm:hidden">Export</span>
+                </Button>
+              )}
+              {activeTab === "overview" && (
+                <Button variant="outline" className="flex-1 sm:flex-none">
+                  <Users className="h-4 w-4 mr-2" />
+                  <span className="hidden sm:inline">Invite Members</span>
+                  <span className="sm:hidden">Invite</span>
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
 
         <TabsContent value="overview" className="space-y-6">
           {/* Quick Stats */}
