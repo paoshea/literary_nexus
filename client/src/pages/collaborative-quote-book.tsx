@@ -1139,7 +1139,7 @@ export default function CollaborativeQuoteBookWorking() {
                       <div className="flex items-center gap-1 justify-start sm:justify-end">
                         <QuoteReactions
                           storyId={selectedBook?.id || 0}
-                          storyType="published-story"
+                          storyType="photo-story"
                           quoteIndex={paginatedQuotes.indexOf(quote)}
                           className="mr-1 sm:mr-2"
                         />

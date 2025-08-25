@@ -3998,7 +3998,7 @@ export const quoteComments = pgTable("quote_comments", {
 export const quoteReactions = pgTable("quote_reactions", {
   id: serial("id").primaryKey(),
   photoStoryId: integer("photo_story_id").references(() => photoStories.id, { onDelete: "cascade" }),
-  publishedStoryId: integer("published_story_id").references(() => photoStories.id, { onDelete: "cascade" }),
+  publishedStoryId: integer("published_story_id").references(() => books.id, { onDelete: "cascade" }),
   quoteIndex: integer("quote_index").notNull(), // Index of quote in the quotes array
   userId: varchar("user_id").notNull().references(() => users.id),
   emoji: varchar("emoji", { length: 10 }).notNull(), // The emoji character (e.g., "❤️", "👍", "😂")
