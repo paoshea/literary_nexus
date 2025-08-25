@@ -749,6 +749,228 @@ export class ExportService {
       }
     }
   }
+
+  /**
+   * Update export template
+   */
+  async updateTemplate(templateId: number, templateData: Partial<InsertExportTemplate>, userId: string): Promise<ExportTemplate> {
+    // First check if user owns the template
+    const [existingTemplate] = await db
+      .select()
+      .from(exportTemplates)
+      .where(
+        and(
+          eq(exportTemplates.id, templateId),
+          eq(exportTemplates.createdBy, userId)
+        )
+      );
+
+    if (!existingTemplate) {
+      throw new Error('Template not found or access denied');
+    }
+
+    const [updatedTemplate] = await db
+      .update(exportTemplates)
+      .set({
+        ...templateData,
+        createdAt: existingTemplate.createdAt, // Preserve creation date
+      })
+      .where(eq(exportTemplates.id, templateId))
+      .returning();
+
+    return updatedTemplate;
+  }
+
+  /**
+   * Delete export template
+   */
+  async deleteTemplate(templateId: number, userId: string): Promise<void> {
+    // First check if user owns the template
+    const [existingTemplate] = await db
+      .select()
+      .from(exportTemplates)
+      .where(
+        and(
+          eq(exportTemplates.id, templateId),
+          eq(exportTemplates.createdBy, userId)
+        )
+      );
+
+    if (!existingTemplate) {
+      throw new Error('Template not found or access denied');
+    }
+
+    await db
+      .delete(exportTemplates)
+      .where(eq(exportTemplates.id, templateId));
+  }
+
+  /**
+   * Update custom report
+   */
+  async updateCustomReport(reportId: number, reportData: Partial<InsertCustomReport>, userId: string): Promise<CustomReport> {
+    // First check if user owns the report
+    const [existingReport] = await db
+      .select()
+      .from(customReports)
+      .where(
+        and(
+          eq(customReports.id, reportId),
+          eq(customReports.userId, userId)
+        )
+      );
+
+    if (!existingReport) {
+      throw new Error('Custom report not found or access denied');
+    }
+
+    const [updatedReport] = await db
+      .update(customReports)
+      .set({
+        ...reportData,
+        updatedAt: new Date(),
+        createdAt: existingReport.createdAt, // Preserve creation date
+      })
+      .where(eq(customReports.id, reportId))
+      .returning();
+
+    return updatedReport;
+  }
+
+  /**
+   * Delete custom report
+   */
+  async deleteCustomReport(reportId: number, userId: string): Promise<void> {
+    // First check if user owns the report
+    const [existingReport] = await db
+      .select()
+      .from(customReports)
+      .where(
+        and(
+          eq(customReports.id, reportId),
+          eq(customReports.userId, userId)
+        )
+      );
+
+    if (!existingReport) {
+      throw new Error('Custom report not found or access denied');
+    }
+
+    await db
+      .delete(customReports)
+      .where(eq(customReports.id, reportId));
+  }
+
+  /**
+   * Preview custom report data
+   */
+  async previewCustomReport(reportConfig: any, userId: string): Promise<any> {
+    // Generate sample data based on the report configuration
+    const { widgets } = reportConfig;
+    const previewData: any = {
+      title: reportConfig.name || 'Custom Report Preview',
+      widgets: [],
+      generatedAt: new Date().toISOString()
+    };
+
+    // Process each widget to generate preview data
+    for (const widget of widgets || []) {
+      let widgetData: any = {
+        id: widget.id,
+        type: widget.type,
+        title: widget.title,
+        dataSource: widget.dataSource
+      };
+
+      // Generate mock data based on widget type and data source
+      switch (widget.type) {
+        case 'chart':
+          widgetData.chartData = await this.generateMockChartData(widget);
+          break;
+        case 'metric':
+          widgetData.metricData = await this.generateMockMetricData(widget);
+          break;
+        case 'table':
+          widgetData.tableData = await this.generateMockTableData(widget);
+          break;
+        case 'text':
+          widgetData.textContent = 'This is sample text content for the preview.';
+          break;
+        default:
+          widgetData.content = 'Preview data not available';
+      }
+
+      previewData.widgets.push(widgetData);
+    }
+
+    return previewData;
+  }
+
+  /**
+   * Generate mock chart data for preview
+   */
+  private async generateMockChartData(widget: any): Promise<any> {
+    const { chartType, configuration } = widget;
+    const timeRange = configuration.timeRange || '30d';
+    
+    // Generate mock data points based on time range
+    const dataPoints = timeRange === '7d' ? 7 : timeRange === '30d' ? 30 : 90;
+    const labels = [];
+    const values = [];
+
+    for (let i = dataPoints - 1; i >= 0; i--) {
+      const date = new Date();
+      date.setDate(date.getDate() - i);
+      labels.push(date.toLocaleDateString());
+      values.push(Math.floor(Math.random() * 1000) + 100);
+    }
+
+    return {
+      labels,
+      datasets: [{
+        label: widget.title,
+        data: values,
+        borderColor: configuration.colors?.[0] || '#3B82F6',
+        backgroundColor: chartType === 'area' ? configuration.colors?.[0] + '20' : configuration.colors?.[0] || '#3B82F6'
+      }]
+    };
+  }
+
+  /**
+   * Generate mock metric data for preview
+   */
+  private async generateMockMetricData(widget: any): Promise<any> {
+    const mockValue = Math.floor(Math.random() * 10000) + 1000;
+    const mockChange = (Math.random() - 0.5) * 20; // -10% to +10%
+    
+    return {
+      value: mockValue.toLocaleString(),
+      change: mockChange.toFixed(1) + '%',
+      trend: mockChange > 0 ? 'up' : 'down',
+      label: widget.title
+    };
+  }
+
+  /**
+   * Generate mock table data for preview
+   */
+  private async generateMockTableData(widget: any): Promise<any> {
+    const headers = ['Date', 'Metric', 'Value', 'Change'];
+    const rows = [];
+    
+    for (let i = 0; i < 10; i++) {
+      const date = new Date();
+      date.setDate(date.getDate() - i);
+      rows.push([
+        date.toLocaleDateString(),
+        `Sample Metric ${i + 1}`,
+        (Math.random() * 1000).toFixed(0),
+        (Math.random() * 20 - 10).toFixed(1) + '%'
+      ]);
+    }
+
+    return { headers, rows };
+  }
 }
 
 export const exportService = new ExportService();

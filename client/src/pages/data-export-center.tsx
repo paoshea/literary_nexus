@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
@@ -30,7 +31,11 @@ import {
   Trash2,
   Eye,
   Share2,
-  Copy
+  Copy,
+  TrendingUp,
+  TrendingDown,
+  Table,
+  Target
 } from 'lucide-react';
 
 interface ExportTemplate {
@@ -70,16 +75,23 @@ interface ScheduledReport {
   lastRun?: string;
 }
 
+interface TemplatesResponse {
+  userTemplates: ExportTemplate[];
+  publicTemplates: ExportTemplate[];
+}
+
 export default function DataExportCenter() {
   const { user, isAuthenticated, isLoading } = useAuth();
   const [selectedTemplate, setSelectedTemplate] = useState<ExportTemplate | null>(null);
   const [exportFormat, setExportFormat] = useState<'pdf' | 'excel' | 'csv'>('pdf');
   const [timeRange, setTimeRange] = useState('30d');
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [previewData, setPreviewData] = useState<any>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   // Fetch export templates
-  const { data: templatesData = { userTemplates: [], publicTemplates: [] }, isLoading: templatesLoading } = useQuery({
+  const { data: templatesData = { userTemplates: [], publicTemplates: [] }, isLoading: templatesLoading } = useQuery<TemplatesResponse>({
     queryKey: ['/api/export/templates'],
     enabled: isAuthenticated,
   });
@@ -138,6 +150,90 @@ export default function DataExportCenter() {
       });
     },
   });
+
+  // Fetch custom reports
+  const { data: customReports = [], isLoading: customReportsLoading } = useQuery({
+    queryKey: ['/api/export/custom-reports'],
+    enabled: isAuthenticated,
+  });
+
+  // Save custom report mutation
+  const saveCustomReportMutation = useMutation({
+    mutationFn: async (reportData: any) => {
+      return await apiRequest('POST', '/api/export/custom-reports', {
+        name: reportData.name,
+        description: reportData.description || 'Custom report created with drag-and-drop builder',
+        reportConfig: {
+          name: reportData.name,
+          widgets: reportData.widgets
+        },
+        isShared: false,
+        accessLevel: 'private'
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Report Saved",
+        description: "Your custom report has been saved successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/export/custom-reports'] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Save Failed",
+        description: "Failed to save custom report. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Preview custom report mutation
+  const previewCustomReportMutation = useMutation({
+    mutationFn: async (reportData: any) => {
+      return await apiRequest('POST', '/api/export/custom-reports/preview', reportData);
+    },
+    onSuccess: (data) => {
+      console.log('Preview data:', data);
+      setPreviewData(data);
+      setShowPreviewModal(true);
+      toast({
+        title: "Report Preview Generated",
+        description: "Your custom report preview is ready.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Preview Failed",
+        description: "Failed to generate report preview. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Handlers for custom report builder
+  const handleSaveCustomReport = (reportData: any) => {
+    if (!reportData.name) {
+      toast({
+        title: "Name Required",
+        description: "Please enter a name for your custom report.",
+        variant: "destructive",
+      });
+      return;
+    }
+    saveCustomReportMutation.mutate(reportData);
+  };
+
+  const handlePreviewCustomReport = (reportData: any) => {
+    if (!reportData.widgets || reportData.widgets.length === 0) {
+      toast({
+        title: "No Widgets",
+        description: "Please add some widgets to your report before previewing.",
+        variant: "destructive",
+      });
+      return;
+    }
+    previewCustomReportMutation.mutate(reportData);
+  };
 
   const handleQuickExport = async () => {
     if (!selectedTemplate) {
@@ -606,25 +702,136 @@ export default function DataExportCenter() {
             </CardHeader>
             <CardContent className="p-2 sm:p-4 lg:p-0">
               <CustomReportBuilder
-                onSave={(reportData) => {
-                  console.log('Saving custom report:', reportData);
-                  toast({
-                    title: "Report Saved",
-                    description: "Your custom report has been saved successfully.",
-                  });
-                }}
-                onPreview={(reportData) => {
-                  console.log('Previewing custom report:', reportData);
-                  toast({
-                    title: "Report Preview",
-                    description: "Preview functionality will be available soon.",
-                  });
-                }}
+                onSave={handleSaveCustomReport}
+                onPreview={handlePreviewCustomReport}
               />
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Preview Modal */}
+      <Dialog open={showPreviewModal} onOpenChange={setShowPreviewModal}>
+        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Custom Report Preview</DialogTitle>
+            <DialogDescription>
+              {previewData?.title} - Generated at {new Date(previewData?.generatedAt).toLocaleString()}
+            </DialogDescription>
+          </DialogHeader>
+          
+          {previewData && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {previewData.widgets?.map((widget: any) => (
+                  <Card key={widget.id} className="p-4">
+                    <div className="flex items-center gap-2 mb-4">
+                      {widget.type === 'chart' && <BarChart3 className="w-4 h-4" />}
+                      {widget.type === 'metric' && <Target className="w-4 h-4" />}
+                      {widget.type === 'table' && <Table className="w-4 h-4" />}
+                      {widget.type === 'text' && <FileText className="w-4 h-4" />}
+                      <h3 className="font-medium">{widget.title}</h3>
+                    </div>
+                    
+                    {/* Chart Widget Preview */}
+                    {widget.type === 'chart' && widget.chartData && (
+                      <div className="space-y-2">
+                        <div className="h-32 bg-gray-50 rounded flex items-center justify-center">
+                          <div className="text-center text-sm text-muted-foreground">
+                            <BarChart3 className="w-8 h-8 mx-auto mb-2" />
+                            Chart: {widget.chartData.datasets[0]?.label}
+                            <div className="text-xs mt-1">
+                              {widget.chartData.labels?.length} data points
+                            </div>
+                          </div>
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          Data Source: {widget.dataSource}
+                        </div>
+                      </div>
+                    )}
+                    
+                    {/* Metric Widget Preview */}
+                    {widget.type === 'metric' && widget.metricData && (
+                      <div className="text-center space-y-2">
+                        <div className="text-2xl font-bold">{widget.metricData.value}</div>
+                        <div className={`flex items-center justify-center gap-1 text-sm ${
+                          widget.metricData.trend === 'up' ? 'text-green-600' : 'text-red-600'
+                        }`}>
+                          {widget.metricData.trend === 'up' ? 
+                            <TrendingUp className="w-4 h-4" /> : 
+                            <TrendingDown className="w-4 h-4" />
+                          }
+                          {widget.metricData.change}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {widget.metricData.label}
+                        </div>
+                      </div>
+                    )}
+                    
+                    {/* Table Widget Preview */}
+                    {widget.type === 'table' && widget.tableData && (
+                      <div className="space-y-2">
+                        <div className="text-xs text-muted-foreground mb-2">
+                          {widget.tableData.rows?.length} rows × {widget.tableData.headers?.length} columns
+                        </div>
+                        <div className="max-h-32 overflow-y-auto">
+                          <table className="w-full text-xs">
+                            <thead>
+                              <tr className="border-b">
+                                {widget.tableData.headers?.slice(0, 3).map((header: string, i: number) => (
+                                  <th key={i} className="text-left p-1 font-medium">{header}</th>
+                                ))}
+                                {widget.tableData.headers?.length > 3 && <th className="text-left p-1 font-medium">...</th>}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {widget.tableData.rows?.slice(0, 3).map((row: any[], i: number) => (
+                                <tr key={i} className="border-b">
+                                  {row.slice(0, 3).map((cell: any, j: number) => (
+                                    <td key={j} className="p-1">{cell}</td>
+                                  ))}
+                                  {row.length > 3 && <td className="p-1">...</td>}
+                                </tr>
+                              ))}
+                              {widget.tableData.rows?.length > 3 && (
+                                <tr><td colSpan={4} className="p-1 text-center">...</td></tr>
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {/* Text Widget Preview */}
+                    {widget.type === 'text' && (
+                      <div className="space-y-2">
+                        <div className="p-3 bg-gray-50 rounded text-sm">
+                          {widget.textContent}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          Text Block
+                        </div>
+                      </div>
+                    )}
+                  </Card>
+                ))}
+              </div>
+              
+              <div className="flex justify-end gap-2 pt-4">
+                <Button variant="outline" onClick={() => setShowPreviewModal(false)}>
+                  Close Preview
+                </Button>
+                <Button>
+                  <Download className="w-4 h-4 mr-2" />
+                  Export Report
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

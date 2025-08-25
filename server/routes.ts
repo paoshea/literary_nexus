@@ -480,6 +480,120 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Create export template
+  app.post('/api/export/templates', isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const userId = (req as any).user.id;
+      const templateData = {
+        ...req.body,
+        createdBy: userId
+      };
+      
+      const template = await exportService.createTemplate(templateData);
+      res.json(template);
+    } catch (error) {
+      console.error('Error creating export template:', error);
+      res.status(500).json({ message: 'Failed to create export template' });
+    }
+  });
+
+  // Update export template
+  app.put('/api/export/templates/:templateId', isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const templateId = parseInt(req.params.templateId);
+      const userId = (req as any).user.id;
+      
+      const template = await exportService.updateTemplate(templateId, req.body, userId);
+      res.json(template);
+    } catch (error) {
+      console.error('Error updating export template:', error);
+      res.status(500).json({ message: 'Failed to update export template' });
+    }
+  });
+
+  // Delete export template
+  app.delete('/api/export/templates/:templateId', isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const templateId = parseInt(req.params.templateId);
+      const userId = (req as any).user.id;
+      
+      await exportService.deleteTemplate(templateId, userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error deleting export template:', error);
+      res.status(500).json({ message: 'Failed to delete export template' });
+    }
+  });
+
+  // Create custom report
+  app.post('/api/export/custom-reports', isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const userId = (req as any).user.id;
+      const reportData = {
+        ...req.body,
+        userId
+      };
+      
+      const report = await exportService.createCustomReport(reportData);
+      res.json(report);
+    } catch (error) {
+      console.error('Error creating custom report:', error);
+      res.status(500).json({ message: 'Failed to create custom report' });
+    }
+  });
+
+  // Get user custom reports
+  app.get('/api/export/custom-reports', isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const userId = (req as any).user.id;
+      const reports = await exportService.getUserCustomReports(userId);
+      res.json(reports);
+    } catch (error) {
+      console.error('Error fetching custom reports:', error);
+      res.status(500).json({ message: 'Failed to fetch custom reports' });
+    }
+  });
+
+  // Update custom report
+  app.put('/api/export/custom-reports/:reportId', isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const reportId = parseInt(req.params.reportId);
+      const userId = (req as any).user.id;
+      
+      const report = await exportService.updateCustomReport(reportId, req.body, userId);
+      res.json(report);
+    } catch (error) {
+      console.error('Error updating custom report:', error);
+      res.status(500).json({ message: 'Failed to update custom report' });
+    }
+  });
+
+  // Delete custom report
+  app.delete('/api/export/custom-reports/:reportId', isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const reportId = parseInt(req.params.reportId);
+      const userId = (req as any).user.id;
+      
+      await exportService.deleteCustomReport(reportId, userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error deleting custom report:', error);
+      res.status(500).json({ message: 'Failed to delete custom report' });
+    }
+  });
+
+  // Preview custom report
+  app.post('/api/export/custom-reports/preview', isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const userId = (req as any).user.id;
+      const previewData = await exportService.previewCustomReport(req.body, userId);
+      res.json(previewData);
+    } catch (error) {
+      console.error('Error previewing custom report:', error);
+      res.status(500).json({ message: 'Failed to preview custom report' });
+    }
+  });
+
   // Export API for third-party business intelligence
   app.get('/api/export/data/platform-analytics', isAuthenticated, async (req: Request, res: Response) => {
     try {
