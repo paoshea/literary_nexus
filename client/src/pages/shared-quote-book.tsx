@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { BookOpen, Heart, Users, Calendar, ArrowLeft, ExternalLink } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { QuoteReactions } from "@/components/QuoteReactions";
+import { ExpandableQuoteCard } from "@/components/expandable-quote-card";
 
 interface SharedQuoteEntry {
   id: number;
@@ -191,7 +192,7 @@ export default function SharedQuoteBook() {
               >
                 <QuoteReactions
                   storyId={parseInt(bookId || '0')}
-                  storyType="shared-quote-book"
+                  storyType="photo-story"
                   quoteIndex={sharedBook.quotes.indexOf(quote)}
                   className="flex-shrink-0 justify-start sm:justify-end"
                 />

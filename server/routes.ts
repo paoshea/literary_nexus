@@ -5926,6 +5926,85 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Quote Reactions API endpoints
+  app.get('/api/quote-reactions/:storyType/:storyId/:quoteIndex', async (req: any, res) => {
+    try {
+      const { storyType, storyId, quoteIndex } = req.params;
+      
+      if (!['photo-story', 'published-story'].includes(storyType)) {
+        return res.status(400).json({ message: "Invalid story type" });
+      }
+
+      const reactions = await storage.getQuoteReactions(
+        storyType as 'photo-story' | 'published-story',
+        parseInt(storyId),
+        parseInt(quoteIndex)
+      );
+      
+      res.json(reactions);
+    } catch (error) {
+      console.error('Error fetching quote reactions:', error);
+      res.status(500).json({ message: "Failed to fetch quote reactions" });
+    }
+  });
+
+  app.get('/api/quote-reactions/user/:storyType/:storyId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      const { storyType, storyId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      if (!['photo-story', 'published-story'].includes(storyType)) {
+        return res.status(400).json({ message: "Invalid story type" });
+      }
+
+      const userReactions = await storage.getUserQuoteReactions(
+        storyType as 'photo-story' | 'published-story',
+        parseInt(storyId),
+        userId
+      );
+      
+      res.json(userReactions);
+    } catch (error) {
+      console.error('Error fetching user quote reactions:', error);
+      res.status(500).json({ message: "Failed to fetch user quote reactions" });
+    }
+  });
+
+  app.post('/api/quote-reactions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      const { photoStoryId, publishedStoryId, quoteIndex, emoji, emojiCode } = req.body;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      if (!photoStoryId && !publishedStoryId) {
+        return res.status(400).json({ message: "Either photoStoryId or publishedStoryId must be provided" });
+      }
+
+      const reactionData = {
+        userId,
+        emoji,
+        emojiCode,
+        quoteIndex,
+        photoStoryId: photoStoryId || undefined,
+        publishedStoryId: publishedStoryId || undefined,
+      };
+
+      const result = await storage.addOrRemoveQuoteReaction(reactionData);
+      
+      res.json(result);
+    } catch (error) {
+      console.error('Error adding/removing quote reaction:', error);
+      res.status(500).json({ message: "Failed to add/remove quote reaction" });
+    }
+  });
+
   app.post('/api/quote-books/:bookId/quotes/:quoteId/reactions', isAuthenticated, async (req: any, res) => {
     try {
       const userId = (req.user as any)?.id;

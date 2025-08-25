@@ -105,6 +105,7 @@ import {
   dashboardWidgets,
   dashboardShares,
   dashboardViews,
+  quoteReactions,
   type User,
   type WritingGoal,
   type InsertWritingGoal,
@@ -174,6 +175,8 @@ import {
   type InsertAiUsageLog,
   type EmojiReaction,
   type InsertEmojiReaction,
+  type QuoteReaction,
+  type InsertQuoteReaction,
   type QASession,
   type InsertQASession,
   type QAParticipant,
@@ -6054,6 +6057,130 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       console.error('Error creating quote comment:', error);
       throw error;
+    }
+  }
+
+  // Quote Reactions operations
+  async getQuoteReactions(storyType: 'photo-story' | 'published-story', storyId: number, quoteIndex: number): Promise<any> {
+    try {
+      const reactions = await db
+        .select({
+          id: quoteReactions.id,
+          emoji: quoteReactions.emoji,
+          emojiCode: quoteReactions.emojiCode,
+          userId: quoteReactions.userId,
+          createdAt: quoteReactions.createdAt,
+          userName: sql<string>`CONCAT(${users.firstName}, ' ', ${users.lastName})`.as('userName')
+        })
+        .from(quoteReactions)
+        .leftJoin(users, eq(quoteReactions.userId, users.id))
+        .where(
+          and(
+            storyType === 'photo-story' 
+              ? eq(quoteReactions.photoStoryId, storyId)
+              : eq(quoteReactions.publishedStoryId, storyId),
+            eq(quoteReactions.quoteIndex, quoteIndex)
+          )
+        )
+        .orderBy(desc(quoteReactions.createdAt));
+
+      // Group reactions by emoji
+      const groupedReactions = reactions.reduce((acc: any, reaction: any) => {
+        if (!acc[reaction.emojiCode]) {
+          acc[reaction.emojiCode] = {
+            emoji: reaction.emoji,
+            emojiCode: reaction.emojiCode,
+            count: 0,
+            users: []
+          };
+        }
+        acc[reaction.emojiCode].count++;
+        acc[reaction.emojiCode].users.push({
+          userId: reaction.userId,
+          userName: reaction.userName,
+          createdAt: reaction.createdAt
+        });
+        return acc;
+      }, {});
+
+      return { reactions: Object.values(groupedReactions) };
+    } catch (error) {
+      console.error('Error fetching quote reactions:', error);
+      throw new Error('Failed to fetch quote reactions');
+    }
+  }
+
+  async getUserQuoteReactions(storyType: 'photo-story' | 'published-story', storyId: number, userId: string): Promise<any> {
+    try {
+      const reactions = await db
+        .select()
+        .from(quoteReactions)
+        .where(
+          and(
+            storyType === 'photo-story'
+              ? eq(quoteReactions.photoStoryId, storyId)
+              : eq(quoteReactions.publishedStoryId, storyId),
+            eq(quoteReactions.userId, userId)
+          )
+        )
+        .orderBy(desc(quoteReactions.createdAt));
+
+      // Group by quote index
+      const groupedByQuote = reactions.reduce((acc: any, reaction: any) => {
+        if (!acc[reaction.quoteIndex]) {
+          acc[reaction.quoteIndex] = [];
+        }
+        acc[reaction.quoteIndex].push({
+          id: reaction.id,
+          emoji: reaction.emoji,
+          emojiCode: reaction.emojiCode,
+          createdAt: reaction.createdAt
+        });
+        return acc;
+      }, {});
+
+      return { userReactions: groupedByQuote };
+    } catch (error) {
+      console.error('Error fetching user quote reactions:', error);
+      throw new Error('Failed to fetch user quote reactions');
+    }
+  }
+
+  async addOrRemoveQuoteReaction(reactionData: InsertQuoteReaction): Promise<any> {
+    try {
+      // Check if reaction already exists
+      const existing = await db
+        .select()
+        .from(quoteReactions)
+        .where(
+          and(
+            reactionData.photoStoryId 
+              ? eq(quoteReactions.photoStoryId, reactionData.photoStoryId)
+              : eq(quoteReactions.publishedStoryId, reactionData.publishedStoryId!),
+            eq(quoteReactions.quoteIndex, reactionData.quoteIndex),
+            eq(quoteReactions.userId, reactionData.userId),
+            eq(quoteReactions.emojiCode, reactionData.emojiCode)
+          )
+        )
+        .limit(1);
+
+      if (existing.length > 0) {
+        // Remove existing reaction
+        await db
+          .delete(quoteReactions)
+          .where(eq(quoteReactions.id, existing[0].id));
+        return { action: 'removed', success: true };
+      } else {
+        // Add new reaction
+        const [newReaction] = await db
+          .insert(quoteReactions)
+          .values(reactionData)
+          .returning();
+        return { action: 'added', success: true, reaction: newReaction };
+      }
+    } catch (error) {
+      console.error('Error adding/removing quote reaction:', error);
+      throw new Error('Failed to add/remove quote reaction');
     }
   }
 
