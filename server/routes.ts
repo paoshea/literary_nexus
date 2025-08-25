@@ -6439,6 +6439,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Book Clubs Statistics API - Real-time data for dashboard
+  app.get('/api/book-clubs/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const stats = await storage.getBookClubsStats(userId);
+      res.json(stats);
+    } catch (error) {
+      console.error('Error fetching book club stats:', error);
+      res.status(500).json({ error: 'Failed to fetch statistics' });
+    }
+  });
+
   app.get('/api/book-clubs/:id/members', isAuthenticated, async (req: any, res) => {
     try {
       const clubId = parseInt(req.params.id);

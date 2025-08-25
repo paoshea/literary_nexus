@@ -24,7 +24,7 @@ import {
   Sparkles
 } from "lucide-react";
 import { DynamicStreakCelebration } from "@/components/dynamic-streak-celebration";
-import { BookClubsQuickAccess } from "@/components/book-clubs-quick-access";
+import { BookClubsStats } from "@/components/book-clubs-stats";
 
 export default function Home() {
   const { user } = useAuth();
@@ -508,9 +508,9 @@ export default function Home() {
           </Card>
         </div>
 
-        {/* Book Clubs Quick Access - Featured Integration */}
+        {/* Book Clubs Dynamic Stats - Database-Driven */}
         <div className="lg:col-span-2 xl:col-span-1">
-          <BookClubsQuickAccess />
+          <BookClubsStats />
         </div>
 
         </div>

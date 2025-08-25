@@ -8,6 +8,7 @@ import { FoundingClubInitializer } from "@/components/founding-club-initializer"
 import { BookClubCreationForm } from "@/components/book-club-creation-form";
 import { ReadingCoordination } from "@/components/reading-coordination";
 import { VirtualEvents } from "@/components/virtual-events";
+import { DynamicBookClubsShowcase } from "@/components/dynamic-book-clubs-showcase";
 import { 
   Users, 
   BookOpen, 
@@ -184,7 +185,7 @@ export default function BookClubsPage() {
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="clubs">Browse Clubs</TabsTrigger>
+          <TabsTrigger value="browse">Browse Clubs</TabsTrigger>
           <TabsTrigger value="management">Manage Clubs</TabsTrigger>
         </TabsList>
 
@@ -358,8 +359,66 @@ export default function BookClubsPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="clubs" className="space-y-6">
-          <BookClubsManagement />
+        <TabsContent value="browse" className="space-y-6">
+          <div className="flex justify-between items-center">
+            <div>
+              <h2 className="text-2xl font-bold">Discover Book Clubs</h2>
+              <p className="text-muted-foreground">Find the perfect reading community for you</p>
+            </div>
+            <Button>
+              <Users className="h-4 w-4 mr-2" />
+              Create Club
+            </Button>
+          </div>
+
+          {/* Dynamic Book Clubs Showcase - Real Database Data */}
+          <DynamicBookClubsShowcase 
+            showCreateClub={true}
+            maxClubs={12}
+            title="Featured Book Clubs"
+          />
+
+          {/* Filters and Search */}
+          <Card>
+            <CardContent className="p-6">
+              <h4 className="font-semibold mb-4">Filter Clubs</h4>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Category</label>
+                  <Select>
+                    <SelectTrigger>
+                      <SelectValue placeholder="All Categories" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="fiction">Fiction</SelectItem>
+                      <SelectItem value="non-fiction">Non-Fiction</SelectItem>
+                      <SelectItem value="mystery">Mystery</SelectItem>
+                      <SelectItem value="sci-fi">Science Fiction</SelectItem>
+                      <SelectItem value="romance">Romance</SelectItem>
+                      <SelectItem value="classics">Classics</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Privacy</label>
+                  <Select>
+                    <SelectTrigger>
+                      <SelectValue placeholder="All Types" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="public">Public</SelectItem>
+                      <SelectItem value="private">Private</SelectItem>
+                      <SelectItem value="invite-only">Invite Only</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Search</label>
+                  <Input placeholder="Search clubs..." />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="management" className="space-y-6">
