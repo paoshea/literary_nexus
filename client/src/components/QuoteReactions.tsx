@@ -81,7 +81,10 @@ export function QuoteReactions({ storyId, storyType, quoteIndex, className }: Qu
   const userQuoteReactions = userReactions[quoteIndex] || [];
   
   // Debug the quote index and user reactions
-  console.log(`QuoteReactions Debug - quoteIndex: ${quoteIndex}, userReactions keys:`, Object.keys(userReactions), 'userQuoteReactions:', userQuoteReactions);
+  console.log(`QuoteReactions Debug - quoteIndex: ${quoteIndex}`);
+  console.log('userReactions keys:', Object.keys(userReactions));
+  console.log('full userReactions object:', userReactions);
+  console.log('userQuoteReactions for this quote:', userQuoteReactions);
 
   const handleEmojiClick = (emoji: string, emojiCode: string) => {
     console.log('handleEmojiClick called:', { emoji, emojiCode, storyId, storyType, quoteIndex });
