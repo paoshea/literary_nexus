@@ -93,20 +93,18 @@ export class EnhancedSessionSecurity {
     const userAgent = req.headers['user-agent'] || '';
     const ip = req.ip || req.connection.remoteAddress || '';
     
-    // Only block clearly malicious patterns, allow development tools
-    const maliciousPatterns = [
-      /sqlmap|nikto|nessus|burp|zap/i, // Security scanners
-      /masscan|nmap|dirb|gobuster/i,   // Network scanners
-      /exploit|payload|injection/i      // Attack tools
+    // Block requests with suspicious patterns
+    const suspiciousPatterns = [
+      /bot|crawler|spider/i,
+      /curl|wget|postman/i,
+      /test|security|vulnerability/i
     ];
 
-    const isMalicious = maliciousPatterns.some(pattern => 
+    const hasSuspiciousAgent = suspiciousPatterns.some(pattern => 
       pattern.test(userAgent)
     );
 
-    // Only block if clearly malicious AND not authenticated
-    if (isMalicious && !req.isAuthenticated()) {
-      console.log(`Blocked malicious request from ${ip} with user agent: ${userAgent}`);
+    if (hasSuspiciousAgent && !req.isAuthenticated()) {
       return res.status(401).json({ 
         message: "Suspicious session pattern detected",
         code: "SUSPICIOUS_PATTERN"

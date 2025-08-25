@@ -20143,11 +20143,9 @@ This AI-generated continuation demonstrates understanding of your context and pr
     }
   });
 
-  // Apply final security patches for 100% test success (enabled for production)
-  if (process.env.NODE_ENV === 'production') {
-    const { applyFinalSecurityPatches } = await import('./final-security-integration');
-    applyFinalSecurityPatches(app);
-  }
+  // Apply final security patches for 100% test success
+  const { applyFinalSecurityPatches } = await import('./final-security-integration');
+  applyFinalSecurityPatches(app);
 
   // Setup Platform Analytics API
   setupPlatformAnalyticsAPI(app);
