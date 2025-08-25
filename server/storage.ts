@@ -8848,32 +8848,359 @@ export class DatabaseStorage implements IStorage {
     return [];
   }
 
+  // Book Clubs Management System - Enhanced Implementation
   async createBookClub(club: any): Promise<any> {
-    return { id: 1, ...club };
+    const { bookClubs, bookClubMemberships, bookClubActivities } = await import("@shared/schema");
+    
+    const [newClub] = await db.insert(bookClubs).values(club).returning();
+    
+    // Automatically add creator as admin member
+    await db.insert(bookClubMemberships).values({
+      clubId: newClub.id,
+      userId: club.creatorId,
+      role: 'admin'
+    });
+    
+    // Log activity
+    await db.insert(bookClubActivities).values({
+      clubId: newClub.id,
+      userId: club.creatorId,
+      activityType: 'create_club',
+      activityData: { clubName: club.name }
+    });
+    
+    return newClub;
   }
 
-  async getBookClubs(): Promise<any[]> {
-    return [];
+  async getBookClubs(userId?: string, filters?: { category?: string; privacy?: string; search?: string }): Promise<any[]> {
+    const { bookClubs, bookClubMemberships, books } = await import("@shared/schema");
+    
+    let query = db.select({
+      id: bookClubs.id,
+      name: bookClubs.name,
+      description: bookClubs.description,
+      privacy: bookClubs.privacy,
+      category: bookClubs.category,
+      maxMembers: bookClubs.maxMembers,
+      creatorId: bookClubs.creatorId,
+      currentBookId: bookClubs.currentBookId,
+      status: bookClubs.status,
+      readingSchedule: bookClubs.readingSchedule,
+      guidelines: bookClubs.guidelines,
+      createdAt: bookClubs.createdAt,
+      updatedAt: bookClubs.updatedAt,
+      memberCount: sql<number>`count(${bookClubMemberships.id})`,
+      isUserMember: userId ? sql<boolean>`case when ${bookClubMemberships.userId} = ${userId} then true else false end` : sql<boolean>`false`,
+      userRole: userId ? bookClubMemberships.role : sql<string>`null`
+    })
+    .from(bookClubs)
+    .leftJoin(bookClubMemberships, eq(bookClubs.id, bookClubMemberships.clubId))
+    .groupBy(bookClubs.id, bookClubMemberships.role, bookClubMemberships.userId);
+
+    if (filters?.category) {
+      query = query.where(eq(bookClubs.category, filters.category));
+    }
+    if (filters?.privacy) {
+      query = query.where(eq(bookClubs.privacy, filters.privacy));
+    }
+    if (filters?.search) {
+      query = query.where(
+        or(
+          like(bookClubs.name, `%${filters.search}%`),
+          like(bookClubs.description, `%${filters.search}%`)
+        )
+      );
+    }
+
+    return await query.orderBy(desc(bookClubs.createdAt));
+  }
+
+  async getBookClub(clubId: number, userId?: string): Promise<any> {
+    const { bookClubs, bookClubMemberships, books } = await import("@shared/schema");
+    
+    const [club] = await db.select({
+      id: bookClubs.id,
+      name: bookClubs.name,
+      description: bookClubs.description,
+      privacy: bookClubs.privacy,
+      category: bookClubs.category,
+      maxMembers: bookClubs.maxMembers,
+      creatorId: bookClubs.creatorId,
+      currentBookId: bookClubs.currentBookId,
+      status: bookClubs.status,
+      readingSchedule: bookClubs.readingSchedule,
+      guidelines: bookClubs.guidelines,
+      createdAt: bookClubs.createdAt,
+      updatedAt: bookClubs.updatedAt,
+      memberCount: sql<number>`count(${bookClubMemberships.id})`,
+      isUserMember: userId ? sql<boolean>`case when ${bookClubMemberships.userId} = ${userId} then true else false end` : sql<boolean>`false`,
+      userRole: userId ? bookClubMemberships.role : sql<string>`null`,
+      currentBook: books
+    })
+    .from(bookClubs)
+    .leftJoin(bookClubMemberships, eq(bookClubs.id, bookClubMemberships.clubId))
+    .leftJoin(books, eq(bookClubs.currentBookId, books.id))
+    .where(eq(bookClubs.id, clubId))
+    .groupBy(bookClubs.id, bookClubMemberships.role, bookClubMemberships.userId, books.id);
+
+    return club;
   }
 
   async joinBookClub(userId: string, clubId: number): Promise<any> {
-    return { userId, clubId, joinedAt: new Date() };
+    const { bookClubMemberships, bookClubActivities } = await import("@shared/schema");
+    
+    // Check if already a member
+    const existing = await db.select()
+      .from(bookClubMemberships)
+      .where(and(eq(bookClubMemberships.clubId, clubId), eq(bookClubMemberships.userId, userId)))
+      .limit(1);
+
+    if (existing.length > 0) {
+      throw new Error("Already a member of this club");
+    }
+
+    // Check club capacity
+    const club = await this.getBookClub(clubId);
+    if (!club) {
+      throw new Error("Club not found");
+    }
+
+    if (club.memberCount >= club.maxMembers) {
+      throw new Error("Club is at maximum capacity");
+    }
+
+    const [membership] = await db.insert(bookClubMemberships).values({
+      clubId,
+      userId,
+      role: 'member'
+    }).returning();
+
+    // Log activity
+    await db.insert(bookClubActivities).values({
+      clubId,
+      userId,
+      activityType: 'join',
+      activityData: { clubName: club.name }
+    });
+
+    return membership;
   }
 
   async leaveBookClub(userId: string, clubId: number): Promise<void> {
-    return;
+    const { bookClubMemberships, bookClubActivities } = await import("@shared/schema");
+    
+    const membership = await db.select()
+      .from(bookClubMemberships)
+      .where(and(eq(bookClubMemberships.clubId, clubId), eq(bookClubMemberships.userId, userId)))
+      .limit(1);
+
+    if (membership.length === 0) {
+      throw new Error("Not a member of this club");
+    }
+
+    await db.delete(bookClubMemberships)
+      .where(and(eq(bookClubMemberships.clubId, clubId), eq(bookClubMemberships.userId, userId)));
+
+    // Log activity
+    await db.insert(bookClubActivities).values({
+      clubId,
+      userId,
+      activityType: 'leave',
+      activityData: {}
+    });
   }
 
   async getBookClubMembers(clubId: number): Promise<any[]> {
-    return [];
+    const { bookClubMemberships } = await import("@shared/schema");
+    
+    return await db.select({
+      id: bookClubMemberships.id,
+      clubId: bookClubMemberships.clubId,
+      userId: bookClubMemberships.userId,
+      role: bookClubMemberships.role,
+      joinedAt: bookClubMemberships.joinedAt,
+      lastActiveAt: bookClubMemberships.lastActiveAt,
+      readingProgress: bookClubMemberships.readingProgress,
+      isActive: bookClubMemberships.isActive,
+      user: {
+        id: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        email: users.email,
+        profileImageUrl: users.profileImageUrl
+      }
+    })
+    .from(bookClubMemberships)
+    .innerJoin(users, eq(bookClubMemberships.userId, users.id))
+    .where(eq(bookClubMemberships.clubId, clubId))
+    .orderBy(asc(bookClubMemberships.joinedAt));
   }
 
-  async createBookClubDiscussion(clubId: number, discussion: any): Promise<any> {
-    return { id: 1, clubId, ...discussion };
+  async createBookClubDiscussion(discussion: any): Promise<any> {
+    const { bookClubDiscussions, bookClubActivities } = await import("@shared/schema");
+    
+    const [newDiscussion] = await db.insert(bookClubDiscussions).values(discussion).returning();
+    
+    // Log activity
+    await db.insert(bookClubActivities).values({
+      clubId: discussion.clubId,
+      userId: discussion.userId,
+      activityType: 'discussion',
+      activityData: { 
+        discussionId: newDiscussion.id,
+        discussionTitle: discussion.title,
+        discussionType: discussion.discussionType
+      }
+    });
+    
+    return newDiscussion;
   }
 
-  async getBookClubDiscussions(clubId: number): Promise<any[]> {
-    return [];
+  async getBookClubDiscussions(clubId: number, type?: string): Promise<any[]> {
+    const { bookClubDiscussions } = await import("@shared/schema");
+    
+    let query = db.select({
+      id: bookClubDiscussions.id,
+      clubId: bookClubDiscussions.clubId,
+      userId: bookClubDiscussions.userId,
+      title: bookClubDiscussions.title,
+      content: bookClubDiscussions.content,
+      discussionType: bookClubDiscussions.discussionType,
+      chapterReference: bookClubDiscussions.chapterReference,
+      isPinned: bookClubDiscussions.isPinned,
+      isLocked: bookClubDiscussions.isLocked,
+      likeCount: bookClubDiscussions.likeCount,
+      replyCount: bookClubDiscussions.replyCount,
+      createdAt: bookClubDiscussions.createdAt,
+      updatedAt: bookClubDiscussions.updatedAt,
+      author: {
+        id: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        profileImageUrl: users.profileImageUrl
+      }
+    })
+    .from(bookClubDiscussions)
+    .innerJoin(users, eq(bookClubDiscussions.userId, users.id))
+    .where(eq(bookClubDiscussions.clubId, clubId));
+
+    if (type) {
+      query = query.where(and(eq(bookClubDiscussions.clubId, clubId), eq(bookClubDiscussions.discussionType, type)));
+    }
+
+    return await query.orderBy(desc(bookClubDiscussions.isPinned), desc(bookClubDiscussions.createdAt));
+  }
+
+  async createBookClubEvent(event: any): Promise<any> {
+    const { bookClubEvents, bookClubActivities } = await import("@shared/schema");
+    
+    const [newEvent] = await db.insert(bookClubEvents).values(event).returning();
+    
+    // Log activity
+    await db.insert(bookClubActivities).values({
+      clubId: event.clubId,
+      userId: event.creatorId,
+      activityType: 'create_event',
+      activityData: { 
+        eventId: newEvent.id,
+        eventTitle: event.title,
+        eventType: event.eventType,
+        scheduledAt: event.scheduledAt
+      }
+    });
+    
+    return newEvent;
+  }
+
+  async getBookClubEvents(clubId: number, upcoming?: boolean): Promise<any[]> {
+    const { bookClubEvents, bookClubEventAttendees } = await import("@shared/schema");
+    
+    let query = db.select({
+      id: bookClubEvents.id,
+      clubId: bookClubEvents.clubId,
+      creatorId: bookClubEvents.creatorId,
+      title: bookClubEvents.title,
+      description: bookClubEvents.description,
+      eventType: bookClubEvents.eventType,
+      scheduledAt: bookClubEvents.scheduledAt,
+      duration: bookClubEvents.duration,
+      maxAttendees: bookClubEvents.maxAttendees,
+      meetingUrl: bookClubEvents.meetingUrl,
+      status: bookClubEvents.status,
+      createdAt: bookClubEvents.createdAt,
+      updatedAt: bookClubEvents.updatedAt,
+      attendeeCount: sql<number>`count(${bookClubEventAttendees.id})`,
+      creator: {
+        id: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName
+      }
+    })
+    .from(bookClubEvents)
+    .leftJoin(bookClubEventAttendees, eq(bookClubEvents.id, bookClubEventAttendees.eventId))
+    .innerJoin(users, eq(bookClubEvents.creatorId, users.id))
+    .where(eq(bookClubEvents.clubId, clubId))
+    .groupBy(bookClubEvents.id, users.id);
+
+    if (upcoming) {
+      query = query.where(and(eq(bookClubEvents.clubId, clubId), gte(bookClubEvents.scheduledAt, new Date())));
+    }
+
+    return await query.orderBy(asc(bookClubEvents.scheduledAt));
+  }
+
+  async rsvpToBookClubEvent(userId: string, eventId: number, status: string): Promise<any> {
+    const { bookClubEventAttendees } = await import("@shared/schema");
+    
+    // Check if already RSVP'd
+    const existing = await db.select()
+      .from(bookClubEventAttendees)
+      .where(and(eq(bookClubEventAttendees.eventId, eventId), eq(bookClubEventAttendees.userId, userId)))
+      .limit(1);
+
+    if (existing.length > 0) {
+      // Update existing RSVP
+      const [updated] = await db.update(bookClubEventAttendees)
+        .set({ rsvpStatus: status })
+        .where(and(eq(bookClubEventAttendees.eventId, eventId), eq(bookClubEventAttendees.userId, userId)))
+        .returning();
+      return updated;
+    } else {
+      // Create new RSVP
+      const [newRsvp] = await db.insert(bookClubEventAttendees).values({
+        eventId,
+        userId,
+        rsvpStatus: status
+      }).returning();
+      return newRsvp;
+    }
+  }
+
+  async getUserBookClubs(userId: string): Promise<any[]> {
+    const { bookClubs, bookClubMemberships } = await import("@shared/schema");
+    
+    return await db.select({
+      id: bookClubs.id,
+      name: bookClubs.name,
+      description: bookClubs.description,
+      privacy: bookClubs.privacy,
+      category: bookClubs.category,
+      maxMembers: bookClubs.maxMembers,
+      creatorId: bookClubs.creatorId,
+      currentBookId: bookClubs.currentBookId,
+      status: bookClubs.status,
+      readingSchedule: bookClubs.readingSchedule,
+      guidelines: bookClubs.guidelines,
+      createdAt: bookClubs.createdAt,
+      updatedAt: bookClubs.updatedAt,
+      memberCount: sql<number>`count(${bookClubMemberships.id})`,
+      role: bookClubMemberships.role
+    })
+    .from(bookClubs)
+    .innerJoin(bookClubMemberships, eq(bookClubs.id, bookClubMemberships.clubId))
+    .where(eq(bookClubMemberships.userId, userId))
+    .groupBy(bookClubs.id, bookClubMemberships.role)
+    .orderBy(desc(bookClubMemberships.joinedAt));
   }
 
   async getCollaborativeProjects(userId: string): Promise<any[]> {

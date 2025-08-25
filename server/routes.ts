@@ -6349,92 +6349,218 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Book Clubs Management Routes
-  app.get('/api/book-clubs', isAuthenticated, async (req, res) => {
+  // Book Clubs Management Routes - Comprehensive Implementation
+  app.get('/api/book-clubs', isAuthenticated, async (req: any, res) => {
     try {
-      const sampleClubs = [
-        {
-          id: 1,
-          name: "Classic Literature Society",
-          description: "Exploring timeless works of literature with passionate readers who appreciate the depth and beauty of classic novels.",
-          privacy: "public",
-          member_count: 28,
-          max_members: 50,
-          created_at: new Date().toISOString(),
-          creator_id: "user123",
-          current_book: {
-            id: 1,
-            title: "Pride and Prejudice",
-            author: "Jane Austen",
-            cover_url: "/book-covers/pride-prejudice.jpg"
-          },
-          reading_schedule: {
-            start_date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-            end_date: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000).toISOString(),
-            chapters_per_week: 3
-          },
-          status: "active",
-          category: "fiction",
-          is_member: true,
-          is_moderator: false,
-          member_role: "member"
-        },
-        {
-          id: 2,
-          name: "Sci-Fi Enthusiasts",
-          description: "Dive into futuristic worlds and explore the boundaries of science and imagination with fellow sci-fi lovers.",
-          privacy: "public",
-          member_count: 42,
-          max_members: 75,
-          created_at: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-          creator_id: "user456",
-          current_book: {
-            id: 2,
-            title: "Dune",
-            author: "Frank Herbert",
-            cover_url: "/book-covers/dune.jpg"
-          },
-          reading_schedule: {
-            start_date: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString(),
-            end_date: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
-            chapters_per_week: 2
-          },
-          status: "active",
-          category: "sci-fi",
-          is_member: false,
-          is_moderator: false
-        },
-        {
-          id: 3,
-          name: "Mystery & Thriller Club",
-          description: "Unravel mysteries and experience heart-pounding thrillers with readers who love suspense and plot twists.",
-          privacy: "invite_only",
-          member_count: 15,
-          max_members: 25,
-          created_at: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString(),
-          creator_id: "user789",
-          current_book: {
-            id: 3,
-            title: "The Girl with the Dragon Tattoo",
-            author: "Stieg Larsson",
-            cover_url: "/book-covers/dragon-tattoo.jpg"
-          },
-          reading_schedule: {
-            start_date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
-            end_date: new Date(Date.now() + 18 * 24 * 60 * 60 * 1000).toISOString(),
-            chapters_per_week: 4
-          },
-          status: "active",
-          category: "mystery",
-          is_member: true,
-          is_moderator: true,
-          member_role: "moderator"
-        }
-      ];
-      res.json(sampleClubs);
+      const { category, privacy, search } = req.query;
+      const userId = req.user?.id;
+      
+      const clubs = await storage.getBookClubs(userId, { category, privacy, search });
+      res.json(clubs);
     } catch (error) {
       console.error('Error fetching book clubs:', error);
       res.status(500).json({ error: 'Failed to fetch book clubs' });
+    }
+  });
+
+  app.get('/api/book-clubs/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const clubId = parseInt(req.params.id);
+      const userId = req.user?.id;
+      
+      const club = await storage.getBookClub(clubId, userId);
+      if (!club) {
+        return res.status(404).json({ error: 'Book club not found' });
+      }
+      
+      res.json(club);
+    } catch (error) {
+      console.error('Error fetching book club:', error);
+      res.status(500).json({ error: 'Failed to fetch book club' });
+    }
+  });
+
+  app.post('/api/book-clubs', isAuthenticated, async (req: any, res) => {
+    try {
+      const { name, description, privacy, category, maxMembers, guidelines } = req.body;
+      const userId = req.user?.id;
+      
+      if (!name || !description) {
+        return res.status(400).json({ error: 'Name and description are required' });
+      }
+      
+      const clubData = {
+        name,
+        description,
+        privacy: privacy || 'public',
+        category,
+        maxMembers: maxMembers || 50,
+        creatorId: userId,
+        guidelines
+      };
+      
+      const newClub = await storage.createBookClub(clubData);
+      res.status(201).json(newClub);
+    } catch (error) {
+      console.error('Error creating book club:', error);
+      res.status(500).json({ error: 'Failed to create book club' });
+    }
+  });
+
+  app.post('/api/book-clubs/:id/join', isAuthenticated, async (req: any, res) => {
+    try {
+      const clubId = parseInt(req.params.id);
+      const userId = req.user?.id;
+      
+      const membership = await storage.joinBookClub(userId, clubId);
+      res.json({ success: true, membership });
+    } catch (error) {
+      console.error('Error joining book club:', error);
+      if (error.message.includes('Already a member')) {
+        return res.status(400).json({ error: error.message });
+      }
+      if (error.message.includes('maximum capacity')) {
+        return res.status(400).json({ error: 'Club is at maximum capacity' });
+      }
+      res.status(500).json({ error: 'Failed to join book club' });
+    }
+  });
+
+  app.post('/api/book-clubs/:id/leave', isAuthenticated, async (req: any, res) => {
+    try {
+      const clubId = parseInt(req.params.id);
+      const userId = req.user?.id;
+      
+      await storage.leaveBookClub(userId, clubId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error leaving book club:', error);
+      res.status(500).json({ error: 'Failed to leave book club' });
+    }
+  });
+
+  app.get('/api/book-clubs/:id/members', isAuthenticated, async (req: any, res) => {
+    try {
+      const clubId = parseInt(req.params.id);
+      
+      const members = await storage.getBookClubMembers(clubId);
+      res.json(members);
+    } catch (error) {
+      console.error('Error fetching club members:', error);
+      res.status(500).json({ error: 'Failed to fetch club members' });
+    }
+  });
+
+  app.get('/api/book-clubs/:id/discussions', isAuthenticated, async (req: any, res) => {
+    try {
+      const clubId = parseInt(req.params.id);
+      const { type } = req.query;
+      
+      const discussions = await storage.getBookClubDiscussions(clubId, type);
+      res.json(discussions);
+    } catch (error) {
+      console.error('Error fetching discussions:', error);
+      res.status(500).json({ error: 'Failed to fetch discussions' });
+    }
+  });
+
+  app.post('/api/book-clubs/:id/discussions', isAuthenticated, async (req: any, res) => {
+    try {
+      const clubId = parseInt(req.params.id);
+      const { title, content, discussionType, chapterReference } = req.body;
+      const userId = req.user?.id;
+      
+      if (!title || !content) {
+        return res.status(400).json({ error: 'Title and content are required' });
+      }
+      
+      const discussionData = {
+        clubId,
+        userId,
+        title,
+        content,
+        discussionType: discussionType || 'general',
+        chapterReference
+      };
+      
+      const discussion = await storage.createBookClubDiscussion(discussionData);
+      res.status(201).json(discussion);
+    } catch (error) {
+      console.error('Error creating discussion:', error);
+      res.status(500).json({ error: 'Failed to create discussion' });
+    }
+  });
+
+  app.get('/api/book-clubs/:id/events', isAuthenticated, async (req: any, res) => {
+    try {
+      const clubId = parseInt(req.params.id);
+      const { upcoming } = req.query;
+      
+      const events = await storage.getBookClubEvents(clubId, upcoming === 'true');
+      res.json(events);
+    } catch (error) {
+      console.error('Error fetching events:', error);
+      res.status(500).json({ error: 'Failed to fetch events' });
+    }
+  });
+
+  app.post('/api/book-clubs/:id/events', isAuthenticated, async (req: any, res) => {
+    try {
+      const clubId = parseInt(req.params.id);
+      const { title, description, eventType, scheduledAt, duration, maxAttendees, meetingUrl } = req.body;
+      const userId = req.user?.id;
+      
+      if (!title || !eventType || !scheduledAt) {
+        return res.status(400).json({ error: 'Title, event type, and scheduled time are required' });
+      }
+      
+      const eventData = {
+        clubId,
+        creatorId: userId,
+        title,
+        description,
+        eventType,
+        scheduledAt: new Date(scheduledAt),
+        duration: duration || 60,
+        maxAttendees,
+        meetingUrl
+      };
+      
+      const event = await storage.createBookClubEvent(eventData);
+      res.status(201).json(event);
+    } catch (error) {
+      console.error('Error creating event:', error);
+      res.status(500).json({ error: 'Failed to create event' });
+    }
+  });
+
+  app.post('/api/book-club-events/:eventId/rsvp', isAuthenticated, async (req: any, res) => {
+    try {
+      const eventId = parseInt(req.params.eventId);
+      const { status } = req.body;
+      const userId = req.user?.id;
+      
+      if (!['attending', 'maybe', 'not_attending'].includes(status)) {
+        return res.status(400).json({ error: 'Invalid RSVP status' });
+      }
+      
+      const rsvp = await storage.rsvpToBookClubEvent(userId, eventId, status);
+      res.json(rsvp);
+    } catch (error) {
+      console.error('Error updating RSVP:', error);
+      res.status(500).json({ error: 'Failed to update RSVP' });
+    }
+  });
+
+  app.get('/api/user/book-clubs', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      
+      const userClubs = await storage.getUserBookClubs(userId);
+      res.json(userClubs);
+    } catch (error) {
+      console.error('Error fetching user book clubs:', error);
+      res.status(500).json({ error: 'Failed to fetch user book clubs' });
     }
   });
 

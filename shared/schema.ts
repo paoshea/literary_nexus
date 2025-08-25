@@ -3548,11 +3548,95 @@ export const collaborativeOperations = pgTable("collaborative_operations", {
   version: integer("version").notNull(),
 });
 
+// Book Clubs Management System
+export const bookClubs = pgTable("book_clubs", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  privacy: varchar("privacy").default("public"), // 'public', 'private', 'invite_only'
+  category: varchar("category"), // 'fiction', 'non-fiction', 'mystery', 'sci-fi', etc.
+  maxMembers: integer("max_members").default(50),
+  creatorId: varchar("creator_id").references(() => users.id).notNull(),
+  currentBookId: integer("current_book_id").references(() => books.id),
+  status: varchar("status").default("active"), // 'active', 'paused', 'completed'
+  readingSchedule: jsonb("reading_schedule"), // { start_date, end_date, chapters_per_week }
+  guidelines: text("guidelines"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const bookClubMemberships = pgTable("book_club_memberships", {
+  id: serial("id").primaryKey(),
+  clubId: integer("club_id").references(() => bookClubs.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  role: varchar("role").default("member"), // 'admin', 'moderator', 'member'
+  joinedAt: timestamp("joined_at").defaultNow(),
+  lastActiveAt: timestamp("last_active_at").defaultNow(),
+  readingProgress: integer("reading_progress").default(0), // percentage
+  isActive: boolean("is_active").default(true),
+}, (table) => [
+  unique().on(table.clubId, table.userId),
+]);
+
+export const bookClubDiscussions = pgTable("book_club_discussions", {
+  id: serial("id").primaryKey(),
+  clubId: integer("club_id").references(() => bookClubs.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  title: varchar("title").notNull(),
+  content: text("content").notNull(),
+  discussionType: varchar("discussion_type").default("general"), // 'general', 'chapter', 'spoiler', 'announcement'
+  chapterReference: varchar("chapter_reference"), // e.g., "Chapter 5"
+  isPinned: boolean("is_pinned").default(false),
+  isLocked: boolean("is_locked").default(false),
+  likeCount: integer("like_count").default(0),
+  replyCount: integer("reply_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const bookClubReplies = pgTable("book_club_replies", {
+  id: serial("id").primaryKey(),
+  discussionId: integer("discussion_id").references(() => bookClubDiscussions.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  content: text("content").notNull(),
+  parentReplyId: integer("parent_reply_id"), // for nested replies
+  likeCount: integer("like_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const bookClubEvents = pgTable("book_club_events", {
+  id: serial("id").primaryKey(),
+  clubId: integer("club_id").references(() => bookClubs.id).notNull(),
+  creatorId: varchar("creator_id").references(() => users.id).notNull(),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  eventType: varchar("event_type").notNull(), // 'discussion', 'reading_marathon', 'author_qa', 'book_review'
+  scheduledAt: timestamp("scheduled_at").notNull(),
+  duration: integer("duration").default(60), // minutes
+  maxAttendees: integer("max_attendees"),
+  meetingUrl: varchar("meeting_url"),
+  status: varchar("status").default("scheduled"), // 'scheduled', 'live', 'completed', 'cancelled'
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const bookClubEventAttendees = pgTable("book_club_event_attendees", {
+  id: serial("id").primaryKey(),
+  eventId: integer("event_id").references(() => bookClubEvents.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  rsvpStatus: varchar("rsvp_status").default("attending"), // 'attending', 'maybe', 'not_attending'
+  attendedAt: timestamp("attended_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique().on(table.eventId, table.userId),
+]);
+
 export const bookClubActivities = pgTable("book_club_activities", {
   id: serial("id").primaryKey(),
-  clubId: integer("club_id").notNull(),
+  clubId: integer("club_id").references(() => bookClubs.id).notNull(),
   userId: varchar("user_id").references(() => users.id).notNull(),
-  activityType: varchar("activity_type").notNull(), // 'discussion', 'reading_progress', 'comment', 'join', 'leave'
+  activityType: varchar("activity_type").notNull(), // 'discussion', 'reading_progress', 'comment', 'join', 'leave', 'book_change'
   activityData: jsonb("activity_data"),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -3577,6 +3661,42 @@ export const insertInstantMessageSchema = createInsertSchema(instantMessages).om
 export const insertCollaborativeOperationSchema = createInsertSchema(collaborativeOperations).omit({
   id: true,
   timestamp: true,
+});
+
+// Book Clubs insert schemas
+export const insertBookClubSchema = createInsertSchema(bookClubs).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertBookClubMembershipSchema = createInsertSchema(bookClubMemberships).omit({
+  id: true,
+  joinedAt: true,
+  lastActiveAt: true,
+});
+
+export const insertBookClubDiscussionSchema = createInsertSchema(bookClubDiscussions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertBookClubReplySchema = createInsertSchema(bookClubReplies).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertBookClubEventSchema = createInsertSchema(bookClubEvents).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertBookClubEventAttendeeSchema = createInsertSchema(bookClubEventAttendees).omit({
+  id: true,
+  createdAt: true,
 });
 
 export const insertBookClubActivitySchema = createInsertSchema(bookClubActivities).omit({
@@ -3631,6 +3751,15 @@ export type PhotoStory = typeof photoStories.$inferSelect;
 export type PublishedPhotoStory = typeof publishedPhotoStories.$inferSelect;
 export type PublishedStoryView = typeof publishedStoryViews.$inferSelect;
 
+// Book Clubs types
+export type BookClub = typeof bookClubs.$inferSelect;
+export type BookClubMembership = typeof bookClubMemberships.$inferSelect;
+export type BookClubDiscussion = typeof bookClubDiscussions.$inferSelect;
+export type BookClubReply = typeof bookClubReplies.$inferSelect;
+export type BookClubEvent = typeof bookClubEvents.$inferSelect;
+export type BookClubEventAttendee = typeof bookClubEventAttendees.$inferSelect;
+export type BookClubActivity = typeof bookClubActivities.$inferSelect;
+
 export type InsertOrganization = z.infer<typeof insertOrganizationSchema>;
 export type InsertOrganizationMembership = z.infer<typeof insertOrganizationMembershipSchema>;
 // Duplicate insert types removed - definitions exist at line 1380-1387
@@ -3670,6 +3799,15 @@ export type ReadingPreferences = typeof readingPreferences.$inferSelect;
 export type InsertReadingPreferences = typeof readingPreferences.$inferInsert;
 export type InsertWritingSessionTimer = typeof writingSessionTimers.$inferInsert;
 export type InsertUserWritingStats = typeof userWritingStats.$inferInsert;
+
+// Book Clubs insert types
+export type InsertBookClub = z.infer<typeof insertBookClubSchema>;
+export type InsertBookClubMembership = z.infer<typeof insertBookClubMembershipSchema>;
+export type InsertBookClubDiscussion = z.infer<typeof insertBookClubDiscussionSchema>;
+export type InsertBookClubReply = z.infer<typeof insertBookClubReplySchema>;
+export type InsertBookClubEvent = z.infer<typeof insertBookClubEventSchema>;
+export type InsertBookClubEventAttendee = z.infer<typeof insertBookClubEventAttendeeSchema>;
+export type InsertBookClubActivity = z.infer<typeof insertBookClubActivitySchema>;
 
 // AI Assistant Favorites Types
 export type AiAssistantFavorite = typeof aiAssistantFavorites.$inferSelect;
