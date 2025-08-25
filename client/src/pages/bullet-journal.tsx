@@ -42,6 +42,7 @@ interface JournalEntry {
   entryDate: string;
   createdAt: string;
   isCompleted: boolean;
+  isFavorite: boolean;
 }
 
 interface Goal {
@@ -53,6 +54,8 @@ interface Goal {
   currentProgress: number;
   targetDate: string;
   isActive: boolean;
+  tags?: string[];
+  isFavorite?: boolean;
 }
 
 interface AIPrompt {
@@ -76,30 +79,30 @@ export default function BulletJournal() {
   const [thoughtOfTheDay, setThoughtOfTheDay] = useState('');
 
   // Gamification data
-  const { data: streakData } = useQuery({
+  const { data: streakData } = useQuery<{currentStreak: number}>({
     queryKey: ['/api/bullet-journal/streak'],
     enabled: !!user
   });
 
-  const { data: achievements } = useQuery({
+  const { data: achievements } = useQuery<{totalPoints: number}>({
     queryKey: ['/api/bullet-journal/achievements'],
     enabled: !!user
   });
 
   // Fetch journal entries
-  const { data: entries = [] } = useQuery({
+  const { data: entries = [] } = useQuery<JournalEntry[]>({
     queryKey: ['/api/bullet-journal/entries'],
     enabled: !!user
   });
 
   // Fetch goals
-  const { data: goals = [] } = useQuery({
+  const { data: goals = [] } = useQuery<Goal[]>({
     queryKey: ['/api/bullet-journal/goals'],
     enabled: !!user
   });
 
   // Fetch AI prompts
-  const { data: prompts = [] } = useQuery({
+  const { data: prompts = [] } = useQuery<AIPrompt[]>({
     queryKey: ['/api/bullet-journal/prompts'],
     enabled: !!user
   });
@@ -108,7 +111,7 @@ export default function BulletJournal() {
   useEffect(() => {
     const generateDailyThought = async () => {
       try {
-        const response = await apiRequest('/api/bullet-journal/daily-thought', 'POST', {});
+        const response = await apiRequest('/api/bullet-journal/daily-thought', 'POST', {}) as any;
         setThoughtOfTheDay(response.thought);
       } catch (error) {
         // Fallback to inspirational quotes if AI fails
@@ -282,7 +285,7 @@ export default function BulletJournal() {
       targetValue: newGoal.targetValue || 1,
       // Ensure targetDate is either null or a valid date string
       targetDate: newGoal.targetDate ? newGoal.targetDate : null,
-      tags: selectedGoalTags
+      tags: []
     };
     
     createGoalMutation.mutate(goalData);

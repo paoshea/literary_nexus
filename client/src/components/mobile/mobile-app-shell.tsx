@@ -22,7 +22,8 @@ import {
   WifiOff,
   Battery,
   RefreshCw,
-  Sparkles
+  Sparkles,
+  Target
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
@@ -87,9 +88,9 @@ export function MobileAppShell({ children }: MobileAppShellProps) {
   const navigationItems = [
     { path: '/', icon: Home, label: 'Home', requiresAuth: false },
     { path: '/dashboard', icon: TrendingUp, label: 'Dashboard', requiresAuth: true },
+    { path: '/bullet-journal', icon: Target, label: 'Journal', requiresAuth: true },
     { path: '/author-books', icon: Book, label: 'Books', requiresAuth: true },
     { path: '/community', icon: Users, label: 'Community', requiresAuth: true },
-    { path: '/search', icon: Search, label: 'Search', requiresAuth: false },
   ];
 
   const getActiveNavItem = () => {

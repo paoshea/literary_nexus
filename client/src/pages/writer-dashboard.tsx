@@ -265,12 +265,17 @@ export default function WriterDashboard() {
           <CardContent>
             <div className="space-y-3">
               <Link href="/bullet-journal" className="block">
-                <div className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors">
-                  <div>
-                    <h4 className="font-medium">Bullet Journal</h4>
-                    <p className="text-sm text-muted-foreground">Track ideas, goals, and progress</p>
+                <div className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors bg-gradient-to-r from-blue-50/50 to-purple-50/50 dark:from-blue-950/30 dark:to-purple-950/30 border-blue-200 dark:border-blue-800">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 flex items-center justify-center">
+                      <Target className="w-5 h-5 text-white" />
+                    </div>
+                    <div>
+                      <h4 className="font-medium text-blue-900 dark:text-blue-100">Bullet Journal</h4>
+                      <p className="text-sm text-blue-700 dark:text-blue-300">Track ideas, goals, and get AI-powered prompts</p>
+                    </div>
                   </div>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-4 h-4 text-blue-600" />
                 </div>
               </Link>
 

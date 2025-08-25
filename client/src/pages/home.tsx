@@ -21,7 +21,9 @@ import {
   Users, 
   BarChart3, 
   Plus, 
-  Sparkles
+  Sparkles,
+  Target,
+  PenTool
 } from "lucide-react";
 import { DynamicStreakCelebration } from "@/components/dynamic-streak-celebration";
 import { BookClubsStats } from "@/components/book-clubs-stats";
@@ -468,6 +470,28 @@ export default function Home() {
               </Link>
             </CardContent>
           </Card>
+
+          {/* Bullet Journal Quick Access Card */}
+          {user && (
+            <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
+              <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-50/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              <CardHeader className="relative z-10">
+                <div className="w-12 h-12 glass-widget bg-gradient-to-br from-blue-100/80 to-blue-200/60 rounded-xl shadow-lg flex items-center justify-center mb-4 group-hover:shadow-xl transition-all duration-300">
+                  <Target className="h-6 w-6 text-blue-600" />
+                </div>
+                <CardTitle className="font-display text-xl text-primary-amber mb-2">Bullet Journal</CardTitle>
+                <CardDescription className="font-body text-text-secondary">
+                  Track goals, entries, and get AI-powered prompts
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="relative z-10">
+                <Link href="/bullet-journal">
+                  <Button className="w-full glass-button touch-target font-body font-semibold">Open Journal</Button>
+                </Link>
+              </CardContent>
+            </Card>
+          )}
 
           <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
             <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
