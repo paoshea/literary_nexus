@@ -16767,6 +16767,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { entryType, content, tags } = req.body;
       const userId = (req.user as any)?.id;
+      const user = await storage.getUser(userId);
 
       const entryData = {
         userId,
@@ -16778,7 +16779,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       const newEntry = await storage.createBulletJournalEntry(entryData);
-      res.json(newEntry[0]);
+      
+      // Generate AI reflection for the entry (async, don't wait for completion)
+      try {
+        const { aiService } = await import("./ai-service");
+        const reflectionPrompt = `You just wrote in your bullet journal: "${content}". 
+        Provide a brief, encouraging AI reflection (1-2 sentences) that offers insight, 
+        motivation, or a thoughtful perspective on this entry. Be supportive and constructive.`;
+        
+        const aiReflection = await aiService.generateContent(user, {
+          draftText: reflectionPrompt,
+          expansionType: 'creative_writing',
+          styleOptions: {
+            tone: 'encouraging' as const,
+            complexity: 'simple' as const,
+          }
+        });
+        
+        console.log(`✨ Generated AI reflection for bullet journal entry ${newEntry[0].id}`);
+        
+        // Return entry with reflection
+        res.json({ ...newEntry[0], aiReflection: aiReflection.content });
+      } catch (aiError) {
+        console.log('AI reflection generation failed, returning entry without reflection:', aiError);
+        // Return entry even if AI reflection fails
+        res.json(newEntry[0]);
+      }
     } catch (error) {
       console.error("Error creating bullet journal entry:", error);
       res.status(500).json({ error: "Internal server error" });

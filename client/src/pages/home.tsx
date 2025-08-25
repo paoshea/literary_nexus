@@ -512,21 +512,65 @@ export default function Home() {
             </CardContent>
           </Card>
 
+          {/* Book Clubs Quick Access */}
+          {user && (
+            <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
+              <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+              <div className="absolute inset-0 bg-gradient-to-br from-indigo-50/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              <CardHeader className="relative z-10">
+                <div className="w-12 h-12 glass-widget bg-gradient-to-br from-indigo-100/80 to-indigo-200/60 rounded-xl shadow-lg flex items-center justify-center mb-4 group-hover:shadow-xl transition-all duration-300">
+                  <Users className="h-6 w-6 text-indigo-600" />
+                </div>
+                <CardTitle className="font-display text-xl text-primary-amber mb-2">Book Clubs</CardTitle>
+                <CardDescription className="font-body text-text-secondary">
+                  Join reading communities and discuss books
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="relative z-10">
+                <Link href="/book-clubs">
+                  <Button className="w-full glass-button touch-target font-body font-semibold">Explore Clubs</Button>
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* AI Writing Assistant Quick Access */}
+          {user && (
+            <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
+              <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
+              <div className="absolute inset-0 bg-gradient-to-br from-purple-50/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              <CardHeader className="relative z-10">
+                <div className="w-12 h-12 glass-widget bg-gradient-to-br from-purple-100/80 to-purple-200/60 rounded-xl shadow-lg flex items-center justify-center mb-4 group-hover:shadow-xl transition-all duration-300">
+                  <PenTool className="h-6 w-6 text-purple-600" />
+                </div>
+                <CardTitle className="font-display text-xl text-primary-amber mb-2">AI Writing Assistant</CardTitle>
+                <CardDescription className="font-body text-text-secondary">
+                  Get AI-powered writing help and suggestions
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="relative z-10">
+                <Link href="/ai-writing-assistant">
+                  <Button className="w-full glass-button touch-target font-body font-semibold">Start Writing</Button>
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+
           <Card className="glass-card group hover:glass-hover-effect content-reveal swipeable">
             <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
             <div className="absolute inset-0 bg-gradient-to-br from-cyan-50/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
             <CardHeader className="relative z-10">
               <div className="w-12 h-12 glass-widget bg-gradient-to-br from-cyan-100/80 to-cyan-200/60 rounded-xl shadow-lg flex items-center justify-center mb-4 group-hover:shadow-xl transition-all duration-300">
-                <Users className="h-6 w-6 text-cyan-600" />
+                <BarChart3 className="h-6 w-6 text-cyan-600" />
               </div>
-              <CardTitle className="font-display text-xl text-primary-amber mb-2">Community</CardTitle>
+              <CardTitle className="font-display text-xl text-primary-amber mb-2">Analytics</CardTitle>
               <CardDescription className="font-body text-text-secondary">
-                Connect with fellow readers and writers
+                Track your reading and writing progress
               </CardDescription>
             </CardHeader>
             <CardContent className="relative z-10">
-              <Link href="/community">
-                <Button className="w-full glass-button touch-target font-body font-semibold">Join Community</Button>
+              <Link href="/analytics-dashboard">
+                <Button className="w-full glass-button touch-target font-body font-semibold">View Analytics</Button>
               </Link>
             </CardContent>
           </Card>

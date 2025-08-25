@@ -139,6 +139,14 @@ export default function BulletJournal() {
     },
     onSuccess: (data) => {
       console.log('Entry created successfully:', data);
+      // Show AI reflection if generated
+      if (data.aiReflection) {
+        toast({
+          title: "✨ Nexus AI Reflection",
+          description: data.aiReflection,
+          duration: 8000,
+        });
+      }
       queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/entries'] });
       queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/streak'] });
       queryClient.invalidateQueries({ queryKey: ['/api/bullet-journal/achievements'] });
