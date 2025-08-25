@@ -208,7 +208,13 @@ export default function BookClubsPage() {
             {activeTab === "browse" && (
               <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
                 <DialogTrigger asChild>
-                  <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
+                  <Button 
+                    style={{ 
+                      backgroundColor: 'hsl(var(--primary))', 
+                      color: 'hsl(var(--primary-foreground))',
+                      border: 'none'
+                    }}
+                  >
                     <Plus className="h-4 w-4 mr-2" />
                     <span className="hidden sm:inline">Create Book Club</span>
                     <span className="sm:hidden">Create Club</span>
@@ -305,7 +311,13 @@ export default function BookClubsPage() {
             {activeTab === "my-clubs" && (
               <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
                 <DialogTrigger asChild>
-                  <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
+                  <Button 
+                    style={{ 
+                      backgroundColor: 'hsl(var(--primary))', 
+                      color: 'hsl(var(--primary-foreground))',
+                      border: 'none'
+                    }}
+                  >
                     <Plus className="h-4 w-4 mr-2" />
                     <span className="hidden sm:inline">Create Book Club</span>
                     <span className="sm:hidden">Create Club</span>
@@ -497,7 +509,14 @@ export default function BookClubsPage() {
                 <p className="text-muted-foreground mb-4">
                   {searchQuery ? "Try adjusting your search criteria" : "Be the first to create a book club!"}
                 </p>
-                <Button onClick={() => setIsCreateDialogOpen(true)} className="bg-primary text-primary-foreground hover:bg-primary/90">
+                <Button 
+                  onClick={() => setIsCreateDialogOpen(true)} 
+                  style={{ 
+                    backgroundColor: 'hsl(var(--primary))', 
+                    color: 'hsl(var(--primary-foreground))',
+                    border: 'none'
+                  }}
+                >
                   <Plus className="h-4 w-4 mr-2" />
                   Create First Club
                 </Button>
@@ -548,7 +567,12 @@ export default function BookClubsPage() {
                       <div className="flex gap-2">
                         {!club.isUserMember ? (
                           <Button 
-                            className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90" 
+                            className="flex-1" 
+                            style={{ 
+                              backgroundColor: 'hsl(var(--primary))', 
+                              color: 'hsl(var(--primary-foreground))',
+                              border: 'none'
+                            }}
                             onClick={() => joinClubMutation.mutate(club.id)}
                             disabled={joinClubMutation.isPending}
                           >
@@ -561,7 +585,15 @@ export default function BookClubsPage() {
                           </Badge>
                         )}
                         <Link href={`/book-clubs/${club.id}`}>
-                          <Button variant="outline" size="sm" className="bg-background text-foreground border-border hover:bg-muted">
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            style={{ 
+                              backgroundColor: 'hsl(var(--background))', 
+                              color: 'hsl(var(--foreground))',
+                              borderColor: 'hsl(var(--border))'
+                            }}
+                          >
                             <ArrowRight className="h-4 w-4" />
                           </Button>
                         </Link>
@@ -624,13 +656,28 @@ export default function BookClubsPage() {
 
                         <div className="flex gap-2">
                           <Link href={`/book-clubs/${club.id}`} className="flex-1">
-                            <Button className="w-full bg-primary text-primary-foreground hover:bg-primary/90">
+                            <Button 
+                              className="w-full"
+                              style={{ 
+                                backgroundColor: 'hsl(var(--primary))', 
+                                color: 'hsl(var(--primary-foreground))',
+                                border: 'none'
+                              }}
+                            >
                               View Club
                               <ArrowRight className="h-4 w-4 ml-1" />
                             </Button>
                           </Link>
                           {(club.userRole === 'admin' || club.userRole === 'moderator') && (
-                            <Button variant="outline" size="sm" className="bg-background text-foreground border-border hover:bg-muted">
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              style={{ 
+                                backgroundColor: 'hsl(var(--background))', 
+                                color: 'hsl(var(--foreground))',
+                                borderColor: 'hsl(var(--border))'
+                              }}
+                            >
                               <Settings className="h-4 w-4" />
                             </Button>
                           )}
@@ -647,7 +694,14 @@ export default function BookClubsPage() {
                   <p className="text-muted-foreground mb-4">
                     Join some book clubs to start your collaborative reading journey!
                   </p>
-                  <Button onClick={() => setActiveTab('browse')} className="bg-primary text-primary-foreground hover:bg-primary/90">
+                  <Button 
+                    onClick={() => setActiveTab('browse')} 
+                    style={{ 
+                      backgroundColor: 'hsl(var(--primary))', 
+                      color: 'hsl(var(--primary-foreground))',
+                      border: 'none'
+                    }}
+                  >
                     Browse Clubs
                   </Button>
                 </div>
