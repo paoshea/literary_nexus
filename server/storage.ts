@@ -8872,7 +8872,7 @@ export class DatabaseStorage implements IStorage {
     return newClub;
   }
 
-  async getBookClubs(userId?: string, filters?: { category?: string; privacy?: string; search?: string }): Promise<any[]> {
+  async getBookClubs(userId?: string | null, filters?: { category?: string; privacy?: string; search?: string }): Promise<any[]> {
     const { bookClubs, bookClubMemberships, books } = await import("@shared/schema");
     
     let query = db.select({

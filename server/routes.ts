@@ -6350,10 +6350,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Book Clubs Management Routes - Comprehensive Implementation
-  app.get('/api/book-clubs', isAuthenticated, async (req: any, res) => {
+  app.get('/api/book-clubs', async (req: any, res) => {
     try {
       const { category, privacy, search } = req.query;
-      const userId = req.user?.id;
+      const userId = req.user?.id || null; // Allow null for unauthenticated users
       
       const clubs = await storage.getBookClubs(userId, { category, privacy, search });
       res.json(clubs);

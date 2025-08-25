@@ -103,15 +103,41 @@ export function DynamicBookClubsShowcase({
   }
 
   if (error) {
+    const errorMessage = (error as any)?.message || 'Unknown error';
+    const isAuthError = errorMessage.includes('Unauthorized') || errorMessage.includes('401');
+    
     return (
       <div className="space-y-4">
         <h3 className="text-lg font-semibold">{title}</h3>
-        <Card className="border-red-200 bg-red-50">
+        <Card className="border-amber-200 bg-amber-50">
           <CardContent className="p-6 text-center">
-            <p className="text-red-600">Unable to load book clubs at the moment.</p>
-            <Button variant="outline" className="mt-2" onClick={() => window.location.reload()}>
-              Try Again
-            </Button>
+            {isAuthError ? (
+              <>
+                <Lock className="h-12 w-12 text-amber-600 mx-auto mb-4" />
+                <p className="text-amber-700 font-medium">Please sign in to view book clubs</p>
+                <p className="text-sm text-amber-600 mt-2">Join thousands of readers in our community</p>
+                <div className="flex gap-2 justify-center mt-4">
+                  <Link href="/login">
+                    <Button variant="outline" size="sm">
+                      Sign In
+                    </Button>
+                  </Link>
+                  <Link href="/signup">
+                    <Button size="sm">
+                      Join Free
+                    </Button>
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <>
+                <MessageCircle className="h-12 w-12 text-red-600 mx-auto mb-4" />
+                <p className="text-red-600">Unable to load book clubs at the moment.</p>
+                <Button variant="outline" className="mt-2" onClick={() => window.location.reload()}>
+                  Try Again
+                </Button>
+              </>
+            )}
           </CardContent>
         </Card>
       </div>
