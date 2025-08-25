@@ -6111,16 +6111,19 @@ export class DatabaseStorage implements IStorage {
 
   async getUserQuoteReactions(storyType: 'photo-story' | 'published-story', storyId: number, userId: string): Promise<any> {
     try {
-      // For now, treat all reactions as photo story reactions to match existing schema
+      // Properly handle both photo story and published story reactions
+      const whereConditions = [eq(quoteReactions.userId, userId)];
+      
+      if (storyType === 'photo-story') {
+        whereConditions.push(eq(quoteReactions.photoStoryId, storyId));
+      } else {
+        whereConditions.push(eq(quoteReactions.publishedStoryId, storyId));
+      }
+      
       const reactions = await db
         .select()
         .from(quoteReactions)
-        .where(
-          and(
-            eq(quoteReactions.photoStoryId, storyId),
-            eq(quoteReactions.userId, userId)
-          )
-        )
+        .where(and(...whereConditions))
         .orderBy(desc(quoteReactions.createdAt));
 
       // Group by quote index
@@ -6146,28 +6149,35 @@ export class DatabaseStorage implements IStorage {
 
   async addOrRemoveQuoteReaction(reactionData: InsertQuoteReaction): Promise<any> {
     try {
-      // For now, treat all reactions as photo story reactions to match existing schema
+      // Properly handle both photo story and published story reactions
       const cleanReactionData = {
-        photoStoryId: reactionData.photoStoryId || reactionData.publishedStoryId,
-        publishedStoryId: null, // Set to null to avoid foreign key constraint issues
+        photoStoryId: reactionData.photoStoryId || null,
+        publishedStoryId: reactionData.publishedStoryId || null,
         quoteIndex: reactionData.quoteIndex,
         userId: reactionData.userId,
         emoji: reactionData.emoji,
         emojiCode: reactionData.emojiCode
       };
 
-      // Check if reaction already exists
+      // Check if reaction already exists (check both photo and published story)
+      const whereConditions = [
+        eq(quoteReactions.quoteIndex, cleanReactionData.quoteIndex),
+        eq(quoteReactions.userId, cleanReactionData.userId),
+        eq(quoteReactions.emojiCode, cleanReactionData.emojiCode)
+      ];
+      
+      if (cleanReactionData.photoStoryId) {
+        whereConditions.push(eq(quoteReactions.photoStoryId, cleanReactionData.photoStoryId));
+      }
+      
+      if (cleanReactionData.publishedStoryId) {
+        whereConditions.push(eq(quoteReactions.publishedStoryId, cleanReactionData.publishedStoryId));
+      }
+      
       const existing = await db
         .select()
         .from(quoteReactions)
-        .where(
-          and(
-            eq(quoteReactions.photoStoryId, cleanReactionData.photoStoryId!),
-            eq(quoteReactions.quoteIndex, cleanReactionData.quoteIndex),
-            eq(quoteReactions.userId, cleanReactionData.userId),
-            eq(quoteReactions.emojiCode, cleanReactionData.emojiCode)
-          )
-        )
+        .where(and(...whereConditions))
         .limit(1);
 
       if (existing.length > 0) {
