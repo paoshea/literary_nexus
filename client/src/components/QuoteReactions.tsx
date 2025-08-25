@@ -82,15 +82,11 @@ export function QuoteReactions({ storyId, storyType, quoteIndex, className }: Qu
 
   const handleEmojiClick = (emoji: string, emojiCode: string) => {
     console.log('handleEmojiClick called:', { emoji, emojiCode, storyId, storyType, quoteIndex });
-    console.log('Current user reactions for quote:', userQuoteReactions);
-    console.log('All user reactions:', userReactions);
     addReactionMutation.mutate({ emoji, emojiCode });
   };
 
   const getUserReactionForEmoji = (emojiCode: string) => {
-    const found = userQuoteReactions.find(reaction => reaction.emojiCode === emojiCode);
-    console.log(`getUserReactionForEmoji(${emojiCode}): found =`, found, 'from reactions:', userQuoteReactions);
-    return found;
+    return userQuoteReactions.find(reaction => reaction.emojiCode === emojiCode);
   };
 
   const getReactionCount = (emojiCode: string) => {

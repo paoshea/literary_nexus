@@ -1140,7 +1140,7 @@ export default function CollaborativeQuoteBookWorking() {
                         <QuoteReactions
                           storyId={selectedBook?.id || 0}
                           storyType="photo-story"
-                          quoteIndex={paginatedQuotes.indexOf(quote)}
+                          quoteIndex={quotes.indexOf(quote)}
                           className="mr-1 sm:mr-2"
                         />
                         <Button variant="ghost" size="sm" className="h-6 w-6 sm:h-8 sm:w-8 p-0 text-blue-200 hover:text-blue-100">
