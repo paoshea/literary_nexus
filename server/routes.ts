@@ -5953,12 +5953,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = (req.user as any)?.id;
       const { storyType, storyId } = req.params;
       
+      console.log('User reactions endpoint called:', { userId, storyType, storyId });
+      
       if (!userId) {
+        console.log('User not authenticated');
         return res.status(401).json({ message: "User not authenticated" });
       }
 
       if (!['photo-story', 'published-story'].includes(storyType)) {
-        return res.status(400).json({ message: "Invalid story type" });
+        console.log('Invalid story type:', storyType);
+        return res.status(400).json({ message: "Invalid story type. Must be 'photo-story' or 'published-story'" });
       }
 
       const userReactions = await storage.getUserQuoteReactions(
@@ -5967,6 +5971,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId
       );
       
+      console.log('User reactions fetched successfully:', userReactions);
       res.json(userReactions);
     } catch (error) {
       console.error('Error fetching user quote reactions:', error);
