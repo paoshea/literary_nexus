@@ -6564,6 +6564,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Initialize Family Book of Quotes club for Founding Members
+  app.post('/api/book-clubs/initialize-founding-club', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = req.user;
+      
+      // Only allow Platform Owners to initialize
+      if (user?.platformRole !== 'admin' && user?.subscriptionTier !== 'platform_owner') {
+        return res.status(403).json({ error: 'Only Platform Owners can initialize founding club' });
+      }
+
+      const { foundingBookClubService } = await import('./founding-book-club-service');
+      await foundingBookClubService.initializeFoundingClub();
+      
+      res.json({ 
+        success: true, 
+        message: 'Family Book of Quotes club initialized successfully' 
+      });
+    } catch (error) {
+      console.error('Error initializing founding club:', error);
+      res.status(500).json({ error: 'Failed to initialize founding club' });
+    }
+  });
+
   // Forum API Routes
   app.get('/api/forum/posts', async (req, res) => {
     try {

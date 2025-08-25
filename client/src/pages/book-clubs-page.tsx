@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BookClubsManagement } from "@/components/book-clubs-management";
+import { FoundingClubInitializer } from "@/components/founding-club-initializer";
 import { 
   Users, 
   BookOpen, 
@@ -353,7 +354,12 @@ export default function BookClubsPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="management">
+        <TabsContent value="management" className="space-y-6">
+          {/* Platform Owner Controls */}
+          <div className="mb-6">
+            <FoundingClubInitializer />
+          </div>
+          
           <BookClubsManagement />
         </TabsContent>
       </Tabs>
