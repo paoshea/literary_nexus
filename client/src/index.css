@@ -96,6 +96,71 @@
   --glass-border-subtle: rgba(212, 165, 116, 0.15);
 }
 
+/* Critical Button Accessibility Fix - Force Proper Contrast */
+.btn-fix, 
+button[class*="bg-"], 
+button.bg-primary,
+.bg-primary,
+[role="button"]:not([class*="ghost"]):not([class*="outline"]) {
+  background-color: hsl(var(--primary)) !important;
+  color: hsl(var(--primary-foreground)) !important;
+  border: 1px solid hsl(var(--primary)) !important;
+}
+
+/* Ensure Dark Buttons Have Light Text */
+.dark button:not([class*="ghost"]):not([class*="outline"]),
+.dark .bg-primary {
+  background-color: hsl(210 40% 98%) !important;
+  color: hsl(222.2 47.4% 11.2%) !important;
+  border: 1px solid hsl(210 40% 98%) !important;
+}
+
+/* Light Theme - Dark Buttons with Light Text */
+:root button:not([class*="ghost"]):not([class*="outline"]),
+:root .bg-primary {
+  background-color: hsl(222.2 47.4% 11.2%) !important;
+  color: hsl(210 40% 98%) !important;
+  border: 1px solid hsl(222.2 47.4% 11.2%) !important;
+}
+
+/* Hover States */
+button:not([class*="ghost"]):not([class*="outline"]):hover,
+.bg-primary:hover {
+  opacity: 0.9 !important;
+  background-color: hsl(var(--primary)) !important;
+}
+
+/* Outline Button Fix */
+button[class*="outline"] {
+  background-color: transparent !important;
+  color: hsl(var(--primary)) !important;
+  border: 1px solid hsl(var(--primary)) !important;
+}
+
+.dark button[class*="outline"] {
+  color: hsl(210 40% 98%) !important;
+  border: 1px solid hsl(210 40% 98%) !important;
+}
+
+/* Ghost Button Fix */
+button[class*="ghost"] {
+  background-color: transparent !important;
+  color: hsl(var(--foreground)) !important;
+  border: none !important;
+}
+
+/* Text Visibility on All Buttons */
+button, [role="button"] {
+  text-shadow: none !important;
+  font-weight: 500 !important;
+}
+
+/* Badge Fix */
+.bg-default {
+  background-color: hsl(var(--primary)) !important;
+  color: hsl(var(--primary-foreground)) !important;
+}
+
 /* Dark theme overrides */
 .dark {
   --background: 222.2 84% 4.9%;

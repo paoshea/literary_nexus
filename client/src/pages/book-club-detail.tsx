@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams } from "wouter";
+import { useParams, Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -29,7 +29,9 @@ import {
   BarChart3,
   Heart,
   Bookmark,
-  ChevronRight
+  ChevronRight,
+  Home,
+  ArrowLeft
 } from "lucide-react";
 
 interface BookClub {
@@ -144,6 +146,25 @@ export default function BookClubDetailPage() {
 
   return (
     <div className="container mx-auto px-4 py-8 space-y-8">
+      {/* Navigation Header */}
+      <div className="flex items-center gap-4 pb-4 border-b">
+        <Link href="/dashboard">
+          <Button variant="ghost" size="sm" className="gap-2">
+            <Home className="h-4 w-4" />
+            <span className="hidden sm:inline">Dashboard</span>
+          </Button>
+        </Link>
+        <ChevronRight className="h-4 w-4 text-muted-foreground" />
+        <Link href="/book-clubs">
+          <Button variant="ghost" size="sm" className="gap-2">
+            <ArrowLeft className="h-4 w-4" />
+            <span className="hidden sm:inline">Book Clubs</span>
+          </Button>
+        </Link>
+        <ChevronRight className="h-4 w-4 text-muted-foreground" />
+        <span className="text-muted-foreground">{club?.name || 'Loading...'}</span>
+      </div>
+
       {/* Club Header */}
       <Card>
         <CardContent className="p-8">

@@ -24,7 +24,10 @@ import {
   ArrowRight,
   Settings,
   Activity,
-  Clock
+  Clock,
+  Home,
+  ArrowLeft,
+  ChevronRight
 } from "lucide-react";
 
 interface BookClub {
@@ -167,6 +170,18 @@ export default function BookClubsPage() {
 
   return (
     <div className="max-w-7xl mx-auto p-6 space-y-8">
+      {/* Navigation Header */}
+      <div className="flex items-center gap-4 pb-4 border-b">
+        <Link href="/dashboard">
+          <Button variant="ghost" size="sm" className="gap-2">
+            <Home className="h-4 w-4" />
+            <span className="hidden sm:inline">Dashboard</span>
+          </Button>
+        </Link>
+        <ChevronRight className="h-4 w-4 text-muted-foreground" />
+        <span className="text-muted-foreground">Book Clubs</span>
+      </div>
+
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
         <div>
@@ -415,7 +430,7 @@ export default function BookClubsPage() {
                       <div className="flex gap-2">
                         {!club.isUserMember ? (
                           <Button 
-                            className="flex-1" 
+                            className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90" 
                             onClick={() => joinClubMutation.mutate(club.id)}
                             disabled={joinClubMutation.isPending}
                           >
@@ -424,7 +439,7 @@ export default function BookClubsPage() {
                         ) : (
                           <Badge variant="default" className="flex-1 justify-center py-2">
                             <UserCheck className="h-4 w-4 mr-1" />
-                            {club.userRole?.charAt(0).toUpperCase() + club.userRole?.slice(1)}
+                            {club.userRole ? club.userRole.charAt(0).toUpperCase() + club.userRole.slice(1) : 'Member'}
                           </Badge>
                         )}
                         <Link href={`/book-clubs/${club.id}`}>
@@ -471,7 +486,7 @@ export default function BookClubsPage() {
                         <div className="flex items-center gap-2 mb-4">
                           <Badge variant="default" className="flex items-center gap-1">
                             <UserCheck className="h-3 w-3" />
-                            {club.userRole?.charAt(0).toUpperCase() + club.userRole?.slice(1)}
+                            {club.userRole ? club.userRole.charAt(0).toUpperCase() + club.userRole.slice(1) : 'Member'}
                           </Badge>
                           <Badge variant="outline">
                             {club.category.replace('_', ' ')}
@@ -491,7 +506,7 @@ export default function BookClubsPage() {
 
                         <div className="flex gap-2">
                           <Link href={`/book-clubs/${club.id}`} className="flex-1">
-                            <Button className="w-full">
+                            <Button className="w-full bg-primary text-primary-foreground hover:bg-primary/90">
                               View Club
                               <ArrowRight className="h-4 w-4 ml-1" />
                             </Button>
