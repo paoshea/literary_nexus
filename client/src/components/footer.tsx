@@ -8,7 +8,8 @@ import {
   BookOpen,
   MessageCircle,
   Crown,
-  Settings
+  Settings,
+  Users
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +36,12 @@ export function Footer() {
       active: location === "/" || location === "/dashboard"
     },
     {
+      href: "/book-clubs",
+      label: "Clubs",
+      icon: Users,
+      active: location === "/book-clubs"
+    },
+    {
       href: "/search",
       label: "Search",
       icon: Search,
@@ -45,12 +52,6 @@ export function Footer() {
       label: "Messages",
       icon: MessageCircle,
       active: location === "/messages"
-    },
-    {
-      href: "/live-sessions",
-      label: "Sessions",
-      icon: BookOpen,
-      active: location === "/live-sessions"
     },
     {
       href: "/notifications",

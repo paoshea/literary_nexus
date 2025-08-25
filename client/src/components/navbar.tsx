@@ -22,11 +22,12 @@ export function Navbar() {
     window.location.href = "/api/logout";
   };
 
-  // Consistent navigation following the refined 5-section structure
+  // Consistent navigation following the refined 6-section structure
   const navItems = [
     { href: "/", label: "Dashboard", active: location === "/" },
     { href: "/book-generation", label: "Create", active: location.includes("/create") || location.includes("/book-generation") || location.includes("/ai-assistant") },
     { href: "/books", label: "Library", active: location.includes("/books") || location.includes("/library") },
+    { href: "/book-clubs", label: "Book Clubs", active: location.includes("/book-clubs") },
     { href: "/marketplace", label: "Marketplace", active: location.includes("/marketplace") || location.includes("/self-publishing") },
     { href: "/community-forum", label: "Community", active: location.includes("/community") || location.includes("/messages") || location.includes("/collaboration") }
   ];
