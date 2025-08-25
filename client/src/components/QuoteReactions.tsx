@@ -60,6 +60,9 @@ export function QuoteReactions({ storyId, storyType, quoteIndex, className }: Qu
     queryFn: () => apiRequest('GET', `/api/quote-reactions/user/${storyType}/${storyId}`),
   });
 
+  // Debug the raw API response
+  console.log('Raw userReactionsData from API:', userReactionsData);
+
   const addReactionMutation = useMutation({
     mutationFn: (reactionData: { emoji: string; emojiCode: string }) =>
       apiRequest('POST', '/api/quote-reactions', {
@@ -79,6 +82,10 @@ export function QuoteReactions({ storyId, storyType, quoteIndex, className }: Qu
   const reactions: Reaction[] = (reactionsData as any)?.reactions || [];
   const userReactions: UserReactions = (userReactionsData as any)?.userReactions || {};
   const userQuoteReactions = userReactions[quoteIndex] || [];
+  
+  // Debug data extraction
+  console.log('Extracted userReactions:', userReactions);
+  console.log('userReactionsData structure:', userReactionsData);
   
   // Debug the quote index and user reactions
   console.log(`QuoteReactions Debug - quoteIndex: ${quoteIndex}`);
