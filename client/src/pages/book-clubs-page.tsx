@@ -190,113 +190,231 @@ export default function BookClubsPage() {
             Join reading communities, participate in discussions, and share your literary journey with fellow book lovers.
           </p>
         </div>
-        <div className="flex gap-3">
-          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-            <DialogTrigger asChild>
-              <Button size="lg">
-                <Plus className="h-4 w-4 mr-2" />
-                <span className="hidden sm:inline">Create Book Club</span>
-                <span className="sm:hidden">Create Club</span>
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-2xl">
-              <DialogHeader>
-                <DialogTitle>Create New Book Club</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4 mt-4">
-                <div>
-                  <Label htmlFor="club-name">Club Name</Label>
-                  <Input
-                    id="club-name"
-                    placeholder="Enter a memorable club name"
-                    value={newClub.name}
-                    onChange={(e) => setNewClub({ ...newClub, name: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="club-description">Description</Label>
-                  <Textarea
-                    id="club-description"
-                    placeholder="Describe your club's focus and goals"
-                    value={newClub.description}
-                    onChange={(e) => setNewClub({ ...newClub, description: e.target.value })}
-                    className="min-h-[100px]"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label>Category</Label>
-                    <Select value={newClub.category} onValueChange={(value) => setNewClub({ ...newClub, category: value })}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {categories.slice(1).map(cat => (
-                          <SelectItem key={cat.value} value={cat.value}>
-                            {cat.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label>Privacy</Label>
-                    <Select value={newClub.privacy} onValueChange={(value) => setNewClub({ ...newClub, privacy: value })}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {privacyTypes.slice(1).map(privacy => (
-                          <SelectItem key={privacy.value} value={privacy.value}>
-                            {privacy.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <div>
-                  <Label htmlFor="max-members">Maximum Members</Label>
-                  <Input
-                    id="max-members"
-                    type="number"
-                    min="5"
-                    max="500"
-                    value={newClub.maxMembers}
-                    onChange={(e) => setNewClub({ ...newClub, maxMembers: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="guidelines">Club Guidelines (Optional)</Label>
-                  <Textarea
-                    id="guidelines"
-                    placeholder="Set expectations and rules for club members"
-                    value={newClub.guidelines}
-                    onChange={(e) => setNewClub({ ...newClub, guidelines: e.target.value })}
-                  />
-                </div>
-                <div className="flex justify-end gap-2">
-                  <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
-                    Cancel
-                  </Button>
-                  <Button onClick={handleCreateClub} disabled={createClubMutation.isPending}>
-                    {createClubMutation.isPending ? "Creating..." : "Create Club"}
-                  </Button>
-                </div>
-              </div>
-            </DialogContent>
-          </Dialog>
-        </div>
+
       </div>
 
       {/* Main Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="browse">Browse Clubs</TabsTrigger>
-          <TabsTrigger value="my-clubs">My Clubs</TabsTrigger>
-          <TabsTrigger value="discussions">Discussions</TabsTrigger>
-          <TabsTrigger value="events">Events</TabsTrigger>
-        </TabsList>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <TabsList className="grid w-full sm:w-auto grid-cols-4">
+            <TabsTrigger value="browse">Browse Clubs</TabsTrigger>
+            <TabsTrigger value="my-clubs">My Clubs</TabsTrigger>
+            <TabsTrigger value="discussions">Discussions</TabsTrigger>
+            <TabsTrigger value="events">Events</TabsTrigger>
+          </TabsList>
+
+          {/* Context-Specific Action Buttons */}
+          <div className="flex gap-2">
+            {activeTab === "browse" && (
+              <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
+                    <Plus className="h-4 w-4 mr-2" />
+                    <span className="hidden sm:inline">Create Book Club</span>
+                    <span className="sm:hidden">Create Club</span>
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl">
+                  <DialogHeader>
+                    <DialogTitle>Create New Book Club</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4 mt-4">
+                    <div>
+                      <Label htmlFor="club-name">Club Name</Label>
+                      <Input
+                        id="club-name"
+                        placeholder="Enter a memorable club name"
+                        value={newClub.name}
+                        onChange={(e) => setNewClub({ ...newClub, name: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="club-description">Description</Label>
+                      <Textarea
+                        id="club-description"
+                        placeholder="Describe your club's focus and goals"
+                        value={newClub.description}
+                        onChange={(e) => setNewClub({ ...newClub, description: e.target.value })}
+                        className="min-h-[100px]"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label>Category</Label>
+                        <Select value={newClub.category} onValueChange={(value) => setNewClub({ ...newClub, category: value })}>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {categories.slice(1).map(cat => (
+                              <SelectItem key={cat.value} value={cat.value}>
+                                {cat.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label>Privacy</Label>
+                        <Select value={newClub.privacy} onValueChange={(value) => setNewClub({ ...newClub, privacy: value })}>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {privacyTypes.slice(1).map(privacy => (
+                              <SelectItem key={privacy.value} value={privacy.value}>
+                                {privacy.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <div>
+                      <Label htmlFor="max-members">Maximum Members</Label>
+                      <Input
+                        id="max-members"
+                        type="number"
+                        min="5"
+                        max="500"
+                        value={newClub.maxMembers}
+                        onChange={(e) => setNewClub({ ...newClub, maxMembers: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="guidelines">Club Guidelines (Optional)</Label>
+                      <Textarea
+                        id="guidelines"
+                        placeholder="Set expectations and rules for club members"
+                        value={newClub.guidelines}
+                        onChange={(e) => setNewClub({ ...newClub, guidelines: e.target.value })}
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
+                        Cancel
+                      </Button>
+                      <Button onClick={handleCreateClub} disabled={createClubMutation.isPending}>
+                        {createClubMutation.isPending ? "Creating..." : "Create Club"}
+                      </Button>
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            )}
+            {activeTab === "my-clubs" && (
+              <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
+                    <Plus className="h-4 w-4 mr-2" />
+                    <span className="hidden sm:inline">Create Book Club</span>
+                    <span className="sm:hidden">Create Club</span>
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl">
+                  <DialogHeader>
+                    <DialogTitle>Create New Book Club</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4 mt-4">
+                    <div>
+                      <Label htmlFor="club-name-2">Club Name</Label>
+                      <Input
+                        id="club-name-2"
+                        placeholder="Enter a memorable club name"
+                        value={newClub.name}
+                        onChange={(e) => setNewClub({ ...newClub, name: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="club-description-2">Description</Label>
+                      <Textarea
+                        id="club-description-2"
+                        placeholder="Describe your club's focus and goals"
+                        value={newClub.description}
+                        onChange={(e) => setNewClub({ ...newClub, description: e.target.value })}
+                        className="min-h-[100px]"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label>Category</Label>
+                        <Select value={newClub.category} onValueChange={(value) => setNewClub({ ...newClub, category: value })}>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {categories.slice(1).map(cat => (
+                              <SelectItem key={cat.value} value={cat.value}>
+                                {cat.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label>Privacy</Label>
+                        <Select value={newClub.privacy} onValueChange={(value) => setNewClub({ ...newClub, privacy: value })}>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {privacyTypes.slice(1).map(privacy => (
+                              <SelectItem key={privacy.value} value={privacy.value}>
+                                {privacy.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <div>
+                      <Label htmlFor="max-members-2">Maximum Members</Label>
+                      <Input
+                        id="max-members-2"
+                        type="number"
+                        min="5"
+                        max="500"
+                        value={newClub.maxMembers}
+                        onChange={(e) => setNewClub({ ...newClub, maxMembers: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="guidelines-2">Club Guidelines (Optional)</Label>
+                      <Textarea
+                        id="guidelines-2"
+                        placeholder="Set expectations and rules for club members"
+                        value={newClub.guidelines}
+                        onChange={(e) => setNewClub({ ...newClub, guidelines: e.target.value })}
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
+                        Cancel
+                      </Button>
+                      <Button onClick={handleCreateClub} disabled={createClubMutation.isPending}>
+                        {createClubMutation.isPending ? "Creating..." : "Create Club"}
+                      </Button>
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            )}
+            {activeTab === "discussions" && (
+              <Button variant="outline" className="bg-background text-foreground border-border hover:bg-muted">
+                <MessageCircle className="h-4 w-4 mr-2" />
+                <span className="hidden sm:inline">Start Discussion</span>
+                <span className="sm:hidden">New Discussion</span>
+              </Button>
+            )}
+            {activeTab === "events" && (
+              <Button variant="outline" className="bg-background text-foreground border-border hover:bg-muted">
+                <Calendar className="h-4 w-4 mr-2" />
+                <span className="hidden sm:inline">Create Event</span>
+                <span className="sm:hidden">New Event</span>
+              </Button>
+            )}
+          </div>
+        </div>
 
         <TabsContent value="browse" className="space-y-6">
           {/* Search and Filters */}
