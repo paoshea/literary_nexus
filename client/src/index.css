@@ -2198,3 +2198,140 @@ body {
     --glass-focus-ring-secondary: rgba(147, 197, 253, 0.4);
   }
 }
+
+/* ===== COMPREHENSIVE MOBILE RESPONSIVENESS FOR BOOK CLUBS ===== */
+
+/* Book Clubs Mobile Grid System */
+.book-clubs-mobile-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .book-clubs-mobile-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .book-clubs-mobile-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Enhanced Touch Targets for WCAG 2.1 AA+ Compliance */
+.mobile-touch-target {
+  min-height: 44px;
+  min-width: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  touch-action: manipulation;
+}
+
+@media (min-width: 640px) {
+  .mobile-touch-target {
+    padding: 0.75rem 1.5rem;
+  }
+}
+
+/* Club Navigation Mobile Optimizations */
+.club-nav-mobile {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  white-space: nowrap;
+  scroll-behavior: smooth;
+}
+
+.club-nav-mobile::-webkit-scrollbar {
+  display: none;
+}
+
+/* Card Content Responsive Padding */
+.club-card-mobile {
+  padding: 1rem;
+}
+
+@media (min-width: 640px) {
+  .club-card-mobile {
+    padding: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .club-card-mobile {
+    padding: 2rem;
+  }
+}
+
+/* Mobile Action Button Layout */
+.mobile-action-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .mobile-action-buttons {
+    flex-direction: row;
+    gap: 0.75rem;
+    width: auto;
+  }
+}
+
+/* Tab System Mobile Enhancements */
+.tabs-mobile-scroll {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scroll-behavior: smooth;
+}
+
+.tabs-mobile-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Dialog Mobile Responsive */
+.dialog-mobile-responsive {
+  max-width: calc(100vw - 2rem);
+  max-height: 90vh;
+  overflow-y: auto;
+  margin: 1rem;
+}
+
+@media (min-width: 640px) {
+  .dialog-mobile-responsive {
+    max-width: 42rem;
+    margin: auto;
+  }
+}
+
+/* Form Elements Mobile Enhancements */
+.form-mobile-stack {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .form-mobile-stack {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Mobile-specific Focus States */
+@media (max-width: 768px) {
+  *:focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+  }
+  
+  button:focus-visible {
+    outline: 3px solid hsl(var(--primary));
+  }
+}

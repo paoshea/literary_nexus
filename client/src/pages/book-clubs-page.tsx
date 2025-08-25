@@ -169,46 +169,57 @@ export default function BookClubsPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto p-6 space-y-8">
+    <div className="max-w-7xl mx-auto p-3 sm:p-6 space-y-6 sm:space-y-8">
       {/* Navigation Header */}
-      <div className="flex items-center gap-4 pb-4 border-b">
+      <div className="flex items-center gap-2 sm:gap-4 pb-3 sm:pb-4 border-b">
         <Link href="/dashboard">
-          <Button variant="ghost" size="sm" className="gap-2">
+          <Button variant="ghost" size="sm" className="gap-1 sm:gap-2 min-h-[44px] px-2 sm:px-3">
             <Home className="h-4 w-4" />
             <span className="hidden sm:inline">Dashboard</span>
           </Button>
         </Link>
-        <ChevronRight className="h-4 w-4 text-muted-foreground" />
-        <span className="text-muted-foreground">Book Clubs</span>
+        <ChevronRight className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
+        <span className="text-sm sm:text-base text-muted-foreground">Book Clubs</span>
       </div>
 
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-        <div>
-          <h1 className="text-4xl font-bold mb-2">Book Clubs</h1>
-          <p className="text-xl text-muted-foreground">
+      <div className="flex flex-col gap-4 sm:gap-6">
+        <div className="text-center sm:text-left">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-2">Book Clubs</h1>
+          <p className="text-base sm:text-lg lg:text-xl text-muted-foreground leading-relaxed">
             Join reading communities, participate in discussions, and share your literary journey with fellow book lovers.
           </p>
         </div>
-
       </div>
 
       {/* Main Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <TabsList className="grid w-full sm:w-auto grid-cols-4">
-            <TabsTrigger value="browse">Browse Clubs</TabsTrigger>
-            <TabsTrigger value="my-clubs">My Clubs</TabsTrigger>
-            <TabsTrigger value="discussions">Discussions</TabsTrigger>
-            <TabsTrigger value="events">Events</TabsTrigger>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <TabsList className="grid w-full sm:w-auto grid-cols-2 sm:grid-cols-4 h-auto p-1">
+            <TabsTrigger value="browse" className="text-xs sm:text-sm py-2 px-2 sm:px-3 min-h-[44px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <span className="hidden sm:inline">Browse Clubs</span>
+              <span className="sm:hidden">Browse</span>
+            </TabsTrigger>
+            <TabsTrigger value="my-clubs" className="text-xs sm:text-sm py-2 px-2 sm:px-3 min-h-[44px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <span className="hidden sm:inline">My Clubs</span>
+              <span className="sm:hidden">Mine</span>
+            </TabsTrigger>
+            <TabsTrigger value="discussions" className="text-xs sm:text-sm py-2 px-2 sm:px-3 min-h-[44px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <span className="hidden sm:inline">Discussions</span>
+              <span className="sm:hidden">Discuss</span>
+            </TabsTrigger>
+            <TabsTrigger value="events" className="text-xs sm:text-sm py-2 px-2 sm:px-3 min-h-[44px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              Events
+            </TabsTrigger>
           </TabsList>
 
           {/* Context-Specific Action Buttons */}
-          <div className="flex gap-2">
+          <div className="flex gap-2 justify-center sm:justify-end w-full sm:w-auto">
             {activeTab === "browse" && (
               <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
                 <DialogTrigger asChild>
                   <Button 
+                    className="min-h-[44px] px-4 sm:px-6 text-sm sm:text-base font-medium"
                     style={{ 
                       backgroundColor: 'hsl(var(--primary))', 
                       color: 'hsl(var(--primary-foreground))',
@@ -507,7 +518,7 @@ export default function BookClubsPage() {
           </Card>
 
           {/* Club Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {isLoading ? (
               Array.from({ length: 6 }).map((_, i) => (
                 <Card key={i} className="animate-pulse">
@@ -542,15 +553,15 @@ export default function BookClubsPage() {
                 const PrivacyIcon = getPrivacyIcon(club.privacy);
                 return (
                   <Card key={club.id} className="hover:shadow-lg transition-shadow">
-                    <CardContent className="p-6">
+                    <CardContent className="p-4 sm:p-6">
                       <div className="flex items-start justify-between mb-4">
                         <div className="flex-1">
                           <Link href={`/book-clubs/${club.id}`}>
-                            <h3 className="text-lg font-semibold hover:text-primary cursor-pointer mb-2">
+                            <h3 className="text-base sm:text-lg font-semibold hover:text-primary cursor-pointer mb-2 line-clamp-2">
                               {club.name}
                             </h3>
                           </Link>
-                          <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
+                          <p className="text-sm text-muted-foreground line-clamp-3 mb-3 leading-relaxed">
                             {club.description}
                           </p>
                         </div>

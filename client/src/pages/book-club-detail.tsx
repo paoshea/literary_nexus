@@ -145,35 +145,35 @@ export default function BookClubDetailPage() {
   const PrivacyIcon = getPrivacyIcon(club.privacy);
 
   return (
-    <div className="container mx-auto px-4 py-8 space-y-8">
+    <div className="container mx-auto px-3 sm:px-4 py-6 sm:py-8 space-y-6 sm:space-y-8">
       {/* Navigation Header */}
-      <div className="flex items-center gap-4 pb-4 border-b">
+      <div className="flex items-center gap-2 sm:gap-4 pb-3 sm:pb-4 border-b overflow-x-auto">
         <Link href="/dashboard">
-          <Button variant="ghost" size="sm" className="gap-2">
+          <Button variant="ghost" size="sm" className="gap-1 sm:gap-2 min-h-[44px] px-2 sm:px-3 flex-shrink-0">
             <Home className="h-4 w-4" />
             <span className="hidden sm:inline">Dashboard</span>
           </Button>
         </Link>
-        <ChevronRight className="h-4 w-4 text-muted-foreground" />
+        <ChevronRight className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground flex-shrink-0" />
         <Link href="/book-clubs">
-          <Button variant="ghost" size="sm" className="gap-2">
+          <Button variant="ghost" size="sm" className="gap-1 sm:gap-2 min-h-[44px] px-2 sm:px-3 flex-shrink-0">
             <ArrowLeft className="h-4 w-4" />
             <span className="hidden sm:inline">Book Clubs</span>
           </Button>
         </Link>
-        <ChevronRight className="h-4 w-4 text-muted-foreground" />
-        <span className="text-muted-foreground">{club?.name || 'Loading...'}</span>
+        <ChevronRight className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground flex-shrink-0" />
+        <span className="text-sm sm:text-base text-muted-foreground truncate">{club?.name || 'Loading...'}</span>
       </div>
 
       {/* Club Header */}
       <Card>
-        <CardContent className="p-8">
-          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
+        <CardContent className="p-4 sm:p-6 lg:p-8">
+          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 sm:gap-6">
             <div className="flex-1">
-              <div className="flex items-center gap-3 mb-4">
-                <BookOpen className="h-8 w-8 text-primary" />
+              <div className="flex items-center gap-2 sm:gap-3 mb-4">
+                <BookOpen className="h-6 w-6 sm:h-8 sm:w-8 text-primary" />
                 <div>
-                  <h1 className="text-3xl font-bold">{club.name}</h1>
+                  <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">{club.name}</h1>
                   <div className="flex items-center gap-3 mt-2">
                     <Badge variant="secondary" className="flex items-center gap-1">
                       <PrivacyIcon className="h-3 w-3" />
