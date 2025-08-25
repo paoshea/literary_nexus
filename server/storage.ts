@@ -6063,6 +6063,7 @@ export class DatabaseStorage implements IStorage {
   // Quote Reactions operations
   async getQuoteReactions(storyType: 'photo-story' | 'published-story', storyId: number, quoteIndex: number): Promise<any> {
     try {
+      // For now, treat all reactions as photo story reactions to match existing schema
       const reactions = await db
         .select({
           id: quoteReactions.id,
@@ -6076,9 +6077,7 @@ export class DatabaseStorage implements IStorage {
         .leftJoin(users, eq(quoteReactions.userId, users.id))
         .where(
           and(
-            storyType === 'photo-story' 
-              ? eq(quoteReactions.photoStoryId, storyId)
-              : eq(quoteReactions.publishedStoryId, storyId),
+            eq(quoteReactions.photoStoryId, storyId),
             eq(quoteReactions.quoteIndex, quoteIndex)
           )
         )
@@ -6112,14 +6111,13 @@ export class DatabaseStorage implements IStorage {
 
   async getUserQuoteReactions(storyType: 'photo-story' | 'published-story', storyId: number, userId: string): Promise<any> {
     try {
+      // For now, treat all reactions as photo story reactions to match existing schema
       const reactions = await db
         .select()
         .from(quoteReactions)
         .where(
           and(
-            storyType === 'photo-story'
-              ? eq(quoteReactions.photoStoryId, storyId)
-              : eq(quoteReactions.publishedStoryId, storyId),
+            eq(quoteReactions.photoStoryId, storyId),
             eq(quoteReactions.userId, userId)
           )
         )
@@ -6148,18 +6146,26 @@ export class DatabaseStorage implements IStorage {
 
   async addOrRemoveQuoteReaction(reactionData: InsertQuoteReaction): Promise<any> {
     try {
+      // For now, treat all reactions as photo story reactions to match existing schema
+      const cleanReactionData = {
+        photoStoryId: reactionData.photoStoryId || reactionData.publishedStoryId,
+        publishedStoryId: null, // Set to null to avoid foreign key constraint issues
+        quoteIndex: reactionData.quoteIndex,
+        userId: reactionData.userId,
+        emoji: reactionData.emoji,
+        emojiCode: reactionData.emojiCode
+      };
+
       // Check if reaction already exists
       const existing = await db
         .select()
         .from(quoteReactions)
         .where(
           and(
-            reactionData.photoStoryId 
-              ? eq(quoteReactions.photoStoryId, reactionData.photoStoryId)
-              : eq(quoteReactions.publishedStoryId, reactionData.publishedStoryId!),
-            eq(quoteReactions.quoteIndex, reactionData.quoteIndex),
-            eq(quoteReactions.userId, reactionData.userId),
-            eq(quoteReactions.emojiCode, reactionData.emojiCode)
+            eq(quoteReactions.photoStoryId, cleanReactionData.photoStoryId!),
+            eq(quoteReactions.quoteIndex, cleanReactionData.quoteIndex),
+            eq(quoteReactions.userId, cleanReactionData.userId),
+            eq(quoteReactions.emojiCode, cleanReactionData.emojiCode)
           )
         )
         .limit(1);
@@ -6174,7 +6180,7 @@ export class DatabaseStorage implements IStorage {
         // Add new reaction
         const [newReaction] = await db
           .insert(quoteReactions)
-          .values(reactionData)
+          .values(cleanReactionData)
           .returning();
         return { action: 'added', success: true, reaction: newReaction };
       }

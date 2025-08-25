@@ -208,7 +208,7 @@ export function DesktopSidebar() {
     <div className={`hidden lg:block fixed left-0 top-16 h-[calc(100vh-4rem)] glass-sidebar transition-all duration-300 z-30 ${
       isCollapsed ? 'w-16' : 'w-80'
     }`}>
-      <div className="flex items-center justify-between p-4 border-b border-glass-border-light">
+      <div className={`flex items-center justify-between border-b border-glass-border-light ${isCollapsed ? 'p-2' : 'p-4'}`}>
         {!isCollapsed && <span className="font-semibold">Navigation</span>}
         <Button
           variant="ghost"
@@ -220,7 +220,7 @@ export function DesktopSidebar() {
         </Button>
       </div>
       <ScrollArea className="h-full">
-        <div className="p-4 space-y-1">
+        <div className={`space-y-1 ${isCollapsed ? 'p-2' : 'p-4'}`}>
           {DESKTOP_NAVIGATION_CONFIG.map((section) => {
             const IconComponent = section.icon;
             const isExpanded = expanded.has(section.id);
@@ -251,7 +251,7 @@ export function DesktopSidebar() {
                 <Link key={section.id} href={section.href}>
                   <Button
                     variant={isActive ? "secondary" : "ghost"}
-                    className={`w-full ${isCollapsed ? 'justify-center' : 'justify-start'} gap-3 h-12 px-4 rounded-lg transition-all duration-200 text-left ${
+                    className={`w-full ${isCollapsed ? 'justify-center px-0' : 'justify-start px-4'} gap-3 ${isCollapsed ? 'h-10 w-10 mx-auto' : 'h-12'} rounded-lg transition-all duration-200 text-left ${
                       isActive 
                         ? "glass-button" 
                         : "glass-hover-effect"
@@ -271,7 +271,7 @@ export function DesktopSidebar() {
                 <Button
                   variant="ghost"
                   onClick={() => !isCollapsed && toggle(section.id)}
-                  className={`w-full ${isCollapsed ? 'justify-center' : 'justify-between'} h-12 px-4 rounded-lg glass-hover-effect transition-all duration-200 text-left`}
+                  className={`w-full ${isCollapsed ? 'justify-center px-0 h-10 w-10 mx-auto' : 'justify-between px-4 h-12'} rounded-lg glass-hover-effect transition-all duration-200 text-left`}
                   title={isCollapsed ? section.title : undefined}
                 >
                   <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-3'}`}>
@@ -287,18 +287,21 @@ export function DesktopSidebar() {
                       </>
                     )}
                   </div>
-                  <ChevronRight
-                    className={`h-4 w-4 text-gray-400 transition-transform duration-200 ${
-                      isExpanded ? "rotate-90 text-gray-600 dark:text-gray-300" : ""
-                    }`}
-                  />
+                  {!isCollapsed && (
+                    <ChevronRight
+                      className={`h-4 w-4 text-gray-400 transition-transform duration-200 ${
+                        isExpanded ? "rotate-90 text-gray-600 dark:text-gray-300" : ""
+                      }`}
+                    />
+                  )}
                 </Button>
                 
-                <div className={`overflow-hidden transition-all duration-300 ease-in-out ${
-                  isExpanded ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0"
-                }`}>
-                  {accessibleItems.length > 0 && (
-                    <div className="ml-9 space-y-1 pt-1 pb-2 border-l border-glass-border-light pl-4">
+                {!isCollapsed && (
+                  <div className={`overflow-hidden transition-all duration-300 ease-in-out ${
+                    isExpanded ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0"
+                  }`}>
+                    {accessibleItems.length > 0 && (
+                      <div className="ml-9 space-y-1 pt-1 pb-2 border-l border-glass-border-light pl-4">
                       {accessibleItems.map((item) => {
                         const isItemActive = location === item.href;
                         const itemLocked = isLocked(currentUser, item.href);
@@ -335,30 +338,33 @@ export function DesktopSidebar() {
                             </Link>
                           </div>
                         );
-                      })}
-                    </div>
-                  )}
-                </div>
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}
           
-          {/* Feature summary for desktop */}
-          <div className="mt-8 pt-4 border-t border-gray-200 dark:border-gray-700">
-            <div className="text-left space-y-3">
-              <div className="text-sm font-medium text-gray-900 dark:text-gray-100 text-left">
-                Complete Platform Access
-              </div>
-              <div className="grid grid-cols-1 gap-2 text-xs">
-                <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3 text-left">
-                  <div className="font-medium text-gray-900 dark:text-gray-100 mb-1 text-left">Navigation Features</div>
-                  <div className="text-gray-900 dark:text-gray-100 text-left">{DESKTOP_NAVIGATION_CONFIG.reduce((total, section) => total + (section.items?.length || 0), 1)} total features</div>
-                  <div className="text-gray-900 dark:text-gray-100 text-left">{DESKTOP_NAVIGATION_CONFIG.length} main sections</div>
-                  <div className="text-gray-900 dark:text-gray-100 text-left">Deployment-resistant architecture</div>
+          {/* Feature summary for desktop - only show when not collapsed */}
+          {!isCollapsed && (
+            <div className="mt-8 pt-4 border-t border-gray-200 dark:border-gray-700">
+              <div className="text-left space-y-3">
+                <div className="text-sm font-medium text-gray-900 dark:text-gray-100 text-left">
+                  Complete Platform Access
+                </div>
+                <div className="grid grid-cols-1 gap-2 text-xs">
+                  <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3 text-left">
+                    <div className="font-medium text-gray-900 dark:text-gray-100 mb-1 text-left">Navigation Features</div>
+                    <div className="text-gray-900 dark:text-gray-100 text-left">{DESKTOP_NAVIGATION_CONFIG.reduce((total, section) => total + (section.items?.length || 0), 1)} total features</div>
+                    <div className="text-gray-900 dark:text-gray-100 text-left">{DESKTOP_NAVIGATION_CONFIG.length} main sections</div>
+                    <div className="text-gray-900 dark:text-gray-100 text-left">Deployment-resistant architecture</div>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
       </ScrollArea>
     </div>
