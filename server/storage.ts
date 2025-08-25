@@ -8850,7 +8850,7 @@ export class DatabaseStorage implements IStorage {
 
   // Book Clubs Management System - Enhanced Implementation
   async createBookClub(club: any): Promise<any> {
-    const { bookClubs, bookClubMemberships, bookClubActivities } = await import("@shared/schema");
+    const { bookClubs, bookClubMemberships } = await import("@shared/schema");
     
     const [newClub] = await db.insert(bookClubs).values(club).returning();
     
@@ -8859,14 +8859,6 @@ export class DatabaseStorage implements IStorage {
       clubId: newClub.id,
       userId: club.creatorId,
       role: 'admin'
-    });
-    
-    // Log activity
-    await db.insert(bookClubActivities).values({
-      clubId: newClub.id,
-      userId: club.creatorId,
-      activityType: 'create_club',
-      activityData: { clubName: club.name }
     });
     
     return newClub;
