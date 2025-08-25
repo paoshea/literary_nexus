@@ -6546,6 +6546,120 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post('/api/book-clubs/:clubId/events/:eventId/rsvp', isAuthenticated, async (req: any, res) => {
+    try {
+      const { clubId, eventId } = req.params;
+      const { status } = req.body; // 'attending', 'maybe', 'not_attending'
+      const userId = req.user?.id;
+      
+      if (!['attending', 'maybe', 'not_attending'].includes(status)) {
+        return res.status(400).json({ error: 'Invalid RSVP status' });
+      }
+      
+      const rsvp = await storage.updateEventRSVP(parseInt(eventId), userId, status);
+      res.json({ success: true, rsvp });
+    } catch (error) {
+      console.error('Error updating RSVP:', error);
+      res.status(500).json({ error: 'Failed to update RSVP' });
+    }
+  });
+
+  // Reading Progress API
+  app.post('/api/book-clubs/:id/progress', isAuthenticated, async (req: any, res) => {
+    try {
+      const clubId = parseInt(req.params.id);
+      const { progress } = req.body;
+      const userId = req.user?.id;
+      
+      if (typeof progress !== 'number' || progress < 0 || progress > 100) {
+        return res.status(400).json({ error: 'Progress must be a number between 0 and 100' });
+      }
+      
+      await storage.updateReadingProgress(userId, clubId, progress);
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error updating reading progress:', error);
+      res.status(500).json({ error: 'Failed to update reading progress' });
+    }
+  });
+
+  // Enhanced Routes: Get club analytics for admin users
+  app.get('/api/book-clubs/:id/analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const clubId = parseInt(req.params.id);
+      const userId = req.user?.id;
+      
+      // Check if user is admin/moderator of the club
+      const club = await storage.getBookClub(clubId, userId);
+      if (!club || !['admin', 'moderator'].includes(club.userRole)) {
+        return res.status(403).json({ error: 'Access denied' });
+      }
+      
+      const analytics = await storage.getBookClubAnalytics(clubId);
+      res.json(analytics);
+    } catch (error) {
+      console.error('Error fetching club analytics:', error);
+      res.status(500).json({ error: 'Failed to fetch analytics' });
+    }
+  });
+
+  // Route to get all user activities in book clubs
+  app.get('/api/book-clubs/activities', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const { limit = 50 } = req.query;
+      
+      const activities = await storage.getUserBookClubActivities(userId, parseInt(limit));
+      res.json(activities);
+    } catch (error) {
+      console.error('Error fetching activities:', error);
+      res.status(500).json({ error: 'Failed to fetch activities' });
+    }
+  });
+
+  app.get('/api/book-clubs/:id/discussion/:discussionId', isAuthenticated, async (req: any, res) => {
+    try {
+      const discussionId = parseInt(req.params.discussionId);
+      
+      const discussion = await storage.getBookClubDiscussion(discussionId);
+      if (!discussion) {
+        return res.status(404).json({ error: 'Discussion not found' });
+      }
+      
+      res.json(discussion);
+    } catch (error) {
+      console.error('Error fetching discussion:', error);
+      res.status(500).json({ error: 'Failed to fetch discussion' });
+    }
+  });
+
+  app.post('/api/book-clubs/:id/discussion/:discussionId/reply', isAuthenticated, async (req: any, res) => {
+    try {
+      const discussionId = parseInt(req.params.discussionId);
+      const { content, parentReplyId } = req.body;
+      const userId = req.user?.id;
+      
+      if (!content) {
+        return res.status(400).json({ error: 'Content is required' });
+      }
+      
+      const replyData = {
+        discussionId,
+        userId,
+        content,
+        parentReplyId: parentReplyId || null
+      };
+      
+      const reply = await storage.createDiscussionReply(replyData);
+      res.status(201).json(reply);
+    } catch (error) {
+      console.error('Error creating reply:', error);
+      res.status(500).json({ error: 'Failed to create reply' });
+    }
+  });
+
+  // Book Clubs Enhanced Feature Routes Complete
+
   app.post('/api/book-club-events/:eventId/rsvp', isAuthenticated, async (req: any, res) => {
     try {
       const eventId = parseInt(req.params.eventId);
