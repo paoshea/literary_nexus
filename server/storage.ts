@@ -8873,27 +8873,56 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getBookClubs(userId?: string | null, filters?: { category?: string; privacy?: string; search?: string }): Promise<any[]> {
-    const { bookClubs, bookClubMemberships, books } = await import("@shared/schema");
-    
-    // Return empty array for now until tables are properly created
-    return [];
+    try {
+      const { bookClubs, bookClubMemberships } = await import("@shared/schema");
+      
+      let query = db.select({
+        id: bookClubs.id,
+        name: bookClubs.name,
+        description: bookClubs.description,
+        privacy: bookClubs.privacy,
+        category: bookClubs.category,
+        maxMembers: bookClubs.maxMembers,
+        creatorId: bookClubs.creatorId,
+        currentBookId: bookClubs.currentBookId,
+        status: bookClubs.status,
+        readingSchedule: bookClubs.readingSchedule,
+        guidelines: bookClubs.guidelines,
+        createdAt: bookClubs.createdAt,
+        updatedAt: bookClubs.updatedAt,
+        memberCount: sql<number>`COALESCE((SELECT COUNT(*) FROM ${bookClubMemberships} WHERE club_id = ${bookClubs.id}), 0)`,
+        isUserMember: userId ? sql<boolean>`EXISTS(SELECT 1 FROM ${bookClubMemberships} WHERE club_id = ${bookClubs.id} AND user_id = ${userId})` : sql<boolean>`false`,
+        userRole: userId ? sql<string>`(SELECT role FROM ${bookClubMemberships} WHERE club_id = ${bookClubs.id} AND user_id = ${userId} LIMIT 1)` : sql<string>`null`
+      })
+      .from(bookClubs)
+      .where(eq(bookClubs.status, 'active'));
 
-    if (filters?.category) {
-      query = query.where(eq(bookClubs.category, filters.category));
-    }
-    if (filters?.privacy) {
-      query = query.where(eq(bookClubs.privacy, filters.privacy));
-    }
-    if (filters?.search) {
-      query = query.where(
-        or(
-          like(bookClubs.name, `%${filters.search}%`),
-          like(bookClubs.description, `%${filters.search}%`)
-        )
-      );
-    }
+      if (filters?.category) {
+        query = query.where(eq(bookClubs.category, filters.category));
+      }
+      if (filters?.privacy) {
+        query = query.where(eq(bookClubs.privacy, filters.privacy));
+      }
+      if (filters?.search) {
+        query = query.where(
+          or(
+            ilike(bookClubs.name, `%${filters.search}%`),
+            ilike(bookClubs.description, `%${filters.search}%`)
+          )
+        );
+      }
+      
+      // For unauthenticated users, only show public clubs
+      if (!userId) {
+        query = query.where(eq(bookClubs.privacy, 'public'));
+      }
 
-    return await query.orderBy(desc(bookClubs.createdAt));
+      const result = await query.orderBy(desc(bookClubs.createdAt)).limit(50);
+      return result;
+    } catch (error) {
+      console.error('Error fetching book clubs:', error);
+      return [];
+    }
   }
 
   async getBookClub(clubId: number, userId?: string): Promise<any> {
