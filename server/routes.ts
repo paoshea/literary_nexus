@@ -5927,27 +5927,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Quote Reactions API endpoints
-  app.get('/api/quote-reactions/:storyType/:storyId/:quoteIndex', async (req: any, res) => {
-    try {
-      const { storyType, storyId, quoteIndex } = req.params;
-      
-      if (!['photo-story', 'published-story'].includes(storyType)) {
-        return res.status(400).json({ message: "Invalid story type" });
-      }
-
-      const reactions = await storage.getQuoteReactions(
-        storyType as 'photo-story' | 'published-story',
-        parseInt(storyId),
-        parseInt(quoteIndex)
-      );
-      
-      res.json(reactions);
-    } catch (error) {
-      console.error('Error fetching quote reactions:', error);
-      res.status(500).json({ message: "Failed to fetch quote reactions" });
-    }
-  });
-
+  // User reactions route MUST come before the general route to avoid conflicts
   app.get('/api/quote-reactions/user/:storyType/:storyId', isAuthenticated, async (req: any, res) => {
     try {
       const userId = (req.user as any)?.id;
@@ -5976,6 +5956,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error fetching user quote reactions:', error);
       res.status(500).json({ message: "Failed to fetch user quote reactions" });
+    }
+  });
+
+  app.get('/api/quote-reactions/:storyType/:storyId/:quoteIndex', async (req: any, res) => {
+    try {
+      const { storyType, storyId, quoteIndex } = req.params;
+      
+      if (!['photo-story', 'published-story'].includes(storyType)) {
+        return res.status(400).json({ message: "Invalid story type" });
+      }
+
+      const reactions = await storage.getQuoteReactions(
+        storyType as 'photo-story' | 'published-story',
+        parseInt(storyId),
+        parseInt(quoteIndex)
+      );
+      
+      res.json(reactions);
+    } catch (error) {
+      console.error('Error fetching quote reactions:', error);
+      res.status(500).json({ message: "Failed to fetch quote reactions" });
     }
   });
 
