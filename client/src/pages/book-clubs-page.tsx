@@ -5,6 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BookClubsManagement } from "@/components/book-clubs-management";
 import { FoundingClubInitializer } from "@/components/founding-club-initializer";
+import { BookClubCreationForm } from "@/components/book-club-creation-form";
+import { ReadingCoordination } from "@/components/reading-coordination";
+import { VirtualEvents } from "@/components/virtual-events";
 import { 
   Users, 
   BookOpen, 
@@ -179,9 +182,10 @@ export default function BookClubsPage() {
 
       {/* Main Feature Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="overview">Feature Overview</TabsTrigger>
-          <TabsTrigger value="management">Book Clubs System</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="clubs">Browse Clubs</TabsTrigger>
+          <TabsTrigger value="management">Manage Clubs</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-8">
@@ -354,13 +358,24 @@ export default function BookClubsPage() {
           </Card>
         </TabsContent>
 
+        <TabsContent value="clubs" className="space-y-6">
+          <BookClubsManagement />
+        </TabsContent>
+
         <TabsContent value="management" className="space-y-6">
           {/* Platform Owner Controls */}
           <div className="mb-6">
             <FoundingClubInitializer />
           </div>
           
-          <BookClubsManagement />
+          {/* Club Creation Form */}
+          <BookClubCreationForm />
+          
+          {/* Reading Coordination Features */}
+          <ReadingCoordination />
+          
+          {/* Virtual Events */}
+          <VirtualEvents />
         </TabsContent>
       </Tabs>
     </div>
