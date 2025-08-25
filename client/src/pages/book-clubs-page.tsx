@@ -300,7 +300,15 @@ export default function BookClubsPage() {
                       <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
                         Cancel
                       </Button>
-                      <Button onClick={handleCreateClub} disabled={createClubMutation.isPending}>
+                      <Button 
+                        onClick={handleCreateClub} 
+                        disabled={createClubMutation.isPending}
+                        style={{ 
+                          backgroundColor: 'hsl(var(--primary))', 
+                          color: 'hsl(var(--primary-foreground))',
+                          border: 'none'
+                        }}
+                      >
                         {createClubMutation.isPending ? "Creating..." : "Create Club"}
                       </Button>
                     </div>
@@ -403,7 +411,15 @@ export default function BookClubsPage() {
                       <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
                         Cancel
                       </Button>
-                      <Button onClick={handleCreateClub} disabled={createClubMutation.isPending}>
+                      <Button 
+                        onClick={handleCreateClub} 
+                        disabled={createClubMutation.isPending}
+                        style={{ 
+                          backgroundColor: 'hsl(var(--primary))', 
+                          color: 'hsl(var(--primary-foreground))',
+                          border: 'none'
+                        }}
+                      >
                         {createClubMutation.isPending ? "Creating..." : "Create Club"}
                       </Button>
                     </div>
@@ -763,7 +779,7 @@ export default function BookClubsPage() {
                             {discussion.type}
                           </Badge>
                         </div>
-                        <h4 className="font-semibold hover:text-primary cursor-pointer mb-1">
+                        <h4 className="font-semibold hover:text-primary cursor-pointer mb-1" onClick={() => window.location.href = `/book-clubs/discussions/${discussion.id}`}>
                           {discussion.title}
                         </h4>
                         <div className="flex items-center gap-4 text-sm text-muted-foreground">
@@ -775,7 +791,9 @@ export default function BookClubsPage() {
                           <span>{discussion.time}</span>
                         </div>
                       </div>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                      <Button variant="ghost" size="sm" onClick={() => window.location.href = `/book-clubs/discussions/${discussion.id}`}>
+                        <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                      </Button>
                     </div>
                   </div>
                 ))}
@@ -856,9 +874,25 @@ export default function BookClubsPage() {
                       </div>
                       <div className="flex gap-2">
                         {!event.rsvp && (
-                          <Button size="sm" variant="outline">RSVP</Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            style={{ 
+                              backgroundColor: 'hsl(var(--background))', 
+                              color: 'hsl(var(--foreground))',
+                              borderColor: 'hsl(var(--border))'
+                            }}
+                            onClick={() => {
+                              // RSVP functionality - could be a mutation or state update
+                              console.log(`RSVP for event ${event.id}`);
+                            }}
+                          >
+                            RSVP
+                          </Button>
                         )}
-                        <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                        <Button variant="ghost" size="sm" onClick={() => window.location.href = `/book-clubs/events/${event.id}`}>
+                          <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                        </Button>
                       </div>
                     </div>
                   </div>
