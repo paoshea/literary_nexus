@@ -51,26 +51,33 @@ export function QuoteReactions({ storyId, storyType, quoteIndex, className }: Qu
   // Fetch reactions for this specific quote
   const { data: reactionsData } = useQuery({
     queryKey: ['quote-reactions', storyType, storyId, quoteIndex],
-    queryFn: () => apiRequest('GET', `/api/quote-reactions/${storyType}/${storyId}/${quoteIndex}`),
+    queryFn: async () => {
+      const response = await apiRequest('GET', `/api/quote-reactions/${storyType}/${storyId}/${quoteIndex}`);
+      return await response.json();
+    },
   });
 
   // Fetch user's reactions for this story
   const { data: userReactionsData } = useQuery({
     queryKey: ['user-reactions', storyType, storyId],
-    queryFn: () => apiRequest('GET', `/api/quote-reactions/user/${storyType}/${storyId}`),
+    queryFn: async () => {
+      const response = await apiRequest('GET', `/api/quote-reactions/user/${storyType}/${storyId}`);
+      const jsonData = await response.json();
+      console.log('Parsed JSON data:', jsonData);
+      return jsonData;
+    },
   });
 
-  // Debug the raw API response
-  console.log('Raw userReactionsData from API:', userReactionsData);
-
   const addReactionMutation = useMutation({
-    mutationFn: (reactionData: { emoji: string; emojiCode: string }) =>
-      apiRequest('POST', '/api/quote-reactions', {
+    mutationFn: async (reactionData: { emoji: string; emojiCode: string }) => {
+      const response = await apiRequest('POST', '/api/quote-reactions', {
         [storyType === 'photo-story' ? 'photoStoryId' : 'publishedStoryId']: storyId,
         quoteIndex,
         emoji: reactionData.emoji,
         emojiCode: reactionData.emojiCode,
-      }),
+      });
+      return await response.json();
+    },
     onSuccess: () => {
       // Invalidate and refetch reactions
       queryClient.invalidateQueries({ queryKey: ['quote-reactions', storyType, storyId, quoteIndex] });
