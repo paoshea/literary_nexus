@@ -406,7 +406,7 @@ export default function OrganizationDashboard() {
   const isEnterprise = ['professional', 'enterprise'].includes(org.subscriptionTier.toLowerCase());
 
   return (
-    <div className="container mx-auto p-6">
+    <div className="container mx-auto p-6 bg-white dark:bg-gray-800 min-h-screen">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-8">
@@ -441,17 +441,17 @@ export default function OrganizationDashboard() {
         )}
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-6">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="branding">White-Label</TabsTrigger>
-            <TabsTrigger value="members">Team</TabsTrigger>
-            <TabsTrigger value="domains">Domains</TabsTrigger>
-            <TabsTrigger value="integrations">API & Integrations</TabsTrigger>
-            <TabsTrigger value="settings">Settings</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-6 bg-gray-100 dark:bg-gray-700">
+            <TabsTrigger value="overview" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Overview</TabsTrigger>
+            <TabsTrigger value="branding" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">White-Label</TabsTrigger>
+            <TabsTrigger value="members" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Team</TabsTrigger>
+            <TabsTrigger value="domains" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Domains</TabsTrigger>
+            <TabsTrigger value="integrations" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">API & Integrations</TabsTrigger>
+            <TabsTrigger value="settings" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Settings</TabsTrigger>
           </TabsList>
 
           {/* Overview Tab */}
-          <TabsContent value="overview" className="space-y-6">
+          <TabsContent value="overview" className="space-y-6 bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-600">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -560,7 +560,7 @@ export default function OrganizationDashboard() {
           </TabsContent>
 
           {/* White-Label Branding Tab */}
-          <TabsContent value="branding" className="space-y-6">
+          <TabsContent value="branding" className="space-y-6 bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-600">
             {!isEnterprise ? (
               <Alert>
                 <Crown className="h-4 w-4" />
@@ -663,7 +663,7 @@ export default function OrganizationDashboard() {
           </TabsContent>
 
           {/* Team Members Tab */}
-          <TabsContent value="members" className="space-y-6">
+          <TabsContent value="members" className="space-y-6 bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-600">
             {hasAdminAccess && (
               <Card>
                 <CardHeader>
@@ -758,7 +758,7 @@ export default function OrganizationDashboard() {
           </TabsContent>
 
           {/* Custom Domains Tab */}
-          <TabsContent value="domains" className="space-y-6">
+          <TabsContent value="domains" className="space-y-6 bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-600">
             {!isEnterprise ? (
               <Alert>
                 <Globe className="h-4 w-4" />
@@ -822,7 +822,7 @@ export default function OrganizationDashboard() {
           </TabsContent>
 
           {/* API & Integrations Tab */}
-          <TabsContent value="integrations" className="space-y-6">
+          <TabsContent value="integrations" className="space-y-6 bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-600">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card>
                 <CardHeader>
@@ -1030,7 +1030,7 @@ export default function OrganizationDashboard() {
           </TabsContent>
 
           {/* Settings Tab */}
-          <TabsContent value="settings" className="space-y-6">
+          <TabsContent value="settings" className="space-y-6 bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-600">
             <Card>
               <CardHeader>
                 <CardTitle>Organization Settings</CardTitle>
