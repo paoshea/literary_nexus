@@ -120,9 +120,10 @@ export function UltraDeploymentSafeHeader() {
       key: "publishing",
       label: "Publishing",
       items: [
-        { path: "/publisher-dashboard", label: "Publishing Dashboard", desc: "Advanced publisher tools with Overview/Analytics/Market Intelligence" },
+        { path: "/publishing-dashboard", label: "Publishing Dashboard", desc: "Advanced publisher tools with Overview/Analytics/Market Intelligence" },
         { path: "/organization-dashboard", label: "Organization Management", desc: "Comprehensive organization management - teams, workflows, enterprise features" },
         { path: "/subscription-management", label: "Billing & Subscription", desc: "Comprehensive billing management - plans, payments, usage, revenue processing" },
+        { path: "/payment-analytics", label: "Payment Analytics", desc: "Advanced payment tracking and revenue analytics for publishers" },
         { path: "/docs/features/completed/monetization/PUBLISHER.md", label: "Publisher Guide", desc: "Complete publisher organizational documentation" }
       ]
     },
