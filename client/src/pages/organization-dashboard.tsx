@@ -967,51 +967,64 @@ export default function OrganizationDashboard() {
                   Enable advanced enterprise features
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label htmlFor="whiteLabel">White-label Mode</Label>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
-                      Hide BookBridge branding completely
-                    </p>
+              <CardContent className="space-y-6">
+                {/* White-label Mode Toggle */}
+                <div className="border-2 border-dashed border-blue-200 dark:border-blue-800 rounded-lg p-4 bg-blue-50/30 dark:bg-blue-950/20">
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1">
+                      <Label htmlFor="whiteLabel" className="text-base font-semibold">White-label Mode</Label>
+                      <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                        Hide BookBridge branding completely
+                      </p>
+                    </div>
+                    <div className="ml-4 p-2 border-2 border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 shadow-sm">
+                      <Switch
+                        id="whiteLabel"
+                        checked={featureSettings.whiteLabel || false}
+                        onCheckedChange={(checked) => 
+                          setFeatureSettings({ ...featureSettings, whiteLabel: checked })
+                        }
+                        disabled={!isEnterprise}
+                        className="data-[state=checked]:bg-blue-600 data-[state=unchecked]:bg-gray-200 dark:data-[state=unchecked]:bg-gray-700"
+                      />
+                    </div>
                   </div>
-                  <Switch
-                    id="whiteLabel"
-                    checked={featureSettings.whiteLabel || false}
-                    onCheckedChange={(checked) => 
-                      setFeatureSettings({ ...featureSettings, whiteLabel: checked })
-                    }
-                    disabled={!isEnterprise}
-                  />
                 </div>
 
-                <Separator />
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label htmlFor="ssoEnabled">Single Sign-On (SSO)</Label>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
-                      Enable SAML/OAuth SSO integration
-                    </p>
+                {/* Single Sign-On Toggle */}
+                <div className="border-2 border-dashed border-green-200 dark:border-green-800 rounded-lg p-4 bg-green-50/30 dark:bg-green-950/20">
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1">
+                      <Label htmlFor="ssoEnabled" className="text-base font-semibold">Single Sign-On (SSO)</Label>
+                      <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                        Enable SAML/OAuth SSO integration
+                      </p>
+                    </div>
+                    <div className="ml-4 p-2 border-2 border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 shadow-sm">
+                      <Switch
+                        id="ssoEnabled"
+                        checked={featureSettings.ssoEnabled || false}
+                        onCheckedChange={(checked) => 
+                          setFeatureSettings({ ...featureSettings, ssoEnabled: checked })
+                        }
+                        disabled={!isEnterprise}
+                        className="data-[state=checked]:bg-green-600 data-[state=unchecked]:bg-gray-200 dark:data-[state=unchecked]:bg-gray-700"
+                      />
+                    </div>
                   </div>
-                  <Switch
-                    id="ssoEnabled"
-                    checked={featureSettings.ssoEnabled || false}
-                    onCheckedChange={(checked) => 
-                      setFeatureSettings({ ...featureSettings, ssoEnabled: checked })
-                    }
-                    disabled={!isEnterprise}
-                  />
                 </div>
 
-                <Button 
-                  onClick={handleSaveFeatures}
-                  disabled={updateFeaturesMutation.isPending}
-                  className="w-full"
-                >
-                  <Zap className="h-4 w-4 mr-2" />
-                  {updateFeaturesMutation.isPending ? 'Saving...' : 'Save Features'}
-                </Button>
+                <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
+                  <Button 
+                    onClick={handleSaveFeatures}
+                    disabled={updateFeaturesMutation.isPending}
+                    className="w-full bg-gradient-to-r from-blue-600 to-green-600 hover:from-blue-700 hover:to-green-700"
+                    size="lg"
+                  >
+                    <Zap className="h-4 w-4 mr-2" />
+                    {updateFeaturesMutation.isPending ? 'Saving Features...' : 'Save Features'}
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
