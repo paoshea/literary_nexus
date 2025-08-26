@@ -23,7 +23,10 @@ import {
   Battery,
   RefreshCw,
   Sparkles,
-  Target
+  Target,
+  CreditCard,
+  BarChart3,
+  Zap
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
@@ -229,6 +232,9 @@ export function MobileAppShell({ children }: MobileAppShellProps) {
 }
 
 function MobileSidebar({ navigate, user }: { navigate: (path: string) => void; user: any }) {
+  const userTier = user?.subscriptionTier || 'free';
+  const isPublisher = userTier === 'publisher' || userTier === 'platform_owner';
+  
   const sidebarItems = [
     { path: '/', icon: Home, label: 'Home' },
     { path: '/dashboard', icon: TrendingUp, label: 'Dashboard' },
@@ -239,6 +245,9 @@ function MobileSidebar({ navigate, user }: { navigate: (path: string) => void; u
     { path: '/community', icon: Users, label: 'Community' },
     { path: '/messages', icon: MessageCircle, label: 'Messages' },
     { path: '/favorites', icon: Heart, label: 'Favorites' },
+    { path: '/subscription-management', icon: Zap, label: 'Subscription' },
+    { path: '/payment-management', icon: CreditCard, label: 'Billing' },
+    ...(isPublisher ? [{ path: '/payment-analytics', icon: BarChart3, label: 'Payment Analytics' }] : []),
     { path: '/settings', icon: Settings, label: 'Settings' },
   ];
 

@@ -77,6 +77,8 @@ const DESKTOP_NAVIGATION_CONFIG = [
     items: [
       { href: "/self-publishing-marketplace", label: "Marketplace", description: "Publish and sell books" },
       { href: "/book-submission", label: "Book Submission", description: "Submit books for publishing" },
+      { href: "/subscription-management", label: "Subscription & Billing", description: "Manage your plan and payments" },
+      { href: "/payment-analytics", label: "Revenue Analytics", description: "Track earnings and optimize revenue" },
       { href: "/docs/SELF_PUBLISHER.md", label: "Self-Publisher Guide", description: "Complete self-publisher business documentation" }
     ]
   },
@@ -87,7 +89,9 @@ const DESKTOP_NAVIGATION_CONFIG = [
     items: [
       { href: "/enhanced-publisher-dashboard", label: "Publishing Dashboard", description: "Advanced publisher tools with Overview/Authors/Revenue/Submissions" },
       { href: "/publisher-organizations", label: "Organizations", description: "Manage publishing organizations" },
-      { href: "/payment-management", label: "Payment Systems", description: "Revenue processing" },
+      { href: "/subscription-management", label: "Subscription Management", description: "Manage plans and billing for your organization" },
+      { href: "/payment-management", label: "Payment Systems", description: "Revenue processing and payment methods" },
+      { href: "/payment-analytics", label: "Payment Analytics", description: "Advanced revenue insights and optimization" },
       { href: "/docs/PUBLISHER.md", label: "Publisher Guide", description: "Complete publisher organizational documentation" }
     ]
   },

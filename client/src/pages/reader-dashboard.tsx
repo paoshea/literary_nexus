@@ -6,6 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BookOpen, MessageCircle, Users, TrendingUp, Plus, Star, Clock, ArrowRight } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import SubscriptionStatusCard from "@/components/subscription-status-card";
 
 export default function ReaderDashboard() {
   const { user } = useAuth();
@@ -35,6 +36,11 @@ export default function ReaderDashboard() {
           <Plus className="h-4 w-4 mr-2" />
           Verify New Book
         </Button>
+      </div>
+
+      {/* Subscription Status Card */}
+      <div className="mb-8 content-reveal">
+        <SubscriptionStatusCard compact showUpgradePrompts />
       </div>
 
       {/* Enhanced Quick Stats with Glassmorphic Styling */}

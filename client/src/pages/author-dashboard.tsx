@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { CurrentlyWritingSection } from "@/components/currently-writing-section";
 import { Link } from "wouter";
+import SubscriptionStatusCard from "@/components/subscription-status-card";
 import { 
   DollarSign, 
   Users, 
@@ -150,6 +151,11 @@ export default function AuthorDashboard() {
             Author Dashboard
           </h1>
           <p className="text-gray-600">Manage your books, connect with readers, and track your impact</p>
+        </div>
+
+        {/* Subscription Status Card */}
+        <div className="mb-8">
+          <SubscriptionStatusCard compact showUpgradePrompts />
         </div>
 
         {/* ✍️ CREATE SECTION */}
