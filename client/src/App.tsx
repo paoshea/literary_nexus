@@ -76,6 +76,7 @@ import FoundingMembersPage from "@/pages/founding-members";
 import FeaturingNow from "@/pages/featuring-now";
 import DatabaseMonitoringDashboard from "@/pages/DatabaseMonitoringDashboard";
 import DemoWhimsicalLoading from "@/pages/demo-whimsical-loading";
+import OrganizationDashboard from "@/pages/organization-dashboard";
 import { AccessibilityEnhancer } from "@/components/accessibility-enhancer";
 import ComingSoon from "@/pages/coming-soon";
 import AnalyticsDashboard from "@/pages/analytics-dashboard";
@@ -334,6 +335,8 @@ function Router() {
         <Route path="/writer-motivation-dashboard" component={UnifiedMotivationDashboard} />
         <Route path="/motivation-dashboard" component={UnifiedMotivationDashboard} />
         <Route path="/organizations" component={PublisherDashboard} />
+        <Route path="/organization-dashboard" component={OrganizationDashboard} />
+        <Route path="/organization-management" component={OrganizationDashboard} />
         <Route path="/revenue-analytics" component={AnalyticsDashboard} />
         <Route path="/collaboration-analytics" component={CollaborationAnalytics} />
         <Route path="/collaboration-rewards" component={CollaborationRewards} />

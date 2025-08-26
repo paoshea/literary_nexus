@@ -376,6 +376,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
 
+  // Organization management routes (multi-tenant architecture)
+  const organizationRoutes = (await import('./routes/organizationRoutes')).default;
+  app.use('/api/organizations', organizationRoutes);
+
   // ===============================
   // Advanced Data Export System Routes
   // ===============================
