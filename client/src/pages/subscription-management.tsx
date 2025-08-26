@@ -80,23 +80,25 @@ export default function SubscriptionManagement() {
     enabled: !!user,
   });
 
-  const { data: userTier, isLoading: tierLoading } = useQuery<{
-    tier: string;
-    subscription: UserSubscription;
-  }>({
+  const { data: userTierResponse, isLoading: tierLoading } = useQuery({
     queryKey: ['/api/subscription/user-tier'],
     enabled: !!user,
   });
 
-  const { data: usage, isLoading: usageLoading } = useQuery<UsageData>({
+  const { data: usageResponse, isLoading: usageLoading } = useQuery({
     queryKey: ['/api/subscription/usage', 'all'],
     enabled: !!user,
   });
 
-  const { data: paymentHistory = [], isLoading: historyLoading } = useQuery<PaymentHistory[]>({
+  const userTier = userTierResponse?.data;
+  const usage = usageResponse?.data;
+
+  const { data: paymentHistoryResponse, isLoading: historyLoading } = useQuery({
     queryKey: ['/api/subscription/payment-history'],
     enabled: !!user,
   });
+
+  const paymentHistory = paymentHistoryResponse?.data || [];
 
   // Cancel subscription mutation
   const cancelSubscriptionMutation = useMutation({
