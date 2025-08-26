@@ -135,6 +135,34 @@ router.put('/settings', isAuthenticated, requireTenantAccess, requireRole(['owne
   }
 });
 
+// Update core organization settings (name, type, billingEmail)
+router.put('/core-settings', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: AuthenticatedTenantRequest, res: Response) => {
+  try {
+    const coreSettingsSchema = z.object({
+      name: z.string().min(1).max(100).optional(),
+      type: z.enum(['publisher', 'independent_author']).optional(),
+      billingEmail: z.string().email().optional()
+    });
+
+    const updates = coreSettingsSchema.parse(req.body);
+    
+    const updated = await organizationService.updateCoreOrganizationSettings(
+      req.tenant!.id,
+      updates,
+      req.user.id
+    );
+
+    res.json({ 
+      success: true, 
+      data: updated,
+      message: 'Organization settings updated successfully' 
+    });
+  } catch (error: any) {
+    console.error('Error updating core organization settings:', error);
+    res.status(400).json({ error: error.message || 'Failed to update organization settings' });
+  }
+});
+
 // Update custom domain
 router.put('/domain', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), async (req: AuthenticatedTenantRequest, res: Response) => {
   try {
@@ -490,6 +518,87 @@ router.get('/billing/usage', isAuthenticated, requireTenantAccess, async (req: A
   } catch (error: any) {
     console.error('Error checking usage:', error);
     res.status(500).json({ error: 'Failed to check usage limits' });
+  }
+});
+
+// Generate API key
+router.post('/api-keys/generate', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), requireAPIAccess, async (req: AuthenticatedTenantRequest, res: Response) => {
+  try {
+    const keySchema = z.object({
+      name: z.string().min(1).max(50)
+    });
+
+    const { name } = keySchema.parse(req.body);
+    
+    // Generate a secure API key
+    const apiKey = `bb_${Math.random().toString(36).substring(2)}${Date.now().toString(36)}`;
+    
+    // Get current settings
+    const currentSettings = req.tenant!.settings as any || {};
+    const currentApiKeys = currentSettings.integrations?.apiKeys || {};
+    
+    // Add new API key
+    const updatedSettings = {
+      ...currentSettings,
+      integrations: {
+        ...currentSettings.integrations,
+        apiKeys: {
+          ...currentApiKeys,
+          [name]: apiKey
+        }
+      }
+    };
+
+    const updated = await organizationService.updateOrganizationSettings(
+      req.tenant!.id,
+      updatedSettings,
+      req.user.id
+    );
+
+    res.json({
+      success: true,
+      data: { name, key: apiKey },
+      message: 'API key generated successfully'
+    });
+  } catch (error: any) {
+    console.error('Error generating API key:', error);
+    res.status(400).json({ error: error.message || 'Failed to generate API key' });
+  }
+});
+
+// Revoke API key
+router.delete('/api-keys/:keyName', isAuthenticated, requireTenantAccess, requireRole(['owner', 'admin']), requireAPIAccess, async (req: AuthenticatedTenantRequest, res: Response) => {
+  try {
+    const { keyName } = req.params;
+    
+    // Get current settings
+    const currentSettings = req.tenant!.settings as any || {};
+    const currentApiKeys = currentSettings.integrations?.apiKeys || {};
+    
+    // Remove the API key
+    delete currentApiKeys[keyName];
+    
+    const updatedSettings = {
+      ...currentSettings,
+      integrations: {
+        ...currentSettings.integrations,
+        apiKeys: currentApiKeys
+      }
+    };
+
+    const updated = await organizationService.updateOrganizationSettings(
+      req.tenant!.id,
+      updatedSettings,
+      req.user.id
+    );
+
+    res.json({
+      success: true,
+      message: 'API key revoked successfully'
+    });
+  } catch (error: any) {
+    console.error('Error revoking API key:', error);
+    res.status(400).json({ error: error.message || 'Failed to revoke API key' });
   }
 });
 

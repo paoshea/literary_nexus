@@ -170,6 +170,36 @@ export class OrganizationService {
   }
 
   /**
+   * Update core organization settings (name, type, billingEmail)
+   */
+  async updateCoreOrganizationSettings(
+    organizationId: number,
+    updates: {
+      name?: string;
+      type?: 'publisher' | 'independent_author';
+      billingEmail?: string;
+    },
+    userId: string
+  ): Promise<Organization> {
+    await this.verifyAdminAccess(organizationId, userId);
+
+    const updateData: any = {
+      updatedAt: new Date()
+    };
+
+    if (updates.name) updateData.name = updates.name;
+    if (updates.type) updateData.type = updates.type;
+    if (updates.billingEmail) updateData.billingEmail = updates.billingEmail;
+
+    const [updated] = await db.update(organizations)
+      .set(updateData)
+      .where(eq(organizations.id, organizationId))
+      .returning();
+
+    return updated;
+  }
+
+  /**
    * Update organization custom domain
    */
   async updateCustomDomain(

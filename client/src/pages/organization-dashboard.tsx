@@ -80,6 +80,8 @@ export default function OrganizationDashboard() {
   const [activeTab, setActiveTab] = useState('overview');
   const [brandingSettings, setBrandingSettings] = useState<any>({});
   const [featureSettings, setFeatureSettings] = useState<any>({});
+  const [webhookSettings, setWebhookSettings] = useState<any>({});
+  const [coreSettings, setCoreSettings] = useState<any>({});
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('author');
 
@@ -103,6 +105,14 @@ export default function OrganizationDashboard() {
     if (org?.settings) {
       setBrandingSettings(org.settings.branding || {});
       setFeatureSettings(org.settings.features || {});
+      setWebhookSettings(org.settings.integrations || {});
+    }
+    if (org) {
+      setCoreSettings({
+        name: org.name,
+        type: org.type,
+        billingEmail: org.billingEmail
+      });
     }
   }, [org]);
 
@@ -199,6 +209,94 @@ export default function OrganizationDashboard() {
     },
   });
 
+  // Generate API key mutation
+  const generateApiKeyMutation = useMutation({
+    mutationFn: async (keyName: string) => {
+      const response = await apiRequest('POST', '/api/organizations/api-keys/generate', { name: keyName });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/organizations/current'] });
+      toast({
+        title: 'API Key Generated',
+        description: `New API key "${data.name}" has been created. Please save it securely.`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Generation Failed',
+        description: error.message || 'Failed to generate API key.',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Update core settings mutation
+  const updateCoreSettingsMutation = useMutation({
+    mutationFn: async (settings: any) => {
+      const response = await apiRequest('PUT', '/api/organizations/core-settings', settings);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/organizations/current'] });
+      toast({
+        title: 'Settings Updated',
+        description: 'Core organization settings have been successfully updated.',
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Update Failed',
+        description: error.message || 'Failed to update organization settings.',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Revoke API key mutation
+  const revokeApiKeyMutation = useMutation({
+    mutationFn: async (keyName: string) => {
+      const response = await apiRequest('DELETE', `/api/organizations/api-keys/${keyName}`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/organizations/current'] });
+      toast({
+        title: 'API Key Revoked',
+        description: 'API key has been successfully revoked.',
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Revocation Failed',
+        description: error.message || 'Failed to revoke API key.',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Configure webhook mutation
+  const configureWebhookMutation = useMutation({
+    mutationFn: async (webhookConfig: any) => {
+      const response = await apiRequest('POST', '/api/organizations/webhook/configure', webhookConfig);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/organizations/current'] });
+      toast({
+        title: 'Webhook Configured',
+        description: 'Webhook has been successfully configured.',
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Configuration Failed',
+        description: error.message || 'Failed to configure webhook.',
+        variant: 'destructive',
+      });
+    },
+  });
+
   // Remove user mutation
   const removeUserMutation = useMutation({
     mutationFn: async (userId: string) => {
@@ -244,6 +342,40 @@ export default function OrganizationDashboard() {
   const handleRemoveUser = (userId: string) => {
     if (confirm('Are you sure you want to remove this user from the organization?')) {
       removeUserMutation.mutate(userId);
+    }
+  };
+
+  const handleConfigureWebhook = () => {
+    if (webhookSettings.webhookUrl?.trim()) {
+      configureWebhookMutation.mutate({
+        url: webhookSettings.webhookUrl.trim(),
+        events: ['book.published', 'member.added', 'subscription.updated'],
+        secret: webhookSettings.webhookSecret || undefined
+      });
+    }
+  };
+
+  const handleGenerateApiKey = () => {
+    const keyName = prompt('Enter a name for this API key:');
+    if (keyName?.trim()) {
+      generateApiKeyMutation.mutate(keyName.trim());
+    }
+  };
+
+  const handleRevokeApiKey = (keyName: string) => {
+    if (confirm(`Are you sure you want to revoke the API key "${keyName}"? This action cannot be undone.`)) {
+      revokeApiKeyMutation.mutate(keyName);
+    }
+  };
+
+  const handleSaveCoreSettings = () => {
+    const updates: any = {};
+    if (coreSettings.name !== org?.name) updates.name = coreSettings.name;
+    if (coreSettings.type !== org?.type) updates.type = coreSettings.type;
+    if (coreSettings.billingEmail !== org?.billingEmail) updates.billingEmail = coreSettings.billingEmail;
+    
+    if (Object.keys(updates).length > 0) {
+      updateCoreSettingsMutation.mutate(updates);
     }
   };
 
@@ -722,11 +854,54 @@ export default function OrganizationDashboard() {
                   )}
 
                   {isEnterprise && featureSettings.apiAccess && (
-                    <div className="space-y-2">
-                      <Label>API Endpoint</Label>
-                      <code className="block p-2 bg-gray-100 dark:bg-gray-800 rounded text-sm">
-                        https://api.bookbridge.com/v1/{org.slug}
-                      </code>
+                    <div className="space-y-4">
+                      <div>
+                        <Label>API Endpoint</Label>
+                        <code className="block p-2 bg-gray-100 dark:bg-gray-800 rounded text-sm">
+                          https://api.bookbridge.com/v1/{org.slug}
+                        </code>
+                      </div>
+                      
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <Label>API Keys</Label>
+                          <Button
+                            size="sm"
+                            onClick={handleGenerateApiKey}
+                            disabled={generateApiKeyMutation.isPending}
+                          >
+                            <Key className="h-4 w-4 mr-2" />
+                            {generateApiKeyMutation.isPending ? 'Generating...' : 'Generate Key'}
+                          </Button>
+                        </div>
+                        
+                        {webhookSettings.apiKeys && Object.keys(webhookSettings.apiKeys).length > 0 ? (
+                          <div className="space-y-2">
+                            {Object.entries(webhookSettings.apiKeys).map(([name, key]: [string, any]) => (
+                              <div key={name} className="flex items-center justify-between p-2 border rounded">
+                                <div>
+                                  <p className="font-medium text-sm">{name}</p>
+                                  <code className="text-xs text-gray-600 dark:text-gray-400">
+                                    {key.substring(0, 8)}...{key.substring(key.length - 4)}
+                                  </code>
+                                </div>
+                                <Button
+                                  size="sm"
+                                  variant="destructive"
+                                  onClick={() => handleRevokeApiKey(name)}
+                                  disabled={revokeApiKeyMutation.isPending}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-sm text-gray-600 dark:text-gray-400">
+                            No API keys generated yet. Create one to get started.
+                          </p>
+                        )}
+                      </div>
                     </div>
                   )}
                 </CardContent>
@@ -744,7 +919,21 @@ export default function OrganizationDashboard() {
                     <Label htmlFor="webhookUrl">Webhook URL</Label>
                     <Input
                       id="webhookUrl"
+                      value={webhookSettings.webhookUrl || ''}
+                      onChange={(e) => setWebhookSettings({ ...webhookSettings, webhookUrl: e.target.value })}
                       placeholder="https://your-app.com/webhook"
+                      disabled={!isEnterprise || !featureSettings.apiAccess}
+                    />
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="webhookSecret">Webhook Secret (Optional)</Label>
+                    <Input
+                      id="webhookSecret"
+                      type="password"
+                      value={webhookSettings.webhookSecret || ''}
+                      onChange={(e) => setWebhookSettings({ ...webhookSettings, webhookSecret: e.target.value })}
+                      placeholder="Optional webhook verification secret"
                       disabled={!isEnterprise || !featureSettings.apiAccess}
                     />
                   </div>
@@ -752,11 +941,21 @@ export default function OrganizationDashboard() {
                   <Button 
                     variant="outline" 
                     className="w-full"
-                    disabled={!isEnterprise || !featureSettings.apiAccess}
+                    onClick={handleConfigureWebhook}
+                    disabled={!isEnterprise || !featureSettings.apiAccess || !webhookSettings.webhookUrl?.trim() || configureWebhookMutation.isPending}
                   >
                     <Webhook className="h-4 w-4 mr-2" />
-                    Configure Webhook
+                    {configureWebhookMutation.isPending ? 'Configuring...' : 'Configure Webhook'}
                   </Button>
+                  
+                  {isEnterprise && featureSettings.apiAccess && webhookSettings.webhookUrl && (
+                    <Alert>
+                      <CheckCircle className="h-4 w-4" />
+                      <AlertDescription>
+                        Webhook configured for: book.published, member.added, subscription.updated
+                      </AlertDescription>
+                    </Alert>
+                  )}
                 </CardContent>
               </Card>
             </div>
@@ -828,26 +1027,60 @@ export default function OrganizationDashboard() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <Label>Organization Name</Label>
-                  <Input value={org.name} disabled />
+                  <Label htmlFor="orgName">Organization Name</Label>
+                  <Input 
+                    id="orgName"
+                    value={coreSettings.name || ''} 
+                    onChange={(e) => setCoreSettings({ ...coreSettings, name: e.target.value })}
+                    disabled={!hasAdminAccess}
+                  />
                 </div>
                 
                 <div>
-                  <Label>Organization Type</Label>
-                  <Input value={org.type === 'publisher' ? 'Publishing Organization' : 'Independent Author'} disabled />
+                  <Label htmlFor="orgType">Organization Type</Label>
+                  <Select 
+                    value={coreSettings.type} 
+                    onValueChange={(value) => setCoreSettings({ ...coreSettings, type: value })}
+                    disabled={!hasAdminAccess}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select organization type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="publisher">Publishing Organization</SelectItem>
+                      <SelectItem value="independent_author">Independent Author</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
                 
                 <div>
-                  <Label>Billing Email</Label>
-                  <Input value={org.billingEmail} disabled />
+                  <Label htmlFor="billingEmail">Billing Email</Label>
+                  <Input 
+                    id="billingEmail"
+                    type="email"
+                    value={coreSettings.billingEmail || ''} 
+                    onChange={(e) => setCoreSettings({ ...coreSettings, billingEmail: e.target.value })}
+                    disabled={!hasAdminAccess}
+                  />
                 </div>
 
-                <Alert>
-                  <Settings className="h-4 w-4" />
-                  <AlertDescription>
-                    To modify core organization settings, please contact support.
-                  </AlertDescription>
-                </Alert>
+                {hasAdminAccess ? (
+                  <Button
+                    onClick={handleSaveCoreSettings}
+                    disabled={updateCoreSettingsMutation.isPending}
+                    className="w-full"
+                  >
+                    <Save className="h-4 w-4 mr-2" />
+                    {updateCoreSettingsMutation.isPending ? 'Saving...' : 'Save Organization Settings'}
+                  </Button>
+                ) : (
+                  <Alert>
+                    <Shield className="h-4 w-4" />
+                    <AlertDescription>
+                      Organization settings can only be modified by owners and admins.
+                    </AlertDescription>
+                  </Alert>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
