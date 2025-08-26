@@ -361,13 +361,13 @@ export function UltraDeploymentSafeHeader() {
                   >
                     <span className="text-sm font-semibold">{section.label}</span>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded-full">
+                      <span className="text-xs text-gray-600 dark:text-gray-200 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded-full">
                         {section.items.length}
                       </span>
                       {expandedSections[section.key] ? (
-                        <ChevronDown className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+                        <ChevronDown className="h-4 w-4 text-gray-600 dark:text-gray-200" />
                       ) : (
-                        <ChevronRight className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+                        <ChevronRight className="h-4 w-4 text-gray-600 dark:text-gray-200" />
                       )}
                     </div>
                   </button>
@@ -409,7 +409,7 @@ export function UltraDeploymentSafeHeader() {
                                 {!hasAccessToFeature && <Lock className="w-3 h-3 text-gray-400" />}
                                 <div className={`text-sm ${
                                   hasAccessToFeature 
-                                    ? 'text-gray-700 dark:text-gray-300 group-hover:text-gray-900 dark:group-hover:text-gray-100' 
+                                    ? 'text-gray-700 dark:text-gray-100 group-hover:text-gray-900 dark:group-hover:text-white' 
                                     : 'text-gray-400'
                                 }`}>
                                   {item.label}
@@ -421,7 +421,7 @@ export function UltraDeploymentSafeHeader() {
                                 </span>
                               )}
                             </div>
-                            <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                            <div className="text-xs text-gray-600 dark:text-gray-200 mt-0.5">
                               {item.desc}
                             </div>
                           </button>
