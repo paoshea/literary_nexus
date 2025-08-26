@@ -273,9 +273,9 @@ export function AuthorGuide() {
 }
 
 export function SelfPublisherGuide() {
-  return <DocumentationViewer docPath="/docs/SELF_PUBLISHER.md" />;
+  return <DocumentationViewer docPath="/docs/features/completed/monetization/SELF_PUBLISHER.md" />;
 }
 
 export function PublisherGuide() {
-  return <DocumentationViewer docPath="/docs/PUBLISHER.md" />;
+  return <DocumentationViewer docPath="/docs/features/completed/monetization/PUBLISHER.md" />;
 }

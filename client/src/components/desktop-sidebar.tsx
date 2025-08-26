@@ -79,7 +79,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/book-submission", label: "Book Submission", description: "Submit books for publishing" },
       { href: "/subscription-management", label: "Billing & Subscription", description: "Manage your plan, payments, and billing" },
       { href: "/payment-analytics", label: "Revenue Analytics", description: "Track earnings and optimize revenue" },
-      { href: "/docs/SELF_PUBLISHER.md", label: "Self-Publisher Guide", description: "Complete self-publisher business documentation" }
+      { href: "/docs/features/completed/monetization/SELF_PUBLISHER.md", label: "Self-Publisher Guide", description: "Complete self-publisher business documentation" }
     ]
   },
   {
@@ -91,7 +91,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
       { href: "/organization-dashboard", label: "Organization Management", description: "Comprehensive organization management - teams, collaborative workflows, enterprise multi-tenant dashboard with white-label branding" },
       { href: "/subscription-management", label: "Billing & Subscription", description: "Comprehensive billing management - plans, payments, usage, and revenue processing" },
       { href: "/payment-analytics", label: "Payment Analytics", description: "Advanced revenue insights and optimization" },
-      { href: "/docs/PUBLISHER.md", label: "Publisher Guide", description: "Complete publisher organizational documentation" }
+      { href: "/docs/features/completed/monetization/PUBLISHER.md", label: "Publisher Guide", description: "Complete publisher organizational documentation" }
     ]
   },
   {

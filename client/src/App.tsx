@@ -370,8 +370,8 @@ function Router() {
         <Route path="/ai-tag-demo" component={AITagSuggestionsDemo} />
         <Route path="/docs/READER.md" component={ReaderGuide} />
         <Route path="/docs/AUTHOR.md" component={AuthorGuide} />
-        <Route path="/docs/SELF_PUBLISHER.md" component={SelfPublisherGuide} />
-        <Route path="/docs/PUBLISHER.md" component={PublisherGuide} />
+        <Route path="/docs/features/completed/monetization/SELF_PUBLISHER.md" component={SelfPublisherGuide} />
+        <Route path="/docs/features/completed/monetization/PUBLISHER.md" component={PublisherGuide} />
         
         {/* Missing routes from navigation restructure */}
         <Route path="/sales-analytics" component={AnalyticsDashboard} />

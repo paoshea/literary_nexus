@@ -110,7 +110,7 @@ export function UltraDeploymentSafeHeader() {
         { path: "/self-publishing-marketplace", label: "Marketplace", desc: "Publish and sell books" },
         { path: "/book-submission", label: "Book Submission", desc: "Submit books for publishing" },
         { path: "/self-publishing-workflow", label: "Publishing Workflow", desc: "Automated publishing process with budget templates" },
-        { path: "/docs/SELF_PUBLISHER.md", label: "Self-Publisher Guide", desc: "Complete self-publisher business documentation" }
+        { path: "/docs/features/completed/monetization/SELF_PUBLISHER.md", label: "Self-Publisher Guide", desc: "Complete self-publisher business documentation" }
       ]
     },
     {
@@ -120,7 +120,7 @@ export function UltraDeploymentSafeHeader() {
         { path: "/publisher-dashboard", label: "Publishing Dashboard", desc: "Advanced publisher tools with Overview/Analytics/Market Intelligence" },
         { path: "/organization-dashboard", label: "Organization Management", desc: "Comprehensive organization management - teams, workflows, enterprise features" },
         { path: "/subscription-management", label: "Billing & Subscription", desc: "Comprehensive billing management - plans, payments, usage, revenue processing" },
-        { path: "/publisher-guide", label: "Publisher Guide", desc: "Complete publisher organizational documentation" }
+        { path: "/docs/features/completed/monetization/PUBLISHER.md", label: "Publisher Guide", desc: "Complete publisher organizational documentation" }
       ]
     },
 
