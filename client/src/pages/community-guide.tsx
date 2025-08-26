@@ -4,8 +4,8 @@ import { Users, BookOpen, MessageSquare, Heart, Crown, Star } from "lucide-react
 
 export default function CommunityGuide() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-red-50 dark:from-orange-950 dark:via-gray-900 dark:to-red-950 pt-20 sm:pt-16">
-      <div className="max-w-6xl mx-auto p-6">
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-red-50 dark:from-orange-950 dark:via-gray-900 dark:to-red-950 pt-24 lg:pt-16">
+      <div className="max-w-6xl mx-auto p-4 sm:p-6">
         {/* Header */}
         <div className="mb-8">
           <div className="flex items-center gap-4 mb-6">
@@ -13,10 +13,10 @@ export default function CommunityGuide() {
               <Users className="h-8 w-8 text-white" />
             </div>
             <div>
-              <h1 className="text-4xl font-bold bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent">
+              <h1 className="text-2xl sm:text-4xl font-bold bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent">
                 Community Guide
               </h1>
-              <p className="text-xl text-gray-600 dark:text-gray-400 mt-1">
+              <p className="text-lg sm:text-xl text-gray-600 dark:text-gray-400 mt-1">
                 Complete community engagement and collaboration documentation
               </p>
             </div>
@@ -40,7 +40,7 @@ export default function CommunityGuide() {
         </Card>
 
         {/* Core Community Features */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-8">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -143,7 +143,7 @@ export default function CommunityGuide() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="space-y-3">
                 <Badge variant="outline" className="bg-gray-100 dark:bg-gray-800">Free Tier</Badge>
                 <ul className="text-sm space-y-1 text-gray-600 dark:text-gray-400">
@@ -195,7 +195,7 @@ export default function CommunityGuide() {
             <CardTitle>Getting Started with Community Features</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div className="text-center p-4 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
                 <Users className="h-8 w-8 text-orange-600 mx-auto mb-2" />
                 <h4 className="font-semibold text-sm mb-2">Join the Community</h4>
