@@ -11,6 +11,25 @@ export interface User {
 
 export type SubscriptionTier = 'free' | 'reader' | 'author' | 'self_publisher' | 'publisher' | 'platform_owner';
 
+// AI Credit System - Core FREE.md Strategy
+export interface AICredits {
+  daily: number;
+  monthly: number;
+  used: number;
+  resetDate: string;
+}
+
+export interface TierQuotas {
+  aiCreditsDaily: number;
+  aiCreditsMonthly: number;
+  bookCreations: number;
+  collaborativeProjects: number;
+  aiPersonalities: number;
+  voiceAISessions: number;
+  workflowAutomations: number;
+  contentExports: number;
+}
+
 export const TIER_HIERARCHY: Record<SubscriptionTier, number> = {
   free: 0,
   reader: 1,
@@ -140,13 +159,101 @@ export const TIER_MESSAGES: Record<SubscriptionTier, {
   }
 };
 
+// FREE.md Strategy - Updated Pricing Model
 export const TIER_PRICES: Record<SubscriptionTier, string> = {
-  free: '$0/month',
+  free: 'Always Free',
   reader: '$4.99/month',
-  author: '$12.99/month',
+  author: '$12.99/month', 
   self_publisher: '$24.99/month',
   publisher: '$49.99/month',
   platform_owner: 'Admin Access'
+};
+
+// Family Plan Pricing (FREE.md Strategy)
+export const FAMILY_PLAN_PRICING = {
+  name: 'BookBridge Home',
+  price: '$19.99/month',
+  users: 'Up to 6 family members',
+  description: 'Netflix for Books + Family AI Tutor'
+};
+
+// Premium Plan Pricing (FREE.md Strategy) 
+export const PREMIUM_PLAN_PRICING = {
+  name: 'BookBridge Max',
+  price: '$39.99/month',
+  description: 'Your Personal AI Writing & Publishing Studio',
+  features: ['Unlimited AI Interactions', 'AI Book Generation', 'Market Intelligence AI']
+};
+
+// Money-Back Guarantee Policy
+export const REFUND_POLICY = {
+  period: 30, // days
+  description: '30-day money-back guarantee on all paid plans',
+  cancellation: 'Cancel anytime'
+};
+
+// FREE Tier Strategy - AI Credit System & Quotas
+export const TIER_QUOTAS: Record<SubscriptionTier, TierQuotas> = {
+  free: {
+    aiCreditsDaily: 3,
+    aiCreditsMonthly: 100,
+    bookCreations: 1,
+    collaborativeProjects: 0, // Read-only access
+    aiPersonalities: 6, // Meet 6 AI specialists (limited interactions)
+    voiceAISessions: 3, // Daily voice AI sessions
+    workflowAutomations: 0, // Preview only
+    contentExports: 0 // No exports
+  },
+  reader: {
+    aiCreditsDaily: 10,
+    aiCreditsMonthly: 300,
+    bookCreations: 3,
+    collaborativeProjects: 1,
+    aiPersonalities: 6,
+    voiceAISessions: 10,
+    workflowAutomations: 2,
+    contentExports: 5
+  },
+  author: {
+    aiCreditsDaily: 25,
+    aiCreditsMonthly: 750,
+    bookCreations: 10,
+    collaborativeProjects: 5,
+    aiPersonalities: 12,
+    voiceAISessions: 25,
+    workflowAutomations: 10,
+    contentExports: 20
+  },
+  self_publisher: {
+    aiCreditsDaily: 50,
+    aiCreditsMonthly: 1500,
+    bookCreations: 25,
+    collaborativeProjects: 15,
+    aiPersonalities: 18,
+    voiceAISessions: 50,
+    workflowAutomations: 25,
+    contentExports: 50
+  },
+  publisher: {
+    aiCreditsDaily: 100,
+    aiCreditsMonthly: 3000,
+    bookCreations: 100,
+    collaborativeProjects: 50,
+    aiPersonalities: 24,
+    voiceAISessions: 100,
+    workflowAutomations: 100,
+    contentExports: 200
+  },
+  platform_owner: {
+    aiCreditsDaily: -1, // Unlimited
+    aiCreditsMonthly: -1, // Unlimited
+    bookCreations: -1,
+    collaborativeProjects: -1,
+    aiPersonalities: -1,
+    voiceAISessions: -1,
+    workflowAutomations: -1,
+    contentExports: -1
+  }
 };
 
 // Complete tier information for components
@@ -157,16 +264,32 @@ export const TIER_INFO: Record<SubscriptionTier, {
   features: string[];
 }> = {
   free: {
-    name: 'Free',
-    price: '$0/month',
+    name: 'BookBridge Discover',
+    price: 'Always Free',
     level: 0,
-    features: ['Basic reading', 'Community forum', '1 quote book', 'Limited book access']
+    features: [
+      '🤖 3 Daily AI Conversations',
+      '📚 Public Book Clubs Access',
+      '🎯 Basic Reading Goals',
+      '🗣️ 3 Voice AI Sessions Daily',
+      '✨ 6 AI Personality Previews',
+      '📊 Basic Reading Analytics',
+      '📖 1 Personal Quote Collection',
+      '🎓 AI Reading Companion'
+    ]
   },
   reader: {
-    name: 'Reader',
+    name: 'Reader Pro',
     price: '$4.99/month',
     level: 1,
-    features: ['Unlimited reading', 'Book clubs', 'Reading achievements', 'Mobile reader']
+    features: [
+      '💬 10 Daily AI Conversations',
+      '📚 Unlimited Book Clubs',
+      '🏆 Advanced Achievements', 
+      '📱 Enhanced Mobile Reader',
+      '🤝 1 Collaborative Project',
+      '🎙️ 10 Voice AI Sessions'
+    ]
   },
   author: {
     name: 'Author',
@@ -341,4 +464,92 @@ export function getNextTier(currentTier: SubscriptionTier): SubscriptionTier | n
   const tierEntries = Object.entries(TIER_HIERARCHY);
   const nextTierEntry = tierEntries.find(([_, level]) => level === currentLevel + 1);
   return nextTierEntry ? nextTierEntry[0] as SubscriptionTier : null;
+}
+
+// AI Credit System - FREE.md Implementation
+export function getTierQuotas(tier: SubscriptionTier): TierQuotas {
+  return TIER_QUOTAS[tier];
+}
+
+export function hasAICredits(user: User | null, creditsNeeded: number = 1): boolean {
+  if (!user) return false;
+  const tier = getUserTier(user);
+  const quotas = getTierQuotas(tier);
+  
+  // Platform owner has unlimited credits
+  if (quotas.aiCreditsDaily === -1) return true;
+  
+  // For now, check daily limit (would integrate with usage tracking system)
+  return quotas.aiCreditsDaily >= creditsNeeded;
+}
+
+export function getAICreditsRemaining(user: User | null): { daily: number, monthly: number } {
+  if (!user) return { daily: 0, monthly: 0 };
+  const tier = getUserTier(user);
+  const quotas = getTierQuotas(tier);
+  
+  if (quotas.aiCreditsDaily === -1) {
+    return { daily: -1, monthly: -1 }; // Unlimited
+  }
+  
+  // This would integrate with actual usage tracking
+  // For now, return the quota limits
+  return { 
+    daily: quotas.aiCreditsDaily, 
+    monthly: quotas.aiCreditsMonthly 
+  };
+}
+
+export function getUpgradePressureMessage(feature: string, currentTier: SubscriptionTier): string | null {
+  const nextTier = getNextTier(currentTier);
+  if (!nextTier) return null;
+  
+  const messages: Record<string, string> = {
+    'ai_credits': `✨ This analysis would be deeper with ${TIER_NAMES[nextTier]} AI capabilities...`,
+    'collaboration': `🤝 Upgrade to ${TIER_NAMES[nextTier]} to edit this collaborative work...`,
+    'analytics': `📊 Your full analytics are available in ${TIER_NAMES[nextTier]} tier...`,
+    'export': `📤 Export your work with ${TIER_NAMES[nextTier]} upgrade...`,
+    'voice_ai': `🎙️ Unlock unlimited voice AI sessions with ${TIER_NAMES[nextTier]}...`,
+    'workflows': `⚡ Automate your process with ${TIER_NAMES[nextTier]} workflows...`
+  };
+  
+  return messages[feature] || `🚀 Upgrade to ${TIER_NAMES[nextTier]} for enhanced features!`;
+}
+
+// Conversion Optimization Messages
+export function getConversionMessage(userTier: SubscriptionTier, engagementLevel: 'low' | 'medium' | 'high'): string {
+  const conversions: Record<SubscriptionTier, Record<string, string>> = {
+    free: {
+      low: "🌟 You're learning so much! Ready for unlimited AI conversations?",
+      medium: "📚 Love reading with AI? Upgrade for unlimited daily interactions!",
+      high: "🚀 You're a power user! Time for unlimited AI and advanced features?"
+    },
+    reader: {
+      low: "✍️ Ready to start writing? Author tier unlocks AI writing assistant!",
+      medium: "📖 Your reading insights are amazing! Try creating content with Author tools!",
+      high: "🎯 You're ready for the next level! Author tier has everything you need!"
+    },
+    author: {
+      low: "💼 Ready to monetize your writing? Self-Publisher tier unlocks revenue features!",
+      medium: "📊 Your writing is improving! Self-Publisher analytics will boost your success!",
+      high: "💰 Time to earn from your talent! Self-Publisher tier is perfect for you!"
+    },
+    self_publisher: {
+      low: "👑 Your success is growing! Publisher tier offers enterprise-level tools!",
+      medium: "🏢 Ready for team collaboration? Publisher tier unlocks organizational features!",
+      high: "⚡ You're succeeding! Publisher tier will scale your business further!"
+    },
+    publisher: {
+      low: "",
+      medium: "",
+      high: ""
+    },
+    platform_owner: {
+      low: "",
+      medium: "",
+      high: ""
+    }
+  };
+  
+  return conversions[userTier][engagementLevel] || "";
 }

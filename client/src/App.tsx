@@ -70,6 +70,7 @@ import CommunityForum from "@/pages/community-forum";
 import Subscribe from "@/pages/subscribe";
 import BookSubmission from "@/pages/book-submission";
 import EnhancedMessaging from "@/pages/enhanced-messaging";
+import FreeTierLanding from "@/pages/free-tier-landing";
 import PlatformSettings from "@/pages/platform-settings";
 import PlatformOwnerAnalytics from "@/pages/platform-owner-analytics";
 import FoundingMembersPage from "@/pages/founding-members";
@@ -252,6 +253,7 @@ function Router() {
         <Route path="/offline-reading-demo" component={OfflineReadingDemo} />
         <Route path="/demo-onboarding" component={DemoOnboarding} />
 
+        <Route path="/free-tier" component={FreeTierLanding} />
         <Route path="/subscribe" component={Subscribe} />
         <Route path="/subscribe/success" component={Subscribe} />
         <Route path="/platform-settings" component={PlatformSettings} />
