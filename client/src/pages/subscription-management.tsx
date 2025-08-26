@@ -158,7 +158,7 @@ export default function SubscriptionManagement() {
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className="container mx-auto p-6 space-y-6 bg-white dark:bg-gray-800 min-h-screen">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -179,15 +179,15 @@ export default function SubscriptionManagement() {
       </div>
 
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="usage">Usage & Limits</TabsTrigger>
-          <TabsTrigger value="billing">Billing History</TabsTrigger>
-          <TabsTrigger value="plans">Change Plan</TabsTrigger>
+        <TabsList className="bg-gray-100 dark:bg-gray-700">
+          <TabsTrigger value="overview" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Overview</TabsTrigger>
+          <TabsTrigger value="usage" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Usage & Limits</TabsTrigger>
+          <TabsTrigger value="billing" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Billing History</TabsTrigger>
+          <TabsTrigger value="plans" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Change Plan</TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
-        <TabsContent value="overview" className="space-y-6">
+        <TabsContent value="overview" className="space-y-6 bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-600">
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {/* Current Plan */}
             <Card>
@@ -312,7 +312,7 @@ export default function SubscriptionManagement() {
         </TabsContent>
 
         {/* Usage Tab */}
-        <TabsContent value="usage" className="space-y-6">
+        <TabsContent value="usage" className="space-y-6 bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-600">
           <Card>
             <CardHeader>
               <CardTitle>Detailed Usage Analytics</CardTitle>
@@ -385,7 +385,7 @@ export default function SubscriptionManagement() {
         </TabsContent>
 
         {/* Billing Tab */}
-        <TabsContent value="billing" className="space-y-6">
+        <TabsContent value="billing" className="space-y-6 bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-600">
           <Card>
             <CardHeader>
               <CardTitle>Payment History</CardTitle>
@@ -425,7 +425,7 @@ export default function SubscriptionManagement() {
         </TabsContent>
 
         {/* Plans Tab - Enhanced */}
-        <TabsContent value="plans" className="space-y-6">
+        <TabsContent value="plans" className="space-y-6 bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-600">
           <EnhancedSubscriptionManager 
             currentTier={userTier?.tier as any || 'free'}
             currentPlan={currentPlan}

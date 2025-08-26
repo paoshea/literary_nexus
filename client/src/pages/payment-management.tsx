@@ -258,33 +258,33 @@ export default function PaymentManagement() {
   }
 
   return (
-    <div className="container mx-auto p-4 sm:p-6 lg:p-8 max-w-6xl">
+    <div className="container mx-auto p-4 sm:p-6 lg:p-8 max-w-6xl bg-white dark:bg-gray-800 min-h-screen">
       <div className="mb-6 sm:mb-8">
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Payment Management</h1>
         <p className="text-sm sm:text-base text-gray-600">Manage your subscription, payment methods, and billing history</p>
       </div>
 
       <Tabs defaultValue="subscription" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1 h-auto p-1">
-          <TabsTrigger value="subscription" className="text-xs sm:text-sm px-2 sm:px-4 py-2">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1 h-auto p-1 bg-gray-100 dark:bg-gray-700">
+          <TabsTrigger value="subscription" className="text-xs sm:text-sm px-2 sm:px-4 py-2 data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">
             Subscription
           </TabsTrigger>
-          <TabsTrigger value="methods" className="text-xs sm:text-sm px-2 sm:px-4 py-2">
+          <TabsTrigger value="methods" className="text-xs sm:text-sm px-2 sm:px-4 py-2 data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">
             Payment Methods
           </TabsTrigger>
-          <TabsTrigger value="history" className="text-xs sm:text-sm px-2 sm:px-4 py-2">
+          <TabsTrigger value="history" className="text-xs sm:text-sm px-2 sm:px-4 py-2 data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">
             Billing History
           </TabsTrigger>
-          <TabsTrigger value="usage" className="text-xs sm:text-sm px-2 sm:px-4 py-2">
+          <TabsTrigger value="usage" className="text-xs sm:text-sm px-2 sm:px-4 py-2 data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">
             Usage & Overages
           </TabsTrigger>
-          <TabsTrigger value="promo" className="text-xs sm:text-sm px-2 sm:px-4 py-2">
+          <TabsTrigger value="promo" className="text-xs sm:text-sm px-2 sm:px-4 py-2 data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">
             Promo Codes
           </TabsTrigger>
         </TabsList>
 
         {/* Subscription Tab */}
-        <TabsContent value="subscription">
+        <TabsContent value="subscription" className="bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-600">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
@@ -348,7 +348,7 @@ export default function PaymentManagement() {
         </TabsContent>
 
         {/* Payment Methods Tab */}
-        <TabsContent value="methods">
+        <TabsContent value="methods" className="bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-600">
           <Card>
             <CardHeader>
               <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
