@@ -326,6 +326,7 @@ function Router() {
         <Route path="/collaboration-hub" component={CollaborationHub} />
         <Route path="/learning-center" component={LearningCenter} />
         <Route path="/workflow-automation" component={WorkflowAutomation} />
+        <Route path="/self-publishing-workflow" component={WorkflowAutomation} />
         <Route path="/ai-personalities" component={AIPersonalities} />
         <Route path="/bullet-journal" component={BulletJournal} />
         <Route path="/writer-dashboard" component={WriterDashboard} />
