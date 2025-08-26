@@ -47,7 +47,7 @@ const NAVIGATION_SECTIONS = [
     icon: Building2,
     items: [
       { href: '/self-publishing-marketplace', label: 'Self-Publishing Marketplace', icon: Globe, description: 'Publish and sell your books' },
-      { href: '/publisher-organizations', label: 'Publisher Organizations', icon: Building2, description: 'Manage publishing organizations' }
+      { href: '/organization-dashboard', label: 'Organization Management', icon: Building2, description: 'Comprehensive organization management - teams, workflows, enterprise features' }
     ]
   },
   {

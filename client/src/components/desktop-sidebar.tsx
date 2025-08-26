@@ -88,8 +88,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
     icon: Store,
     items: [
       { href: "/enhanced-publisher-dashboard", label: "Publishing Dashboard", description: "Advanced publisher tools with Overview/Authors/Revenue/Submissions" },
-      { href: "/organization-dashboard", label: "Organization Management", description: "Enterprise multi-tenant organization dashboard with white-label branding" },
-      { href: "/publisher-organizations", label: "Organizations", description: "Manage publishing organizations" },
+      { href: "/organization-dashboard", label: "Organization Management", description: "Comprehensive organization management - teams, collaborative workflows, enterprise multi-tenant dashboard with white-label branding" },
       { href: "/subscription-management", label: "Subscription Management", description: "Manage plans and billing for your organization" },
       { href: "/payment-management", label: "Payment Systems", description: "Revenue processing and payment methods" },
       { href: "/payment-analytics", label: "Payment Analytics", description: "Advanced revenue insights and optimization" },

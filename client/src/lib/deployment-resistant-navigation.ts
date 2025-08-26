@@ -56,7 +56,7 @@ export const DEPLOYMENT_RESISTANT_NAVIGATION: NavigationSection[] = [
     defaultExpanded: true,
     items: [
       { name: "Self-Publishing Marketplace", href: "/self-publishing-marketplace", description: "Publish and sell books" },
-      { name: "Publisher Organizations", href: "/organizations", description: "Manage organizations" },
+      { name: "Organization Management", href: "/organization-dashboard", description: "Comprehensive organization management - teams, workflows, enterprise features" },
       { name: "Revenue Analytics", href: "/revenue-analytics", description: "Track earnings" }
     ]
   },
