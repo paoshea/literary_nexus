@@ -97,6 +97,7 @@ export function UltraDeploymentSafeHeader() {
         { path: "/ai-assistant", label: "AI Writing Assistant", desc: "AI-powered writing help and content generation" },
         { path: "/reading-timer", label: "Session Timer", desc: "Track reading and writing time and focus" },
         { path: "/tag-recommendations", label: "Tag Discovery", desc: "Find relevant tags for your content" },
+        { path: "/tag-management", label: "Tag Management", desc: "Organize and manage content tags" },
         { path: "/mobile-reader", label: "Mobile Reader", desc: "PWA reading experience" },
         { path: "/multimedia-tools", label: "Media Tools", desc: "Professional media processing" },
         { path: "/custom-reporting-dashboard", label: "Custom Reporting", desc: "Advanced analytics and custom reports" },
