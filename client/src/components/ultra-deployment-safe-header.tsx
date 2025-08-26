@@ -119,7 +119,7 @@ export function UltraDeploymentSafeHeader() {
       items: [
         { path: "/publisher-dashboard", label: "Publishing Dashboard", desc: "Advanced publisher tools with Overview/Analytics/Market Intelligence" },
         { path: "/organization-dashboard", label: "Organization Management", desc: "Comprehensive organization management - teams, workflows, enterprise features" },
-        { path: "/payment-systems", label: "Payment Systems", desc: "Revenue processing" },
+        { path: "/subscription-management", label: "Billing & Subscription", desc: "Comprehensive billing management - plans, payments, usage, revenue processing" },
         { path: "/publisher-guide", label: "Publisher Guide", desc: "Complete publisher organizational documentation" }
       ]
     },
@@ -214,7 +214,7 @@ export function UltraDeploymentSafeHeader() {
     { path: "/coming-soon", label: "Coming Soon", desc: "Future features" },
     // Account Section (7 items)
     { path: "/profile", label: "Profile", desc: "Account settings" },
-    { path: "/payment-management", label: "Payment Management", desc: "Billing & subscriptions" },
+    { path: "/subscription-management", label: "Billing & Subscription", desc: "Comprehensive billing management" },
     { path: "/vip-lounge", label: "VIP Lounge", desc: "Platform Owner exclusive features" },
     { path: "/platform-settings", label: "Platform Settings", desc: "Admin controls" },
 
