@@ -418,7 +418,7 @@ export class OrganizationService {
    * Get default permissions for role
    */
   private getDefaultPermissions(role: string): Record<string, any> {
-    const permissions = {
+    const permissions: Record<string, any> = {
       owner: {
         organization: { read: true, write: true, delete: true },
         members: { read: true, write: true, delete: true },

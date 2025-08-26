@@ -9,7 +9,22 @@ export interface TenantRequest extends Request {
 }
 
 export interface AuthenticatedTenantRequest extends TenantRequest {
-  user: User;
+  user: {
+    id: string;
+    email: string | null;
+    firstName?: string | null;
+    lastName?: string | null;
+    subscriptionTier?: string | null;
+    platformRole?: string | null;
+    isPlatformAdmin?: boolean | null;
+    isFoundingMember?: boolean;
+    isFoundingAuthor?: boolean | null;
+    isFoundingReader?: boolean | null;
+    foundingMemberNumber?: number | null;
+    password?: string | null;
+    stripeCustomerId?: string | null;
+    primaryOrganizationId?: number | null;
+  };
 }
 
 /**

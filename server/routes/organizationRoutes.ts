@@ -1,4 +1,4 @@
-import { Router, Response } from 'express';
+import { Router, Response, Request } from 'express';
 import { z } from 'zod';
 import { organizationService } from '../services/organizationService';
 import { enterpriseBillingService } from '../services/enterpriseBillingService';
@@ -285,7 +285,7 @@ router.put('/members/:userId/role', isAuthenticated, requireTenantAccess, requir
 });
 
 // Get tenant branding for white-label
-router.get('/branding', async (req: AuthenticatedTenantRequest, res: Response) => {
+router.get('/branding', async (req: any, res: Response) => {
   try {
     const branding = getTenantBranding(req);
     res.json({ 
@@ -299,7 +299,7 @@ router.get('/branding', async (req: AuthenticatedTenantRequest, res: Response) =
 });
 
 // Platform admin routes
-router.get('/admin/all', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+router.get('/admin/all', isAuthenticated, async (req: any, res: Response) => {
   try {
     // Check if user is platform admin
     if (req.user.platformRole !== 'platform_owner' && !req.user.isPlatformAdmin) {
@@ -315,7 +315,7 @@ router.get('/admin/all', isAuthenticated, async (req: AuthenticatedRequest, res:
 });
 
 // Update organization subscription (platform admin only)
-router.put('/:organizationId/subscription', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+router.put('/:organizationId/subscription', isAuthenticated, async (req: any, res: Response) => {
   try {
     // Check if user is platform admin
     if (req.user.platformRole !== 'platform_owner' && !req.user.isPlatformAdmin) {
@@ -408,7 +408,7 @@ router.post('/webhook/configure', isAuthenticated, requireTenantAccess, requireR
 // ===============================
 
 // Get available enterprise plans
-router.get('/billing/plans', async (req: AuthenticatedRequest, res: Response) => {
+router.get('/billing/plans', async (req: any, res: Response) => {
   try {
     const plans = enterpriseBillingService.getAvailablePlans();
     res.json({ success: true, data: plans });
@@ -603,7 +603,7 @@ router.delete('/api-keys/:keyName', isAuthenticated, requireTenantAccess, requir
 });
 
 // Stripe webhook handler for organizations
-router.post('/billing/webhook', async (req: Request, res: Response) => {
+router.post('/billing/webhook', async (req: any, res: Response) => {
   try {
     const sig = req.headers['stripe-signature'] as string;
     

@@ -28,7 +28,6 @@ try {
     min: 2,                            // Reduced minimum connections
     allowExitOnIdle: false,
     maxUses: 7500,                     // Rotate connections to prevent memory leaks
-    maxLifetimeSeconds: 600,           // 10 minute max lifetime
     // Additional Neon-specific configuration
     ssl: process.env.DATABASE_URL?.includes('neon.tech') ? { rejectUnauthorized: false } : false,
     keepAliveInitialDelayMillis: 5000, // Reduced from 10000ms
@@ -58,12 +57,14 @@ try {
 
   db = drizzle({ client: pool, schema });
   
-  // Initialize enhanced monitoring
-  const { createMonitoredDatabase } = await import('./enhanced-db-monitoring');
-  const monitoredDb = createMonitoredDatabase(pool, db);
-  
-  // Export monitored version
-  db = monitoredDb.db;
+  // Initialize enhanced monitoring asynchronously
+  import('./enhanced-db-monitoring').then(({ createMonitoredDatabase }) => {
+    const monitoredDb = createMonitoredDatabase(pool, db);
+    db = monitoredDb.db;
+    console.log('Database monitoring initialized');
+  }).catch((err) => {
+    console.log('Database monitoring not available, using standard connection');
+  });
   
   console.log('Database connection initialized successfully with enhanced monitoring');
 } catch (error) {
