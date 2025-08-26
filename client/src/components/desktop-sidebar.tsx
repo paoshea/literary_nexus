@@ -77,6 +77,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
     items: [
       { href: "/self-publishing-marketplace", label: "Marketplace", description: "Publish and sell books" },
       { href: "/book-submission", label: "Book Submission", description: "Submit books for publishing" },
+      { href: "/self-publishing-workflow", label: "Publishing Workflow", description: "Automated publishing process with budget templates" },
       { href: "/subscription-management", label: "Billing & Subscription", description: "Manage your plan, payments, and billing" },
       { href: "/payment-analytics", label: "Revenue Analytics", description: "Track earnings and optimize revenue" },
       { href: "/docs/features/completed/monetization/SELF_PUBLISHER.md", label: "Self-Publisher Guide", description: "Complete self-publisher business documentation" }

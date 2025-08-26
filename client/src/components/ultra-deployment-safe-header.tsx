@@ -110,6 +110,8 @@ export function UltraDeploymentSafeHeader() {
         { path: "/self-publishing-marketplace", label: "Marketplace", desc: "Publish and sell books" },
         { path: "/book-submission", label: "Book Submission", desc: "Submit books for publishing" },
         { path: "/self-publishing-workflow", label: "Publishing Workflow", desc: "Automated publishing process with budget templates" },
+        { path: "/subscription-management", label: "Billing & Subscription", desc: "Manage your plan, payments, and billing" },
+        { path: "/payment-analytics", label: "Revenue Analytics", desc: "Track earnings and optimize revenue" },
         { path: "/docs/features/completed/monetization/SELF_PUBLISHER.md", label: "Self-Publisher Guide", desc: "Complete self-publisher business documentation" }
       ]
     },
