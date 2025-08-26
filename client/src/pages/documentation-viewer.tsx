@@ -22,35 +22,50 @@ export function DocumentationViewer({ docPath }: DocumentationViewerProps) {
           title: 'Reader Guide',
           icon: BookOpen,
           description: 'Complete reader journey documentation with mobile navigation recommendations and future enhancements',
-          color: 'text-blue-600'
+          color: 'text-blue-600',
+          gradientBg: 'from-blue-500 to-blue-600',
+          gradientText: 'from-blue-600 to-blue-700',
+          pageGradient: 'from-blue-50 via-white to-blue-100 dark:from-blue-950 dark:via-gray-900 dark:to-blue-950'
         };
       case '/docs/AUTHOR.md':
         return {
           title: 'Author Guide',
           icon: PenTool,
           description: 'Comprehensive author experience analysis including writing tools, gamification, and publishing workflow',
-          color: 'text-green-600'
+          color: 'text-green-600',
+          gradientBg: 'from-green-500 to-green-600',
+          gradientText: 'from-green-600 to-green-700',
+          pageGradient: 'from-green-50 via-white to-green-100 dark:from-green-950 dark:via-gray-900 dark:to-green-950'
         };
       case '/docs/features/completed/monetization/SELF_PUBLISHER.md':
         return {
           title: 'Self-Publisher Guide',
           icon: Users,
           description: 'Business-focused documentation covering marketplace features, revenue optimization, and marketing automation',
-          color: 'text-purple-600'
+          color: 'text-orange-600',
+          gradientBg: 'from-orange-500 to-red-600',
+          gradientText: 'from-orange-600 to-red-600',
+          pageGradient: 'from-orange-50 via-white to-red-50 dark:from-orange-950 dark:via-gray-900 dark:to-red-950'
         };
       case '/docs/features/completed/monetization/PUBLISHER.md':
         return {
           title: 'Publisher Guide',
           icon: Building2,
           description: 'Enterprise-grade organizational management, manuscript review workflows, and business intelligence features',
-          color: 'text-orange-600'
+          color: 'text-orange-600',
+          gradientBg: 'from-orange-500 to-red-600',
+          gradientText: 'from-orange-600 to-red-600',
+          pageGradient: 'from-orange-50 via-white to-red-50 dark:from-orange-950 dark:via-gray-900 dark:to-red-950'
         };
       default:
         return {
           title: 'Documentation',
           icon: BookOpen,
           description: 'Platform documentation',
-          color: 'text-gray-600'
+          color: 'text-gray-600',
+          gradientBg: 'from-gray-500 to-gray-600',
+          gradientText: 'from-gray-600 to-gray-700',
+          pageGradient: 'from-gray-50 via-white to-gray-100 dark:from-gray-950 dark:via-gray-900 dark:to-gray-800'
         };
     }
   };
@@ -141,7 +156,7 @@ export function DocumentationViewer({ docPath }: DocumentationViewerProps) {
       if (inCodeBlock) {
         return (
           <pre key={index} className="bg-gray-100 dark:bg-gray-800 p-3 text-xs md:text-sm font-mono overflow-x-auto rounded-lg border whitespace-pre-wrap break-all md:break-normal">
-            <code className="block">{line}</code>
+            <code className="block text-gray-900 dark:text-gray-100">{line}</code>
           </pre>
         );
       }
@@ -186,12 +201,12 @@ export function DocumentationViewer({ docPath }: DocumentationViewerProps) {
         }
         const content = line.startsWith('- ') ? line.substring(2) : line.replace(/^\d+\. /, '');
         const processedContent = content
-          .replace(/\*\*(.*?)\*\*/g, '<strong class="text-gray-900 dark:text-white">$1</strong>')
-          .replace(/\*(.*?)\*/g, '<em class="text-gray-800 dark:text-gray-200">$1</em>')
-          .replace(/`(.*?)`/g, '<code class="bg-blue-50 dark:bg-gray-800 text-blue-900 dark:text-blue-200 px-1 py-0.5 rounded text-xs md:text-sm font-mono whitespace-pre-wrap break-all md:break-normal">$1</code>');
+          .replace(/\*\*(.*?)\*\*/g, '<strong class="text-gray-900 dark:text-white font-bold">$1</strong>')
+          .replace(/\*(.*?)\*/g, '<em class="text-gray-800 dark:text-gray-100">$1</em>')
+          .replace(/`(.*?)`/g, '<code class="bg-orange-50 dark:bg-gray-700 text-orange-900 dark:text-orange-200 px-2 py-1 rounded text-xs md:text-sm font-mono border">$1</code>');
         
         return (
-          <li key={index} className="ml-3 md:ml-6 text-gray-900 dark:text-gray-200 mb-2 text-sm md:text-base leading-relaxed" 
+          <li key={index} className="ml-3 md:ml-6 text-gray-900 dark:text-gray-100 mb-3 text-sm md:text-base leading-relaxed font-medium" 
               dangerouslySetInnerHTML={{ __html: processedContent }} />
         );
       } else {
@@ -205,56 +220,50 @@ export function DocumentationViewer({ docPath }: DocumentationViewerProps) {
       
       // Handle regular paragraphs with high contrast colors and mobile optimization
       const processedLine = line
-        .replace(/\*\*(.*?)\*\*/g, '<strong class="text-gray-900 dark:text-white font-semibold">$1</strong>')
-        .replace(/\*(.*?)\*/g, '<em class="text-gray-800 dark:text-gray-200">$1</em>')
-        .replace(/`(.*?)`/g, '<code class="bg-blue-50 dark:bg-gray-800 text-blue-900 dark:text-blue-200 px-1 py-0.5 rounded text-xs md:text-sm font-mono whitespace-pre-wrap break-all md:break-normal">$1</code>')
-        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="text-blue-600 dark:text-blue-400 underline hover:text-blue-800 dark:hover:text-blue-300 font-medium break-words">$1</a>');
+        .replace(/\*\*(.*?)\*\*/g, '<strong class="text-gray-900 dark:text-white font-bold">$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em class="text-gray-800 dark:text-gray-100">$1</em>')
+        .replace(/`(.*?)`/g, '<code class="bg-orange-50 dark:bg-gray-700 text-orange-900 dark:text-orange-200 px-2 py-1 rounded text-xs md:text-sm font-mono border">$1</code>')
+        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="text-orange-600 dark:text-orange-400 underline hover:text-orange-800 dark:hover:text-orange-300 font-semibold break-words">$1</a>');
       
       return (
-        <p key={index} className="text-gray-900 dark:text-gray-200 mb-4 text-sm md:text-base leading-relaxed break-words" 
+        <p key={index} className="text-gray-900 dark:text-gray-100 mb-4 text-sm md:text-base leading-relaxed break-words font-medium" 
            dangerouslySetInnerHTML={{ __html: processedLine }} />
       );
     }).filter(Boolean);
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      {/* Header - Fixed on mobile for easy navigation */}
-      <div className="sticky top-0 z-10 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 p-3 md:p-4">
-        <div className="max-w-full md:max-w-4xl mx-auto">
-          <div className="flex items-center gap-2 md:gap-3">
-            <Link href="/">
-              <Button variant="outline" size="sm" className="shrink-0">
-                <ArrowLeft className="w-4 h-4 mr-1 md:mr-2" />
-                <span className="hidden sm:inline">Back to Home</span>
-                <span className="sm:hidden">Back</span>
-              </Button>
-            </Link>
-            <div className="flex items-center gap-2 min-w-0 overflow-hidden">
-              <IconComponent className={`w-5 h-5 md:w-6 md:h-6 ${docInfo.color} shrink-0`} />
-              <div className="min-w-0 overflow-hidden">
-                <h1 className="text-base md:text-xl font-semibold text-gray-900 dark:text-gray-100 truncate">
-                  {docInfo.title}
-                </h1>
-                <p className="text-xs md:text-sm text-gray-600 dark:text-gray-300 line-clamp-1">
-                  {docInfo.description}
-                </p>
-              </div>
+    <div className={`min-h-screen bg-gradient-to-br ${docInfo.pageGradient || 'from-gray-50 via-white to-gray-100 dark:from-gray-950 dark:via-gray-900 dark:to-gray-800'} pt-20 sm:pt-16`}>
+      <div className="max-w-6xl mx-auto p-6">
+        {/* Header - Styled like Community Guide */}
+        <div className="mb-8">
+          <div className="flex items-center gap-4 mb-6">
+            <div className={`p-3 bg-gradient-to-br ${docInfo.gradientBg || 'from-gray-500 to-gray-600'} rounded-xl shadow-lg`}>
+              <IconComponent className="h-8 w-8 text-white" />
+            </div>
+            <div>
+              <h1 className={`text-4xl font-bold bg-gradient-to-r ${docInfo.gradientText || 'from-gray-600 to-gray-700'} bg-clip-text text-transparent`}>
+                {docInfo.title}
+              </h1>
+              <p className="text-xl text-gray-600 dark:text-gray-400 mt-1">
+                {docInfo.description}
+              </p>
             </div>
           </div>
+          
+          <Link href="/">
+            <Button variant="outline" size="sm" className="mb-6">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Home
+            </Button>
+          </Link>
         </div>
-      </div>
 
-      {/* Main Content - Optimized for mobile scrolling */}
-      <div className="w-full md:max-w-4xl md:mx-auto">
-        <div className="min-h-[calc(100vh-120px)] bg-white dark:bg-gray-800 md:m-4 md:rounded-lg md:shadow-sm">
-          <div className="h-[calc(100vh-120px)] overflow-y-auto">
-            <div className="p-3 md:p-8">
-              <div className="prose prose-gray dark:prose-invert max-w-none overflow-x-auto">
-                <div className="min-w-0">
-                  {renderMarkdownContent(content)}
-                </div>
-              </div>
+        {/* Main Content - Enhanced styling like Community Guide */}
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-8">
+          <div className="prose prose-gray dark:prose-invert max-w-none overflow-x-auto">
+            <div className="min-w-0">
+              {renderMarkdownContent(content)}
             </div>
           </div>
         </div>
