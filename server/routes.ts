@@ -17220,11 +17220,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/docs/SELF_PUBLISHER.md', async (req, res) => {
+  app.get('/docs/features/completed/monetization/SELF_PUBLISHER.md', async (req, res) => {
     try {
       const fs = await import('fs/promises');
       const path = await import('path');
-      const filePath = path.join(process.cwd(), 'docs', 'SELF_PUBLISHER.md');
+      const filePath = path.join(process.cwd(), 'docs', 'features', 'completed', 'monetization', 'SELF_PUBLISHER.md');
       const content = await fs.readFile(filePath, 'utf-8');
       res.setHeader('Content-Type', 'text/plain; charset=utf-8');
       res.send(content);
@@ -17234,11 +17234,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/docs/PUBLISHER.md', async (req, res) => {
+  app.get('/docs/features/completed/monetization/PUBLISHER.md', async (req, res) => {
     try {
       const fs = await import('fs/promises');
       const path = await import('path');
-      const filePath = path.join(process.cwd(), 'docs', 'PUBLISHER.md');
+      const filePath = path.join(process.cwd(), 'docs', 'features', 'completed', 'monetization', 'PUBLISHER.md');
       const content = await fs.readFile(filePath, 'utf-8');
       res.setHeader('Content-Type', 'text/plain; charset=utf-8');
       res.send(content);

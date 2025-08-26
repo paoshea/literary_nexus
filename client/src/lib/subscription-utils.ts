@@ -227,13 +227,13 @@ export const FEATURE_ACCESS: Record<string, SubscriptionTier> = {
   // 5. Self-Publishing Section (3 items)
   '/self-publishing-marketplace': 'self_publisher',
   '/book-submission': 'self_publisher',
-  '/docs/SELF_PUBLISHER.md': 'free',
+  '/docs/features/completed/monetization/SELF_PUBLISHER.md': 'free',
   
   // 6. Publishing Section (4 items)
   '/enhanced-publisher-dashboard': 'publisher',
   '/publisher-organizations': 'publisher',
   '/payment-management': 'publisher',
-  '/docs/PUBLISHER.md': 'free',
+  '/docs/features/completed/monetization/PUBLISHER.md': 'free',
   
   // 7. Analytics Section (11 items)
   '/achievements': 'reader',

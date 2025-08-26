@@ -31,14 +31,14 @@ export function DocumentationViewer({ docPath }: DocumentationViewerProps) {
           description: 'Comprehensive author experience analysis including writing tools, gamification, and publishing workflow',
           color: 'text-green-600'
         };
-      case '/docs/SELF_PUBLISHER.md':
+      case '/docs/features/completed/monetization/SELF_PUBLISHER.md':
         return {
           title: 'Self-Publisher Guide',
           icon: Users,
           description: 'Business-focused documentation covering marketplace features, revenue optimization, and marketing automation',
           color: 'text-purple-600'
         };
-      case '/docs/PUBLISHER.md':
+      case '/docs/features/completed/monetization/PUBLISHER.md':
         return {
           title: 'Publisher Guide',
           icon: Building2,
