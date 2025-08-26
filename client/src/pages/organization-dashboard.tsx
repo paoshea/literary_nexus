@@ -409,45 +409,45 @@ export default function OrganizationDashboard() {
     <div className="container mx-auto p-6 bg-white dark:bg-gray-800 min-h-screen">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between">
+        <div className="mb-6 sm:mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-bold flex items-center gap-2">
-                <Building2 className="h-8 w-8 text-primary" />
+              <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2">
+                <Building2 className="h-6 w-6 sm:h-8 sm:w-8 text-primary" />
                 {org.name}
               </h1>
-              <p className="text-gray-600 dark:text-gray-400 mt-2">
+              <p className="text-gray-600 dark:text-gray-400 mt-1 sm:mt-2 text-sm sm:text-base">
                 {org.type === 'publisher' ? 'Publishing Organization' : 'Independent Author'} • {org.memberCount} members
               </p>
             </div>
-            <div className="flex items-center gap-4">
-              <Badge variant={org.subscriptionStatus === 'active' ? 'default' : 'destructive'}>
+            <div className="flex items-center gap-2 sm:gap-4">
+              <Badge variant={org.subscriptionStatus === 'active' ? 'default' : 'destructive'} className="text-xs sm:text-sm">
                 {org.subscriptionTier} Plan
               </Badge>
-              <Badge variant="outline">{org.userRole}</Badge>
+              <Badge variant="outline" className="text-xs sm:text-sm">{org.userRole}</Badge>
             </div>
           </div>
         </div>
 
         {/* Enterprise Features Banner */}
         {!isEnterprise && hasAdminAccess && (
-          <Alert className="mb-6 border-primary bg-primary/5">
+          <Alert className="mb-4 sm:mb-6 border-primary bg-primary/5">
             <Crown className="h-4 w-4" />
-            <AlertDescription className="flex items-center justify-between">
-              <span>Upgrade to Professional or Enterprise for white-label branding, custom domains, and API access.</span>
-              <Button size="sm" className="ml-4">Upgrade Plan</Button>
+            <AlertDescription className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <span className="text-sm sm:text-base">Upgrade to Professional or Enterprise for white-label branding, custom domains, and API access.</span>
+              <Button size="sm" className="w-full sm:w-auto">Upgrade Plan</Button>
             </AlertDescription>
           </Alert>
         )}
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-6 bg-gray-100 dark:bg-gray-700">
-            <TabsTrigger value="overview" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Overview</TabsTrigger>
-            <TabsTrigger value="branding" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">White-Label</TabsTrigger>
-            <TabsTrigger value="members" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Team</TabsTrigger>
-            <TabsTrigger value="domains" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Domains</TabsTrigger>
-            <TabsTrigger value="integrations" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">API & Integrations</TabsTrigger>
-            <TabsTrigger value="settings" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Settings</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1 h-auto p-1 bg-gray-100 dark:bg-gray-700">
+            <TabsTrigger value="overview" className="text-xs sm:text-sm px-2 sm:px-3 py-2 data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Overview</TabsTrigger>
+            <TabsTrigger value="branding" className="text-xs sm:text-sm px-2 sm:px-3 py-2 data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Brand</TabsTrigger>
+            <TabsTrigger value="members" className="text-xs sm:text-sm px-2 sm:px-3 py-2 data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Team</TabsTrigger>
+            <TabsTrigger value="domains" className="text-xs sm:text-sm px-2 sm:px-3 py-2 data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Domains</TabsTrigger>
+            <TabsTrigger value="integrations" className="text-xs sm:text-sm px-2 sm:px-3 py-2 data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">API</TabsTrigger>
+            <TabsTrigger value="settings" className="text-xs sm:text-sm px-2 sm:px-3 py-2 data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Settings</TabsTrigger>
           </TabsList>
 
           {/* Overview Tab */}

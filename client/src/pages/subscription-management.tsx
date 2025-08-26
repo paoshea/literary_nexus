@@ -158,12 +158,12 @@ export default function SubscriptionManagement() {
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6 bg-white dark:bg-gray-800 min-h-screen">
+    <div className="container mx-auto p-4 sm:p-6 space-y-4 sm:space-y-6 bg-white dark:bg-gray-800 min-h-screen">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Subscription Management</h1>
-          <p className="text-gray-600 dark:text-gray-400">
+          <h1 className="text-2xl sm:text-3xl font-bold">Subscription Management</h1>
+          <p className="text-gray-600 dark:text-gray-400 text-sm sm:text-base">
             Manage your BookBridge subscription and monitor usage
           </p>
         </div>
@@ -172,6 +172,8 @@ export default function SubscriptionManagement() {
             variant="outline"
             onClick={() => cancelSubscriptionMutation.mutate()}
             disabled={cancelSubscriptionMutation.isPending}
+            className="w-full sm:w-auto"
+            size="sm"
           >
             {cancelSubscriptionMutation.isPending ? 'Canceling...' : 'Cancel Subscription'}
           </Button>
@@ -179,11 +181,11 @@ export default function SubscriptionManagement() {
       </div>
 
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="bg-gray-100 dark:bg-gray-700">
-          <TabsTrigger value="overview" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Overview</TabsTrigger>
-          <TabsTrigger value="usage" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Usage & Limits</TabsTrigger>
-          <TabsTrigger value="billing" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Billing History</TabsTrigger>
-          <TabsTrigger value="plans" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Change Plan</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 gap-1 h-auto p-1 bg-gray-100 dark:bg-gray-700">
+          <TabsTrigger value="overview" className="text-xs sm:text-sm px-2 sm:px-3 py-2 data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Overview</TabsTrigger>
+          <TabsTrigger value="usage" className="text-xs sm:text-sm px-2 sm:px-3 py-2 data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Usage</TabsTrigger>
+          <TabsTrigger value="billing" className="text-xs sm:text-sm px-2 sm:px-3 py-2 data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Billing</TabsTrigger>
+          <TabsTrigger value="plans" className="text-xs sm:text-sm px-2 sm:px-3 py-2 data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800">Plans</TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
