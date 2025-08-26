@@ -238,7 +238,8 @@ export function DesktopSidebar() {
               isFoundingAuthor: user.isFoundingAuthor || undefined,
               isFoundingReader: user.isFoundingReader || undefined,
               lifetimeMembership: user.lifetimeMembership || undefined,
-              foundingMemberNumber: user.foundingMemberNumber || undefined
+              foundingMemberNumber: user.foundingMemberNumber || undefined,
+              platformRole: (user as any).platformRole || (user as any).platform_role || undefined
             } as any : null;
             
             const accessibleItems = section.items?.filter(item => hasAccess(currentUser, item.href)) || [];
