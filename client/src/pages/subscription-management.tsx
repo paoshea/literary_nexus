@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { formatDistance } from 'date-fns';
+import EnhancedSubscriptionManager from '@/components/enhanced-subscription-manager';
 
 interface SubscriptionPlan {
   id: number;
@@ -99,9 +100,7 @@ export default function SubscriptionManagement() {
 
   // Cancel subscription mutation
   const cancelSubscriptionMutation = useMutation({
-    mutationFn: () => apiRequest('/api/stripe/cancel-subscription', {
-      method: 'POST',
-    }),
+    mutationFn: () => apiRequest('POST', '/api/stripe/cancel-subscription'),
     onSuccess: () => {
       toast({
         title: "Subscription Canceled",
@@ -267,7 +266,7 @@ export default function SubscriptionManagement() {
                       <span>{usage.aiQueriesUsed} / {currentPlan.features.aiQueries || 'Unlimited'}</span>
                     </div>
                     <Progress 
-                      value={getUsagePercentage(usage.aiQueriesUsed, currentPlan.features.aiQueries)} 
+                      value={getUsagePercentage(usage.aiQueriesUsed, currentPlan.features.aiQueries || -1)} 
                       className="h-2"
                     />
                   </div>
@@ -278,7 +277,7 @@ export default function SubscriptionManagement() {
                       <span>{usage.booksPublished} / {currentPlan.maxBooks || 'Unlimited'}</span>
                     </div>
                     <Progress 
-                      value={getUsagePercentage(usage.booksPublished, currentPlan.maxBooks)} 
+                      value={getUsagePercentage(usage.booksPublished, currentPlan.maxBooks || -1)} 
                       className="h-2"
                     />
                   </div>
@@ -330,7 +329,7 @@ export default function SubscriptionManagement() {
                           <span>AI Queries Used</span>
                           <Badge variant="secondary">{usage.aiQueriesUsed}</Badge>
                         </div>
-                        <Progress value={getUsagePercentage(usage.aiQueriesUsed, currentPlan?.features.aiQueries)} />
+                        <Progress value={getUsagePercentage(usage.aiQueriesUsed, currentPlan?.features?.aiQueries || -1)} />
                       </div>
                     </div>
 
@@ -341,7 +340,7 @@ export default function SubscriptionManagement() {
                           <span>Books Published</span>
                           <Badge variant="secondary">{usage.booksPublished}</Badge>
                         </div>
-                        <Progress value={getUsagePercentage(usage.booksPublished, currentPlan?.maxBooks)} />
+                        <Progress value={getUsagePercentage(usage.booksPublished, currentPlan?.maxBooks || -1)} />
                       </div>
                     </div>
 
@@ -423,51 +422,15 @@ export default function SubscriptionManagement() {
           </Card>
         </TabsContent>
 
-        {/* Plans Tab */}
+        {/* Plans Tab - Enhanced */}
         <TabsContent value="plans" className="space-y-6">
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {plans.map((plan) => (
-              <Card key={plan.id} className={`relative ${currentPlan?.id === plan.id ? 'ring-2 ring-blue-500' : ''}`}>
-                {currentPlan?.id === plan.id && (
-                  <Badge className="absolute -top-2 left-4 bg-blue-500">Current Plan</Badge>
-                )}
-                
-                <CardHeader>
-                  <CardTitle>{plan.name}</CardTitle>
-                  <CardDescription className="capitalize">{plan.type} plan</CardDescription>
-                </CardHeader>
-                
-                <CardContent className="space-y-4">
-                  <div className="text-3xl font-bold">
-                    {formatPrice(selectedPlan === 'yearly' ? plan.priceYearly : plan.priceMonthly)}
-                    <span className="text-lg font-normal text-gray-600 dark:text-gray-400">
-                      /{selectedPlan === 'yearly' ? 'year' : 'month'}
-                    </span>
-                  </div>
-                  
-                  <ul className="space-y-2 text-sm">
-                    {Object.entries(plan.features || {}).map(([feature, value]) => (
-                      <li key={feature} className="flex items-center gap-2">
-                        <CheckCircle className="h-4 w-4 text-green-500" />
-                        <span className="capitalize">{feature.replace(/([A-Z])/g, ' $1').toLowerCase()}: {
-                          value === true ? 'Included' : 
-                          value === false ? 'Not included' :
-                          value === -1 ? 'Unlimited' : value
-                        }</span>
-                      </li>
-                    ))}
-                  </ul>
-                  
-                  {currentPlan?.id !== plan.id && (
-                    <Button className="w-full">
-                      <Zap className="w-4 h-4 mr-2" />
-                      Upgrade to {plan.name}
-                    </Button>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <EnhancedSubscriptionManager 
+            currentTier={userTier?.tier as any || 'free'}
+            currentPlan={currentPlan}
+            onUpgrade={() => {
+              queryClient.invalidateQueries({ queryKey: ['/api/subscription/user-tier'] });
+            }}
+          />
         </TabsContent>
       </Tabs>
     </div>

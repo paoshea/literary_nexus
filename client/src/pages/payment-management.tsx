@@ -127,7 +127,7 @@ export default function PaymentManagement() {
   const [promoCode, setPromoCode] = useState('');
 
   // Fetch subscription status
-  const { data: subscriptionStatus = {} as SubscriptionStatus } = useQuery({
+  const { data: subscriptionStatus } = useQuery<SubscriptionStatus>({
     queryKey: ['/api/payment/subscription'],
     enabled: isAuthenticated
   });
@@ -294,26 +294,26 @@ export default function PaymentManagement() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4 sm:space-y-6">
-                {subscriptionStatus.planName ? (
+                {subscriptionStatus?.planName ? (
                   <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
                     <div>
-                      <h3 className="font-medium text-lg">{subscriptionStatus.planName}</h3>
+                      <h3 className="font-medium text-lg">{subscriptionStatus?.planName}</h3>
                       <p className="text-sm text-gray-600">
-                        ${subscriptionStatus.amount?.toFixed(2)}/month
+                        ${subscriptionStatus?.amount?.toFixed(2)}/month
                       </p>
                       <div className="flex items-center gap-2 mt-2">
-                        <Badge className={subscriptionStatus.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}>
-                          {subscriptionStatus.status}
+                        <Badge className={subscriptionStatus?.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}>
+                          {subscriptionStatus?.status}
                         </Badge>
-                        {subscriptionStatus.nextBillingDate && (
+                        {subscriptionStatus?.nextBillingDate && (
                           <span className="text-sm text-gray-600">
-                            Next billing: {new Date(subscriptionStatus.nextBillingDate).toLocaleDateString()}
+                            Next billing: {new Date(subscriptionStatus?.nextBillingDate || '').toLocaleDateString()}
                           </span>
                         )}
                       </div>
-                      {subscriptionStatus.cancelAtPeriodEnd && (
+                      {subscriptionStatus?.cancelAtPeriodEnd && (
                         <p className="text-sm text-orange-600 mt-1">
-                          Subscription will end on {new Date(subscriptionStatus.nextBillingDate || '').toLocaleDateString()}
+                          Subscription will end on {new Date(subscriptionStatus?.nextBillingDate || '').toLocaleDateString()}
                         </p>
                       )}
                     </div>
@@ -321,7 +321,7 @@ export default function PaymentManagement() {
                       <Button variant="outline" size="sm">
                         Change Plan
                       </Button>
-                      {!subscriptionStatus.cancelAtPeriodEnd && (
+                      {!subscriptionStatus?.cancelAtPeriodEnd && (
                         <Button 
                           variant="destructive" 
                           size="sm"

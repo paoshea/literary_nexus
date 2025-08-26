@@ -140,6 +140,7 @@ import CustomReportingDashboard from "@/pages/custom-reporting-dashboard";
 import ProfileSettings from "@/pages/profile-settings";
 import ThemeSettings from "@/pages/theme-settings";
 import PaymentManagement from "@/pages/payment-management";
+import PaymentAnalytics from "@/pages/payment-analytics";
 import AITestingZone from "@/pages/ai-testing-zone";
 import ApiKeyTesting from "@/pages/api-key-testing";
 import TierNotificationSettings from "@/pages/TierNotificationSettings";
@@ -340,6 +341,7 @@ function Router() {
         <Route path="/profile" component={ProfileSettings} />
         <Route path="/profile-settings" component={ProfileSettings} />
         <Route path="/payment-management" component={PaymentManagement} />
+        <Route path="/payment-analytics" component={PaymentAnalytics} />
         <Route path="/billing" component={PaymentManagement} />
         <Route path="/subscription" component={PaymentManagement} />
         <Route path="/ai-testing-zone" component={AITestingZone} />

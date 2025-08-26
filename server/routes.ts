@@ -9720,6 +9720,286 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // One-click upgrade with proration
+  app.post('/api/subscription/one-click-upgrade', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const { targetTier, billingCycle, prorationPreview = false } = req.body;
+      
+      const user = await storage.getUserById(userId);
+      if (!user) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+
+      // Calculate proration
+      const proration = {
+        creditAmount: 5.99, // Mock calculation - would be real in production
+        newChargeAmount: targetTier === 'author' ? 12.99 : targetTier === 'self_publisher' ? 24.99 : 49.99,
+        effectiveDate: new Date().toISOString(),
+        nextBillingDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+      };
+
+      if (prorationPreview) {
+        return res.json({ proration });
+      }
+
+      // Perform the upgrade
+      if (user.stripeSubscriptionId) {
+        // Update existing Stripe subscription
+        const stripeSubscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
+        await stripe.subscriptions.update(user.stripeSubscriptionId, {
+          items: [{
+            id: stripeSubscription.items.data[0].id,
+            price: getStripePriceId(targetTier, billingCycle),
+          }],
+          proration_behavior: 'create_prorations',
+        });
+        
+        await storage.updateUserSubscription(userId, targetTier);
+      } else {
+        // Create new subscription
+        const customer = await stripe.customers.create({
+          email: user.email,
+          name: user.username,
+        });
+
+        const subscription = await stripe.subscriptions.create({
+          customer: customer.id,
+          items: [{ price: getStripePriceId(targetTier, billingCycle) }],
+          expand: ['latest_invoice.payment_intent'],
+        });
+
+        await storage.updateUser(userId, {
+          stripeCustomerId: customer.id,
+          stripeSubscriptionId: subscription.id,
+          subscriptionTier: targetTier
+        });
+      }
+
+      res.json({ 
+        success: true, 
+        message: `Successfully upgraded to ${targetTier}`,
+        proration 
+      });
+    } catch (error: any) {
+      console.error('Error in one-click upgrade:', error);
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // Preview proration for subscription changes
+  app.post('/api/subscription/preview-proration', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const { targetTier, billingCycle } = req.body;
+      
+      const user = await storage.getUserById(userId);
+      if (!user) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+
+      // Mock proration calculation (in production, use Stripe's proration preview)
+      const proration = {
+        creditAmount: 5.99,
+        newChargeAmount: targetTier === 'author' ? 12.99 : targetTier === 'self_publisher' ? 24.99 : 49.99,
+        totalDue: targetTier === 'author' ? 7.00 : targetTier === 'self_publisher' ? 19.00 : 43.00,
+        effectiveDate: new Date().toISOString(),
+        nextBillingDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+      };
+
+      res.json({ proration });
+    } catch (error: any) {
+      console.error('Error previewing proration:', error);
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  function getStripePriceId(tier: string, cycle: string): string {
+    // Mock price IDs - replace with real Stripe price IDs
+    const priceIds = {
+      'reader': cycle === 'yearly' ? 'price_reader_yearly' : 'price_reader_monthly',
+      'author': cycle === 'yearly' ? 'price_author_yearly' : 'price_author_monthly',
+      'self_publisher': cycle === 'yearly' ? 'price_self_publisher_yearly' : 'price_self_publisher_monthly',
+      'publisher': cycle === 'yearly' ? 'price_publisher_yearly' : 'price_publisher_monthly',
+    };
+    return priceIds[tier] || 'price_reader_monthly';
+  }
+
+  // Payment Analytics Routes
+  app.get('/api/payment-analytics/metrics/:timeRange?', isAuthenticated, async (req: any, res) => {
+    try {
+      const timeRange = req.params.timeRange || '30d';
+      
+      // Mock analytics data - in production, calculate from real data
+      const metrics = {
+        totalRevenue: 25000,
+        monthlyRecurringRevenue: 8500,
+        averageRevenuePerUser: 22.50,
+        churnRate: 0.035,
+        lifetimeValue: 450,
+        conversionRate: 0.125,
+        retentionRate: 0.885
+      };
+      
+      res.json(metrics);
+    } catch (error: any) {
+      console.error('Error fetching payment metrics:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get('/api/payment-analytics/revenue-trends/:timeRange?', isAuthenticated, async (req: any, res) => {
+    try {
+      const timeRange = req.params.timeRange || '30d';
+      
+      // Mock revenue trend data
+      const revenueData = [
+        { month: 'Jan', revenue: 6500, subscriptions: 285, churn: 12, newSubscribers: 45 },
+        { month: 'Feb', revenue: 7200, subscriptions: 315, churn: 8, newSubscribers: 38 },
+        { month: 'Mar', revenue: 7800, subscriptions: 342, churn: 15, newSubscribers: 42 },
+        { month: 'Apr', revenue: 8100, subscriptions: 368, churn: 11, newSubscribers: 37 },
+        { month: 'May', revenue: 8500, subscriptions: 385, churn: 9, newSubscribers: 26 },
+        { month: 'Jun', revenue: 8750, subscriptions: 395, churn: 7, newSubscribers: 17 }
+      ];
+      
+      res.json(revenueData);
+    } catch (error: any) {
+      console.error('Error fetching revenue trends:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get('/api/payment-analytics/tier-breakdown/:timeRange?', isAuthenticated, async (req: any, res) => {
+    try {
+      const timeRange = req.params.timeRange || '30d';
+      
+      // Mock tier breakdown data
+      const tierBreakdown = [
+        { tier: 'reader', subscribers: 150, revenue: 750, percentage: 35, color: '#3B82F6' },
+        { tier: 'author', subscribers: 180, revenue: 2340, percentage: 45, color: '#10B981' },
+        { tier: 'self_publisher', subscribers: 45, revenue: 1125, percentage: 15, color: '#F59E0B' },
+        { tier: 'publisher', subscribers: 20, revenue: 1000, percentage: 5, color: '#8B5CF6' }
+      ];
+      
+      res.json(tierBreakdown);
+    } catch (error: any) {
+      console.error('Error fetching tier breakdown:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get('/api/payment-analytics/insights/:timeRange?', isAuthenticated, async (req: any, res) => {
+    try {
+      const timeRange = req.params.timeRange || '30d';
+      
+      // Mock insights data
+      const insights = [
+        {
+          type: 'success',
+          title: 'Revenue Growth',
+          description: 'Monthly recurring revenue increased by 15.2% this month',
+          value: 1295,
+          action: 'View Details'
+        },
+        {
+          type: 'warning',
+          title: 'Churn Rate Alert',
+          description: 'Author tier churn rate is above average (4.2%)',
+          value: 0.042,
+          action: 'Create Retention Campaign'
+        },
+        {
+          type: 'success',
+          title: 'Upgrade Opportunity',
+          description: '23 Reader tier users are close to Author tier usage limits',
+          value: 23,
+          action: 'Send Upgrade Email'
+        }
+      ];
+      
+      res.json(insights);
+    } catch (error: any) {
+      console.error('Error fetching insights:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get('/api/payment-analytics/failed-payments', isAuthenticated, async (req: any, res) => {
+    try {
+      // Mock failed payments data - in production, query real failed payments
+      const failedPayments = [
+        {
+          id: '1',
+          userId: 'user_123',
+          userEmail: 'user@example.com',
+          amount: 12.99,
+          tier: 'author',
+          failureReason: 'Card declined',
+          attempts: 2,
+          nextRetry: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+          status: 'retrying'
+        },
+        {
+          id: '2',
+          userId: 'user_456',
+          userEmail: 'author@example.com',
+          amount: 24.99,
+          tier: 'self_publisher',
+          failureReason: 'Insufficient funds',
+          attempts: 1,
+          nextRetry: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000).toISOString(),
+          status: 'pending'
+        }
+      ];
+      
+      res.json(failedPayments);
+    } catch (error: any) {
+      console.error('Error fetching failed payments:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Failed Payment Recovery Routes
+  app.post('/api/payment-recovery/retry/:paymentId', isAuthenticated, async (req: any, res) => {
+    try {
+      const { paymentId } = req.params;
+      
+      // Mock retry logic - in production, use Stripe's retry mechanism
+      const retryResult = {
+        success: true,
+        message: 'Payment retry initiated',
+        nextAttempt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+      };
+      
+      res.json(retryResult);
+    } catch (error: any) {
+      console.error('Error retrying payment:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post('/api/payment-recovery/update-payment-method', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const { paymentMethodId } = req.body;
+      
+      // Update default payment method in Stripe
+      const user = await storage.getUserById(userId);
+      if (user?.stripeCustomerId) {
+        await stripe.customers.update(user.stripeCustomerId, {
+          invoice_settings: {
+            default_payment_method: paymentMethodId
+          }
+        });
+      }
+      
+      res.json({ success: true, message: 'Payment method updated' });
+    } catch (error: any) {
+      console.error('Error updating payment method:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   app.post('/api/payment/downgrade-subscription', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;

@@ -39,6 +39,7 @@ const TIER_ICONS: Record<SubscriptionTier, any> = {
   author: PenTool,
   self_publisher: Store,
   publisher: Building2,
+  platform_owner: Crown,
 };
 
 const TIER_COLORS: Record<SubscriptionTier, string> = {
@@ -47,6 +48,7 @@ const TIER_COLORS: Record<SubscriptionTier, string> = {
   author: "bg-green-100 text-green-700 border-green-200",
   self_publisher: "bg-purple-100 text-purple-700 border-purple-200",
   publisher: "bg-orange-100 text-orange-700 border-orange-200",
+  platform_owner: "bg-red-100 text-red-700 border-red-200",
 };
 
 interface SubscribeFormProps {
@@ -179,6 +181,7 @@ export default function Subscribe() {
       author: 'price_author_monthly',
       self_publisher: 'price_self_publisher_monthly',
       publisher: 'price_publisher_monthly',
+      platform_owner: '',
     };
     return priceIds[tier];
   };
@@ -266,7 +269,7 @@ export default function Subscribe() {
                   {tier === 'free' ? 'Free' : `$${info.price}`}
                   {tier !== 'free' && <span className="text-base font-normal">/month</span>}
                 </div>
-                <CardDescription className="text-sm">{info.description}</CardDescription>
+                <CardDescription className="text-sm">{tier === 'free' ? 'Get started with basic features' : `${info.features.length} features included`}</CardDescription>
               </CardHeader>
               
               <CardContent className="space-y-4">
