@@ -136,7 +136,8 @@ export default function PlatformOwnerAnalytics() {
   ];
 
   return (
-    <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-8 max-w-7xl">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-8 max-w-7xl">
       <div className="mb-4 sm:mb-8">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold flex items-center gap-2">
@@ -1000,6 +1001,7 @@ export default function PlatformOwnerAnalytics() {
           </Card>
         </TabsContent>
       </Tabs>
+      </div>
     </div>
   );
 }
