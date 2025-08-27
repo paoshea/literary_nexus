@@ -218,15 +218,15 @@ export default function PlatformOwnerAnalytics() {
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
                       <span>Daily Active Users</span>
-                      <span>{comprehensiveData?.engagementMetrics?.dailyActiveUsers || 45}%</span>
+                      <span>{advancedMetrics?.engagementMetrics?.dailyActiveUsers || 45}%</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Weekly Active Users</span>
-                      <span>{comprehensiveData?.engagementMetrics?.weeklyActiveUsers || 78}%</span>
+                      <span>{advancedMetrics?.engagementMetrics?.weeklyActiveUsers || 78}%</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Monthly Active Users</span>
-                      <span>{comprehensiveData?.engagementMetrics?.monthlyActiveUsers || 92}%</span>
+                      <span>{advancedMetrics?.engagementMetrics?.monthlyActiveUsers || 92}%</span>
                     </div>
                   </div>
                 </div>
@@ -236,15 +236,15 @@ export default function PlatformOwnerAnalytics() {
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
                       <span>Response Time</span>
-                      <span>{comprehensiveData?.systemMetrics?.averageResponseTime || 245}ms</span>
+                      <span>{advancedMetrics?.systemMetrics?.averageResponseTime || 245}ms</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Error Rate</span>
-                      <span>{comprehensiveData?.systemMetrics?.errorRate || 0.1}%</span>
+                      <span>{advancedMetrics?.systemMetrics?.errorRate || 0.1}%</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Active Connections</span>
-                      <span>{comprehensiveData?.systemMetrics?.activeConnections || 156}</span>
+                      <span>{advancedMetrics?.systemMetrics?.activeConnections || 156}</span>
                     </div>
                   </div>
                 </div>
@@ -675,7 +675,7 @@ export default function PlatformOwnerAnalytics() {
               </CardHeader>
               <CardContent>
                 <div className="text-lg sm:text-2xl font-bold text-blue-600">
-                  {comprehensiveData?.taggingMetrics?.totalTags || 27}
+                  {taggingData?.totalTags || 27}
                 </div>
                 <p className="text-xs text-muted-foreground">Platform-wide tags</p>
               </CardContent>
@@ -688,7 +688,7 @@ export default function PlatformOwnerAnalytics() {
               </CardHeader>
               <CardContent>
                 <div className="text-lg sm:text-2xl font-bold text-green-600">
-                  {comprehensiveData?.taggingMetrics?.tagsCreatedToday || 3}
+                  {taggingData?.tagsCreatedToday || 3}
                 </div>
                 <p className="text-xs text-muted-foreground">New tags today</p>
               </CardContent>
@@ -701,7 +701,7 @@ export default function PlatformOwnerAnalytics() {
               </CardHeader>
               <CardContent>
                 <div className="text-lg sm:text-2xl font-bold text-purple-600">
-                  {comprehensiveData?.taggingMetrics?.tagsCreatedThisWeek || 12}
+                  {taggingData?.tagsCreatedThisWeek || 12}
                 </div>
                 <p className="text-xs text-muted-foreground">Weekly creation rate</p>
               </CardContent>
@@ -714,7 +714,7 @@ export default function PlatformOwnerAnalytics() {
               </CardHeader>
               <CardContent>
                 <div className="text-lg sm:text-2xl font-bold text-orange-600">
-                  {comprehensiveData?.taggingMetrics?.activeTagUsage || 85}%
+                  {taggingData?.activeTagUsage || 85}%
                 </div>
                 <p className="text-xs text-muted-foreground">Tags with content</p>
               </CardContent>
@@ -781,7 +781,7 @@ export default function PlatformOwnerAnalytics() {
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={250}>
-                <BarChart data={comprehensiveData?.taggingMetrics?.dailyCreationTrend || [
+                <BarChart data={taggingData?.dailyCreationTrend || [
                   { day: 'Mon', created: 2, used: 5 },
                   { day: 'Tue', created: 1, used: 3 },
                   { day: 'Wed', created: 4, used: 8 },
