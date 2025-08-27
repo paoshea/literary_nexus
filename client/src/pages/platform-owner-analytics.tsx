@@ -48,9 +48,19 @@ export default function PlatformOwnerAnalytics() {
   const { toast } = useToast();
   const [adminEmail, setAdminEmail] = useState("");
 
-  // Comprehensive analytics data
-  const { data: comprehensiveData, isLoading: comprehensiveLoading } = useQuery({
-    queryKey: ['/api/platform-owner-analytics/comprehensive'],
+  // Real analytics data from new endpoints
+  const { data: userAnalytics, isLoading: userLoading } = useQuery({
+    queryKey: ['/api/admin/user-analytics'],
+    enabled: isAuthenticated,
+  });
+
+  const { data: revenueAnalytics, isLoading: revenueLoading } = useQuery({
+    queryKey: ['/api/admin/revenue-analytics'],
+    enabled: isAuthenticated,
+  });
+
+  const { data: advancedMetrics, isLoading: metricsLoading } = useQuery({
+    queryKey: ['/api/admin/advanced-user-metrics'],
     enabled: isAuthenticated,
   });
 
@@ -130,9 +140,10 @@ export default function PlatformOwnerAnalytics() {
     );
   }
 
+  // Real user distribution data
   const pieData = [
-    { name: 'Authors', value: 5847, color: '#3b82f6' },
-    { name: 'Readers', value: 10000, color: '#10b981' },
+    { name: 'Authors', value: userAnalytics?.authorCount || 0, color: '#3b82f6' },
+    { name: 'Readers', value: userAnalytics?.readerCount || 0, color: '#10b981' },
   ];
 
   return (
@@ -177,25 +188,25 @@ export default function PlatformOwnerAnalytics() {
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <div className="text-center p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
                   <div className="text-2xl font-bold text-blue-600">
-                    {comprehensiveData?.userMetrics?.totalUsers || 0}
+                    {userAnalytics?.totalUsers || 0}
                   </div>
                   <div className="text-sm text-muted-foreground">Total Users</div>
                 </div>
                 <div className="text-center p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
                   <div className="text-2xl font-bold text-green-600">
-                    ${(comprehensiveData?.revenueMetrics?.monthlyRecurringRevenue || 0).toLocaleString()}
+                    ${(revenueAnalytics?.monthlyRecurringRevenue || 0).toLocaleString()}
                   </div>
                   <div className="text-sm text-muted-foreground">Monthly Revenue</div>
                 </div>
                 <div className="text-center p-4 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
                   <div className="text-2xl font-bold text-purple-600">
-                    {comprehensiveData?.contentMetrics?.totalBooks || 0}
+                    {advancedMetrics?.contentMetrics?.totalBooks || 0}
                   </div>
                   <div className="text-sm text-muted-foreground">Total Books</div>
                 </div>
                 <div className="text-center p-4 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
                   <div className="text-2xl font-bold text-orange-600">
-                    {comprehensiveData?.systemMetrics?.uptime || 99.9}%
+                    {advancedMetrics?.systemMetrics?.uptime || 99.9}%
                   </div>
                   <div className="text-sm text-muted-foreground">System Uptime</div>
                 </div>
@@ -251,7 +262,7 @@ export default function PlatformOwnerAnalytics() {
                 <Users className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">{comprehensiveData?.overview?.totalUsers?.toLocaleString() || '0'}</div>
+                <div className="text-lg sm:text-2xl font-bold">{userAnalytics?.totalUsers?.toLocaleString() || '0'}</div>
                 <p className="text-xs text-muted-foreground">+12.5% from last month</p>
               </CardContent>
             </Card>
@@ -262,7 +273,7 @@ export default function PlatformOwnerAnalytics() {
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">${comprehensiveData?.overview?.revenue?.toLocaleString() || '0'}</div>
+                <div className="text-lg sm:text-2xl font-bold">${revenueAnalytics?.totalRevenue?.toLocaleString() || '0'}</div>
                 <p className="text-xs text-muted-foreground">+18.2% from last month</p>
               </CardContent>
             </Card>
@@ -273,7 +284,7 @@ export default function PlatformOwnerAnalytics() {
                 <Activity className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">{comprehensiveData?.overview?.activeUsers?.toLocaleString() || '0'}</div>
+                <div className="text-lg sm:text-2xl font-bold">{userAnalytics?.activeUsers?.toLocaleString() || '0'}</div>
                 <p className="text-xs text-muted-foreground">+8.1% from last month</p>
               </CardContent>
             </Card>
@@ -284,7 +295,7 @@ export default function PlatformOwnerAnalytics() {
                 <BookOpen className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">{comprehensiveData?.contentStats?.totalBooks?.toLocaleString() || '0'}</div>
+                <div className="text-lg sm:text-2xl font-bold">{advancedMetrics?.contentMetrics?.totalBooks?.toLocaleString() || '0'}</div>
                 <p className="text-xs text-muted-foreground">+24 new this week</p>
               </CardContent>
             </Card>
@@ -295,7 +306,7 @@ export default function PlatformOwnerAnalytics() {
                 <Star className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">{comprehensiveData?.overview?.foundingMembers || '0'}</div>
+                <div className="text-lg sm:text-2xl font-bold">{userAnalytics?.foundingMembers || '0'}</div>
                 <p className="text-xs text-muted-foreground">Special community members</p>
               </CardContent>
             </Card>
@@ -306,7 +317,7 @@ export default function PlatformOwnerAnalytics() {
                 <Shield className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">{comprehensiveData?.overview?.adminUsers || '0'}</div>
+                <div className="text-lg sm:text-2xl font-bold">{userAnalytics?.adminUsers || '0'}</div>
                 <p className="text-xs text-muted-foreground">Platform administrators</p>
               </CardContent>
             </Card>
@@ -320,7 +331,7 @@ export default function PlatformOwnerAnalytics() {
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={250}>
-                <AreaChart data={comprehensiveData?.userGrowth || []}>
+                <AreaChart data={userAnalytics?.userGrowth || []}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="date" tick={{ fontSize: 12 }} />
                   <YAxis tick={{ fontSize: 12 }} />
@@ -370,7 +381,7 @@ export default function PlatformOwnerAnalytics() {
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={200}>
-                  <LineChart data={comprehensiveData?.userGrowth || []}>
+                  <LineChart data={userAnalytics?.userGrowth || []}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="date" tick={{ fontSize: 12 }} />
                     <YAxis tick={{ fontSize: 12 }} />
@@ -392,19 +403,19 @@ export default function PlatformOwnerAnalytics() {
             <CardContent>
               <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
                 <div className="text-center">
-                  <div className="text-lg sm:text-2xl font-bold text-blue-600">8,392</div>
+                  <div className="text-lg sm:text-2xl font-bold text-blue-600">{userAnalytics?.dailyActiveUsers?.toLocaleString() || '0'}</div>
                   <div className="text-xs sm:text-sm text-muted-foreground">Daily Active Users</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-lg sm:text-2xl font-bold text-green-600">23m 45s</div>
+                  <div className="text-lg sm:text-2xl font-bold text-green-600">{advancedMetrics?.averageSessionDuration || '0m'}</div>
                   <div className="text-xs sm:text-sm text-muted-foreground">Avg Session Duration</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-lg sm:text-2xl font-bold text-purple-600">4.7</div>
+                  <div className="text-lg sm:text-2xl font-bold text-purple-600">{advancedMetrics?.pagesPerSession || '0'}</div>
                   <div className="text-xs sm:text-sm text-muted-foreground">Pages per Session</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-lg sm:text-2xl font-bold text-orange-600">89.2%</div>
+                  <div className="text-lg sm:text-2xl font-bold text-orange-600">{advancedMetrics?.userRetention || '0%'}</div>
                   <div className="text-xs sm:text-sm text-muted-foreground">User Retention</div>
                 </div>
               </div>
@@ -421,7 +432,7 @@ export default function PlatformOwnerAnalytics() {
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={comprehensiveData?.revenueData || []}>
+                <BarChart data={revenueAnalytics?.revenueData || []}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="month" tick={{ fontSize: 12 }} />
                   <YAxis tick={{ fontSize: 12 }} />
@@ -441,7 +452,7 @@ export default function PlatformOwnerAnalytics() {
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">$127,583</div>
+                <div className="text-lg sm:text-2xl font-bold">${revenueAnalytics?.totalRevenue?.toLocaleString() || '0'}</div>
                 <p className="text-xs text-muted-foreground">+18.2% from last month</p>
               </CardContent>
             </Card>
@@ -452,7 +463,7 @@ export default function PlatformOwnerAnalytics() {
                 <Users className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">$98,450</div>
+                <div className="text-lg sm:text-2xl font-bold">${revenueAnalytics?.subscriptionRevenue?.toLocaleString() || '0'}</div>
                 <p className="text-xs text-muted-foreground">77% of total revenue</p>
               </CardContent>
             </Card>
@@ -463,7 +474,7 @@ export default function PlatformOwnerAnalytics() {
                 <BookOpen className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">$29,133</div>
+                <div className="text-lg sm:text-2xl font-bold">${revenueAnalytics?.marketplaceRevenue?.toLocaleString() || '0'}</div>
                 <p className="text-xs text-muted-foreground">23% of total revenue</p>
               </CardContent>
             </Card>
@@ -474,7 +485,7 @@ export default function PlatformOwnerAnalytics() {
                 <TrendingUp className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">$8.05</div>
+                <div className="text-lg sm:text-2xl font-bold">${revenueAnalytics?.averageRevenuePerUser?.toFixed(2) || '0.00'}</div>
                 <p className="text-xs text-muted-foreground">+5.2% from last month</p>
               </CardContent>
             </Card>
@@ -490,7 +501,7 @@ export default function PlatformOwnerAnalytics() {
                 <BookOpen className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">2,394</div>
+                <div className="text-lg sm:text-2xl font-bold">{advancedMetrics?.contentMetrics?.totalBooks?.toLocaleString() || '0'}</div>
                 <p className="text-xs text-muted-foreground">+24 this week</p>
               </CardContent>
             </Card>
@@ -501,7 +512,7 @@ export default function PlatformOwnerAnalytics() {
                 <Eye className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">847K</div>
+                <div className="text-lg sm:text-2xl font-bold">{(advancedMetrics?.contentMetrics?.totalReads || 0) >= 1000 ? Math.floor((advancedMetrics?.contentMetrics?.totalReads || 0) / 1000) + 'K' : (advancedMetrics?.contentMetrics?.totalReads || 0)}</div>
                 <p className="text-xs text-muted-foreground">+15.3% from last month</p>
               </CardContent>
             </Card>
@@ -512,7 +523,7 @@ export default function PlatformOwnerAnalytics() {
                 <MessageSquare className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">18,429</div>
+                <div className="text-lg sm:text-2xl font-bold">{advancedMetrics?.contentMetrics?.totalPosts?.toLocaleString() || '0'}</div>
                 <p className="text-xs text-muted-foreground">+127 today</p>
               </CardContent>
             </Card>
@@ -523,7 +534,7 @@ export default function PlatformOwnerAnalytics() {
                 <Download className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">156K</div>
+                <div className="text-lg sm:text-2xl font-bold">{(advancedMetrics?.contentMetrics?.totalDownloads || 0) >= 1000 ? Math.floor((advancedMetrics?.contentMetrics?.totalDownloads || 0) / 1000) + 'K' : (advancedMetrics?.contentMetrics?.totalDownloads || 0)}</div>
                 <p className="text-xs text-muted-foreground">+8.7% from last month</p>
               </CardContent>
             </Card>
