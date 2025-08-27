@@ -12507,26 +12507,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/revenue-analytics', async (req: any, res) => {
+  app.get('/api/admin/revenue-analytics', isAuthenticated, async (req: any, res) => {
     try {
-      // Check if user is authenticated via passport session
-      if (req.isAuthenticated && req.isAuthenticated()) {
-        const user = req.user as any;
-        
-        // Check if it's platform admin (direct admin login)
-        if (user?.isPlatformAdmin) {
-          // Admin authenticated via session - proceed
-        } else {
-          // Check regular authenticated user for admin privileges
-          const userId = user?.id || user?.id;
-          const dbUser = await storage.getUser(userId);
-          
-          if (!dbUser?.isPlatformAdmin) {
-            return res.status(403).json({ message: "Access denied. Platform admin required." });
-          }
-        }
-      } else {
-        return res.status(401).json({ message: "Unauthorized" });
+      const userId = (req.user as any)?.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user || !user.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied. Platform admin required." });
       }
 
       const analytics = await storage.getRevenueAnalytics();
@@ -12598,26 +12585,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // New User Analytics Endpoints
-  app.get('/api/admin/user-analytics', async (req: any, res) => {
+  app.get('/api/admin/user-analytics', isAuthenticated, async (req: any, res) => {
     try {
-      // Check if user is authenticated via passport session
-      if (req.isAuthenticated && req.isAuthenticated()) {
-        const user = req.user as any;
-        
-        // Check if it's platform admin (direct admin login)
-        if (user?.isPlatformAdmin) {
-          // Admin authenticated via session - proceed
-        } else {
-          // Check regular authenticated user for admin privileges
-          const userId = user?.id || user?.id;
-          const dbUser = await storage.getUser(userId);
-          
-          if (!dbUser?.isPlatformAdmin) {
-            return res.status(403).json({ message: "Access denied. Platform admin required." });
-          }
-        }
-      } else {
-        return res.status(401).json({ message: "Unauthorized" });
+      const userId = (req.user as any)?.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user || !user.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied. Platform admin required." });
       }
 
       const analytics = await storage.getUserAnalytics();
@@ -12628,26 +12602,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/advanced-user-metrics', async (req: any, res) => {
+  app.get('/api/admin/advanced-user-metrics', isAuthenticated, async (req: any, res) => {
     try {
-      // Check if user is authenticated via passport session
-      if (req.isAuthenticated && req.isAuthenticated()) {
-        const user = req.user as any;
-        
-        // Check if it's platform admin (direct admin login)
-        if (user?.isPlatformAdmin) {
-          // Admin authenticated via session - proceed
-        } else {
-          // Check regular authenticated user for admin privileges
-          const userId = user?.id || user?.id;
-          const dbUser = await storage.getUser(userId);
-          
-          if (!dbUser?.isPlatformAdmin) {
-            return res.status(403).json({ message: "Access denied. Platform admin required." });
-          }
-        }
-      } else {
-        return res.status(401).json({ message: "Unauthorized" });
+      const userId = (req.user as any)?.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user || !user.isPlatformAdmin) {
+        return res.status(403).json({ message: "Access denied. Platform admin required." });
       }
 
       const metrics = await storage.getAdvancedUserMetrics();
