@@ -91,7 +91,7 @@ export function MobileAppShell({ children }: MobileAppShellProps) {
   const navigationItems = [
     { path: '/', icon: Home, label: 'Home', requiresAuth: false },
     { path: '/dashboard', icon: TrendingUp, label: 'Dashboard', requiresAuth: true },
-    { path: '/bullet-journal', icon: Target, label: 'Journal', requiresAuth: true },
+    { path: '/live-sessions', icon: MessageCircle, label: 'Live Q&A', requiresAuth: true },
     { path: '/author-books', icon: Book, label: 'Books', requiresAuth: true },
     { path: '/community', icon: Users, label: 'Community', requiresAuth: true },
   ];

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -67,6 +67,13 @@ interface SessionCardProps {
 }
 
 function SessionCard({ session, user, onJoin, onEdit, onDelete, isPast = false }: SessionCardProps) {
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
   const getSessionStatus = () => {
     const sessionTime = new Date(session.scheduledAt);
     const now = new Date();
@@ -99,18 +106,18 @@ function SessionCard({ session, user, onJoin, onEdit, onDelete, isPast = false }
   const isAuthor = user?.isAuthor && user.id === session.author.id;
 
   return (
-    <Card className={`hover:shadow-lg transition-all duration-200 ${sessionStatus.status === 'live' ? 'ring-2 ring-red-500' : ''}`}>
-      <CardHeader className="pb-3">
-        <div className="flex justify-between items-start">
+    <Card className={`hover:shadow-lg transition-all duration-200 ${sessionStatus.status === 'live' ? 'ring-2 ring-red-500' : ''} ${isMobile ? 'mx-2' : ''}`}>
+      <CardHeader className={`${isMobile ? 'pb-2 px-4 pt-4' : 'pb-3'}`}>
+        <div className={`flex ${isMobile ? 'flex-col space-y-2' : 'justify-between items-start'}`}>
           <div className="flex-1">
-            <div className="flex items-center space-x-3 mb-2">
-              <CardTitle className="text-lg">{session.title}</CardTitle>
-              <Badge className={sessionStatus.color}>
+            <div className={`flex ${isMobile ? 'flex-col space-y-2' : 'items-center space-x-3 mb-2'}`}>
+              <CardTitle className={`${isMobile ? 'text-base' : 'text-lg'}`}>{session.title}</CardTitle>
+              <Badge className={`${sessionStatus.color} ${isMobile ? 'self-start' : ''}`}>
                 {sessionStatus.label}
               </Badge>
             </div>
             
-            <div className="flex items-center space-x-4 text-sm text-gray-600 dark:text-gray-400">
+            <div className={`flex ${isMobile ? 'flex-col space-y-1' : 'items-center space-x-4'} text-sm text-gray-600 dark:text-gray-400`}>
               <div className="flex items-center">
                 <Calendar className="w-4 h-4 mr-1" />
                 {getTimeDisplay()}
