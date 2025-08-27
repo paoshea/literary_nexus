@@ -19,6 +19,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell } from "recharts";
 import DatabaseMonitoringDashboard from "./DatabaseMonitoringDashboard";
+import UserGrowthChart from "@/components/user-growth-chart";
+import ContentAuthenticityDashboard from "@/components/content-authenticity-dashboard";
 
 const createOrganizationSchema = z.object({
   name: z.string().min(1, "Organization name is required"),
@@ -274,17 +276,11 @@ function UserManagementModal() {
           </Card>
         </div>
 
-        {/* User Growth Chart - Real data not yet implemented */}
+        {/* User Growth Chart - Real database data */}
         <div>
           <h3 className="text-lg font-semibold mb-3">User Growth Trend</h3>
           <Card className="p-4">
-            <div className="flex items-center justify-center h-[200px] text-muted-foreground">
-              <div className="text-center">
-                <TrendingUp className="h-8 w-8 mx-auto mb-2" />
-                <p>Historical growth data</p>
-                <p className="text-sm">Available in future release</p>
-              </div>
-            </div>
+            <UserGrowthChart />
           </Card>
         </div>
 
@@ -676,12 +672,13 @@ export default function PlatformAdmin() {
       </div>
 
       <Tabs defaultValue="organizations" className="space-y-4 sm:space-y-6">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 h-auto">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:grid-cols-9 h-auto">
           <TabsTrigger value="organizations" className="text-xs sm:text-sm">Organizations</TabsTrigger>
           <TabsTrigger value="users" className="text-xs sm:text-sm">Users</TabsTrigger>
           <TabsTrigger value="database" className="text-xs sm:text-sm">Database</TabsTrigger>
+          <TabsTrigger value="content-authenticity" className="text-xs sm:text-sm hidden sm:block">Content</TabsTrigger>
           <TabsTrigger value="founding-members" className="text-xs sm:text-sm hidden sm:block">Founding</TabsTrigger>
-          <TabsTrigger value="emoji-analytics" className="text-xs sm:text-sm hidden sm:block">Emoji</TabsTrigger>
+          <TabsTrigger value="emoji-analytics" className="text-xs sm:text-sm hidden lg:block">Emoji</TabsTrigger>
           <TabsTrigger value="platform-updates" className="text-xs sm:text-sm hidden lg:block">Updates</TabsTrigger>
           <TabsTrigger value="revenue" className="text-xs sm:text-sm">Revenue</TabsTrigger>
           <TabsTrigger value="settings" className="text-xs sm:text-sm hidden lg:block">Settings</TabsTrigger>
@@ -843,6 +840,10 @@ export default function PlatformAdmin() {
 
         <TabsContent value="database" className="space-y-4 sm:space-y-6">
           <DatabaseMonitoringDashboard />
+        </TabsContent>
+
+        <TabsContent value="content-authenticity" className="space-y-4 sm:space-y-6">
+          <ContentAuthenticityDashboard />
         </TabsContent>
 
         <TabsContent value="founding-members" className="space-y-6">

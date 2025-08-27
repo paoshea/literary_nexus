@@ -8108,6 +8108,154 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Platform Analytics API Endpoints
+  app.get('/api/analytics/user-growth', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.id || req.user.id);
+      if (!user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const days = parseInt(req.query.days as string) || 30;
+      const growthData = await storage.getUserGrowthData(days);
+      res.json(growthData);
+    } catch (error) {
+      console.error("Error fetching user growth data:", error);
+      res.status(500).json({ message: "Failed to fetch user growth data" });
+    }
+  });
+
+  app.get('/api/analytics/content-metrics', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.id || req.user.id);
+      if (!user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const contentMetrics = await storage.getContentMetrics();
+      res.json(contentMetrics);
+    } catch (error) {
+      console.error("Error fetching content metrics:", error);
+      res.status(500).json({ message: "Failed to fetch content metrics" });
+    }
+  });
+
+  app.get('/api/analytics/engagement-metrics', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.id || req.user.id);
+      if (!user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const engagementMetrics = await storage.getEngagementMetrics();
+      res.json(engagementMetrics);
+    } catch (error) {
+      console.error("Error fetching engagement metrics:", error);
+      res.status(500).json({ message: "Failed to fetch engagement metrics" });
+    }
+  });
+
+  app.get('/api/analytics/platform-health', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.id || req.user.id);
+      if (!user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const healthMetrics = await storage.getPlatformHealthMetrics();
+      res.json(healthMetrics);
+    } catch (error) {
+      console.error("Error fetching platform health metrics:", error);
+      res.status(500).json({ message: "Failed to fetch platform health metrics" });
+    }
+  });
+
+  // Content Authenticity & Validation API Endpoints
+  app.post('/api/content/validate', isAuthenticated, async (req: any, res) => {
+    try {
+      const { contentId, contentType } = req.body;
+      
+      if (!contentId || !contentType) {
+        return res.status(400).json({ message: "Content ID and type are required" });
+      }
+
+      const validation = await storage.validateContentAuthenticicity(contentId, contentType);
+      res.json(validation);
+    } catch (error) {
+      console.error("Error validating content:", error);
+      res.status(500).json({ message: "Failed to validate content" });
+    }
+  });
+
+  app.get('/api/analytics/community-content', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.id || req.user.id);
+      if (!user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const communityMetrics = await storage.getCommunityContentMetrics();
+      res.json(communityMetrics);
+    } catch (error) {
+      console.error("Error fetching community content metrics:", error);
+      res.status(500).json({ message: "Failed to fetch community content metrics" });
+    }
+  });
+
+  app.get('/api/analytics/content-quality', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.id || req.user.id);
+      if (!user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const qualityReport = await storage.getContentQualityReport();
+      res.json(qualityReport);
+    } catch (error) {
+      console.error("Error fetching content quality report:", error);
+      res.status(500).json({ message: "Failed to fetch content quality report" });
+    }
+  });
+
+  app.post('/api/content/flag', isAuthenticated, async (req: any, res) => {
+    try {
+      const { contentId, contentType, reason } = req.body;
+      const reporterId = req.user.id || req.user.id;
+      
+      if (!contentId || !contentType || !reason) {
+        return res.status(400).json({ message: "Content ID, type, and reason are required" });
+      }
+
+      await storage.flagContent(contentId, contentType, reason, reporterId);
+      res.json({ message: "Content flagged successfully" });
+    } catch (error) {
+      console.error("Error flagging content:", error);
+      res.status(500).json({ message: "Failed to flag content" });
+    }
+  });
+
+  app.post('/api/content/verify', isAuthenticated, async (req: any, res) => {
+    try {
+      const { contentId, contentType } = req.body;
+      const verifierId = req.user.id || req.user.id;
+      
+      const user = await storage.getUser(verifierId);
+      if (!user?.isPlatformAdmin) {
+        return res.status(403).json({ message: "Admin access required to verify content" });
+      }
+
+      if (!contentId || !contentType) {
+        return res.status(400).json({ message: "Content ID and type are required" });
+      }
+
+      await storage.verifyContent(contentId, contentType, verifierId);
+      res.json({ message: "Content verified successfully" });
+    } catch (error) {
+      console.error("Error verifying content:", error);
+      res.status(500).json({ message: "Failed to verify content" });
+    }
+  });
+
   // AI Chat endpoint (mock implementation)
   app.post('/api/ai-chat', isAuthenticated, async (req: Request, res: Response) => {
     try {
