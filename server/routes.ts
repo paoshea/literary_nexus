@@ -12594,7 +12594,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied. Platform admin required." });
       }
 
-      const analytics = await storage.getUserAnalytics();
+      const analytics = await storage.getUserAnalytics(1, 100);
       res.json(analytics);
     } catch (error) {
       console.error("Error fetching user analytics:", error);
