@@ -372,6 +372,161 @@ function generateTierAnalytics(userTier?: string, platformRole?: string) {
 export async function registerRoutes(app: Express): Promise<Server> {
   // Create HTTP server
   const httpServer = createServer(app);
+
+  // ===== WEBSOCKET SETUP FOR Q&A SESSIONS =====
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+  
+  // Store active Q&A session connections
+  const qaSessionConnections = new Map<number, Set<WebSocket>>();
+  
+  wss.on('connection', (ws: WebSocket, req) => {
+    let currentSessionId: number | null = null;
+    let userId: string | null = null;
+    
+    ws.on('message', async (message: string) => {
+      try {
+        const data = JSON.parse(message);
+        
+        switch (data.type) {
+          case 'join_qa_session':
+            currentSessionId = data.sessionId;
+            userId = data.userId;
+            
+            // Add to session connections
+            if (!qaSessionConnections.has(currentSessionId)) {
+              qaSessionConnections.set(currentSessionId, new Set());
+            }
+            qaSessionConnections.get(currentSessionId)!.add(ws);
+            
+            // Broadcast user joined
+            broadcastToSession(currentSessionId, {
+              type: 'user_joined',
+              sessionId: currentSessionId,
+              userId,
+              displayName: data.displayName,
+              timestamp: new Date().toISOString(),
+            });
+            break;
+            
+          case 'qa_message':
+            if (currentSessionId && userId) {
+              // Save message to database
+              const message = await storage.createQAMessage({
+                sessionId: currentSessionId,
+                userId,
+                displayName: data.displayName,
+                content: data.content,
+                messageType: data.messageType || 'chat',
+              });
+              
+              // Broadcast to all session participants
+              broadcastToSession(currentSessionId, {
+                type: 'new_message',
+                message: {
+                  ...message,
+                  timestamp: message.createdAt,
+                },
+              });
+            }
+            break;
+            
+          case 'qa_question':
+            if (currentSessionId && userId) {
+              // Save question to database
+              const question = await storage.createQAQuestion({
+                sessionId: currentSessionId,
+                userId,
+                displayName: data.displayName,
+                question: data.question,
+                priority: data.priority || 0,
+              });
+              
+              // Broadcast to all session participants
+              broadcastToSession(currentSessionId, {
+                type: 'new_question',
+                question: {
+                  ...question,
+                  timestamp: question.createdAt,
+                },
+              });
+            }
+            break;
+            
+          case 'question_upvote':
+            if (currentSessionId && data.questionId) {
+              // Update question upvotes
+              await storage.upvoteQAQuestion(data.questionId);
+              
+              // Broadcast upvote update
+              broadcastToSession(currentSessionId, {
+                type: 'question_upvoted',
+                questionId: data.questionId,
+                timestamp: new Date().toISOString(),
+              });
+            }
+            break;
+            
+          case 'session_status_update':
+            if (currentSessionId && data.status) {
+              // Broadcast status change to all participants
+              broadcastToSession(currentSessionId, {
+                type: 'session_status_changed',
+                sessionId: currentSessionId,
+                status: data.status,
+                timestamp: new Date().toISOString(),
+              });
+            }
+            break;
+        }
+      } catch (error) {
+        console.error('WebSocket message error:', error);
+        ws.send(JSON.stringify({
+          type: 'error',
+          message: 'Failed to process message',
+        }));
+      }
+    });
+    
+    ws.on('close', () => {
+      // Remove from session connections
+      if (currentSessionId && qaSessionConnections.has(currentSessionId)) {
+        qaSessionConnections.get(currentSessionId)!.delete(ws);
+        
+        // Broadcast user left
+        if (userId) {
+          broadcastToSession(currentSessionId, {
+            type: 'user_left',
+            sessionId: currentSessionId,
+            userId,
+            timestamp: new Date().toISOString(),
+          });
+        }
+        
+        // Clean up empty session sets
+        if (qaSessionConnections.get(currentSessionId)!.size === 0) {
+          qaSessionConnections.delete(currentSessionId);
+        }
+      }
+    });
+    
+    // Send connection confirmation
+    ws.send(JSON.stringify({
+      type: 'connected',
+      message: 'WebSocket connection established',
+    }));
+  });
+  
+  function broadcastToSession(sessionId: number, data: any) {
+    const connections = qaSessionConnections.get(sessionId);
+    if (connections) {
+      const message = JSON.stringify(data);
+      connections.forEach((ws) => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(message);
+        }
+      });
+    }
+  }
   
   // Auth middleware
   await setupAuth(app);
@@ -21076,6 +21231,170 @@ This AI-generated continuation demonstrates understanding of your context and pr
       res.json(favorites);
     } catch (error) {
       res.status(500).json({ success: false, error: error instanceof Error ? error.message : 'Unknown error' });
+    }
+  });
+
+  // ===== LIVE Q&A SESSIONS API ENDPOINTS =====
+
+  // Create a new Q&A session
+  app.post('/api/qa-sessions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const sessionData = {
+        ...req.body,
+        authorId: userId,
+        scheduledTime: new Date(req.body.scheduledTime),
+      };
+      
+      const session = await storage.createQASession(sessionData);
+      res.json(session);
+    } catch (error) {
+      console.error('Error creating Q&A session:', error);
+      res.status(500).json({ message: 'Failed to create Q&A session' });
+    }
+  });
+
+  // Get Q&A sessions with filters
+  app.get('/api/qa-sessions', async (req, res) => {
+    try {
+      const { authorId, bookId, status, isPublic, limit, offset } = req.query;
+      
+      const options = {
+        authorId: authorId as string,
+        bookId: bookId ? parseInt(bookId as string) : undefined,
+        status: status as string,
+        isPublic: isPublic ? isPublic === 'true' : undefined,
+        limit: limit ? parseInt(limit as string) : 20,
+        offset: offset ? parseInt(offset as string) : 0,
+      };
+      
+      const sessions = await storage.getQASessions(options);
+      res.json(sessions);
+    } catch (error) {
+      console.error('Error getting Q&A sessions:', error);
+      res.status(500).json({ message: 'Failed to get Q&A sessions' });
+    }
+  });
+
+  // Get upcoming public Q&A sessions
+  app.get('/api/qa-sessions/upcoming', async (req, res) => {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 10;
+      const sessions = await storage.getUpcomingQASessions(limit);
+      res.json(sessions);
+    } catch (error) {
+      console.error('Error getting upcoming Q&A sessions:', error);
+      res.status(500).json({ message: 'Failed to get upcoming sessions' });
+    }
+  });
+
+  // Get specific Q&A session
+  app.get('/api/qa-sessions/:id', async (req, res) => {
+    try {
+      const sessionId = parseInt(req.params.id);
+      const session = await storage.getQASession(sessionId);
+      
+      if (!session) {
+        return res.status(404).json({ message: 'Q&A session not found' });
+      }
+      
+      res.json(session);
+    } catch (error) {
+      console.error('Error getting Q&A session:', error);
+      res.status(500).json({ message: 'Failed to get Q&A session' });
+    }
+  });
+
+  // Join Q&A session
+  app.post('/api/qa-sessions/:id/join', isAuthenticated, async (req: any, res) => {
+    try {
+      const sessionId = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      const { displayName, role = 'participant' } = req.body;
+      
+      const participant = await storage.addQAParticipant({
+        sessionId,
+        userId,
+        displayName: displayName || `${req.user.claims.first_name || ''} ${req.user.claims.last_name || ''}`.trim() || 'Anonymous',
+        role,
+      });
+      
+      res.json(participant);
+    } catch (error) {
+      console.error('Error joining Q&A session:', error);
+      res.status(500).json({ message: 'Failed to join Q&A session' });
+    }
+  });
+
+  // Add question to Q&A session
+  app.post('/api/qa-sessions/:id/questions', isAuthenticated, async (req: any, res) => {
+    try {
+      const sessionId = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      const { question, priority } = req.body;
+      
+      const qaQuestion = await storage.createQAQuestion({
+        sessionId,
+        userId,
+        displayName: `${req.user.claims.first_name || ''} ${req.user.claims.last_name || ''}`.trim() || 'Anonymous',
+        question,
+        priority,
+      });
+      
+      res.json(qaQuestion);
+    } catch (error) {
+      console.error('Error adding Q&A question:', error);
+      res.status(500).json({ message: 'Failed to add question' });
+    }
+  });
+
+  // Get session questions
+  app.get('/api/qa-sessions/:id/questions', async (req, res) => {
+    try {
+      const sessionId = parseInt(req.params.id);
+      const status = req.query.status as string;
+      
+      const questions = await storage.getQAQuestions(sessionId, status);
+      res.json(questions);
+    } catch (error) {
+      console.error('Error getting session questions:', error);
+      res.status(500).json({ message: 'Failed to get session questions' });
+    }
+  });
+
+  // ===== DATA AUTHENTICITY VALIDATION API =====
+  
+  // Validate platform data authenticity
+  app.get('/api/platform/data-validation', async (req, res) => {
+    try {
+      const { dataValidator } = await import('./data-authenticity-validator');
+      const validation = await dataValidator.validatePlatformDataAuthenticity();
+      
+      res.json({
+        validation,
+        timestamp: new Date().toISOString(),
+        platform: 'BookBridge'
+      });
+    } catch (error) {
+      console.error('Error validating platform data:', error);
+      res.status(500).json({ message: 'Failed to validate platform data authenticity' });
+    }
+  });
+  
+  // Get platform health report
+  app.get('/api/platform/health-report', async (req, res) => {
+    try {
+      const { dataValidator } = await import('./data-authenticity-validator');
+      const healthReport = await dataValidator.generatePlatformHealthReport();
+      
+      res.json({
+        healthReport,
+        timestamp: new Date().toISOString(),
+        platform: 'BookBridge'
+      });
+    } catch (error) {
+      console.error('Error generating health report:', error);
+      res.status(500).json({ message: 'Failed to generate platform health report' });
     }
   });
 

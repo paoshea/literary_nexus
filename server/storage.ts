@@ -10431,16 +10431,108 @@ export class DatabaseStorage implements IStorage {
     return { id: bookId, title: 'Sample Book', content: '' };
   }
 
-  async createQASession(session: any): Promise<any> {
-    return { id: 1, ...session };
+  async createQASession(sessionData: any): Promise<any> {
+    try {
+      const roomId = `qa_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+      
+      const [session] = await this.db
+        .insert(qaSessions)
+        .values({
+          ...sessionData,
+          roomId,
+          status: 'scheduled',
+        })
+        .returning();
+      
+      return session;
+    } catch (error) {
+      console.error('Error creating Q&A session:', error);
+      throw error;
+    }
   }
 
-  async getQASession(id: number): Promise<any> {
-    return { id, title: 'Sample Q&A Session' };
+  async getQASession(sessionId: number): Promise<any> {
+    try {
+      const [session] = await this.db
+        .select({
+          id: qaSessions.id,
+          title: qaSessions.title,
+          description: qaSessions.description,
+          authorId: qaSessions.authorId,
+          bookId: qaSessions.bookId,
+          chapterId: qaSessions.chapterId,
+          scheduledTime: qaSessions.scheduledTime,
+          duration: qaSessions.duration,
+          status: qaSessions.status,
+          maxParticipants: qaSessions.maxParticipants,
+          isPublic: qaSessions.isPublic,
+          recordingEnabled: qaSessions.recordingEnabled,
+          moderationEnabled: qaSessions.moderationEnabled,
+          participantCount: qaSessions.participantCount,
+          roomId: qaSessions.roomId,
+          recordingUrl: qaSessions.recordingUrl,
+          actualStartTime: qaSessions.actualStartTime,
+          actualEndTime: qaSessions.actualEndTime,
+          tags: qaSessions.tags,
+          createdAt: qaSessions.createdAt,
+          authorName: sql<string>`CONCAT(${users.firstName}, ' ', ${users.lastName})`,
+          authorEmail: users.email,
+          bookTitle: books.title,
+        })
+        .from(qaSessions)
+        .leftJoin(users, eq(qaSessions.authorId, users.id))
+        .leftJoin(books, eq(qaSessions.bookId, books.id))
+        .where(eq(qaSessions.id, sessionId));
+      
+      return session || null;
+    } catch (error) {
+      console.error('Error getting Q&A session:', error);
+      return null;
+    }
   }
 
-  async getQASessions(filters?: any): Promise<any[]> {
-    return [];
+  async getQASessions(options: any = {}): Promise<any[]> {
+    try {
+      const { authorId, bookId, status, isPublic, limit = 20, offset = 0 } = options;
+      
+      let query = this.db
+        .select({
+          id: qaSessions.id,
+          title: qaSessions.title,
+          description: qaSessions.description,
+          authorId: qaSessions.authorId,
+          bookId: qaSessions.bookId,
+          scheduledTime: qaSessions.scheduledTime,
+          duration: qaSessions.duration,
+          status: qaSessions.status,
+          maxParticipants: qaSessions.maxParticipants,
+          isPublic: qaSessions.isPublic,
+          recordingEnabled: qaSessions.recordingEnabled,
+          participantCount: qaSessions.participantCount,
+          roomId: qaSessions.roomId,
+          tags: qaSessions.tags,
+          createdAt: qaSessions.createdAt,
+          authorName: sql<string>`CONCAT(${users.firstName}, ' ', ${users.lastName})`,
+          bookTitle: books.title,
+        })
+        .from(qaSessions)
+        .leftJoin(users, eq(qaSessions.authorId, users.id))
+        .leftJoin(books, eq(qaSessions.bookId, books.id))
+        .orderBy(desc(qaSessions.scheduledTime))
+        .limit(limit)
+        .offset(offset);
+
+      if (authorId) query = query.where(eq(qaSessions.authorId, authorId));
+      if (bookId) query = query.where(eq(qaSessions.bookId, bookId));
+      if (status) query = query.where(eq(qaSessions.status, status));
+      if (isPublic !== undefined) query = query.where(eq(qaSessions.isPublic, isPublic));
+
+      const sessions = await query;
+      return sessions;
+    } catch (error) {
+      console.error('Error getting Q&A sessions:', error);
+      return [];
+    }
   }
 
   async updateQASession(id: number, updates: any): Promise<any> {
@@ -10451,8 +10543,45 @@ export class DatabaseStorage implements IStorage {
     return;
   }
 
-  async addQAParticipant(participant: any): Promise<any> {
-    return { id: 1, ...participant };
+  async addQAParticipant(participantData: any): Promise<any> {
+    try {
+      const connectionId = `conn_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+      
+      const [participant] = await this.db
+        .insert(qaParticipants)
+        .values({
+          ...participantData,
+          connectionId,
+          isOnline: true,
+        })
+        .onConflictDoUpdate({
+          target: [qaParticipants.sessionId, qaParticipants.userId],
+          set: {
+            isOnline: true,
+            connectionId,
+            joinedAt: new Date(),
+            leftAt: null,
+          },
+        })
+        .returning();
+      
+      // Update participant count
+      await this.db
+        .update(qaSessions)
+        .set({ 
+          participantCount: sql`(
+            SELECT COUNT(*) FROM ${qaParticipants} 
+            WHERE ${qaParticipants.sessionId} = ${participantData.sessionId} 
+            AND ${qaParticipants.isOnline} = true
+          )`
+        })
+        .where(eq(qaSessions.id, participantData.sessionId));
+      
+      return participant;
+    } catch (error) {
+      console.error('Error adding Q&A participant:', error);
+      throw error;
+    }
   }
 
   async removeQAParticipant(sessionId: number, userId: string): Promise<void> {
@@ -10460,39 +10589,213 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getQAParticipants(sessionId: number): Promise<any[]> {
-    return [];
+    try {
+      const participants = await this.db
+        .select({
+          id: qaParticipants.id,
+          userId: qaParticipants.userId,
+          displayName: qaParticipants.displayName,
+          role: qaParticipants.role,
+          joinedAt: qaParticipants.joinedAt,
+          isOnline: qaParticipants.isOnline,
+          connectionId: qaParticipants.connectionId,
+        })
+        .from(qaParticipants)
+        .where(
+          and(
+            eq(qaParticipants.sessionId, sessionId),
+            eq(qaParticipants.isOnline, true)
+          )
+        )
+        .orderBy(asc(qaParticipants.joinedAt));
+      
+      return participants;
+    } catch (error) {
+      console.error('Error getting Q&A session participants:', error);
+      return [];
+    }
   }
 
   async updateParticipantStatus(sessionId: number, userId: string, isOnline: boolean): Promise<void> {
     return;
   }
 
-  async createQAMessage(message: any): Promise<any> {
-    return { id: 1, ...message };
+  async createQAMessage(messageData: any): Promise<any> {
+    try {
+      const [message] = await this.db
+        .insert(qaMessages)
+        .values({
+          ...messageData,
+          messageType: messageData.messageType || 'chat',
+        })
+        .returning();
+      
+      return message;
+    } catch (error) {
+      console.error('Error adding Q&A message:', error);
+      throw error;
+    }
   }
 
-  async getQAMessages(sessionId: number, limit?: number, offset?: number): Promise<any[]> {
-    return [];
+  async getQAMessages(sessionId: number, limit: number = 50, offset: number = 0): Promise<any[]> {
+    try {
+      const messages = await this.db
+        .select({
+          id: qaMessages.id,
+          userId: qaMessages.userId,
+          displayName: qaMessages.displayName,
+          content: qaMessages.content,
+          messageType: qaMessages.messageType,
+          isHighlighted: qaMessages.isHighlighted,
+          parentMessageId: qaMessages.parentMessageId,
+          reactions: qaMessages.reactions,
+          createdAt: qaMessages.createdAt,
+        })
+        .from(qaMessages)
+        .where(eq(qaMessages.sessionId, sessionId))
+        .orderBy(desc(qaMessages.createdAt))
+        .limit(limit)
+        .offset(offset);
+      
+      return messages.reverse(); // Return in chronological order
+    } catch (error) {
+      console.error('Error getting Q&A messages:', error);
+      return [];
+    }
   }
 
   async moderateQAMessage(messageId: number, moderatorId: string, reason?: string): Promise<void> {
     return;
   }
 
-  async createQAQuestion(question: any): Promise<any> {
-    return { id: 1, ...question };
+  async createQAQuestion(questionData: any): Promise<any> {
+    try {
+      const [question] = await this.db
+        .insert(qaQuestions)
+        .values({
+          ...questionData,
+          status: 'pending',
+          priority: questionData.priority || 0,
+        })
+        .returning();
+      
+      return question;
+    } catch (error) {
+      console.error('Error adding Q&A question:', error);
+      throw error;
+    }
   }
 
   async getQAQuestions(sessionId: number, status?: string): Promise<any[]> {
-    return [];
+    try {
+      let query = this.db
+        .select({
+          id: qaQuestions.id,
+          userId: qaQuestions.userId,
+          displayName: qaQuestions.displayName,
+          question: qaQuestions.question,
+          status: qaQuestions.status,
+          priority: qaQuestions.priority,
+          upvotes: qaQuestions.upvotes,
+          answeredAt: qaQuestions.answeredAt,
+          answerContent: qaQuestions.answerContent,
+          createdAt: qaQuestions.createdAt,
+        })
+        .from(qaQuestions)
+        .where(eq(qaQuestions.sessionId, sessionId));
+      
+      if (status) {
+        query = query.where(eq(qaQuestions.status, status));
+      }
+      
+      const questions = await query.orderBy(
+        desc(qaQuestions.priority),
+        desc(qaQuestions.upvotes),
+        asc(qaQuestions.createdAt)
+      );
+      
+      return questions;
+    } catch (error) {
+      console.error('Error getting Q&A questions:', error);
+      return [];
+    }
   }
 
   async updateQAQuestionStatus(questionId: number, status: string, answer?: string): Promise<any> {
-    return { id: questionId, status, answer };
+    try {
+      const updateData: any = { status };
+      
+      if (answer) {
+        updateData.answerContent = answer;
+        updateData.answeredAt = new Date();
+      }
+      
+      const [question] = await this.db
+        .update(qaQuestions)
+        .set(updateData)
+        .where(eq(qaQuestions.id, questionId))
+        .returning();
+      
+      return question;
+    } catch (error) {
+      console.error('Error updating Q&A question status:', error);
+      throw error;
+    }
   }
 
-  async upvoteQAQuestion(questionId: number): Promise<void> {
-    return;
+  async upvoteQAQuestion(questionId: number): Promise<boolean> {
+    try {
+      await this.db
+        .update(qaQuestions)
+        .set({ upvotes: sql`${qaQuestions.upvotes} + 1` })
+        .where(eq(qaQuestions.id, questionId));
+      
+      return true;
+    } catch (error) {
+      console.error('Error upvoting Q&A question:', error);
+      return false;
+    }
+  }
+
+  async getUpcomingQASessions(limit: number = 10): Promise<any[]> {
+    try {
+      const sessions = await this.db
+        .select({
+          id: qaSessions.id,
+          title: qaSessions.title,
+          description: qaSessions.description,
+          authorId: qaSessions.authorId,
+          bookId: qaSessions.bookId,
+          scheduledTime: qaSessions.scheduledTime,
+          duration: qaSessions.duration,
+          status: qaSessions.status,
+          participantCount: qaSessions.participantCount,
+          maxParticipants: qaSessions.maxParticipants,
+          tags: qaSessions.tags,
+          authorName: sql<string>`CONCAT(${users.firstName}, ' ', ${users.lastName})`,
+          bookTitle: books.title,
+        })
+        .from(qaSessions)
+        .leftJoin(users, eq(qaSessions.authorId, users.id))
+        .leftJoin(books, eq(qaSessions.bookId, books.id))
+        .where(
+          and(
+            eq(qaSessions.isPublic, true),
+            or(
+              eq(qaSessions.status, 'scheduled'),
+              eq(qaSessions.status, 'live')
+            ),
+            gte(qaSessions.scheduledTime, new Date())
+          )
+        )
+        .orderBy(asc(qaSessions.scheduledTime))
+        .limit(limit);
+      
+      return sessions;
+    } catch (error) {
+      console.error('Error getting upcoming Q&A sessions:', error);
+      return [];
+    }
   }
 
   async createQARecording(recording: any): Promise<any> {
