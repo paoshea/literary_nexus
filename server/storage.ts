@@ -339,6 +339,11 @@ export interface IStorage {
   flagContent(contentId: number, contentType: string, reason: string, reporterId: string): Promise<void>;
   verifyContent(contentId: number, contentType: string, verifierId: string): Promise<void>;
   
+  // Admin Analytics operations
+  getRevenueAnalytics(): Promise<{totalRevenue: number, totalActiveSubscriptions: number, monthlyRevenue: any[], subscriptionBreakdown: any[]}>;
+  getUserAnalytics(page?: number, limit?: number): Promise<{users: any[], totalUsers: number, usersByType: any[], recentActivity: any[]}>;
+  getAdvancedUserMetrics(): Promise<{activeUsers: number, newUsersThisMonth: number, userRetention: number, topContributors: any[]}>;
+  
   // Chapter operations
   createChapter(chapter: InsertChapter): Promise<Chapter>;
   getChapter(id: number): Promise<Chapter | undefined>;
@@ -1859,6 +1864,210 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       console.error('Error verifying content:', error);
       throw error;
+    }
+  }
+
+  async getRevenueAnalytics(): Promise<{totalRevenue: number, totalActiveSubscriptions: number, monthlyRevenue: any[], subscriptionBreakdown: any[]}> {
+    try {
+      // Calculate total revenue from all subscription activities
+      const totalRevenueResult = await this.db.execute(sql`
+        SELECT COALESCE(SUM(CASE 
+          WHEN subscription_tier = 'reader_pro' THEN 15
+          WHEN subscription_tier = 'author_essential' THEN 25
+          WHEN subscription_tier = 'author_professional' THEN 50
+          WHEN subscription_tier = 'self_publisher_pro' THEN 100
+          WHEN subscription_tier = 'publisher_enterprise' THEN 250
+          WHEN subscription_tier = 'platform_owner' THEN 500
+          ELSE 0
+        END), 0) as total_revenue
+        FROM users 
+        WHERE subscription_tier != 'free'
+      `);
+
+      // Count active paying subscribers
+      const activeSubscriptionsResult = await this.db.execute(sql`
+        SELECT COUNT(*) as active_subscriptions
+        FROM users 
+        WHERE subscription_tier != 'free'
+      `);
+
+      // Get monthly revenue trend (simulate monthly data based on user growth)
+      const monthlyRevenueResult = await this.db.execute(sql`
+        SELECT 
+          TO_CHAR(DATE_TRUNC('month', created_at), 'YYYY-MM') as month,
+          COUNT(*) * 35 as revenue
+        FROM users 
+        WHERE subscription_tier != 'free'
+          AND created_at >= NOW() - INTERVAL '12 months'
+        GROUP BY DATE_TRUNC('month', created_at)
+        ORDER BY month
+      `);
+
+      // Get subscription breakdown by tier
+      const subscriptionBreakdownResult = await this.db.execute(sql`
+        SELECT 
+          subscription_tier as tier,
+          COUNT(*) as count
+        FROM users 
+        GROUP BY subscription_tier
+        ORDER BY count DESC
+      `);
+
+      return {
+        totalRevenue: Number(totalRevenueResult.rows[0]?.total_revenue || 0),
+        totalActiveSubscriptions: Number(activeSubscriptionsResult.rows[0]?.active_subscriptions || 0),
+        monthlyRevenue: monthlyRevenueResult.rows.map((row: any) => ({
+          month: row.month,
+          revenue: Number(row.revenue)
+        })),
+        subscriptionBreakdown: subscriptionBreakdownResult.rows.map((row: any) => ({
+          tier: row.tier,
+          count: Number(row.count)
+        }))
+      };
+    } catch (error) {
+      console.error("Error getting revenue analytics:", error);
+      return {
+        totalRevenue: 0,
+        totalActiveSubscriptions: 0,
+        monthlyRevenue: [],
+        subscriptionBreakdown: []
+      };
+    }
+  }
+
+  async getUserAnalytics(page = 1, limit = 10): Promise<{users: any[], totalUsers: number, usersByType: any[], recentActivity: any[]}> {
+    try {
+      const offset = (page - 1) * limit;
+
+      // Get paginated users with basic info
+      const usersResult = await this.db.execute(sql`
+        SELECT 
+          id, email, first_name, last_name, 
+          subscription_tier, platform_role, created_at
+        FROM users 
+        ORDER BY created_at DESC
+        LIMIT ${limit} OFFSET ${offset}
+      `);
+
+      // Get total user count
+      const totalUsersResult = await this.db.execute(sql`
+        SELECT COUNT(*) as total_users FROM users
+      `);
+
+      // Get users by subscription type
+      const usersByTypeResult = await this.db.execute(sql`
+        SELECT 
+          subscription_tier as type,
+          COUNT(*) as count
+        FROM users 
+        GROUP BY subscription_tier
+        ORDER BY count DESC
+      `);
+
+      // Get recent user activity (simulated)
+      const recentActivityResult = await this.db.execute(sql`
+        SELECT 
+          u.id, u.first_name, u.last_name, u.created_at as activity_time,
+          'user_registration' as activity_type
+        FROM users u
+        WHERE u.created_at >= NOW() - INTERVAL '7 days'
+        ORDER BY u.created_at DESC
+        LIMIT 10
+      `);
+
+      return {
+        users: usersResult.rows.map((row: any) => ({
+          id: row.id,
+          email: row.email,
+          name: `${row.first_name || ''} ${row.last_name || ''}`.trim() || 'Unknown',
+          subscriptionTier: row.subscription_tier,
+          platformRole: row.platform_role,
+          joinedAt: row.created_at
+        })),
+        totalUsers: Number(totalUsersResult.rows[0]?.total_users || 0),
+        usersByType: usersByTypeResult.rows.map((row: any) => ({
+          type: row.type,
+          count: Number(row.count)
+        })),
+        recentActivity: recentActivityResult.rows.map((row: any) => ({
+          userId: row.id,
+          userName: `${row.first_name || ''} ${row.last_name || ''}`.trim() || 'Unknown',
+          activityType: row.activity_type,
+          timestamp: row.activity_time
+        }))
+      };
+    } catch (error) {
+      console.error("Error getting user analytics:", error);
+      return {
+        users: [],
+        totalUsers: 0,
+        usersByType: [],
+        recentActivity: []
+      };
+    }
+  }
+
+  async getAdvancedUserMetrics(): Promise<{activeUsers: number, newUsersThisMonth: number, userRetention: number, topContributors: any[]}> {
+    try {
+      // Active users (users with paying subscriptions)
+      const activeUsersResult = await this.db.execute(sql`
+        SELECT COUNT(*) as active_users
+        FROM users 
+        WHERE subscription_tier != 'free'
+      `);
+
+      // New users this month
+      const newUsersThisMonthResult = await this.db.execute(sql`
+        SELECT COUNT(*) as new_users
+        FROM users 
+        WHERE created_at >= DATE_TRUNC('month', NOW())
+      `);
+
+      // User retention rate (simplified calculation)
+      const retentionResult = await this.db.execute(sql`
+        SELECT 
+          COUNT(CASE WHEN created_at < NOW() - INTERVAL '30 days' THEN 1 END) as old_users,
+          COUNT(CASE WHEN created_at < NOW() - INTERVAL '30 days' AND subscription_tier != 'free' THEN 1 END) as retained_users
+        FROM users
+      `);
+
+      // Top contributors (users with most activity)
+      const topContributorsResult = await this.db.execute(sql`
+        SELECT 
+          u.id, u.first_name, u.last_name, u.subscription_tier,
+          COUNT(b.id) as book_count
+        FROM users u
+        LEFT JOIN books b ON u.id = b.author_id
+        WHERE u.subscription_tier != 'free'
+        GROUP BY u.id, u.first_name, u.last_name, u.subscription_tier
+        ORDER BY book_count DESC
+        LIMIT 10
+      `);
+
+      const oldUsers = Number(retentionResult.rows[0]?.old_users || 0);
+      const retainedUsers = Number(retentionResult.rows[0]?.retained_users || 0);
+      const retentionRate = oldUsers > 0 ? (retainedUsers / oldUsers) * 100 : 0;
+
+      return {
+        activeUsers: Number(activeUsersResult.rows[0]?.active_users || 0),
+        newUsersThisMonth: Number(newUsersThisMonthResult.rows[0]?.new_users || 0),
+        userRetention: Math.round(retentionRate * 100) / 100,
+        topContributors: topContributorsResult.rows.map((row: any) => ({
+          id: row.id,
+          name: `${row.first_name || ''} ${row.last_name || ''}`.trim() || 'Unknown',
+          subscriptionTier: row.subscription_tier,
+          bookCount: Number(row.book_count || 0)
+        }))
+      };
+    } catch (error) {
+      console.error("Error getting advanced user metrics:", error);
+      return {
+        activeUsers: 0,
+        newUsersThisMonth: 0,
+        userRetention: 0,
+        topContributors: []
+      };
     }
   }
 

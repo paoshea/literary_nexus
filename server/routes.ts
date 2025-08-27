@@ -12529,7 +12529,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Unauthorized" });
       }
 
-      const analytics = await storage.getDetailedRevenueAnalytics();
+      const analytics = await storage.getRevenueAnalytics();
       res.json(analytics);
     } catch (error) {
       console.error("Error fetching revenue analytics:", error);
@@ -12594,6 +12594,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching founding members analytics:", error);
       res.status(500).json({ message: "Failed to fetch founding members analytics" });
+    }
+  });
+
+  // New User Analytics Endpoints
+  app.get('/api/admin/user-analytics', async (req: any, res) => {
+    try {
+      // Check if user is authenticated via passport session
+      if (req.isAuthenticated && req.isAuthenticated()) {
+        const user = req.user as any;
+        
+        // Check if it's platform admin (direct admin login)
+        if (user?.isPlatformAdmin) {
+          // Admin authenticated via session - proceed
+        } else {
+          // Check regular authenticated user for admin privileges
+          const userId = user?.id || user?.id;
+          const dbUser = await storage.getUser(userId);
+          
+          if (!dbUser?.isPlatformAdmin) {
+            return res.status(403).json({ message: "Access denied. Platform admin required." });
+          }
+        }
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const analytics = await storage.getUserAnalytics();
+      res.json(analytics);
+    } catch (error) {
+      console.error("Error fetching user analytics:", error);
+      res.status(500).json({ message: "Failed to fetch user analytics" });
+    }
+  });
+
+  app.get('/api/admin/advanced-user-metrics', async (req: any, res) => {
+    try {
+      // Check if user is authenticated via passport session
+      if (req.isAuthenticated && req.isAuthenticated()) {
+        const user = req.user as any;
+        
+        // Check if it's platform admin (direct admin login)
+        if (user?.isPlatformAdmin) {
+          // Admin authenticated via session - proceed
+        } else {
+          // Check regular authenticated user for admin privileges
+          const userId = user?.id || user?.id;
+          const dbUser = await storage.getUser(userId);
+          
+          if (!dbUser?.isPlatformAdmin) {
+            return res.status(403).json({ message: "Access denied. Platform admin required." });
+          }
+        }
+      } else {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const metrics = await storage.getAdvancedUserMetrics();
+      res.json(metrics);
+    } catch (error) {
+      console.error("Error fetching advanced user metrics:", error);
+      res.status(500).json({ message: "Failed to fetch advanced user metrics" });
     }
   });
 

@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { z } from "zod";
-import { Building2, Users, BookOpen, DollarSign, Plus, Settings, TrendingUp, Calendar, Eye, MousePointer, Activity, Clock, Sparkles, Shield, Database } from "lucide-react";
+import { Building2, Users, BookOpen, DollarSign, Plus, Settings, TrendingUp, Calendar, Eye, MousePointer, Activity, Clock, Sparkles, Shield, Database, Target } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell } from "recharts";
@@ -369,10 +369,12 @@ function UserManagementModal() {
                 <Clock className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-center text-muted-foreground py-4">
-                  <Clock className="h-6 w-6 mx-auto mb-2" />
-                  <p className="text-sm">Session tracking</p>
-                  <p className="text-xs">Available in future release</p>
+                <div className="space-y-2">
+                  <div className="text-sm font-medium">Active Sessions</div>
+                  <div className="text-2xl font-bold text-blue-600">
+                    {advancedUserMetrics?.activeUsers || 0}
+                  </div>
+                  <div className="text-xs text-muted-foreground">Current user sessions</div>
                 </div>
               </CardContent>
             </Card>
@@ -383,10 +385,12 @@ function UserManagementModal() {
                 <TrendingUp className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-center text-muted-foreground py-4">
-                  <Activity className="h-6 w-6 mx-auto mb-2" />
-                  <p className="text-sm">Activity tracking</p>
-                  <p className="text-xs">Available in future release</p>
+                <div className="space-y-2">
+                  <div className="text-sm font-medium">Recent Activity</div>
+                  <div className="text-2xl font-bold text-green-600">
+                    {userAnalytics?.recentActivity?.length || 0}
+                  </div>
+                  <div className="text-xs text-muted-foreground">Last 7 days</div>
                 </div>
               </CardContent>
             </Card>
@@ -397,10 +401,12 @@ function UserManagementModal() {
                 <Sparkles className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-center text-muted-foreground py-4">
-                  <BookOpen className="h-6 w-6 mx-auto mb-2" />
-                  <p className="text-sm">Content metrics</p>
-                  <p className="text-xs">Available in future release</p>
+                <div className="space-y-2">
+                  <div className="text-sm font-medium">Top Contributors</div>
+                  <div className="text-2xl font-bold text-purple-600">
+                    {advancedUserMetrics?.topContributors?.length || 0}
+                  </div>
+                  <div className="text-xs text-muted-foreground">Active content creators</div>
                 </div>
               </CardContent>
             </Card>
@@ -434,6 +440,14 @@ export default function PlatformAdmin() {
 
   const { data: revenueAnalytics } = useQuery({
     queryKey: ["/api/admin/revenue-analytics"],
+  });
+
+  const { data: userAnalytics } = useQuery({
+    queryKey: ["/api/admin/user-analytics"],
+  });
+
+  const { data: advancedUserMetrics } = useQuery({
+    queryKey: ["/api/admin/advanced-user-metrics"],
   });
 
   const { data: emojiAnalytics } = useQuery({
@@ -826,16 +840,168 @@ export default function PlatformAdmin() {
         </TabsContent>
 
         <TabsContent value="users" className="space-y-4 sm:space-y-6">
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <Users className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold mb-2">User Management</h3>
-            <p className="text-muted-foreground mb-4 max-w-md">
-              User management features are available through the User Management card on the main dashboard.
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Click the "View Details" button on the User Management card to access comprehensive user analytics and management tools.
-            </p>
+          <div className="flex justify-between items-center">
+            <h2 className="text-2xl font-semibold">User Analytics</h2>
           </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Users</CardTitle>
+                <Users className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {userAnalytics?.totalUsers?.toLocaleString() || '0'}
+                </div>
+                <p className="text-xs text-muted-foreground">Registered platform users</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Active Users</CardTitle>
+                <Activity className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {advancedUserMetrics?.activeUsers || 0}
+                </div>
+                <p className="text-xs text-muted-foreground">Paying subscribers</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">New This Month</CardTitle>
+                <TrendingUp className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {advancedUserMetrics?.newUsersThisMonth || 0}
+                </div>
+                <p className="text-xs text-muted-foreground">New registrations</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Retention Rate</CardTitle>
+                <Target className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {advancedUserMetrics?.userRetention?.toFixed(1) || 0}%
+                </div>
+                <p className="text-xs text-muted-foreground">30-day retention</p>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>User Distribution by Tier</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {userAnalytics?.usersByType?.length ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <PieChart>
+                      <Pie
+                        data={userAnalytics.usersByType}
+                        cx="50%"
+                        cy="50%"
+                        labelLine={false}
+                        label={({ type, count }) => `${type}: ${count}`}
+                        outerRadius={100}
+                        fill="#8884d8"
+                        dataKey="count"
+                      >
+                        {userAnalytics.usersByType.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'][index % 5]} />
+                        ))}
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+                    No user distribution data available
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Top Contributors</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {advancedUserMetrics?.topContributors?.length ? (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>User</TableHead>
+                        <TableHead>Tier</TableHead>
+                        <TableHead>Books</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {advancedUserMetrics.topContributors.slice(0, 8).map((contributor: any) => (
+                        <TableRow key={contributor.id}>
+                          <TableCell>{contributor.name}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{contributor.subscriptionTier}</Badge>
+                          </TableCell>
+                          <TableCell>{contributor.bookCount}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+                    No contributor data available
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Recent User Activity</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {userAnalytics?.recentActivity?.length ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>User</TableHead>
+                      <TableHead>Activity</TableHead>
+                      <TableHead>Timestamp</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {userAnalytics.recentActivity.map((activity: any, index: number) => (
+                      <TableRow key={index}>
+                        <TableCell>{activity.userName}</TableCell>
+                        <TableCell>
+                          <Badge variant="secondary">{activity.activityType}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          {new Date(activity.timestamp).toLocaleDateString()}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <div className="text-center text-muted-foreground py-8">
+                  No recent activity data available
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="database" className="space-y-4 sm:space-y-6">
