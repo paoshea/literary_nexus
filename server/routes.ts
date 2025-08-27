@@ -19222,11 +19222,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // WebSocket Server for Real-Time Analytics Streaming
-  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
-
-  // Store active WebSocket connections
-  const activeConnections = new Map<string, WebSocket>();
+  // Note: WebSocket Server already initialized above for Live Q&A Sessions
+  // Reuse existing wss and activeConnections for real-time analytics
 
   wss.on('connection', (ws, req) => {
     console.log('🔌 WebSocket connection established');
