@@ -141,8 +141,8 @@ export default function PlatformOwnerAnalytics() {
   }
 
   // Real user distribution data
-  const authorCount = userAnalytics?.usersByType?.find((type: any) => type.type === 'author')?.count || 0;
-  const readerCount = userAnalytics?.usersByType?.find((type: any) => type.type === 'reader')?.count || 0;
+  const authorCount = userAnalytics?.authorCount || 0;
+  const readerCount = userAnalytics?.readerCount || 0;
   const pieData = [
     { name: 'Authors', value: authorCount, color: '#3b82f6' },
     { name: 'Readers', value: readerCount, color: '#10b981' },
@@ -308,7 +308,7 @@ export default function PlatformOwnerAnalytics() {
                 <Star className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">{userAnalytics?.usersByType?.find((type: any) => type.type === 'founding_member')?.count || '0'}</div>
+                <div className="text-lg sm:text-2xl font-bold">{Math.round(userAnalytics?.foundingMembers || 0)}</div>
                 <p className="text-xs text-muted-foreground">Special community members</p>
               </CardContent>
             </Card>
@@ -319,7 +319,7 @@ export default function PlatformOwnerAnalytics() {
                 <Shield className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">{userAnalytics?.usersByType?.find((type: any) => type.type === 'admin')?.count || '0'}</div>
+                <div className="text-lg sm:text-2xl font-bold">{userAnalytics?.adminUsers || '0'}</div>
                 <p className="text-xs text-muted-foreground">Platform administrators</p>
               </CardContent>
             </Card>
