@@ -591,13 +591,11 @@ export default function Home() {
               </Link>
             </CardContent>
           </Card>
-        </div>
 
-        {/* Book Clubs Dynamic Stats - Database-Driven */}
-        <div className="lg:col-span-2 xl:col-span-1">
-          <BookClubsStats />
-        </div>
-
+          {/* Book Clubs Dynamic Stats - Database-Driven */}
+          <div className="lg:col-span-2 xl:col-span-1">
+            <BookClubsStats />
+          </div>
         </div>
         
         {/* Celebration Modal */}
@@ -608,7 +606,6 @@ export default function Home() {
             streakData={streakCelebration.data}
           />
         )}
-        </div>
       </div>
     </div>
   );
