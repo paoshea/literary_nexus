@@ -366,8 +366,9 @@ export default function EnhancedMessaging() {
                 </div>
                 <Button
                   size="sm"
+                  variant="default"
                   onClick={() => setShowNewMessage(true)}
-                  className="flex items-center space-x-1"
+                  className="flex items-center space-x-1 bg-primary text-primary-foreground hover:bg-primary/90 border border-primary/20"
                 >
                   <Users className="w-4 h-4" />
                   <span>New</span>
