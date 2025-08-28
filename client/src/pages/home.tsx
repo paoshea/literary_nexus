@@ -599,6 +599,8 @@ export default function Home() {
         </div>
 
         </div>
+        
+        {/* Celebration Modal */}
         {streakCelebration.data && (
           <DynamicStreakCelebration 
             isOpen={streakCelebration.isOpen}
@@ -606,6 +608,7 @@ export default function Home() {
             streakData={streakCelebration.data}
           />
         )}
+        </div>
       </div>
     </div>
   );
