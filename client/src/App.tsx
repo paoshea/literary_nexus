@@ -247,6 +247,7 @@ function Router() {
         <Route path="/notifications" component={Notifications} />
         <Route path="/live-sessions" component={LiveSessionsPage} />
         <Route path="/sessions" component={LiveSessionsPage} />
+        <Route path="/messages" component={EnhancedMessaging} />
         <Route path="/messaging" component={MessagingPage} />
         <Route path="/enhanced-messaging" component={EnhancedMessaging} />
         <Route path="/submission-workflow" component={SubmissionWorkflowPage} />
