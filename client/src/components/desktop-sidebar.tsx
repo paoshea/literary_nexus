@@ -62,6 +62,7 @@ const DESKTOP_NAVIGATION_CONFIG = [
     icon: Settings,
     items: [
       { href: "/ai-assistant", label: "AI Writing Assistant", description: "AI-powered writing help and content generation" },
+      { href: "/connect", label: "Connect", description: "Direct messaging with authors, readers, and publishers" },
       { href: "/reading-timer", label: "Session Timer", description: "Track reading and writing time and focus" },
       { href: "/tag-recommendations", label: "Tag Discovery", description: "Find relevant tags for your content" },
       { href: "/tag-management", label: "Tag Management", description: "Organize and manage content tags" },

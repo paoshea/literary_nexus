@@ -355,7 +355,7 @@ export default function AuthorDashboard() {
             Engage with Readers
           </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
             <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 hover:shadow-md transition-shadow cursor-pointer">
               <Link href="/live-sessions">
                 <CardContent className="p-6">
@@ -366,6 +366,23 @@ export default function AuthorDashboard() {
                     <div>
                       <h3 className="font-semibold text-blue-900">Live Sessions</h3>
                       <p className="text-sm text-blue-700">Schedule reader Q&As</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Link>
+            </Card>
+
+            {/* Connect Quick Access */}
+            <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200 hover:shadow-md transition-shadow cursor-pointer">
+              <Link href="/connect">
+                <CardContent className="p-6">
+                  <div className="flex items-center space-x-4">
+                    <div className="w-12 h-12 bg-purple-500 rounded-lg flex items-center justify-center">
+                      <MessageCircle className="w-6 h-6 text-white" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-purple-900">Connect</h3>
+                      <p className="text-sm text-purple-700">Direct messaging</p>
                     </div>
                   </div>
                 </CardContent>
