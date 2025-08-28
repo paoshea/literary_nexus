@@ -23,7 +23,9 @@ import {
   Plus, 
   Sparkles,
   Target,
-  PenTool
+  PenTool,
+  MessageCircle,
+  Zap
 } from "lucide-react";
 import { DynamicStreakCelebration } from "@/components/dynamic-streak-celebration";
 import { BookClubsStats } from "@/components/book-clubs-stats";
@@ -224,18 +226,19 @@ export default function Home() {
                     Founding Member Feature - Add inspiring quotes to your collaborative collection
                   </p>
                 </div>
-                <Dialog open={quickQuoteDialog} onOpenChange={setQuickQuoteDialog}>
-                  <DialogTrigger asChild>
-                    <Button 
-                      size="lg" 
-                      className="glass-button text-lg px-8 py-4 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white border-0 shadow-lg font-semibold drop-shadow-sm"
-                    >
-                      <Plus className="mr-2 w-5 h-5" />
-                      Add Quick Quote
-                      <Sparkles className="ml-2 w-5 h-5" />
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto mx-4 bg-white/10 dark:bg-gray-900/10 backdrop-blur-md border border-white/20 dark:border-gray-700/30">
+                <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                  <Dialog open={quickQuoteDialog} onOpenChange={setQuickQuoteDialog}>
+                    <DialogTrigger asChild>
+                      <Button 
+                        size="lg" 
+                        className="glass-button text-lg px-8 py-4 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white border-0 shadow-lg font-semibold drop-shadow-sm"
+                      >
+                        <Plus className="mr-2 w-5 h-5" />
+                        Add Quick Quote
+                        <Sparkles className="ml-2 w-5 h-5" />
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto mx-4 bg-white/10 dark:bg-gray-900/10 backdrop-blur-md border border-white/20 dark:border-gray-700/30">
                     <DialogHeader>
                       <DialogTitle>Add Quick Quote</DialogTitle>
                     </DialogHeader>
@@ -340,10 +343,24 @@ export default function Home() {
                     </div>
                   </DialogContent>
                 </Dialog>
+                
+                {/* Connect Quick Access */}
+                <Link href="/connect">
+                  <Button 
+                    size="lg" 
+                    className="glass-button text-lg px-8 py-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white border-0 shadow-lg font-semibold drop-shadow-sm"
+                  >
+                    <MessageCircle className="mr-2 w-5 h-5" />
+                    Quick Connect
+                    <Zap className="ml-2 w-5 h-5" />
+                  </Button>
+                </Link>
               </div>
+            </div>
             </div>
           </section>
         )}
+        </div>
 
         {/* Welcome Hero Section - Matching Landing Page Style */}
         <section className="py-12 px-4 relative overflow-hidden mb-8">
@@ -582,16 +599,14 @@ export default function Home() {
         </div>
 
         </div>
+        {streakCelebration.data && (
+          <DynamicStreakCelebration 
+            isOpen={streakCelebration.isOpen}
+            onClose={() => setStreakCelebration({ isOpen: false, data: null })}
+            streakData={streakCelebration.data}
+          />
+        )}
       </div>
-
-      {/* Streak Celebration Component */}
-      {streakCelebration.data && (
-        <DynamicStreakCelebration 
-          isOpen={streakCelebration.isOpen}
-          onClose={() => setStreakCelebration({ isOpen: false, data: null })}
-          streakData={streakCelebration.data}
-        />
-      )}
     </div>
   );
 }

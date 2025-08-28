@@ -164,6 +164,7 @@ import NexusOneCustomizePersona from "@/pages/nexus-one-customize-persona";
 import NexusOneFinalize from "@/pages/nexus-one-finalize";
 import CommunityGuide from "@/pages/community-guide";
 import MobileGamificationDemo from "@/pages/mobile-gamification-demo";
+import Connect from "@/pages/connect";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -307,6 +308,7 @@ function Router() {
         <Route path="/quote-books" component={QuoteBooksManager} />
         <Route path="/quote-books/:id" component={CollaborativeQuoteBook} />
         <Route path="/quick-quotes" component={QuickQuotes} />
+        <Route path="/connect" component={Connect} />
         <Route path="/community" component={CommunitySection} />
         <Route path="/community-guide" component={CommunityGuide} />
         <Route path="/shared/quote-book/:id" component={SharedQuoteBook} />
