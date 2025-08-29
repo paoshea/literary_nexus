@@ -173,14 +173,19 @@ export function MobileAppShell({ children }: MobileAppShellProps) {
                 onClick={() => navigate('/notifications')}
               >
                 <Bell className="h-5 w-5" />
-                {notificationCount?.count > 0 && (
-                  <Badge 
-                    variant="destructive" 
-                    className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center text-xs"
-                  >
-                    {notificationCount.count > 99 ? '99+' : notificationCount.count}
-                  </Badge>
-                )}
+                {(() => {
+                  const count = notificationCount && typeof notificationCount === 'object' && 'count' in notificationCount 
+                    ? (notificationCount as any).count : 0;
+                  
+                  return count > 0 ? (
+                    <Badge 
+                      variant="destructive" 
+                      className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center text-xs"
+                    >
+                      {count > 99 ? '99+' : count}
+                    </Badge>
+                  ) : null;
+                })()}
               </Button>
             )}
             
@@ -246,8 +251,7 @@ function MobileSidebar({ navigate, user }: { navigate: (path: string) => void; u
     { path: '/community', icon: Users, label: 'Community' },
     { path: '/messages', icon: MessageCircle, label: 'Messages' },
     { path: '/favorites', icon: Heart, label: 'Favorites' },
-    { path: '/subscription-management', icon: Zap, label: 'Subscription' },
-    { path: '/payment-management', icon: CreditCard, label: 'Billing' },
+    { path: '/subscription-management', icon: CreditCard, label: 'Billing & Subscription' },
     ...(isPublisher ? [{ path: '/payment-analytics', icon: BarChart3, label: 'Payment Analytics' }] : []),
     { path: '/settings', icon: Settings, label: 'Settings' },
   ];
