@@ -81,7 +81,7 @@ export default function AiChat({ personality }: AiChatProps) {
     mutationFn: async (data: { title: string; provider: string; model: string }) => {
       return apiRequest("POST", "/api/ai/conversations", data);
     },
-    onSuccess: (data) => {
+    onSuccess: (data: any) => {
       setConversationId(data.id);
       queryClient.invalidateQueries({ queryKey: ["/api/ai/conversations"] });
     },
@@ -135,7 +135,7 @@ export default function AiChat({ personality }: AiChatProps) {
       if (data && (data.responseTime < 2000 || data.tokensUsed > 500)) {
         setConfettiActive(true);
         setTimeout(() => setConfettiActive(false), 3000);
-        triggerConfetti();
+        triggerConfetti.triggerConfetti();
       }
     },
     onError: (error: any) => {
@@ -158,7 +158,7 @@ export default function AiChat({ personality }: AiChatProps) {
   // Set default model when provider changes
   useEffect(() => {
     if (providers && selectedProvider) {
-      const provider = providers.find((p: AiProvider) => p.name === selectedProvider);
+      const provider = (providers as any).find((p: any) => p.name === selectedProvider);
       if (provider && provider.models.length > 0) {
         setSelectedModel(provider.models[0]);
       }

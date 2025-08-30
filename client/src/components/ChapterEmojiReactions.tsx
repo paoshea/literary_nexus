@@ -164,8 +164,8 @@ export default function ChapterEmojiReactions({ chapterId, bookId }: ChapterEmoj
         <CardTitle className="text-lg flex items-center gap-2">
           <Heart className="h-5 w-5 text-red-500" />
           Chapter Reactions
-          {reactionData?.totalReactions > 0 && (
-            <Badge variant="secondary">{reactionData.totalReactions}</Badge>
+          {(reactionData?.totalReactions ?? 0) > 0 && (
+            <Badge variant="secondary">{reactionData?.totalReactions}</Badge>
           )}
         </CardTitle>
       </CardHeader>

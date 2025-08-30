@@ -50,7 +50,6 @@ import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import { z } from "zod";
 import { insertBookSchema, insertBookOwnershipSchema, insertMessageSchema, insertForumPostSchema, insertForumReplySchema, insertReadingProgressSchema, referralCodes } from "@shared/schema";
-import { eq, and, desc, gte, lte } from "drizzle-orm";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -147,9 +146,7 @@ import QRCode from "qrcode";
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
 }
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2025-05-28.basil",
-});
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
 // Configure multer for file uploads
 const storage_config = multer.diskStorage({
@@ -2122,9 +2119,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Calculate today's progress
       const sessionsCount = todaySessions.length;
-      const totalTimeMinutes = todaySessions.reduce((sum, session) => sum + Math.floor((session.timeSpent || 0) / 60), 0);
-      const pagesRead = todaySessions.reduce((sum, session) => sum + (session.pagesRead || 0), 0);
-      const booksStarted = new Set(todaySessions.map(s => s.bookId)).size;
+      const totalTimeMinutes = todaySessions.reduce((sum: any, session: any) => sum + Math.floor((session.timeSpent || 0) / 60), 0);
+      const pagesRead = todaySessions.reduce((sum: any, session: any) => sum + (session.pagesRead || 0), 0);
+      const booksStarted = new Set(todaySessions.map((s: any) => s.bookId)).size;
       const currentStreak = userStats[0]?.currentStreak || 0;
       
       // Default daily goal of 30 minutes
@@ -5642,7 +5639,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let customerId = user.stripeCustomerId;
       if (!customerId) {
         const customer = await stripe.customers.create({
-          email: user.email,
+          email: user.email || undefined,
           payment_method: paymentMethodId,
           invoice_settings: { default_payment_method: paymentMethodId }
         });

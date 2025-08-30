@@ -231,7 +231,7 @@ import {
   type InsertNotificationDelivery,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, asc, and, or, like, sql, count, inArray, gte, lte, sum, avg, isNotNull, ne, gt, not } from "drizzle-orm";
+import { eq, desc, asc, and, or, like, sql, count, inArray, gte, lte, lt, sum, avg, isNotNull, ne, gt, not } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
 export interface IStorage {
@@ -1458,7 +1458,7 @@ export class DatabaseStorage implements IStorage {
         const currentDate = new Date(startDate.getTime() + i * 24 * 60 * 60 * 1000);
         const dateStr = currentDate.toISOString().split('T')[0];
         
-        const dayData = dailyGrowth.find(d => d.date === dateStr);
+        const dayData = dailyGrowth.find((d: any) => d.date === dateStr);
         const newUsers = dayData?.newUsers || 0;
         runningTotal += newUsers;
         
@@ -1481,8 +1481,8 @@ export class DatabaseStorage implements IStorage {
       const [booksCount, chaptersCount, postsCount, commentsCount] = await Promise.all([
         db.select({ count: sql<number>`COUNT(*)`.as('count') }).from(books),
         db.select({ count: sql<number>`COUNT(*)`.as('count') }).from(chapters),
-        db.select({ count: sql<number>`COUNT(*)`.as('count') }).from(communityForumPosts),
-        db.select({ count: sql<number>`COUNT(*)`.as('count') }).from(communityForumReplies)
+        db.select({ count: sql<number>`COUNT(*)`.as('count') }).from(forumPosts),
+        db.select({ count: sql<number>`COUNT(*)`.as('count') }).from(forumReplies)
       ]);
 
       return {
@@ -1503,7 +1503,7 @@ export class DatabaseStorage implements IStorage {
         db.select({ count: sql<number>`COUNT(*)`.as('count') }).from(sessions),
         db.select({ count: sql<number>`COUNT(DISTINCT user_id)`.as('count') })
           .from(activityLogs)
-          .where(gte(activityLogs.timestamp, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)))
+          .where(gte(activityLogs.createdAt, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)))
       ]);
 
       // Calculate average session time based on activity logs
@@ -1513,11 +1513,11 @@ export class DatabaseStorage implements IStorage {
           sessionTime: sql<number>`EXTRACT(EPOCH FROM (MAX(timestamp) - MIN(timestamp)))`.as('sessionTime')
         })
         .from(activityLogs)
-        .where(gte(activityLogs.timestamp, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)))
+        .where(gte(activityLogs.createdAt, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)))
         .groupBy(activityLogs.userId, sql`DATE(timestamp)`);
 
       const avgSessionTime = sessionTimes.length > 0 
-        ? sessionTimes.reduce((sum, s) => sum + (s.sessionTime || 0), 0) / sessionTimes.length 
+        ? sessionTimes.reduce((sum: any, s: any) => sum + (s.sessionTime || 0), 0) / sessionTimes.length 
         : 0;
 
       return {
@@ -1541,7 +1541,7 @@ export class DatabaseStorage implements IStorage {
       const recentActivity = await db
         .select({ count: sql<number>`COUNT(*)`.as('count') })
         .from(activityLogs)
-        .where(gte(activityLogs.timestamp, oneDayAgo));
+        .where(gte(activityLogs.createdAt, oneDayAgo));
 
       // Simulate health metrics based on real activity
       const activityCount = recentActivity[0]?.count || 0;
@@ -1583,7 +1583,7 @@ export class DatabaseStorage implements IStorage {
           authorId = content?.authorId || '';
           break;
         case 'post':
-          const post = await db.select().from(communityForumPosts).where(eq(communityForumPosts.id, contentId));
+          const post = await db.select().from(forumPosts).where(eq(forumPosts.id, contentId));
           content = post[0];
           authorId = content?.userId || '';
           break;
@@ -1643,8 +1643,8 @@ export class DatabaseStorage implements IStorage {
       if (contentType === 'post') {
         const engagementCount = await db
           .select({ count: sql<number>`COUNT(*)`.as('count') })
-          .from(communityForumReplies)
-          .where(eq(communityForumReplies.postId, contentId));
+          .from(forumReplies)
+          .where(eq(forumReplies.postId, contentId));
         
         const replyCount = engagementCount[0]?.count || 0;
         if (replyCount === 0 && daysSincePublish > 7) {
@@ -1671,8 +1671,8 @@ export class DatabaseStorage implements IStorage {
       const [booksCount, chaptersCount, postsCount, repliesCount] = await Promise.all([
         db.select({ count: sql<number>`COUNT(*)`.as('count') }).from(books),
         db.select({ count: sql<number>`COUNT(*)`.as('count') }).from(chapters),
-        db.select({ count: sql<number>`COUNT(*)`.as('count') }).from(communityForumPosts),
-        db.select({ count: sql<number>`COUNT(*)`.as('count') }).from(communityForumReplies)
+        db.select({ count: sql<number>`COUNT(*)`.as('count') }).from(forumPosts),
+        db.select({ count: sql<number>`COUNT(*)`.as('count') }).from(forumReplies)
       ]);
 
       const totalContent = (booksCount[0]?.count || 0) + (chaptersCount[0]?.count || 0) + (postsCount[0]?.count || 0) + (repliesCount[0]?.count || 0);
@@ -1735,16 +1735,16 @@ export class DatabaseStorage implements IStorage {
         
         db
           .select({
-            postId: communityForumPosts.id,
-            title: communityForumPosts.title,
-            replyCount: sql<number>`COUNT(${communityForumReplies.id})`.as('replyCount'),
+            postId: forumPosts.id,
+            title: forumPosts.title,
+            replyCount: sql<number>`COUNT(${forumReplies.id})`.as('replyCount'),
             authorName: sql<string>`COALESCE(${users.firstName} || ' ' || ${users.lastName}, ${users.email})`.as('authorName')
           })
-          .from(communityForumPosts)
-          .leftJoin(communityForumReplies, eq(communityForumPosts.id, communityForumReplies.postId))
-          .leftJoin(users, eq(communityForumPosts.userId, users.id))
-          .groupBy(communityForumPosts.id, communityForumPosts.title, users.firstName, users.lastName, users.email)
-          .orderBy(desc(sql`COUNT(${communityForumReplies.id})`))
+          .from(forumPosts)
+          .leftJoin(forumReplies, eq(forumPosts.id, forumReplies.postId))
+          .leftJoin(users, eq(forumPosts.userId, users.id))
+          .groupBy(forumPosts.id, forumPosts.title, users.firstName, users.lastName, users.email)
+          .orderBy(desc(sql`COUNT(${forumReplies.id})`))
           .limit(5)
       ]);
 
@@ -1792,11 +1792,11 @@ export class DatabaseStorage implements IStorage {
         
         db
           .select({
-            category: communityForumPosts.title,
+            category: forumPosts.title,
             count: sql<number>`COUNT(*)`.as('count')
           })
-          .from(communityForumPosts)
-          .groupBy(communityForumPosts.title)
+          .from(forumPosts)
+          .groupBy(forumPosts.title)
           .orderBy(desc(sql`COUNT(*)`))
           .limit(3)
       ]);
@@ -1870,7 +1870,7 @@ export class DatabaseStorage implements IStorage {
   async getRevenueAnalytics(): Promise<{totalRevenue: number, totalActiveSubscriptions: number, monthlyRevenue: any[], subscriptionBreakdown: any[]}> {
     try {
       // Calculate total revenue from all subscription activities
-      const totalRevenueResult = await this.db.execute(sql`
+      const totalRevenueResult = await db.execute(sql`
         SELECT COALESCE(SUM(CASE 
           WHEN subscription_tier = 'reader_pro' THEN 15
           WHEN subscription_tier = 'author_essential' THEN 25
@@ -1885,14 +1885,14 @@ export class DatabaseStorage implements IStorage {
       `);
 
       // Count active paying subscribers
-      const activeSubscriptionsResult = await this.db.execute(sql`
+      const activeSubscriptionsResult = await db.execute(sql`
         SELECT COUNT(*) as active_subscriptions
         FROM users 
         WHERE subscription_tier != 'free'
       `);
 
       // Get monthly revenue trend (simulate monthly data based on user growth)
-      const monthlyRevenueResult = await this.db.execute(sql`
+      const monthlyRevenueResult = await db.execute(sql`
         SELECT 
           TO_CHAR(DATE_TRUNC('month', created_at), 'YYYY-MM') as month,
           COUNT(*) * 35 as revenue
@@ -1904,7 +1904,7 @@ export class DatabaseStorage implements IStorage {
       `);
 
       // Get subscription breakdown by tier
-      const subscriptionBreakdownResult = await this.db.execute(sql`
+      const subscriptionBreakdownResult = await db.execute(sql`
         SELECT 
           subscription_tier as tier,
           COUNT(*) as count
@@ -1941,7 +1941,7 @@ export class DatabaseStorage implements IStorage {
       const offset = (page - 1) * limit;
 
       // Get paginated users with basic info
-      const usersResult = await this.db.execute(sql`
+      const usersResult = await db.execute(sql`
         SELECT 
           id, email, first_name, last_name, 
           subscription_tier, platform_role, created_at
@@ -1951,12 +1951,12 @@ export class DatabaseStorage implements IStorage {
       `);
 
       // Get total user count
-      const totalUsersResult = await this.db.execute(sql`
+      const totalUsersResult = await db.execute(sql`
         SELECT COUNT(*) as total_users FROM users
       `);
 
       // Get users by subscription type
-      const usersByTypeResult = await this.db.execute(sql`
+      const usersByTypeResult = await db.execute(sql`
         SELECT 
           subscription_tier as type,
           COUNT(*) as count
@@ -1966,7 +1966,7 @@ export class DatabaseStorage implements IStorage {
       `);
 
       // Get recent user activity (simulated)
-      const recentActivityResult = await this.db.execute(sql`
+      const recentActivityResult = await db.execute(sql`
         SELECT 
           u.id, u.first_name, u.last_name, u.created_at as activity_time,
           'user_registration' as activity_type
@@ -2019,21 +2019,21 @@ export class DatabaseStorage implements IStorage {
   async getAdvancedUserMetrics(): Promise<{activeUsers: number, newUsersThisMonth: number, userRetention: number, topContributors: any[]}> {
     try {
       // Active users (users with paying subscriptions)
-      const activeUsersResult = await this.db.execute(sql`
+      const activeUsersResult = await db.execute(sql`
         SELECT COUNT(*) as active_users
         FROM users 
         WHERE subscription_tier != 'free'
       `);
 
       // New users this month
-      const newUsersThisMonthResult = await this.db.execute(sql`
+      const newUsersThisMonthResult = await db.execute(sql`
         SELECT COUNT(*) as new_users
         FROM users 
         WHERE created_at >= DATE_TRUNC('month', NOW())
       `);
 
       // User retention rate (simplified calculation)
-      const retentionResult = await this.db.execute(sql`
+      const retentionResult = await db.execute(sql`
         SELECT 
           COUNT(CASE WHEN created_at < NOW() - INTERVAL '30 days' THEN 1 END) as old_users,
           COUNT(CASE WHEN created_at < NOW() - INTERVAL '30 days' AND subscription_tier != 'free' THEN 1 END) as retained_users
@@ -2041,7 +2041,7 @@ export class DatabaseStorage implements IStorage {
       `);
 
       // Top contributors (users with most activity)
-      const topContributorsResult = await this.db.execute(sql`
+      const topContributorsResult = await db.execute(sql`
         SELECT 
           u.id, u.first_name, u.last_name, u.subscription_tier,
           COUNT(b.id) as book_count
@@ -2058,7 +2058,7 @@ export class DatabaseStorage implements IStorage {
       const retentionRate = oldUsers > 0 ? (retainedUsers / oldUsers) * 100 : 0;
 
       // Get real content metrics
-      const contentMetricsResult = await this.db.execute(sql`
+      const contentMetricsResult = await db.execute(sql`
         SELECT 
           (SELECT COUNT(*) FROM books WHERE status = 'published') as total_books,
           (SELECT COUNT(*) FROM chapters) as total_chapters,
@@ -2066,7 +2066,7 @@ export class DatabaseStorage implements IStorage {
       `);
 
       // Get top performing content
-      const topContentResult = await this.db.execute(sql`
+      const topContentResult = await db.execute(sql`
         SELECT 
           b.title, 
           CONCAT(u.first_name, ' ', u.last_name) as author,
@@ -10435,7 +10435,7 @@ export class DatabaseStorage implements IStorage {
     try {
       const roomId = `qa_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
       
-      const [session] = await this.db
+      const [session] = await db
         .insert(qaSessions)
         .values({
           ...sessionData,
@@ -10453,7 +10453,7 @@ export class DatabaseStorage implements IStorage {
 
   async getQASession(sessionId: number): Promise<any> {
     try {
-      const [session] = await this.db
+      const [session] = await db
         .select({
           id: qaSessions.id,
           title: qaSessions.title,
@@ -10547,7 +10547,7 @@ export class DatabaseStorage implements IStorage {
     try {
       const connectionId = `conn_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
       
-      const [participant] = await this.db
+      const [participant] = await db
         .insert(qaParticipants)
         .values({
           ...participantData,
@@ -10566,7 +10566,7 @@ export class DatabaseStorage implements IStorage {
         .returning();
       
       // Update participant count
-      await this.db
+      await db
         .update(qaSessions)
         .set({ 
           participantCount: sql`(
@@ -10590,7 +10590,7 @@ export class DatabaseStorage implements IStorage {
 
   async getQAParticipants(sessionId: number): Promise<any[]> {
     try {
-      const participants = await this.db
+      const participants = await db
         .select({
           id: qaParticipants.id,
           userId: qaParticipants.userId,
@@ -10622,7 +10622,7 @@ export class DatabaseStorage implements IStorage {
 
   async createQAMessage(messageData: any): Promise<any> {
     try {
-      const [message] = await this.db
+      const [message] = await db
         .insert(qaMessages)
         .values({
           ...messageData,
@@ -10639,7 +10639,7 @@ export class DatabaseStorage implements IStorage {
 
   async getQAMessages(sessionId: number, limit: number = 50, offset: number = 0): Promise<any[]> {
     try {
-      const messages = await this.db
+      const messages = await db
         .select({
           id: qaMessages.id,
           userId: qaMessages.userId,
@@ -10670,7 +10670,7 @@ export class DatabaseStorage implements IStorage {
 
   async createQAQuestion(questionData: any): Promise<any> {
     try {
-      const [question] = await this.db
+      const [question] = await db
         .insert(qaQuestions)
         .values({
           ...questionData,
@@ -10730,7 +10730,7 @@ export class DatabaseStorage implements IStorage {
         updateData.answeredAt = new Date();
       }
       
-      const [question] = await this.db
+      const [question] = await db
         .update(qaQuestions)
         .set(updateData)
         .where(eq(qaQuestions.id, questionId))
@@ -10745,7 +10745,7 @@ export class DatabaseStorage implements IStorage {
 
   async upvoteQAQuestion(questionId: number): Promise<boolean> {
     try {
-      await this.db
+      await db
         .update(qaQuestions)
         .set({ upvotes: sql`${qaQuestions.upvotes} + 1` })
         .where(eq(qaQuestions.id, questionId));
@@ -10759,7 +10759,7 @@ export class DatabaseStorage implements IStorage {
 
   async getUpcomingQASessions(limit: number = 10): Promise<any[]> {
     try {
-      const sessions = await this.db
+      const sessions = await db
         .select({
           id: qaSessions.id,
           title: qaSessions.title,

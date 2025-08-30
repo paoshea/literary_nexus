@@ -13,7 +13,8 @@ import {
   BarChart3, MessageSquare, Settings, Crown, Compass,
   User, LogOut, Home, PenTool, Building2, Calendar,
   Heart, Target, Zap, Trophy, Activity, BookMarked,
-  FileText, Globe, Headphones, Award, Star, Camera
+  FileText, Globe, Headphones, Award, Star, Camera,
+  Sparkles, Palette
 } from "lucide-react";
 
 // BULLETPROOF NAVIGATION - All sections always visible
