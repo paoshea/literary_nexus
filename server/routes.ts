@@ -2067,28 +2067,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Get the most recent active session or last completed session
       const lastSession = await db
-        .select({
-          id: readingSessions.id,
-          bookId: readingSessions.bookId,
-          chapterId: readingSessions.chapterId,
-          lastPosition: readingSessions.lastPosition,
-          progressPercentage: readingSessions.progressPercentage,
-          sessionStart: readingSessions.sessionStart,
-          timeSpent: readingSessions.timeSpent,
-          pagesRead: readingSessions.pagesRead,
-          isActive: readingSessions.isActive,
-          bookTitle: books.title,
-          bookAuthor: books.author,
-          chapterTitle: chapters.title,
-        })
+        .select()
         .from(readingSessions)
-        .leftJoin(books, eq(readingSessions.bookId, books.id))
-        .leftJoin(chapters, eq(readingSessions.chapterId, chapters.id))
         .where(eq(readingSessions.userId, userId))
         .orderBy(desc(readingSessions.sessionStart))
         .limit(1);
 
-      res.json(lastSession[0] || null);
+      // If we have a session, get book details
+      if (lastSession[0]) {
+        const book = await storage.getBook(lastSession[0].bookId);
+        const sessionWithBook = {
+          ...lastSession[0],
+          bookTitle: book?.title || 'Unknown Book',
+          bookAuthor: book?.author || 'Unknown Author',
+          chapterTitle: null // We'll add chapter support later
+        };
+        res.json(sessionWithBook);
+      } else {
+        res.json(null);
+      }
     } catch (error) {
       console.error("Error fetching last reading session:", error);
       res.status(500).json({ message: "Failed to fetch last reading session" });
