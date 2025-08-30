@@ -21549,8 +21549,8 @@ This AI-generated continuation demonstrates understanding of your context and pr
     }
   });
 
-  // Get weekly features for progressive revelation
-  app.get('/api/onboarding/weekly-features/:week', isAuthenticated, async (req: any, res) => {
+  // Get weekly features for progressive revelation (public endpoint)
+  app.get('/api/onboarding/weekly-features/:week', async (req: any, res) => {
     try {
       const { week } = req.params;
       const weekNumber = parseInt(week, 10);
