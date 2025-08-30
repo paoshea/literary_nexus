@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Download, BookOpen, Clock, Bookmark, ArrowLeft } from "lucide-react";
+import { PersistentContinueReading } from "@/components/persistent-continue-reading";
 
 export default function MobileReader(props: any) {
   const bookId = props.params?.bookId;
@@ -256,6 +257,15 @@ export default function MobileReader(props: any) {
               </CardContent>
             )}
           </Card>
+
+          {/* Reading Session Continuity - Mobile */}
+          <div className="mb-6">
+            <PersistentContinueReading 
+              variant="card" 
+              showTodayProgress={true} 
+              showStreakStatus={true} 
+            />
+          </div>
 
           {/* Reading Progress */}
           {isOfflineAvailable && (
