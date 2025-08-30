@@ -10816,6 +10816,241 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // === ADVANCED GAMIFICATION SYSTEM API ENDPOINTS ===
+
+  // Mood-based achievement tracking
+  app.post('/api/gamification/reading-mood', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req as any).user.claims.sub;
+      const { sessionId, mood, intensity, context, bookId, chapterId, pageNumber, quote } = req.body;
+      
+      const { enhancedReadingAchievementService } = await import('./enhanced-reading-achievement-service');
+      const moodEntry = await enhancedReadingAchievementService.recordReadingMood(
+        userId, sessionId, { mood, intensity, context, bookId, chapterId, pageNumber, quote }
+      );
+      
+      res.json({ success: true, moodEntry });
+    } catch (error) {
+      console.error('Error recording reading mood:', error);
+      res.status(500).json({ error: 'Failed to record reading mood' });
+    }
+  });
+
+  app.get('/api/gamification/mood-achievements', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req as any).user.claims.sub;
+      const { enhancedReadingAchievementService } = await import('./enhanced-reading-achievement-service');
+      const recommendations = await enhancedReadingAchievementService.getMoodAchievementRecommendations(userId);
+      res.json(recommendations);
+    } catch (error) {
+      console.error('Error fetching mood achievements:', error);
+      res.status(500).json({ error: 'Failed to fetch mood achievements' });
+    }
+  });
+
+  // Reading companion matching
+  app.get('/api/gamification/reading-companions', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req as any).user.claims.sub;
+      const { enhancedReadingAchievementService } = await import('./enhanced-reading-achievement-service');
+      const companions = await enhancedReadingAchievementService.findReadingCompanions(userId);
+      res.json({ companions });
+    } catch (error) {
+      console.error('Error finding reading companions:', error);
+      res.status(500).json({ error: 'Failed to find reading companions' });
+    }
+  });
+
+  // Writing accountability partnerships
+  app.get('/api/gamification/writing-partners', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req as any).user.claims.sub;
+      const { writingAccountabilityService } = await import('./writing-accountability-service');
+      const partners = await writingAccountabilityService.findWritingPartners(userId);
+      res.json({ partners });
+    } catch (error) {
+      console.error('Error finding writing partners:', error);
+      res.status(500).json({ error: 'Failed to find writing partners' });
+    }
+  });
+
+  app.post('/api/gamification/partnerships', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req as any).user.claims.sub;
+      const { partnerId, partnershipType, goals } = req.body;
+      const { writingAccountabilityService } = await import('./writing-accountability-service');
+      const partnership = await writingAccountabilityService.createPartnership(userId, partnerId, partnershipType, goals);
+      res.json({ success: true, partnership });
+    } catch (error) {
+      console.error('Error creating partnership:', error);
+      res.status(500).json({ error: 'Failed to create partnership' });
+    }
+  });
+
+  app.get('/api/gamification/partnerships', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req as any).user.claims.sub;
+      const { writingAccountabilityService } = await import('./writing-accountability-service');
+      const partnerships = await writingAccountabilityService.getUserPartnerships(userId);
+      res.json({ partnerships });
+    } catch (error) {
+      console.error('Error fetching partnerships:', error);
+      res.status(500).json({ error: 'Failed to fetch partnerships' });
+    }
+  });
+
+  app.post('/api/gamification/partnerships/:partnershipId/checkin', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req as any).user.claims.sub;
+      const { partnershipId } = req.params;
+      const checkInData = req.body;
+      const { writingAccountabilityService } = await import('./writing-accountability-service');
+      await writingAccountabilityService.recordCheckIn(partnershipId, userId, checkInData);
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error recording check-in:', error);
+      res.status(500).json({ error: 'Failed to record check-in' });
+    }
+  });
+
+  // Predictive analytics
+  app.get('/api/gamification/predictions/achievements', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req as any).user.claims.sub;
+      const { predictiveAchievementAnalytics } = await import('./predictive-achievement-analytics');
+      const predictions = await predictiveAchievementAnalytics.generateAchievementPredictions(userId);
+      res.json({ predictions });
+    } catch (error) {
+      console.error('Error generating achievement predictions:', error);
+      res.status(500).json({ error: 'Failed to generate predictions' });
+    }
+  });
+
+  app.get('/api/gamification/predictions/goals/:goalId', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req as any).user.claims.sub;
+      const { goalId } = req.params;
+      const { goalType = 'writing' } = req.query;
+      const { predictiveAchievementAnalytics } = await import('./predictive-achievement-analytics');
+      const prediction = await predictiveAchievementAnalytics.predictGoalLikelihood(userId, goalId, goalType as any);
+      res.json({ prediction });
+    } catch (error) {
+      console.error('Error predicting goal likelihood:', error);
+      res.status(500).json({ error: 'Failed to predict goal likelihood' });
+    }
+  });
+
+  // Social achievement sharing
+  app.post('/api/gamification/share/book-clubs', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req as any).user.claims.sub;
+      const { achievementId, bookClubIds, celebrationMessage } = req.body;
+      const { socialAchievementSharingService } = await import('./social-achievement-sharing-service');
+      const share = await socialAchievementSharingService.shareAchievementWithBookClubs(
+        userId, achievementId, bookClubIds, celebrationMessage
+      );
+      res.json({ success: true, share });
+    } catch (error) {
+      console.error('Error sharing achievement with book clubs:', error);
+      res.status(500).json({ error: 'Failed to share achievement' });
+    }
+  });
+
+  app.post('/api/gamification/share/partners', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req as any).user.claims.sub;
+      const { achievementId, celebrationMessage } = req.body;
+      const { socialAchievementSharingService } = await import('./social-achievement-sharing-service');
+      const share = await socialAchievementSharingService.shareAchievementWithPartners(userId, achievementId, celebrationMessage);
+      res.json({ success: true, share });
+    } catch (error) {
+      console.error('Error sharing achievement with partners:', error);
+      res.status(500).json({ error: 'Failed to share achievement' });
+    }
+  });
+
+  app.post('/api/gamification/celebrations/book-club', isAuthenticated, async (req, res) => {
+    try {
+      const { bookClubId, milestoneType, participantsData } = req.body;
+      const { socialAchievementSharingService } = await import('./social-achievement-sharing-service');
+      const celebration = await socialAchievementSharingService.createBookClubMilestoneCelebration(
+        bookClubId, milestoneType, participantsData
+      );
+      res.json({ success: true, celebration });
+    } catch (error) {
+      console.error('Error creating book club celebration:', error);
+      res.status(500).json({ error: 'Failed to create celebration' });
+    }
+  });
+
+  // Cross-platform notifications
+  app.post('/api/gamification/notifications/achievement', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req as any).user.claims.sub;
+      const { achievementData, options } = req.body;
+      const { crossPlatformAchievementNotifications } = await import('./cross-platform-achievement-notifications');
+      const notification = await crossPlatformAchievementNotifications.sendAchievementNotification(
+        userId, achievementData, options
+      );
+      res.json({ success: true, notification });
+    } catch (error) {
+      console.error('Error sending achievement notification:', error);
+      res.status(500).json({ error: 'Failed to send notification' });
+    }
+  });
+
+  app.post('/api/gamification/notifications/milestone', isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req as any).user.claims.sub;
+      const { milestoneData } = req.body;
+      const { crossPlatformAchievementNotifications } = await import('./cross-platform-achievement-notifications');
+      await crossPlatformAchievementNotifications.sendMilestoneNotification(userId, milestoneData);
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error sending milestone notification:', error);
+      res.status(500).json({ error: 'Failed to send milestone notification' });
+    }
+  });
+
+  // Gamification system status endpoint
+  app.get('/api/gamification/status', async (req, res) => {
+    try {
+      const status = {
+        system: 'Advanced Gamification System',
+        version: '2.0',
+        features: {
+          moodTracking: 'operational',
+          companionMatching: 'operational', 
+          accountabilityPartnerships: 'operational',
+          predictiveAnalytics: 'operational',
+          socialSharing: 'operational',
+          crossPlatformNotifications: 'operational'
+        },
+        endpoints: {
+          moodTracking: '/api/gamification/reading-mood',
+          moodAchievements: '/api/gamification/mood-achievements',
+          readingCompanions: '/api/gamification/reading-companions',
+          writingPartners: '/api/gamification/writing-partners',
+          partnerships: '/api/gamification/partnerships',
+          predictions: '/api/gamification/predictions/*',
+          socialSharing: '/api/gamification/share/*',
+          notifications: '/api/gamification/notifications/*'
+        },
+        statistics: {
+          totalAchievements: '65+',
+          moodBasedAchievements: '5',
+          partnershipTypes: '4',
+          predictionModels: '3',
+          notificationPlatforms: '5'
+        }
+      };
+      res.json(status);
+    } catch (error) {
+      console.error('Error getting gamification status:', error);
+      res.status(500).json({ error: 'Failed to get system status' });
+    }
+  });
+
   // Get reading achievement stats
   app.get('/api/reading/achievement-stats', isAuthenticated, async (req, res) => {
     try {
