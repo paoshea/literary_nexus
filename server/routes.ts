@@ -1607,22 +1607,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/books/:id', async (req, res) => {
-    try {
-      const bookId = parseInt(req.params.id);
-      const book = await storage.getBook(bookId);
-      
-      if (!book) {
-        return res.status(404).json({ message: "Book not found" });
-      }
-      
-      res.json(book);
-    } catch (error) {
-      console.error("Error fetching book:", error);
-      res.status(500).json({ message: "Failed to fetch book" });
-    }
-  });
-
+  // Search books API (must come before /:id route)
   app.get('/api/books/search', async (req: Request, res: Response) => {
     try {
       const query = req.query.q as string;
@@ -1635,6 +1620,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error searching books:", error);
       res.status(500).json({ message: "Failed to search books" });
+    }
+  });
+
+  // Get single book by ID (must come after specific routes)
+  app.get('/api/books/:id', async (req, res) => {
+    try {
+      const bookId = parseInt(req.params.id);
+      
+      if (isNaN(bookId)) {
+        return res.status(400).json({ message: "Invalid book ID" });
+      }
+      
+      const book = await storage.getBook(bookId);
+      
+      if (!book) {
+        return res.status(404).json({ message: "Book not found" });
+      }
+      
+      res.json(book);
+    } catch (error) {
+      console.error("Error fetching book:", error);
+      res.status(500).json({ message: "Failed to fetch book" });
     }
   });
 
@@ -2050,21 +2057,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/books/:id', async (req, res) => {
-    try {
-      const bookId = parseInt(req.params.id);
-      const book = await storage.getBook(bookId);
-      
-      if (!book) {
-        return res.status(404).json({ message: "Book not found" });
-      }
-      
-      res.json(book);
-    } catch (error) {
-      console.error("Error fetching book:", error);
-      res.status(500).json({ message: "Failed to fetch book" });
-    }
-  });
+  // Duplicate route removed - already defined earlier with better validation
 
   // Book ownership routes
   app.post('/api/book-ownership', isAuthenticated, async (req: any, res) => {
