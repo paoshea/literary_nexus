@@ -6,10 +6,12 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BookOpen, MessageCircle, Users, TrendingUp, Plus, Star, Clock, ArrowRight } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useLocation } from "wouter";
 import SubscriptionStatusCard from "@/components/subscription-status-card";
 
 export default function ReaderDashboard() {
   const { user } = useAuth();
+  const [, setLocation] = useLocation();
 
   const { data: ownedBooks } = useQuery({
     queryKey: ["/api/user/owned-books"],
@@ -32,7 +34,10 @@ export default function ReaderDashboard() {
           <h1 className="font-display text-3xl font-bold text-primary-amber">Welcome back, {user?.firstName || 'Reader'}!</h1>
           <p className="font-body text-text-secondary">Continue your learning journey</p>
         </div>
-        <Button className="glass-button touch-target font-body font-semibold">
+        <Button 
+          className="glass-button touch-target font-body font-semibold"
+          onClick={() => setLocation("/verify-book")}
+        >
           <Plus className="h-4 w-4 mr-2" />
           Verify New Book
         </Button>
@@ -152,7 +157,7 @@ export default function ReaderDashboard() {
                   <BookOpen className="h-12 w-12 text-muted-foreground mb-4" />
                   <h3 className="text-lg font-semibold mb-2">No books yet</h3>
                   <p className="text-muted-foreground mb-4">Verify your first book to get started</p>
-                  <Button>
+                  <Button onClick={() => setLocation("/verify-book")}>
                     <Plus className="h-4 w-4 mr-2" />
                     Verify Your First Book
                   </Button>
