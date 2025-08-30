@@ -1090,8 +1090,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth routes
   app.get('/api/auth/user', async (req: Request, res: Response) => {
     try {
-      // Skip debug logging to reduce console noise
-      
       // Enhanced authentication check with comprehensive session restoration
       if (!req.isAuthenticated() || !req.user) {
         // Try multiple session restoration methods
@@ -21424,7 +21422,7 @@ This AI-generated continuation demonstrates understanding of your context and pr
   // Initialize onboarding for new user
   app.post('/api/onboarding/initialize', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -21440,7 +21438,8 @@ This AI-generated continuation demonstrates understanding of your context and pr
   // Get current onboarding progress
   app.get('/api/onboarding/progress', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      // Extract user ID from different auth structures
+      const userId = req.user?.id || req.user?.claims?.sub;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -21460,7 +21459,7 @@ This AI-generated continuation demonstrates understanding of your context and pr
   // Get current step information
   app.get('/api/onboarding/current-step', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -21480,7 +21479,7 @@ This AI-generated continuation demonstrates understanding of your context and pr
   // Get all steps with progress status
   app.get('/api/onboarding/steps', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -21496,7 +21495,7 @@ This AI-generated continuation demonstrates understanding of your context and pr
   // Complete a specific onboarding step
   app.post('/api/onboarding/complete-step/:stepKey', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       const { stepKey } = req.params;
       const stepData = req.body;
 
@@ -21518,7 +21517,7 @@ This AI-generated continuation demonstrates understanding of your context and pr
   // Update reading preferences during onboarding
   app.post('/api/onboarding/preferences', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       const preferences = req.body;
 
       if (!userId) {
@@ -21536,7 +21535,7 @@ This AI-generated continuation demonstrates understanding of your context and pr
   // Get feature unlock status
   app.get('/api/onboarding/features', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -21570,7 +21569,7 @@ This AI-generated continuation demonstrates understanding of your context and pr
   // Get pending reminders for user
   app.get('/api/onboarding/reminders', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.user?.id || req.user?.claims?.sub;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
