@@ -130,7 +130,7 @@ export default function ReaderOnboarding() {
 
   // Initialize onboarding mutation
   const initializeMutation = useMutation({
-    mutationFn: () => apiRequest("/api/onboarding/initialize", { method: "POST" }),
+    mutationFn: () => apiRequest("POST", "/api/onboarding/initialize"),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/onboarding/progress"] });
       queryClient.invalidateQueries({ queryKey: ["/api/onboarding/steps"] });
@@ -152,10 +152,7 @@ export default function ReaderOnboarding() {
   // Complete step mutation
   const completeStepMutation = useMutation({
     mutationFn: ({ stepKey, stepData }: { stepKey: string; stepData?: any }) =>
-      apiRequest(`/api/onboarding/complete-step/${stepKey}`, {
-        method: "POST",
-        body: stepData || {},
-      }),
+      apiRequest("POST", `/api/onboarding/complete-step/${stepKey}`, stepData || {}),
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/onboarding/progress"] });
       queryClient.invalidateQueries({ queryKey: ["/api/onboarding/steps"] });
@@ -182,10 +179,7 @@ export default function ReaderOnboarding() {
   // Update preferences mutation
   const updatePreferencesMutation = useMutation({
     mutationFn: (preferences: any) =>
-      apiRequest("/api/onboarding/preferences", {
-        method: "POST",
-        body: preferences,
-      }),
+      apiRequest("POST", "/api/onboarding/preferences", preferences),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/onboarding/progress"] });
       toast({
