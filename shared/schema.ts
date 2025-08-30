@@ -13,7 +13,7 @@ import {
   foreignKey,
   date,
 } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -4733,7 +4733,7 @@ export const readingAchievements = pgTable("reading_achievements", {
   celebrationShown: boolean("celebration_shown").default(false),
 });
 
-// Reading mood tracking
+// Reading mood tracking (enhanced for achievement tracking)
 export const readingMoodEntries = pgTable("reading_mood_entries", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull().references(() => users.id),
@@ -4741,7 +4741,67 @@ export const readingMoodEntries = pgTable("reading_mood_entries", {
   energyLevel: integer("energy_level").notNull(), // 1-5 scale
   focusLevel: integer("focus_level").notNull(), // 1-5 scale
   readingContext: text("reading_context"),
+  sessionId: varchar("session_id", { length: 255 }),
+  mood: varchar("mood", { length: 50 }),
+  intensity: integer("intensity"),
+  bookId: integer("book_id"),
+  chapterId: integer("chapter_id"),
+  pageNumber: integer("page_number"),
+  quote: text("quote"),
+  achievementTriggered: boolean("achievement_triggered").default(false),
+  moodPattern: varchar("mood_pattern", { length: 100 }),
   date: timestamp("date").defaultNow(),
+});
+
+// Reading Companion Matches for AI-powered reader pairing
+export const readingCompanionMatches = pgTable("reading_companion_matches", {
+  id: varchar("id", { length: 255 }).primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id", { length: 255 }).notNull(),
+  companionId: varchar("companion_id", { length: 255 }).notNull(),
+  matchScore: integer("match_score").notNull(),
+  sharedGenres: jsonb("shared_genres").default([]),
+  readingPaceCompatibility: integer("reading_pace_compatibility").notNull(),
+  moodCompatibility: integer("mood_compatibility").notNull(),
+  goalAlignment: integer("goal_alignment").notNull(),
+  conversationStyle: varchar("conversation_style", { length: 50 }),
+  status: varchar("status", { length: 20 }).default("pending"),
+  connectionStrength: integer("connection_strength").default(0),
+  lastInteraction: timestamp("last_interaction"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Writing Accountability Partnerships
+export const writingAccountabilityPartnerships = pgTable("writing_accountability_partnerships", {
+  id: varchar("id", { length: 255 }).primaryKey().default(sql`gen_random_uuid()`),
+  authorId: varchar("author_id", { length: 255 }).notNull(),
+  partnerId: varchar("partner_id", { length: 255 }).notNull(),
+  partnershipType: varchar("partnership_type", { length: 50 }).notNull(),
+  sharedGoals: jsonb("shared_goals").default([]),
+  individualGoals: jsonb("individual_goals").default([]),
+  checkInFrequency: varchar("check_in_frequency", { length: 20 }).default("daily"),
+  motivationStyle: varchar("motivation_style", { length: 50 }),
+  currentStreak: integer("current_streak").default(0),
+  totalCheckIns: integer("total_check_ins").default(0),
+  successRate: integer("success_rate").default(0),
+  status: varchar("status", { length: 20 }).default("active"),
+  establishedAt: timestamp("established_at").defaultNow(),
+  lastCheckIn: timestamp("last_check_in"),
+});
+
+// Enhanced Achievement Tracking with Mood and Social Context
+export const enhancedAchievementProgress = pgTable("enhanced_achievement_progress", {
+  id: varchar("id", { length: 255 }).primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id", { length: 255 }).notNull(),
+  achievementId: integer("achievement_id").notNull(),
+  progressValue: integer("progress_value").default(0),
+  targetValue: integer("target_value").notNull(),
+  moodContext: jsonb("mood_context").default([]),
+  socialContext: jsonb("social_context").default([]),
+  predictedCompletionDate: timestamp("predicted_completion_date"),
+  confidenceScore: integer("confidence_score"),
+  motivationalFactors: jsonb("motivational_factors").default([]),
+  strugglingIndicators: jsonb("struggling_indicators").default([]),
+  lastUpdated: timestamp("last_updated").defaultNow(),
 });
 
 
@@ -4827,6 +4887,30 @@ export type InsertReadingChallenge = z.infer<typeof insertReadingChallengeSchema
 export type InsertUserReadingChallenge = z.infer<typeof insertUserReadingChallengeSchema>;
 export type InsertReadingAchievement = z.infer<typeof insertReadingAchievementSchema>;
 export type InsertBookReadingProgress = z.infer<typeof insertBookReadingProgressSchema>;
+
+// Enhanced gamification insert schemas and types
+export const insertReadingCompanionMatchSchema = createInsertSchema(readingCompanionMatches).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertWritingAccountabilityPartnershipSchema = createInsertSchema(writingAccountabilityPartnerships).omit({
+  id: true,
+  establishedAt: true,
+});
+
+export const insertEnhancedAchievementProgressSchema = createInsertSchema(enhancedAchievementProgress).omit({
+  id: true,
+  lastUpdated: true,
+});
+
+export type ReadingCompanionMatch = typeof readingCompanionMatches.$inferSelect;
+export type WritingAccountabilityPartnership = typeof writingAccountabilityPartnerships.$inferSelect;
+export type EnhancedAchievementProgress = typeof enhancedAchievementProgress.$inferSelect;
+
+export type InsertReadingCompanionMatch = z.infer<typeof insertReadingCompanionMatchSchema>;
+export type InsertWritingAccountabilityPartnership = z.infer<typeof insertWritingAccountabilityPartnershipSchema>;
+export type InsertEnhancedAchievementProgress = z.infer<typeof insertEnhancedAchievementProgressSchema>;
 export type InsertReadingBookmark = z.infer<typeof insertReadingBookmarkSchema>;
 
 // Enhanced Notification System Tables
