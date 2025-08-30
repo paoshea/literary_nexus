@@ -117,7 +117,7 @@ export default function BookReader() {
   const selectionRef = useRef<Selection | null>(null);
 
   // Fetch book content
-  const { data: book, isLoading: bookLoading } = useQuery({
+  const { data: book, isLoading: bookLoading } = useQuery<any>({
     queryKey: ['/api/books', bookId, 'content'],
     enabled: !!bookId && isAuthenticated,
   });
@@ -129,13 +129,13 @@ export default function BookReader() {
   });
 
   // Fetch annotations
-  const { data: annotations = [] } = useQuery({
+  const { data: annotations = [] } = useQuery<any[]>({
     queryKey: ['/api/annotations', bookId],
     enabled: !!bookId && isAuthenticated,
   });
 
   // Fetch reading preferences
-  const { data: preferences, isLoading: preferencesLoading } = useQuery({
+  const { data: preferences, isLoading: preferencesLoading } = useQuery<any>({
     queryKey: ['/api/reading-preferences'],
     enabled: isAuthenticated,
   });
@@ -176,7 +176,7 @@ export default function BookReader() {
     mutationFn: async () => {
       return apiRequest("POST", "/api/reading-sessions", {
         bookId: parseInt(bookId!),
-        chapterId: book?.chapters[currentChapter]?.id,
+        chapterId: (book as any)?.chapters[currentChapter]?.id,
         deviceType: getDeviceType(),
         readingEnvironment: preferences,
       });
@@ -222,7 +222,7 @@ export default function BookReader() {
           duration,
           pagesRead: currentPage,
           wordsRead: calculateWordsRead(),
-          annotationsCreated: annotations.length,
+          annotationsCreated: (annotations as any[])?.length || 0,
         });
       }
     };
@@ -231,8 +231,8 @@ export default function BookReader() {
   // Load saved reading progress
   useEffect(() => {
     if (readingProgress) {
-      setCurrentChapter(readingProgress.currentChapter - 1 || 0);
-      setCurrentPage(readingProgress.currentPage || 1);
+      setCurrentChapter((readingProgress as any).currentChapter - 1 || 0);
+      setCurrentPage((readingProgress as any).currentPage || 1);
     }
   }, [readingProgress]);
 
@@ -353,7 +353,7 @@ export default function BookReader() {
     }
 
     const results: any[] = [];
-    book.chapters.forEach((chapter, chapterIndex) => {
+    (book as any).chapters.forEach((chapter: any, chapterIndex: any) => {
       const regex = new RegExp(query, 'gi');
       let match;
       while ((match = regex.exec(chapter.content)) !== null) {
@@ -390,7 +390,7 @@ export default function BookReader() {
 
   const calculateWordsRead = () => {
     if (!book) return 0;
-    return book.chapters.slice(0, currentChapter + 1).reduce((total, chapter) => total + chapter.wordCount, 0);
+    return (book as any).chapters.slice(0, currentChapter + 1).reduce((total: any, chapter: any) => total + chapter.wordCount, 0);
   };
 
   const formatReadingTime = (seconds: number) => {
@@ -415,7 +415,7 @@ export default function BookReader() {
         };
       default:
         return {
-          backgroundColor: currentPreferences.backgroundColor,
+          backgroundColor: (currentPreferences as any).backgroundColor,
           color: currentPreferences.textColor,
         };
     }

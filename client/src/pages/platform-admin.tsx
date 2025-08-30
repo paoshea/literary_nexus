@@ -33,11 +33,11 @@ type CreateOrganizationForm = z.infer<typeof createOrganizationSchema>;
 
 // Modal Components for Drill-Down Views
 function ActiveUsersModal() {
-  const { data: activeUsers } = useQuery({
+  const { data: activeUsers } = useQuery<any>({
     queryKey: ["/api/platform-admin/active-users-detail"],
   });
 
-  const { data: onlineUsers } = useQuery({
+  const { data: onlineUsers } = useQuery<any[]>({
     queryKey: ["/api/platform-admin/online-users"],
   });
 
@@ -49,10 +49,10 @@ function ActiveUsersModal() {
           <div className="flex items-center gap-2 mb-3">
             <Activity className="h-4 w-4 text-green-500" />
             <h3 className="text-lg font-semibold">Users Online Now</h3>
-            <Badge variant="secondary">{onlineUsers?.length || 0}</Badge>
+            <Badge variant="secondary">{(onlineUsers as any[])?.length || 0}</Badge>
           </div>
           <div className="space-y-2">
-            {onlineUsers?.map((user: any) => (
+            {(onlineUsers as any[])?.map((user: any) => (
               <Card key={user.id} className="p-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
@@ -89,7 +89,7 @@ function ActiveUsersModal() {
             <h3 className="text-lg font-semibold">Recent User Activity</h3>
           </div>
           <div className="space-y-2">
-            {activeUsers?.recentActivity?.map((activity: any, index: number) => (
+            {(activeUsers as any)?.recentActivity?.map((activity: any, index: number) => (
               <Card key={index} className="p-3">
                 <div className="flex items-center justify-between">
                   <div>
@@ -114,7 +114,7 @@ function ActiveUsersModal() {
 }
 
 function RevenueAnalyticsModal() {
-  const { data: revenueData } = useQuery({
+  const { data: revenueData } = useQuery<any>({
     queryKey: ["/api/platform-admin/revenue-analytics"],
   });
 
@@ -127,7 +127,7 @@ function RevenueAnalyticsModal() {
             <div className="text-center">
               <p className="text-sm text-muted-foreground">This Month</p>
               <p className="text-2xl font-bold text-green-600">
-                ${revenueData?.currentMonth || 0}
+                ${(revenueData as any)?.currentMonth || 0}
               </p>
             </div>
           </Card>
@@ -135,7 +135,7 @@ function RevenueAnalyticsModal() {
             <div className="text-center">
               <p className="text-sm text-muted-foreground">Last Month</p>
               <p className="text-2xl font-bold">
-                ${revenueData?.lastMonth || 0}
+                ${(revenueData as any)?.lastMonth || 0}
               </p>
             </div>
           </Card>
@@ -143,9 +143,9 @@ function RevenueAnalyticsModal() {
             <div className="text-center">
               <p className="text-sm text-muted-foreground">Growth</p>
               <p className={`text-2xl font-bold ${
-                (revenueData?.growth || 0) >= 0 ? 'text-green-600' : 'text-red-600'
+                ((revenueData as any)?.growth || 0) >= 0 ? 'text-green-600' : 'text-red-600'
               }`}>
-                {(revenueData?.growth || 0) >= 0 ? '+' : ''}{revenueData?.growth || 0}%
+                {((revenueData as any)?.growth || 0) >= 0 ? '+' : ''}{(revenueData as any)?.growth || 0}%
               </p>
             </div>
           </Card>
@@ -194,7 +194,7 @@ function RevenueAnalyticsModal() {
             <h3 className="text-lg font-semibold mb-3">Revenue Trend (6 Months)</h3>
             <Card className="p-4">
               <ResponsiveContainer width="100%" height={200}>
-                <LineChart data={revenueData.monthlyTrend}>
+                <LineChart data={(revenueData as any).monthlyTrend}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="month" />
                   <YAxis />
@@ -221,9 +221,9 @@ function UserManagementModal() {
   });
 
   const userTypeData = [
-    { name: "Founding Authors", value: parseInt(stats?.users?.foundingAuthors || "0"), color: "#8884d8" },
-    { name: "Founding Readers", value: parseInt(stats?.users?.foundingReaders || "0"), color: "#82ca9d" },
-    { name: "Regular Users", value: parseInt(stats?.users?.totalUsers || "0") - parseInt(stats?.users?.foundingAuthors || "0") - parseInt(stats?.users?.foundingReaders || "0"), color: "#ffc658" },
+    { name: "Founding Authors", value: parseInt((stats as any)?.users?.foundingAuthors || "0"), color: "#8884d8" },
+    { name: "Founding Readers", value: parseInt((stats as any)?.users?.foundingReaders || "0"), color: "#82ca9d" },
+    { name: "Regular Users", value: parseInt((stats as any)?.users?.totalUsers || "0") - parseInt((stats as any)?.users?.foundingAuthors || "0") - parseInt((stats as any)?.users?.foundingReaders || "0"), color: "#ffc658" },
   ];
 
   return (
@@ -237,7 +237,7 @@ function UserManagementModal() {
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats?.users?.totalUsers || 0}</div>
+              <div className="text-2xl font-bold">{(stats as any)?.users?.totalUsers || 0}</div>
               <p className="text-xs text-muted-foreground">All registered users</p>
             </CardContent>
           </Card>
@@ -248,7 +248,7 @@ function UserManagementModal() {
               <Activity className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats?.users?.activeUsers || 0}</div>
+              <div className="text-2xl font-bold">{(stats as any)?.users?.activeUsers || 0}</div>
               <p className="text-xs text-muted-foreground">Active this month</p>
             </CardContent>
           </Card>
@@ -259,7 +259,7 @@ function UserManagementModal() {
               <BookOpen className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats?.users?.authorsCount || 0}</div>
+              <div className="text-2xl font-bold">{(stats as any)?.users?.authorsCount || 0}</div>
               <p className="text-xs text-muted-foreground">Content creators</p>
             </CardContent>
           </Card>
@@ -270,7 +270,7 @@ function UserManagementModal() {
               <Shield className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats?.users?.totalFoundingMembers || 0}</div>
+              <div className="text-2xl font-bold">{(stats as any)?.users?.totalFoundingMembers || 0}</div>
               <p className="text-xs text-muted-foreground">Lifetime members</p>
             </CardContent>
           </Card>
@@ -325,7 +325,7 @@ function UserManagementModal() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {usersData?.users?.slice(0, 10).map((user: any) => (
+                {(usersData as any)?.users?.slice(0, 10).map((user: any) => (
                   <TableRow key={user.id}>
                     <TableCell className="font-medium">
                       {user.firstName} {user.lastName}
@@ -372,7 +372,7 @@ function UserManagementModal() {
                 <div className="space-y-2">
                   <div className="text-sm font-medium">Active Sessions</div>
                   <div className="text-2xl font-bold text-blue-600">
-                    {advancedUserMetrics?.activeUsers || 0}
+                    {(stats as any)?.users?.activeUsers || 0}
                   </div>
                   <div className="text-xs text-muted-foreground">Current user sessions</div>
                 </div>
@@ -388,7 +388,7 @@ function UserManagementModal() {
                 <div className="space-y-2">
                   <div className="text-sm font-medium">Recent Activity</div>
                   <div className="text-2xl font-bold text-green-600">
-                    {userAnalytics?.recentActivity?.length || 0}
+                    {(stats as any)?.users?.recentActivity?.length || 0}
                   </div>
                   <div className="text-xs text-muted-foreground">Last 7 days</div>
                 </div>
@@ -404,7 +404,7 @@ function UserManagementModal() {
                 <div className="space-y-2">
                   <div className="text-sm font-medium">Top Contributors</div>
                   <div className="text-2xl font-bold text-purple-600">
-                    {advancedUserMetrics?.topContributors?.length || 0}
+                    {(stats as any)?.users?.topContributors?.length || 0}
                   </div>
                   <div className="text-xs text-muted-foreground">Active content creators</div>
                 </div>
@@ -512,7 +512,7 @@ export default function PlatformAdmin() {
             <Building2 className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-xl sm:text-2xl font-bold">{stats?.organizations?.totalOrganizations || 0}</div>
+            <div className="text-xl sm:text-2xl font-bold">{(stats as any)?.organizations?.totalOrganizations || 0}</div>
           </CardContent>
         </Card>
         
@@ -527,7 +527,7 @@ export default function PlatformAdmin() {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-xl sm:text-2xl font-bold">{stats?.users?.activeUsers || 0}</div>
+                <div className="text-xl sm:text-2xl font-bold">{(stats as any)?.users?.activeUsers || 0}</div>
                 <p className="text-xs text-muted-foreground mt-1 hidden sm:block">Click to view details</p>
               </CardContent>
             </Card>
@@ -546,7 +546,7 @@ export default function PlatformAdmin() {
             <BookOpen className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-xl sm:text-2xl font-bold">{stats?.content?.publishedBooks || 0}</div>
+            <div className="text-xl sm:text-2xl font-bold">{(stats as any)?.content?.publishedBooks || 0}</div>
           </CardContent>
         </Card>
 
@@ -561,9 +561,9 @@ export default function PlatformAdmin() {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-xl sm:text-2xl font-bold">{stats?.users?.totalUsers || 0}</div>
+                <div className="text-xl sm:text-2xl font-bold">{(stats as any)?.users?.totalUsers || 0}</div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {stats?.users?.activeUsers || 0} active this month
+                  {(stats as any)?.users?.activeUsers || 0} active this month
                 </p>
                 <p className="text-xs text-muted-foreground hidden sm:block">Click for details</p>
               </CardContent>
@@ -588,7 +588,7 @@ export default function PlatformAdmin() {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-xl sm:text-2xl font-bold">${stats?.revenue?.monthlyRevenue || 0}</div>
+                <div className="text-xl sm:text-2xl font-bold">${(stats as any)?.revenue?.monthlyRevenue || 0}</div>
                 <p className="text-xs text-muted-foreground mt-1 hidden sm:block">Click for breakdown</p>
               </CardContent>
             </Card>
@@ -605,7 +605,7 @@ export default function PlatformAdmin() {
       {/* Founding Members Section */}
       <div className="mb-6 sm:mb-8">
         <h2 className="text-lg sm:text-xl font-semibold mb-2">Founding Members Program (200 Total Spots)</h2>
-        <p className="text-sm text-muted-foreground mb-4">All existing users ({stats?.foundingAuthors + stats?.foundingReaders || 0} total) have been granted retrospective founding member status with lifetime membership. Future spots will be awarded on a first-come basis.</p>
+        <p className="text-sm text-muted-foreground mb-4">All existing users ({(stats as any)?.foundingAuthors + (stats as any)?.foundingReaders || 0} total) have been granted retrospective founding member status with lifetime membership. Future spots will be awarded on a first-come basis.</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 sm:gap-4">
           <Card className="bg-gradient-to-r from-yellow-50 to-amber-50 border-yellow-200">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -613,7 +613,7 @@ export default function PlatformAdmin() {
               <div className="text-yellow-600">👑</div>
             </CardHeader>
             <CardContent>
-              <div className="text-lg sm:text-2xl font-bold text-yellow-700">{stats?.users?.foundingAuthors || 0}</div>
+              <div className="text-lg sm:text-2xl font-bold text-yellow-700">{(stats as any)?.users?.foundingAuthors || 0}</div>
               <p className="text-xs text-yellow-600">
                 Authors with lifetime access
               </p>
@@ -626,7 +626,7 @@ export default function PlatformAdmin() {
               <div className="text-blue-600">👑</div>
             </CardHeader>
             <CardContent>
-              <div className="text-lg sm:text-2xl font-bold text-blue-700">{stats?.users?.foundingReaders || 0}</div>
+              <div className="text-lg sm:text-2xl font-bold text-blue-700">{(stats as any)?.users?.foundingReaders || 0}</div>
               <p className="text-xs text-blue-600">
                 Readers with lifetime access
               </p>
@@ -639,9 +639,9 @@ export default function PlatformAdmin() {
               <div className="text-green-600">🌟</div>
             </CardHeader>
             <CardContent>
-              <div className="text-lg sm:text-2xl font-bold text-green-700">{stats?.users?.totalFoundingMembers || 0}</div>
+              <div className="text-lg sm:text-2xl font-bold text-green-700">{(stats as any)?.users?.totalFoundingMembers || 0}</div>
               <p className="text-xs text-green-600">
-                {200 - (stats?.users?.totalFoundingMembers || 0)} spots remaining
+                {200 - ((stats as any)?.users?.totalFoundingMembers || 0)} spots remaining
               </p>
             </CardContent>
           </Card>
@@ -652,7 +652,7 @@ export default function PlatformAdmin() {
               <div className="text-cyan-600">⭐</div>
             </CardHeader>
             <CardContent>
-              <div className="text-lg sm:text-2xl font-bold text-cyan-700">{stats?.users?.premiumMembers || 0}</div>
+              <div className="text-lg sm:text-2xl font-bold text-cyan-700">{(stats as any)?.users?.premiumMembers || 0}</div>
               <p className="text-xs text-cyan-600">
                 Paid subscription users
               </p>
@@ -665,7 +665,7 @@ export default function PlatformAdmin() {
               <div className="text-purple-600">💎</div>
             </CardHeader>
             <CardContent>
-              <div className="text-lg sm:text-2xl font-bold text-purple-700">{stats?.users?.lifetimeMembers || 0}</div>
+              <div className="text-lg sm:text-2xl font-bold text-purple-700">{(stats as any)?.users?.lifetimeMembers || 0}</div>
               <p className="text-xs text-purple-600">All founding members</p>
             </CardContent>
           </Card>
@@ -677,7 +677,7 @@ export default function PlatformAdmin() {
             </CardHeader>
             <CardContent>
               <div className="text-lg sm:text-2xl font-bold text-rose-700">
-                {Math.round((stats?.users?.totalFoundingMembers || 0) / 200 * 100)}%
+                {Math.round(((stats as any)?.users?.totalFoundingMembers || 0) / 200 * 100)}%
               </div>
               <p className="text-xs text-rose-600">of 200 founding spots filled</p>
             </CardContent>
@@ -764,7 +764,7 @@ export default function PlatformAdmin() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              {subscriptionPlans?.map((plan: any) => (
+                              {(subscriptionPlans as any)?.map((plan: any) => (
                                 <SelectItem key={plan.id} value={plan.id.toString()}>
                                   {plan.name} - ${plan.price}/mo
                                 </SelectItem>
@@ -809,7 +809,7 @@ export default function PlatformAdmin() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-3 sm:space-y-4">
-                  {organizations?.map((org: any) => (
+                  {(organizations as any)?.map((org: any) => (
                     <div key={org.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 sm:p-4 border rounded-lg gap-3 sm:gap-0">
                       <div className="flex-1 w-full sm:w-auto">
                         <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
@@ -852,7 +852,7 @@ export default function PlatformAdmin() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {userAnalytics?.totalUsers?.toLocaleString() || '0'}
+                  {(userAnalytics as any)?.totalUsers?.toLocaleString() || '0'}
                 </div>
                 <p className="text-xs text-muted-foreground">Registered platform users</p>
               </CardContent>
@@ -865,7 +865,7 @@ export default function PlatformAdmin() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {advancedUserMetrics?.activeUsers || 0}
+                  {(advancedUserMetrics as any)?.activeUsers || 0}
                 </div>
                 <p className="text-xs text-muted-foreground">Paying subscribers</p>
               </CardContent>
@@ -878,7 +878,7 @@ export default function PlatformAdmin() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {advancedUserMetrics?.newUsersThisMonth || 0}
+                  {(advancedUserMetrics as any)?.newUsersThisMonth || 0}
                 </div>
                 <p className="text-xs text-muted-foreground">New registrations</p>
               </CardContent>
@@ -891,7 +891,7 @@ export default function PlatformAdmin() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {advancedUserMetrics?.userRetention?.toFixed(1) || 0}%
+                  {(advancedUserMetrics as any)?.userRetention?.toFixed(1) || 0}%
                 </div>
                 <p className="text-xs text-muted-foreground">30-day retention</p>
               </CardContent>
@@ -904,11 +904,11 @@ export default function PlatformAdmin() {
                 <CardTitle>User Distribution by Tier</CardTitle>
               </CardHeader>
               <CardContent>
-                {userAnalytics?.usersByType?.length ? (
+                {(userAnalytics as any)?.usersByType?.length ? (
                   <ResponsiveContainer width="100%" height={300}>
                     <PieChart>
                       <Pie
-                        data={userAnalytics.usersByType}
+                        data={(userAnalytics as any).usersByType}
                         cx="50%"
                         cy="50%"
                         labelLine={false}
@@ -917,7 +917,7 @@ export default function PlatformAdmin() {
                         fill="#8884d8"
                         dataKey="count"
                       >
-                        {userAnalytics.usersByType.map((entry, index) => (
+                        {(userAnalytics as any).usersByType.map((entry: any, index: any) => (
                           <Cell key={`cell-${index}`} fill={['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'][index % 5]} />
                         ))}
                       </Pie>

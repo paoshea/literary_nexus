@@ -49,7 +49,7 @@ export default function PlatformOwnerAnalytics() {
   const [adminEmail, setAdminEmail] = useState("");
 
   // Real analytics data from new endpoints
-  const { data: userAnalytics, isLoading: userLoading } = useQuery({
+  const { data: userAnalytics, isLoading: userLoading } = useQuery<any>({
     queryKey: ['/api/admin/user-analytics'],
     enabled: isAuthenticated,
   });
@@ -59,7 +59,7 @@ export default function PlatformOwnerAnalytics() {
     enabled: isAuthenticated,
   });
 
-  const { data: advancedMetrics, isLoading: metricsLoading } = useQuery({
+  const { data: advancedMetrics, isLoading: metricsLoading } = useQuery<any>({
     queryKey: ['/api/admin/advanced-user-metrics'],
     enabled: isAuthenticated,
   });
@@ -141,8 +141,8 @@ export default function PlatformOwnerAnalytics() {
   }
 
   // Real user distribution data
-  const authorCount = userAnalytics?.authorCount || 0;
-  const readerCount = userAnalytics?.readerCount || 0;
+  const authorCount = (userAnalytics as any)?.authorCount || 0;
+  const readerCount = (userAnalytics as any)?.readerCount || 0;
   const pieData = [
     { name: 'Authors', value: authorCount, color: '#3b82f6' },
     { name: 'Readers', value: readerCount, color: '#10b981' },
@@ -190,25 +190,25 @@ export default function PlatformOwnerAnalytics() {
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <div className="text-center p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
                   <div className="text-2xl font-bold text-blue-600">
-                    {userAnalytics?.totalUsers || 0}
+                    {(userAnalytics as any)?.totalUsers || 0}
                   </div>
                   <div className="text-sm text-muted-foreground">Total Users</div>
                 </div>
                 <div className="text-center p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
                   <div className="text-2xl font-bold text-green-600">
-                    ${(revenueAnalytics?.monthlyRecurringRevenue || 0).toLocaleString()}
+                    ${((revenueAnalytics as any)?.monthlyRecurringRevenue || 0).toLocaleString()}
                   </div>
                   <div className="text-sm text-muted-foreground">Monthly Revenue</div>
                 </div>
                 <div className="text-center p-4 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
                   <div className="text-2xl font-bold text-purple-600">
-                    {advancedMetrics?.contentMetrics?.totalBooks || 0}
+                    {(advancedMetrics as any)?.contentMetrics?.totalBooks || 0}
                   </div>
                   <div className="text-sm text-muted-foreground">Total Books</div>
                 </div>
                 <div className="text-center p-4 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
                   <div className="text-2xl font-bold text-orange-600">
-                    {advancedMetrics?.systemMetrics?.uptime || 99.9}%
+                    {(advancedMetrics as any)?.systemMetrics?.uptime || 99.9}%
                   </div>
                   <div className="text-sm text-muted-foreground">System Uptime</div>
                 </div>
@@ -220,11 +220,11 @@ export default function PlatformOwnerAnalytics() {
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
                       <span>Daily Active Users</span>
-                      <span>{advancedMetrics?.engagementMetrics?.dailyActiveUsers || 45}%</span>
+                      <span>{(advancedMetrics as any)?.engagementMetrics?.dailyActiveUsers || 45}%</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Weekly Active Users</span>
-                      <span>{advancedMetrics?.engagementMetrics?.weeklyActiveUsers || 78}%</span>
+                      <span>{(advancedMetrics as any)?.engagementMetrics?.weeklyActiveUsers || 78}%</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Monthly Active Users</span>
@@ -275,7 +275,7 @@ export default function PlatformOwnerAnalytics() {
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">${revenueAnalytics?.totalRevenue?.toLocaleString() || '0'}</div>
+                <div className="text-lg sm:text-2xl font-bold">${(revenueAnalytics as any)?.totalRevenue?.toLocaleString() || '0'}</div>
                 <p className="text-xs text-muted-foreground">+18.2% from last month</p>
               </CardContent>
             </Card>
@@ -286,7 +286,7 @@ export default function PlatformOwnerAnalytics() {
                 <Activity className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">{advancedMetrics?.activeUsers?.toLocaleString() || '0'}</div>
+                <div className="text-lg sm:text-2xl font-bold">{(advancedMetrics as any)?.activeUsers?.toLocaleString() || '0'}</div>
                 <p className="text-xs text-muted-foreground">+8.1% from last month</p>
               </CardContent>
             </Card>
@@ -405,7 +405,7 @@ export default function PlatformOwnerAnalytics() {
             <CardContent>
               <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
                 <div className="text-center">
-                  <div className="text-lg sm:text-2xl font-bold text-blue-600">{advancedMetrics?.activeUsers?.toLocaleString() || '0'}</div>
+                  <div className="text-lg sm:text-2xl font-bold text-blue-600">{(advancedMetrics as any)?.activeUsers?.toLocaleString() || '0'}</div>
                   <div className="text-xs sm:text-sm text-muted-foreground">Daily Active Users</div>
                 </div>
                 <div className="text-center">
@@ -417,7 +417,7 @@ export default function PlatformOwnerAnalytics() {
                   <div className="text-xs sm:text-sm text-muted-foreground">Pages per Session</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-lg sm:text-2xl font-bold text-orange-600">{advancedMetrics?.userRetention?.toFixed(1) || '0.0'}%</div>
+                  <div className="text-lg sm:text-2xl font-bold text-orange-600">{(advancedMetrics as any)?.userRetention?.toFixed(1) || '0.0'}%</div>
                   <div className="text-xs sm:text-sm text-muted-foreground">User Retention</div>
                 </div>
               </div>
@@ -434,7 +434,7 @@ export default function PlatformOwnerAnalytics() {
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={revenueAnalytics?.revenueData || []}>
+                <BarChart data={(revenueAnalytics as any)?.revenueData || []}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="month" tick={{ fontSize: 12 }} />
                   <YAxis tick={{ fontSize: 12 }} />
@@ -454,7 +454,7 @@ export default function PlatformOwnerAnalytics() {
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">${revenueAnalytics?.totalRevenue?.toLocaleString() || '0'}</div>
+                <div className="text-lg sm:text-2xl font-bold">${(revenueAnalytics as any)?.totalRevenue?.toLocaleString() || '0'}</div>
                 <p className="text-xs text-muted-foreground">+18.2% from last month</p>
               </CardContent>
             </Card>
@@ -465,7 +465,7 @@ export default function PlatformOwnerAnalytics() {
                 <Users className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">${revenueAnalytics?.subscriptionRevenue?.toLocaleString() || '0'}</div>
+                <div className="text-lg sm:text-2xl font-bold">${(revenueAnalytics as any)?.subscriptionRevenue?.toLocaleString() || '0'}</div>
                 <p className="text-xs text-muted-foreground">77% of total revenue</p>
               </CardContent>
             </Card>
@@ -476,7 +476,7 @@ export default function PlatformOwnerAnalytics() {
                 <BookOpen className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">${revenueAnalytics?.marketplaceRevenue?.toLocaleString() || '0'}</div>
+                <div className="text-lg sm:text-2xl font-bold">${(revenueAnalytics as any)?.marketplaceRevenue?.toLocaleString() || '0'}</div>
                 <p className="text-xs text-muted-foreground">23% of total revenue</p>
               </CardContent>
             </Card>
@@ -487,7 +487,7 @@ export default function PlatformOwnerAnalytics() {
                 <TrendingUp className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-lg sm:text-2xl font-bold">${revenueAnalytics?.averageRevenuePerUser?.toFixed(2) || '0.00'}</div>
+                <div className="text-lg sm:text-2xl font-bold">${(revenueAnalytics as any)?.averageRevenuePerUser?.toFixed(2) || '0.00'}</div>
                 <p className="text-xs text-muted-foreground">+5.2% from last month</p>
               </CardContent>
             </Card>
@@ -667,7 +667,7 @@ export default function PlatformOwnerAnalytics() {
               </CardHeader>
               <CardContent>
                 <div className="text-lg sm:text-2xl font-bold text-blue-600">
-                  {taggingData?.totalTags || 27}
+                  {(taggingData as any)?.totalTags || 27}
                 </div>
                 <p className="text-xs text-muted-foreground">Platform-wide tags</p>
               </CardContent>
@@ -680,7 +680,7 @@ export default function PlatformOwnerAnalytics() {
               </CardHeader>
               <CardContent>
                 <div className="text-lg sm:text-2xl font-bold text-green-600">
-                  {taggingData?.tagsCreatedToday || 3}
+                  {(taggingData as any)?.tagsCreatedToday || 3}
                 </div>
                 <p className="text-xs text-muted-foreground">New tags today</p>
               </CardContent>
@@ -693,7 +693,7 @@ export default function PlatformOwnerAnalytics() {
               </CardHeader>
               <CardContent>
                 <div className="text-lg sm:text-2xl font-bold text-purple-600">
-                  {taggingData?.tagsCreatedThisWeek || 12}
+                  {(taggingData as any)?.tagsCreatedThisWeek || 12}
                 </div>
                 <p className="text-xs text-muted-foreground">Weekly creation rate</p>
               </CardContent>
@@ -706,7 +706,7 @@ export default function PlatformOwnerAnalytics() {
               </CardHeader>
               <CardContent>
                 <div className="text-lg sm:text-2xl font-bold text-orange-600">
-                  {taggingData?.activeTagUsage || 85}%
+                  {(taggingData as any)?.activeTagUsage || 85}%
                 </div>
                 <p className="text-xs text-muted-foreground">Tags with content</p>
               </CardContent>
@@ -773,7 +773,7 @@ export default function PlatformOwnerAnalytics() {
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={250}>
-                <BarChart data={taggingData?.dailyCreationTrend || [
+                <BarChart data={(taggingData as any)?.dailyCreationTrend || [
                   { day: 'Mon', created: 2, used: 5 },
                   { day: 'Tue', created: 1, used: 3 },
                   { day: 'Wed', created: 4, used: 8 },
@@ -857,53 +857,53 @@ export default function PlatformOwnerAnalytics() {
                   </div>
                   <div className="mt-4 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
                     <div className="text-sm font-medium text-green-800 dark:text-green-200">
-                      System Status: {taggingData?.systemHealth?.status || 'Healthy'}
+                      System Status: {(taggingData as any)?.systemHealth?.status || 'Healthy'}
                     </div>
                     <div className="text-xs text-green-600 dark:text-green-300">
-                      {taggingData?.systemHealth?.message || 'All tagging systems operational with high vitality'}
+                      {(taggingData as any)?.systemHealth?.message || 'All tagging systems operational with high vitality'}
                     </div>
                   </div>
                   
                   {/* Live Tagging Analytics */}
-                  {taggingData && (
+                  {(taggingData as any) && (
                     <div className="mt-6 space-y-4">
                       <h4 className="font-semibold text-sm">Live Tagging Analytics</h4>
                       <div className="grid gap-3 sm:grid-cols-2">
                         <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
                           <div className="text-lg font-bold text-blue-600">
-                            {taggingData.totalTags || 0}
+                            {(taggingData as any).totalTags || 0}
                           </div>
                           <div className="text-xs text-muted-foreground">Total Tags</div>
                         </div>
                         <div className="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
                           <div className="text-lg font-bold text-green-600">
-                            {taggingData.activeTags || 0}
+                            {(taggingData as any).activeTags || 0}
                           </div>
                           <div className="text-xs text-muted-foreground">Active Tags</div>
                         </div>
                         <div className="p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
                           <div className="text-lg font-bold text-purple-600">
-                            {taggingData.taggedContent || 0}
+                            {(taggingData as any).taggedContent || 0}
                           </div>
                           <div className="text-xs text-muted-foreground">Tagged Content</div>
                         </div>
                         <div className="p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
                           <div className="text-lg font-bold text-orange-600">
-                            {taggingData.averageTagsPerContent?.toFixed(1) || '0.0'}
+                            {(taggingData as any).averageTagsPerContent?.toFixed(1) || '0.0'}
                           </div>
                           <div className="text-xs text-muted-foreground">Avg Tags/Content</div>
                         </div>
                       </div>
                       
                       {/* Tag Categories Distribution */}
-                      {taggingData.categoryBreakdown && (
+                      {(taggingData as any).categoryBreakdown && (
                         <div className="p-3 border rounded-lg">
                           <h5 className="font-medium text-sm mb-2">Tag Categories</h5>
                           <div className="space-y-2">
-                            {Object.entries(taggingData.categoryBreakdown).map(([category, count]) => (
+                            {Object.entries((taggingData as any).categoryBreakdown).map(([category, count]: any) => (
                               <div key={category} className="flex justify-between text-sm">
                                 <span className="capitalize">{category}</span>
-                                <span className="font-medium">{count}</span>
+                                <span className="font-medium">{count as any}</span>
                               </div>
                             ))}
                           </div>
