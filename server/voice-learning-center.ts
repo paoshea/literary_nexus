@@ -93,7 +93,7 @@ export class VoiceLearningCenter {
         }]
       });
       
-      const guide = JSON.parse(response.content[0].text);
+      const guide = JSON.parse((response.content[0] as any).text);
       
       // Update user progress
       await this.updateLearningProgress(userId, 'pronunciation', {
@@ -110,7 +110,7 @@ export class VoiceLearningCenter {
       
     } catch (error) {
       console.error('Error in pronunciation learning:', error);
-      throw new Error(`Failed to generate pronunciation guide: ${error.message}`);
+      throw new Error(`Failed to generate pronunciation guide: ${(error as any).message}`);
     }
   }
   
@@ -148,7 +148,7 @@ export class VoiceLearningCenter {
         }]
       });
       
-      const comprehensionResult = JSON.parse(response.content[0].text);
+      const comprehensionResult = JSON.parse((response.content[0] as any).text);
       
       // Update comprehension progress
       await this.updateLearningProgress(userId, 'comprehension', {

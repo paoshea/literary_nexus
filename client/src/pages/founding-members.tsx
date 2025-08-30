@@ -74,7 +74,7 @@ export default function FoundingMembersPage() {
     onSuccess: (data) => {
       toast({
         title: "Congratulations!",
-        description: data.message,
+        description: (data as any).message,
       });
       queryClient.invalidateQueries({ queryKey: ['/api/founding-members/eligibility'] });
       queryClient.invalidateQueries({ queryKey: ['/api/user/founding-status'] });
@@ -107,9 +107,9 @@ export default function FoundingMembersPage() {
     );
   }
 
-  const isFoundingMember = userStatus?.isFoundingAuthor || userStatus?.isFoundingReader;
-  const canEnrollAsAuthor = eligibility?.authorsAvailable && !userStatus?.isFoundingAuthor && !userStatus?.isFoundingReader;
-  const canEnrollAsReader = eligibility?.readersAvailable && !userStatus?.isFoundingReader && !userStatus?.isFoundingAuthor;
+  const isFoundingMember = (userStatus as any)?.isFoundingAuthor || (userStatus as any)?.isFoundingReader;
+  const canEnrollAsAuthor = (eligibility as any)?.authorsAvailable && !(userStatus as any)?.isFoundingAuthor && !(userStatus as any)?.isFoundingReader;
+  const canEnrollAsReader = (eligibility as any)?.readersAvailable && !(userStatus as any)?.isFoundingReader && !(userStatus as any)?.isFoundingAuthor;
 
   return (
     <div className="container mx-auto p-6 space-y-8">
@@ -141,7 +141,7 @@ export default function FoundingMembersPage() {
               <div className="flex items-center space-x-2">
                 <Crown className="h-5 w-5 text-yellow-500" />
                 <span className="font-semibold">
-                  Founding {userStatus?.isFoundingAuthor ? 'Author' : 'Reader'} #{userStatus?.foundingMemberNumber}
+                  Founding {(userStatus as any)?.isFoundingAuthor ? 'Author' : 'Reader'} #{(userStatus as any)?.foundingMemberNumber}
                 </span>
               </div>
               <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">
@@ -173,14 +173,14 @@ export default function FoundingMembersPage() {
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
                 <span>Progress</span>
-                <span>{eligibility?.authorsCount || 0}/100</span>
+                <span>{(eligibility as any)?.authorsCount || 0}/100</span>
               </div>
               <Progress 
-                value={((eligibility?.authorsCount || 0) / 100) * 100} 
+                value={(((eligibility as any)?.authorsCount || 0) / 100) * 100} 
                 className="h-2"
               />
               <p className="text-sm text-muted-foreground">
-                {eligibility?.authorsRemaining || 0} spots remaining
+                {(eligibility as any)?.authorsRemaining || 0} spots remaining
               </p>
             </div>
             

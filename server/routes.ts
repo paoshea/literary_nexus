@@ -231,7 +231,6 @@ async function checkAndCreateFoundingMemberNotification(user: {
         const notificationMessage = `Congratulations! You've been granted ${foundingMemberType} status with lifetime membership benefits. As founding member #${user.foundingMemberNumber}, you now have access to exclusive features including AI-powered quote reflections, collaborative tools, and priority support. Thank you for being part of our community from the beginning!`;
 
         await storage.createNotification({
-          id: `founding_member_${user.id}_${Date.now()}`,
           userId: user.id,
           title: notificationTitle,
           message: notificationMessage,
@@ -392,19 +391,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
             userId = data.userId;
             
             // Add to session connections
-            if (!qaSessionConnections.has(currentSessionId)) {
+            if (currentSessionId && !qaSessionConnections.has(currentSessionId)) {
               qaSessionConnections.set(currentSessionId, new Set());
             }
-            qaSessionConnections.get(currentSessionId)!.add(ws);
+            if (currentSessionId) {
+              qaSessionConnections.get(currentSessionId)!.add(ws);
+            }
             
             // Broadcast user joined
-            broadcastToSession(currentSessionId, {
-              type: 'user_joined',
-              sessionId: currentSessionId,
-              userId,
-              displayName: data.displayName,
-              timestamp: new Date().toISOString(),
-            });
+            if (currentSessionId) {
+              broadcastToSession(currentSessionId, {
+                type: 'user_joined',
+                sessionId: currentSessionId,
+                userId,
+                displayName: data.displayName,
+                timestamp: new Date().toISOString(),
+              });
+            }
             break;
             
           case 'qa_message':
@@ -1106,7 +1109,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // For email/password authentication, user object is directly from database
       if (user.id && user.email) {
         // Check for founding member notification on sign-in
-        await checkAndCreateFoundingMemberNotification(user);
+        await checkAndCreateFoundingMemberNotification(user as any);
         
         // Return user data without password
         const { password: _, ...userResponse } = user;

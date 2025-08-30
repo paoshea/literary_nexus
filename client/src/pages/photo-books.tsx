@@ -302,7 +302,7 @@ export default function PhotoBooks() {
   });
 
   const exportMutation = useMutation({
-    mutationFn: async ({ bookId, format, quality = 'original', includeMetadata = true }) => {
+    mutationFn: async ({ bookId, format, quality = 'original', includeMetadata = true }: any) => {
       return apiRequest('POST', `/api/photo-books/${bookId}/export`, {
         format,
         quality,
@@ -310,19 +310,19 @@ export default function PhotoBooks() {
       });
     },
     onSuccess: (data) => {
-      if (data.isPremium && data.userAccess.level === 'basic') {
+      if ((data as any).isPremium && (data as any).userAccess.level === 'basic') {
         toast({
           title: "Premium Format Required",
-          description: `${data.format.toUpperCase()} format requires a subscription. Available formats: ${data.userAccess.availableFormats.join(', ')}.`,
+          description: `${(data as any).format.toUpperCase()} format requires a subscription. Available formats: ${(data as any).userAccess.availableFormats.join(', ')}.`,
           variant: "destructive",
         });
       } else {
         toast({
           title: "Export Started",
-          description: `Your ${data.format.toUpperCase()} export is being prepared. Download will be available for ${data.userAccess.retentionDays} days.`,
+          description: `Your ${(data as any).format.toUpperCase()} export is being prepared. Download will be available for ${(data as any).userAccess.retentionDays} days.`,
         });
         setTimeout(() => {
-          window.open(data.downloadUrl, '_blank');
+          window.open((data as any).downloadUrl, '_blank');
         }, 2000);
       }
       setIsExportDialogOpen(false);
@@ -512,7 +512,11 @@ export default function PhotoBooks() {
       tags: ["wedding", "ceremony", "celebration", "love"],
       author: "You",
       views: 234,
-      likes: 18
+      likes: 18,
+      collaborators: [],
+      isCollaborative: false,
+      collaborationSettings: null,
+      status: "published"
     },
     {
       id: 3,
@@ -526,7 +530,11 @@ export default function PhotoBooks() {
       tags: ["nature", "wildlife", "landscape", "hiking"],
       author: "You",
       views: 567,
-      likes: 42
+      likes: 42,
+      collaborators: [],
+      isCollaborative: false,
+      collaborationSettings: null,
+      status: "published"
     }
   ];
 

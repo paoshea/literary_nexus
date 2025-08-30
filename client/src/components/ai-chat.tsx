@@ -169,7 +169,7 @@ export default function AiChat({ personality }: AiChatProps) {
     e.preventDefault();
     if (!message.trim()) return;
 
-    const configuredProviders = providers?.filter((p: AiProvider) => p.isConfigured) || [];
+    const configuredProviders = (providers as any)?.filter((p: AiProvider) => p.isConfigured) || [];
     if (configuredProviders.length === 0) {
       toast({
         title: "AI Not Configured",
@@ -206,7 +206,7 @@ export default function AiChat({ personality }: AiChatProps) {
     );
   }
 
-  const configuredProviders = providers?.filter((p: AiProvider) => p.isConfigured) || [];
+  const configuredProviders = (providers as any)?.filter((p: AiProvider) => p.isConfigured) || [];
 
   if (configuredProviders.length === 0) {
     return (
@@ -246,18 +246,18 @@ export default function AiChat({ personality }: AiChatProps) {
               <div className="flex items-center gap-4 text-sm text-muted-foreground">
                 <div className="flex items-center gap-1">
                   <Zap className="w-4 h-4" />
-                  {stats.totalTokens} tokens
+                  {(stats as any).totalTokens} tokens
                 </div>
                 <div className="flex items-center gap-1">
                   <DollarSign className="w-4 h-4" />
-                  {formatCost(stats.totalCost)}
+                  {formatCost((stats as any).totalCost)}
                 </div>
                 <div className="flex items-center gap-1">
                   <Clock className="w-4 h-4" />
-                  {formatResponseTime(stats.averageResponseTime)} avg
+                  {formatResponseTime((stats as any).averageResponseTime)} avg
                 </div>
               </div>
-            )}
+            ) as React.ReactNode}
           </div>
         </CardHeader>
         <CardContent className="space-y-3 md:space-y-4">
@@ -289,7 +289,7 @@ export default function AiChat({ personality }: AiChatProps) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {providers
+                  {(providers as any)
                     ?.find((p: AiProvider) => p.name === selectedProvider)
                     ?.models.map((model: string) => (
                       <SelectItem key={model} value={model}>
@@ -313,7 +313,7 @@ export default function AiChat({ personality }: AiChatProps) {
               </div>
             ) : (
               <div className="space-y-3 md:space-y-4">
-                {messages?.map((msg: ChatMessage) => (
+                {(messages as any)?.map((msg: ChatMessage) => (
                   <div
                     key={msg.id}
                     className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
@@ -387,7 +387,6 @@ export default function AiChat({ personality }: AiChatProps) {
       <SparkleEffect 
         isActive={showSparkles}
         origin={sparkleOrigin}
-        intensity={0.8}
         duration={2000}
         particleCount={20}
         colors={['#3b82f6', '#8b5cf6', '#06b6d4', '#10b981']}

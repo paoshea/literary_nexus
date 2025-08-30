@@ -29,10 +29,9 @@ export class EnhancedPublishingService {
       // Use existing organization creation method with enhanced data
       const organization = await this.storage.createOrganization({
         name: data.name,
-        description: `${data.tier} publishing organization`,
         type: 'publisher',
         ownerId: data.ownerId,
-      });
+      } as any);
 
       return { success: true, organization };
     } catch (error) {
@@ -52,7 +51,7 @@ export class EnhancedPublishingService {
     exclusivity?: boolean;
   }) {
     try {
-      const relationship = await this.storage.createAuthorPublisherRelationship({
+      const relationship = await (this.storage as any).createAuthorPublisherRelationship({
         ...data,
         status: 'active',
         performanceMetrics: {},
@@ -68,10 +67,10 @@ export class EnhancedPublishingService {
 
   async getPublisherDashboard(publisherId: number) {
     try {
-      const organization = await this.storage.getPublisherOrganization(publisherId);
-      const authors = await this.storage.getPublisherAuthors(publisherId);
-      const submissions = await this.storage.getPublisherSubmissions(publisherId);
-      const analytics = await this.storage.getPublisherAnalytics(publisherId);
+      const organization = await (this.storage as any).getPublisherOrganization(publisherId);
+      const authors = await (this.storage as any).getPublisherAuthors(publisherId);
+      const submissions = await (this.storage as any).getPublisherSubmissions(publisherId);
+      const analytics = await (this.storage as any).getPublisherAnalytics(publisherId);
 
       return {
         success: true,

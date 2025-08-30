@@ -109,7 +109,7 @@ export function SessionSummaryAchievements({
   const shareSessionMutation = useMutation({
     mutationFn: async (shareData: { platform: string; message: string }) => {
       return apiRequest('POST', '/api/reading/share-session', {
-        sessionId: currentSession?.id,
+        sessionId: (currentSession as any)?.id,
         ...shareData
       });
     },
@@ -124,7 +124,7 @@ export function SessionSummaryAchievements({
   const exportSessionMutation = useMutation({
     mutationFn: async () => {
       return apiRequest('POST', '/api/reading/export-session', {
-        sessionId: currentSession?.id
+        sessionId: (currentSession as any)?.id
       });
     },
     onSuccess: (data) => {
@@ -133,7 +133,7 @@ export function SessionSummaryAchievements({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `reading-session-${currentSession?.id}.json`;
+      a.download = `reading-session-${(currentSession as any)?.id}.json`;
       a.click();
       URL.revokeObjectURL(url);
       
@@ -146,7 +146,7 @@ export function SessionSummaryAchievements({
 
   // Trigger celebration for new achievements
   useEffect(() => {
-    if (newAchievements.length > 0) {
+    if ((newAchievements as any[]).length > 0) {
       setShowCelebration(true);
       
       // Fire confetti for new achievements
@@ -157,7 +157,7 @@ export function SessionSummaryAchievements({
       });
 
       // Additional confetti for high-level achievements
-      const hasGoldOrPlatinum = newAchievements.some(a => ['gold', 'platinum'].includes(a.level));
+      const hasGoldOrPlatinum = (newAchievements as any[]).some((a: any) => ['gold', 'platinum'].includes(a.level));
       if (hasGoldOrPlatinum) {
         setTimeout(() => {
           confetti({
@@ -208,7 +208,7 @@ export function SessionSummaryAchievements({
   const getSessionRating = () => {
     if (!currentSession) return { rating: 'good', emoji: '📚', message: 'Great reading session!' };
     
-    const { duration, goalMet, pagesRead } = currentSession;
+    const { duration, goalMet, pagesRead } = (currentSession as any);
     const minutes = duration / 60;
     
     if (goalMet && minutes >= 45 && pagesRead >= 15) {

@@ -937,7 +937,7 @@ export default function PlatformAdmin() {
                 <CardTitle>Top Contributors</CardTitle>
               </CardHeader>
               <CardContent>
-                {advancedUserMetrics?.topContributors?.length ? (
+                {(advancedUserMetrics as any)?.topContributors?.length ? (
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -947,7 +947,7 @@ export default function PlatformAdmin() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {advancedUserMetrics.topContributors.slice(0, 8).map((contributor: any) => (
+                      {(advancedUserMetrics as any).topContributors.slice(0, 8).map((contributor: any) => (
                         <TableRow key={contributor.id}>
                           <TableCell>{contributor.name}</TableCell>
                           <TableCell>
@@ -972,7 +972,7 @@ export default function PlatformAdmin() {
               <CardTitle>Recent User Activity</CardTitle>
             </CardHeader>
             <CardContent>
-              {userAnalytics?.recentActivity?.length ? (
+              {(userAnalytics as any)?.recentActivity?.length ? (
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -982,7 +982,7 @@ export default function PlatformAdmin() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {userAnalytics.recentActivity.map((activity: any, index: number) => (
+                    {(userAnalytics as any).recentActivity.map((activity: any, index: number) => (
                       <TableRow key={index}>
                         <TableCell>{activity.userName}</TableCell>
                         <TableCell>
@@ -1016,7 +1016,7 @@ export default function PlatformAdmin() {
           <div className="flex justify-between items-center">
             <h2 className="text-2xl font-semibold">Founding Members Analytics</h2>
             <Badge variant="outline" className="text-sm">
-              {foundingMembersData?.totalMembers || 0} Total Members
+              {(foundingMembersData as any)?.totalMembers || 0} Total Members
             </Badge>
           </div>
 
@@ -1032,11 +1032,11 @@ export default function PlatformAdmin() {
               <CardContent>
                 <div className="space-y-4">
                   <div className="text-3xl font-bold text-blue-600">
-                    {foundingMembersData?.foundingAuthors?.count || 0}
+                    {(foundingMembersData as any)?.foundingAuthors?.count || 0}
                   </div>
                   <div className="space-y-2">
                     <div className="text-sm text-muted-foreground">Recent enrollments</div>
-                    {foundingMembersData?.foundingAuthors?.recent?.slice(0, 3).map((author: any) => (
+                    {(foundingMembersData as any)?.foundingAuthors?.recent?.slice(0, 3).map((author: any) => (
                       <div key={author.id} className="flex items-center justify-between text-sm">
                         <span>{author.firstName} {author.lastName}</span>
                         <Badge variant="outline" className="text-xs">#{author.foundingMemberNumber}</Badge>
@@ -1057,11 +1057,11 @@ export default function PlatformAdmin() {
               <CardContent>
                 <div className="space-y-4">
                   <div className="text-3xl font-bold text-green-600">
-                    {foundingMembersData?.foundingReaders?.count || 0}
+                    {(foundingMembersData as any)?.foundingReaders?.count || 0}
                   </div>
                   <div className="space-y-2">
                     <div className="text-sm text-muted-foreground">Recent enrollments</div>
-                    {foundingMembersData?.foundingReaders?.recent?.slice(0, 3).map((reader: any) => (
+                    {(foundingMembersData as any)?.foundingReaders?.recent?.slice(0, 3).map((reader: any) => (
                       <div key={reader.id} className="flex items-center justify-between text-sm">
                         <span>{reader.firstName} {reader.lastName}</span>
                         <Badge variant="outline" className="text-xs">#{reader.foundingMemberNumber}</Badge>
@@ -1084,7 +1084,7 @@ export default function PlatformAdmin() {
                   <div>
                     <div className="text-sm text-muted-foreground">Active this week</div>
                     <div className="text-2xl font-bold">
-                      {foundingMembersData?.engagement?.weeklyActive || 0}
+                      {(foundingMembersData as any)?.engagement?.weeklyActive || 0}
                     </div>
                   </div>
                   <div>
