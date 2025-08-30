@@ -274,9 +274,7 @@ export function GamificationTest() {
         </Tabs>
 
         {/* Celebration Components */}
-        {activeC
-
-elebration === 'achievement' && (
+        {activecelebration === 'achievement' && (
           <AchievementUnlockCelebration
             achievement={celebrationData}
             isVisible={true}
@@ -285,20 +283,15 @@ elebration === 'achievement' && (
           />
         )}
 
-        {activeC
-
-elebration === 'level_up' && (
+        {activecelebration === 'level_up' && (
           <LevelUpCelebration
             levelInfo={celebrationData}
             isVisible={true}
             onClose={closeCelebration}
-            onShare={handleShare}
           />
         )}
 
-        {activeC
-
-elebration === 'milestone' && (
+        {activecelebration === 'milestone' && (
           <MilestoneCelebration
             milestone={celebrationData}
             isVisible={true}
