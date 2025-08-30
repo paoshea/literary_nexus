@@ -123,6 +123,7 @@ import AIWritingAssistant from "@/pages/ai-writing-assistant";
 import AuthorAnalytics from "@/pages/author-analytics";
 import WritingGoals from "@/pages/writing-goals";
 import ReferralDashboard from "@/pages/referral-dashboard";
+import ReaderOnboarding from "@/pages/reader-onboarding";
 import WritingChallenges from "@/pages/writing-challenges";
 import CollaborationHub from "@/pages/collaboration-hub";
 import CollaborationAnalytics from "@/pages/collaboration-analytics";
@@ -254,6 +255,7 @@ function Router() {
         <Route path="/offline-writing-demo" component={OfflineWritingDemo} />
         <Route path="/offline-reading-demo" component={OfflineReadingDemo} />
         <Route path="/demo-onboarding" component={DemoOnboarding} />
+        <Route path="/reader-onboarding" component={ReaderOnboarding} />
 
         <Route path="/free-tier" component={FreeTierLanding} />
         <Route path="/subscribe" component={Subscribe} />

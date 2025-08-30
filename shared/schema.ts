@@ -4896,4 +4896,72 @@ export type InsertNotificationTemplate = z.infer<typeof insertNotificationTempla
 export type InsertUserAnalytics = z.infer<typeof insertUserAnalyticsSchema>;
 export type InsertNotificationDelivery = z.infer<typeof insertNotificationDeliverySchema>;
 
+// Reader Onboarding System Tables
+export const readerOnboardingProgress = pgTable("reader_onboarding_progress", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  onboardingStartedAt: timestamp("onboarding_started_at").defaultNow(),
+  currentStep: integer("current_step").default(1), // 1-7 for day flow
+  currentWeek: integer("current_week").default(1), // 1-4 for feature revelation
+  completedSteps: jsonb("completed_steps").default({}), // { "day1": true, "day2": false, ... }
+  readingPreferences: jsonb("reading_preferences").default({}), // { genres: [], readingTime: "", goals: {} }
+  firstBookAdded: boolean("first_book_added").default(false),
+  firstBookId: integer("first_book_id").references(() => books.id),
+  readingGoalSet: boolean("reading_goal_set").default(false),
+  dailyReadingGoal: integer("daily_reading_goal").default(15), // minutes
+  weeklyReadingGoal: integer("weekly_reading_goal").default(2), // books
+  preferredReadingTime: varchar("preferred_reading_time").default("evening"), // morning, afternoon, evening, night
+  reminderSettings: jsonb("reminder_settings").default({}), // { enabled: true, time: "20:00", frequency: "daily" }
+  onboardingCompleted: boolean("onboarding_completed").default(false),
+  completedAt: timestamp("completed_at"),
+  featureUnlocks: jsonb("feature_unlocks").default({}), // Track progressive feature revelation
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const onboardingSteps = pgTable("onboarding_steps", {
+  id: serial("id").primaryKey(),
+  stepKey: varchar("step_key").notNull().unique(), // "day1_welcome", "day2_preferences", etc.
+  stepNumber: integer("step_number").notNull(),
+  dayNumber: integer("day_number").notNull(),
+  weekNumber: integer("week_number").notNull(),
+  title: varchar("title").notNull(),
+  description: text("description").notNull(),
+  content: jsonb("content").notNull(), // Step-specific content and instructions
+  requiredActions: jsonb("required_actions").default([]), // ["set_preferences", "add_book", "set_goal"]
+  unlockedFeatures: jsonb("unlocked_features").default([]), // Features unlocked by completing this step
+  isRequired: boolean("is_required").default(true),
+  estimatedDuration: integer("estimated_duration").default(5), // minutes
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const onboardingReminders = pgTable("onboarding_reminders", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  reminderType: varchar("reminder_type").notNull(), // "daily_reading", "weekly_goal", "feature_discovery"
+  reminderTitle: varchar("reminder_title").notNull(),
+  reminderContent: text("reminder_content").notNull(),
+  scheduledFor: timestamp("scheduled_for").notNull(),
+  status: varchar("status").default("pending"), // "pending", "sent", "read", "dismissed"
+  priority: varchar("priority").default("normal"), // "low", "normal", "high"
+  actionUrl: varchar("action_url"),
+  metadata: jsonb("metadata").default({}),
+  sentAt: timestamp("sent_at"),
+  readAt: timestamp("read_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Schema exports for Reader Onboarding System
+export const insertReaderOnboardingProgressSchema = createInsertSchema(readerOnboardingProgress);
+export const insertOnboardingStepSchema = createInsertSchema(onboardingSteps);
+export const insertOnboardingReminderSchema = createInsertSchema(onboardingReminders);
+
+export type ReaderOnboardingProgress = typeof readerOnboardingProgress.$inferSelect;
+export type OnboardingStep = typeof onboardingSteps.$inferSelect;
+export type OnboardingReminder = typeof onboardingReminders.$inferSelect;
+
+export type InsertReaderOnboardingProgress = z.infer<typeof insertReaderOnboardingProgressSchema>;
+export type InsertOnboardingStep = z.infer<typeof insertOnboardingStepSchema>;
+export type InsertOnboardingReminder = z.infer<typeof insertOnboardingReminderSchema>;
+
 

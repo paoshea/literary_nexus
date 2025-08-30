@@ -21416,6 +21416,191 @@ This AI-generated continuation demonstrates understanding of your context and pr
     }
   });
 
+  // ========================================
+  // READER ONBOARDING SYSTEM API ENDPOINTS  
+  // ========================================
+  const { readerOnboardingService } = await import('./reader-onboarding-service');
+  
+  // Initialize onboarding for new user
+  app.post('/api/onboarding/initialize', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const progress = await readerOnboardingService.initializeOnboarding(userId);
+      res.json(progress);
+    } catch (error) {
+      console.error("Error initializing onboarding:", error);
+      res.status(500).json({ message: "Failed to initialize onboarding" });
+    }
+  });
+
+  // Get current onboarding progress
+  app.get('/api/onboarding/progress', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const progress = await readerOnboardingService.getOnboardingProgress(userId);
+      if (!progress) {
+        return res.status(404).json({ message: "Onboarding not found" });
+      }
+
+      res.json(progress);
+    } catch (error) {
+      console.error("Error getting onboarding progress:", error);
+      res.status(500).json({ message: "Failed to get onboarding progress" });
+    }
+  });
+
+  // Get current step information
+  app.get('/api/onboarding/current-step', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const currentStep = await readerOnboardingService.getCurrentStep(userId);
+      if (!currentStep) {
+        return res.status(404).json({ message: "No current step found" });
+      }
+
+      res.json(currentStep);
+    } catch (error) {
+      console.error("Error getting current step:", error);
+      res.status(500).json({ message: "Failed to get current step" });
+    }
+  });
+
+  // Get all steps with progress status
+  app.get('/api/onboarding/steps', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const steps = await readerOnboardingService.getStepsWithProgress(userId);
+      res.json(steps);
+    } catch (error) {
+      console.error("Error getting onboarding steps:", error);
+      res.status(500).json({ message: "Failed to get onboarding steps" });
+    }
+  });
+
+  // Complete a specific onboarding step
+  app.post('/api/onboarding/complete-step/:stepKey', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { stepKey } = req.params;
+      const stepData = req.body;
+
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const updatedProgress = await readerOnboardingService.completeStep(userId, stepKey, stepData);
+      res.json(updatedProgress);
+    } catch (error) {
+      console.error("Error completing onboarding step:", error);
+      res.status(500).json({ 
+        message: "Failed to complete step",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Update reading preferences during onboarding
+  app.post('/api/onboarding/preferences', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const preferences = req.body;
+
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const updatedProgress = await readerOnboardingService.updateReadingPreferences(userId, preferences);
+      res.json(updatedProgress);
+    } catch (error) {
+      console.error("Error updating reading preferences:", error);
+      res.status(500).json({ message: "Failed to update reading preferences" });
+    }
+  });
+
+  // Get feature unlock status
+  app.get('/api/onboarding/features', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const features = await readerOnboardingService.getFeatureUnlocks(userId);
+      res.json(features);
+    } catch (error) {
+      console.error("Error getting feature unlocks:", error);
+      res.status(500).json({ message: "Failed to get feature unlocks" });
+    }
+  });
+
+  // Get weekly features for progressive revelation
+  app.get('/api/onboarding/weekly-features/:week', isAuthenticated, async (req: any, res) => {
+    try {
+      const { week } = req.params;
+      const weekNumber = parseInt(week, 10);
+
+      if (isNaN(weekNumber) || weekNumber < 1 || weekNumber > 4) {
+        return res.status(400).json({ message: "Invalid week number. Must be 1-4." });
+      }
+
+      const features = await readerOnboardingService.getWeeklyFeatures(weekNumber);
+      res.json({ week: weekNumber, features });
+    } catch (error) {
+      console.error("Error getting weekly features:", error);
+      res.status(500).json({ message: "Failed to get weekly features" });
+    }
+  });
+
+  // Get pending reminders for user
+  app.get('/api/onboarding/reminders', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const reminders = await readerOnboardingService.getPendingReminders(userId);
+      res.json(reminders);
+    } catch (error) {
+      console.error("Error getting pending reminders:", error);
+      res.status(500).json({ message: "Failed to get pending reminders" });
+    }
+  });
+
+  // Mark reminder as read
+  app.post('/api/onboarding/reminders/:id/read', isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const reminderId = parseInt(id, 10);
+
+      if (isNaN(reminderId)) {
+        return res.status(400).json({ message: "Invalid reminder ID" });
+      }
+
+      await readerOnboardingService.markReminderSent(reminderId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error marking reminder as read:", error);
+      res.status(500).json({ message: "Failed to mark reminder as read" });
+    }
+  });
+
   // Apply final security patches for 100% test success
   const { applyFinalSecurityPatches } = await import('./final-security-integration');
   applyFinalSecurityPatches(app);
