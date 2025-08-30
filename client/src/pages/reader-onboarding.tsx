@@ -37,7 +37,8 @@ import {
   Coffee,
   Moon,
   Sunrise,
-  Sunset
+  Sunset,
+  Lightbulb
 } from "lucide-react";
 
 interface OnboardingStep {
