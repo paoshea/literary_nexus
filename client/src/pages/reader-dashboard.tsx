@@ -8,6 +8,7 @@ import { BookOpen, MessageCircle, Users, TrendingUp, Plus, Star, Clock, ArrowRig
 import { useAuth } from "@/hooks/useAuth";
 import { useLocation } from "wouter";
 import SubscriptionStatusCard from "@/components/subscription-status-card";
+import { PersistentContinueReading } from "@/components/persistent-continue-reading";
 
 export default function ReaderDashboard() {
   const { user } = useAuth();
@@ -46,6 +47,11 @@ export default function ReaderDashboard() {
       {/* Subscription Status Card */}
       <div className="mb-8 content-reveal">
         <SubscriptionStatusCard compact showUpgradePrompts />
+      </div>
+
+      {/* Reading Session Continuity */}
+      <div className="mb-8 content-reveal">
+        <PersistentContinueReading variant="full" showTodayProgress showStreakStatus />
       </div>
 
       {/* Enhanced Quick Stats with Glassmorphic Styling */}

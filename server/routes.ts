@@ -2059,6 +2059,158 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Duplicate route removed - already defined earlier with better validation
 
+  // Reading Session Continuity API endpoints
+  app.get('/api/reading/last-session', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id || req.user.claims?.sub;
+      
+      // Get the most recent active session or last completed session
+      const lastSession = await db
+        .select({
+          id: readingSessions.id,
+          bookId: readingSessions.bookId,
+          chapterId: readingSessions.chapterId,
+          lastPosition: readingSessions.lastPosition,
+          progressPercentage: readingSessions.progressPercentage,
+          sessionStart: readingSessions.sessionStart,
+          timeSpent: readingSessions.timeSpent,
+          pagesRead: readingSessions.pagesRead,
+          isActive: readingSessions.isActive,
+          bookTitle: books.title,
+          bookAuthor: books.author,
+          chapterTitle: chapters.title,
+        })
+        .from(readingSessions)
+        .leftJoin(books, eq(readingSessions.bookId, books.id))
+        .leftJoin(chapters, eq(readingSessions.chapterId, chapters.id))
+        .where(eq(readingSessions.userId, userId))
+        .orderBy(desc(readingSessions.sessionStart))
+        .limit(1);
+
+      res.json(lastSession[0] || null);
+    } catch (error) {
+      console.error("Error fetching last reading session:", error);
+      res.status(500).json({ message: "Failed to fetch last reading session" });
+    }
+  });
+
+  app.get('/api/reading/today-progress', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id || req.user.claims?.sub;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const tomorrow = new Date(today);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+
+      // Get today's sessions
+      const todaySessions = await db
+        .select()
+        .from(readingSessions)
+        .where(
+          and(
+            eq(readingSessions.userId, userId),
+            gte(readingSessions.sessionStart, today),
+            lte(readingSessions.sessionStart, tomorrow)
+          )
+        );
+
+      // Get user reading stats for streak
+      const userStats = await db
+        .select()
+        .from(userReadingStats)
+        .where(eq(userReadingStats.userId, userId))
+        .limit(1);
+
+      // Calculate today's progress
+      const sessionsCount = todaySessions.length;
+      const totalTimeMinutes = todaySessions.reduce((sum, session) => sum + Math.floor((session.timeSpent || 0) / 60), 0);
+      const pagesRead = todaySessions.reduce((sum, session) => sum + (session.pagesRead || 0), 0);
+      const booksStarted = new Set(todaySessions.map(s => s.bookId)).size;
+      const currentStreak = userStats[0]?.currentStreak || 0;
+      
+      // Default daily goal of 30 minutes
+      const todayGoalMinutes = 30;
+      const progressTowardGoal = (totalTimeMinutes / todayGoalMinutes) * 100;
+
+      res.json({
+        sessionsCount,
+        totalTimeMinutes,
+        pagesRead,
+        booksStarted,
+        currentStreak,
+        todayGoalMinutes,
+        progressTowardGoal
+      });
+    } catch (error) {
+      console.error("Error fetching today's progress:", error);
+      res.status(500).json({ message: "Failed to fetch today's progress" });
+    }
+  });
+
+  app.post('/api/reading/resume-session', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id || req.user.claims?.sub;
+      const { bookId, chapterId, position } = req.body;
+
+      // Get book details
+      const book = await storage.getBook(bookId);
+      if (!book) {
+        return res.status(404).json({ message: "Book not found" });
+      }
+
+      // Update or create reading session
+      const sessionData = {
+        userId,
+        bookId,
+        chapterId: chapterId || null,
+        lastPosition: position || 0,
+        sessionStart: new Date(),
+        isActive: true,
+        timeSpent: 0,
+        pagesRead: 0,
+        progressPercentage: 0
+      };
+
+      // End any existing active sessions for this user
+      await db
+        .update(readingSessions)
+        .set({ isActive: false, sessionEnd: new Date() })
+        .where(and(eq(readingSessions.userId, userId), eq(readingSessions.isActive, true)));
+
+      // Create new session
+      const [newSession] = await db
+        .insert(readingSessions)
+        .values(sessionData)
+        .returning();
+
+      res.json({
+        ...newSession,
+        bookTitle: book.title,
+        bookAuthor: book.author
+      });
+    } catch (error) {
+      console.error("Error resuming reading session:", error);
+      res.status(500).json({ message: "Failed to resume reading session" });
+    }
+  });
+
+  app.post('/api/reading/start-new-session', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id || req.user.claims?.sub;
+
+      // End any existing active sessions
+      await db
+        .update(readingSessions)
+        .set({ isActive: false, sessionEnd: new Date() })
+        .where(and(eq(readingSessions.userId, userId), eq(readingSessions.isActive, true)));
+
+      res.json({ success: true, message: "Ready to start new reading session" });
+    } catch (error) {
+      console.error("Error preparing new reading session:", error);
+      res.status(500).json({ message: "Failed to prepare new reading session" });
+    }
+  });
+
   // Book ownership routes
   app.post('/api/book-ownership', isAuthenticated, async (req: any, res) => {
     try {
