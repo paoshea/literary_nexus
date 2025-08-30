@@ -17,7 +17,7 @@ import {
   type InsertNotificationDelivery,
   type InsertWritingGoal
 } from '@shared/schema';
-import { eq, and, gte, lte, desc, sum, count } from 'drizzle-orm';
+import { eq, and, gte, lte, desc, sum, count, sql } from 'drizzle-orm';
 
 interface NotificationTrigger {
   userId: string;
@@ -249,7 +249,7 @@ class EnhancedNotificationService {
    */
   async checkAuthorWritingProgress(userId: string): Promise<void> {
     const user = await storage.getUser(userId);
-    if (!user || !['author', 'self_publisher', 'publisher'].includes(user.subscriptionTier)) {
+    if (!user || !user.subscriptionTier || !['author', 'self_publisher', 'publisher'].includes(user.subscriptionTier)) {
       return;
     }
 
@@ -265,8 +265,8 @@ class EnhancedNotificationService {
       .where(
         and(
           eq(userAnalytics.userId, userId),
-          gte(userAnalytics.date, today),
-          lte(userAnalytics.date, tomorrow)
+          sql`${userAnalytics.date} >= ${today.toISOString().split('T')[0]}`,
+          sql`${userAnalytics.date} < ${tomorrow.toISOString().split('T')[0]}`
         )
       );
 
@@ -378,7 +378,7 @@ class EnhancedNotificationService {
    */
   async sendWeeklyProgressSummary(userId: string): Promise<void> {
     const user = await storage.getUser(userId);
-    if (!user || !['author', 'self_publisher', 'publisher'].includes(user.subscriptionTier)) {
+    if (!user || !user.subscriptionTier || !['author', 'self_publisher', 'publisher'].includes(user.subscriptionTier)) {
       return;
     }
 
@@ -395,7 +395,7 @@ class EnhancedNotificationService {
       .where(
         and(
           eq(userAnalytics.userId, userId),
-          gte(userAnalytics.date, weekAgo)
+          sql`${userAnalytics.date} >= ${weekAgo.toISOString().split('T')[0]}`
         )
       );
 
@@ -544,7 +544,7 @@ class EnhancedNotificationService {
    */
   async notifyReaderEngagement(authorId: string, engagementData: ReaderEngagementData): Promise<void> {
     const user = await storage.getUser(authorId);
-    if (!user || !['author', 'self_publisher', 'publisher'].includes(user.subscriptionTier)) {
+    if (!user || !user.subscriptionTier || !['author', 'self_publisher', 'publisher'].includes(user.subscriptionTier)) {
       return;
     }
 
@@ -567,7 +567,7 @@ class EnhancedNotificationService {
    */
   async checkSalesMilestones(userId: string): Promise<void> {
     const user = await storage.getUser(userId);
-    if (!user || !['self_publisher', 'publisher'].includes(user.subscriptionTier)) {
+    if (!user || !user.subscriptionTier || !['self_publisher', 'publisher'].includes(user.subscriptionTier)) {
       return;
     }
 
@@ -584,7 +584,7 @@ class EnhancedNotificationService {
       .where(
         and(
           eq(userAnalytics.userId, userId),
-          gte(userAnalytics.date, monthStart)
+          sql`${userAnalytics.date} >= ${monthStart.toISOString().split('T')[0]}`
         )
       );
 
@@ -648,7 +648,7 @@ class EnhancedNotificationService {
       userId: trigger.userId,
       type: templateData.category,
       title: personalizedInAppTitle,
-      content: personalizedInAppContent,
+      message: personalizedInAppContent,
       metadata: {
         templateKey: trigger.templateKey,
         personalizedData: trigger.personalizedData,
@@ -691,38 +691,6 @@ class EnhancedNotificationService {
     return personalizedContent;
   }
 
-  private async calculateWritingStreak(userId: string): Promise<number> {
-    const today = new Date();
-    let streak = 0;
-    let currentDate = new Date(today);
-
-    while (true) {
-      const dayStart = new Date(currentDate);
-      dayStart.setHours(0, 0, 0, 0);
-      const dayEnd = new Date(dayStart);
-      dayEnd.setDate(dayEnd.getDate() + 1);
-
-      const [dayAnalytics] = await db
-        .select()
-        .from(userAnalytics)
-        .where(
-          and(
-            eq(userAnalytics.userId, userId),
-            gte(userAnalytics.date, dayStart),
-            lte(userAnalytics.date, dayEnd)
-          )
-        );
-
-      if (dayAnalytics && dayAnalytics.wordsWritten > 0) {
-        streak++;
-        currentDate.setDate(currentDate.getDate() - 1);
-      } else {
-        break;
-      }
-    }
-
-    return streak;
-  }
 
   private async calculateWeeklyGoalProgress(userId: string): Promise<number> {
     const weekAgo = new Date();

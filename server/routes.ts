@@ -140,6 +140,7 @@ import Stripe from "stripe";
 import { sql, eq, gte, lte, desc, and, or, isNull, sum, count, ilike } from "drizzle-orm";
 import { users, notifications, writingMoodEntries, writingSessions, insertWritingSessionSchema, userAnalytics, writingGoals, books, personaTraits, iconicFigures, nexusOnePersonas, communicationStyles, insertNexusOnePersonaSchema, readingSessions, userReadingStats, chapters } from "@shared/schema";
 import { enhancedNotificationService } from "./enhanced-notification-service";
+import { tierSpecificNotificationService } from "./tier-specific-notification-service";
 import { emailBroadcastService } from "./email-broadcast-service";
 import QRCode from "qrcode";
 
@@ -17733,6 +17734,380 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create a new tier-specific notification
+  // ENHANCED TIER-SPECIFIC NOTIFICATION SYSTEM ENDPOINTS
+  
+  // Initialize tier-specific notification templates
+  app.post('/api/admin/init-tier-notification-templates', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user || user.subscriptionTier !== 'platform_owner') {
+        return res.status(403).json({ error: 'Platform Owner access required' });
+      }
+
+      await tierSpecificNotificationService.initializeTierNotificationTemplates();
+      res.json({ 
+        success: true, 
+        message: 'Enhanced tier-specific notification templates initialized successfully' 
+      });
+    } catch (error) {
+      console.error('Error initializing tier notification templates:', error);
+      res.status(500).json({ error: 'Failed to initialize notification templates' });
+    }
+  });
+
+  // READER TIER NOTIFICATION ENDPOINTS
+  
+  // Trigger personalized book recommendations
+  app.post('/api/notifications/reader/recommendations', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user || user.subscriptionTier !== 'reader') {
+        return res.status(403).json({ error: 'Reader tier access required' });
+      }
+
+      await tierSpecificNotificationService.triggerReaderBookRecommendations(user.id);
+      res.json({ success: true, message: 'Book recommendations notification sent' });
+    } catch (error) {
+      console.error('Error sending reader recommendations:', error);
+      res.status(500).json({ error: 'Failed to send recommendations' });
+    }
+  });
+
+  // Check reading streak
+  app.post('/api/notifications/reader/check-streak', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user || user.subscriptionTier !== 'reader') {
+        return res.status(403).json({ error: 'Reader tier access required' });
+      }
+
+      await tierSpecificNotificationService.checkReaderReadingStreak(user.id);
+      res.json({ success: true, message: 'Reading streak checked and notifications sent if applicable' });
+    } catch (error) {
+      console.error('Error checking reading streak:', error);
+      res.status(500).json({ error: 'Failed to check reading streak' });
+    }
+  });
+
+  // Book club match notification
+  app.post('/api/notifications/reader/book-club-match', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user || user.subscriptionTier !== 'reader') {
+        return res.status(403).json({ error: 'Reader tier access required' });
+      }
+
+      const { clubId } = req.body;
+      if (!clubId) {
+        return res.status(400).json({ error: 'Club ID is required' });
+      }
+
+      await tierSpecificNotificationService.notifyReaderBookClubMatch(user.id, clubId);
+      res.json({ success: true, message: 'Book club match notification sent' });
+    } catch (error) {
+      console.error('Error sending book club match notification:', error);
+      res.status(500).json({ error: 'Failed to send book club notification' });
+    }
+  });
+
+  // AUTHOR TIER NOTIFICATION ENDPOINTS
+  
+  // Trigger weekly sales analytics
+  app.post('/api/notifications/author/sales-analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user || !['author', 'self_publisher'].includes(user.subscriptionTier || '')) {
+        return res.status(403).json({ error: 'Author tier access required' });
+      }
+
+      await tierSpecificNotificationService.triggerAuthorSalesAnalytics(user.id);
+      res.json({ success: true, message: 'Sales analytics notification sent' });
+    } catch (error) {
+      console.error('Error sending sales analytics:', error);
+      res.status(500).json({ error: 'Failed to send sales analytics' });
+    }
+  });
+
+  // Market intelligence alert
+  app.post('/api/notifications/author/market-intelligence', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user || !['author', 'self_publisher'].includes(user.subscriptionTier || '')) {
+        return res.status(403).json({ error: 'Author tier access required' });
+      }
+
+      const { marketData } = req.body;
+      if (!marketData) {
+        return res.status(400).json({ error: 'Market data is required' });
+      }
+
+      await tierSpecificNotificationService.triggerMarketIntelligenceAlert(user.id, marketData);
+      res.json({ success: true, message: 'Market intelligence alert sent' });
+    } catch (error) {
+      console.error('Error sending market intelligence alert:', error);
+      res.status(500).json({ error: 'Failed to send market intelligence alert' });
+    }
+  });
+
+  // Reader demographics insight
+  app.post('/api/notifications/author/demographics', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user || !['author', 'self_publisher'].includes(user.subscriptionTier || '')) {
+        return res.status(403).json({ error: 'Author tier access required' });
+      }
+
+      await tierSpecificNotificationService.triggerReaderDemographicsInsight(user.id);
+      res.json({ success: true, message: 'Reader demographics insight sent' });
+    } catch (error) {
+      console.error('Error sending demographics insight:', error);
+      res.status(500).json({ error: 'Failed to send demographics insight' });
+    }
+  });
+
+  // PUBLISHER TIER NOTIFICATION ENDPOINTS
+  
+  // Portfolio performance report
+  app.post('/api/notifications/publisher/portfolio-performance', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user || user.subscriptionTier !== 'publisher') {
+        return res.status(403).json({ error: 'Publisher tier access required' });
+      }
+
+      await tierSpecificNotificationService.triggerPortfolioPerformanceReport(user.id);
+      res.json({ success: true, message: 'Portfolio performance report sent' });
+    } catch (error) {
+      console.error('Error sending portfolio performance report:', error);
+      res.status(500).json({ error: 'Failed to send portfolio report' });
+    }
+  });
+
+  // Author management alert
+  app.post('/api/notifications/publisher/author-management', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user || user.subscriptionTier !== 'publisher') {
+        return res.status(403).json({ error: 'Publisher tier access required' });
+      }
+
+      const { authorId, issue } = req.body;
+      if (!authorId || !issue) {
+        return res.status(400).json({ error: 'Author ID and issue are required' });
+      }
+
+      await tierSpecificNotificationService.triggerAuthorManagementAlert(user.id, authorId, issue);
+      res.json({ success: true, message: 'Author management alert sent' });
+    } catch (error) {
+      console.error('Error sending author management alert:', error);
+      res.status(500).json({ error: 'Failed to send author management alert' });
+    }
+  });
+
+  // Compliance monitoring alert
+  app.post('/api/notifications/publisher/compliance', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user || user.subscriptionTier !== 'publisher') {
+        return res.status(403).json({ error: 'Publisher tier access required' });
+      }
+
+      const { complianceData } = req.body;
+      if (!complianceData) {
+        return res.status(400).json({ error: 'Compliance data is required' });
+      }
+
+      await tierSpecificNotificationService.triggerComplianceAlert(user.id, complianceData);
+      res.json({ success: true, message: 'Compliance alert sent' });
+    } catch (error) {
+      console.error('Error sending compliance alert:', error);
+      res.status(500).json({ error: 'Failed to send compliance alert' });
+    }
+  });
+
+  // PLATFORM OWNER NOTIFICATION ENDPOINTS
+  
+  // System health alert
+  app.post('/api/notifications/platform/system-health', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user || user.subscriptionTier !== 'platform_owner') {
+        return res.status(403).json({ error: 'Platform Owner access required' });
+      }
+
+      const { component, status, metrics } = req.body;
+      if (!component || !status) {
+        return res.status(400).json({ error: 'Component and status are required' });
+      }
+
+      await tierSpecificNotificationService.triggerSystemHealthAlert(component, status, metrics || {});
+      res.json({ success: true, message: 'System health alert sent to all platform owners' });
+    } catch (error) {
+      console.error('Error sending system health alert:', error);
+      res.status(500).json({ error: 'Failed to send system health alert' });
+    }
+  });
+
+  // User growth milestone
+  app.post('/api/notifications/platform/user-growth', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user || user.subscriptionTier !== 'platform_owner') {
+        return res.status(403).json({ error: 'Platform Owner access required' });
+      }
+
+      const { userCount, growth } = req.body;
+      if (typeof userCount !== 'number' || typeof growth !== 'number') {
+        return res.status(400).json({ error: 'User count and growth percentage are required' });
+      }
+
+      await tierSpecificNotificationService.triggerUserGrowthMilestone(userCount, growth);
+      res.json({ success: true, message: 'User growth milestone notification sent to all platform owners' });
+    } catch (error) {
+      console.error('Error sending user growth notification:', error);
+      res.status(500).json({ error: 'Failed to send user growth notification' });
+    }
+  });
+
+  // Revenue milestone
+  app.post('/api/notifications/platform/revenue-milestone', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user || user.subscriptionTier !== 'platform_owner') {
+        return res.status(403).json({ error: 'Platform Owner access required' });
+      }
+
+      const { revenue } = req.body;
+      if (typeof revenue !== 'number') {
+        return res.status(400).json({ error: 'Revenue amount is required' });
+      }
+
+      await tierSpecificNotificationService.triggerRevenueMilestone(revenue);
+      res.json({ success: true, message: 'Revenue milestone notification sent to all platform owners' });
+    } catch (error) {
+      console.error('Error sending revenue milestone notification:', error);
+      res.status(500).json({ error: 'Failed to send revenue milestone notification' });
+    }
+  });
+
+  // TIER-SPECIFIC NOTIFICATION PREFERENCES AND MANAGEMENT
+  
+  // Get tier-specific notification preferences
+  app.get('/api/notifications/tier-preferences', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const preferences = await storage.getUserNotificationSettings(user.id);
+      res.json({ preferences });
+    } catch (error) {
+      console.error('Error getting tier notification preferences:', error);
+      res.status(500).json({ error: 'Failed to get notification preferences' });
+    }
+  });
+
+  // Update tier-specific notification preferences
+  app.post('/api/notifications/tier-preferences', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { preferences } = req.body;
+      if (!preferences) {
+        return res.status(400).json({ error: 'Preferences data is required' });
+      }
+
+      await storage.updateUserNotificationSettings(user.id, preferences);
+      res.json({ success: true, message: 'Notification preferences updated successfully' });
+    } catch (error) {
+      console.error('Error updating tier notification preferences:', error);
+      res.status(500).json({ error: 'Failed to update notification preferences' });
+    }
+  });
+
+  // Test tier-specific notifications (for development)
+  app.post('/api/notifications/test/tier-specific', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { notificationType, testData } = req.body;
+      
+      // Test based on user's current tier
+      switch (user.subscriptionTier) {
+        case 'reader':
+          if (notificationType === 'recommendations') {
+            await tierSpecificNotificationService.triggerReaderBookRecommendations(user.id);
+          } else if (notificationType === 'streak') {
+            await tierSpecificNotificationService.checkReaderReadingStreak(user.id);
+          }
+          break;
+          
+        case 'author':
+        case 'self_publisher':
+          if (notificationType === 'sales_analytics') {
+            await tierSpecificNotificationService.triggerAuthorSalesAnalytics(user.id);
+          } else if (notificationType === 'market_intelligence') {
+            await tierSpecificNotificationService.triggerMarketIntelligenceAlert(user.id, testData || {
+              genre: 'Mystery',
+              growthPercentage: 25,
+              opportunity: 'High demand for psychological thrillers',
+              competitorAnalysis: 'Limited high-quality content in this space',
+              recommendation: 'Consider writing in mystery/thriller genre'
+            });
+          } else if (notificationType === 'demographics') {
+            await tierSpecificNotificationService.triggerReaderDemographicsInsight(user.id);
+          }
+          break;
+          
+        case 'publisher':
+          if (notificationType === 'portfolio') {
+            await tierSpecificNotificationService.triggerPortfolioPerformanceReport(user.id);
+          } else if (notificationType === 'author_management') {
+            await tierSpecificNotificationService.triggerAuthorManagementAlert(user.id, testData?.authorId || user.id, testData?.issue || 'contract_renewal');
+          } else if (notificationType === 'compliance') {
+            await tierSpecificNotificationService.triggerComplianceAlert(user.id, testData || {
+              type: 'Content Guidelines',
+              issueCount: 3,
+              severity: 'medium',
+              dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString(),
+              requirement: 'Review flagged content for compliance'
+            });
+          }
+          break;
+          
+        case 'platform_owner':
+          if (notificationType === 'system_health') {
+            await tierSpecificNotificationService.triggerSystemHealthAlert('Database', testData?.status || 'healthy', testData?.metrics || {});
+          } else if (notificationType === 'user_growth') {
+            await tierSpecificNotificationService.triggerUserGrowthMilestone(testData?.userCount || 1250, testData?.growth || 15);
+          } else if (notificationType === 'revenue') {
+            await tierSpecificNotificationService.triggerRevenueMilestone(testData?.revenue || 25000);
+          }
+          break;
+          
+        default:
+          return res.status(400).json({ error: 'No tier-specific notifications available for your subscription level' });
+      }
+
+      res.json({ 
+        success: true, 
+        message: `Test notification sent for ${user.subscriptionTier} tier`,
+        tier: user.subscriptionTier,
+        notificationType 
+      });
+    } catch (error) {
+      console.error('Error sending test tier notification:', error);
+      res.status(500).json({ error: 'Failed to send test notification' });
+    }
+  });
+
   app.post('/api/tier-notifications', isAuthenticated, async (req, res) => {
     try {
       const { type, title, message, priority = 'medium', metadata = {} } = req.body;
