@@ -67,15 +67,17 @@ export function PersistentContinueReading({
   // Fetch last reading session
   const { data: lastSession, isLoading: sessionLoading } = useQuery({
     queryKey: ['/api/reading/last-session'],
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && !!user,
     refetchInterval: 30000, // Update every 30 seconds
+    retry: false, // Don't retry on auth errors
   });
 
   // Fetch today's progress
   const { data: todayProgress, isLoading: progressLoading } = useQuery({
     queryKey: ['/api/reading/today-progress'],
-    enabled: isAuthenticated && showTodayProgress,
+    enabled: isAuthenticated && !!user && showTodayProgress,
     refetchInterval: 60000, // Update every minute
+    retry: false, // Don't retry on auth errors
   });
 
   // Resume session mutation
@@ -142,7 +144,25 @@ export function PersistentContinueReading({
     return "📚";
   };
 
-  if (!isAuthenticated) return null;
+  if (!isAuthenticated || !user) {
+    // Show a placeholder for unauthenticated users
+    return (
+      <Card className="border-2 border-blue-200 dark:border-blue-800">
+        <CardContent className="p-6 text-center">
+          <div className="space-y-4">
+            <BookOpen className="h-12 w-12 mx-auto text-blue-600" />
+            <div>
+              <h3 className="text-lg font-semibold">Start Your Reading Journey</h3>
+              <p className="text-muted-foreground">Log in to track your reading progress and continue where you left off</p>
+            </div>
+            <Button onClick={() => window.location.href = '/api/login'}>
+              Log In to Continue
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   // Compact variant - just a button
   if (variant === 'compact') {
