@@ -1,7 +1,7 @@
 // DEPLOYMENT VERSION: 2025-06-15-v4 - Safari mobile navigation fix
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { BookOpen, Search, Bell, User, Menu, X, ChevronDown, ChevronRight } from "lucide-react";
+import { BookOpen, Search, Bell, User, Menu, X, ChevronDown, ChevronRight, Target } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { hasAccess, getUserTier, getUpgradeInfo, TIER_NAMES, TIER_COLORS, TIER_ICONS, TIER_MESSAGES } from "@/lib/subscription-utils";
 import { Lock } from "lucide-react";
@@ -67,9 +67,14 @@ export function UltraDeploymentSafeHeader() {
       key: "reading",
       label: "Reading",
       items: [
+        { path: "/reading-now", label: "📖 Reading Now", desc: "Continue your current book", priority: "high" },
         { path: "/reader-dashboard", label: "Reader Dashboard", desc: "Reader workspace" },
         { path: "/books", label: "Library", desc: "Your books and reading" },
-        { path: "/reader-gamification", label: "Reading Achievements", desc: "Goals and progress" }
+        { path: "/reading-stats", label: "📊 Goals & Streaks", desc: "Track reading progress and daily streaks", priority: "high" },
+        { path: "/reader-gamification", label: "Reading Achievements", desc: "Unlock milestones and badges" },
+        { path: "/mobile-reader", label: "📱 Mobile Reader", desc: "Optimized reading experience" },
+        { path: "/offline-library", label: "💾 Offline Reading", desc: "Download books for offline access" },
+        { path: "/reading-mood-tracker", label: "😊 Reading Mood", desc: "Track your reading mood and preferences" }
       ]
     },
     {
@@ -307,6 +312,26 @@ export function UltraDeploymentSafeHeader() {
             {isMobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
 
+          {/* Reader-Focused Quick Access - Center */}
+          <div className="flex items-center space-x-2 flex-1 justify-center">
+            <button 
+              onClick={() => navigateToPage("/reading-now")}
+              className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-green-600 hover:text-white hover:scale-105 h-10 px-4 bg-green-500 text-white border border-green-600 shadow-md"
+              title="Continue Reading Your Current Book"
+            >
+              <BookOpen className="h-4 w-4 mr-2" />
+              Reading Now
+            </button>
+            <button 
+              onClick={() => navigateToPage("/reading-stats")}
+              className="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-blue-600 hover:text-white hover:scale-105 h-10 px-3 bg-blue-500 text-white border border-blue-600 shadow-md"
+              title="View Reading Goals & Streaks"
+            >
+              <Target className="h-4 w-4 mr-1" />
+              Goals
+            </button>
+          </div>
+
           {/* Quick Access Buttons - Right Side */}
           <div className="flex items-center space-x-2">
             <button 
@@ -401,7 +426,9 @@ export function UltraDeploymentSafeHeader() {
                             }}
                             className={`w-full text-left p-2 rounded-md transition-colors group ${
                               hasAccessToFeature 
-                                ? 'hover:bg-gray-50 dark:hover:bg-gray-800' 
+                                ? item.priority === 'high' 
+                                  ? 'hover:bg-blue-50 dark:hover:bg-blue-900/30 bg-blue-25 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700' 
+                                  : 'hover:bg-gray-50 dark:hover:bg-gray-800' 
                                 : 'opacity-50 cursor-not-allowed'
                             }`}
                             data-nav-item={item.path}
@@ -411,13 +438,20 @@ export function UltraDeploymentSafeHeader() {
                             <div className="flex items-center justify-between">
                               <div className="flex items-center space-x-2">
                                 {!hasAccessToFeature && <Lock className="w-3 h-3 text-gray-400" />}
-                                <div className={`text-sm ${
+                                <div className={`text-sm font-medium ${
                                   hasAccessToFeature 
-                                    ? 'text-gray-700 dark:text-gray-100 group-hover:text-gray-900 dark:group-hover:text-white' 
+                                    ? item.priority === 'high'
+                                      ? 'text-blue-700 dark:text-blue-200 group-hover:text-blue-900 dark:group-hover:text-blue-100'
+                                      : 'text-gray-700 dark:text-gray-100 group-hover:text-gray-900 dark:group-hover:text-white' 
                                     : 'text-gray-400'
                                 }`}>
                                   {item.label}
                                 </div>
+                                {item.priority === 'high' && hasAccessToFeature && (
+                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-200">
+                                    ⭐
+                                  </span>
+                                )}
                               </div>
                               {!hasAccessToFeature && upgradeInfo && (
                                 <span className="text-xs text-blue-600 font-medium">
@@ -425,7 +459,11 @@ export function UltraDeploymentSafeHeader() {
                                 </span>
                               )}
                             </div>
-                            <div className="text-xs text-gray-600 dark:text-gray-200 mt-0.5">
+                            <div className={`text-xs mt-0.5 ${
+                              item.priority === 'high' && hasAccessToFeature
+                                ? 'text-blue-600 dark:text-blue-300 font-medium'
+                                : 'text-gray-600 dark:text-gray-200'
+                            }`}>
                               {item.desc}
                             </div>
                           </button>
