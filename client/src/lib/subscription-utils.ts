@@ -1,7 +1,8 @@
 // Subscription tier utilities for ACO system
+// Updated to use shared foundation types from schema
 export interface User {
   id: string;
-  email: string;
+  email: string | null; // Phase 1: Fixed email nullable consistency
   subscriptionTier?: string;
   isFoundingAuthor?: boolean;
   isFoundingReader?: boolean;

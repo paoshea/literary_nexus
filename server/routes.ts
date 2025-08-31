@@ -3,22 +3,8 @@ import { createServer, type Server } from "http";
 import { WebSocketServer } from "ws";
 import WebSocket from "ws";
 
-// Type definitions for user authentication
-interface AuthenticatedUser {
-  id: string;
-  email: string | null;
-  firstName?: string | null;
-  lastName?: string | null;
-  subscriptionTier?: string | null;
-  platformRole?: string | null;
-  isPlatformAdmin?: boolean | null;
-  isFoundingMember?: boolean;
-  isFoundingAuthor?: boolean | null;
-  isFoundingReader?: boolean | null;
-  foundingMemberNumber?: number | null;
-  password?: string | null;
-  stripeCustomerId?: string | null;
-}
+// Phase 1: Import unified types from shared schema
+import type { AuthenticatedUser } from "@shared/schema";
 
 // Enhanced request interface for authenticated routes
 interface AuthenticatedRequest extends Request {

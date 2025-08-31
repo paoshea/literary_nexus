@@ -305,7 +305,7 @@ export function CommunityEngagement() {
 
               {/* Posts List */}
               <div className="space-y-4">
-                {posts.map((post: CommunityPost) => (
+                {(posts as any)?.map((post: any) => (
                   <Card key={post.id} className="hover:shadow-md transition-shadow">
                     <CardContent className="pt-6">
                       <div className="space-y-4">
@@ -413,7 +413,7 @@ export function CommunityEngagement() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
-                    {trendingTopics.map((topic: any, index: number) => (
+                    {(trendingTopics as any)?.map((topic: any, index: number) => (
                       <div key={index} className="flex items-center justify-between">
                         <span className="text-sm">#{topic.tag}</span>
                         <Badge variant="outline">{topic.count}</Badge>
@@ -453,7 +453,7 @@ export function CommunityEngagement() {
 
         <TabsContent value="clubs" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {bookClubs.map((club: BookClub) => (
+            {(bookClubs as any)?.map((club: any) => (
               <Card key={club.id} className="hover:shadow-md transition-shadow">
                 <CardHeader>
                   <div className="flex items-start gap-3">

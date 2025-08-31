@@ -3370,6 +3370,109 @@ export const insertPublishedStoryViewSchema = createInsertSchema(publishedStoryV
 export type UpsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
+// Phase 1: Foundation Layer - Unified User Type Definitions
+// Resolves email: string|null conflicts across codebase
+export interface AuthenticatedUser {
+  id: string;
+  email: string | null;
+  password?: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  profileImageUrl: string | null;
+  primaryOrganizationId: number | null;
+  platformRole: string | null;
+  isPlatformAdmin: boolean | null;
+  isAuthor: boolean | null;
+  stripeCustomerId: string | null;
+  stripeSubscriptionId: string | null;
+  subscriptionTier: string | null;
+  openaiApiKey: string | null;
+  anthropicApiKey: string | null;
+  deepseekApiKey: string | null;
+  preferredAiProvider: string | null;
+  aiUsageEnabled: boolean | null;
+  isFoundingAuthor: boolean | null;
+  isFoundingReader: boolean | null;
+  foundingMemberNumber: number | null;
+  lifetimeMembership: boolean | null;
+  emailNotifications: boolean | null;
+  createdAt: Date | null;
+  updatedAt: Date | null;
+}
+
+// Standardized API Response Wrapper
+export interface ApiResponse<T = unknown> {
+  data: T;
+  status: 'success' | 'error';
+  message?: string;
+  timestamp?: string;
+}
+
+// Generic list response for paginated data
+export interface ListResponse<T = unknown> {
+  data: T[];
+  total: number;
+  page: number;
+  limit: number;
+  hasMore: boolean;
+}
+
+// Standardized error response
+export interface ApiError {
+  message: string;
+  code?: string;
+  details?: Record<string, unknown>;
+}
+
+// Phase 1: Database Entity Types - Additional needed interfaces
+export interface ContentValidation {
+  isAuthentic: boolean;
+  confidence: number;
+  flags: string[];
+}
+
+// Sparkle Effect Props for components
+export interface SparkleEffectProps {
+  isActive: boolean;
+  duration: number;
+  particleCount: number;
+  colors: string[];
+}
+
+// Community engagement data structures
+export interface PostData {
+  id: string;
+  title: string;
+  content: string;
+  author: string;
+  likes: number;
+  comments: number;
+  timestamp: string;
+}
+
+export interface TrendingTopic {
+  id: string;
+  name: string;
+  count: number;
+  trend: 'up' | 'down' | 'stable';
+}
+
+export interface BookClub {
+  id: string;
+  name: string;
+  members: number;
+  currentBook: string;
+  nextMeeting: string;
+}
+
+export interface LeaderboardEntry {
+  id: string;
+  name: string;
+  score: number;
+  rank: number;
+  avatar?: string;
+}
+
 // Referral System Tables
 export const referralCodes = pgTable("referral_codes", {
   id: serial("id").primaryKey(),

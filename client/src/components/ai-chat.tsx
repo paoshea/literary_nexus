@@ -386,7 +386,6 @@ export default function AiChat({ personality }: AiChatProps) {
       {/* Visual Effects */}
       <SparkleEffect 
         isActive={showSparkles}
-        origin={sparkleOrigin}
         duration={2000}
         particleCount={20}
         colors={['#3b82f6', '#8b5cf6', '#06b6d4', '#10b981']}

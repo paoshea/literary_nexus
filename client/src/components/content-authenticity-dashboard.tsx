@@ -29,11 +29,7 @@ import {
   BarChart3
 } from "lucide-react";
 
-interface ContentValidation {
-  isAuthentic: boolean;
-  confidence: number;
-  flags: string[];
-}
+import type { ContentValidation } from "@shared/schema";
 
 interface CommunityMetrics {
   totalContent: number;
