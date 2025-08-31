@@ -1,5 +1,6 @@
 import { useAuth } from "@/hooks/useAuth";
 import { getUserTier } from "@/lib/subscription-utils";
+import type { WritingStats, BookWithProgress } from "@shared/schema";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -29,13 +30,13 @@ export default function WriterDashboard() {
   const userTier = getUserTier(user);
 
   // Fetch writing stats
-  const { data: writingStats } = useQuery({
+  const { data: writingStats } = useQuery<WritingStats>({
     queryKey: ['/api/writing/stats'],
     enabled: !!user
   });
 
   // Fetch user books
-  const { data: books = [] } = useQuery({
+  const { data: books = [] } = useQuery<BookWithProgress[]>({
     queryKey: ['/api/author/books'],
     enabled: !!user
   });

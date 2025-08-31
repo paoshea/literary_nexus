@@ -69,7 +69,7 @@ export default function SubscriptionStatusCard({
                 <Crown className="h-3 w-3 inline mr-1" />
                 {tierInfo.name}
               </div>
-              {subscription && (subscription as any).status === 'active' && (
+              {subscription && (subscription as any)?.status === 'active' && (
                 <Badge variant="default" className="h-5">
                   <CheckCircle className="h-3 w-3 mr-1" />
                   Active

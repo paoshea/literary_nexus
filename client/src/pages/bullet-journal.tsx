@@ -9,6 +9,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
 import { getUserTier } from "@/lib/subscription-utils";
+import { useToast } from "@/hooks/use-toast";
+import type { BulletJournalReflection } from "@shared/schema";
 import { 
   BookOpen, 
   Target, 
@@ -70,6 +72,7 @@ export default function BulletJournal() {
   const { user } = useAuth();
   const userTier = user ? getUserTier(user) : 'free';
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   
   const [activeTab, setActiveTab] = useState('journal');
   const [newEntry, setNewEntry] = useState('');
@@ -135,7 +138,7 @@ export default function BulletJournal() {
   const createEntryMutation = useMutation({
     mutationFn: (data: any) => {
       console.log('Creating entry:', data);
-      return apiRequest('POST', '/api/bullet-journal/entries', data);
+      return apiRequest('/api/bullet-journal/entries', 'POST', data);
     },
     onSuccess: (data) => {
       console.log('Entry created successfully:', data);
@@ -159,7 +162,7 @@ export default function BulletJournal() {
   const deleteEntryMutation = useMutation({
     mutationFn: (entryId: number) => {
       console.log('Deleting entry:', entryId);
-      return apiRequest('DELETE', `/api/bullet-journal/entries/${entryId}`);
+      return apiRequest(`/api/bullet-journal/entries/${entryId}`, 'DELETE');
     },
     onSuccess: () => {
       console.log('Entry deleted successfully');
@@ -173,7 +176,7 @@ export default function BulletJournal() {
   const toggleEntryFavoriteMutation = useMutation({
     mutationFn: (data: { entryId: number; isFavorite: boolean }) => {
       console.log('Toggling entry favorite:', data);
-      return apiRequest('PATCH', `/api/bullet-journal/entries/${data.entryId}`, { isFavorite: data.isFavorite });
+      return apiRequest(`/api/bullet-journal/entries/${data.entryId}`, 'PATCH', { isFavorite: data.isFavorite });
     },
     onSuccess: () => {
       console.log('Entry favorite toggled successfully');

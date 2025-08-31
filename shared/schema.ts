@@ -1514,6 +1514,7 @@ export const readingSessionParticipants = pgTable("reading_session_participants"
   joinedAt: timestamp("joined_at").defaultNow(),
   leftAt: timestamp("left_at"),
   isOnline: boolean("is_online").default(true),
+  isActive: boolean("is_active").default(true), // Phase 1: Add missing isActive column
   connectionId: varchar("connection_id"),
   lastSeen: timestamp("last_seen").defaultNow(),
 }, (table) => [
@@ -3406,6 +3407,36 @@ export interface ApiResponse<T = unknown> {
   status: 'success' | 'error';
   message?: string;
   timestamp?: string;
+}
+
+// API Response Types for common endpoints
+export interface WritingStats {
+  totalWords: number;
+  wordsThisMonth: number;
+  booksInProgress: number;
+  chaptersCompleted: number;
+  currentStreak: number;
+  longestStreak: number;
+}
+
+export interface BookWithProgress {
+  id: number;
+  title: string;
+  description?: string;
+  authorId: string;
+  status: string;
+  visibility: string;
+  category?: string;
+  totalWords?: number;
+  progress?: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface BulletJournalReflection {
+  aiReflection: string;
+  insights: string[];
+  suggestions: string[];
 }
 
 // Generic list response for paginated data

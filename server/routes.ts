@@ -8,7 +8,7 @@ import type { AuthenticatedUser } from "@shared/schema";
 
 // Enhanced request interface for authenticated routes
 interface AuthenticatedRequest extends Request {
-  user: AuthenticatedUser;
+  user?: AuthenticatedUser;
 }
 
 // Enhanced session interface for proper typing
@@ -25,6 +25,11 @@ declare module 'express-session' {
 function getAuthenticatedUser(req: Request): AuthenticatedUser | null {
   const user = req.user as AuthenticatedUser;
   return user && user.id ? user : null;
+}
+
+// Type guard for AuthenticatedRequest
+function isAuthenticatedRequest(req: Request): req is AuthenticatedRequest {
+  return req.user && typeof (req.user as any).id === 'string';
 }
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, isAuthenticatedWithBypass } from "./replitAuth";
