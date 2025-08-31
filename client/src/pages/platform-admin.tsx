@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { z } from "zod";
 import { Building2, Users, BookOpen, DollarSign, Plus, Settings, TrendingUp, Calendar, Eye, MousePointer, Activity, Clock, Sparkles, Shield, Database, Target } from "lucide-react";
+import type { FoundingMembersData } from "@shared/schema";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell } from "recharts";
@@ -33,7 +34,7 @@ type CreateOrganizationForm = z.infer<typeof createOrganizationSchema>;
 
 // Modal Components for Drill-Down Views
 function ActiveUsersModal() {
-  const { data: activeUsers } = useQuery<any>({
+  const { data: activeUsers } = useQuery<any[]>({
     queryKey: ["/api/platform-admin/active-users-detail"],
   });
 
@@ -454,7 +455,7 @@ export default function PlatformAdmin() {
     queryKey: ["/api/admin/emoji-analytics"],
   });
 
-  const { data: foundingMembersData } = useQuery({
+  const { data: foundingMembersData } = useQuery<FoundingMembersData>({
     queryKey: ["/api/admin/founding-members-analytics"],
   });
 

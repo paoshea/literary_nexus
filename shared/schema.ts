@@ -1703,6 +1703,7 @@ export const readingSessions = pgTable("reading_sessions", {
   annotationsCreated: integer("annotations_created").default(0),
   deviceType: varchar("device_type"), // 'desktop', 'tablet', 'mobile'
   readingEnvironment: jsonb("reading_environment"), // font size, theme, etc.
+  isActive: boolean("is_active").default(true), // Phase 1: Add missing isActive column
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -3437,6 +3438,62 @@ export interface BulletJournalReflection {
   aiReflection: string;
   insights: string[];
   suggestions: string[];
+}
+
+// Platform Admin Data Interfaces
+export interface FoundingMembersData {
+  engagement?: {
+    weeklyActive?: number;
+    recentLogins?: Array<{
+      userId: string;
+      email: string;
+      lastLogin: string;
+    }>;
+  };
+  allMembers?: Array<{
+    id: string;
+    foundingMemberNumber: number;
+    firstName: string;
+    lastName: string;
+    email: string;
+    type: string;
+    enrolledAt: string;
+    lastLogin?: string;
+    status: string;
+  }>;
+  totalReactions?: number;
+  activeReactors?: number;
+  engagementRate?: number;
+  dailyAverage?: number;
+  topEmojis?: Array<{
+    emoji: string;
+    count: number;
+  }>;
+  dailyTrends?: Array<{
+    date: string;
+    count: number;
+  }>;
+}
+
+// Session Summary Data Interface
+export interface SessionSummaryData {
+  bookTitle?: string;
+  bookAuthor?: string;
+  duration?: number;
+  pagesRead?: number;
+  wordsRead?: number;
+  averageWPM?: number;
+  goalMet?: boolean;
+  chapterProgress?: {
+    current: number;
+    total: number;
+  };
+}
+
+// Tag Intelligence Response Interface
+export interface TagIntelligenceResponse {
+  appliedTags?: string[];
+  suggestions?: string[];
 }
 
 // Generic list response for paginated data

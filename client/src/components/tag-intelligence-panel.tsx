@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { Slider } from '@/components/ui/slider';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
+import type { TagIntelligenceResponse } from '@shared/schema';
 import { 
   Sparkles, 
   Tags, 
@@ -82,13 +83,10 @@ export function TagIntelligencePanel({
   // Get AI-powered tag suggestions
   const { data: suggestions, isLoading: suggestionsLoading, refetch: refetchSuggestions } = useQuery({
     queryKey: ['/api/tags/suggestions', analysisContent, contentType, existingTags],
-    queryFn: () => apiRequest('/api/tags/suggestions', {
-      method: 'POST',
-      body: JSON.stringify({
-        content: analysisContent,
-        contentType,
-        existingTags
-      })
+    queryFn: () => apiRequest('/api/tags/suggestions', 'POST', {
+      content: analysisContent,
+      contentType,
+      existingTags
     }),
     enabled: analysisContent.length > 20
   });
@@ -96,47 +94,43 @@ export function TagIntelligencePanel({
   // Get personalized tag recommendations
   const { data: recommendations, isLoading: recommendationsLoading } = useQuery({
     queryKey: ['/api/tags/recommendations'],
-    queryFn: () => apiRequest('/api/tags/recommendations?limit=15')
+    queryFn: () => apiRequest('/api/tags/recommendations?limit=15', 'GET')
   });
 
   // Get content analysis if contentId is provided
   const { data: analysis, isLoading: analysisLoading } = useQuery({
     queryKey: ['/api/tags/analyze-content', contentId, contentType],
-    queryFn: () => apiRequest('/api/tags/analyze-content', {
-      method: 'POST',
-      body: JSON.stringify({ contentId, contentType })
-    }),
+    queryFn: () => apiRequest('/api/tags/analyze-content', 'POST', { contentId, contentType }),
     enabled: !!contentId
   });
 
   // Get tag analytics
   const { data: analytics, isLoading: analyticsLoading } = useQuery({
     queryKey: ['/api/tags/analytics'],
-    queryFn: () => apiRequest('/api/tags/analytics')
+    queryFn: () => apiRequest('/api/tags/analytics', 'GET')
   });
 
   // Get tag clusters
   const { data: clusters, isLoading: clustersLoading } = useQuery({
     queryKey: ['/api/tags/clusters'],
-    queryFn: () => apiRequest('/api/tags/clusters')
+    queryFn: () => apiRequest('/api/tags/clusters', 'GET')
   });
 
   // Auto-tag mutation
   const autoTagMutation = useMutation({
-    mutationFn: () => apiRequest('/api/tags/auto-tag', {
-      method: 'POST',
-      body: JSON.stringify({
-        contentId,
-        contentType,
-        confidenceThreshold
-      })
+    mutationFn: () => apiRequest('/api/tags/auto-tag', 'POST', {
+      contentId,
+      contentType,
+      confidenceThreshold
     }),
-    onSuccess: (data) => {
-      toast({
-        title: 'Auto-tagging Complete',
-        description: `Applied ${data.appliedTags.length} tags automatically`
-      });
-      onTagsUpdated?.(data.appliedTags);
+    onSuccess: (data: TagIntelligenceResponse) => {
+      if (data.appliedTags) {
+        toast({
+          title: 'Auto-tagging Complete',
+          description: `Applied ${data.appliedTags.length} tags automatically`
+        });
+        onTagsUpdated?.(data.appliedTags);
+      }
       queryClient.invalidateQueries({ queryKey: ['/api/tags'] });
     },
     onError: () => {

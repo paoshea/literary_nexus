@@ -5533,6 +5533,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/subscription/user-tier', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const user = req.user;
+      if (!user) {
+        return res.status(401).json({ success: false, error: 'User not authenticated' });
+      }
       const subscription = await subscriptionBackend.getUserSubscription(user.id);
       const currentTier = user.subscriptionTier || 'free';
       
@@ -5553,6 +5556,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { resourceType, amount = 1 } = req.body;
       const user = req.user;
+      
+      if (!user) {
+        return res.status(401).json({ success: false, error: 'User not authenticated' });
+      }
       
       if (!resourceType) {
         return res.status(400).json({ success: false, error: 'Resource type is required' });
