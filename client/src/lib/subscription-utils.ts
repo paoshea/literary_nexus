@@ -1,14 +1,8 @@
 // Subscription tier utilities for ACO system
 // Updated to use shared foundation types from schema
-export interface User {
-  id: string;
-  email: string | null; // Phase 1: Fixed email nullable consistency
-  subscriptionTier?: string;
-  isFoundingAuthor?: boolean;
-  isFoundingReader?: boolean;
-  lifetimeMembership?: boolean;
-  foundingMemberNumber?: number;
-}
+import type { AuthenticatedUser } from '@shared/schema';
+
+export type User = AuthenticatedUser;
 
 export type SubscriptionTier = 'free' | 'reader' | 'author' | 'self_publisher' | 'publisher' | 'platform_owner';
 
@@ -402,7 +396,7 @@ export const FEATURE_ACCESS: Record<string, SubscriptionTier> = {
   '/docs/COMMUNITY.md': 'free'
 };
 
-export function getUserTier(user: User | null): SubscriptionTier {
+export function getUserTier(user: User | null | undefined): SubscriptionTier {
   if (!user) return 'free';
   
   // Platform Owner check from database platform_role field

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { getUserTier, TIER_COLORS, TIER_ICONS, TIER_MESSAGES } from '@/lib/subscription-utils';
 import { useAuth } from '@/hooks/useAuth';
+import type { AuthenticatedUser } from '@shared/schema';
 
 interface TierCelebrationProps {
   trigger?: boolean;

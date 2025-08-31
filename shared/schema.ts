@@ -3434,6 +3434,7 @@ export interface ContentValidation {
 // Sparkle Effect Props for components
 export interface SparkleEffectProps {
   isActive: boolean;
+  origin?: { x: number; y: number };
   duration: number;
   particleCount: number;
   colors: string[];
@@ -3457,7 +3458,7 @@ export interface TrendingTopic {
   trend: 'up' | 'down' | 'stable';
 }
 
-export interface BookClub {
+export interface CommunityBookClub {
   id: string;
   name: string;
   members: number;

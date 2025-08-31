@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { getUserTier, getNextTier, TIER_INFO } from '@/lib/subscription-utils';
+import type { AuthenticatedUser } from '@shared/schema';
 
 interface ContextualUpgradePromptProps {
   feature: string;
