@@ -430,7 +430,7 @@ export function EnhancedChapterCreation({
                               key={align.id}
                               onClick={() => setNewChapter({
                                 ...newChapter,
-                                style: { ...newChapter.style, textAlign: align.id as any }
+                                style: { ...newChapter.style, textAlign: align.id as "left" | "center" | "right" }
                               })}
                               className={cn(
                                 "p-2 border rounded transition-colors",
@@ -452,7 +452,7 @@ export function EnhancedChapterCreation({
                         value={newChapter.style?.fontSize || 'medium'}
                         onValueChange={(value) => setNewChapter({
                           ...newChapter,
-                          style: { ...newChapter.style, fontSize: value as any }
+                          style: { ...newChapter.style, fontSize: value as "small" | "medium" | "large" }
                         })}
                       >
                         <SelectTrigger>

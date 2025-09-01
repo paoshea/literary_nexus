@@ -74,7 +74,7 @@ export default function ContentAuthenticityDashboard() {
         contentId: parseInt(contentId),
         contentType
       });
-      return response as ContentValidation;
+      return response as unknown as ContentValidation;
     },
     onSuccess: (data: ContentValidation) => {
       toast({
