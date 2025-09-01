@@ -257,7 +257,7 @@ export default function AiChat({ personality }: AiChatProps) {
                   {formatResponseTime((stats as any).averageResponseTime)} avg
                 </div>
               </div>
-            ) as React.ReactNode}
+            )}
           </div>
         </CardHeader>
         <CardContent className="space-y-3 md:space-y-4">
@@ -387,7 +387,6 @@ export default function AiChat({ personality }: AiChatProps) {
       <SparkleEffect 
         isActive={showSparkles}
         duration={2000}
-        particleCount={20}
         colors={['#3b82f6', '#8b5cf6', '#06b6d4', '#10b981']}
       />
       

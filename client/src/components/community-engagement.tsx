@@ -358,7 +358,7 @@ export function CommunityEngagement() {
 
                         {post.tags.length > 0 && (
                           <div className="flex gap-2">
-                            {post.tags.map((tag, index) => (
+                            {post.tags.map((tag: string, index: number) => (
                               <Badge key={index} variant="outline">
                                 #{tag}
                               </Badge>
