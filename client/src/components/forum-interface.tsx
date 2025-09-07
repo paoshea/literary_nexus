@@ -79,6 +79,11 @@ interface CreatePostForm {
   bookId: number;
 }
 
+interface Book {
+  id: number;
+  title: string;
+}
+
 interface CreateReplyForm {
   content: string;
   postId: number;
@@ -113,28 +118,27 @@ export function ForumInterface({ bookId, showBookSelection = false, hideHeader =
   ];
 
   // Get user's books for post creation
-  const { data: userBooks = [] } = useQuery({
+  const { data: userBooks = [] } = useQuery<Book[]>({
     queryKey: ["/api/user/books"],
     enabled: showBookSelection,
+    queryFn: () => apiRequest<Book[]>("GET", "/api/user/books"),
   });
 
   // Get forum posts
-  const { data: forumPosts = [], isLoading: postsLoading } = useQuery({
+  const { data: forumPosts = [], isLoading: postsLoading } = useQuery<ForumPost[]>({
     queryKey: ["/api/forum/posts", bookId],
-    queryFn: async () => {
+    queryFn: () => {
       const url = bookId ? `/api/forum/posts?bookId=${bookId}` : "/api/forum/posts";
-      const response = await apiRequest("GET", url);
-      return response.json();
+      return apiRequest<ForumPost[]>("GET", url);
     },
   });
 
   // Get replies for selected post
-  const { data: postReplies = [] } = useQuery({
+  const { data: postReplies = [] } = useQuery<ForumReply[]>({
     queryKey: ["/api/forum/replies", selectedPost],
     enabled: !!selectedPost,
-    queryFn: async () => {
-      const response = await apiRequest("GET", `/api/forum/posts/${selectedPost}/replies`);
-      return response.json();
+    queryFn: () => {
+      return apiRequest<ForumReply[]>("GET", `/api/forum/posts/${selectedPost}/replies`);
     },
   });
 

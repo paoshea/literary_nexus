@@ -37,22 +37,20 @@ export default function TagRecommendationCarousel({
   const queryClient = useQueryClient();
 
   // Fetch personalized recommendations
-  const { data: recommendations, isLoading } = useQuery({
+  const { data: recommendationData, isLoading } = useQuery<{ recommendations: TagRecommendation[] }>({
     queryKey: ['/api/tags/recommendations', contentType, contentId],
-    queryFn: () => apiRequest(`/api/tags/recommendations?contentType=${contentType}${contentId ? `&contentId=${contentId}` : ''}`),
+    queryFn: () => apiRequest('GET', `/api/tags/recommendations?contentType=${contentType}${contentId ? `&contentId=${contentId}` : ''}`),
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
+  const recommendations = recommendationData?.recommendations;
 
   // Apply tag mutation
   const applyTagMutation = useMutation({
     mutationFn: (tag: string) => 
-      apiRequest('/api/tags/apply', {
-        method: 'POST',
-        body: JSON.stringify({
-          contentId,
-          contentType,
-          tag
-        })
+      apiRequest('POST', '/api/tags/apply', {
+        contentId,
+        contentType,
+        tag
       }),
     onSuccess: (_, tag) => {
       toast({
@@ -72,17 +70,17 @@ export default function TagRecommendationCarousel({
   });
 
   const handlePrevious = () => {
-    if (recommendations?.recommendations) {
+    if (recommendations) {
       setCurrentIndex(prev => 
-        prev === 0 ? Math.max(0, recommendations.recommendations.length - maxVisible) : prev - 1
+        prev === 0 ? Math.max(0, recommendations.length - maxVisible) : prev - 1
       );
     }
   };
 
   const handleNext = () => {
-    if (recommendations?.recommendations) {
+    if (recommendations) {
       setCurrentIndex(prev => 
-        prev >= recommendations.recommendations.length - maxVisible ? 0 : prev + 1
+        prev >= recommendations.length - maxVisible ? 0 : prev + 1
       );
     }
   };
@@ -147,7 +145,7 @@ export default function TagRecommendationCarousel({
     );
   }
 
-  if (!recommendations?.recommendations || recommendations.recommendations.length === 0) {
+  if (!recommendations || recommendations.length === 0) {
     return (
       <Card className="w-full">
         <CardContent className="p-6">
@@ -163,7 +161,7 @@ export default function TagRecommendationCarousel({
     );
   }
 
-  const visibleRecommendations = recommendations.recommendations.slice(
+  const visibleRecommendations = recommendations.slice(
     currentIndex, 
     currentIndex + maxVisible
   );
@@ -179,7 +177,7 @@ export default function TagRecommendationCarousel({
             </p>
           </div>
           
-          {recommendations.recommendations.length > maxVisible && (
+          {recommendations.length > maxVisible && (
             <div className="flex items-center space-x-2">
               <Button
                 variant="outline"
@@ -194,7 +192,7 @@ export default function TagRecommendationCarousel({
                 variant="outline"
                 size="sm"
                 onClick={handleNext}
-                disabled={currentIndex >= recommendations.recommendations.length - maxVisible}
+                disabled={currentIndex >= recommendations.length - maxVisible}
                 className="h-8 w-8 p-0"
               >
                 <ChevronRight className="h-4 w-4" />
@@ -271,11 +269,11 @@ export default function TagRecommendationCarousel({
           ))}
         </div>
 
-        {recommendations.recommendations.length > maxVisible && (
+        {recommendations.length > maxVisible && (
           <div className="flex justify-center mt-6">
             <div className="flex space-x-1">
               {Array.from({ 
-                length: Math.ceil(recommendations.recommendations.length / maxVisible) 
+                length: Math.ceil(recommendations.length / maxVisible)
               }).map((_, i) => (
                 <button
                   key={i}

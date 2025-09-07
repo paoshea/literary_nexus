@@ -208,7 +208,7 @@ export class AIPersonalitiesEngine {
       
     } catch (error) {
       console.error('Error creating personality:', error);
-      throw new Error(`Failed to create personality: ${error.message}`);
+      throw new Error(`Failed to create personality: ${(error as Error).message}`);
     }
   }
   
@@ -236,7 +236,7 @@ export class AIPersonalitiesEngine {
       
     } catch (error) {
       console.error('Error creating personality from template:', error);
-      throw new Error(`Failed to create personality from template: ${error.message}`);
+      throw new Error(`Failed to create personality from template: ${(error as Error).message}`);
     }
   }
   
@@ -280,7 +280,7 @@ User's Latest Message: ${userMessage}`
         }]
       });
       
-      const assistantResponse = response.content[0].text;
+      const assistantResponse = response.content[0].type === 'text' ? response.content[0].text : '';
       
       // Store conversation
       await this.storeConversation(context.personalityId, context.userId, context.contextType, {
@@ -303,7 +303,7 @@ User's Latest Message: ${userMessage}`
       
     } catch (error) {
       console.error('Error generating personality response:', error);
-      throw new Error(`Failed to generate response: ${error.message}`);
+      throw new Error(`Failed to generate response: ${(error as Error).message}`);
     }
   }
   
@@ -344,7 +344,8 @@ ${feedback.suggestions ? `Suggestions: ${feedback.suggestions.join(', ')}` : ''}
         }]
       });
       
-      const improvements = JSON.parse(response.content[0].text);
+      const improvementsText = response.content[0].type === 'text' ? response.content[0].text : '{}';
+      const improvements = JSON.parse(improvementsText);
       
       // Store learning data
       await db.insert(personalityLearningData).values({
@@ -390,18 +391,19 @@ ${feedback.suggestions ? `Suggestions: ${feedback.suggestions.join(', ')}` : ''}
       const totalConversations = conversations.length;
       const satisfactionRatings = conversations
         .filter(c => c.satisfactionScore)
-        .map(c => c.satisfactionScore);
+        .map((c: typeof personalityConversations.$inferSelect) => c.satisfactionScore);
       
       const averageSatisfaction = satisfactionRatings.length > 0 
-        ? satisfactionRatings.reduce((a, b) => a! + b!, 0)! / satisfactionRatings.length 
+        ? satisfactionRatings.reduce((a: number, b: number | null) => a! + b!, 0)! / satisfactionRatings.length
         : 0;
       
-      const contextTypes = conversations.reduce((acc, conv) => {
-        acc[conv.contextType || 'general'] = (acc[conv.contextType || 'general'] || 0) + 1;
+      const contextTypes = conversations.reduce((acc: Record<string, number>, conv: typeof personalityConversations.$inferSelect) => {
+        const contextType = conv.contextType || 'general';
+        acc[contextType] = (acc[contextType] || 0) + 1;
         return acc;
       }, {} as Record<string, number>);
       
-      const learningInsights = learningData.map(ld => ({
+      const learningInsights = learningData.map((ld: typeof personalityLearningData.$inferSelect) => ({
         type: ld.learningType,
         insights: ld.processedInsights,
         createdAt: ld.createdAt
@@ -469,7 +471,7 @@ CONVERSATION STYLE:
 Always respond in character, maintaining these traits and characteristics consistently. Adapt your responses to match your personality profile while being helpful and engaging.`;
   }
   
-  private async storeConversation(personalityId: number, userId: string, contextType: string, conversation: any): Promise<void> {
+  private async storeConversation(personalityId: number, userId: string, contextType: string, conversation: { userMessage: string, assistantResponse: string, timestamp: string }): Promise<void> {
     try {
       await db.insert(personalityConversations).values({
         personalityId,
@@ -486,7 +488,7 @@ Always respond in character, maintaining these traits and characteristics consis
     }
   }
   
-  private async processLearningData(personalityId: number, interactionData: any): Promise<void> {
+  private async processLearningData(personalityId: number, interactionData: { userMessage: string, assistantResponse: string, context: string, satisfaction: number | null }): Promise<void> {
     try {
       await db.insert(personalityLearningData).values({
         personalityId,
@@ -498,7 +500,7 @@ Always respond in character, maintaining these traits and characteristics consis
     }
   }
   
-  private async applyPersonalityImprovements(personalityId: number, improvements: any): Promise<void> {
+  private async applyPersonalityImprovements(personalityId: number, improvements: Partial<AIPersonalityConfig>): Promise<void> {
     try {
       const [personality] = await db.select()
         .from(aiPersonalities)

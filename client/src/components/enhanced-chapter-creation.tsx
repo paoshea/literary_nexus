@@ -428,10 +428,15 @@ export function EnhancedChapterCreation({
                           return (
                             <button
                               key={align.id}
-                              onClick={() => setNewChapter({
-                                ...newChapter,
-                                style: { ...newChapter.style, textAlign: align.id as "left" | "center" | "right" }
-                              })}
+                              onClick={() => setNewChapter(prev => ({
+                                ...prev,
+                                style: {
+                                  fontSize: prev.style?.fontSize || 'medium',
+                                  backgroundColor: prev.style?.backgroundColor || '#ffffff',
+                                  textColor: prev.style?.textColor || '#000000',
+                                  textAlign: align.id as 'left' | 'center' | 'right',
+                                }
+                              }))}
                               className={cn(
                                 "p-2 border rounded transition-colors",
                                 newChapter.style?.textAlign === align.id
@@ -450,10 +455,15 @@ export function EnhancedChapterCreation({
                       <Label>Font Size</Label>
                       <Select
                         value={newChapter.style?.fontSize || 'medium'}
-                        onValueChange={(value) => setNewChapter({
-                          ...newChapter,
-                          style: { ...newChapter.style, fontSize: value as "small" | "medium" | "large" }
-                        })}
+                        onValueChange={(value) => setNewChapter(prev => ({
+                          ...prev,
+                          style: {
+                            textAlign: prev.style?.textAlign || 'left',
+                            backgroundColor: prev.style?.backgroundColor || '#ffffff',
+                            textColor: prev.style?.textColor || '#000000',
+                            fontSize: value as 'small' | 'medium' | 'large',
+                          }
+                        }))}
                       >
                         <SelectTrigger>
                           <SelectValue />
@@ -477,18 +487,28 @@ export function EnhancedChapterCreation({
                           id="bg-color"
                           type="color"
                           value={newChapter.style?.backgroundColor || '#ffffff'}
-                          onChange={(e) => setNewChapter({
-                            ...newChapter,
-                            style: { ...newChapter.style, backgroundColor: e.target.value }
-                          })}
+                          onChange={(e) => setNewChapter(prev => ({
+                            ...prev,
+                            style: {
+                              textAlign: prev.style?.textAlign || 'left',
+                              fontSize: prev.style?.fontSize || 'medium',
+                              textColor: prev.style?.textColor || '#000000',
+                              backgroundColor: e.target.value,
+                            }
+                          }))}
                           className="w-12 h-8 border rounded"
                         />
                         <Input
                           value={newChapter.style?.backgroundColor || '#ffffff'}
-                          onChange={(e) => setNewChapter({
-                            ...newChapter,
-                            style: { ...newChapter.style, backgroundColor: e.target.value }
-                          })}
+                          onChange={(e) => setNewChapter(prev => ({
+                            ...prev,
+                            style: {
+                              textAlign: prev.style?.textAlign || 'left',
+                              fontSize: prev.style?.fontSize || 'medium',
+                              textColor: prev.style?.textColor || '#000000',
+                              backgroundColor: e.target.value,
+                            }
+                          }))}
                           placeholder="#ffffff"
                         />
                       </div>
@@ -501,18 +521,28 @@ export function EnhancedChapterCreation({
                           id="text-color"
                           type="color"
                           value={newChapter.style?.textColor || '#000000'}
-                          onChange={(e) => setNewChapter({
-                            ...newChapter,
-                            style: { ...newChapter.style, textColor: e.target.value }
-                          })}
+                          onChange={(e) => setNewChapter(prev => ({
+                            ...prev,
+                            style: {
+                              textAlign: prev.style?.textAlign || 'left',
+                              fontSize: prev.style?.fontSize || 'medium',
+                              backgroundColor: prev.style?.backgroundColor || '#ffffff',
+                              textColor: e.target.value,
+                            }
+                          }))}
                           className="w-12 h-8 border rounded"
                         />
                         <Input
                           value={newChapter.style?.textColor || '#000000'}
-                          onChange={(e) => setNewChapter({
-                            ...newChapter,
-                            style: { ...newChapter.style, textColor: e.target.value }
-                          })}
+                          onChange={(e) => setNewChapter(prev => ({
+                            ...prev,
+                            style: {
+                              textAlign: prev.style?.textAlign || 'left',
+                              fontSize: prev.style?.fontSize || 'medium',
+                              backgroundColor: prev.style?.backgroundColor || '#ffffff',
+                              textColor: e.target.value,
+                            }
+                          }))}
                           placeholder="#000000"
                         />
                       </div>

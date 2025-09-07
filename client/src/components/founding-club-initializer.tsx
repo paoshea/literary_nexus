@@ -23,9 +23,7 @@ export function FoundingClubInitializer() {
   const queryClient = useQueryClient();
 
   const initializeClubMutation = useMutation({
-    mutationFn: () => apiRequest('/api/book-clubs/initialize-founding-club', {
-      method: 'POST'
-    }),
+    mutationFn: () => apiRequest('POST', '/api/book-clubs/initialize-founding-club'),
     onSuccess: () => {
       setIsInitialized(true);
       queryClient.invalidateQueries({ queryKey: ['/api/book-clubs'] });

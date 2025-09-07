@@ -30,13 +30,21 @@ import {
 import { TouchButton } from './touch-optimized-controls';
 import { MobileResponsiveLayout, MobileBookCard, MobileGrid } from './mobile-responsive-layout';
 import { useMobileDetection } from '@/hooks/useMobileDetection';
+import { BookWithReadingProgress } from '@shared/schema';
+
+interface DashboardData {
+  totalWords: number;
+  booksPublished: number;
+  currentStreak: number;
+  totalRevenue: number;
+}
 
 // Mobile-optimized Dashboard
 export function MobileDashboard() {
   const { isMobile } = useMobileDetection();
   const [activeTab, setActiveTab] = useState('overview');
 
-  const { data: dashboardData, isLoading } = useQuery({
+  const { data: dashboardData, isLoading } = useQuery<DashboardData>({
     queryKey: ['/api/writing/analytics'],
     refetchInterval: 30000
   });
@@ -167,14 +175,14 @@ export function MobileBookLibrary() {
   const [viewMode, setViewMode] = useState<'grid' | 'list' | 'card'>('card');
   const [filter, setFilter] = useState('all');
 
-  const { data: books, isLoading } = useQuery({
+  const { data: books, isLoading } = useQuery<BookWithReadingProgress[]>({
     queryKey: ['/api/user-books'],
     refetchInterval: 60000
   });
 
   const bookList = books || [];
 
-  const filteredBooks = bookList.filter(book => {
+  const filteredBooks = bookList.filter((book: BookWithReadingProgress) => {
     if (filter === 'reading') return book.readingProgress > 0 && book.readingProgress < 100;
     if (filter === 'completed') return book.readingProgress >= 100;
     if (filter === 'unread') return book.readingProgress === 0;
@@ -187,7 +195,7 @@ export function MobileBookLibrary() {
       searchable
       filterable
       viewModes={['card', 'list', 'grid']}
-      onViewModeChange={setViewMode}
+      onViewModeChange={(mode) => setViewMode(mode as 'grid' | 'list' | 'card')}
     >
       <div className="space-y-4">
         {/* Filter Tabs */}
@@ -244,11 +252,18 @@ export function MobileBookLibrary() {
   );
 }
 
+interface AnalyticsData {
+  totalWords: number;
+  sessionsCount: number;
+  currentStreak: number;
+  weeklyData: { name: string; words: number }[];
+}
+
 // Mobile-optimized Analytics
 export function MobileAnalytics() {
   const [timeRange, setTimeRange] = useState('7d');
   
-  const { data: analytics, isLoading } = useQuery({
+  const { data: analytics, isLoading } = useQuery<AnalyticsData>({
     queryKey: ['/api/writing/analytics', timeRange],
     refetchInterval: 30000
   });
@@ -256,7 +271,7 @@ export function MobileAnalytics() {
   const data = analytics || {
     totalWords: 0,
     sessionsCount: 0,
-    averageSession: 0,
+    currentStreak: 0,
     weeklyData: []
   };
 

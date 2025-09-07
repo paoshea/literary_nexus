@@ -8,26 +8,31 @@ interface Sparkle {
   size: number;
   opacity: number;
   delay: number;
+  color: string;
 }
 
 interface SparkleEffectProps {
   isActive: boolean;
   intensity?: 'low' | 'medium' | 'high';
   color?: string;
+  colors?: string[];
   duration?: number;
-  children: React.ReactNode;
+  particleCount?: number;
+  children?: React.ReactNode;
 }
 
 export function SparkleEffect({ 
   isActive, 
   intensity = 'medium', 
   color = '#FFD700', 
+  colors,
   duration = 2000, 
-  children 
+  particleCount,
+  children = null
 }: SparkleEffectProps) {
   const [sparkles, setSparkles] = useState<Sparkle[]>([]);
 
-  const sparkleCount = {
+  const count = particleCount || {
     low: 3,
     medium: 6,
     high: 10
@@ -41,14 +46,15 @@ export function SparkleEffect({
 
     const generateSparkles = () => {
       const newSparkles: Sparkle[] = [];
-      for (let i = 0; i < sparkleCount; i++) {
+      for (let i = 0; i < count; i++) {
         newSparkles.push({
           id: `sparkle-${i}-${Date.now()}`,
           x: Math.random() * 100,
           y: Math.random() * 100,
           size: Math.random() * 8 + 4,
           opacity: Math.random() * 0.5 + 0.5,
-          delay: Math.random() * 1000
+          delay: Math.random() * 1000,
+          color: colors ? colors[Math.floor(Math.random() * colors.length)] : color,
         });
       }
       setSparkles(newSparkles);
@@ -66,7 +72,7 @@ export function SparkleEffect({
       clearInterval(interval);
       clearTimeout(timeout);
     };
-  }, [isActive, sparkleCount, duration]);
+  }, [isActive, count, duration, colors, color]);
 
   return (
     <div className="relative inline-block">
@@ -86,7 +92,7 @@ export function SparkleEffect({
           <Sparkles
             size={sparkle.size}
             style={{
-              color: color,
+              color: sparkle.color,
               opacity: sparkle.opacity,
               filter: 'drop-shadow(0 0 2px currentColor)'
             }}

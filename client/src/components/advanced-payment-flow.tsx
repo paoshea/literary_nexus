@@ -76,19 +76,16 @@ export function AdvancedPaymentFlow({
     if (!couponCode.trim()) return;
     
     try {
-      const response = await apiRequest('POST', '/api/payments/validate-coupon', {
+      const { discount } = await apiRequest<{ discount: number }>('POST', '/api/payments/validate-coupon', {
         code: couponCode,
         planId: selectedPlan?.id
       });
       
-      if (response.ok) {
-        const { discount } = await response.json();
-        setAppliedDiscount(discount);
-        toast({
-          title: "Coupon Applied",
-          description: `${discount}% discount has been applied to your order`,
-        });
-      }
+      setAppliedDiscount(discount);
+      toast({
+        title: "Coupon Applied",
+        description: `${discount}% discount has been applied to your order`,
+      });
     } catch (error) {
       toast({
         title: "Invalid Coupon",
@@ -112,8 +109,7 @@ export function AdvancedPaymentFlow({
     };
 
     try {
-      const response = await apiRequest('POST', '/api/payments/create-intent', paymentData);
-      const { clientSecret } = await response.json();
+      const { clientSecret } = await apiRequest<{ clientSecret: string }>('POST', '/api/payments/create-intent', paymentData);
       setClientSecret(clientSecret);
       setPaymentStep('payment');
     } catch (error) {

@@ -49,35 +49,25 @@ export function QuoteReactions({ storyId, storyType, quoteIndex, className }: Qu
   const queryClient = useQueryClient();
 
   // Fetch reactions for this specific quote
-  const { data: reactionsData } = useQuery({
+  const { data: reactionsData } = useQuery<{ reactions: Reaction[] }>({
     queryKey: ['quote-reactions', storyType, storyId, quoteIndex],
-    queryFn: async () => {
-      const response = await apiRequest('GET', `/api/quote-reactions/${storyType}/${storyId}/${quoteIndex}`);
-      return await response.json();
-    },
+    queryFn: () => apiRequest('GET', `/api/quote-reactions/${storyType}/${storyId}/${quoteIndex}`),
   });
 
   // Fetch user's reactions for this story
-  const { data: userReactionsData } = useQuery({
+  const { data: userReactionsData } = useQuery<{ userReactions: UserReactions }>({
     queryKey: ['user-reactions', storyType, storyId],
-    queryFn: async () => {
-      const response = await apiRequest('GET', `/api/quote-reactions/user/${storyType}/${storyId}`);
-      const jsonData = await response.json();
-      console.log('Parsed JSON data:', jsonData);
-      return jsonData;
-    },
+    queryFn: () => apiRequest('GET', `/api/quote-reactions/user/${storyType}/${storyId}`),
   });
 
-  const addReactionMutation = useMutation({
-    mutationFn: async (reactionData: { emoji: string; emojiCode: string }) => {
-      const response = await apiRequest('POST', '/api/quote-reactions', {
+  const addReactionMutation = useMutation<unknown, Error, { emoji: string; emojiCode: string }>({
+    mutationFn: (reactionData: { emoji: string; emojiCode: string }) =>
+      apiRequest('POST', '/api/quote-reactions', {
         [storyType === 'photo-story' ? 'photoStoryId' : 'publishedStoryId']: storyId,
         quoteIndex,
         emoji: reactionData.emoji,
         emojiCode: reactionData.emojiCode,
-      });
-      return await response.json();
-    },
+      }),
     onSuccess: () => {
       // Invalidate and refetch reactions
       queryClient.invalidateQueries({ queryKey: ['quote-reactions', storyType, storyId, quoteIndex] });

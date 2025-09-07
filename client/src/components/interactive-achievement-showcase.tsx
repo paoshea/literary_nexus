@@ -67,6 +67,11 @@ interface WeeklyChallenge {
   ends_at: string;
 }
 
+interface ClaimAchievementResponse {
+  claimed: boolean;
+  achievement: Achievement;
+}
+
 const rarityColors = {
   common: "bg-gray-100 text-gray-800 border-gray-300",
   rare: "bg-blue-100 text-blue-800 border-blue-300",
@@ -97,32 +102,35 @@ export function InteractiveAchievementShowcase() {
   const queryClient = useQueryClient();
 
   // Fetch user achievements
-  const { data: achievements, isLoading: achievementsLoading } = useQuery({
+  const { data: achievements, isLoading: achievementsLoading } = useQuery<Achievement[]>({
     queryKey: ['/api/achievements/user'],
+    queryFn: () => apiRequest<Achievement[]>('GET', '/api/achievements/user'),
   });
 
   // Fetch user stats
-  const { data: userStats, isLoading: statsLoading } = useQuery({
+  const { data: userStats, isLoading: statsLoading } = useQuery<UserStats>({
     queryKey: ['/api/achievements/stats'],
+    queryFn: () => apiRequest<UserStats>('GET', '/api/achievements/stats'),
   });
 
   // Fetch weekly challenges
-  const { data: weeklyChallenge, isLoading: challengeLoading } = useQuery({
+  const { data: weeklyChallenge, isLoading: challengeLoading } = useQuery<WeeklyChallenge>({
     queryKey: ['/api/achievements/weekly-challenge'],
+    queryFn: () => apiRequest<WeeklyChallenge>('GET', '/api/achievements/weekly-challenge'),
   });
 
   // Fetch leaderboard
-  const { data: leaderboard, isLoading: leaderboardLoading } = useQuery({
+  const { data: leaderboard, isLoading: leaderboardLoading } = useQuery<any[]>({
     queryKey: ['/api/achievements/leaderboard'],
+    queryFn: () => apiRequest<any[]>('GET', '/api/achievements/leaderboard'),
   });
 
   // Claim achievement mutation
-  const claimAchievementMutation = useMutation({
-    mutationFn: async (achievementId: number) => {
-      const response = await apiRequest('POST', `/api/achievements/${achievementId}/claim`);
-      return response.json();
+  const claimAchievementMutation = useMutation<ClaimAchievementResponse, Error, number>({
+    mutationFn: (achievementId: number) => {
+      return apiRequest<ClaimAchievementResponse>('POST', `/api/achievements/${achievementId}/claim`);
     },
-    onSuccess: (data: any) => {
+    onSuccess: (data) => {
       if (data.claimed) {
         setShowAnimation(data.achievement.id);
         toast({

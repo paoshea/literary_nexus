@@ -1,31 +1,13 @@
 import { Request, Response, NextFunction } from 'express';
 import { organizationService } from '../services/organizationService';
-import type { Organization, User } from '../../shared/schema';
+import type { Organization } from '@shared/schema';
+import {
+  TenantRequest,
+  AuthenticatedTenantRequest,
+  isAuthenticatedRequest,
+  isAuthenticatedTenantRequest,
+} from '../types';
 
-export interface TenantRequest extends Request {
-  tenant?: Organization;
-  userRole?: string;
-  userPermissions?: Record<string, any>;
-}
-
-export interface AuthenticatedTenantRequest extends TenantRequest {
-  user: {
-    id: string;
-    email: string | null;
-    firstName?: string | null;
-    lastName?: string | null;
-    subscriptionTier?: string | null;
-    platformRole?: string | null;
-    isPlatformAdmin?: boolean | null;
-    isFoundingMember?: boolean;
-    isFoundingAuthor?: boolean | null;
-    isFoundingReader?: boolean | null;
-    foundingMemberNumber?: number | null;
-    password?: string | null;
-    stripeCustomerId?: string | null;
-    primaryOrganizationId?: number | null;
-  };
-}
 
 /**
  * Tenant resolution middleware - determines current organization context
@@ -36,12 +18,13 @@ export interface AuthenticatedTenantRequest extends TenantRequest {
  * 4. Query parameter (?org=123)
  * 5. User's primary organization (fallback)
  */
-export async function resolveTenant(req: TenantRequest, res: Response, next: NextFunction) {
+export async function resolveTenant(req: Request, res: Response, next: NextFunction) {
+  const tenantReq = req as TenantRequest;
   try {
     let organization: Organization | null = null;
 
     // Method 1: Custom domain resolution
-    const host = req.get('host');
+    const host = tenantReq.get('host');
     if (host && !host.includes('localhost') && !host.includes('127.0.0.1')) {
       // Check if this is a custom domain
       organization = await organizationService.getOrganizationByDomain(host);
@@ -56,29 +39,32 @@ export async function resolveTenant(req: TenantRequest, res: Response, next: Nex
     }
 
     // Method 2: Organization header
-    if (!organization && req.headers['x-organization-id']) {
-      const orgId = parseInt(req.headers['x-organization-id'] as string);
+    if (!organization && tenantReq.headers['x-organization-id']) {
+      const orgId = parseInt(tenantReq.headers['x-organization-id'] as string);
       if (!isNaN(orgId)) {
         organization = await organizationService.getOrganization(orgId);
       }
     }
 
     // Method 3: Query parameter
-    if (!organization && req.query.org) {
-      const orgId = parseInt(req.query.org as string);
+    if (!organization && tenantReq.query.org) {
+      const orgId = parseInt(tenantReq.query.org as string);
       if (!isNaN(orgId)) {
         organization = await organizationService.getOrganization(orgId);
       }
     }
 
     // Method 4: User's primary organization (if authenticated)
-    if (!organization && req.user && (req.user as any).primaryOrganizationId) {
-      const primaryOrgId = (req.user as any).primaryOrganizationId;
-      organization = await organizationService.getOrganization(primaryOrgId);
+    const authReq = tenantReq as AuthenticatedTenantRequest;
+    if (authReq.user && authReq.user.primaryOrganizationId) {
+      if (!organization) {
+        const primaryOrgId = authReq.user.primaryOrganizationId;
+        organization = await organizationService.getOrganization(primaryOrgId);
+      }
     }
 
     // Attach tenant context to request
-    req.tenant = organization || undefined;
+    tenantReq.tenant = organization || undefined;
 
     next();
   } catch (error) {
@@ -90,32 +76,29 @@ export async function resolveTenant(req: TenantRequest, res: Response, next: Nex
 /**
  * Tenant access control middleware - ensures user has access to current tenant
  */
-export async function requireTenantAccess(req: AuthenticatedTenantRequest, res: Response, next: NextFunction) {
+export async function requireTenantAccess(req: Request, res: Response, next: NextFunction) {
   try {
-    if (!req.user) {
-      return res.status(401).json({ error: 'Authentication required' });
+    if (!isAuthenticatedTenantRequest(req)) {
+      return res.status(401).json({ error: 'Authentication and organization context required' });
     }
-
-    if (!req.tenant) {
-      return res.status(400).json({ error: 'No organization context found' });
-    }
+    const authTenantReq = req as AuthenticatedTenantRequest;
 
     // Check if user has access to this organization
-    const hasAccess = await organizationService.hasOrganizationAccess(req.tenant.id, req.user.id);
+    const hasAccess = await organizationService.hasOrganizationAccess(authTenantReq.tenant.id, authTenantReq.user.id);
     
     if (!hasAccess) {
       return res.status(403).json({ error: 'Access denied to this organization' });
     }
 
     // Get user's role and permissions in this organization
-    const userRole = await organizationService.getUserRole(req.tenant.id, req.user.id);
-    req.userRole = userRole || undefined;
+    const userRole = await organizationService.getUserRole(authTenantReq.tenant.id, authTenantReq.user.id);
+    authTenantReq.userRole = userRole || undefined;
 
     // Attach permissions based on role
     if (userRole) {
-      const organizationMembers = await organizationService.getOrganizationMembers(req.tenant.id);
-      const userMembership = organizationMembers.find(m => m.userId === req.user.id);
-      req.userPermissions = userMembership?.permissions || {};
+      const organizationMembers = await organizationService.getOrganizationMembers(authTenantReq.tenant.id);
+      const userMembership = organizationMembers.find(m => m.userId === authTenantReq.user.id);
+      authTenantReq.userPermissions = userMembership?.permissions || {};
     }
 
     next();
@@ -129,18 +112,23 @@ export async function requireTenantAccess(req: AuthenticatedTenantRequest, res: 
  * Permission-based access control middleware
  */
 export function requirePermission(resource: string, action: 'read' | 'write' | 'delete') {
-  return (req: AuthenticatedTenantRequest, res: Response, next: NextFunction) => {
+  return (req: Request, res: Response, next: NextFunction) => {
     try {
+      if (!isAuthenticatedTenantRequest(req)) {
+        return res.status(401).json({ error: 'Authentication and organization context required' });
+      }
+      const authTenantReq = req as AuthenticatedTenantRequest;
+
       // Platform owners have all permissions
-      if ((req.user as any).platformRole === 'platform_owner' || (req.user as any).isPlatformAdmin) {
+      if (authTenantReq.user.platformRole === 'platform_owner' || authTenantReq.user.isPlatformAdmin) {
         return next();
       }
 
-      if (!req.userPermissions) {
+      if (!authTenantReq.userPermissions) {
         return res.status(403).json({ error: 'No permissions found' });
       }
 
-      const resourcePermissions = req.userPermissions[resource];
+      const resourcePermissions = authTenantReq.userPermissions[resource];
       if (!resourcePermissions || !resourcePermissions[action]) {
         return res.status(403).json({ 
           error: `Insufficient permissions: ${action} access to ${resource} required` 
@@ -161,14 +149,18 @@ export function requirePermission(resource: string, action: 'read' | 'write' | '
 export function requireRole(roles: string | string[]) {
   const allowedRoles = Array.isArray(roles) ? roles : [roles];
   
-  return (req: AuthenticatedTenantRequest, res: Response, next: NextFunction) => {
+  return (req: Request, res: Response, next: NextFunction) => {
     try {
+      if (!isAuthenticatedTenantRequest(req)) {
+        return res.status(401).json({ error: 'Authentication and organization context required' });
+      }
+      const authTenantReq = req as AuthenticatedTenantRequest;
       // Platform owners have all roles
-      if ((req.user as any).platformRole === 'platform_owner' || (req.user as any).isPlatformAdmin) {
+      if (authTenantReq.user.platformRole === 'platform_owner' || authTenantReq.user.isPlatformAdmin) {
         return next();
       }
 
-      if (!req.userRole || !allowedRoles.includes(req.userRole)) {
+      if (!authTenantReq.userRole || !allowedRoles.includes(authTenantReq.userRole)) {
         return res.status(403).json({ 
           error: `Access denied: Requires one of roles: ${allowedRoles.join(', ')}` 
         });
@@ -186,13 +178,14 @@ export function requireRole(roles: string | string[]) {
  * Data isolation helper - adds organization filter to queries
  */
 export function applyTenantFilter<T extends Record<string, any>>(
-  req: TenantRequest, 
+  req: Request,
   baseFilter: T = {} as T
 ): T & { organizationId?: number } {
-  if (req.tenant) {
+  const tenantReq = req as TenantRequest;
+  if (tenantReq.tenant) {
     return {
       ...baseFilter,
-      organizationId: req.tenant.id
+      organizationId: tenantReq.tenant.id
     };
   }
   return baseFilter;
@@ -201,20 +194,21 @@ export function applyTenantFilter<T extends Record<string, any>>(
 /**
  * White-label context helper - provides branding and settings
  */
-export function getTenantBranding(req: TenantRequest) {
-  if (!req.tenant?.settings) {
+export function getTenantBranding(req: Request) {
+  const tenantReq = req as TenantRequest;
+  if (!tenantReq.tenant?.settings) {
     return null;
   }
 
-  const settings = req.tenant.settings as any;
+  const settings = tenantReq.tenant.settings as any;
   return {
     logo: settings.branding?.logo,
     primaryColor: settings.branding?.primaryColor || '#3B82F6',
     secondaryColor: settings.branding?.secondaryColor || '#64748B',
     customCSS: settings.branding?.customCSS,
     customFavicon: settings.branding?.customFavicon,
-    organizationName: req.tenant.name,
-    customDomain: req.tenant.domain,
+    organizationName: tenantReq.tenant.name,
+    customDomain: tenantReq.tenant.domain,
     whiteLabel: settings.features?.whiteLabel || false
   };
 }
@@ -222,11 +216,10 @@ export function getTenantBranding(req: TenantRequest) {
 /**
  * API access validation for enterprise integrations
  */
-export function requireAPIAccess(req: AuthenticatedTenantRequest, res: Response, next: NextFunction) {
+export function requireAPIAccess(req: Request, res: Response, next: NextFunction) {
   try {
-    // Check if organization has API access enabled
-    if (!req.tenant) {
-      return res.status(400).json({ error: 'Organization context required for API access' });
+    if (!isAuthenticatedTenantRequest(req)) {
+      return res.status(401).json({ error: 'Authentication and organization context required for API access' });
     }
 
     const settings = req.tenant.settings as any;
@@ -239,7 +232,7 @@ export function requireAPIAccess(req: AuthenticatedTenantRequest, res: Response,
     }
 
     // Check if user has API permissions
-    const hasAPIPermission = req.userPermissions?.api?.read || req.userPermissions?.api?.write;
+    const hasAPIPermission = (req as AuthenticatedTenantRequest).userPermissions?.api?.read || (req as AuthenticatedTenantRequest).userPermissions?.api?.write;
     
     if (!hasAPIPermission) {
       return res.status(403).json({ 

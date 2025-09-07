@@ -55,11 +55,8 @@ export function ContentGeneration() {
   const [plotContext, setPlotContext] = useState("");
 
   const contentMutation = useMutation({
-    mutationFn: async (request: ContentGenerationRequest) => {
-      const response = await apiRequest("POST", "/api/ai/generate-content", request);
-      const data = await response.json();
-      return data as ContentGenerationResponse;
-    },
+    mutationFn: (request: ContentGenerationRequest) =>
+      apiRequest<ContentGenerationResponse>("POST", "/api/ai/generate-content", request),
     onSuccess: (data: ContentGenerationResponse) => {
       toast({
         title: "Content Generated Successfully",

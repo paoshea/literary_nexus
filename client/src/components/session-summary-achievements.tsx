@@ -3,7 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { SessionSummaryData } from "@shared/schema";
+import type { ReadingSession, UserAchievement, Achievement } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -31,29 +31,9 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 
-interface ReadingSession {
-  id: number;
-  startTime: string;
-  endTime: string;
-  duration: number; // seconds
-  pagesRead: number;
-  bookTitle: string;
-  bookAuthor: string;
-  chapterProgress: number;
-  wordsRead: number;
-  averageWPM: number;
-  goalMet: boolean;
-}
-
-interface Achievement {
-  id: string;
-  title: string;
-  description: string;
-  icon: string;
-  category: 'time' | 'consistency' | 'speed' | 'volume' | 'milestone';
-  level: 'bronze' | 'silver' | 'gold' | 'platinum';
-  unlockedAt: string;
-  isNew: boolean;
+// This local interface is kept as the API returns a slightly different structure
+interface UserAchievementWithData extends UserAchievement {
+  achievement: Achievement;
 }
 
 interface SessionStats {
@@ -68,9 +48,18 @@ interface SessionStats {
   improvementAreas: string[];
 }
 
+interface ReadingSessionData extends ReadingSession {
+  bookTitle: string;
+  bookAuthor: string;
+  chapterProgress: number;
+  wordsRead: number;
+  averageWPM: number;
+  goalMet: boolean;
+}
+
 interface SessionSummaryAchievementsProps {
   sessionId?: number;
-  session?: ReadingSession;
+  session?: ReadingSessionData;
   onClose?: () => void;
   onContinueReading?: () => void;
   showFullStats?: boolean;
@@ -88,19 +77,19 @@ export function SessionSummaryAchievements({
   const [showCelebration, setShowCelebration] = useState(false);
 
   // Fetch session data if not provided
-  const { data: session } = useQuery({
+  const { data: session } = useQuery<ReadingSessionData>({
     queryKey: ['/api/reading/session', sessionId],
     enabled: !!sessionId && !providedSession && isAuthenticated,
   });
 
   // Fetch achievements unlocked in this session
-  const { data: newAchievements = [] } = useQuery({
+  const { data: newAchievements = [] } = useQuery<UserAchievementWithData[]>({
     queryKey: ['/api/reading/session-achievements', sessionId],
     enabled: !!(sessionId || providedSession) && isAuthenticated,
   });
 
   // Fetch overall reading stats
-  const { data: stats } = useQuery({
+  const { data: stats } = useQuery<SessionStats>({
     queryKey: ['/api/reading/user-stats'],
     enabled: isAuthenticated && showFullStats,
   });
@@ -128,7 +117,7 @@ export function SessionSummaryAchievements({
         sessionId: (currentSession as any)?.id
       });
     },
-    onSuccess: (data) => {
+    onSuccess: (data: unknown) => {
       // Download the exported data
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -147,7 +136,7 @@ export function SessionSummaryAchievements({
 
   // Trigger celebration for new achievements
   useEffect(() => {
-    if ((newAchievements as any[]).length > 0) {
+    if (newAchievements && newAchievements.length > 0) {
       setShowCelebration(true);
       
       // Fire confetti for new achievements
@@ -158,7 +147,7 @@ export function SessionSummaryAchievements({
       });
 
       // Additional confetti for high-level achievements
-      const hasGoldOrPlatinum = (newAchievements as any[]).some((a: any) => ['gold', 'platinum'].includes(a.level));
+      const hasGoldOrPlatinum = newAchievements.some(a => a.achievement && ['gold', 'platinum'].includes(a.achievement.rarity));
       if (hasGoldOrPlatinum) {
         setTimeout(() => {
           confetti({
@@ -209,10 +198,10 @@ export function SessionSummaryAchievements({
   const getSessionRating = () => {
     if (!currentSession) return { rating: 'good', emoji: '📚', message: 'Great reading session!' };
     
-    const { duration, goalMet, pagesRead } = (currentSession as any);
-    const minutes = duration / 60;
+    const { duration, goalMet, pagesRead } = currentSession;
+    const minutes = (duration || 0) / 60;
     
-    if (goalMet && minutes >= 45 && pagesRead >= 15) {
+    if (goalMet && minutes >= 45 && (pagesRead || 0) >= 15) {
       return { rating: 'excellent', emoji: '🌟', message: 'Outstanding reading session!' };
     } else if (goalMet && minutes >= 30) {
       return { rating: 'great', emoji: '🎉', message: 'Great job reaching your goal!' };
@@ -263,7 +252,7 @@ export function SessionSummaryAchievements({
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="text-center">
                 <div className="text-2xl font-bold text-primary">
-                  {formatDuration(currentSession.duration)}
+                  {formatDuration(currentSession.duration || 0)}
                 </div>
                 <div className="text-xs text-muted-foreground">Reading Time</div>
               </div>
@@ -316,7 +305,7 @@ export function SessionSummaryAchievements({
 
       {/* New Achievements */}
       <AnimatePresence>
-        {newAchievements.length > 0 && (
+        {newAchievements && newAchievements.length > 0 && (
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -335,8 +324,10 @@ export function SessionSummaryAchievements({
               </CardHeader>
               
               <CardContent className="space-y-4">
-                {newAchievements.map((achievement, index) => {
-                  const IconComponent = getAchievementIcon(achievement.icon);
+                {newAchievements.map((userAchievement, index) => {
+                  const achievement = userAchievement.achievement;
+                  if (!achievement) return null;
+                  const IconComponent = getAchievementIcon(achievement.badgeIcon);
                   
                   return (
                     <motion.div
@@ -344,7 +335,7 @@ export function SessionSummaryAchievements({
                       initial={{ opacity: 0, x: -20 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 0.3 + index * 0.1 }}
-                      className={`p-4 rounded-lg border ${getAchievementColor(achievement.level)}`}
+                      className={`p-4 rounded-lg border ${getAchievementColor(achievement.rarity)}`}
                     >
                       <div className="flex items-center gap-3">
                         <div className="p-2 rounded-lg bg-white dark:bg-gray-800">
@@ -352,9 +343,9 @@ export function SessionSummaryAchievements({
                         </div>
                         <div className="flex-1">
                           <div className="flex items-center gap-2">
-                            <h4 className="font-semibold">{achievement.title}</h4>
+                            <h4 className="font-semibold">{achievement.name}</h4>
                             <Badge variant="secondary" className="text-xs">
-                              {achievement.level}
+                              {achievement.rarity}
                             </Badge>
                           </div>
                           <p className="text-sm opacity-80">{achievement.description}</p>

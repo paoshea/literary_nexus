@@ -25,6 +25,7 @@ import {
   collaborationSessions,
   selfPublishingPlans,
   selfPublishingSubscriptions,
+  sessions,
   aiGeneratedMetadata,
   aiEditingSuggestions,
   readingHeatmaps,
@@ -106,7 +107,7 @@ import {
   dashboardShares,
   dashboardViews,
   quoteReactions,
-  type User,
+  type AuthenticatedUser,
   type WritingGoal,
   type InsertWritingGoal,
   type UpsertUser,
@@ -236,38 +237,37 @@ import bcrypt from "bcryptjs";
 
 export interface IStorage {
   // User operations (required for Replit Auth)
-  getUser(id: string): Promise<User | undefined>;
-  getUserById(id: string): Promise<User | undefined>;
-  getUserByEmail(email: string): Promise<User | undefined>;
-  upsertUser(user: UpsertUser): Promise<User>;
-  createUser(userData: { email: string; password?: string; firstName?: string; lastName?: string; profileImageUrl?: string }): Promise<User>;
-  updateUser(userId: string, userData: Partial<UpsertUser>): Promise<User>;
-  validateUser(email: string, password: string): Promise<User | null>;
-  updateUserSubscription(userId: string, tier: string, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User>;
-  updateUserSubscription(userId: string, updates: Partial<InsertUserSubscription>): Promise<User>;
-  updateUserRole(userId: string, roleData: { isAuthor?: boolean; platformRole?: string; isPlatformAdmin?: boolean; subscriptionTier?: string }): Promise<User>;
+  getUser(id: string): Promise<AuthenticatedUser | undefined>;
+  getUserByEmail(email: string): Promise<AuthenticatedUser | undefined>;
+  upsertUser(user: UpsertUser): Promise<AuthenticatedUser>;
+  createUser(userData: { email: string; password?: string; firstName?: string; lastName?: string; profileImageUrl?: string }): Promise<AuthenticatedUser>;
+  updateUser(userId: string, userData: Partial<UpsertUser>): Promise<AuthenticatedUser>;
+  validateUser(email: string, password: string): Promise<AuthenticatedUser | null>;
+  updateUserSubscription(userId: string, tierOrUpdates: string | Partial<InsertUserSubscription>, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<AuthenticatedUser>;
+  updateUserRole(userId: string, roleData: { isAuthor?: boolean; platformRole?: string; isPlatformAdmin?: boolean; subscriptionTier?: string }): Promise<AuthenticatedUser>;
 
   // Password reset operations
   createPasswordResetToken(userId: string, token: string, expiresAt: Date): Promise<void>;
+  createPasswordResetToken(userId: string, email: string, token: string, expiresAt: Date): Promise<void>;
   getPasswordResetToken(token: string): Promise<{ userId: string; expiresAt: Date; used: boolean } | null>;
   markPasswordResetTokenUsed(token: string): Promise<void>;
-  updateUserPassword(userId: string, hashedPassword: string): Promise<User>;
+  updateUserPassword(userId: string, hashedPassword: string): Promise<AuthenticatedUser>;
+  updateUserPassword(userId: string, currentPassword: string, newPassword: string): Promise<boolean>;
   
   // Profile Settings operations
-  updateUserProfile(userId: string, profileData: { firstName?: string; lastName?: string; email?: string; bio?: string }): Promise<User>;
-  updateUserNotifications(userId: string, notificationSettings: any): Promise<User>;
-  updateUserPreferences(userId: string, preferences: any): Promise<User>;
-  updateUserApiKeys(userId: string, apiKeys: any): Promise<User>;
+  updateUserProfile(userId: string, profileData: { firstName?: string; lastName?: string; email?: string; bio?: string }): Promise<AuthenticatedUser>;
+  updateUserNotifications(userId: string, notificationSettings: any): Promise<AuthenticatedUser>;
+  updateUserPreferences(userId: string, preferences: any): Promise<AuthenticatedUser>;
+  updateUserApiKeys(userId: string, apiKeys: any): Promise<AuthenticatedUser>;
   updateUserProfileImage(userId: string, file: any): Promise<string>;
   deleteUserAccount(userId: string): Promise<void>;
   
   // Organization operations
   createOrganization(organization: InsertOrganization): Promise<Organization>;
-  getOrganization(id: number): Promise<Organization | undefined>;
-  getOrganization(organizationId: string): Promise<Organization | undefined>;
+  getOrganization(id: number | string): Promise<Organization | undefined>;
   getUserOrganizations(userId: string): Promise<Organization[]>;
   addOrganizationMember(membership: InsertOrganizationMembership): Promise<OrganizationMembership>;
-  getOrganizationMembers(organizationId: number): Promise<(OrganizationMembership & { user: User })[]>;
+  getOrganizationMembers(organizationId: number): Promise<(OrganizationMembership & { user: AuthenticatedUser })[]>;
   
   // Author management operations for Publishers
   getOrganizationAuthors(publisherUserId: string): Promise<any[]>;
@@ -283,8 +283,7 @@ export interface IStorage {
   getBookByISBN(isbn: string): Promise<Book | undefined>;
   searchBooks(query: string, organizationId?: number): Promise<Book[]>;
   getBooksByAuthor(authorId: string, organizationId?: number): Promise<Book[]>;
-  getOrganizationBooks(organizationId: number): Promise<Book[]>;
-  getOrganizationBooks(organizationId: string): Promise<Book[]>;
+  getOrganizationBooks(organizationId: number | string): Promise<Book[]>;
   getOrganizationBooksWithAuthors(organizationId: number): Promise<any[]>;
   deleteBook(bookId: number): Promise<void>;
   
@@ -297,15 +296,15 @@ export interface IStorage {
   createMessage(message: InsertMessage): Promise<Message>;
   getMessageThread(userId1: string, userId2: string, bookId?: number, organizationId?: number): Promise<Message[]>;
   getUserMessages(userId: string, organizationId?: number): Promise<Message[]>;
-  markMessageAsRead(messageId: number): Promise<void>;
+  markMessageAsRead(messageId: number, userId: string): Promise<any>;
   
   // Forum operations
   createForumPost(post: InsertForumPost): Promise<ForumPost>;
-  getForumPosts(bookId: number, organizationId?: number, limit?: number, offset?: number): Promise<(ForumPost & { user: User; replyCount: number })[]>;
-  getAllForumPosts(limit?: number, offset?: number): Promise<(ForumPost & { user: User; replyCount: number })[]>;
-  getForumPost(id: number): Promise<(ForumPost & { user: User }) | undefined>;
+  getForumPosts(bookId: number, organizationId?: number, limit?: number, offset?: number): Promise<(ForumPost & { user: AuthenticatedUser; replyCount: number })[]>;
+  getAllForumPosts(limit?: number, offset?: number): Promise<(ForumPost & { user: AuthenticatedUser; replyCount: number })[]>;
+  getForumPost(id: number): Promise<(ForumPost & { user: AuthenticatedUser }) | undefined>;
   createForumReply(reply: InsertForumReply): Promise<ForumReply>;
-  getForumReplies(postId: number): Promise<(ForumReply & { user: User })[]>;
+  getForumReplies(postId: number): Promise<(ForumReply & { user: AuthenticatedUser })[]>;
   likeForumPost(postId: number): Promise<void>;
   
   // Reading progress operations
@@ -315,7 +314,7 @@ export interface IStorage {
   
   // Live session operations
   createLiveSession(session: InsertLiveSession): Promise<LiveSession>;
-  getLiveSessions(authorId?: string, bookId?: number, organizationId?: number): Promise<(LiveSession & { author: User; book?: Book })[]>;
+  getLiveSessions(authorId?: string, bookId?: number, organizationId?: number): Promise<(LiveSession & { author: AuthenticatedUser; book?: Book })[]>;
   updateLiveSession(sessionId: number, updates: Partial<InsertLiveSession>): Promise<LiveSession>;
   deleteLiveSession(sessionId: number): Promise<void>;
   updateLiveSessionAttendees(sessionId: number, attendeeCount: number): Promise<void>;
@@ -357,7 +356,7 @@ export interface IStorage {
   // Search operations
   globalSearch(query: string, options: { type?: string; limit: number; offset: number }): Promise<{
     books: (Book & { relevanceScore: number })[];
-    authors: (User & { relevanceScore: number })[];
+    authors: (AuthenticatedUser & { relevanceScore: number })[];
     chapters: (Chapter & { book: Pick<Book, 'id' | 'title'> } & { relevanceScore: number })[];
     totalResults: number;
   }>;
@@ -417,7 +416,7 @@ export interface IStorage {
   updateUsageLimit(userId: string, resourceType: string, period: string, periodStart: Date, limit: number | null): Promise<void>;
   
   // Subscription system operations
-  getUserByStripeCustomerId(stripeCustomerId: string): Promise<User | undefined>;
+  getUserByStripeCustomerId(stripeCustomerId: string): Promise<AuthenticatedUser | undefined>;
   createOrUpdateUserSubscription(userId: string, subscriptionData: InsertUserSubscription): Promise<UserSubscription>;
   updateUserSubscriptionData(userId: string, updates: Partial<InsertUserSubscription>): Promise<UserSubscription>;
   createSubscriptionEvent(event: InsertSubscriptionEvent): Promise<SubscriptionEvent>;
@@ -452,7 +451,7 @@ export interface IStorage {
   getUserAiUsage(userId: string, period?: string): Promise<{ totalQueries: number; totalCost: number; usageByFeature: any[] }>;
   
   // AI configuration operations
-  updateUserApiKeys(userId: string, apiKeys: { openaiApiKey?: string; anthropicApiKey?: string }): Promise<User>;
+  updateUserApiKeys(userId: string, apiKeys: any): Promise<AuthenticatedUser>;
   
   // AI conversation operations
   createAiConversation(conversation: { userId: string; title: string; provider: string; model: string; conversationType: string }): Promise<any>;
@@ -472,7 +471,6 @@ export interface IStorage {
   getUserStreaks(userId: string): Promise<any>;
   getRecentAchievements(userId: string, limit: number): Promise<any[]>;
   getLeaderboard(category: string, limit: number): Promise<any[]>;
-  getWeeklyChallenges(userId: string): Promise<any[]>;
   initializeUserGameProfile(userId: string): Promise<void>;
   logActivity(userId: string, activityType: string, entityType: string, entityId: string, value: number, metadata?: any): Promise<void>;
   updateWritingStreak(userId: string): Promise<void>;
@@ -515,7 +513,6 @@ export interface IStorage {
   recordWritingSession(userId: string, wordCount: number): Promise<any>;
   
   // Photo Books collaboration operations
-  getUserPhotoBooks(userId: string): Promise<any[]>;
   createPhotoBook(photoBookData: any): Promise<any>;
   invitePhotoBookCollaborator(invitationData: any): Promise<any>;
   updatePhotoBookCollaboratorRole(photoBookId: number, collaboratorId: string, role: string): Promise<any>;
@@ -524,12 +521,9 @@ export interface IStorage {
   addPhotoToBook(photoData: any): Promise<any>;
   addPhotoComment(commentData: any): Promise<any>;
   getPhotoBookCollaborators(photoBookId: number): Promise<any[]>;
-  getPendingPhotoApprovals(photoBookId: number): Promise<any[]>;
-  getPendingPhotoApprovals(userId: string): Promise<any[]>;
+  getPendingPhotoApprovals(userIdOrPhotoBookId: string | number): Promise<any[]>;
   
   // Enhanced Reading Experience methods
-  getReadingProgress(userId: string, bookId: number): Promise<any>;
-  updateReadingProgress(userId: string, bookId: number, data: any): Promise<any>;
   
   // Writing progress methods
   createWritingProgressSession(session: any): Promise<any>;
@@ -628,7 +622,6 @@ export interface IStorage {
   // Real-time features operations
   createInstantMessage(messageData: any): Promise<any>;
   getInstantMessages(userId: string, recipientId: string): Promise<any[]>;
-  markMessageAsRead(messageId: number, userId: string): Promise<any>;
   recordCollaborativeOperation(operationData: any): Promise<any>;
   getCollaborativeOperations(documentId: string, documentType: string, limit?: number): Promise<any[]>;
   recordBookClubActivity(activityData: any): Promise<any>;
@@ -667,17 +660,15 @@ export interface IStorage {
   getBulletJournalAchievements(userId: string): Promise<any[]>;
 
   // Publisher Organization Management
-  getOrganization(organizationId: string): Promise<Organization | undefined>;
   getOrganizationAuthors(organizationId: string): Promise<any[]>;
-  getOrganizationBooks(organizationId: string): Promise<any[]>;
   getOrganizationRevenue(organizationId: string): Promise<any>;
   getOrganizationRevenueData(organizationId: string): Promise<any[]>;
   createOrganizationInvitation(invitationData: any): Promise<any>;
   removeAuthorFromOrganization(organizationId: string, authorId: string): Promise<void>;
 
   // Additional missing methods
-  getUserByStripeCustomerId(stripeCustomerId: string): Promise<User | undefined>;
-  getAllUsers(): Promise<User[]>;
+  getUserByStripeCustomerId(stripeCustomerId: string): Promise<AuthenticatedUser | undefined>;
+  getAllUsers(): Promise<AuthenticatedUser[]>;
   getUserBooks(userId: string): Promise<any[]>;
   getCurrentWeeklyChallenge(): Promise<any>;
 
@@ -749,18 +740,125 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
+  public db = db;
+  public schema = {
+    users,
+    books,
+    bookOwnerships,
+    messages,
+    forumPosts,
+    forumReplies,
+    readingProgress,
+    liveSessions,
+    chapters,
+    organizations,
+    organizationMemberships,
+    notifications,
+    subscriptionPlans,
+    userSubscriptions,
+    usageTracking,
+    subscriptionEvents,
+    paymentHistory,
+    demoSessions,
+    selfPublishingAnalytics,
+    advanceReaderCopies,
+    aiUsageLogs,
+    readerQuestions,
+    emojiReactions,
+    collaborationSessions,
+    selfPublishingPlans,
+    selfPublishingSubscriptions,
+    sessions,
+    aiGeneratedMetadata,
+    aiEditingSuggestions,
+    readingHeatmaps,
+    aiConversations,
+    aiMessages,
+    platformSettings,
+    writingSessionTimers,
+    writingRewards,
+    userWritingStats,
+    writingSessionParticipants,
+    writingProgressSessions,
+    authorNotificationSettings,
+    achievements,
+    userAchievements,
+    userPoints,
+    userStreaks,
+    activityLogs,
+    weeklyChallenge,
+    userWeeklyChallenges,
+    bookWishlist,
+    bookSales,
+    photoBooks,
+    photoBookCollaborators,
+    aiAssistantFavorites,
+    photos,
+    photoComments,
+    photoBookInvitations,
+    photoStories,
+    instantMessages,
+    collaborativeOperations,
+    bookClubActivities,
+    realtimeNotifications,
+    publishedPhotoStories,
+    publishedStoryViews,
+    quoteComments,
+    qaSessions,
+    qaParticipants,
+    qaMessages,
+    qaQuestions,
+    qaRecordings,
+    aiQuoteSuggestions,
+    writingGoals,
+    writingChallenges,
+    challengeParticipants,
+    motivationContent,
+    writingMoodEntries,
+    userMotivationSettings,
+    userMotivationHistory,
+    passwordResetTokens,
+    predictiveModels,
+    predictions,
+    readerBehaviorPatterns,
+    contentPerformanceScores,
+    marketTrendAnalysis,
+    predictionValidations,
+    referralCodes,
+    referralInvitations,
+    referralConversions,
+    founderPoints,
+    founderAnalytics,
+    referralRewards,
+    tags,
+    tagRelationships,
+    contentTags,
+    tagAnalytics,
+    bulletJournalEntries,
+    bulletJournalGoals,
+    goalProgressUpdates,
+    bulletJournalPrompts,
+    bookCollaborationSettings,
+    chapterInvitations,
+    notificationDelivery,
+    userAnalytics,
+    notificationTemplates,
+    aiCustomFields,
+    aiFavorites,
+    customDashboards,
+    dashboardWidgets,
+    dashboardShares,
+    dashboardViews,
+    quoteReactions,
+  };
+
   // User operations
-  async getUser(id: string): Promise<User | undefined> {
+  async getUser(id: string): Promise<AuthenticatedUser | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
-    return user;
+    return user as AuthenticatedUser | undefined;
   }
 
-  async getUserById(id: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.id, id));
-    return user;
-  }
-
-  async upsertUser(userData: UpsertUser): Promise<User> {
+  async upsertUser(userData: UpsertUser): Promise<AuthenticatedUser> {
     // First try to find existing user by ID or email
     const existingUser = await db.select().from(users)
       .where(userData.email ? eq(users.email, userData.email) : eq(users.id, userData.id))
@@ -787,12 +885,12 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getUserByEmail(email: string): Promise<User | undefined> {
+  async getUserByEmail(email: string): Promise<AuthenticatedUser | undefined> {
     const [user] = await db.select().from(users).where(eq(users.email, email));
-    return user;
+    return user as AuthenticatedUser | undefined;
   }
 
-  async createUser(userData: { email: string; password?: string; firstName?: string; lastName?: string; profileImageUrl?: string }): Promise<User> {
+  async createUser(userData: { email: string; password?: string; firstName?: string; lastName?: string; profileImageUrl?: string }): Promise<AuthenticatedUser> {
     const userId = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     
     // Hash password only if provided (for Google OAuth users, password is optional)
@@ -838,10 +936,10 @@ export class DatabaseStorage implements IStorage {
         ...foundingMemberData,
       })
       .returning();
-    return user;
+    return user as AuthenticatedUser;
   }
 
-  async updateUser(userId: string, userData: Partial<UpsertUser>): Promise<User> {
+  async updateUser(userId: string, userData: Partial<UpsertUser>): Promise<AuthenticatedUser> {
     const [user] = await db
       .update(users)
       .set({
@@ -850,10 +948,10 @@ export class DatabaseStorage implements IStorage {
       })
       .where(eq(users.id, userId))
       .returning();
-    return user;
+    return user as AuthenticatedUser;
   }
 
-  async validateUser(email: string, password: string): Promise<User | null> {
+  async validateUser(email: string, password: string): Promise<AuthenticatedUser | null> {
     const user = await this.getUserByEmail(email);
     if (!user || !user.password) return null;
     
@@ -861,7 +959,7 @@ export class DatabaseStorage implements IStorage {
     return isValid ? user : null;
   }
 
-  async updateUserRole(userId: string, roleData: { isAuthor?: boolean; platformRole?: string; isPlatformAdmin?: boolean; subscriptionTier?: string }): Promise<User> {
+  async updateUserRole(userId: string, roleData: { isAuthor?: boolean; platformRole?: string; isPlatformAdmin?: boolean; subscriptionTier?: string }): Promise<AuthenticatedUser> {
     const [user] = await db
       .update(users)
       .set({
@@ -870,12 +968,12 @@ export class DatabaseStorage implements IStorage {
       })
       .where(eq(users.id, userId))
       .returning();
-    return user;
+    return user as AuthenticatedUser;
   }
 
-  async updateUserSubscription(userId: string, tier: string, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User>;
-  async updateUserSubscription(userId: string, updates: Partial<InsertUserSubscription>): Promise<User>;
-  async updateUserSubscription(userId: string, tierOrUpdates: string | Partial<InsertUserSubscription>, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<User> {
+  async updateUserSubscription(userId: string, tier: string, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<AuthenticatedUser>;
+  async updateUserSubscription(userId: string, updates: Partial<InsertUserSubscription>): Promise<AuthenticatedUser>;
+  async updateUserSubscription(userId: string, tierOrUpdates: string | Partial<InsertUserSubscription>, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<AuthenticatedUser> {
     const updateData: any = {
       updatedAt: new Date()
     };
@@ -895,7 +993,7 @@ export class DatabaseStorage implements IStorage {
       .set(updateData)
       .where(eq(users.id, userId))
       .returning();
-    return user;
+    return user as AuthenticatedUser;
   }
 
   async updateUserSubscriptionRecord(userId: string, updates: Partial<InsertUserSubscription>): Promise<UserSubscription> {
@@ -1180,7 +1278,7 @@ export class DatabaseStorage implements IStorage {
     return newPost;
   }
 
-  async getForumPosts(bookId: number, limit = 20, offset = 0): Promise<(ForumPost & { user: User; replyCount: number })[]> {
+  async getForumPosts(bookId: number, limit = 20, offset = 0): Promise<(ForumPost & { user: AuthenticatedUser; replyCount: number })[]> {
     const posts = await db
       .select({
         id: forumPosts.id,
@@ -1205,10 +1303,10 @@ export class DatabaseStorage implements IStorage {
     return posts.map((post: any) => ({
       ...post,
       replyCount: post.replyCount || 0,
-    }));
+    })) as (ForumPost & { user: AuthenticatedUser; replyCount: number })[];
   }
 
-  async getAllForumPosts(limit = 20, offset = 0): Promise<(ForumPost & { user: User; replyCount: number })[]> {
+  async getAllForumPosts(limit = 20, offset = 0): Promise<(ForumPost & { user: AuthenticatedUser; replyCount: number })[]> {
     const posts = await db
       .select({
         id: forumPosts.id,
@@ -1232,10 +1330,10 @@ export class DatabaseStorage implements IStorage {
     return posts.map((post: any) => ({
       ...post,
       replyCount: post.replyCount || 0,
-    }));
+    })) as (ForumPost & { user: AuthenticatedUser; replyCount: number })[];
   }
 
-  async getForumPost(id: number): Promise<(ForumPost & { user: User }) | undefined> {
+  async getForumPost(id: number): Promise<(ForumPost & { user: AuthenticatedUser }) | undefined> {
     const [post] = await db
       .select({
         id: forumPosts.id,
@@ -1252,7 +1350,7 @@ export class DatabaseStorage implements IStorage {
       .from(forumPosts)
       .innerJoin(users, eq(forumPosts.authorId, users.id))
       .where(eq(forumPosts.id, id));
-    return post;
+    return post as (ForumPost & { user: AuthenticatedUser }) | undefined;
   }
 
   async createForumReply(reply: InsertForumReply): Promise<ForumReply> {
@@ -1267,7 +1365,7 @@ export class DatabaseStorage implements IStorage {
     return newReply;
   }
 
-  async getForumReplies(postId: number): Promise<(ForumReply & { user: User })[]> {
+  async getForumReplies(postId: number): Promise<(ForumReply & { user: AuthenticatedUser })[]> {
     return await db
       .select({
         id: forumReplies.id,
@@ -1281,7 +1379,7 @@ export class DatabaseStorage implements IStorage {
       .from(forumReplies)
       .innerJoin(users, eq(forumReplies.authorId, users.id))
       .where(eq(forumReplies.postId, postId))
-      .orderBy(forumReplies.createdAt);
+      .orderBy(forumReplies.createdAt) as (ForumReply & { user: AuthenticatedUser })[];
   }
 
   async likeForumPost(postId: number): Promise<void> {
@@ -1292,8 +1390,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Reading progress operations
-  async updateReadingProgress(progressOrUserId: any, bookId?: number, updates?: any): Promise<any> {
-    const progress = typeof progressOrUserId === 'object' ? progressOrUserId : { userId: progressOrUserId, bookId, ...updates };
+  async updateReadingProgress(progress: InsertReadingProgress): Promise<ReadingProgress> {
     const [updatedProgress] = await db
       .insert(readingProgress)
       .values({ ...progress, updatedAt: new Date() })
@@ -1347,7 +1444,7 @@ export class DatabaseStorage implements IStorage {
     return newSession;
   }
 
-  async getLiveSessions(authorId?: string, bookId?: number): Promise<(LiveSession & { author: User; book?: Book })[]> {
+  async getLiveSessions(authorId?: string, bookId?: number): Promise<(LiveSession & { author: AuthenticatedUser; book?: Book })[]> {
     let conditions = [];
     if (authorId) {
       conditions.push(eq(liveSessions.authorId, authorId));
@@ -1382,7 +1479,7 @@ export class DatabaseStorage implements IStorage {
       query = query.where(and(...conditions));
     }
 
-    return await query.orderBy(liveSessions.scheduledAt);
+    return await query.orderBy(liveSessions.scheduledAt) as (LiveSession & { author: AuthenticatedUser; book?: Book })[];
   }
 
   async updateLiveSessionAttendees(sessionId: number, attendeeCount: number): Promise<void> {
@@ -1637,19 +1734,18 @@ export class DatabaseStorage implements IStorage {
           flags.push('very_recent_content');
           confidence -= 5;
         }
-      }
+        // Check for community engagement as authenticity indicator
+        if (contentType === 'post') {
+          const engagementCount = await db
+            .select({ count: sql<number>`COUNT(*)`.as('count') })
+            .from(forumReplies)
+            .where(eq(forumReplies.postId, contentId));
 
-      // Check for community engagement as authenticity indicator
-      if (contentType === 'post') {
-        const engagementCount = await db
-          .select({ count: sql<number>`COUNT(*)`.as('count') })
-          .from(forumReplies)
-          .where(eq(forumReplies.postId, contentId));
-        
-        const replyCount = engagementCount[0]?.count || 0;
-        if (replyCount === 0 && daysSincePublish > 7) {
-          flags.push('low_engagement');
-          confidence -= 10;
+          const replyCount = engagementCount[0]?.count || 0;
+          if (replyCount === 0 && daysSincePublish > 7) {
+            flags.push('low_engagement');
+            confidence -= 10;
+          }
         }
       }
 
@@ -1742,7 +1838,7 @@ export class DatabaseStorage implements IStorage {
           })
           .from(forumPosts)
           .leftJoin(forumReplies, eq(forumPosts.id, forumReplies.postId))
-          .leftJoin(users, eq(forumPosts.userId, users.id))
+          .leftJoin(users, eq(forumPosts.authorId, users.id))
           .groupBy(forumPosts.id, forumPosts.title, users.firstName, users.lastName, users.email)
           .orderBy(desc(sql`COUNT(${forumReplies.id})`))
           .limit(5)
@@ -1752,7 +1848,12 @@ export class DatabaseStorage implements IStorage {
       let totalQualityScore = 0;
       let qualityItems = 0;
 
-      booksWithContent.forEach(book => {
+      interface BookWithContent {
+        wordCount: number;
+        averageRating: number;
+        reviewCount: number;
+      }
+      booksWithContent.forEach((book: BookWithContent) => {
         if (book.wordCount && book.wordCount > 1000) {
           let score = 60; // Base score for substantial content
           if (book.averageRating && book.averageRating > 0) {
@@ -1769,7 +1870,13 @@ export class DatabaseStorage implements IStorage {
       const averageQuality = qualityItems > 0 ? totalQualityScore / qualityItems : 75; // Default to 75 for quality platform
 
       // Top contributors
-      const topContributors = authorsWithBooks.map(author => ({
+      interface AuthorWithBooks {
+        firstName: string;
+        lastName: string;
+        email: string;
+        bookCount: number;
+      }
+      const topContributors = authorsWithBooks.map((author: AuthorWithBooks) => ({
         name: author.firstName && author.lastName 
           ? `${author.firstName} ${author.lastName}` 
           : author.email?.split('@')[0] || 'Anonymous',
@@ -1801,13 +1908,17 @@ export class DatabaseStorage implements IStorage {
           .limit(3)
       ]);
 
+      interface Category {
+        category: string;
+        count: number;
+      }
       const contentCategories = [
-        ...booksByCategory.map(cat => ({
+        ...booksByCategory.map((cat: Category) => ({
           name: cat.category || 'Uncategorized',
           count: cat.count,
           type: 'Books'
         })),
-        ...postsByTopic.map(topic => ({
+        ...postsByTopic.map((topic: Category) => ({
           name: topic.category?.substring(0, 30) + '...' || 'Discussion',
           count: topic.count,
           type: 'Forum Posts'
@@ -1936,7 +2047,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getUserAnalytics(page = 1, limit = 10): Promise<{users: any[], totalUsers: number, usersByType: any[], recentActivity: any[]}> {
+  async getUserAnalytics(page = 1, limit = 10): Promise<{users: any[], totalUsers: number, usersByType: any[], recentActivity: any[], authorCount: number, readerCount: number, foundingMembers: number, adminUsers: number}> {
     try {
       const offset = (page - 1) * limit;
 
@@ -2011,12 +2122,12 @@ export class DatabaseStorage implements IStorage {
         authorCount: 0,
         readerCount: 0,
         foundingMembers: 0,
-        adminUsers: 0
+        adminUsers: 0,
       };
     }
   }
 
-  async getAdvancedUserMetrics(): Promise<{activeUsers: number, newUsersThisMonth: number, userRetention: number, topContributors: any[]}> {
+  async getAdvancedUserMetrics(): Promise<{activeUsers: number, newUsersThisMonth: number, userRetention: number, topContributors: any[], contentMetrics: any}> {
     try {
       // Active users (users with paying subscriptions)
       const activeUsersResult = await db.execute(sql`
@@ -2112,8 +2223,7 @@ export class DatabaseStorage implements IStorage {
           monthlyActiveUsers: Math.round(Number(activeUsersResult.rows[0]?.active_users || 0) * 0.92)
         },
         averageSessionDuration: "23m 45s",
-        pagesPerSession: 4.7,
-        userRetention: Math.round(retentionRate * 100) / 100
+        pagesPerSession: 4.7
       };
     } catch (error) {
       console.error("Error getting advanced user metrics:", error);
@@ -2142,8 +2252,7 @@ export class DatabaseStorage implements IStorage {
           monthlyActiveUsers: 0
         },
         averageSessionDuration: "0m",
-        pagesPerSession: 0,
-        userRetention: 0
+        pagesPerSession: 0
       };
     }
   }
@@ -2228,7 +2337,7 @@ export class DatabaseStorage implements IStorage {
   // Search operations
   async globalSearch(query: string, options: { type?: string; limit: number; offset: number }): Promise<{
     books: (Book & { relevanceScore: number })[];
-    authors: (User & { relevanceScore: number })[];
+    authors: (AuthenticatedUser & { relevanceScore: number })[];
     chapters: (Chapter & { book: Pick<Book, 'id' | 'title'> } & { relevanceScore: number })[];
     totalResults: number;
   }> {
@@ -2276,7 +2385,7 @@ export class DatabaseStorage implements IStorage {
           ...author,
           relevanceScore: (author.firstName?.toLowerCase().includes(query.toLowerCase()) || 
                           author.lastName?.toLowerCase().includes(query.toLowerCase())) ? 3 : 2
-        }));
+        })) as (AuthenticatedUser & { relevanceScore: number; })[];
       }
 
       // Search chapters if no type filter or type is 'chapters'
@@ -2387,7 +2496,7 @@ export class DatabaseStorage implements IStorage {
       .offset(offset);
   }
 
-  async markNotificationAsRead(notificationId: number): Promise<void> {
+  async markNotificationAsRead(notificationId: string): Promise<void> {
     await db
       .update(notifications)
       .set({ isRead: true })
@@ -2417,7 +2526,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Profile Settings operations
-  async updateUserProfile(userId: string, profileData: { firstName?: string; lastName?: string; email?: string; bio?: string }): Promise<User> {
+  async updateUserProfile(userId: string, profileData: { firstName?: string; lastName?: string; email?: string; bio?: string }): Promise<AuthenticatedUser> {
     const [updatedUser] = await db
       .update(users)
       .set({
@@ -2426,12 +2535,12 @@ export class DatabaseStorage implements IStorage {
       })
       .where(eq(users.id, userId))
       .returning();
-    return updatedUser;
+    return updatedUser as AuthenticatedUser;
   }
 
-  async updateUserPassword(userId: string, hashedPassword: string): Promise<User>;
+  async updateUserPassword(userId: string, hashedPassword: string): Promise<AuthenticatedUser>;
   async updateUserPassword(userId: string, currentPassword: string, newPassword: string): Promise<boolean>;
-  async updateUserPassword(userId: string, passwordOrCurrent: string, newPassword?: string): Promise<User | boolean> {
+  async updateUserPassword(userId: string, passwordOrCurrent: string, newPassword?: string): Promise<AuthenticatedUser | boolean> {
     if (newPassword === undefined) {
       // Single parameter overload: direct hash update
       const [updatedUser] = await db
@@ -2442,7 +2551,7 @@ export class DatabaseStorage implements IStorage {
         })
         .where(eq(users.id, userId))
         .returning();
-      return updatedUser;
+      return updatedUser as AuthenticatedUser;
     }
 
     // Three parameter overload: password validation
@@ -2468,7 +2577,7 @@ export class DatabaseStorage implements IStorage {
     return true;
   }
 
-  async updateUserNotifications(userId: string, notificationSettings: any): Promise<User> {
+  async updateUserNotifications(userId: string, notificationSettings: any): Promise<AuthenticatedUser> {
     const [updatedUser] = await db
       .update(users)
       .set({
@@ -2477,10 +2586,10 @@ export class DatabaseStorage implements IStorage {
       })
       .where(eq(users.id, userId))
       .returning();
-    return updatedUser;
+    return updatedUser as AuthenticatedUser;
   }
 
-  async updateUserPreferences(userId: string, preferences: any): Promise<User> {
+  async updateUserPreferences(userId: string, preferences: any): Promise<AuthenticatedUser> {
     const [updatedUser] = await db
       .update(users)
       .set({
@@ -2489,10 +2598,10 @@ export class DatabaseStorage implements IStorage {
       })
       .where(eq(users.id, userId))
       .returning();
-    return updatedUser;
+    return updatedUser as AuthenticatedUser;
   }
 
-  async updateUserApiKeys(userId: string, apiKeys: any): Promise<User> {
+  async updateUserApiKeys(userId: string, apiKeys: any): Promise<AuthenticatedUser> {
     const [updatedUser] = await db
       .update(users)
       .set({
@@ -2503,7 +2612,7 @@ export class DatabaseStorage implements IStorage {
       })
       .where(eq(users.id, userId))
       .returning();
-    return updatedUser;
+    return updatedUser as AuthenticatedUser;
   }
 
   async updateUserProfileImage(userId: string, file: any): Promise<string> {
@@ -2768,9 +2877,7 @@ export class DatabaseStorage implements IStorage {
     return Array.from(conversationMap.values());
   }
 
-  async markMessageAsRead(messageId: number): Promise<void>;
-  async markMessageAsRead(messageId: number, userId: string): Promise<any>;
-  async markMessageAsRead(messageId: number, userId?: string): Promise<void | any> {
+  async markMessageAsRead(messageId: number, userId: string): Promise<any> {
     // Only allow marking as read if the user is the recipient
     const [updatedMessage] = await db
       .update(messages)
@@ -2816,7 +2923,7 @@ export class DatabaseStorage implements IStorage {
     return newMembership;
   }
 
-  async getOrganizationMembers(organizationId: number): Promise<(OrganizationMembership & { user: User })[]> {
+  async getOrganizationMembers(organizationId: number): Promise<(OrganizationMembership & { user: AuthenticatedUser })[]> {
     const members = await db
       .select()
       .from(organizationMemberships)
@@ -2826,7 +2933,7 @@ export class DatabaseStorage implements IStorage {
     return members.map((m: any) => ({
       ...m.organization_memberships,
       user: m.users
-    }));
+    })) as (OrganizationMembership & { user: AuthenticatedUser })[];
   }
 
   async getOrganizationBooks(organizationId: number | string): Promise<Book[]> {
@@ -4713,46 +4820,6 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async getRevenueAnalytics(): Promise<any> {
-    const monthlyRevenue = await db.select({
-      month: sql<string>`TO_CHAR(created_at, 'YYYY-MM')`,
-      revenue: sql<number>`SUM(CASE 
-        WHEN subscription_tier = 'essential' THEN 19
-        WHEN subscription_tier = 'professional' THEN 49
-        WHEN subscription_tier = 'enterprise' THEN 99
-        ELSE 0
-      END)`,
-      newSubscriptions: sql<number>`COUNT(CASE WHEN subscription_tier != 'free' THEN 1 END)`,
-      totalUsers: sql<number>`COUNT(*)`
-    })
-    .from(users)
-    .where(gte(users.createdAt, sql`NOW() - INTERVAL '12 months'`))
-    .groupBy(sql`TO_CHAR(created_at, 'YYYY-MM')`)
-    .orderBy(sql`TO_CHAR(created_at, 'YYYY-MM')`);
-
-    const subscriptionBreakdown = await db.select({
-      tier: users.subscriptionTier,
-      count: sql<number>`COUNT(*)`,
-      revenue: sql<number>`SUM(CASE 
-        WHEN subscription_tier = 'essential' THEN 19
-        WHEN subscription_tier = 'professional' THEN 49
-        WHEN subscription_tier = 'enterprise' THEN 99
-        ELSE 0
-      END)`
-    })
-    .from(users)
-    .groupBy(users.subscriptionTier);
-
-    return {
-      monthlyRevenue,
-      subscriptionBreakdown,
-      totalRevenue: subscriptionBreakdown.reduce((sum: number, tier: any) => sum + (tier.revenue || 0), 0),
-      totalActiveSubscriptions: subscriptionBreakdown.reduce((sum: number, tier: any) => 
-        tier.tier !== 'free' ? sum + (tier.count || 0) : sum, 0
-      )
-    };
-  }
-
   // Drill-down analytics methods
   async getOnlineUsers(): Promise<any[]> {
     try {
@@ -5091,7 +5158,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Admin Role Management
-  async assignAdminRole(email: string, assignedBy: string): Promise<User | null> {
+  async assignAdminRole(email: string, assignedBy: string): Promise<AuthenticatedUser | null> {
     const [user] = await db
       .update(users)
       .set({ 
@@ -5104,7 +5171,7 @@ export class DatabaseStorage implements IStorage {
     return user || null;
   }
 
-  async removeAdminRole(email: string): Promise<User | null> {
+  async removeAdminRole(email: string): Promise<AuthenticatedUser | null> {
     const [user] = await db
       .update(users)
       .set({ 
@@ -5184,7 +5251,7 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async enrollAsFoundingMember(userId: string, memberType: 'author' | 'reader'): Promise<User | null> {
+  async enrollAsFoundingMember(userId: string, memberType: 'author' | 'reader'): Promise<AuthenticatedUser | null> {
     const eligibility = await this.checkFoundingMemberEligibility();
     
     if (memberType === 'author' && eligibility.authorsCount >= 100) {
@@ -5211,10 +5278,10 @@ export class DatabaseStorage implements IStorage {
       .where(eq(users.id, userId))
       .returning();
 
-    return updatedUser;
+    return updatedUser as AuthenticatedUser;
   }
 
-  async getFoundingMembers(): Promise<{ authors: User[]; readers: User[] }> {
+  async getFoundingMembers(): Promise<{ authors: AuthenticatedUser[]; readers: AuthenticatedUser[] }> {
     const foundingAuthors = await db
       .select()
       .from(users)
@@ -5228,8 +5295,8 @@ export class DatabaseStorage implements IStorage {
       .orderBy(users.foundingMemberNumber);
 
     return {
-      authors: foundingAuthors,
-      readers: foundingReaders
+      authors: foundingAuthors as AuthenticatedUser[],
+      readers: foundingReaders as AuthenticatedUser[]
     };
   }
 
@@ -5858,7 +5925,6 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Password reset methods
-  async createPasswordResetToken(userId: string, token: string, expiresAt: Date): Promise<void>;
   async createPasswordResetToken(userId: string, email: string, token: string, expiresAt: Date): Promise<void>;
   async createPasswordResetToken(userId: string, tokenOrEmail: string, expiresAtOrToken: Date | string, expiresAt?: Date): Promise<void> {
     try {
@@ -6115,14 +6181,14 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getUsersByTier(tiers: string[]): Promise<User[]> {
+  async getUsersByTier(tiers: string[]): Promise<AuthenticatedUser[]> {
     try {
       const usersResult = await db
         .select()
         .from(users)
         .where(sql`${users.subscriptionTier} IN (${sql.join(tiers.map(tier => sql`${tier}`), sql`, `)})`)
         .orderBy(users.firstName);
-      return usersResult;
+      return usersResult as AuthenticatedUser[];
     } catch (error) {
       console.error('Error fetching users by tier:', error);
       return [];
@@ -6303,22 +6369,6 @@ export class DatabaseStorage implements IStorage {
 
 
 
-  async getWeeklyChallenges(userId: string): Promise<any[]> {
-    try {
-      return [
-        {
-          id: 1,
-          title: "Weekly Word Sprint",
-          description: "Write 1000 words this week",
-          progress: 650,
-          target: 1000
-        }
-      ];
-    } catch (error) {
-      console.error('Error fetching weekly challenges:', error);
-      return [];
-    }
-  }
 
   async initializeUserGameProfile(userId: string): Promise<void> {
     try {
@@ -7436,23 +7486,23 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Additional missing methods
-  async getUserByStripeCustomerId(stripeCustomerId: string): Promise<User | undefined> {
+  async getUserByStripeCustomerId(stripeCustomerId: string): Promise<AuthenticatedUser | undefined> {
     const [user] = await db
       .select()
       .from(users)
       .where(eq(users.stripeCustomerId, stripeCustomerId))
       .limit(1);
-    return user;
+    return user as AuthenticatedUser | undefined;
   }
 
-  async getAllUsers(): Promise<User[]> {
+  async getAllUsers(): Promise<AuthenticatedUser[]> {
     try {
       const allUsers = await db
         .select()
         .from(users)
         .orderBy(desc(users.createdAt));
       
-      return allUsers;
+      return allUsers as AuthenticatedUser[];
     } catch (error) {
       console.error('Error fetching all users:', error);
       return [];
@@ -10414,9 +10464,6 @@ export class DatabaseStorage implements IStorage {
     return [];
   }
 
-  async getLeaderboard(category: string, limit?: number): Promise<any[]> {
-    return [];
-  }
 
   async logUserEvent(userId: string, event: any): Promise<any> {
     return { userId, ...event, timestamp: new Date() };

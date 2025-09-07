@@ -66,8 +66,7 @@ export default function TierNotificationSettings() {
 
   const loadNotificationSettings = async () => {
     try {
-      const response = await apiRequest("GET", "/api/notification-settings");
-      const data = await response.json();
+      const data = await apiRequest<{ preferences: NotificationPreference[] }>("GET", "/api/notification-settings");
       setPreferences(data.preferences || getDefaultPreferences());
     } catch (error) {
       console.error("Error loading notification settings:", error);
@@ -77,8 +76,7 @@ export default function TierNotificationSettings() {
 
   const loadTierFeatures = async () => {
     try {
-      const response = await apiRequest("GET", "/api/tier-features");
-      const data = await response.json();
+      const data = await apiRequest<{ features: TierFeature[] }>("GET", "/api/tier-features");
       setTierFeatures(data.features || getDefaultTierFeatures());
     } catch (error) {
       console.error("Error loading tier features:", error);
@@ -88,8 +86,7 @@ export default function TierNotificationSettings() {
 
   const loadAnalytics = async () => {
     try {
-      const response = await apiRequest("GET", "/api/tier-analytics");
-      const data = await response.json();
+      const data = await apiRequest<AnalyticsData>("GET", "/api/tier-analytics");
       setAnalytics(data);
       setLoading(false);
     } catch (error) {

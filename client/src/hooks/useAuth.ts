@@ -8,21 +8,17 @@ export function useAuth() {
                            !window.location.hostname.includes('replit.dev') &&
                            !window.location.hostname.includes('replit.io');
 
-  const { data, isLoading, error } = useQuery<User>({
+  const { data, isLoading, error } = useQuery<User | null>({
     queryKey: ["/api/auth/user"],
     queryFn: async () => {
-      const response = await apiRequest("GET", `/api/auth/user`);
-      
-      if (response.status === 401) {
-        return null;
+      try {
+        return await apiRequest<User>("GET", `/api/auth/user`);
+      } catch (error: any) {
+        if (error.message.includes('Unauthorized') || error.message.includes('401')) {
+          return null;
+        }
+        throw error;
       }
-      
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-      
-      const userData = await response.json();
-      return userData;
     },
     retry: false,
     staleTime: isExternalBrowser ? 30000 : 0, // 30s cache in external browsers to prevent loops

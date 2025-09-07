@@ -1,5 +1,15 @@
 import { apiRequest } from '@/lib/queryClient';
 
+interface Book {
+  id: number;
+  story_data?: {
+    quotes: any[];
+  };
+  storyData?: {
+    quotes: any[];
+  };
+}
+
 export interface QuoteSubmissionData {
   quoteText: string;
   author: string;
@@ -38,13 +48,7 @@ export async function submitQuote(
     }
     
     // Fetch fresh book data to prevent race conditions
-    const freshBookResponse = await apiRequest("GET", `/api/photo-stories/${options.bookId}`);
-    
-    if (!freshBookResponse.ok) {
-      throw new Error(`Book not found (ID: ${options.bookId}). Please refresh the page and try again.`);
-    }
-    
-    const freshBook = await freshBookResponse.json();
+    const freshBook = await apiRequest<Book>("GET", `/api/photo-stories/${options.bookId}`);
     
     // Validate book data structure
     if (!freshBook || !freshBook.id) {
@@ -81,27 +85,12 @@ export async function submitQuote(
       console.log('🤖 Generating Nexus One reflection for founding member');
       try {
         // Force authentication with fetch directly
-        const aiResponse = await fetch('/api/ai/generate-quote-reflection', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          credentials: 'include',
-          body: JSON.stringify({
-            quoteText: data.quoteText,
-            author: data.author,
-            theme: data.theme,
-            source: data.source || ''
-          })
+        const aiResult = await apiRequest<{ reflection: string }>('POST', '/api/ai/generate-quote-reflection', {
+          quoteText: data.quoteText,
+          author: data.author,
+          theme: data.theme,
+          source: data.source || ''
         });
-        
-        if (!aiResponse.ok) {
-          const errorText = await aiResponse.text();
-          console.error('❌ AI reflection failed:', aiResponse.status, errorText);
-          throw new Error(`AI reflection failed: ${aiResponse.status} - ${errorText}`);
-        }
-        
-        const aiResult = await aiResponse.json();
         finalReflection = aiResult.reflection || '';
         console.log('✨ AI-generated reflection received:', finalReflection.substring(0, 100) + '...');
       } catch (error) {
@@ -150,25 +139,7 @@ export async function submitQuote(
       userId: options.user?.id
     });
     
-    const submitResponse = await fetch(`/api/photo-stories/${options.bookId}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      credentials: 'include',
-      body: JSON.stringify(requestData)
-    });
-    
-    if (!submitResponse.ok) {
-      const errorText = await submitResponse.text();
-      console.error('❌ Quote submission failed:', {
-        status: submitResponse.status,
-        statusText: submitResponse.statusText,
-        errorBody: errorText,
-        requestData: requestData
-      });
-      throw new Error(`Failed to submit quote: ${submitResponse.status} - ${errorText}`);
-    }
+    await apiRequest('PUT', `/api/photo-stories/${options.bookId}`, requestData);
     
     console.log('✅ Quote submitted successfully');
     

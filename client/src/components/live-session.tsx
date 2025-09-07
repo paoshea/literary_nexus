@@ -51,14 +51,20 @@ export function LiveSession({ sessionId, bookId, isAuthor = false }: LiveSession
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+interface Session {
+  title: string;
+}
+
+// ...
+
   // Fetch session details
-  const { data: session } = useQuery({
+  const { data: session } = useQuery<Session>({
     queryKey: ["/api/collaboration/sessions", sessionId],
     enabled: !!sessionId,
   });
 
   // Fetch existing questions
-  const { data: existingQuestions } = useQuery({
+  const { data: existingQuestions } = useQuery<Question[]>({
     queryKey: ["/api/reader-questions", bookId],
     enabled: !!bookId,
   });

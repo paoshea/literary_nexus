@@ -23,6 +23,11 @@ interface SubscriptionStatusCardProps {
   compact?: boolean;
 }
 
+interface Subscription {
+  status: string;
+  nextBillingDate?: string;
+}
+
 export default function SubscriptionStatusCard({ 
   showUpgradePrompts = true, 
   compact = false 
@@ -35,7 +40,7 @@ export default function SubscriptionStatusCard({
     enabled: !!user,
   });
 
-  const { data: subscription } = useQuery({
+  const { data: subscription } = useQuery<Subscription>({
     queryKey: ['/api/subscription/current'],
     enabled: !!user,
   });
@@ -69,7 +74,7 @@ export default function SubscriptionStatusCard({
                 <Crown className="h-3 w-3 inline mr-1" />
                 {tierInfo.name}
               </div>
-              {subscription && (subscription as any)?.status === 'active' && (
+              {subscription && subscription.status === 'active' && (
                 <Badge variant="default" className="h-5">
                   <CheckCircle className="h-3 w-3 mr-1" />
                   Active
@@ -110,17 +115,17 @@ export default function SubscriptionStatusCard({
             </CardTitle>
             <CardDescription>Manage your subscription and billing</CardDescription>
           </div>
-          {subscription && (subscription as any).status && (
+          {subscription && subscription.status && (
             <Badge 
-              variant={(subscription as any).status === 'active' ? 'default' : 'destructive'}
+              variant={subscription.status === 'active' ? 'default' : 'destructive'}
               className="h-6"
             >
-              {(subscription as any).status === 'active' ? (
+              {subscription.status === 'active' ? (
                 <CheckCircle className="h-3 w-3 mr-1" />
               ) : (
                 <AlertTriangle className="h-3 w-3 mr-1" />
               )}
-              {(subscription as any).status.charAt(0).toUpperCase() + (subscription as any).status.slice(1)}
+              {subscription.status.charAt(0).toUpperCase() + subscription.status.slice(1)}
             </Badge>
           )}
         </div>
@@ -134,10 +139,10 @@ export default function SubscriptionStatusCard({
             <p className="text-sm text-gray-600 dark:text-gray-400">
               Access to {tierInfo.features.length} features
             </p>
-            {subscription && (subscription as any).nextBillingDate && (
+            {subscription && subscription.nextBillingDate && (
               <div className="flex items-center gap-1 mt-1 text-xs text-gray-500">
                 <Calendar className="h-3 w-3" />
-                Next billing: {new Date((subscription as any).nextBillingDate).toLocaleDateString()}
+                Next billing: {new Date(subscription.nextBillingDate).toLocaleDateString()}
               </div>
             )}
           </div>

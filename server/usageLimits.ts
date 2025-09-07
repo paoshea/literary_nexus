@@ -22,7 +22,7 @@ export class UsageLimitService {
   static async checkBookPublishingLimit(userId: string): Promise<UsageCheck> {
     try {
       // Check if user is Platform Owner - they have unlimited access
-      const user = await storage.getUserById(userId);
+      const user = await storage.getUser(userId);
       if (user && user.platformRole === 'platform_owner') {
         return {
           allowed: true,
@@ -101,7 +101,7 @@ export class UsageLimitService {
   static async checkAIQueryLimit(userId: string, queriesRequested: number = 1): Promise<UsageCheck> {
     try {
       // Check if user is Platform Owner - they have unlimited access
-      const user = await storage.getUserById(userId);
+      const user = await storage.getUser(userId);
       if (user && user.platformRole === 'platform_owner') {
         return {
           allowed: true,

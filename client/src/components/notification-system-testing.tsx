@@ -31,15 +31,18 @@ interface NotificationTestResult {
   details?: any;
 }
 
+interface NotificationTestResponse {
+  message: string;
+}
+
 export function NotificationSystemTesting() {
   const { toast } = useToast();
   const [testResults, setTestResults] = useState<NotificationTestResult[]>([]);
   const [activeTest, setActiveTest] = useState<string | null>(null);
 
-  const triggerNotification = useMutation({
-    mutationFn: async (endpoint: string) => {
-      const response = await apiRequest("POST", `/api/notifications/test/${endpoint}`);
-      return response.json();
+  const triggerNotification = useMutation<NotificationTestResponse, Error, string>({
+    mutationFn: (endpoint: string) => {
+      return apiRequest<NotificationTestResponse>("POST", `/api/notifications/test/${endpoint}`);
     },
     onSuccess: (data, variables) => {
       const result: NotificationTestResult = {

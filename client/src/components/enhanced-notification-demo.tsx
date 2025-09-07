@@ -18,14 +18,17 @@ import {
   BarChart3
 } from "lucide-react";
 
+interface NotificationResponse {
+  message: string;
+}
+
 export function EnhancedNotificationDemo() {
   const { toast } = useToast();
   const [activeTest, setActiveTest] = useState<string | null>(null);
 
-  const triggerNotification = useMutation({
-    mutationFn: async (endpoint: string) => {
-      const response = await apiRequest("POST", `/api/notifications/test/${endpoint}`);
-      return response.json();
+  const triggerNotification = useMutation<NotificationResponse, Error, string>({
+    mutationFn: (endpoint: string) => {
+      return apiRequest<NotificationResponse>("POST", `/api/notifications/test/${endpoint}`);
     },
     onSuccess: (data) => {
       toast({

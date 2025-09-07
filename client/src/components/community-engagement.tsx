@@ -91,6 +91,11 @@ interface LeaderboardEntry {
   contributions: number;
 }
 
+interface TrendingTopic {
+  tag: string;
+  count: number;
+}
+
 export function CommunityEngagement() {
   const [activeTab, setActiveTab] = useState('discussions');
   const [newPost, setNewPost] = useState({ title: '', content: '', type: 'discussion' as const, bookId: '' });
@@ -100,26 +105,30 @@ export function CommunityEngagement() {
   const queryClient = useQueryClient();
 
   // Fetch community posts
-  const { data: posts = [] } = useQuery({
+  const { data: posts = [] } = useQuery<CommunityPost[]>({
     queryKey: ['/api/community/posts', filter, searchQuery],
+    queryFn: () => apiRequest('GET', `/api/community/posts?filter=${filter}&search=${searchQuery}`),
     enabled: true,
   });
 
   // Fetch book clubs
-  const { data: bookClubs = [] } = useQuery({
+  const { data: bookClubs = [] } = useQuery<BookClub[]>({
     queryKey: ['/api/community/book-clubs'],
+    queryFn: () => apiRequest('GET', '/api/community/book-clubs'),
     enabled: activeTab === 'clubs',
   });
 
   // Fetch leaderboard
-  const { data: leaderboard = [] } = useQuery({
+  const { data: leaderboard = [] } = useQuery<LeaderboardEntry[]>({
     queryKey: ['/api/community/leaderboard'],
+    queryFn: () => apiRequest('GET', '/api/community/leaderboard'),
     enabled: activeTab === 'leaderboard',
   });
 
   // Fetch trending topics
-  const { data: trendingTopics = [] } = useQuery({
+  const { data: trendingTopics = [] } = useQuery<TrendingTopic[]>({
     queryKey: ['/api/community/trending'],
+    queryFn: () => apiRequest('GET', '/api/community/trending'),
     enabled: true,
   });
 
@@ -305,7 +314,7 @@ export function CommunityEngagement() {
 
               {/* Posts List */}
               <div className="space-y-4">
-                {(posts as any)?.map((post: any) => (
+                {posts?.map((post: CommunityPost) => (
                   <Card key={post.id} className="hover:shadow-md transition-shadow">
                     <CardContent className="pt-6">
                       <div className="space-y-4">
@@ -413,7 +422,7 @@ export function CommunityEngagement() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
-                    {(trendingTopics as any)?.map((topic: any, index: number) => (
+                    {trendingTopics?.map((topic: TrendingTopic, index: number) => (
                       <div key={index} className="flex items-center justify-between">
                         <span className="text-sm">#{topic.tag}</span>
                         <Badge variant="outline">{topic.count}</Badge>
@@ -453,7 +462,7 @@ export function CommunityEngagement() {
 
         <TabsContent value="clubs" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {(bookClubs as any)?.map((club: any) => (
+            {bookClubs?.map((club: BookClub) => (
               <Card key={club.id} className="hover:shadow-md transition-shadow">
                 <CardHeader>
                   <div className="flex items-start gap-3">

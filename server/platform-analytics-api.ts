@@ -3,16 +3,8 @@ import { comprehensiveAnalyticsService } from './comprehensive-analytics-service
 import { db } from './db';
 import { users, books, chapters } from '@shared/schema';
 import { eq, gte, desc, count, sum, avg, and, sql } from 'drizzle-orm';
+import { AuthenticatedRequest, isAuthenticatedRequest } from '../types';
 
-interface AuthenticatedRequest extends Request {
-  user: {
-    id: string;
-    email: string;
-    platformRole?: string;
-    subscriptionTier?: string;
-    isPlatformAdmin?: boolean;
-  };
-}
 
 /**
  * Platform Analytics API endpoints for real-time dashboard data
@@ -22,13 +14,12 @@ export function setupPlatformAnalyticsAPI(app: Express) {
   console.log('📊 Setting up Platform Analytics API endpoints...');
 
   // Middleware to check Platform Owner access
-  const requirePlatformOwner = (req: AuthenticatedRequest, res: Response, next: any) => {
-    const user = req.user;
-    if (!user) {
+  const requirePlatformOwner = (req: Request, res: Response, next: any) => {
+    if (!isAuthenticatedRequest(req)) {
       return res.status(401).json({ error: 'Authentication required' });
     }
     
-    if (user.platformRole !== 'platform_owner' && !user.isPlatformAdmin) {
+    if (req.user.platformRole !== 'platform_owner' && !req.user.isPlatformAdmin) {
       return res.status(403).json({ error: 'Platform Owner access required' });
     }
     
@@ -36,7 +27,7 @@ export function setupPlatformAnalyticsAPI(app: Express) {
   };
 
   // Live Platform Metrics - Real-time updates
-  app.get('/api/platform-admin/metrics/live', requirePlatformOwner, async (req: AuthenticatedRequest, res: Response) => {
+  app.get('/api/platform-admin/metrics/live', requirePlatformOwner, async (req: Request, res: Response) => {
     try {
       const metrics = await comprehensiveAnalyticsService.collectLiveMetrics();
       res.json({
@@ -54,7 +45,7 @@ export function setupPlatformAnalyticsAPI(app: Express) {
   });
 
   // Active Users Analytics
-  app.get('/api/platform-admin/metrics/users/active', requirePlatformOwner, async (req: AuthenticatedRequest, res: Response) => {
+  app.get('/api/platform-admin/metrics/users/active', requirePlatformOwner, async (req: Request, res: Response) => {
     try {
       const now = new Date();
       const last24Hours = new Date(now.getTime() - 24 * 60 * 60 * 1000);
@@ -111,7 +102,7 @@ export function setupPlatformAnalyticsAPI(app: Express) {
   });
 
   // Revenue Analytics
-  app.get('/api/platform-admin/metrics/revenue/live', requirePlatformOwner, async (req: AuthenticatedRequest, res: Response) => {
+  app.get('/api/platform-admin/metrics/revenue/live', requirePlatformOwner, async (req: Request, res: Response) => {
     try {
       // Placeholder revenue analytics - implement when Stripe integration is complete
       const response = {
@@ -141,7 +132,7 @@ export function setupPlatformAnalyticsAPI(app: Express) {
   });
 
   // Content Performance Analytics
-  app.get('/api/platform-admin/metrics/content/live', requirePlatformOwner, async (req: AuthenticatedRequest, res: Response) => {
+  app.get('/api/platform-admin/metrics/content/live', requirePlatformOwner, async (req: Request, res: Response) => {
     try {
       const now = new Date();
       const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -219,7 +210,7 @@ export function setupPlatformAnalyticsAPI(app: Express) {
   });
 
   // System Health Analytics
-  app.get('/api/platform-admin/metrics/system/health', requirePlatformOwner, async (req: AuthenticatedRequest, res: Response) => {
+  app.get('/api/platform-admin/metrics/system/health', requirePlatformOwner, async (req: Request, res: Response) => {
     try {
       const startTime = Date.now();
       
@@ -269,7 +260,7 @@ export function setupPlatformAnalyticsAPI(app: Express) {
   });
 
   // Analytics Dashboard Summary - Single endpoint for dashboard overview
-  app.get('/api/platform-admin/dashboard/summary', requirePlatformOwner, async (req: AuthenticatedRequest, res: Response) => {
+  app.get('/api/platform-admin/dashboard/summary', requirePlatformOwner, async (req: Request, res: Response) => {
     try {
       // Get comprehensive dashboard data in a single request
       const [liveMetrics, userMetrics, contentMetrics, systemHealth] = await Promise.all([
@@ -386,7 +377,7 @@ export function setupPlatformAnalyticsAPI(app: Express) {
   });
 
   // WebSocket connection endpoint for real-time updates
-  app.get('/api/platform-admin/analytics/subscribe', requirePlatformOwner, (req: AuthenticatedRequest, res: Response) => {
+  app.get('/api/platform-admin/analytics/subscribe', requirePlatformOwner, (req: Request, res: Response) => {
     // This would be handled by WebSocket upgrade
     res.json({
       success: true,

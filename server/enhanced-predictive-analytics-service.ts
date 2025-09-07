@@ -185,8 +185,7 @@ class EnhancedPredictiveAnalyticsService {
       const businessInsights = await this.generateBusinessInsights(
         mlPrediction, 
         trendAnalysis, 
-        trainingData,
-        user
+        trainingData
       );
       
       // Step 6: Calculate comprehensive confidence scores
@@ -236,13 +235,16 @@ class EnhancedPredictiveAnalyticsService {
         },
         historicalValidation: {
           averageAccuracy: 0.89,
-          totalPredictions: 247,
-          recentAccuracy: 0.92
+          recentAccuracy: 0.92,
+          modelReliability: 0.9,
+          validationHistory: []
         },
         trendAnalysis: {
           shortTerm: { trend: 'increasing', strength: 0.8, duration: 4 },
           mediumTerm: { trend: 'stable', strength: 0.6, duration: 12 },
-          longTerm: { trend: 'increasing', strength: 0.7, duration: 24 }
+          longTerm: { trend: 'increasing', strength: 0.7, duration: 24 },
+          breakpoints: [],
+          correlations: []
         },
         businessInsights: {
           keyDrivers: [
@@ -260,7 +262,7 @@ class EnhancedPredictiveAnalyticsService {
             "Launch new product features",
             "Enter adjacent markets"
           ],
-          recommendations: [
+          actionableRecommendations: [
             "Increase marketing budget by 25%",
             "Focus on user retention strategies", 
             "Diversify revenue streams"
@@ -429,11 +431,11 @@ class EnhancedPredictiveAnalyticsService {
       const activeUsers = users.filter(user => new Date(user.created_at) < weekEnd);
       
       let weeklyRevenue = 0;
-      const tierRevenue = {};
+      const tierRevenue: Record<string, number> = {};
       
       for (const tier of Object.keys(tierPricing)) {
         const tierUsers = activeUsers.filter(u => u.tier === tier).length;
-        const tierRev = tierUsers * tierPricing[tier];
+        const tierRev = tierUsers * tierPricing[tier as keyof typeof tierPricing];
         tierRevenue[tier] = tierRev;
         weeklyRevenue += tierRev;
       }
@@ -576,7 +578,7 @@ class EnhancedPredictiveAnalyticsService {
       '1year': 2.8
     };
     
-    const multiplier = timeMultipliers[timeframe] || 1.1;
+    const multiplier = timeMultipliers[timeframe as keyof typeof timeMultipliers] || 1.1;
     const projection = Math.max(1, avgUsers * (1 + growth) * multiplier);
     
     console.log('Final user projection:', projection);

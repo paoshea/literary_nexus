@@ -59,29 +59,31 @@ export default function AiChat({ personality }: AiChatProps) {
   const triggerConfetti = useConfettiOnMilestone();
 
   // Fetch available AI providers
-  const { data: providers, isLoading: providersLoading } = useQuery({
+  const { data: providers, isLoading: providersLoading } = useQuery<AiProvider[]>({
     queryKey: ["/api/ai/providers"],
+    queryFn: () => apiRequest("GET", "/api/ai/providers"),
     enabled: !!user,
   });
 
   // Fetch conversation messages
-  const { data: messages, isLoading: messagesLoading } = useQuery({
+  const { data: messages, isLoading: messagesLoading } = useQuery<ChatMessage[]>({
     queryKey: [`/api/ai/messages/${conversationId}`],
+    queryFn: () => apiRequest("GET", `/api/ai/messages/${conversationId}`),
     enabled: !!conversationId,
   });
 
   // Fetch conversation stats
-  const { data: stats } = useQuery({
+  const { data: stats } = useQuery<ConversationStats>({
     queryKey: ["/api/ai/stats", conversationId],
+    queryFn: () => apiRequest("GET", `/api/ai/stats?conversationId=${conversationId}`),
     enabled: !!conversationId,
   });
 
   // Create new conversation
   const createConversationMutation = useMutation({
-    mutationFn: async (data: { title: string; provider: string; model: string }) => {
-      return apiRequest("POST", "/api/ai/conversations", data);
-    },
-    onSuccess: (data: any) => {
+    mutationFn: (data: { title: string; provider: string; model: string }) =>
+      apiRequest<{ id: number }>("POST", "/api/ai/conversations", data),
+    onSuccess: (data) => {
       setConversationId(data.id);
       queryClient.invalidateQueries({ queryKey: ["/api/ai/conversations"] });
     },
@@ -89,39 +91,28 @@ export default function AiChat({ personality }: AiChatProps) {
 
   // Send message mutation
   const sendMessageMutation = useMutation({
-    mutationFn: async (data: { message: string; provider?: string; model?: string; personality?: string }) => {
+    mutationFn: async (data: { message: string; provider?: string; model?: string; personality?: string }): Promise<ChatMessage> => {
       console.log("Sending AI chat message:", data);
-      try {
-        if (!conversationId) {
-          console.log("Creating new conversation...");
-          // Create new conversation first
-          const conversationResponse = await apiRequest("POST", "/api/ai/conversations", {
-            title: data.message.slice(0, 50) + "...",
-            provider: selectedProvider,
-            model: selectedModel,
-            conversationType: "general"
-          });
-          const conversation = await conversationResponse.json();
-          console.log("New conversation created:", conversation.id);
-          setConversationId(conversation.id);
-          const messageResponse = await apiRequest("POST", `/api/ai/conversations/${conversation.id}/messages`, {
-            ...data,
-            personality
-          });
-          return await messageResponse.json();
-        }
-        console.log("Sending to existing conversation:", conversationId);
-        const messageResponse = await apiRequest("POST", `/api/ai/conversations/${conversationId}/messages`, {
-          ...data,
-          personality
+      let currentConversationId = conversationId;
+      if (!currentConversationId) {
+        console.log("Creating new conversation...");
+        const conversation = await apiRequest<{ id: number }>("POST", "/api/ai/conversations", {
+          title: data.message.slice(0, 50) + "...",
+          provider: selectedProvider,
+          model: selectedModel,
+          conversationType: "general"
         });
-        return await messageResponse.json();
-      } catch (error) {
-        console.error("AI chat error:", error);
-        throw error;
+        console.log("New conversation created:", conversation.id);
+        setConversationId(conversation.id);
+        currentConversationId = conversation.id;
       }
+      console.log("Sending to existing conversation:", currentConversationId);
+      return apiRequest<ChatMessage>("POST", `/api/ai/conversations/${currentConversationId}/messages`, {
+        ...data,
+        personality
+      });
     },
-    onSuccess: (data) => {
+    onSuccess: (data: ChatMessage) => {
       setMessage("");
       queryClient.invalidateQueries({ queryKey: [`/api/ai/messages/${conversationId}`] });
       queryClient.invalidateQueries({ queryKey: ["/api/ai/stats", conversationId] });
@@ -132,13 +123,13 @@ export default function AiChat({ personality }: AiChatProps) {
       setTimeout(() => setShowSparkles(false), 2000);
       
       // Check for milestones and trigger confetti
-      if (data && (data.responseTime < 2000 || data.tokensUsed > 500)) {
+      if (data && ((data.responseTime && data.responseTime < 2000) || (data.tokensUsed && data.tokensUsed > 500))) {
         setConfettiActive(true);
         setTimeout(() => setConfettiActive(false), 3000);
         triggerConfetti.triggerConfetti();
       }
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       toast({
         title: "Error",
         description: error.message || "Failed to send message",
@@ -158,7 +149,7 @@ export default function AiChat({ personality }: AiChatProps) {
   // Set default model when provider changes
   useEffect(() => {
     if (providers && selectedProvider) {
-      const provider = (providers as any).find((p: any) => p.name === selectedProvider);
+      const provider = providers.find((p) => p.name === selectedProvider);
       if (provider && provider.models.length > 0) {
         setSelectedModel(provider.models[0]);
       }
@@ -169,7 +160,7 @@ export default function AiChat({ personality }: AiChatProps) {
     e.preventDefault();
     if (!message.trim()) return;
 
-    const configuredProviders = (providers as any)?.filter((p: AiProvider) => p.isConfigured) || [];
+    const configuredProviders = providers?.filter((p: AiProvider) => p.isConfigured) || [];
     if (configuredProviders.length === 0) {
       toast({
         title: "AI Not Configured",
@@ -206,7 +197,7 @@ export default function AiChat({ personality }: AiChatProps) {
     );
   }
 
-  const configuredProviders = (providers as any)?.filter((p: AiProvider) => p.isConfigured) || [];
+  const configuredProviders = providers?.filter((p: AiProvider) => p.isConfigured) || [];
 
   if (configuredProviders.length === 0) {
     return (
@@ -246,15 +237,15 @@ export default function AiChat({ personality }: AiChatProps) {
               <div className="flex items-center gap-4 text-sm text-muted-foreground">
                 <div className="flex items-center gap-1">
                   <Zap className="w-4 h-4" />
-                  {(stats as any).totalTokens} tokens
+                  {stats.totalTokens} tokens
                 </div>
                 <div className="flex items-center gap-1">
                   <DollarSign className="w-4 h-4" />
-                  {formatCost((stats as any).totalCost)}
+                  {formatCost(stats.totalCost)}
                 </div>
                 <div className="flex items-center gap-1">
                   <Clock className="w-4 h-4" />
-                  {formatResponseTime((stats as any).averageResponseTime)} avg
+                  {formatResponseTime(stats.averageResponseTime)} avg
                 </div>
               </div>
             )}
@@ -289,7 +280,7 @@ export default function AiChat({ personality }: AiChatProps) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(providers as any)
+                  {providers
                     ?.find((p: AiProvider) => p.name === selectedProvider)
                     ?.models.map((model: string) => (
                       <SelectItem key={model} value={model}>
@@ -313,7 +304,7 @@ export default function AiChat({ personality }: AiChatProps) {
               </div>
             ) : (
               <div className="space-y-3 md:space-y-4">
-                {(messages as any)?.map((msg: ChatMessage) => (
+                {messages?.map((msg: ChatMessage) => (
                   <div
                     key={msg.id}
                     className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}

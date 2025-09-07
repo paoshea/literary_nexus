@@ -25,34 +25,7 @@ import {
   Calendar,
   User
 } from "lucide-react";
-
-interface Book {
-  id: number;
-  title: string;
-  description?: string;
-  status: string;
-  submissionDate?: string;
-  reviewStartDate?: string;
-  reviewEndDate?: string;
-  publishDate?: string;
-  reviewerUserId?: string;
-  reviewComments?: string;
-  createdAt: string;
-  updatedAt: string;
-  author: {
-    id: string;
-    firstName?: string;
-    lastName?: string;
-    email: string;
-  };
-  reviewer?: {
-    id: string;
-    firstName?: string;
-    lastName?: string;
-    email: string;
-  };
-  chapterCount?: number;
-}
+import type { Book, AuthenticatedUser } from "@shared/schema";
 
 interface SubmissionHistory {
   id: number;
@@ -61,29 +34,29 @@ interface SubmissionHistory {
   comments?: string;
   reviewerUserId?: string;
   createdAt: string;
-  reviewer?: {
-    id: string;
-    firstName?: string;
-    lastName?: string;
-    email: string;
-  };
+  reviewer?: Partial<AuthenticatedUser>;
+}
+
+interface BookWithDetails extends Book {
+  chapterCount?: number;
+  reviewer?: Partial<AuthenticatedUser>;
 }
 
 export function SubmissionWorkflowUI() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [selectedBook, setSelectedBook] = useState<Book | null>(null);
+  const [selectedBook, setSelectedBook] = useState<BookWithDetails | null>(null);
   const [submissionComments, setSubmissionComments] = useState("");
   const [showSubmissionDialog, setShowSubmissionDialog] = useState(false);
 
   // Get author's books
-  const { data: authorBooks = [], isLoading: booksLoading } = useQuery({
+  const { data: authorBooks = [], isLoading: booksLoading } = useQuery<BookWithDetails[]>({
     queryKey: ["/api/author/books"],
-    enabled: user?.isAuthor,
+    enabled: !!user?.isAuthor,
   });
 
   // Get submission history for selected book
-  const { data: submissionHistory = [] } = useQuery({
+  const { data: submissionHistory = [] } = useQuery<SubmissionHistory[]>({
     queryKey: ["/api/books", selectedBook?.id, "submission-history"],
     enabled: !!selectedBook?.id,
   });
@@ -156,16 +129,16 @@ export function SubmissionWorkflowUI() {
     }
   };
 
-  const getUserDisplayName = (user: any) => {
+  const getUserDisplayName = (user: Partial<AuthenticatedUser> | null | undefined) => {
     if (!user) return "Unknown";
     if (user.firstName || user.lastName) {
       return `${user.firstName || ""} ${user.lastName || ""}`.trim();
     }
-    return user.email.split("@")[0];
+    return user.email?.split("@")[0] || "Unknown";
   };
 
-  const canSubmitForReview = (book: Book) => {
-    return book.status === "ready" && book.chapterCount && book.chapterCount > 0;
+  const canSubmitForReview = (book: BookWithDetails) => {
+    return book.status === "ready_for_submission" && book.chapterCount && book.chapterCount > 0;
   };
 
   if (booksLoading) {
@@ -204,7 +177,7 @@ export function SubmissionWorkflowUI() {
         </Card>
       ) : (
         <div className="grid gap-6">
-          {(authorBooks as Book[]).map((book) => (
+          {authorBooks.map((book) => (
             <Card key={book.id} className="hover:shadow-md transition-shadow">
               <CardHeader className="pb-4">
                 <div className="flex justify-between items-start">
@@ -222,15 +195,15 @@ export function SubmissionWorkflowUI() {
                       </div>
                       <div className="flex items-center">
                         <Calendar className="w-4 h-4 mr-1" />
-                        Created {format(new Date(book.createdAt), "MMM dd, yyyy")}
+                        {book.createdAt ? `Created ${format(new Date(book.createdAt), "MMM dd, yyyy")}`: ''}
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center space-x-3">
-                    <Badge className={getStatusColor(book.status)}>
+                    <Badge className={getStatusColor(book.status || 'draft')}>
                       <div className="flex items-center space-x-1">
-                        {getStatusIcon(book.status)}
-                        <span className="capitalize">{book.status.replace("_", " ")}</span>
+                        {getStatusIcon(book.status || 'draft')}
+                        <span className="capitalize">{(book.status || 'draft').replace(/_/g, " ")}</span>
                       </div>
                     </Badge>
                   </div>
@@ -243,19 +216,19 @@ export function SubmissionWorkflowUI() {
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600 dark:text-gray-400">Submission Progress</span>
                     <span className="text-gray-600 dark:text-gray-400">
-                      {Math.round(getStatusProgress(book.status))}%
+                      {Math.round(getStatusProgress(book.status || 'draft'))}%
                     </span>
                   </div>
-                  <Progress value={getStatusProgress(book.status)} className="h-2" />
+                  <Progress value={getStatusProgress(book.status || 'draft')} className="h-2" />
                 </div>
 
                 {/* Status Details */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                  {book.submissionDate && (
+                  {book.submittedAt && (
                     <div>
                       <span className="text-gray-600 dark:text-gray-400">Submitted:</span>
                       <span className="ml-2 font-medium">
-                        {format(new Date(book.submissionDate), "MMM dd, yyyy")}
+                        {format(new Date(book.submittedAt), "MMM dd, yyyy")}
                       </span>
                     </div>
                   )}
@@ -267,19 +240,19 @@ export function SubmissionWorkflowUI() {
                       </span>
                     </div>
                   )}
-                  {book.reviewStartDate && (
+                  {book.reviewedAt && (
                     <div>
                       <span className="text-gray-600 dark:text-gray-400">Review Started:</span>
                       <span className="ml-2 font-medium">
-                        {format(new Date(book.reviewStartDate), "MMM dd, yyyy")}
+                        {format(new Date(book.reviewedAt), "MMM dd, yyyy")}
                       </span>
                     </div>
                   )}
-                  {book.publishDate && (
+                  {book.publishedAt && (
                     <div>
                       <span className="text-gray-600 dark:text-gray-400">Published:</span>
                       <span className="ml-2 font-medium">
-                        {format(new Date(book.publishDate), "MMM dd, yyyy")}
+                        {format(new Date(book.publishedAt), "MMM dd, yyyy")}
                       </span>
                     </div>
                   )}
@@ -392,7 +365,7 @@ export function SubmissionWorkflowUI() {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {(submissionHistory as SubmissionHistory[]).map((entry) => (
+                  {submissionHistory.map((entry) => (
                     <div key={entry.id} className="border-l-4 border-gray-200 dark:border-gray-700 pl-4 py-3">
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center space-x-2">

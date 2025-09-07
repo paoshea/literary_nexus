@@ -16,17 +16,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 
-interface Notification {
-  id: number;
-  userId: string;
-  type: string;
-  title: string;
-  content: string;
-  isRead: boolean;
-  actionUrl?: string;
-  metadata?: any;
-  createdAt: string;
-}
+import { Notification } from '@shared/schema';
 
 const getNotificationIcon = (type: string) => {
   switch (type) {
@@ -96,7 +86,7 @@ export function NotificationSystem() {
   }
 
   // Fetch notifications
-  const { data: notifications = [], isLoading } = useQuery({
+  const { data: notifications = [], isLoading } = useQuery<Notification[]>({
     queryKey: ['/api/notifications'],
     refetchInterval: 30000, // Refetch every 30 seconds for real-time updates
     refetchOnMount: true,
@@ -105,7 +95,7 @@ export function NotificationSystem() {
 
   // Mark notification as read mutation
   const markAsReadMutation = useMutation({
-    mutationFn: async (notificationId: number) => {
+    mutationFn: async (notificationId: string) => {
       await apiRequest('PATCH', `/api/notifications/${notificationId}/read`);
     },
     onSuccess: () => {
@@ -222,7 +212,7 @@ export function NotificationSystem() {
                     </div>
                     
                     <p className="text-xs text-muted-foreground line-clamp-2 mb-2">
-                      {notification.content}
+                      {notification.message}
                     </p>
                     
                     <div className="flex items-center justify-between">
@@ -234,7 +224,7 @@ export function NotificationSystem() {
                       </Badge>
                       
                       <span className="text-xs text-muted-foreground">
-                        {formatTimeAgo(notification.createdAt)}
+                        {notification.createdAt ? formatTimeAgo(notification.createdAt.toString()) : ''}
                       </span>
                     </div>
                   </div>
@@ -262,13 +252,13 @@ export function NotificationSystem() {
 
 // Real-time notifications hook for external use
 export function useRealTimeNotifications() {
-  const { data: notifications } = useQuery({
+  const { data: notifications } = useQuery<Notification[]>({
     queryKey: ['/api/notifications'],
     refetchInterval: 30000, // Poll every 30 seconds
   });
   
   return {
     notifications: notifications || [],
-    unreadCount: (notifications || []).filter((n: Notification) => !n.isRead).length
+    unreadCount: (notifications || []).filter((n) => !n.isRead).length
   };
 }
