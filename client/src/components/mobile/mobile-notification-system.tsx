@@ -57,18 +57,17 @@ export function MobileNotificationSystem() {
   }, []);
 
   // Get current notification settings
-  const { data: settings, isLoading } = useQuery({
+  const { data: settings, isLoading } = useQuery<NotificationSettings>({
     queryKey: ['/api/notifications/settings'],
-    queryFn: () => apiRequest('/api/notifications/settings')
+    queryFn: () => {
+      return apiRequest<NotificationSettings>('GET', '/api/notifications/settings');
+    },
   });
 
   // Update notification settings
   const updateSettingsMutation = useMutation({
     mutationFn: (newSettings: Partial<NotificationSettings>) =>
-      apiRequest('/api/notifications/settings', {
-        method: 'PUT',
-        body: JSON.stringify(newSettings)
-      }),
+      apiRequest('PUT', '/api/notifications/settings', newSettings),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/notifications/settings'] });
     }

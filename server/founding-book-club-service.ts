@@ -5,7 +5,7 @@ import {
   bookClubMemberships, 
   bookClubActivities,
   notifications,
-  type User 
+  type AuthenticatedUser
 } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 
@@ -154,7 +154,7 @@ Remember: Every quote shared here becomes part of our literary family's legacy!`
   /**
    * Send welcome notification to new Family Book of Quotes members
    */
-  private async sendWelcomeNotification(user: User, clubId: number): Promise<void> {
+  private async sendWelcomeNotification(user: AuthenticatedUser, clubId: number): Promise<void> {
     try {
       const notificationData = {
         userId: user.id,

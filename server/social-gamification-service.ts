@@ -164,7 +164,7 @@ export class SocialGamificationService {
 
       for (const friendship of friendships) {
         const friendId = friendship.requesterId === userId ? friendship.recipientId : friendship.requesterId;
-        const friendUser = await this.storage.getUserById(friendId);
+        const friendUser = await this.storage.getUser(friendId);
         
         if (friendUser) {
           const userStats = await this.storage.getUserGamificationStats(friendId);
@@ -194,7 +194,7 @@ export class SocialGamificationService {
       const feed: FriendActivityFeed[] = [];
 
       for (const activity of activities) {
-        const friend = await this.storage.getUserById(activity.friendId);
+        const friend = await this.storage.getUser(activity.friendId);
         if (friend) {
           feed.push({
             id: activity.id,

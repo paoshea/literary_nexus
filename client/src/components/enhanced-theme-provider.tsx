@@ -346,7 +346,7 @@ export const useEnhancedTheme = () => {
     console.error('useEnhancedTheme hook called outside of EnhancedThemeProvider');
     // Provide fallback values to prevent crashes
     return {
-      currentTheme: THEME_OPTIONS[0],
+      currentTheme: THEME_OPTIONS[0].id,
       settings: {
         baseTheme: 'dark',
         tierTheme: 'none',

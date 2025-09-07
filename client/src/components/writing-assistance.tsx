@@ -34,10 +34,9 @@ export function WritingAssistance() {
   const [result, setResult] = useState<AssistanceResult | null>(null);
   const { toast } = useToast();
 
-  const getWritingAssistance = useMutation({
-    mutationFn: async (data: any) => {
-      const response = await apiRequest('POST', '/api/ai/writing-assistance', data);
-      return response.json();
+  const getWritingAssistance = useMutation<AssistanceResult, Error, any>({
+    mutationFn: (data: any) => {
+      return apiRequest<AssistanceResult>('POST', '/api/ai/writing-assistance', data);
     },
     onSuccess: (data) => {
       setResult(data);

@@ -62,20 +62,20 @@ export default function ContentAuthenticityDashboard() {
 
   const { data: communityMetrics, isLoading: isLoadingCommunity } = useQuery<CommunityMetrics>({
     queryKey: ['/api/analytics/community-content'],
+    queryFn: () => apiRequest('GET', '/api/analytics/community-content'),
   });
 
   const { data: qualityReport, isLoading: isLoadingQuality } = useQuery<QualityReport>({
     queryKey: ['/api/analytics/content-quality'],
+    queryFn: () => apiRequest('GET', '/api/analytics/content-quality'),
   });
 
   const validateContentMutation = useMutation({
-    mutationFn: async ({ contentId, contentType }: { contentId: string; contentType: string }): Promise<ContentValidation> => {
-      const response = await apiRequest("POST", "/api/content/validate", {
+    mutationFn: ({ contentId, contentType }: { contentId: string; contentType: string }): Promise<ContentValidation> =>
+      apiRequest("POST", "/api/content/validate", {
         contentId: parseInt(contentId),
         contentType
-      });
-      return response as ContentValidation;
-    },
+      }),
     onSuccess: (data: ContentValidation) => {
       toast({
         title: "Content Validated",
@@ -93,13 +93,12 @@ export default function ContentAuthenticityDashboard() {
   });
 
   const flagContentMutation = useMutation({
-    mutationFn: async ({ contentId, contentType, reason }: { contentId: string; contentType: string; reason: string }) => {
-      return await apiRequest("POST", "/api/content/flag", {
+    mutationFn: ({ contentId, contentType, reason }: { contentId: string; contentType: string; reason: string }) =>
+      apiRequest("POST", "/api/content/flag", {
         contentId: parseInt(contentId),
         contentType,
         reason
-      });
-    },
+      }),
     onSuccess: () => {
       toast({
         title: "Content Flagged",

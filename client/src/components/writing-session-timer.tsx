@@ -45,6 +45,10 @@ interface Reward {
   iconUrl: string;
 }
 
+interface CompleteSessionResponse {
+  rewardsEarned: Reward[];
+}
+
 export default function WritingSessionTimer() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -110,24 +114,28 @@ export default function WritingSessionTimer() {
   const { data: activeSession, refetch: refetchActiveSession } = useQuery<WritingSession>({
     queryKey: ["/api/writing-sessions/active"],
     enabled: !!user,
+    queryFn: () => apiRequest<WritingSession>('GET', '/api/writing-sessions/active'),
   });
 
   // Fetch user writing stats
   const { data: writingStats } = useQuery<WritingStats>({
     queryKey: ["/api/writing-stats"],
     enabled: !!user,
+    queryFn: () => apiRequest<WritingStats>('GET', '/api/writing-stats'),
   });
 
   // Fetch available rewards
   const { data: rewards = [] } = useQuery<Reward[]>({
     queryKey: ["/api/writing-rewards"],
     enabled: !!user,
+    queryFn: () => apiRequest<Reward[]>('GET', '/api/writing-rewards'),
   });
 
   // Fetch recent sessions
   const { data: recentSessions = [] } = useQuery<WritingSession[]>({
     queryKey: ["/api/writing-sessions/recent"],
     enabled: !!user,
+    queryFn: () => apiRequest<WritingSession[]>('GET', '/api/writing-sessions/recent'),
   });
 
   // Initialize session from active session data
@@ -188,10 +196,9 @@ export default function WritingSessionTimer() {
   }, [isActive, currentSessionId, timeElapsed, wordCount]);
 
   // Create new session
-  const createSessionMutation = useMutation({
-    mutationFn: async (data: { sessionType: string; targetDuration: number }) => {
-      const response = await apiRequest("POST", "/api/writing-sessions", data);
-      return await response.json();
+  const createSessionMutation = useMutation<WritingSession, Error, { sessionType: string; targetDuration: number }>({
+    mutationFn: (data: { sessionType: string; targetDuration: number }) => {
+      return apiRequest<WritingSession>("POST", "/api/writing-sessions", data);
     },
     onSuccess: (data) => {
       console.log("Session created successfully:", data);
@@ -218,8 +225,8 @@ export default function WritingSessionTimer() {
   });
 
   // Update session
-  const updateSessionMutation = useMutation({
-    mutationFn: async (data: { sessionId: number; actualDuration: number; wordsWritten: number }) => {
+  const updateSessionMutation = useMutation<any, Error, { sessionId: number; actualDuration: number; wordsWritten: number }>({
+    mutationFn: (data: { sessionId: number; actualDuration: number; wordsWritten: number }) => {
       return apiRequest("PATCH", `/api/writing-sessions/${data.sessionId}`, {
         actualDuration: data.actualDuration,
         wordsWritten: data.wordsWritten,
@@ -228,13 +235,12 @@ export default function WritingSessionTimer() {
   });
 
   // Complete session
-  const completeSessionMutation = useMutation({
-    mutationFn: async (sessionId: number) => {
-      const response = await apiRequest("POST", `/api/writing-sessions/${sessionId}/complete`, {
+  const completeSessionMutation = useMutation<CompleteSessionResponse, Error, number>({
+    mutationFn: (sessionId: number) => {
+      return apiRequest<CompleteSessionResponse>("POST", `/api/writing-sessions/${sessionId}/complete`, {
         actualDuration: Math.floor(timeElapsed / 60),
         wordsWritten: wordCount,
       });
-      return await response.json();
     },
     onSuccess: (data) => {
       setIsActive(false);
@@ -263,8 +269,8 @@ export default function WritingSessionTimer() {
   });
 
   // Pause/Resume session
-  const pauseSessionMutation = useMutation({
-    mutationFn: async (data: { sessionId: number; action: 'pause' | 'resume' }) => {
+  const pauseSessionMutation = useMutation<any, Error, { sessionId: number; action: 'pause' | 'resume' }>({
+    mutationFn: (data: { sessionId: number; action: 'pause' | 'resume' }) => {
       return apiRequest("POST", `/api/writing-sessions/${data.sessionId}/${data.action}`, {
         actualDuration: Math.floor(timeElapsed / 60),
         wordsWritten: wordCount,

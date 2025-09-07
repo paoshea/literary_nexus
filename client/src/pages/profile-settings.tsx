@@ -18,6 +18,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { User, Settings, Shield, Key, Bell, Palette, Trash2, Upload } from "lucide-react";
+import type { AuthenticatedUser } from "@shared/schema";
 
 const profileSchema = z.object({
   firstName: z.string().min(1, "First name is required"),
@@ -63,7 +64,7 @@ export default function ProfileSettings() {
   const [profileImage, setProfileImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>("");
 
-  const { data: userSettings, isLoading } = useQuery({
+  const { data: userSettings, isLoading } = useQuery<AuthenticatedUser>({
     queryKey: ["/api/auth/user"],
     enabled: !!user,
   });
@@ -123,7 +124,7 @@ export default function ProfileSettings() {
         firstName: userSettings.firstName || "",
         lastName: userSettings.lastName || "",
         email: userSettings.email || "",
-        bio: userSettings.bio || "",
+        bio: (userSettings as any).bio || "", // bio is not on AuthenticatedUser
       });
 
       notificationForm.reset({
@@ -820,7 +821,7 @@ export default function ProfileSettings() {
                   </div>
 
                   <div className="flex items-center space-x-2">
-                    <Badge variant="secondary">Current Provider: {userSettings?.preferredAiProvider || "openai"}</Badge>
+                    <Badge variant="secondary">Current Provider: {userSettings?.preferredAiProvider as string || "openai"}</Badge>
                   </div>
 
                   <Button

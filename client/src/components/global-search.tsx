@@ -67,7 +67,7 @@ export function GlobalSearch({ isOpen, onClose }: GlobalSearchProps) {
   const { data: searchResults, isLoading } = useQuery<SearchResult>({
     queryKey: ["/api/search", debouncedQuery, selectedType],
     enabled: debouncedQuery.length >= 2,
-    queryFn: async () => {
+    queryFn: () => {
       const params = new URLSearchParams({
         q: debouncedQuery,
         limit: "10",
@@ -78,11 +78,7 @@ export function GlobalSearch({ isOpen, onClose }: GlobalSearchProps) {
         params.append("type", selectedType);
       }
 
-      const response = await apiRequest("GET", `/api/search?${params}`);
-      if (!response.ok) {
-        throw new Error("Search failed");
-      }
-      return response.json();
+      return apiRequest<SearchResult>("GET", `/api/search?${params.toString()}`);
     }
   });
 
@@ -90,17 +86,13 @@ export function GlobalSearch({ isOpen, onClose }: GlobalSearchProps) {
   const { data: suggestions } = useQuery<{ suggestions: string[] }>({
     queryKey: ["/api/search/suggestions", query],
     enabled: query.length >= 1 && query.length < 3,
-    queryFn: async () => {
+    queryFn: () => {
       const params = new URLSearchParams({
         q: query,
         limit: "5"
       });
 
-      const response = await apiRequest("GET", `/api/search/suggestions?${params}`);
-      if (!response.ok) {
-        throw new Error("Failed to get suggestions");
-      }
-      return response.json();
+      return apiRequest<{ suggestions: string[] }>("GET", `/api/search/suggestions?${params.toString()}`);
     }
   });
 

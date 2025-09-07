@@ -7,18 +7,13 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { CheckCircle, Clock, XCircle, AlertCircle, Send, Eye } from "lucide-react";
+import type { Book } from "@shared/schema";
 
-interface Book {
+interface SubmissionHistory {
   id: number;
-  title: string;
-  author: string;
-  description: string;
   status: string;
-  submittedAt?: string;
-  reviewedAt?: string;
-  publishedAt?: string;
-  reviewComments?: string;
-  reviewerUserId?: string;
+  timestamp: string;
+  comments?: string;
 }
 
 interface SubmissionWorkflowProps {
@@ -41,7 +36,7 @@ export function SubmissionWorkflow({ book, userRole }: SubmissionWorkflowProps) 
   const [reviewComments, setReviewComments] = useState("");
   const queryClient = useQueryClient();
 
-  const { data: submissionHistory } = useQuery({
+  const { data: submissionHistory = [] } = useQuery<SubmissionHistory[]>({
     queryKey: [`/api/books/${book.id}/submission-history`],
     enabled: !!book.id
   });
@@ -76,7 +71,7 @@ export function SubmissionWorkflow({ book, userRole }: SubmissionWorkflowProps) 
     });
   };
 
-  const currentStatus = statusConfig[book.status as keyof typeof statusConfig];
+  const currentStatus = statusConfig[book.status as keyof typeof statusConfig] || statusConfig.draft;
   const StatusIcon = currentStatus?.icon || Clock;
 
   return (
@@ -140,7 +135,7 @@ export function SubmissionWorkflow({ book, userRole }: SubmissionWorkflowProps) 
                 </div>
               )}
 
-              {["submitted", "under_review"].includes(book.status) && (
+              {book.status && ["submitted", "under_review"].includes(book.status) && (
                 <Alert>
                   <Clock className="h-4 w-4" />
                   <AlertDescription>
@@ -163,7 +158,7 @@ export function SubmissionWorkflow({ book, userRole }: SubmissionWorkflowProps) 
           {/* Publisher Actions */}
           {userRole === "publisher" && (
             <div className="space-y-3">
-              {["submitted", "under_review"].includes(book.status) && (
+              {book.status && ["submitted", "under_review"].includes(book.status) && (
                 <div className="space-y-3">
                   <Textarea
                     placeholder="Add review comments (optional)"
@@ -231,7 +226,7 @@ export function SubmissionWorkflow({ book, userRole }: SubmissionWorkflowProps) 
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {submissionHistory.map((entry: any, index: number) => (
+              {submissionHistory.map((entry, index) => (
                 <div key={index} className="flex items-start gap-3 pb-3 border-b last:border-b-0">
                   <div className={`w-2 h-2 rounded-full mt-2 ${
                     statusConfig[entry.status as keyof typeof statusConfig]?.color || "bg-gray-500"

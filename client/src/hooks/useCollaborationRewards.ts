@@ -39,6 +39,13 @@ interface CollaborationStats {
   };
 }
 
+interface ContributionResponse {
+  newAchievements: Achievement[];
+  contribution: {
+    pointsEarned: number;
+  };
+}
+
 export function useCollaborationRewards() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -49,12 +56,13 @@ export function useCollaborationRewards() {
   const { data: stats, isLoading, refetch } = useQuery<CollaborationStats>({
     queryKey: ['/api/collaboration/stats', user?.id],
     enabled: !!user?.id,
+    queryFn: () => apiRequest<CollaborationStats>('GET', `/api/collaboration/stats/${user?.id}`),
   });
 
   // Record collaboration contribution
-  const contributionMutation = useMutation({
-    mutationFn: async (contributionData: ContributionData) => {
-      return await apiRequest('POST', '/api/collaboration/contribute', contributionData);
+  const contributionMutation = useMutation<ContributionResponse, Error, ContributionData>({
+    mutationFn: (contributionData: ContributionData) => {
+      return apiRequest<ContributionResponse>('POST', '/api/collaboration/contribute', contributionData);
     },
     onSuccess: (data) => {
       // Show achievement notifications

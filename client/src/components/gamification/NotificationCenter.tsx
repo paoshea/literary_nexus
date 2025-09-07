@@ -58,7 +58,7 @@ export function NotificationCenter() {
   const queryClient = useQueryClient();
 
   // Fetch notifications
-  const { data: notifications = [], isLoading } = useQuery({
+  const { data: notifications = [], isLoading } = useQuery<NotificationData[]>({
     queryKey: ['/api/notifications'],
     refetchInterval: 30000 // Poll every 30 seconds
   });

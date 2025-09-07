@@ -31,7 +31,7 @@ export const sessions = pgTable(
 // User storage table (required for Replit Auth)
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().notNull(),
-  email: varchar("email").unique(),
+  email: varchar("email").unique().notNull(),
   password: varchar("password"), // For email/password authentication
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
@@ -3374,40 +3374,19 @@ export type User = typeof users.$inferSelect;
 
 // Phase 1: Foundation Layer - Unified User Type Definitions
 // Resolves email: string|null conflicts across codebase
-export interface AuthenticatedUser {
-  id: string;
-  email: string | null;
-  password?: string | null;
-  firstName: string | null;
-  lastName: string | null;
-  profileImageUrl: string | null;
-  primaryOrganizationId: number | null;
-  platformRole: string | null;
-  isPlatformAdmin: boolean | null;
-  isAuthor: boolean | null;
-  stripeCustomerId: string | null;
-  stripeSubscriptionId: string | null;
-  subscriptionTier: string | null;
-  openaiApiKey: string | null;
-  anthropicApiKey: string | null;
-  deepseekApiKey: string | null;
-  preferredAiProvider: string | null;
-  aiUsageEnabled: boolean | null;
-  isFoundingAuthor: boolean | null;
-  isFoundingReader: boolean | null;
-  foundingMemberNumber: number | null;
-  lifetimeMembership: boolean | null;
-  emailNotifications: boolean | null;
-  createdAt: Date | null;
-  updatedAt: Date | null;
-}
+export type AuthenticatedUser = typeof users.$inferSelect;
 
 // Standardized API Response Wrapper
 export interface ApiResponse<T = unknown> {
-  data: T;
-  status: 'success' | 'error';
+  success: boolean;
+  data?: T;
   message?: string;
-  timestamp?: string;
+  error?: {
+    code?: string;
+    message: string;
+    details?: Record<string, any>;
+  };
+  timestamp: string;
 }
 
 // API Response Types for common endpoints
@@ -3491,9 +3470,32 @@ export interface SessionSummaryData {
 }
 
 // Tag Intelligence Response Interface
+export type TagSuggestion = Tag & {
+  confidence?: number;
+  reasoning?: string;
+};
+
+export interface TagRecommendation {
+  tag: string;
+  score: number;
+  reasoning: string;
+}
+
+export interface ContentAnalysis {
+  suggestedTags: TagSuggestion[];
+  existingTags: string[];
+  semanticSimilarity: Array<{
+    content: string;
+    similarity: number;
+    sharedTags: string[];
+  }>;
+  trendingTags: string[];
+  personalizationScore: number;
+}
+
 export interface TagIntelligenceResponse {
   appliedTags?: string[];
-  suggestions?: string[];
+  suggestions?: TagSuggestion[];
 }
 
 // Generic list response for paginated data
@@ -3910,6 +3912,7 @@ export type SelfPublishingAnalytics = typeof selfPublishingAnalytics.$inferSelec
 export type AdvanceReaderCopy = typeof advanceReaderCopies.$inferSelect;
 export type AiUsageLog = typeof aiUsageLogs.$inferSelect;
 export type Book = typeof books.$inferSelect;
+export type BookWithReadingProgress = Book & { readingProgress: number };
 export type BookOwnership = typeof bookOwnerships.$inferSelect;
 export type Message = typeof messages.$inferSelect;
 export type ForumCategory = typeof forumCategories.$inferSelect;
@@ -3920,6 +3923,10 @@ export type ForumSubscription = typeof forumSubscriptions.$inferSelect;
 export type ForumUserStats = typeof forumUserStats.$inferSelect;
 export type ReadingProgress = typeof readingProgress.$inferSelect;
 export type LiveSession = typeof liveSessions.$inferSelect;
+export type LiveSessionWithRelations = LiveSession & {
+  author: AuthenticatedUser;
+  book: Book | null;
+};
 export type Chapter = typeof chapters.$inferSelect;
 export type Notification = typeof notifications.$inferSelect;
 export type AiConversation = typeof aiConversations.$inferSelect;
@@ -5240,4 +5247,29 @@ export type InsertReaderOnboardingProgress = z.infer<typeof insertReaderOnboardi
 export type InsertOnboardingStep = z.infer<typeof insertOnboardingStepSchema>;
 export type InsertOnboardingReminder = z.infer<typeof insertOnboardingReminderSchema>;
 
+export interface HealthCheckResponse {
+  status: string;
+  timestamp: string;
+}
+
+export interface AnalysisResult {
+  analysis: {
+    strengths: string[];
+    weaknesses: string[];
+    suggestions: string[];
+  };
+  score: {
+    overall: number;
+    prose: number;
+    plot: number;
+    character: number;
+    pacing: number;
+  };
+  wordCount: number;
+  readingTime: number;
+}
+
+export interface JoinSessionResponse {
+  sessionUrl: string;
+}
 

@@ -10,9 +10,9 @@ import {
   Clock, 
   Coffee, 
   Eye, 
-  Stretch,
   Heart,
   Brain,
+  PersonStanding,
   AlertCircle,
   CheckCircle2,
   Play,
@@ -79,7 +79,7 @@ const breakTypes: BreakReminder[] = [
       'Drink a glass of water'
     ],
     benefits: ['Improves circulation', 'Reduces muscle tension', 'Boosts energy'],
-    icon: Stretch
+    icon: PersonStanding
   },
   {
     id: 'long',

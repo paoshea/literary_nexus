@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
+import { HealthCheckResponse } from '@shared/schema';
 
 /**
  * Deployment Verification Component
@@ -23,8 +24,8 @@ export function DeploymentVerification() {
   const { data: healthCheck } = useQuery({
     queryKey: ['/api/health'],
     queryFn: async () => {
-      const response = await apiRequest("GET", '/api/health');
-      return response.ok ? { status: 'healthy' } : { status: 'unhealthy' };
+      const response = await apiRequest<HealthCheckResponse>('GET', '/api/health');
+      return { status: response.status === 'ok' ? 'healthy' : 'unhealthy' };
     },
     retry: false,
     refetchOnMount: !isExternalBrowser,

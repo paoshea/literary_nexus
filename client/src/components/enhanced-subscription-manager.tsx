@@ -35,6 +35,19 @@ interface UpgradeOption {
   popular?: boolean;
 }
 
+interface UpgradeResponse {
+  message: string;
+}
+
+interface ProrationResponse {
+  proration: {
+    creditAmount: number;
+    newChargeAmount: number;
+    effectiveDate: string;
+    nextBillingDate: string;
+  };
+}
+
 interface EnhancedSubscriptionManagerProps {
   currentTier: SubscriptionTier;
   currentPlan?: any;
@@ -54,14 +67,13 @@ export default function EnhancedSubscriptionManager({
   const [showProration, setShowProration] = useState(false);
 
   // One-click upgrade mutation with proration
-  const oneClickUpgradeMutation = useMutation({
-    mutationFn: async ({ tier, cycle }: { tier: SubscriptionTier; cycle: 'monthly' | 'yearly' }) => {
-      const response = await apiRequest('POST', '/api/subscription/one-click-upgrade', {
+  const oneClickUpgradeMutation = useMutation<UpgradeResponse, Error, { tier: SubscriptionTier; cycle: 'monthly' | 'yearly' }>({
+    mutationFn: ({ tier, cycle }) => {
+      return apiRequest<UpgradeResponse>('POST', '/api/subscription/one-click-upgrade', {
         targetTier: tier,
         billingCycle: cycle,
         prorationPreview: false
       });
-      return response.json();
     },
     onSuccess: (data) => {
       toast({
@@ -82,13 +94,12 @@ export default function EnhancedSubscriptionManager({
   });
 
   // Preview proration mutation
-  const previewProrationMutation = useMutation({
-    mutationFn: async ({ tier, cycle }: { tier: SubscriptionTier; cycle: 'monthly' | 'yearly' }) => {
-      const response = await apiRequest('POST', '/api/subscription/preview-proration', {
+  const previewProrationMutation = useMutation<ProrationResponse, Error, { tier: SubscriptionTier; cycle: 'monthly' | 'yearly' }>({
+    mutationFn: ({ tier, cycle }) => {
+      return apiRequest<ProrationResponse>('POST', '/api/subscription/preview-proration', {
         targetTier: tier,
         billingCycle: cycle
       });
-      return response.json();
     },
     onSuccess: (data) => {
       setShowProration(true);

@@ -1,19 +1,13 @@
 import { Router } from 'express';
 import { subscriptionBackend } from '../subscription-backend';
 import { subscriptionSeeder } from '../seed-subscription-data';
-import { isAuthenticated, isAuthenticatedWithBypass } from '../replitAuth';
+import { isAuthenticated } from '../middleware/auth';
 import { generalRateLimit } from '../rate-limiter';
 import type { Request, Response } from 'express';
-
-interface AuthenticatedRequest extends Request {
-  user: {
-    id: string;
-    email: string;
-    subscriptionTier?: string;
-    platformRole?: string;
-    isPlatformAdmin?: boolean;
-  };
-}
+import {
+  AuthenticatedRequest,
+  isAuthenticatedRequest,
+} from '../types';
 
 export const subscriptionRoutes = Router();
 
@@ -29,7 +23,10 @@ subscriptionRoutes.get('/plans', generalRateLimit, async (req: Request, res: Res
 });
 
 // Authenticated endpoints
-subscriptionRoutes.get('/user-tier', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+subscriptionRoutes.get('/user-tier', isAuthenticated, async (req: Request, res: Response) => {
+  if (!isAuthenticatedRequest(req)) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
   try {
     const user = req.user;
     const subscription = await subscriptionBackend.getUserSubscription(user.id);
@@ -48,7 +45,10 @@ subscriptionRoutes.get('/user-tier', isAuthenticated, async (req: AuthenticatedR
   }
 });
 
-subscriptionRoutes.post('/increment-usage', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+subscriptionRoutes.post('/increment-usage', isAuthenticated, async (req: Request, res: Response) => {
+  if (!isAuthenticatedRequest(req)) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
   try {
     const { resourceType, amount = 1 } = req.body;
     const user = req.user;
@@ -70,7 +70,10 @@ subscriptionRoutes.post('/increment-usage', isAuthenticated, async (req: Authent
   }
 });
 
-subscriptionRoutes.get('/usage/:resourceType', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+subscriptionRoutes.get('/usage/:resourceType', isAuthenticated, async (req: Request, res: Response) => {
+  if (!isAuthenticatedRequest(req)) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
   try {
     const { resourceType } = req.params;
     const user = req.user;
@@ -83,7 +86,10 @@ subscriptionRoutes.get('/usage/:resourceType', isAuthenticated, async (req: Auth
   }
 });
 
-subscriptionRoutes.get('/usage', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+subscriptionRoutes.get('/usage', isAuthenticated, async (req: Request, res: Response) => {
+  if (!isAuthenticatedRequest(req)) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
   try {
     const user = req.user;
     const usage = await subscriptionBackend.getUsageForUser(user.id);
@@ -94,7 +100,10 @@ subscriptionRoutes.get('/usage', isAuthenticated, async (req: AuthenticatedReque
   }
 });
 
-subscriptionRoutes.get('/payment-history', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+subscriptionRoutes.get('/payment-history', isAuthenticated, async (req: Request, res: Response) => {
+  if (!isAuthenticatedRequest(req)) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
   try {
     const user = req.user;
     const limit = parseInt(req.query.limit as string) || 10;
@@ -107,7 +116,10 @@ subscriptionRoutes.get('/payment-history', isAuthenticated, async (req: Authenti
   }
 });
 
-subscriptionRoutes.get('/analytics', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+subscriptionRoutes.get('/analytics', isAuthenticated, async (req: Request, res: Response) => {
+  if (!isAuthenticatedRequest(req)) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
   try {
     const user = req.user;
     
@@ -126,7 +138,10 @@ subscriptionRoutes.get('/analytics', isAuthenticated, async (req: AuthenticatedR
 });
 
 // Stripe integration endpoints
-subscriptionRoutes.post('/create-subscription', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+subscriptionRoutes.post('/create-subscription', isAuthenticated, async (req: Request, res: Response) => {
+  if (!isAuthenticatedRequest(req)) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
   try {
     const { planId, paymentMethodId } = req.body;
     const user = req.user;
@@ -161,7 +176,10 @@ subscriptionRoutes.post('/create-subscription', isAuthenticated, async (req: Aut
   }
 });
 
-subscriptionRoutes.post('/cancel-subscription', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
+subscriptionRoutes.post('/cancel-subscription', isAuthenticated, async (req: Request, res: Response) => {
+  if (!isAuthenticatedRequest(req)) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
   try {
     const user = req.user;
     const subscription = await subscriptionBackend.getUserSubscription(user.id);

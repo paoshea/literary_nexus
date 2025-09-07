@@ -33,35 +33,13 @@ import {
   ChevronRight,
   User
 } from "lucide-react";
-
-interface LiveSession {
-  id: number;
-  title: string;
-  description?: string;
-  scheduledAt: string;
-  duration: number;
-  currentAttendees: number;
-  maxAttendees?: number;
-  status: string;
-  bookId?: number;
-  book?: {
-    id: number;
-    title: string;
-  };
-  author: {
-    id: string;
-    firstName?: string;
-    lastName?: string;
-    email: string;
-  };
-  sessionUrl?: string;
-}
+import { LiveSessionWithRelations, JoinSessionResponse } from "@shared/schema";
 
 interface SessionCardProps {
-  session: LiveSession;
+  session: LiveSessionWithRelations;
   user: any;
   onJoin?: (sessionId: number) => void;
-  onEdit?: (session: LiveSession) => void;
+  onEdit?: (session: LiveSessionWithRelations) => void;
   onDelete?: (sessionId: number) => void;
   isPast?: boolean;
 }
@@ -77,7 +55,7 @@ function SessionCard({ session, user, onJoin, onEdit, onDelete, isPast = false }
   const getSessionStatus = () => {
     const sessionTime = new Date(session.scheduledAt);
     const now = new Date();
-    const endTime = new Date(sessionTime.getTime() + session.duration * 60000);
+    const endTime = new Date(sessionTime.getTime() + (session.duration ?? 0) * 60000);
 
     if (session.status === "live" || (now >= sessionTime && now <= endTime)) {
       return { status: "live", label: "Live Now", color: "bg-red-600 text-white animate-pulse" };
@@ -103,7 +81,7 @@ function SessionCard({ session, user, onJoin, onEdit, onDelete, isPast = false }
   };
 
   const sessionStatus = getSessionStatus();
-  const isAuthor = user?.isAuthor && user.id === session.author.id;
+  const isAuthor = user?.isAuthor && user.id === session.authorId;
 
   return (
     <Card className={`hover:shadow-lg transition-all duration-200 ${sessionStatus.status === 'live' ? 'ring-2 ring-red-500' : ''} ${isMobile ? 'mx-2' : ''}`}>
@@ -124,11 +102,11 @@ function SessionCard({ session, user, onJoin, onEdit, onDelete, isPast = false }
               </div>
               <div className="flex items-center">
                 <Clock className="w-4 h-4 mr-1" />
-                {session.duration} min
+                {session.duration ?? 0} min
               </div>
               <div className="flex items-center">
                 <Users className="w-4 h-4 mr-1" />
-                {session.currentAttendees}{session.maxAttendees ? `/${session.maxAttendees}` : ""}
+                {session.currentAttendees ?? 0}{session.maxAttendees ? `/${session.maxAttendees}` : ""}
               </div>
             </div>
           </div>
@@ -232,8 +210,8 @@ function MySessionsTab({
   onDelete, 
   onCreate 
 }: { 
-  sessions: LiveSession[], 
-  onEdit: (session: LiveSession) => void,
+  sessions: LiveSessionWithRelations[],
+  onEdit: (session: LiveSessionWithRelations) => void,
   onDelete: (sessionId: number) => void,
   onCreate: () => void 
 }) {
@@ -244,7 +222,7 @@ function MySessionsTab({
 
   const pastSessions = sessions.filter(session => {
     const sessionTime = new Date(session.scheduledAt);
-    const endTime = new Date(sessionTime.getTime() + session.duration * 60000);
+    const endTime = new Date(sessionTime.getTime() + (session.duration ?? 0) * 60000);
     return endTime < new Date() && session.status !== "live";
   });
 
@@ -271,7 +249,7 @@ function MySessionsTab({
               <div>
                 <p className="text-sm text-gray-600 dark:text-gray-400">Total Attendees</p>
                 <p className="text-2xl font-bold">
-                  {sessions.reduce((total, session) => total + session.currentAttendees, 0)}
+                  {sessions.reduce((total, session) => total + (session.currentAttendees ?? 0), 0)}
                 </p>
               </div>
             </div>
@@ -320,7 +298,7 @@ function MySessionsTab({
                   <SessionCard
                     key={session.id}
                     session={session}
-                    user={{ isAuthor: true, id: session.author.id }}
+                    user={{ isAuthor: true, id: session.authorId }}
                     onEdit={onEdit}
                     onDelete={onDelete}
                   />
@@ -340,7 +318,7 @@ function MySessionsTab({
                   <SessionCard
                     key={session.id}
                     session={session}
-                    user={{ isAuthor: true, id: session.author.id }}
+                    user={{ isAuthor: true, id: session.authorId }}
                     isPast={true}
                   />
                 ))}
@@ -358,11 +336,11 @@ export function EnhancedLiveSessions() {
   const { toast } = useToast();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [editingSession, setEditingSession] = useState<LiveSession | null>(null);
+  const [editingSession, setEditingSession] = useState<LiveSessionWithRelations | null>(null);
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [activeTab, setActiveTab] = useState(user?.isAuthor ? "my-sessions" : "discover");
 
-  const { data: liveSessions = [], isLoading } = useQuery<any[]>({
+  const { data: liveSessions = [], isLoading } = useQuery<LiveSessionWithRelations[]>({
     queryKey: ["/api/live-sessions"],
   });
 
@@ -371,11 +349,8 @@ export function EnhancedLiveSessions() {
     enabled: !!user?.isAuthor,
   });
 
-  const createSessionMutation = useMutation({
-    mutationFn: async (sessionData: any) => {
-      const response = await apiRequest("POST", "/api/live-sessions", sessionData);
-      return response.json();
-    },
+  const createSessionMutation = useMutation<LiveSessionWithRelations, Error, any>({
+    mutationFn: (sessionData: any) => apiRequest<LiveSessionWithRelations>("POST", "/api/live-sessions", sessionData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/live-sessions"] });
       setIsCreateDialogOpen(false);
@@ -393,11 +368,9 @@ export function EnhancedLiveSessions() {
     },
   });
 
-  const updateSessionMutation = useMutation({
-    mutationFn: async ({ id, ...sessionData }: any) => {
-      const response = await apiRequest("PUT", `/api/live-sessions/${id}`, sessionData);
-      return response.json();
-    },
+  const updateSessionMutation = useMutation<LiveSessionWithRelations, Error, any>({
+    mutationFn: ({ id, ...sessionData }: any) =>
+      apiRequest<LiveSessionWithRelations>("PUT", `/api/live-sessions/${id}`, sessionData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/live-sessions"] });
       setIsEditDialogOpen(false);
@@ -409,10 +382,8 @@ export function EnhancedLiveSessions() {
     },
   });
 
-  const deleteSessionMutation = useMutation({
-    mutationFn: async (sessionId: number) => {
-      await apiRequest("DELETE", `/api/live-sessions/${sessionId}`);
-    },
+  const deleteSessionMutation = useMutation<void, Error, number>({
+    mutationFn: (sessionId: number) => apiRequest("DELETE", `/api/live-sessions/${sessionId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/live-sessions"] });
       toast({
@@ -422,11 +393,8 @@ export function EnhancedLiveSessions() {
     },
   });
 
-  const joinSessionMutation = useMutation({
-    mutationFn: async (sessionId: number) => {
-      const response = await apiRequest("POST", `/api/live-sessions/${sessionId}/join`);
-      return response.json();
-    },
+  const joinSessionMutation = useMutation<JoinSessionResponse, Error, number>({
+    mutationFn: (sessionId: number) => apiRequest<JoinSessionResponse>("POST", `/api/live-sessions/${sessionId}/join`),
     onSuccess: (data) => {
       if (data.sessionUrl) {
         window.open(data.sessionUrl, '_blank');
@@ -472,7 +440,7 @@ export function EnhancedLiveSessions() {
     updateSessionMutation.mutate(sessionData);
   };
 
-  const handleEditSession = (session: LiveSession) => {
+  const handleEditSession = (session: LiveSessionWithRelations) => {
     setEditingSession(session);
     setIsEditDialogOpen(true);
   };
@@ -485,14 +453,14 @@ export function EnhancedLiveSessions() {
     joinSessionMutation.mutate(sessionId);
   };
 
-  const filteredSessions = liveSessions.filter((session: LiveSession) => {
+  const filteredSessions = liveSessions.filter((session: LiveSessionWithRelations) => {
     if (activeTab === "my-sessions" && user?.isAuthor) {
-      return session.author.id === user.id;
+      return session.authorId === user.id;
     }
     if (filterStatus !== "all") {
       const sessionTime = new Date(session.scheduledAt);
       const now = new Date();
-      const endTime = new Date(sessionTime.getTime() + session.duration * 60000);
+      const endTime = new Date(sessionTime.getTime() + (session.duration ?? 0) * 60000);
 
       if (filterStatus === "live") {
         return session.status === "live" || (now >= sessionTime && now <= endTime);
@@ -580,14 +548,14 @@ export function EnhancedLiveSessions() {
             </Card>
           ) : (
             <div className="space-y-4">
-              {filteredSessions.map((session: LiveSession) => (
+              {filteredSessions.map((session: LiveSessionWithRelations) => (
                 <SessionCard
                   key={session.id}
                   session={session}
                   user={user}
                   onJoin={handleJoinSession}
-                  onEdit={user?.isAuthor && user.id === session.author.id ? handleEditSession : undefined}
-                  onDelete={user?.isAuthor && user.id === session.author.id ? handleDeleteSession : undefined}
+                  onEdit={user?.isAuthor && user.id === session.authorId ? handleEditSession : undefined}
+                  onDelete={user?.isAuthor && user.id === session.authorId ? handleDeleteSession : undefined}
                 />
               ))}
             </div>
@@ -764,7 +732,7 @@ export function EnhancedLiveSessions() {
               
               <div className="space-y-2">
                 <Label htmlFor="edit-duration">Duration</Label>
-                <Select name="duration" defaultValue={editingSession.duration.toString()}>
+                <Select name="duration" defaultValue={(editingSession.duration ?? 0).toString()}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>

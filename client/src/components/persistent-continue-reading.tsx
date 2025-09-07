@@ -46,6 +46,18 @@ interface TodayProgress {
   progressTowardGoal: number;
 }
 
+interface ResumeSessionResponse {
+  bookId: number;
+  chapterId?: number;
+  position: number;
+  bookTitle: string;
+}
+
+interface StartSessionResponse {
+  success: boolean;
+  message: string;
+}
+
 interface PersistentContinueReadingProps {
   variant?: 'compact' | 'full' | 'card';
   showTodayProgress?: boolean;
@@ -65,7 +77,7 @@ export function PersistentContinueReading({
   const queryClient = useQueryClient();
 
   // Fetch last reading session
-  const { data: lastSession, isLoading: sessionLoading } = useQuery({
+  const { data: lastSession, isLoading: sessionLoading } = useQuery<LastReadingSession>({
     queryKey: ['/api/reading/last-session'],
     enabled: isAuthenticated && !!user,
     refetchInterval: 30000, // Update every 30 seconds
@@ -73,7 +85,7 @@ export function PersistentContinueReading({
   });
 
   // Fetch today's progress
-  const { data: todayProgress, isLoading: progressLoading } = useQuery({
+  const { data: todayProgress, isLoading: progressLoading } = useQuery<TodayProgress>({
     queryKey: ['/api/reading/today-progress'],
     enabled: isAuthenticated && !!user && showTodayProgress,
     refetchInterval: 60000, // Update every minute
@@ -81,17 +93,17 @@ export function PersistentContinueReading({
   });
 
   // Resume session mutation
-  const resumeSessionMutation = useMutation({
-    mutationFn: async (sessionData: { bookId: number; chapterId?: number; position: number }) => {
-      return apiRequest('POST', '/api/reading/resume-session', sessionData);
+  const resumeSessionMutation = useMutation<ResumeSessionResponse, Error, { bookId: number; chapterId?: number; position: number }>({
+    mutationFn: (sessionData) => {
+      return apiRequest<ResumeSessionResponse>('POST', '/api/reading/resume-session', sessionData);
     },
     onSuccess: (data) => {
       // Navigate to book reader with session context
-      setLocation(`/book-reader/${(data as any).bookId}?chapter=${(data as any).chapterId || 1}&position=${(data as any).position}&resume=true`);
+      setLocation(`/book-reader/${data.bookId}?chapter=${data.chapterId || 1}&position=${data.position}&resume=true`);
       
       toast({
         title: "Session Resumed! 📖",
-        description: `Continuing "${(data as any).bookTitle}" from where you left off`,
+        description: `Continuing "${data.bookTitle}" from where you left off`,
       });
     },
     onError: (error: any) => {
@@ -104,9 +116,9 @@ export function PersistentContinueReading({
   });
 
   // Start new session mutation
-  const startNewSessionMutation = useMutation({
-    mutationFn: async () => {
-      return apiRequest('POST', '/api/reading/start-new-session');
+  const startNewSessionMutation = useMutation<StartSessionResponse, Error, void>({
+    mutationFn: () => {
+      return apiRequest<StartSessionResponse>('POST', '/api/reading/start-new-session');
     },
     onSuccess: () => {
       setLocation('/books');
@@ -118,11 +130,11 @@ export function PersistentContinueReading({
   });
 
   const handleContinueReading = () => {
-    if (lastSession && (lastSession as any).isActive) {
+    if (lastSession && lastSession.isActive) {
       resumeSessionMutation.mutate({
-        bookId: (lastSession as any).bookId,
-        chapterId: (lastSession as any).chapterId,
-        position: (lastSession as any).lastPosition
+        bookId: lastSession.bookId,
+        chapterId: lastSession.chapterId,
+        position: lastSession.lastPosition
       });
     } else {
       startNewSessionMutation.mutate();
@@ -177,8 +189,8 @@ export function PersistentContinueReading({
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
         >
-          {(lastSession as any)?.isActive ? <Play className="h-4 w-4" /> : <BookOpen className="h-4 w-4" />}
-          {(lastSession as any)?.isActive ? 'Continue Reading' : 'Start Reading'}
+          {lastSession?.isActive ? <Play className="h-4 w-4" /> : <BookOpen className="h-4 w-4" />}
+          {lastSession?.isActive ? 'Continue Reading' : 'Start Reading'}
           <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
         </motion.div>
       </Button>
@@ -198,31 +210,31 @@ export function PersistentContinueReading({
             <div className="flex items-center justify-between">
               <CardTitle className="text-lg flex items-center gap-2">
                 <BookOpen className="h-5 w-5 text-blue-600" />
-                {(lastSession as any)?.isActive ? 'Continue Reading' : 'Start Reading Session'}
+                {lastSession?.isActive ? 'Continue Reading' : 'Start Reading Session'}
               </CardTitle>
-              {showStreakStatus && (todayProgress as any)?.currentStreak && (
+              {showStreakStatus && todayProgress?.currentStreak && (
                 <Badge variant="secondary" className="flex items-center gap-1">
                   <Flame className="h-3 w-3" />
-                  {(todayProgress as any).currentStreak} day streak
+                  {todayProgress.currentStreak} day streak
                 </Badge>
               )}
             </div>
-            {(lastSession as any)?.isActive && (
+            {lastSession?.isActive && (
               <CardDescription>
-                "{(lastSession as any).bookTitle}" by {(lastSession as any).bookAuthor}
-                {(lastSession as any).chapterTitle && ` • ${(lastSession as any).chapterTitle}`}
+                "{lastSession.bookTitle}" by {lastSession.bookAuthor}
+                {lastSession.chapterTitle && ` • ${lastSession.chapterTitle}`}
               </CardDescription>
             )}
           </CardHeader>
           
           <CardContent className="space-y-4">
-            {(lastSession as any)?.isActive && (
+            {lastSession?.isActive && (
               <div className="space-y-2">
                 <div className="flex justify-between text-sm text-muted-foreground">
                   <span>Progress</span>
-                  <span>{Math.round((lastSession as any).progressPercentage)}%</span>
+                  <span>{Math.round(lastSession.progressPercentage)}%</span>
                 </div>
-                <Progress value={(lastSession as any).progressPercentage} className="h-2" />
+                <Progress value={lastSession.progressPercentage} className="h-2" />
               </div>
             )}
 
@@ -230,14 +242,14 @@ export function PersistentContinueReading({
               <div className="grid grid-cols-2 gap-4 pt-2 border-t">
                 <div className="text-center">
                   <div className="text-lg font-semibold text-primary">
-                    {formatReadingTime((todayProgress as any).totalTimeMinutes)}
+                    {formatReadingTime(todayProgress.totalTimeMinutes)}
                   </div>
                   <div className="text-xs text-muted-foreground">Today</div>
                 </div>
                 <div className="text-center">
                   <div className="text-lg font-semibold text-primary flex items-center justify-center gap-1">
-                    {getStreakEmoji((todayProgress as any).currentStreak)} 
-                    {(todayProgress as any).currentStreak}
+                    {getStreakEmoji(todayProgress.currentStreak)}
+                    {todayProgress.currentStreak}
                   </div>
                   <div className="text-xs text-muted-foreground">Day Streak</div>
                 </div>
@@ -253,7 +265,7 @@ export function PersistentContinueReading({
   return (
     <div className={`space-y-4 ${className}`}>
       <AnimatePresence>
-        {(lastSession as any)?.isActive ? (
+        {lastSession?.isActive ? (
           <motion.div
             key="continue-session"
             initial={{ opacity: 0, scale: 0.95 }}
@@ -271,13 +283,13 @@ export function PersistentContinueReading({
                     <div>
                       <CardTitle className="text-lg">Continue Your Reading Journey</CardTitle>
                       <CardDescription>
-                        Pick up where you left off in "{(lastSession as any).bookTitle}"
+                        Pick up where you left off in "{lastSession.bookTitle}"
                       </CardDescription>
                     </div>
                   </div>
                   <Badge variant="secondary" className="flex items-center gap-1">
                     <Clock className="h-3 w-3" />
-                    {formatReadingTime(Math.floor((lastSession as any).timeSpent / 60))} spent
+                    {formatReadingTime(Math.floor(lastSession.timeSpent / 60))} spent
                   </Badge>
                 </div>
               </CardHeader>
@@ -286,15 +298,15 @@ export function PersistentContinueReading({
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Reading Progress</span>
-                    <span className="font-medium">{Math.round((lastSession as any).progressPercentage)}% Complete</span>
+                    <span className="font-medium">{Math.round(lastSession.progressPercentage)}% Complete</span>
                   </div>
-                  <Progress value={(lastSession as any).progressPercentage} className="h-3" />
+                  <Progress value={lastSession.progressPercentage} className="h-3" />
                 </div>
 
-                {(lastSession as any).chapterTitle && (
+                {lastSession.chapterTitle && (
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Target className="h-4 w-4" />
-                    Last read: {(lastSession as any).chapterTitle}
+                    Last read: {lastSession.chapterTitle}
                   </div>
                 )}
 
@@ -367,21 +379,21 @@ export function PersistentContinueReading({
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-primary">
-                    {(todayProgress as any).sessionsCount}
+                    {todayProgress.sessionsCount}
                   </div>
                   <div className="text-xs text-muted-foreground">Sessions</div>
                 </div>
                 
                 <div className="text-center">
                   <div className="text-2xl font-bold text-primary">
-                    {formatReadingTime((todayProgress as any).totalTimeMinutes)}
+                    {formatReadingTime(todayProgress.totalTimeMinutes)}
                   </div>
                   <div className="text-xs text-muted-foreground">Time Read</div>
                 </div>
                 
                 <div className="text-center">
                   <div className="text-2xl font-bold text-primary">
-                    {(todayProgress as any).pagesRead}
+                    {todayProgress.pagesRead}
                   </div>
                   <div className="text-xs text-muted-foreground">Pages</div>
                 </div>
@@ -389,8 +401,8 @@ export function PersistentContinueReading({
                 {showStreakStatus && (
                   <div className="text-center">
                     <div className="text-2xl font-bold text-primary flex items-center justify-center gap-1">
-                      {getStreakEmoji((todayProgress as any).currentStreak)}
-                      {(todayProgress as any).currentStreak}
+                      {getStreakEmoji(todayProgress.currentStreak)}
+                      {todayProgress.currentStreak}
                     </div>
                     <div className="text-xs text-muted-foreground">Day Streak</div>
                   </div>
@@ -403,14 +415,14 @@ export function PersistentContinueReading({
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Daily Goal</span>
                     <span className="font-medium">
-                      {formatReadingTime((todayProgress as any).totalTimeMinutes)} / {formatReadingTime((todayProgress as any).todayGoalMinutes)}
+                      {formatReadingTime(todayProgress.totalTimeMinutes)} / {formatReadingTime(todayProgress.todayGoalMinutes)}
                     </span>
                   </div>
                   <Progress 
-                    value={Math.min(100, (todayProgress as any).progressTowardGoal)} 
+                    value={Math.min(100, todayProgress.progressTowardGoal)}
                     className="h-2"
                   />
-                  {(todayProgress as any).progressTowardGoal >= 100 && (
+                  {todayProgress.progressTowardGoal >= 100 && (
                     <div className="flex items-center gap-2 text-sm text-green-600">
                       <CheckCircle2 className="h-4 w-4" />
                       Goal achieved! Great job! 🎉

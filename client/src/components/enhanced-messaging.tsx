@@ -82,20 +82,20 @@ export function EnhancedMessaging({ initialUserId, initialBookId }: EnhancedMess
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Get user messages to build thread list
-  const { data: userMessages = [], isLoading: messagesLoading } = useQuery({
+  const { data: userMessages = [], isLoading: messagesLoading } = useQuery<Message[]>({
     queryKey: ["/api/messages"],
+    queryFn: () => apiRequest<Message[]>("GET", "/api/messages"),
   });
 
   // Get thread messages when a thread is selected
-  const { data: threadMessages = [], isLoading: threadLoading } = useQuery({
+  const { data: threadMessages = [], isLoading: threadLoading } = useQuery<Message[]>({
     queryKey: ["/api/messages/thread", selectedThread, selectedBookId],
     enabled: !!selectedThread,
-    queryFn: async () => {
-      const url = selectedBookId 
+    queryFn: () => {
+      const url = selectedBookId
         ? `/api/messages/thread/${selectedThread}?bookId=${selectedBookId}`
         : `/api/messages/thread/${selectedThread}`;
-      const response = await apiRequest("GET", url);
-      return response.json();
+      return apiRequest<Message[]>("GET", url);
     },
     refetchInterval: 5000, // Poll for new messages every 5 seconds
   });
@@ -130,7 +130,7 @@ export function EnhancedMessaging({ initialUserId, initialBookId }: EnhancedMess
   });
 
   // Build thread list from messages
-  const messageThreads: MessageThread[] = (userMessages as Message[]).reduce((threads: MessageThread[], message: Message) => {
+  const messageThreads: MessageThread[] = userMessages.reduce((threads: MessageThread[], message: Message) => {
     const otherUserId = message.senderId === user?.id ? message.receiverId : message.senderId;
     const otherUser = message.senderId === user?.id ? message.receiver : message.sender;
     

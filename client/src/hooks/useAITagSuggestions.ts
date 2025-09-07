@@ -16,6 +16,12 @@ export interface AITagSuggestionResponse {
   processingTime: number;
 }
 
+export interface AITagStats {
+  totalSuggestions: number;
+  acceptedSuggestions: number;
+  topCategories: string[];
+}
+
 interface UseAITagSuggestionsProps {
   contentType: 'book' | 'chapter' | 'quote' | 'photo_story';
   contentId: number;
@@ -62,60 +68,35 @@ export function useAITagSuggestions({
   }, [text]);
 
   // Generate AI tag suggestions
-  const generateSuggestions = useMutation({
-    mutationFn: async (requestData: {
-      contentType: string;
-      contentId: number;
-      text: string;
-      currentTags: string[];
-      analysisPhase: string;
-    }) => {
-      const response = await fetch('/api/tags/ai-suggestions', {
-        method: 'POST',
-        body: JSON.stringify(requestData),
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      });
-      
-      if (!response.ok) {
-        throw new Error('Failed to generate tag suggestions');
-      }
-      
-      const data = await response.json();
-      return data as AITagSuggestionResponse;
+  const generateSuggestions = useMutation<AITagSuggestionResponse, Error, {
+    contentType: string;
+    contentId: number;
+    text: string;
+    currentTags: string[];
+    analysisPhase: string;
+  }>({
+    mutationFn: (requestData) => {
+      return apiRequest<AITagSuggestionResponse>('POST', '/api/tags/ai-suggestions', requestData);
     }
   });
 
   // Auto-save tags mutation
-  const autoSaveTags = useMutation({
-    mutationFn: async (requestData: {
-      contentType: string;
-      contentId: number;
-      suggestedTags: string[];
-      userApproval: 'pending' | 'accepted' | 'modified';
-      userId: string;
-    }) => {
-      const response = await fetch('/api/tags/auto-save', {
-        method: 'POST',
-        body: JSON.stringify(requestData),
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      });
-      
-      if (!response.ok) {
-        throw new Error('Failed to auto-save tags');
-      }
-      
-      const data = await response.json();
-      return data as { success: boolean; autoSaved: boolean };
+  const autoSaveTags = useMutation<{ success: boolean; autoSaved: boolean }, Error, {
+    contentType: string;
+    contentId: number;
+    suggestedTags: string[];
+    userApproval: 'pending' | 'accepted' | 'modified';
+    userId: string;
+  }>({
+    mutationFn: (requestData) => {
+      return apiRequest<{ success: boolean; autoSaved: boolean }>('POST', '/api/tags/auto-save', requestData);
     }
   });
 
   // Get tag suggestion statistics
-  const { data: suggestionStats } = useQuery({
+  const { data: suggestionStats } = useQuery<AITagStats>({
     queryKey: ['/api/tags/suggestion-stats'],
+    queryFn: () => apiRequest<AITagStats>('GET', '/api/tags/suggestion-stats'),
     enabled: enabled
   });
 

@@ -9,24 +9,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Plus, X, Search, Tag as TagIcon, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-interface Tag {
-  id: number;
-  name: string;
-  slug: string;
-  description?: string;
-  category?: string;
-  color: string;
-  icon?: string;
-  usageCount: number;
-  isSystemTag: boolean;
-  isPublic: boolean;
-  createdById?: string;
-  parentTagId?: number;
-  metadata?: any;
-  createdAt: string;
-  updatedAt: string;
-}
+import { apiRequest } from '@/lib/queryClient';
+import type { Tag, TagSuggestion } from '@shared/schema';
 
 interface TagManagerProps {
   entityType: 'book' | 'chapter' | 'quote_book' | 'photo_story';
@@ -67,34 +51,29 @@ export function TagManager({
   const queryClient = useQueryClient();
 
   // Fetch content tags
-  const { data: contentTagsData } = useQuery({
+  const { data: contentTagsData } = useQuery<{ tags: Tag[] }>({
     queryKey: ['/api/content', entityType, entityId, 'tags'],
+    queryFn: () => apiRequest(`/api/content/${entityType}/${entityId}/tags`, 'GET'),
     enabled: !!entityId
   });
 
   // Search tags
-  const { data: searchResults } = useQuery({
+  const { data: searchResults } = useQuery<{ tags: Tag[] }>({
     queryKey: ['/api/tags', { search: searchQuery, category: selectedCategory, limit: 20 }],
+    queryFn: () => apiRequest(`/api/tags?search=${searchQuery}&category=${selectedCategory}&limit=20`, 'GET'),
     enabled: searchQuery.length > 2
   });
 
   // Get tag suggestions
-  const { data: suggestionsData } = useQuery({
+  const { data: suggestionsData } = useQuery<{ suggestions: TagSuggestion[] }>({
     queryKey: ['/api/tags/suggestions', { contentType: entityType }],
+    queryFn: () => apiRequest(`/api/tags/suggestions?contentType=${entityType}`, 'GET'),
     enabled: !!entityType
   });
 
   // Create tag mutation
-  const createTagMutation = useMutation({
-    mutationFn: async (tagData: any) => {
-      const response = await fetch('/api/tags', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(tagData),
-      });
-      if (!response.ok) throw new Error('Failed to create tag');
-      return response.json();
-    },
+  const createTagMutation = useMutation<Tag, Error, Partial<Tag>>({
+    mutationFn: (tagData) => apiRequest<Tag>('/api/tags', 'POST', tagData),
     onSuccess: (newTag) => {
       queryClient.invalidateQueries({ queryKey: ['/api/tags'] });
       queryClient.invalidateQueries({ queryKey: ['/api/tags/suggestions'] });
@@ -108,30 +87,16 @@ export function TagManager({
   });
 
   // Add tag to content mutation
-  const addTagMutation = useMutation({
-    mutationFn: async (tagId: number) => {
-      const response = await fetch(`/api/content/${entityType}/${entityId}/tags`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tagId }),
-      });
-      if (!response.ok) throw new Error('Failed to add tag');
-      return response.json();
-    },
+  const addTagMutation = useMutation<void, Error, number>({
+    mutationFn: (tagId: number) => apiRequest(`/api/content/${entityType}/${entityId}/tags`, 'POST', { tagId }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/content', entityType, entityId, 'tags'] });
     }
   });
 
   // Remove tag from content mutation
-  const removeTagMutation = useMutation({
-    mutationFn: async (tagId: number) => {
-      const response = await fetch(`/api/content/${entityType}/${entityId}/tags/${tagId}`, {
-        method: 'DELETE',
-      });
-      if (!response.ok) throw new Error('Failed to remove tag');
-      return response.json();
-    },
+  const removeTagMutation = useMutation<void, Error, number>({
+    mutationFn: (tagId: number) => apiRequest(`/api/content/${entityType}/${entityId}/tags/${tagId}`, 'DELETE'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/content', entityType, entityId, 'tags'] });
     }
@@ -178,7 +143,11 @@ export function TagManager({
                 key={tag.id}
                 variant="secondary"
                 className="flex items-center gap-1 pr-1"
-                style={{ backgroundColor: tag.color + '20', color: tag.color, borderColor: tag.color + '40' }}
+                style={{
+                  backgroundColor: (tag.color || '#6366f1') + '20',
+                  color: tag.color || '#6366f1',
+                  borderColor: (tag.color || '#6366f1') + '40',
+                }}
               >
                 <TagIcon className="h-3 w-3" />
                 {tag.name}
@@ -240,7 +209,7 @@ export function TagManager({
                       key={tag.id}
                       variant="outline"
                       className="cursor-pointer hover:bg-accent flex items-center gap-1"
-                      style={{ borderColor: tag.color + '40' }}
+                      style={{ borderColor: (tag.color || '#6366f1') + '40' }}
                       onClick={() => handleAddTag(tag)}
                     >
                       <TagIcon className="h-3 w-3" />
@@ -268,8 +237,8 @@ export function TagManager({
                 key={tag.id}
                 variant="outline"
                 className="cursor-pointer hover:bg-accent flex items-center gap-1"
-                style={{ borderColor: tag.color + '40' }}
-                onClick={() => handleAddTag(tag)}
+                style={{ borderColor: (tag.color || '#6366f1') + '40' }}
+                onClick={() => handleAddTag(tag as Tag)}
               >
                 <TagIcon className="h-3 w-3" />
                 {tag.name}

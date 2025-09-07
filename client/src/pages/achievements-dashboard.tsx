@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { apiRequest } from '@/lib/queryClient';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
@@ -29,6 +30,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
+// TODO: Replace with a more generic type from a shared location
 interface Achievement {
   id: string;
   name: string;
@@ -46,6 +48,7 @@ interface Achievement {
   pointsValue: number;
 }
 
+// TODO: Replace with a more generic type from a shared location
 interface UserAchievement {
   achievement: Achievement;
   isCompleted: boolean;
@@ -55,6 +58,7 @@ interface UserAchievement {
   progressPercentage: number;
 }
 
+// TODO: Replace with a more generic type from a shared location
 interface AchievementStats {
   totalEarned: number;
   totalPoints: number;
@@ -91,25 +95,28 @@ export default function AchievementsDashboard() {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [celebrationAchievement, setCelebrationAchievement] = useState<UserAchievement | null>(null);
 
-  const { data: userAchievements = [], isLoading: loadingAchievements } = useQuery({
+  const { data: userAchievements = [], isLoading: loadingAchievements } = useQuery<UserAchievement[]>({
     queryKey: ['/api/achievements/user'],
-    staleTime: 30000
+    staleTime: 30000,
+    queryFn: () => apiRequest<UserAchievement[]>('GET', '/api/achievements/user'),
   });
 
-  const { data: achievementStats, isLoading: loadingStats } = useQuery({
+  const { data: achievementStats, isLoading: loadingStats } = useQuery<AchievementStats>({
     queryKey: ['/api/achievements/stats'],
-    staleTime: 30000
+    staleTime: 30000,
+    queryFn: () => apiRequest<AchievementStats>('GET', '/api/achievements/stats'),
   });
 
-  const { data: checkResult, refetch: checkAchievements } = useQuery({
+  const { data: checkResult, refetch: checkAchievements } = useQuery<{ newAchievements: UserAchievement[] }>({
     queryKey: ['/api/achievements/check'],
-    enabled: false
+    enabled: false,
+    queryFn: () => apiRequest<{ newAchievements: UserAchievement[] }>('GET', '/api/achievements/check'),
   });
 
   const handleCheckAchievements = async () => {
-    const result = await checkAchievements();
-    if (result.data?.newAchievements?.length > 0) {
-      setCelebrationAchievement(result.data.newAchievements[0]);
+    const { data } = await checkAchievements();
+    if (data?.newAchievements?.length) {
+      setCelebrationAchievement(data.newAchievements[0]);
     }
   };
 
@@ -312,7 +319,7 @@ export default function AchievementsDashboard() {
       </Tabs>
 
       {/* Recent Achievements */}
-      {achievementStats?.recentAchievements?.length > 0 && (
+      {achievementStats && achievementStats.recentAchievements && achievementStats.recentAchievements.length > 0 && (
         <Card className="mt-6 sm:mt-8">
           <CardHeader className="pb-3 sm:pb-6">
             <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">

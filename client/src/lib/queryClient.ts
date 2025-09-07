@@ -7,11 +7,11 @@ async function throwIfResNotOk(res: Response) {
   }
 }
 
-export async function apiRequest(
+export async function apiRequest<T = unknown>(
   method: string,
   url: string,
   data?: unknown | undefined,
-): Promise<Response> {
+): Promise<T> {
   const res = await fetch(url, {
     method,
     headers: data ? { "Content-Type": "application/json" } : {},
@@ -19,8 +19,18 @@ export async function apiRequest(
     credentials: "include",
   });
 
-  await throwIfResNotOk(res);
-  return res;
+  if (res.status === 204) {
+    return null as T;
+  }
+
+  const jsonResponse = await res.json();
+
+  if (!res.ok || !jsonResponse.success) {
+    const error = jsonResponse.error || { code: 'UNKNOWN', message: 'An unknown error occurred' };
+    throw new Error(`API Error (${error.code}): ${error.message}`);
+  }
+
+  return jsonResponse.data;
 }
 
 type UnauthorizedBehavior = "returnNull" | "throw";
@@ -37,8 +47,18 @@ export const getQueryFn: <T>(options: {
       return null;
     }
 
-    await throwIfResNotOk(res);
-    return await res.json();
+    if (res.status === 204) {
+      return null;
+    }
+
+    const jsonResponse = await res.json();
+
+    if (!res.ok || !jsonResponse.success) {
+      const error = jsonResponse.error || { code: 'UNKNOWN', message: 'An unknown error occurred' };
+      throw new Error(`API Error (${error.code}): ${error.message}`);
+    }
+
+    return jsonResponse.data;
   };
 
 export const queryClient = new QueryClient({

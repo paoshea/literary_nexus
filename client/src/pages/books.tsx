@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import type { Book, ReadingProgress } from "@shared/schema";
 import {
   BookOpen,
   Search,
@@ -15,7 +15,7 @@ import {
   Star,
   Eye,
   Filter,
-  Book,
+  Book as BookIcon,
   BarChart3,
   FileText,
   Users,
@@ -23,21 +23,9 @@ import {
   TrendingUp
 } from "lucide-react";
 
-interface Book {
-  id: number;
-  title: string;
-  author: string;
-  description: string;
-  category: string;
-  publishedYear: number;
-  status: string;
-  coverImageUrl?: string;
-  readingProgress?: {
-    progressPercentage: number;
-    lastReadAt: string;
-  };
-  collaborators?: number;
-  totalChapters?: number;
+// Extend the Book type from the schema to include optional readingProgress
+interface BookWithProgress extends Book {
+  readingProgress?: ReadingProgress | null;
 }
 
 export default function Books() {
@@ -52,19 +40,19 @@ export default function Books() {
   const isReader = userRole === 'reader';
 
   // Fetch all books (including drafts)
-  const { data: books = [], isLoading } = useQuery({
+  const { data: books = [], isLoading } = useQuery<Book[]>({
     queryKey: ['/api/books'],
     enabled: isAuthenticated,
   });
 
   // Fetch user's own books (including drafts)
-  const { data: userOwnedBooks = [] } = useQuery({
+  const { data: userOwnedBooks = [] } = useQuery<Book[]>({
     queryKey: ['/api/author/books'],
     enabled: isAuthenticated,
   });
 
   // Fetch user's reading progress
-  const { data: userBooks = [] } = useQuery({
+  const { data: userBooks = [] } = useQuery<ReadingProgress[]>({
     queryKey: ['/api/user/books'],
     enabled: isAuthenticated,
   });
@@ -72,11 +60,14 @@ export default function Books() {
   // Fetch categories
   const categories = ["all", "Technology", "Fiction", "Science", "Business", "Education", "Health"];
 
-  // Combine all books (published + user's drafts)
-  const allBooks = [...books, ...userOwnedBooks];
+  // Combine all books (published + user's drafts) and remove duplicates
+  const allBooksMap = new Map<number, Book>();
+  books.forEach(book => allBooksMap.set(book.id, book));
+  userOwnedBooks.forEach(book => allBooksMap.set(book.id, book));
+  const allBooks = Array.from(allBooksMap.values());
   
   // Filter books based on search and category
-  const filteredBooks = allBooks.filter((book: Book) => {
+  const filteredBooks: Book[] = allBooks.filter((book: Book) => {
     const matchesSearch = book.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          (book.author || '').toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = selectedCategory === "all" || book.category === selectedCategory;
@@ -84,26 +75,23 @@ export default function Books() {
   });
 
   // Get books with reading progress
-  const booksWithProgress = filteredBooks.map((book: Book) => {
-    const progress = userBooks.find((ub: any) => ub.bookId === book.id);
+  const booksWithProgress: BookWithProgress[] = filteredBooks.map((book: Book) => {
+    const progress = userBooks.find((ub) => ub.bookId === book.id);
     return {
       ...book,
-      readingProgress: progress ? {
-        progressPercentage: progress.progressPercentage || 0,
-        lastReadAt: progress.lastReadAt
-      } : null
+      readingProgress: progress
     };
   });
 
   // Separate books into categories
-  const currentlyReading = booksWithProgress.filter((book: Book) => 
-    book.readingProgress && book.readingProgress.progressPercentage > 0 && book.readingProgress.progressPercentage < 100
+  const currentlyReading = booksWithProgress.filter((book) =>
+    book.readingProgress && Number(book.readingProgress.progressPercentage) > 0 && Number(book.readingProgress.progressPercentage) < 100
   );
-  const availableBooks = booksWithProgress.filter((book: Book) => 
-    !book.readingProgress || book.readingProgress.progressPercentage === 0
+  const availableBooks = booksWithProgress.filter((book) =>
+    !book.readingProgress || Number(book.readingProgress.progressPercentage) === 0
   );
-  const completedBooks = booksWithProgress.filter((book: Book) => 
-    book.readingProgress && book.readingProgress.progressPercentage === 100
+  const completedBooks = booksWithProgress.filter((book) =>
+    book.readingProgress && Number(book.readingProgress.progressPercentage) === 100
   );
 
   if (!isAuthenticated) {
@@ -130,14 +118,14 @@ export default function Books() {
     );
   }
 
-  const BookCard = ({ book }: { book: Book }) => (
+  const BookCard = ({ book }: { book: BookWithProgress }) => (
     <Card className="hover:shadow-lg transition-shadow">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
           <div className="flex-1">
             <CardTitle className="text-lg font-semibold line-clamp-2">{book.title}</CardTitle>
             <CardDescription className="text-sm text-gray-600 mt-1">
-              by {book.author || book.authorName || 'Unknown Author'}
+              by {book.author || 'Unknown Author'}
             </CardDescription>
           </div>
           {book.coverImageUrl && (
@@ -165,7 +153,7 @@ export default function Books() {
           <div className="mb-4">
             <div className="flex justify-between items-center mb-1">
               <span className="text-xs text-gray-500">Progress</span>
-              <span className="text-xs text-gray-500">{book.readingProgress.progressPercentage}%</span>
+              <span className="text-xs text-gray-500">{Number(book.readingProgress.progressPercentage)}%</span>
             </div>
             <div className="w-full bg-gray-200 rounded-full h-2">
               <div 
@@ -179,8 +167,8 @@ export default function Books() {
         <div className="flex gap-2">
           <Button asChild className="flex-1">
             <Link href={`/books/${book.id}/read`}>
-              <Book className="w-4 h-4 mr-2" />
-              {book.readingProgress && book.readingProgress.progressPercentage > 0 ? 'Continue Reading' : 'Start Reading'}
+              <BookIcon className="w-4 h-4 mr-2" />
+              {book.readingProgress && Number(book.readingProgress.progressPercentage) > 0 ? 'Continue Reading' : 'Start Reading'}
             </Link>
           </Button>
           

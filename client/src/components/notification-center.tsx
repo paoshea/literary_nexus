@@ -23,6 +23,10 @@ interface Notification {
   metadata?: Record<string, any>;
 }
 
+interface UnreadCountResponse {
+  count: number;
+}
+
 interface NotificationBellProps {
   className?: string;
 }
@@ -33,18 +37,20 @@ export function NotificationBell({ className }: NotificationBellProps) {
   const queryClient = useQueryClient();
 
   // Fetch unread count
-  const { data: unreadCountData } = useQuery({
+  const { data: unreadCountData } = useQuery<UnreadCountResponse>({
     queryKey: ['/api/notifications/unread-count'],
     refetchInterval: 30000, // Poll every 30 seconds
+    queryFn: () => apiRequest<UnreadCountResponse>('GET', '/api/notifications/unread-count'),
   });
-  const unreadCount = parseInt((unreadCountData as any)?.count) || 0;
+  const unreadCount = unreadCountData?.count || 0;
 
   // Fetch notifications
-  const { data: notificationsData, isLoading } = useQuery({
+  const { data: notificationsData, isLoading } = useQuery<Notification[]>({
     queryKey: ['/api/notifications'],
     enabled: isOpen,
+    queryFn: () => apiRequest<Notification[]>('GET', '/api/notifications'),
   });
-  const notifications = (notificationsData as Notification[]) || [];
+  const notifications = notificationsData || [];
 
   // Mark notification as read mutation
   const markAsReadMutation = useMutation({
@@ -302,12 +308,8 @@ export function NotificationToast() {
     
     const checkForNewNotifications = async () => {
       try {
-        const response = await apiRequest("GET", '/api/notifications/unread-count');
-        if (!response.ok) {
-          return; // Silently exit if response is not ok
-        }
-        const data = await response.json();
-        const currentCount = parseInt(data.count) || 0;
+        const data = await apiRequest<UnreadCountResponse>("GET", '/api/notifications/unread-count');
+        const currentCount = data.count || 0;
         
         // Show toast for new notifications
         if (currentCount > lastCount && lastCount > 0) {

@@ -8,28 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Search, Users, Settings, Crown, UserCheck, Mail, Calendar, MoreVertical } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-
-interface User {
-  id: string;
-  email: string;
-  name?: string;
-  platformRole: string;
-  userTier: string;
-  isFoundingMember: boolean;
-  lifetimeMembership: boolean;
-  createdAt: string;
-  lastLogin?: string;
-  status: 'active' | 'inactive' | 'suspended';
-}
-
-interface UserStats {
-  totalUsers: number;
-  activeUsers: number;
-  foundingMembers: number;
-  platformOwners: number;
-  byTier: Record<string, number>;
-  recentSignups: number;
-}
+import type { AuthenticatedUser } from "@shared/schema";
 
 export default function UserManagement() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -38,12 +17,18 @@ export default function UserManagement() {
   const { toast } = useToast();
 
   // Fetch user statistics
-  const { data: userStats } = useQuery<UserStats>({
+  // TODO: Create a proper type for user stats
+  const { data: userStats } = useQuery<any>({
     queryKey: ["/api/admin/user-stats"],
+    queryFn: async () => {
+      const response = await fetch("/api/admin/user-stats");
+      if (!response.ok) throw new Error('Failed to fetch user stats');
+      return response.json();
+    }
   });
 
   // Fetch users list
-  const { data: usersResponse, refetch: refetchUsers } = useQuery<{users: User[]}>({
+  const { data: users, refetch: refetchUsers } = useQuery<AuthenticatedUser[]>({
     queryKey: ["/api/admin/users", searchTerm, filterTier, filterRole],
     queryFn: async () => {
       const params = new URLSearchParams();
@@ -53,15 +38,14 @@ export default function UserManagement() {
       
       const response = await fetch(`/api/admin/users?${params}`);
       if (!response.ok) throw new Error('Failed to fetch users');
-      return response.json();
+      const data = await response.json();
+      return data.users;
     },
   });
 
-  const users = usersResponse?.users || [];
-
   // Update user role mutation
   const updateUserMutation = useMutation({
-    mutationFn: async ({ userId, updates }: { userId: string; updates: Partial<User> }) => {
+    mutationFn: async ({ userId, updates }: { userId: string; updates: Partial<AuthenticatedUser> }) => {
       const response = await fetch(`/api/admin/users/${userId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -86,7 +70,7 @@ export default function UserManagement() {
     },
   });
 
-  const getTierColor = (tier: string) => {
+  const getTierColor = (tier: string | null) => {
     const colors = {
       'free': 'bg-gray-100 text-gray-800',
       'reader': 'bg-blue-100 text-blue-800',
@@ -95,25 +79,14 @@ export default function UserManagement() {
       'publisher': 'bg-violet-100 text-violet-800',
       'platform_owner': 'bg-red-100 text-red-800'
     };
-    return colors[tier as keyof typeof colors] || 'bg-gray-100 text-gray-800';
+    return colors[(tier || 'free') as keyof typeof colors] || 'bg-gray-100 text-gray-800';
   };
 
-  const getRoleIcon = (role: string, isFoundingMember: boolean) => {
-    if (isFoundingMember) return <Crown className="h-4 w-4 text-yellow-600" />;
+  const getRoleIcon = (role: string | null, isFoundingReader: boolean | null, isFoundingAuthor: boolean | null) => {
+    if (isFoundingReader || isFoundingAuthor) return <Crown className="h-4 w-4 text-yellow-600" />;
     if (role === 'platform_owner') return <Settings className="h-4 w-4 text-red-600" />;
     return <UserCheck className="h-4 w-4 text-gray-600" />;
   };
-
-  const filteredUsers = users.filter(user => {
-    const matchesSearch = !searchTerm || 
-      user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.name?.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesTier = filterTier === 'all' || user.userTier === filterTier;
-    const matchesRole = filterRole === 'all' || user.platformRole === filterRole;
-    
-    return matchesSearch && matchesTier && matchesRole;
-  });
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 pt-20 sm:pt-16">
@@ -238,22 +211,22 @@ export default function UserManagement() {
         {/* Users List */}
         <Card>
           <CardHeader>
-            <CardTitle>Users ({filteredUsers?.length || 0})</CardTitle>
+            <CardTitle>Users ({users?.length || 0})</CardTitle>
             <CardDescription>Manage user accounts and permissions</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {filteredUsers?.map((user) => (
+              {users?.map((user) => (
                 <div key={user.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800">
                   <div className="flex items-center gap-4">
                     <div className="flex items-center gap-2">
-                      {getRoleIcon(user.platformRole, user.isFoundingMember)}
+                      {getRoleIcon(user.platformRole, user.isFoundingReader, user.isFoundingAuthor)}
                       <div>
                         <div className="flex items-center gap-2">
                           <p className="font-medium text-gray-900 dark:text-white">
-                            {user.name || user.email}
+                            {(user.firstName && user.lastName) ? `${user.firstName} ${user.lastName}` : user.email}
                           </p>
-                          {user.isFoundingMember && (
+                          {(user.isFoundingReader || user.isFoundingAuthor) && (
                             <Badge className="bg-yellow-100 text-yellow-800 text-xs">
                               Founding Member
                             </Badge>
@@ -272,61 +245,25 @@ export default function UserManagement() {
                     </div>
                     
                     <div className="flex items-center gap-2">
-                      <Badge className={getTierColor(user.userTier || 'free')}>
-                        {(user.userTier || 'free').replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                      </Badge>
-                      <Badge variant={user.status === 'active' ? 'default' : 'secondary'}>
-                        {user.status}
+                      <Badge className={getTierColor(user.subscriptionTier)}>
+                        {(user.subscriptionTier || 'free').replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
                       </Badge>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2">
                     <div className="text-right text-sm text-gray-600 dark:text-gray-400">
-                      <p>Joined: {new Date(user.createdAt).toLocaleDateString()}</p>
-                      {user.lastLogin && (
-                        <p>Last: {new Date(user.lastLogin).toLocaleDateString()}</p>
+                      {user.createdAt && <p>Joined: {new Date(user.createdAt).toLocaleDateString()}</p>}
+                      {user.updatedAt && (
+                        <p>Last: {new Date(user.updatedAt).toLocaleDateString()}</p>
                       )}
                     </div>
                     
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="sm">
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() => updateUserMutation.mutate({
-                            userId: user.id,
-                            updates: { status: user.status === 'active' ? 'suspended' : 'active' }
-                          })}
-                        >
-                          {user.status === 'active' ? 'Suspend User' : 'Activate User'}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => updateUserMutation.mutate({
-                            userId: user.id,
-                            updates: { isFoundingMember: !user.isFoundingMember }
-                          })}
-                        >
-                          {user.isFoundingMember ? 'Remove Founding Status' : 'Grant Founding Status'}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => updateUserMutation.mutate({
-                            userId: user.id,
-                            updates: { lifetimeMembership: !user.lifetimeMembership }
-                          })}
-                        >
-                          {user.lifetimeMembership ? 'Remove Lifetime Access' : 'Grant Lifetime Access'}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
                   </div>
                 </div>
               ))}
               
-              {filteredUsers.length === 0 && (
+              {(!users || users.length === 0) && (
                 <div className="text-center py-12">
                   <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
                   <p className="text-gray-600 dark:text-gray-400">No users found matching your criteria</p>

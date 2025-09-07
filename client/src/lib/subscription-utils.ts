@@ -257,6 +257,7 @@ export const TIER_INFO: Record<SubscriptionTier, {
   price: string;
   level: number;
   features: string[];
+  description: string;
 }> = {
   free: {
     name: 'BookBridge Discover',
@@ -271,7 +272,8 @@ export const TIER_INFO: Record<SubscriptionTier, {
       '📊 Basic Reading Analytics',
       '📖 1 Personal Quote Collection',
       '🎓 AI Reading Companion'
-    ]
+    ],
+    description: 'Starting your journey'
   },
   reader: {
     name: 'Reader Pro',
@@ -284,31 +286,36 @@ export const TIER_INFO: Record<SubscriptionTier, {
       '📱 Enhanced Mobile Reader',
       '🤝 1 Collaborative Project',
       '🎙️ 10 Voice AI Sessions'
-    ]
+    ],
+    description: 'Enhanced reading experience'
   },
   author: {
     name: 'Author',
     price: '$12.99/month',
     level: 2,
-    features: ['Writing tools', 'AI assistant', 'Photo stories', 'Writing analytics']
+    features: ['Writing tools', 'AI assistant', 'Photo stories', 'Writing analytics'],
+    description: 'Full writing toolkit'
   },
   self_publisher: {
     name: 'Self-Publisher',
     price: '$24.99/month',
     level: 3,
-    features: ['Publishing marketplace', 'Sales analytics', 'Real-time data', 'Business tools']
+    features: ['Publishing marketplace', 'Sales analytics', 'Real-time data', 'Business tools'],
+    description: 'Business & monetization tools'
   },
   publisher: {
     name: 'Publisher',
     price: '$49.99/month',
     level: 4,
-    features: ['Enterprise tools', 'Team management', 'Advanced analytics', 'White-label options']
+    features: ['Enterprise tools', 'Team management', 'Advanced analytics', 'White-label options'],
+    description: 'Complete business solution'
   },
   platform_owner: {
     name: 'Platform Owner',
     price: 'Admin Access',
     level: 5,
-    features: ['Full platform access', 'Admin controls', 'All features unlocked']
+    features: ['Full platform access', 'Admin controls', 'All features unlocked'],
+    description: 'Full system control'
   }
 };
 
@@ -400,7 +407,7 @@ export function getUserTier(user: User | null | undefined): SubscriptionTier {
   if (!user) return 'free';
   
   // Platform Owner check from database platform_role field
-  if ((user as any).platformRole === 'platform_owner' || (user as any).platform_role === 'platform_owner') {
+  if (user.platformRole === 'platform_owner') {
     return 'platform_owner';
   }
   

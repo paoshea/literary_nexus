@@ -1,36 +1,14 @@
-import type { Express, Request, Response } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer } from "ws";
 import WebSocket from "ws";
 
-// Phase 1: Import unified types from shared schema
+// Unified type definitions
 import type { AuthenticatedUser } from "@shared/schema";
-
-// Enhanced request interface for authenticated routes
-interface AuthenticatedRequest extends Request {
-  user?: AuthenticatedUser;
-}
-
-// Enhanced session interface for proper typing
-declare module 'express-session' {
-  interface SessionData {
-    passport?: {
-      user: AuthenticatedUser;
-    };
-    user?: AuthenticatedUser;
-  }
-}
-
-// Utility function for safe user type casting
-function getAuthenticatedUser(req: Request): AuthenticatedUser | null {
-  const user = req.user as AuthenticatedUser;
-  return user && user.id ? user : null;
-}
-
-// Type guard for AuthenticatedRequest
-function isAuthenticatedRequest(req: Request): req is AuthenticatedRequest {
-  return req.user && typeof (req.user as any).id === 'string';
-}
+import {
+  type AuthenticatedRequest,
+  isAuthenticatedRequest,
+} from "./types";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, isAuthenticatedWithBypass } from "./replitAuth";
 import { subscriptionBackend } from "./subscription-backend";
@@ -203,9 +181,9 @@ const upload = multer({
 // Helper function to check and create founding member notification on sign-in
 async function checkAndCreateFoundingMemberNotification(user: { 
   id: string; 
-  isFoundingAuthor?: boolean; 
-  isFoundingReader?: boolean; 
-  foundingMemberNumber?: number;
+  isFoundingAuthor?: boolean | null;
+  isFoundingReader?: boolean | null;
+  foundingMemberNumber?: number | null;
 }) {
   try {
     // Only check for users who are founding members but haven't been notified yet
@@ -533,67 +511,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // ===============================
 
   // Get export templates
-  app.get('/api/export/templates', isAuthenticated, async (req: Request, res: Response) => {
+  app.get('/api/export/templates', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req as any).user.id;
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
+      const userId = req.user.id;
       const userTemplates = await exportService.getUserTemplates(userId);
       const publicTemplates = await exportService.getPublicTemplates();
       
       res.json({
-        userTemplates,
-        publicTemplates
+        success: true,
+        data: {
+          userTemplates,
+          publicTemplates
+        }
       });
     } catch (error) {
       console.error('Error fetching export templates:', error);
-      res.status(500).json({ message: 'Failed to fetch export templates' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to fetch export templates' } });
     }
   });
 
   // Create export job
-  app.post('/api/export/jobs', isAuthenticated, async (req: Request, res: Response) => {
+  app.post('/api/export/jobs', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req as any).user.id;
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
+      const userId = req.user.id;
       const exportRequest = {
         ...req.body,
         userId
       };
       
       const job = await exportService.createExportJob(exportRequest);
-      res.json(job);
+      res.json({ success: true, data: job });
     } catch (error) {
       console.error('Error creating export job:', error);
-      res.status(500).json({ message: 'Failed to create export job' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to create export job' } });
     }
   });
 
   // Get user export jobs
-  app.get('/api/export/jobs', isAuthenticated, async (req: Request, res: Response) => {
+  app.get('/api/export/jobs', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req as any).user?.id;
-      if (!userId) {
-        return res.status(401).json({ message: 'User ID not found' });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
+      const userId = req.user.id;
       const jobs = await exportService.getUserExportJobs(userId);
-      res.json(jobs);
+      res.json({ success: true, data: jobs });
     } catch (error) {
       console.error('Error fetching export jobs:', error);
-      res.status(500).json({ message: 'Failed to fetch export jobs' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to fetch export jobs' } });
     }
   });
 
   // Download export file
-  app.get('/api/export/jobs/:jobId/download', isAuthenticated, async (req: Request, res: Response) => {
+  app.get('/api/export/jobs/:jobId/download', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
       const jobId = parseInt(req.params.jobId);
       const job = await exportService.getExportJob(jobId);
       
-      if (!job || job.userId !== (req as any).user.id) {
-        return res.status(404).json({ message: 'Export job not found' });
+      if (!job || job.userId !== req.user.id) {
+        return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Export job not found' } });
       }
       
       const filePath = exportService.getExportFilePath(job);
       if (!filePath) {
-        return res.status(404).json({ message: 'Export file not ready' });
+        return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Export file not ready' } });
       }
       
       const filename = path.basename(filePath);
@@ -604,172 +594,190 @@ export async function registerRoutes(app: Express): Promise<Server> {
       fileStream.pipe(res);
     } catch (error) {
       console.error('Error downloading export file:', error);
-      res.status(500).json({ message: 'Failed to download export file' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to download export file' } });
     }
   });
 
   // Create scheduled report
-  app.post('/api/export/scheduled-reports', isAuthenticated, async (req: Request, res: Response) => {
+  app.post('/api/export/scheduled-reports', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req as any).user.id;
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
+      const userId = req.user.id;
       const reportData = { ...req.body, userId };
       
       const report = await exportService.scheduleReport(reportData);
-      res.json(report);
+      res.json({ success: true, data: report });
     } catch (error) {
       console.error('Error creating scheduled report:', error);
-      res.status(500).json({ message: 'Failed to create scheduled report' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to create scheduled report' } });
     }
   });
 
   // Get user scheduled reports
-  app.get('/api/export/scheduled-reports', isAuthenticated, async (req: Request, res: Response) => {
+  app.get('/api/export/scheduled-reports', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req as any).user.id;
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
+      const userId = req.user.id;
       const reports = await exportService.getUserScheduledReports(userId);
-      res.json(reports);
+      res.json({ success: true, data: reports });
     } catch (error) {
       console.error('Error fetching scheduled reports:', error);
-      res.status(500).json({ message: 'Failed to fetch scheduled reports' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to fetch scheduled reports' } });
     }
   });
 
   // Create export template
-  app.post('/api/export/templates', isAuthenticated, async (req: Request, res: Response) => {
+  app.post('/api/export/templates', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req as any).user.id;
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
+      const userId = req.user.id;
       const templateData = {
         ...req.body,
         createdBy: userId
       };
       
       const template = await exportService.createTemplate(templateData);
-      res.json(template);
+      res.json({ success: true, data: template });
     } catch (error) {
       console.error('Error creating export template:', error);
-      res.status(500).json({ message: 'Failed to create export template' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to create export template' } });
     }
   });
 
   // Update export template
-  app.put('/api/export/templates/:templateId', isAuthenticated, async (req: Request, res: Response) => {
+  app.put('/api/export/templates/:templateId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
       const templateId = parseInt(req.params.templateId);
-      const userId = (req as any).user.id;
+      const userId = req.user.id;
       
       const template = await exportService.updateTemplate(templateId, req.body, userId);
-      res.json(template);
+      res.json({ success: true, data: template });
     } catch (error) {
       console.error('Error updating export template:', error);
-      res.status(500).json({ message: 'Failed to update export template' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to update export template' } });
     }
   });
 
   // Delete export template
-  app.delete('/api/export/templates/:templateId', isAuthenticated, async (req: Request, res: Response) => {
+  app.delete('/api/export/templates/:templateId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
       const templateId = parseInt(req.params.templateId);
-      const userId = (req as any).user.id;
+      const userId = req.user.id;
       
       await exportService.deleteTemplate(templateId, userId);
-      res.json({ success: true });
+      res.json({ success: true, data: { success: true } });
     } catch (error) {
       console.error('Error deleting export template:', error);
-      res.status(500).json({ message: 'Failed to delete export template' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to delete export template' } });
     }
   });
 
   // Create custom report
-  app.post('/api/export/custom-reports', isAuthenticated, async (req: Request, res: Response) => {
+  app.post('/api/export/custom-reports', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req as any).user.id;
+      const userId = req.user.id;
       const reportData = {
         ...req.body,
         userId
       };
       
       const report = await exportService.createCustomReport(reportData);
-      res.json(report);
+      res.json({ success: true, data: report });
     } catch (error) {
       console.error('Error creating custom report:', error);
-      res.status(500).json({ message: 'Failed to create custom report' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to create custom report' } });
     }
   });
 
   // Get user custom reports
-  app.get('/api/export/custom-reports', isAuthenticated, async (req: Request, res: Response) => {
+  app.get('/api/export/custom-reports', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req as any).user.id;
+      const userId = req.user.id;
       const reports = await exportService.getUserCustomReports(userId);
-      res.json(reports);
+      res.json({ success: true, data: reports });
     } catch (error) {
       console.error('Error fetching custom reports:', error);
-      res.status(500).json({ message: 'Failed to fetch custom reports' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to fetch custom reports' } });
     }
   });
 
   // Update custom report
-  app.put('/api/export/custom-reports/:reportId', isAuthenticated, async (req: Request, res: Response) => {
+  app.put('/api/export/custom-reports/:reportId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const reportId = parseInt(req.params.reportId);
-      const userId = (req as any).user.id;
+      const userId = req.user.id;
       
       const report = await exportService.updateCustomReport(reportId, req.body, userId);
-      res.json(report);
+      res.json({ success: true, data: report });
     } catch (error) {
       console.error('Error updating custom report:', error);
-      res.status(500).json({ message: 'Failed to update custom report' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to update custom report' } });
     }
   });
 
   // Delete custom report
-  app.delete('/api/export/custom-reports/:reportId', isAuthenticated, async (req: Request, res: Response) => {
+  app.delete('/api/export/custom-reports/:reportId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const reportId = parseInt(req.params.reportId);
-      const userId = (req as any).user.id;
+      const userId = req.user.id;
       
       await exportService.deleteCustomReport(reportId, userId);
-      res.json({ success: true });
+      res.json({ success: true, data: { success: true } });
     } catch (error) {
       console.error('Error deleting custom report:', error);
-      res.status(500).json({ message: 'Failed to delete custom report' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to delete custom report' } });
     }
   });
 
   // Preview custom report
-  app.post('/api/export/custom-reports/preview', isAuthenticated, async (req: Request, res: Response) => {
+  app.post('/api/export/custom-reports/preview', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req as any).user.id;
+      const userId = req.user.id;
       const previewData = await exportService.previewCustomReport(req.body, userId);
-      res.json(previewData);
+      res.json({ success: true, data: previewData });
     } catch (error) {
       console.error('Error previewing custom report:', error);
-      res.status(500).json({ message: 'Failed to preview custom report' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to preview custom report' } });
     }
   });
 
   // Export API for third-party business intelligence
-  app.get('/api/export/data/platform-analytics', isAuthenticated, async (req: Request, res: Response) => {
+  app.get('/api/export/data/platform-analytics', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userRole = (req as any).user.claims.platform_role || 'user';
+      const userRole = req.user.platformRole || 'user';
       if (userRole !== 'platform_owner') {
-        return res.status(403).json({ message: 'Access denied - platform owner only' });
+        return res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: 'Access denied - platform owner only' } });
       }
       
       const { timeRange = '30d' } = req.query;
       const analytics = await storage.getComprehensivePlatformAnalytics();
       
       res.json({
-        data: analytics,
-        metadata: {
-          timeRange,
-          generatedAt: new Date().toISOString(),
-          platform: 'BookBridge'
+        success: true,
+        data: {
+          data: analytics,
+          metadata: {
+            timeRange,
+            generatedAt: new Date().toISOString(),
+            platform: 'BookBridge'
+          }
         }
       });
     } catch (error) {
       console.error('Error fetching platform analytics API data:', error);
-      res.status(500).json({ message: 'Failed to fetch platform analytics data' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to fetch platform analytics data' } });
     }
   });
   
@@ -831,9 +839,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Block GET requests to authentication endpoints for security
   app.get('/api/auth/login', (req, res) => {
-    res.status(401).json({ 
-      message: "GET method not allowed for authentication endpoint",
-      code: "SESSION_SECURITY_VIOLATION"
+    res.status(401).json({
+      success: false,
+      error: {
+        code: "SESSION_SECURITY_VIOLATION",
+        message: "GET method not allowed for authentication endpoint"
+      }
     });
   });
 
@@ -843,38 +854,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { email, password, firstName, lastName } = req.body;
       
       if (!email || !password) {
-        return res.status(400).json({ message: "Email and password are required" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "Email and password are required" } });
       }
 
       // Check if user already exists
       const existingUser = await storage.getUserByEmail(email);
       if (existingUser) {
-        return res.status(409).json({ message: "User already exists with this email" });
+        return res.status(409).json({ success: false, error: { code: 'CONFLICT', message: "User already exists with this email" } });
       }
 
       const user = await storage.createUser({ email, password, firstName, lastName });
-      res.status(201).json({ message: "User created successfully", userId: user.id });
+      res.status(201).json({ success: true, data: { message: "User created successfully", userId: user.id } });
     } catch (error) {
       console.error("Registration error:", error);
-      res.status(500).json({ message: "Registration failed" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Registration failed" } });
     }
   });
 
-  app.post('/api/auth/login', authRateLimit, (req, res, next) => {
+  app.post('/api/auth/login', authRateLimit, (req: Request, res: Response, next: NextFunction) => {
     passport.authenticate('local', (err: unknown, user: Express.User | false, info: { message?: string }) => {
       if (err) {
         console.error("Authentication error:", err);
-        return res.status(500).json({ message: "Login failed. Please try again." });
+        return res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Login failed. Please try again." } });
       }
       
       if (!user) {
-        return res.status(401).json({ message: info?.message || "Invalid email or password" });
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: info?.message || "Invalid email or password" } });
       }
       
       req.logIn(user, (loginErr) => {
         if (loginErr) {
           console.error("Login error:", loginErr);
-          return res.status(500).json({ message: "Login failed. Please try again." });
+          return res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Login failed. Please try again." } });
         }
         
         console.log("User logged in successfully:", (user as any).id);
@@ -899,7 +910,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         };
         
-        res.json(cleanResponse);
+        res.json({ success: true, data: cleanResponse });
       });
     })(req, res, next);
   });
@@ -907,9 +918,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/auth/logout', (req, res) => {
     req.logout((err) => {
       if (err) {
-        return res.status(500).json({ message: "Logout failed" });
+        return res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Logout failed" } });
       }
-      res.json({ message: "Logout successful" });
+      res.json({ success: true, data: { message: "Logout successful" } });
     });
   });
 
@@ -919,14 +930,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { email } = req.body;
       
       if (!email) {
-        return res.status(400).json({ message: "Email is required" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "Email is required" } });
       }
 
       // Check if user exists
       const user = await storage.getUserByEmail(email);
       if (!user) {
         // Don't reveal if email exists or not for security
-        return res.json({ message: "If an account with that email exists, we've sent a password reset link." });
+        return res.json({ success: true, data: { message: "If an account with that email exists, we've sent a password reset link." } });
       }
 
       // Generate secure reset token
@@ -941,10 +952,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const resetUrl = `${req.protocol}://${req.get('host')}/reset-password?token=${resetToken}`;
       await emailService.sendPasswordResetEmail(email, resetUrl);
 
-      res.json({ message: "If an account with that email exists, we've sent a password reset link." });
+      res.json({ success: true, data: { message: "If an account with that email exists, we've sent a password reset link." } });
     } catch (error) {
       console.error("Forgot password error:", error);
-      res.status(500).json({ message: "Failed to process password reset request" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to process password reset request" } });
     }
   });
 
@@ -953,25 +964,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { token, newPassword } = req.body;
       
       if (!token || !newPassword) {
-        return res.status(400).json({ message: "Token and new password are required" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "Token and new password are required" } });
       }
 
       if (newPassword.length < 6) {
-        return res.status(400).json({ message: "Password must be at least 6 characters long" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "Password must be at least 6 characters long" } });
       }
 
       // Verify token
       const resetToken = await storage.getPasswordResetToken(token);
       if (!resetToken) {
-        return res.status(400).json({ message: "Invalid or expired reset token" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "Invalid or expired reset token" } });
       }
 
       if (resetToken.used) {
-        return res.status(400).json({ message: "Reset token has already been used" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "Reset token has already been used" } });
       }
 
       if (new Date() > resetToken.expiresAt) {
-        return res.status(400).json({ message: "Reset token has expired" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "Reset token has expired" } });
       }
 
       // Hash new password
@@ -984,10 +995,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Mark token as used
       await storage.markPasswordResetTokenUsed(token);
 
-      res.json({ message: "Password has been reset successfully" });
+      res.json({ success: true, data: { message: "Password has been reset successfully" } });
     } catch (error) {
       console.error("Reset password error:", error);
-      res.status(500).json({ message: "Failed to reset password" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to reset password" } });
     }
   });
 
@@ -997,7 +1008,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.get('/api/health', (req, res) => {
-    res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+    res.status(200).json({ success: true, data: { status: 'ok', timestamp: new Date().toISOString() } });
   });
 
   // Email service status endpoint
@@ -1008,25 +1019,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const fromEmail = process.env.FROM_EMAIL || 'Not configured';
       
       res.json({
-        configured,
-        provider,
-        from_email: fromEmail,
-        environment: process.env.NODE_ENV || 'development'
+        success: true,
+        data: {
+          configured,
+          provider,
+          from_email: fromEmail,
+          environment: process.env.NODE_ENV || 'development'
+        }
       });
     } catch (error) {
       console.error("Error checking email status:", error);
-      res.status(500).json({ message: "Failed to check email status" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to check email status" } });
     }
   });
 
   // Test email endpoint
-  app.post('/api/email/test', isAuthenticated, async (req: Request, res: Response) => {
+  app.post('/api/email/test', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (!user || !user.email) {
-        return res.status(400).json({ message: "User email not found" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "User email not found" } });
       }
 
       const testEmailSent = await emailService.sendEmail({
@@ -1058,30 +1072,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       if (testEmailSent) {
-        res.json({ 
-          success: true, 
-          message: "Test email sent successfully",
-          recipient: user.email,
-          provider: emailService.getConfiguredService()
+        res.json({
+          success: true,
+          data: {
+            success: true,
+            message: "Test email sent successfully",
+            recipient: user.email,
+            provider: emailService.getConfiguredService()
+          }
         });
       } else {
-        res.status(500).json({ 
-          success: false, 
-          message: "Failed to send test email" 
+        res.status(500).json({
+          success: false,
+          error: {
+            code: 'EMAIL_SEND_FAILED',
+            message: "Failed to send test email"
+          }
         });
       }
     } catch (error) {
       console.error("Email test error:", error);
-      res.status(500).json({ 
-        success: false, 
-        message: "Email test failed",
-        error: error instanceof Error ? error.message : 'Unknown error'
+      res.status(500).json({
+        success: false,
+        error: {
+          code: 'INTERNAL_SERVER_ERROR',
+          message: "Email test failed"
+        }
       });
     }
   });
 
   // Auth routes
-  app.get('/api/auth/user', async (req: Request, res: Response) => {
+  app.get('/api/auth/user', async (req: AuthenticatedRequest, res: Response) => {
     try {
       // Enhanced authentication check with comprehensive session restoration
       if (!req.isAuthenticated() || !req.user) {
@@ -1091,48 +1113,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
         } else if ((req.session as any)?.user) {
           (req as any).user = (req.session as any).user;
         } else {
-          return res.status(401).json({ message: "Unauthorized" });
+          return res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: "Unauthorized" } });
         }
       }
 
-      const user = req.user as AuthenticatedUser;
-
       // For email/password authentication, user object is directly from database
-      if (user.id && user.email) {
+      if (req.user.id && req.user.email) {
         // Check for founding member notification on sign-in
-        await checkAndCreateFoundingMemberNotification(user as any);
+        await checkAndCreateFoundingMemberNotification(req.user);
         
         // Return user data without password
-        const { password: _, ...userResponse } = user;
-        return res.json(userResponse);
+        const { password: _, ...userResponse } = req.user;
+        return res.json({ success: true, data: userResponse });
       }
 
       // For OAuth authentication, extract user ID from claims
-      if (user?.id) {
-        const userId = user.id;
+      if (req.user.id) {
+        const userId = req.user.id;
         const dbUser = await storage.getUser(userId);
-        if (!user) {
-          return res.status(404).json({ message: "User not found" });
+        if (!dbUser) {
+          return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: "User not found" } });
         }
-        const { password: _, ...userResponse } = user;
-        return res.json(userResponse);
+        const { password: _, ...userResponse } = dbUser;
+        return res.json({ success: true, data: userResponse });
       }
 
-      return res.status(401).json({ message: "Invalid session" });
+      return res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: "Invalid session" } });
     } catch (error) {
       console.error("Error fetching user:", error);
-      res.status(500).json({ message: "Failed to fetch user" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch user" } });
     }
   });
 
   // Profile Settings endpoints
-  app.patch('/api/auth/profile', isAuthenticated, async (req: Request, res: Response) => {
+  app.patch('/api/auth/profile', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const user = req.user as AuthenticatedUser;
-      if (!user?.id) {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
-      const userId = user.id;
+      const userId = req.user.id;
       
       const { firstName, lastName, email, bio } = req.body;
       
@@ -1143,81 +1162,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
         bio,
       });
       
-      res.json(updatedUser);
+      res.json({ success: true, data: updatedUser });
     } catch (error) {
       console.error("Error updating profile:", error);
-      res.status(500).json({ message: "Failed to update profile" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to update profile" } });
     }
   });
 
-  app.patch('/api/auth/password', isAuthenticated, async (req: Request, res: Response) => {
+  app.patch('/api/auth/password', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const user = getAuthenticatedUser(req);
-      if (!user) {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
-      const userId = user.id;
+      const userId = req.user.id;
       
       const { currentPassword, newPassword } = req.body;
       
       const success = await storage.updateUserPassword(userId, currentPassword, newPassword);
       
       if (!success) {
-        return res.status(400).json({ message: "Current password is incorrect" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "Current password is incorrect" } });
       }
       
-      res.json({ message: "Password updated successfully" });
+      res.json({ success: true, data: { message: "Password updated successfully" } });
     } catch (error) {
       console.error("Error updating password:", error);
-      res.status(500).json({ message: "Failed to update password" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to update password" } });
     }
   });
 
-  app.patch('/api/auth/notifications', isAuthenticated, async (req: Request, res: Response) => {
+  app.patch('/api/auth/notifications', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const user = getAuthenticatedUser(req);
-      if (!user) {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
-      const userId = user.id;
+      const userId = req.user.id;
       
       const notificationSettings = req.body;
       
       const updatedUser = await storage.updateUserNotifications(userId, notificationSettings);
       
-      res.json(updatedUser);
+      res.json({ success: true, data: updatedUser });
     } catch (error) {
       console.error("Error updating notifications:", error);
-      res.status(500).json({ message: "Failed to update notification settings" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to update notification settings" } });
     }
   });
 
-  app.patch('/api/auth/preferences', isAuthenticated, async (req: Request, res: Response) => {
+  app.patch('/api/auth/preferences', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const user = getAuthenticatedUser(req);
-      if (!user) {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
-      const userId = user.id;
+      const userId = req.user.id;
       
       const preferences = req.body;
       
       const updatedUser = await storage.updateUserPreferences(userId, preferences);
       
-      res.json(updatedUser);
+      res.json({ success: true, data: updatedUser });
     } catch (error) {
       console.error("Error updating preferences:", error);
-      res.status(500).json({ message: "Failed to update preferences" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to update preferences" } });
     }
   });
 
-  app.post('/api/user/theme-preferences', isAuthenticated, async (req: Request, res: Response) => {
+  app.post('/api/user/theme-preferences', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const user = getAuthenticatedUser(req);
-      if (!user) {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
-      const userId = user.id;
+      const userId = req.user.id;
       
       const { themeSettings } = req.body;
       
@@ -1226,29 +1241,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         themeSettings: JSON.stringify(themeSettings)
       });
       
-      res.json({ success: true, message: "Theme preferences saved successfully" });
+      res.json({ success: true, data: { success: true, message: "Theme preferences saved successfully" } });
     } catch (error) {
       console.error("Error saving theme preferences:", error);
-      res.status(500).json({ message: "Failed to save theme preferences" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to save theme preferences" } });
     }
   });
 
-  app.patch('/api/auth/api-keys', isAuthenticated, async (req: Request, res: Response) => {
+  app.patch('/api/auth/api-keys', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const user = getAuthenticatedUser(req);
-      if (!user) {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
-      const userId = user.id;
+      const userId = req.user.id;
       
       const apiKeys = req.body;
       
       const updatedUser = await storage.updateUserApiKeys(userId, apiKeys);
       
-      res.json(updatedUser);
+      res.json({ success: true, data: updatedUser });
     } catch (error) {
       console.error("Error updating API keys:", error);
-      res.status(500).json({ message: "Failed to update API keys" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to update API keys" } });
     }
   });
 
@@ -1256,112 +1270,115 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/csrf-token', generateCSRFToken, getCSRFToken);
 
   // Upload endpoints with comprehensive security
-  app.post('/api/upload/profile-image', isAuthenticated, uploadRateLimit, validateFileUpload, upload.single('file'), async (req: Request, res: Response) => {
+  app.post('/api/upload/profile-image', isAuthenticated, uploadRateLimit, validateFileUpload, upload.single('file'), async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const user = getAuthenticatedUser(req);
-      if (!user) {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
-
       if (!req.file) {
-        return res.status(400).json({ message: "No file uploaded" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "No file uploaded" } });
       }
 
-      res.json({ 
-        message: "File uploaded successfully",
-        filename: req.file.filename,
-        size: req.file.size 
+      res.json({
+        success: true,
+        data: {
+          message: "File uploaded successfully",
+          filename: req.file.filename,
+          size: req.file.size
+        }
       });
     } catch (error) {
       console.error("Error uploading profile image:", error);
-      res.status(500).json({ message: "Failed to upload file" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to upload file" } });
     }
   });
 
   app.post('/api/upload/document', uploadRateLimit, validateFileUpload, upload.single('file'), async (req: Request, res: Response) => {
     try {
       if (!req.file) {
-        return res.status(400).json({ message: "No file uploaded" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "No file uploaded" } });
       }
 
-      res.json({ 
-        message: "Document uploaded successfully",
-        filename: req.file.filename,
-        size: req.file.size 
+      res.json({
+        success: true,
+        data: {
+          message: "Document uploaded successfully",
+          filename: req.file.filename,
+          size: req.file.size
+        }
       });
     } catch (error) {
       console.error("Error uploading document:", error);
-      res.status(500).json({ message: "Failed to upload document" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to upload document" } });
     }
   });
 
   app.post('/api/upload/media', uploadRateLimit, validateFileUpload, upload.single('file'), async (req: Request, res: Response) => {
     try {
       if (!req.file) {
-        return res.status(400).json({ message: "No file uploaded" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "No file uploaded" } });
       }
 
-      res.json({ 
-        message: "Media uploaded successfully",
-        filename: req.file.filename,
-        size: req.file.size,
-        type: req.file.mimetype
+      res.json({
+        success: true,
+        data: {
+          message: "Media uploaded successfully",
+          filename: req.file.filename,
+          size: req.file.size,
+          type: req.file.mimetype
+        }
       });
     } catch (error) {
       console.error("Error uploading media:", error);
-      res.status(500).json({ message: "Failed to upload media" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to upload media" } });
     }
   });
 
-  app.post('/api/auth/profile-image', isAuthenticated, uploadRateLimit, validateFileUpload, upload.single('profileImage'), async (req: Request, res: Response) => {
+  app.post('/api/auth/profile-image', isAuthenticated, uploadRateLimit, validateFileUpload, upload.single('profileImage'), async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const user = getAuthenticatedUser(req);
-      if (!user) {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
-      const userId = user.id;
+      const userId = req.user.id;
       
       if (!req.file) {
-        return res.status(400).json({ message: "No image file provided" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "No image file provided" } });
       }
       
       const profileImageUrl = await storage.updateUserProfileImage(userId, req.file);
       
-      res.json({ profileImageUrl });
+      res.json({ success: true, data: { profileImageUrl } });
     } catch (error) {
       console.error("Error uploading profile image:", error);
-      res.status(500).json({ message: "Failed to upload profile image" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to upload profile image" } });
     }
   });
 
-  app.delete('/api/auth/account', isAuthenticated, async (req: Request, res: Response) => {
+  app.delete('/api/auth/account', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const user = getAuthenticatedUser(req);
-      if (!user) {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
-      const userId = user.id;
+      const userId = req.user.id;
       
       await storage.deleteUserAccount(userId);
       
-      res.json({ message: "Account deleted successfully" });
+      res.json({ success: true, data: { message: "Account deleted successfully" } });
     } catch (error) {
       console.error("Error deleting account:", error);
-      res.status(500).json({ message: "Failed to delete account" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to delete account" } });
     }
   });
 
   // User Profile Endpoint (GET)
-  app.get('/api/user/profile', isAuthenticated, async (req: Request, res: Response) => {
+  app.get('/api/user/profile', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const user = getAuthenticatedUser(req);
-      if (!user) {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
-
-      const fullUser = await storage.getUser(user.id);
+      const fullUser = await storage.getUser(req.user.id);
       if (!fullUser) {
-        return res.status(404).json({ message: "User profile not found" });
+        return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: "User profile not found" } });
       }
 
       // Return safe user profile data (excluding sensitive info)
@@ -1378,22 +1395,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         createdAt: fullUser.createdAt
       };
 
-      res.json(safeProfile);
+      res.json({ success: true, data: safeProfile });
     } catch (error) {
       console.error("Error fetching user profile:", error);
-      res.status(500).json({ message: "Failed to fetch user profile" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch user profile" } });
     }
   });
 
   // User role setup - updated to handle both OAuth and email/password auth
-  app.post('/api/user/setup-role', async (req: Request, res: Response) => {
+  app.post('/api/user/setup-role', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      // Handle both OAuth and email/password sessions
-      const authUser = getAuthenticatedUser(req);
-      if (!authUser) {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
-      const userId = authUser.id;
+      // Handle both OAuth and email/password sessions
+      const userId = req.user.id;
 
       const { role, tier, isAuthor, platformRole } = req.body;
 
@@ -1403,10 +1419,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         subscriptionTier: tier || 'free'
       });
 
-      res.json({ success: true, user: updatedUser });
+      res.json({ success: true, data: { success: true, user: updatedUser } });
     } catch (error) {
       console.error("Error setting up user role:", error);
-      res.status(500).json({ message: "Failed to set up user role" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to set up user role" } });
     }
   });
 
@@ -1416,7 +1432,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { q: query, type, limit = '20', offset = '0' } = req.query;
       
       if (!query || typeof query !== 'string' || query.trim().length < 2) {
-        return res.status(400).json({ message: "Search query must be at least 2 characters long" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "Search query must be at least 2 characters long" } });
       }
 
       const searchResults = await storage.globalSearch(query.trim(), {
@@ -1425,10 +1441,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         offset: parseInt(typeof offset === 'string' ? offset : '0')
       });
 
-      res.json(searchResults);
+      res.json({ success: true, data: searchResults });
     } catch (error) {
       console.error("Search error:", error);
-      res.status(500).json({ message: "Search failed" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Search failed" } });
     }
   });
 
@@ -1438,31 +1454,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { q: query, limit = '5' } = req.query;
       
       if (!query || typeof query !== 'string' || query.trim().length < 1) {
-        return res.json({ suggestions: [] });
+        return res.json({ success: true, data: { suggestions: [] } });
       }
 
       const suggestions = await storage.getSearchSuggestions(query.trim(), parseInt(typeof limit === 'string' ? limit : '5'));
-      res.json({ suggestions });
+      res.json({ success: true, data: { suggestions } });
     } catch (error) {
       console.error("Search suggestions error:", error);
-      res.status(500).json({ message: "Failed to get search suggestions" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to get search suggestions" } });
     }
   });
 
   // Platform Owner Analytics - Tagging System Analytics
-  app.get('/api/analytics/tagging', isAuthenticated, async (req: Request, res: Response) => {
+  app.get('/api/analytics/tagging', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const authUser = getAuthenticatedUser(req);
-      if (!authUser) {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
-      const user = await storage.getUser(authUser.id);
+      const user = await storage.getUser(req.user.id);
       
       // Restrict to Platform Owner access only
       if (user?.platformRole !== 'platform_owner') {
-        return res.status(403).json({ 
-          error: 'Access denied. Platform Owner role required.',
-          requiredRole: 'platform_owner'
+        return res.status(403).json({
+          success: false,
+          error: {
+            code: 'FORBIDDEN',
+            message: 'Access denied. Platform Owner role required.'
+          }
         });
       }
 
@@ -1502,12 +1520,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         vitalityScore: taggingAnalytics.activeTagUsage
       };
 
-      res.json(response);
+      res.json({ success: true, data: response });
     } catch (error) {
       console.error('Error fetching tagging analytics:', error);
-      res.status(500).json({ 
-        error: 'Failed to fetch tagging analytics',
-        details: error instanceof Error ? error.message : 'Unknown error'
+      res.status(500).json({
+        success: false,
+        error: {
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Failed to fetch tagging analytics'
+        }
       });
     }
   });
@@ -1516,42 +1537,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/books', async (req, res) => {
     try {
       const books = await storage.getAllBooks();
-      res.json(books);
+      res.json({ success: true, data: books });
     } catch (error) {
       console.error("Error fetching books:", error);
-      res.status(500).json({ message: "Failed to fetch books" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch books" } });
     }
   });
 
-  app.get('/api/user/books', isAuthenticated, async (req: Request, res: Response) => {
+  app.get('/api/user/books', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req as any).user.id;
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
+      const userId = req.user.id;
       const userBooks = await storage.getUserReadingProgress(userId);
-      res.json(userBooks);
+      res.json({ success: true, data: userBooks });
     } catch (error) {
       console.error("Error fetching user books:", error);
-      res.status(500).json({ message: "Failed to fetch user books" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch user books" } });
     }
   });
 
-  app.post('/api/books', isAuthenticated, async (req: any, res) => {
+  app.post('/api/books', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      // Handle both OAuth and email/password sessions
-      let userId;
-      if (req.user?.id) {
-        // OAuth user
-        userId = req.user.id;
-      } else if (req.user?.id) {
-        // Email/password user
-        userId = req.user.id;
-      } else {
-        return res.status(401).json({ message: "User not authenticated" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
+      const userId = req.user.id;
       
       // Get user details to check founding member status
       const user = await storage.getUser(userId);
       if (!user) {
-        return res.status(404).json({ message: "User not found" });
+        return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: "User not found" } });
       }
       
       // Check if user is a founding member (they get unlimited book publishing)
@@ -1561,11 +1578,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!isFoundingMember) {
         const limitCheck = await UsageLimitService.checkBookPublishingLimit(userId);
         if (!limitCheck.allowed) {
-          return res.status(403).json({ 
-            message: limitCheck.message,
-            limitType: 'book_publishing',
-            currentUsage: limitCheck.currentUsage,
-            limit: limitCheck.limit
+          return res.status(403).json({
+            success: false,
+            error: {
+              code: 'FORBIDDEN',
+              message: limitCheck.message
+            }
           });
         }
       } else {
@@ -1593,10 +1611,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await UsageLimitService.recordBookPublication(userId);
       }
       
-      res.json(book);
+      res.json({ success: true, data: book });
     } catch (error) {
       console.error("Error creating book:", error);
-      res.status(500).json({ message: "Failed to create book" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to create book" } });
     }
   });
 
@@ -1605,14 +1623,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const query = req.query.q as string;
       if (!query) {
-        return res.status(400).json({ message: "Search query required" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "Search query required" } });
       }
       
       const books = await storage.searchBooks(query);
-      res.json(books);
+      res.json({ success: true, data: books });
     } catch (error) {
       console.error("Error searching books:", error);
-      res.status(500).json({ message: "Failed to search books" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to search books" } });
     }
   });
 
@@ -1622,19 +1640,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const bookId = parseInt(req.params.id);
       
       if (isNaN(bookId)) {
-        return res.status(400).json({ message: "Invalid book ID" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "Invalid book ID" } });
       }
       
       const book = await storage.getBook(bookId);
       
       if (!book) {
-        return res.status(404).json({ message: "Book not found" });
+        return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: "Book not found" } });
       }
       
-      res.json(book);
+      res.json({ success: true, data: book });
     } catch (error) {
       console.error("Error fetching book:", error);
-      res.status(500).json({ message: "Failed to fetch book" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch book" } });
     }
   });
 
@@ -1645,13 +1663,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (!book) {
         // In a real implementation, you might want to fetch from an external API like Google Books
-        return res.status(404).json({ message: "Book not found" });
+        return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: "Book not found" } });
       }
       
-      res.json(book);
+      res.json({ success: true, data: book });
     } catch (error) {
       console.error("Error fetching book by ISBN:", error);
-      res.status(500).json({ message: "Failed to fetch book" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch book" } });
     }
   });
 
@@ -1662,13 +1680,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const book = await storage.getBook(bookId);
       
       if (!book) {
-        return res.status(404).json({ message: "Book not found" });
+        return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: "Book not found" } });
       }
       
-      res.json(book);
+      res.json({ success: true, data: book });
     } catch (error) {
       console.error("Error fetching book:", error);
-      res.status(500).json({ message: "Failed to fetch book" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch book" } });
     }
   });
 
@@ -1677,30 +1695,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const bookId = parseInt(req.params.bookId);
       const chapters = await storage.getBookChapters(bookId);
-      res.json(chapters);
+      res.json({ success: true, data: chapters });
     } catch (error) {
       console.error("Error fetching chapters:", error);
-      res.status(500).json({ message: "Failed to fetch chapters" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch chapters" } });
     }
   });
 
   // Get reading progress
-  app.get('/api/books/:bookId/progress', isAuthenticated, async (req: Request, res: Response) => {
+  app.get('/api/books/:bookId/progress', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req as any).user.id;
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
+      const userId = req.user.id;
       const bookId = parseInt(req.params.bookId);
       const progress = await storage.getReadingProgress(userId, bookId);
-      res.json(progress);
+      res.json({ success: true, data: progress });
     } catch (error) {
       console.error("Error fetching reading progress:", error);
-      res.status(500).json({ message: "Failed to fetch reading progress" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch reading progress" } });
     }
   });
 
   // Update reading progress
-  app.post('/api/books/:bookId/progress', isAuthenticated, async (req: Request, res: Response) => {
+  app.post('/api/books/:bookId/progress', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req as any).user.id;
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
+      const userId = req.user.id;
       const bookId = parseInt(req.params.bookId);
       const { chapterNumber, progressPercentage } = req.body;
 
@@ -1712,21 +1736,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         organizationId: null
       });
 
-      res.json(progress);
+      res.json({ success: true, data: progress });
     } catch (error) {
       console.error("Error updating reading progress:", error);
-      res.status(500).json({ message: "Failed to update reading progress" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to update reading progress" } });
     }
   });
 
   // Test route to create sample notifications
-  app.post('/api/notifications/create-test', isAuthenticated, async (req: Request, res: Response) => {
+  app.post('/api/notifications/create-test', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const authUser = getAuthenticatedUser(req);
-      if (!authUser) {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
-      const userId = authUser.id;
+      const userId = req.user.id;
       console.log("Creating test notifications for user:", userId);
 
       // Create a few test notifications
@@ -1764,150 +1787,143 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       console.log("Test notifications created successfully");
-      res.json({ message: "Test notifications created successfully", count: testNotifications.length });
+      res.json({ success: true, data: { message: "Test notifications created successfully", count: testNotifications.length } });
     } catch (error) {
       console.error("Error creating test notifications:", error);
-      res.status(500).json({ message: "Failed to create test notifications", error: (error as Error).message });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to create test notifications" } });
     }
   });
 
   // Notification API routes (Platform Owner only)
-  app.get('/api/notifications', isAuthenticatedWithBypass, async (req: Request, res: Response) => {
+  app.get('/api/notifications', isAuthenticatedWithBypass, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const authUser = getAuthenticatedUser(req);
-      if (!authUser) {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
-      const userId = authUser.id;
+      const userId = req.user.id;
 
       // Check if user is platform owner
       const user = await storage.getUser(userId);
       if (!user?.isPlatformAdmin && user?.platformRole !== 'platform_owner') {
-        return res.status(403).json({ message: 'Access denied - Platform Owner access required' });
+        return res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: 'Access denied - Platform Owner access required' } });
       }
 
       const limit = parseInt(req.query.limit as string) || 50;
       const offset = parseInt(req.query.offset as string) || 0;
       
       const notifications = await storage.getUserNotifications(userId, limit, offset);
-      res.json(notifications);
+      res.json({ success: true, data: notifications });
     } catch (error) {
       console.error("Error fetching notifications:", error);
-      res.status(500).json({ message: "Failed to fetch notifications" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch notifications" } });
     }
   });
 
-  app.patch('/api/notifications/:notificationId/read', isAuthenticatedWithBypass, async (req: Request, res: Response) => {
+  app.patch('/api/notifications/:notificationId/read', isAuthenticatedWithBypass, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const authUser = getAuthenticatedUser(req);
-      if (!authUser) {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
-      const userId = authUser.id;
+      const userId = req.user.id;
 
       // Check if user is platform owner
       const user = await storage.getUser(userId);
       if (!user?.isPlatformAdmin && user?.platformRole !== 'platform_owner') {
-        return res.status(403).json({ message: 'Access denied - Platform Owner access required' });
+        return res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: 'Access denied - Platform Owner access required' } });
       }
 
-      const notificationId = parseInt(req.params.notificationId);
+      const { notificationId } = req.params;
       await storage.markNotificationAsRead(notificationId);
-      res.json({ success: true });
+      res.json({ success: true, data: { success: true } });
     } catch (error) {
       console.error("Error marking notification as read:", error);
-      res.status(500).json({ message: "Failed to mark notification as read" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to mark notification as read" } });
     }
   });
 
-  app.patch('/api/notifications/mark-all-read', isAuthenticated, async (req: Request, res: Response) => {
+  app.patch('/api/notifications/mark-all-read', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const authUser = getAuthenticatedUser(req);
-      if (!authUser) {
-        return res.status(401).json({ message: "User not authenticated" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
-      const userId = authUser.id;
+      const userId = req.user.id;
 
       // Check if user is platform owner
       const user = await storage.getUser(userId);
       if (!user?.isPlatformAdmin && user?.platformRole !== 'platform_owner') {
-        return res.status(403).json({ message: 'Access denied - Platform Owner access required' });
+        return res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: 'Access denied - Platform Owner access required' } });
       }
       
       await storage.markAllNotificationsAsRead(userId);
-      res.json({ success: true });
+      res.json({ success: true, data: { success: true } });
     } catch (error) {
       console.error("Error marking all notifications as read:", error);
-      res.status(500).json({ message: "Failed to mark all notifications as read" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to mark all notifications as read" } });
     }
   });
 
-  app.get('/api/notifications/unread-count', isAuthenticatedWithBypass, async (req: Request, res: Response) => {
+  app.get('/api/notifications/unread-count', isAuthenticatedWithBypass, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const authUser = getAuthenticatedUser(req);
-      if (!authUser) {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
-      const userId = authUser.id;
+      const userId = req.user.id;
 
       const count = await storage.getUnreadNotificationCount(userId);
-      res.json({ count });
+      res.json({ success: true, data: { count } });
     } catch (error) {
       console.error("Error fetching unread notification count:", error);
-      res.status(500).json({ message: "Failed to fetch unread notification count" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch unread notification count" } });
     }
   });
 
   // Submission workflow API routes
-  app.post('/api/books/:bookId/submit', isAuthenticated, async (req: Request, res: Response) => {
+  app.post('/api/books/:bookId/submit', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const authUser = getAuthenticatedUser(req);
-      if (!authUser) {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
-      const userId = authUser.id;
+      const userId = req.user.id;
       const bookId = parseInt(req.params.bookId);
       
       const submittedBook = await storage.submitBookForReview(bookId, userId);
-      res.json(submittedBook);
+      res.json({ success: true, data: submittedBook });
     } catch (error) {
       console.error("Error submitting book for review:", error);
-      res.status(400).json({ message: (error as Error).message || "Failed to submit book for review" });
+      res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: (error as Error).message || "Failed to submit book for review" } });
     }
   });
 
-  app.post('/api/books/:bookId/review', isAuthenticated, async (req: Request, res: Response) => {
+  app.post('/api/books/:bookId/review', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const authUser = getAuthenticatedUser(req);
-      if (!authUser) {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
-      const userId = authUser.id;
+      const userId = req.user.id;
       const bookId = parseInt(req.params.bookId);
       const { status, comments } = req.body;
       
       // Validate status
       const validStatuses = ['under_review', 'approved', 'revision_requested', 'rejected', 'published'];
       if (!validStatuses.includes(status)) {
-        return res.status(400).json({ message: "Invalid status" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "Invalid status" } });
       }
       
       const updatedBook = await storage.updateBookStatus(bookId, status, userId, comments);
-      res.json(updatedBook);
+      res.json({ success: true, data: updatedBook });
     } catch (error) {
       console.error("Error updating book status:", error);
-      res.status(500).json({ message: "Failed to update book status" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to update book status" } });
     }
   });
 
   // Get submission history for all user's books
-  app.get('/api/submissions/history', isAuthenticated, async (req: Request, res: Response) => {
+  app.get('/api/submissions/history', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const authUser = getAuthenticatedUser(req);
-      if (!authUser) {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
-      const userId = authUser.id;
+      const userId = req.user.id;
       
       // Get user's books with submission history
       const books = await storage.getBooksByAuthor(userId);
@@ -1945,49 +1961,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Sort by timestamp, most recent first
       submissionHistory.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
       
-      res.json(submissionHistory);
+      res.json({ success: true, data: submissionHistory });
     } catch (error) {
       console.error("Error fetching submission history:", error);
-      res.status(500).json({ message: "Failed to fetch submission history" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch submission history" } });
     }
   });
 
   // Enhanced Messaging API routes
-  app.get('/api/messages/conversations', isAuthenticated, async (req: Request, res: Response) => {
+  app.get('/api/messages/conversations', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const authUser = getAuthenticatedUser(req);
-      if (!authUser) {
-        return res.status(401).json({ message: "User not authenticated" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
-      const userId = authUser.id;
+      const userId = req.user.id;
       const conversations = await storage.getConversations(userId);
-      res.json(conversations);
+      res.json({ success: true, data: conversations });
     } catch (error) {
       console.error("Error fetching conversations:", error);
-      res.status(500).json({ message: "Failed to fetch conversations" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch conversations" } });
     }
   });
 
-  app.get('/api/messages/thread/:userId', isAuthenticated, async (req: any, res) => {
+  app.get('/api/messages/thread/:userId', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const currentUserId = req.user.id || req.user.id;
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
+      const currentUserId = req.user.id;
       const otherUserId = req.params.userId;
       
       const messages = await storage.getMessageThread(currentUserId, otherUserId);
-      res.json(messages);
+      res.json({ success: true, data: messages });
     } catch (error) {
       console.error("Error fetching message thread:", error);
-      res.status(500).json({ message: "Failed to fetch messages" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch messages" } });
     }
   });
 
-  app.post('/api/messages', isAuthenticated, async (req: any, res) => {
+  app.post('/api/messages', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const fromUserId = req.user.id || req.user.id;
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
+      const fromUserId = req.user.id;
       const { toUserId, content, bookId } = req.body;
       
       if (!toUserId || !content?.trim()) {
-        return res.status(400).json({ message: "Missing required fields" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "Missing required fields" } });
       }
       
       const message = await storage.createMessage({
@@ -1995,7 +2016,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         toUserId,
         content: content.trim(),
         bookId,
-        isRead: false as boolean,
+        isRead: false,
         organizationId: null,
         messageType: null,
         price: null,
@@ -2003,59 +2024,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
         parentMessageId: null
       });
       
-      res.json(message);
+      res.json({ success: true, data: message });
     } catch (error) {
       console.error("Error creating message:", error);
-      res.status(500).json({ message: "Failed to send message" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to send message" } });
     }
   });
 
-  app.put('/api/messages/:messageId/read', isAuthenticated, async (req: any, res) => {
+  app.put('/api/messages/:messageId/read', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = req.user.id || req.user.id;
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
+      const userId = req.user.id;
       const messageId = parseInt(req.params.messageId);
       
       const message = await storage.markMessageAsRead(messageId, userId);
-      res.json(message);
+      res.json({ success: true, data: message });
     } catch (error) {
       console.error("Error marking message as read:", error);
-      res.status(500).json({ message: "Failed to mark message as read" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to mark message as read" } });
     }
   });
 
-  app.put('/api/messages/conversations/:userId/pin', isAuthenticated, async (req: any, res) => {
+  app.put('/api/messages/conversations/:userId/pin', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const currentUserId = req.user.id || req.user.id;
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
+      const currentUserId = req.user.id;
       const otherUserId = req.params.userId;
       
       // For now, we'll implement this as a simple response
       // In a full implementation, this would update a conversations table
-      res.json({ success: true, message: "Conversation pinned" });
+      res.json({ success: true, data: { success: true, message: "Conversation pinned" } });
     } catch (error) {
       console.error("Error pinning conversation:", error);
-      res.status(500).json({ message: "Failed to pin conversation" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to pin conversation" } });
     }
   });
 
   // This endpoint is now replaced by the more comprehensive one below
 
-  app.get('/api/books/:bookId/submission-history', isAuthenticated, async (req: any, res) => {
+  app.get('/api/books/:bookId/submission-history', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
       const bookId = parseInt(req.params.bookId);
       const history = await storage.getBookSubmissionHistory(bookId);
-      res.json(history);
+      res.json({ success: true, data: history });
     } catch (error) {
       console.error("Error fetching submission history:", error);
-      res.status(500).json({ message: "Failed to fetch submission history" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch submission history" } });
     }
   });
 
   // Duplicate route removed - already defined earlier with better validation
 
   // Reading Session Continuity API endpoints
-  app.get('/api/reading/last-session', isAuthenticated, async (req: any, res) => {
+  app.get('/api/reading/last-session', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = req.user.id || req.user.claims?.sub;
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
+      const userId = req.user.id;
       
       // Get the most recent active session or last completed session
       const lastSession = await db
@@ -2074,19 +2107,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
           bookAuthor: book?.author || 'Unknown Author',
           chapterTitle: null // We'll add chapter support later
         };
-        res.json(sessionWithBook);
+        res.json({ success: true, data: sessionWithBook });
       } else {
-        res.json(null);
+        res.json({ success: true, data: null });
       }
     } catch (error) {
       console.error("Error fetching last reading session:", error);
-      res.status(500).json({ message: "Failed to fetch last reading session" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch last reading session" } });
     }
   });
 
-  app.get('/api/reading/today-progress', isAuthenticated, async (req: any, res) => {
+  app.get('/api/reading/today-progress', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = req.user.id || req.user.claims?.sub;
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
+      const userId = req.user.id;
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       const tomorrow = new Date(today);
@@ -2123,29 +2159,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const progressTowardGoal = (totalTimeMinutes / todayGoalMinutes) * 100;
 
       res.json({
-        sessionsCount,
-        totalTimeMinutes,
-        pagesRead,
-        booksStarted,
-        currentStreak,
-        todayGoalMinutes,
-        progressTowardGoal
+        success: true,
+        data: {
+          sessionsCount,
+          totalTimeMinutes,
+          pagesRead,
+          booksStarted,
+          currentStreak,
+          todayGoalMinutes,
+          progressTowardGoal
+        }
       });
     } catch (error) {
       console.error("Error fetching today's progress:", error);
-      res.status(500).json({ message: "Failed to fetch today's progress" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch today's progress" } });
     }
   });
 
-  app.post('/api/reading/resume-session', isAuthenticated, async (req: any, res) => {
+  app.post('/api/reading/resume-session', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = req.user.id || req.user.claims?.sub;
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
+      const userId = req.user.id;
       const { bookId, chapterId, position } = req.body;
 
       // Get book details
       const book = await storage.getBook(bookId);
       if (!book) {
-        return res.status(404).json({ message: "Book not found" });
+        return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: "Book not found" } });
       }
 
       // Update or create reading session
@@ -2174,19 +2216,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .returning();
 
       res.json({
-        ...newSession,
-        bookTitle: book.title,
-        bookAuthor: book.author
+        success: true,
+        data: {
+          ...newSession,
+          bookTitle: book.title,
+          bookAuthor: book.author
+        }
       });
     } catch (error) {
       console.error("Error resuming reading session:", error);
-      res.status(500).json({ message: "Failed to resume reading session" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to resume reading session" } });
     }
   });
 
-  app.post('/api/reading/start-new-session', isAuthenticated, async (req: any, res) => {
+  app.post('/api/reading/start-new-session', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = req.user.id || req.user.claims?.sub;
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
+      const userId = req.user.id;
 
       // End any existing active sessions
       await db
@@ -2194,58 +2242,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .set({ isActive: false, sessionEnd: new Date() })
         .where(and(eq(readingSessions.userId, userId), eq(readingSessions.isActive, true)));
 
-      res.json({ success: true, message: "Ready to start new reading session" });
+      res.json({ success: true, data: { success: true, message: "Ready to start new reading session" } });
     } catch (error) {
       console.error("Error preparing new reading session:", error);
-      res.status(500).json({ message: "Failed to prepare new reading session" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to prepare new reading session" } });
     }
   });
 
   // Book ownership routes
-  app.post('/api/book-ownership', isAuthenticated, async (req: any, res) => {
+  app.post('/api/book-ownership', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
       const ownershipData = insertBookOwnershipSchema.parse(req.body);
       const userId = req.user.id;
       
       ownershipData.userId = userId;
       
       const ownership = await storage.verifyBookOwnership(ownershipData);
-      res.json(ownership);
+      res.json({ success: true, data: ownership });
     } catch (error) {
       console.error("Error verifying book ownership:", error);
-      res.status(500).json({ message: "Failed to verify book ownership" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to verify book ownership" } });
     }
   });
 
-  app.get('/api/my-books', isAuthenticated, async (req: any, res) => {
+  app.get('/api/user/books', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
       const userId = req.user.id;
       const ownedBooks = await storage.getUserOwnedBooks(userId);
-      res.json(ownedBooks);
+      res.json({ success: true, data: ownedBooks });
     } catch (error) {
       console.error("Error fetching owned books:", error);
-      res.status(500).json({ message: "Failed to fetch owned books" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch owned books" } });
     }
   });
 
   // Message routes
-  app.post('/api/messages', isAuthenticated, async (req: any, res) => {
+  app.post('/api/messages', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
       const messageData = insertMessageSchema.parse(req.body);
       const userId = req.user.id;
       
       messageData.fromUserId = userId;
       
       const message = await storage.createMessage(messageData);
-      res.json(message);
+      res.json({ success: true, data: message });
     } catch (error) {
       console.error("Error creating message:", error);
-      res.status(500).json({ message: "Failed to create message" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to create message" } });
     }
   });
 
-  app.get('/api/messages/thread/:userId/:bookId?', isAuthenticated, async (req: any, res) => {
+  app.get('/api/messages/thread/:userId/:bookId?', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
       const currentUserId = req.user.id;
       const { userId, bookId } = req.params;
       
@@ -2254,37 +2314,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId, 
         bookId ? parseInt(bookId) : undefined
       );
-      res.json(thread);
+      res.json({ success: true, data: thread });
     } catch (error) {
       console.error("Error fetching message thread:", error);
-      res.status(500).json({ message: "Failed to fetch message thread" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch message thread" } });
     }
   });
 
-  app.get('/api/messages', isAuthenticated, async (req: any, res) => {
+  app.get('/api/messages', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      // Handle both OAuth and email/password sessions
-      let userId;
-      if (req.user?.id) {
-        userId = req.user.id;
-      } else if (req.user?.id) {
-        userId = req.user.id;
-      } else {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
+      const userId = req.user.id;
 
       const messages = await storage.getUserMessages(userId);
-      res.json(messages);
+      res.json({ success: true, data: messages });
     } catch (error) {
       console.error("Error fetching messages:", error);
-      res.status(500).json({ message: "Failed to fetch messages" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch messages" } });
     }
   });
 
   // Enhanced Notification System Routes
-  app.post('/api/user-analytics', isAuthenticated, async (req: any, res) => {
+  app.post('/api/user-analytics', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const analytics = await storage.createUserAnalytics({
         userId,
         ...req.body
@@ -2295,119 +2350,119 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await enhancedNotificationService.checkAuthorWritingProgress(userId);
       await enhancedNotificationService.checkSalesMilestones(userId);
       
-      res.json(analytics);
+      res.json({ success: true, data: analytics });
     } catch (error: any) {
       console.error('Analytics creation error:', error);
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: error.message } });
     }
   });
 
-  app.get('/api/user-analytics', isAuthenticated, async (req: any, res) => {
+  app.get('/api/user-analytics', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user.id;
       const { startDate, endDate } = req.query;
       
       const analytics = await storage.getUserAnalytics(
         userId,
-        startDate ? new Date(startDate) : undefined,
-        endDate ? new Date(endDate) : undefined
+        startDate ? new Date(startDate as string) : undefined,
+        endDate ? new Date(endDate as string) : undefined
       );
       
-      res.json(analytics);
+      res.json({ success: true, data: analytics });
     } catch (error) {
       console.error('Analytics fetch error:', error);
-      res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: error instanceof Error ? error.message : 'Unknown error' } });
     }
   });
 
-  app.post('/api/writing-goals', isAuthenticated, async (req: any, res) => {
+  app.post('/api/writing-goals', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user.id;
       const goal = await storage.createWritingGoal({
         userId,
         ...req.body
       });
-      res.json(goal);
+      res.json({ success: true, data: goal });
     } catch (error) {
       console.error('Writing goal creation error:', error);
-      res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: error instanceof Error ? error.message : 'Unknown error' } });
     }
   });
 
-  app.get('/api/writing-goals', isAuthenticated, async (req: any, res) => {
+  app.get('/api/writing-goals', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const goals = await storage.getWritingGoals(userId);
-      res.json(goals);
+      res.json({ success: true, data: goals });
     } catch (error: any) {
       console.error('Writing goals fetch error:', error);
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: error.message } });
     }
   });
 
-  app.put('/api/writing-goals/:goalId', isAuthenticated, async (req: any, res) => {
+  app.put('/api/writing-goals/:goalId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { goalId } = req.params;
       const updates = req.body;
       const goal = await storage.updateWritingGoal(parseInt(goalId), updates);
-      res.json(goal);
+      res.json({ success: true, data: goal });
     } catch (error) {
       console.error('Writing goal update error:', error);
-      res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: error instanceof Error ? error.message : 'Unknown error' } });
     }
   });
 
   // Initialize notification templates
-  app.post('/api/admin/init-notification-templates', isAuthenticated, async (req: any, res) => {
+  app.post('/api/admin/init-notification-templates', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       // Only allow platform owners
-      if (!req.user.isPlatformAdmin) {
-        return res.status(403).json({ error: 'Unauthorized' });
+      if (req.user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: 'Unauthorized' } });
       }
       
       const { enhancedNotificationService } = await import('./enhanced-notification-service');
       await enhancedNotificationService.initializeNotificationTemplates();
       
-      res.json({ success: true, message: 'Notification templates initialized' });
+      res.json({ success: true, data: { success: true, message: 'Notification templates initialized' } });
     } catch (error) {
       console.error('Template initialization error:', error);
-      res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: error instanceof Error ? error.message : 'Unknown error' } });
     }
   });
 
   // Weekly progress summary trigger (for testing/manual trigger)
-  app.post('/api/admin/trigger-weekly-summary/:userId', isAuthenticated, async (req: any, res) => {
+  app.post('/api/admin/trigger-weekly-summary/:userId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      if (!req.user.isPlatformAdmin) {
-        return res.status(403).json({ error: 'Unauthorized' });
+      if (req.user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: 'Unauthorized' } });
       }
       
       const { userId } = req.params;
       const { enhancedNotificationService } = await import('./enhanced-notification-service');
       await enhancedNotificationService.sendWeeklyProgressSummary(userId);
       
-      res.json({ success: true, message: 'Weekly summary sent' });
+      res.json({ success: true, data: { success: true, message: 'Weekly summary sent' } });
     } catch (error) {
       console.error('Weekly summary error:', error);
-      res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: error instanceof Error ? error.message : 'Unknown error' } });
     }
   });
 
   // Test email notification endpoints (development only)
-  app.post('/api/test/notification', async (req: any, res) => {
+  app.post('/api/test/notification', async (req: Request, res: Response) => {
     try {
       const { notificationService } = await import('./notification-service');
       const testEvent = req.body;
       
       // TODO: Fix notification service parameters - await notificationService.notifyPlatformEvent(testEvent);
-      res.json({ success: true, message: 'Test notification sent' });
+      res.json({ success: true, data: { success: true, message: 'Test notification sent' } });
     } catch (error) {
       console.error('Test notification error:', error);
-      res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: error instanceof Error ? error.message : 'Unknown error' } });
     }
   });
 
-  app.post('/api/test/family-book-notification', async (req: any, res) => {
+  app.post('/api/test/family-book-notification', async (req: Request, res: Response) => {
     try {
       const { notificationService } = await import('./notification-service');
       const contribution = req.body;
@@ -2418,77 +2473,75 @@ export async function registerRoutes(app: Express): Promise<Server> {
         contribution.contributionType,
         contribution
       );
-      res.json({ success: true, message: 'Family Book notification sent' });
+      res.json({ success: true, data: { success: true, message: 'Family Book notification sent' } });
     } catch (error) {
       console.error('Family Book notification error:', error);
-      res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: error instanceof Error ? error.message : 'Unknown error' } });
     }
   });
 
-  app.post('/api/test/signup-notification', async (req: any, res) => {
+  app.post('/api/test/signup-notification', async (req: Request, res: Response) => {
     try {
       const { notificationService } = await import('./notification-service');
       const newUser = req.body;
       
       await notificationService.notifyNewUserSignup(newUser, 'platform_owner');
-      res.json({ success: true, message: 'Signup notification sent' });
+      res.json({ success: true, data: { success: true, message: 'Signup notification sent' } });
     } catch (error) {
       console.error('Signup notification error:', error);
-      res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: error instanceof Error ? error.message : 'Unknown error' } });
     }
   });
 
   // Update email notification settings
-  app.patch('/api/user/notification-settings', isAuthenticatedWithBypass, async (req: any, res) => {
+  app.patch('/api/user/notification-settings', isAuthenticatedWithBypass, async (req: AuthenticatedRequest, res: Response) => {
     try {
       // Handle both OAuth and email/password sessions
-      let userId;
-      if (req.user?.id) {
-        userId = req.user.id;
-      } else if (req.user?.id) {
-        userId = req.user.id;
-      } else {
-        return res.status(401).json({ message: "Unauthorized" });
-      }
+      const userId = req.user.id;
 
       const { emailNotifications } = req.body;
       
       if (typeof emailNotifications !== 'boolean') {
-        return res.status(400).json({ message: "emailNotifications must be a boolean" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "emailNotifications must be a boolean" } });
       }
 
       const updatedUser = await storage.updateUser(userId, { emailNotifications });
-      res.json({ 
-        success: true, 
-        emailNotifications: updatedUser.emailNotifications,
-        message: `Email notifications ${emailNotifications ? 'enabled' : 'disabled'}` 
+      res.json({
+        success: true,
+        data: {
+          success: true,
+          emailNotifications: updatedUser.emailNotifications,
+          message: `Email notifications ${emailNotifications ? 'enabled' : 'disabled'}`
+        }
       });
     } catch (error) {
       console.error("Error updating notification settings:", error);
-      res.status(500).json({ message: "Failed to update notification settings" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to update notification settings" } });
     }
   });
 
-  app.patch('/api/messages/:id/read', isAuthenticated, async (req: any, res) => {
+  app.patch('/api/messages/:id/read', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
       const messageId = parseInt(req.params.id);
-      await storage.markMessageAsRead(messageId, (req.user as any)?.id);
-      res.json({ success: true });
+      const userId = req.user.id;
+      await storage.markMessageAsRead(messageId, userId);
+      res.json({ success: true, data: { success: true } });
     } catch (error) {
       console.error("Error marking message as read:", error);
-      res.status(500).json({ message: "Failed to mark message as read" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to mark message as read" } });
     }
   });
 
   // Forum routes
-  app.post('/api/forum/posts', isAuthenticated, async (req: any, res) => {
+  app.post('/api/forum/posts', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      // Handle both OAuth and email/password authentication
-      const userId = req.user.id || req.user.id;
-      
-      if (!userId) {
-        return res.status(401).json({ message: "User ID not found" });
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
+      const userId = req.user.id;
       
       const postData = {
         ...req.body,
@@ -2498,15 +2551,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const validatedData = insertForumPostSchema.parse(postData);
       const post = await storage.createForumPost(validatedData);
-      res.json(post);
+      res.json({ success: true, data: post });
     } catch (error) {
       console.error("Error creating forum post:", error);
-      res.status(500).json({ message: "Failed to create forum post" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to create forum post" } });
     }
   });
 
   // Get all forum posts (general forum)
-  app.get('/api/forum/posts', async (req, res) => {
+  app.get('/api/forum/posts', async (req: Request, res: Response) => {
     try {
       const { category = 'all', search = '', sort = 'recent', limit = 20, offset = 0 } = req.query;
       
@@ -2652,43 +2705,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       ];
 
-      res.json(posts);
+      res.json({ success: true, data: posts });
     } catch (error) {
       console.error("Error fetching forum posts:", error);
-      res.status(500).json({ message: "Failed to fetch forum posts" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch forum posts" } });
     }
   });
 
-  app.get('/api/forum/posts/book/:bookId', async (req, res) => {
+  app.get('/api/forum/posts/book/:bookId', async (req: Request, res: Response) => {
     try {
       const bookId = parseInt(req.params.bookId);
       
       // Return empty array for book-specific posts for now
-      res.json([]);
+      res.json({ success: true, data: [] });
     } catch (error) {
       console.error("Error fetching forum posts:", error);
-      res.status(500).json({ message: "Failed to fetch forum posts" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch forum posts" } });
     }
   });
 
-  app.get('/api/forum/posts/:id', async (req, res) => {
+  app.get('/api/forum/posts/:id', async (req: Request, res: Response) => {
     try {
       const postId = parseInt(req.params.id);
       const post = await storage.getForumPost(postId);
       
       if (!post) {
-        return res.status(404).json({ message: "Post not found" });
+        return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: "Post not found" } });
       }
       
-      res.json(post);
+      res.json({ success: true, data: post });
     } catch (error) {
       console.error("Error fetching forum post:", error);
-      res.status(500).json({ message: "Failed to fetch forum post" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch forum post" } });
     }
   });
 
-  app.post('/api/forum/posts/:id/replies', isAuthenticated, async (req: any, res) => {
+  app.post('/api/forum/posts/:id/replies', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
       const postId = parseInt(req.params.id);
       const replyData = insertForumReplySchema.parse(req.body);
       const userId = req.user.id;
@@ -2697,33 +2753,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       replyData.authorId = userId;
       
       const reply = await storage.createForumReply(replyData);
-      res.json(reply);
+      res.json({ success: true, data: reply });
     } catch (error) {
       console.error("Error creating forum reply:", error);
-      res.status(500).json({ message: "Failed to create forum reply" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to create forum reply" } });
     }
   });
 
-  app.get('/api/forum/posts/:id/replies', async (req, res) => {
+  app.get('/api/forum/posts/:id/replies', async (req: Request, res: Response) => {
     try {
       const postId = parseInt(req.params.id);
       const replies = await storage.getForumReplies(postId);
-      res.json(replies);
+      res.json({ success: true, data: replies });
     } catch (error) {
       console.error("Error fetching forum replies:", error);
-      res.status(500).json({ message: "Failed to fetch forum replies" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch forum replies" } });
     }
   });
 
   // Enhanced Forum API endpoints for voting, moderation, and advanced features
-  app.post('/api/forum/posts/:id/vote', isAuthenticated, async (req: any, res) => {
+  app.post('/api/forum/posts/:id/vote', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
       const postId = parseInt(req.params.id);
       const { voteType } = req.body;
       const userId = req.user.id;
 
       if (!['up', 'down'].includes(voteType)) {
-        return res.status(400).json({ message: "Invalid vote type" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "Invalid vote type" } });
       }
 
       // Mock voting system - in production would update database
@@ -2735,27 +2794,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         message: `Vote ${voteType} recorded successfully`
       };
 
-      res.json(voteResult);
+      res.json({ success: true, data: voteResult });
     } catch (error) {
       console.error("Error voting on post:", error);
-      res.status(500).json({ message: "Failed to vote on post" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to vote on post" } });
     }
   });
 
-  app.post('/api/forum/posts/:id/moderate', isAuthenticated, async (req: any, res) => {
+  app.post('/api/forum/posts/:id/moderate', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
       const postId = parseInt(req.params.id);
       const { action } = req.body;
       const userId = req.user.id;
 
       // Check if user has moderation privileges
-      if (!req.user.isPlatformAdmin && action !== 'report') {
-        return res.status(403).json({ message: "Insufficient privileges for this action" });
+      if (req.user && !req.user.isPlatformAdmin && action !== 'report') {
+        return res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: "Insufficient privileges for this action" } });
       }
 
       const validActions = ['pin', 'unpin', 'lock', 'unlock', 'delete', 'report', 'feature'];
       if (!validActions.includes(action)) {
-        return res.status(400).json({ message: "Invalid moderation action" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "Invalid moderation action" } });
       }
 
       // Mock moderation system - in production would update database
@@ -2767,24 +2829,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         message: `Post ${action} action completed successfully`
       };
 
-      res.json(moderationResult);
+      res.json({ success: true, data: moderationResult });
     } catch (error) {
       console.error("Error moderating post:", error);
-      res.status(500).json({ message: "Failed to moderate post" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to moderate post" } });
     }
   });
 
   // OFFLINE WRITING SYNC API ENDPOINTS
   
-  app.post('/api/books/chapters/sync', isAuthenticated, async (req: any, res) => {
+  app.post('/api/books/chapters/sync', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
       const { bookId, chapterId, content, timestamp } = req.body;
       const userId = req.user.id;
 
       // Validate the book belongs to the user
       const book = await storage.getBookById(bookId);
       if (!book || book.userId !== userId) {
-        return res.status(403).json({ message: "Access denied to this book" });
+        return res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: "Access denied to this book" } });
       }
 
       // Save the chapter content
@@ -2800,19 +2865,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         syncedAt: new Date()
       });
 
-      res.json({ 
-        success: true, 
-        chapter,
-        message: "Chapter synced successfully"
+      res.json({
+        success: true,
+        data: {
+          success: true,
+          chapter,
+          message: "Chapter synced successfully"
+        }
       });
     } catch (error) {
       console.error("Error syncing chapter:", error);
-      res.status(500).json({ message: "Failed to sync chapter" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to sync chapter" } });
     }
   });
 
-  app.post('/api/writing/sessions/sync', isAuthenticated, async (req: any, res) => {
+  app.post('/api/writing/sessions/sync', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
       const sessions = req.body.sessions || [req.body];
       const userId = req.user.id;
 
@@ -2833,26 +2904,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         syncedSessions.push(syncedSession);
       }
 
-      res.json({ 
-        success: true, 
-        syncedSessions,
-        message: `${syncedSessions.length} writing sessions synced successfully`
+      res.json({
+        success: true,
+        data: {
+          success: true,
+          syncedSessions,
+          message: `${syncedSessions.length} writing sessions synced successfully`
+        }
       });
     } catch (error) {
       console.error("Error syncing writing sessions:", error);
-      res.status(500).json({ message: "Failed to sync writing sessions" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to sync writing sessions" } });
     }
   });
 
-  app.get('/api/books/:bookId/offline-status', isAuthenticated, async (req: any, res) => {
+  app.get('/api/books/:bookId/offline-status', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
+      }
       const bookId = req.params.bookId;
       const userId = req.user.id;
 
       // Check if book belongs to user
       const book = await storage.getBookById(bookId);
       if (!book || book.userId !== userId) {
-        return res.status(403).json({ message: "Access denied to this book" });
+        return res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: "Access denied to this book" } });
       }
 
       // Get recent writing activity
@@ -2860,25 +2937,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const totalWords = recentSessions.reduce((sum, session) => sum + (session.wordsWritten || 0), 0);
 
       res.json({
-        book: {
-          id: book.id,
-          title: book.title,
-          lastModified: book.updatedAt
-        },
-        offline: {
-          supportsOffline: true,
-          recentSessions: recentSessions.length,
-          totalWordsThisWeek: totalWords,
-          lastSync: recentSessions[0]?.updatedAt || book.createdAt
+        success: true,
+        data: {
+          book: {
+            id: book.id,
+            title: book.title,
+            lastModified: book.updatedAt
+          },
+          offline: {
+            supportsOffline: true,
+            recentSessions: recentSessions.length,
+            totalWordsThisWeek: totalWords,
+            lastSync: recentSessions[0]?.updatedAt || book.createdAt
+          }
         }
       });
     } catch (error) {
       console.error("Error getting offline status:", error);
-      res.status(500).json({ message: "Failed to get offline status" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to get offline status" } });
     }
   });
 
-  app.get('/api/forum/categories', async (req, res) => {
+  app.get('/api/forum/categories', async (req: Request, res: Response) => {
     try {
       const categories = [
         { value: 'all', label: 'All Categories' },
@@ -2893,14 +2973,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         { value: 'technical-support', label: 'Technical Support' }
       ];
 
-      res.json(categories);
+      res.json({ success: true, data: categories });
     } catch (error) {
       console.error("Error fetching forum categories:", error);
-      res.status(500).json({ message: "Failed to fetch forum categories" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch forum categories" } });
     }
   });
 
-  app.get('/api/forum/trending', async (req, res) => {
+  app.get('/api/forum/trending', async (req: Request, res: Response) => {
     try {
       const trendingPosts = [
         {
@@ -2929,14 +3009,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       ];
 
-      res.json(trendingPosts);
+      res.json({ success: true, data: trendingPosts });
     } catch (error) {
       console.error("Error fetching trending posts:", error);
-      res.status(500).json({ message: "Failed to fetch trending posts" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch trending posts" } });
     }
   });
 
-  app.get('/api/forum/stats', async (req, res) => {
+  app.get('/api/forum/stats', async (req: Request, res: Response) => {
     try {
       const stats = {
         totalPosts: 1247,
@@ -2954,26 +3034,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ]
       };
 
-      res.json(stats);
+      res.json({ success: true, data: stats });
     } catch (error) {
       console.error("Error fetching forum stats:", error);
-      res.status(500).json({ message: "Failed to fetch forum stats" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch forum stats" } });
     }
   });
 
-  app.post('/api/forum/posts/:id/like', isAuthenticated, async (req: any, res) => {
+  app.post('/api/forum/posts/:id/like', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const postId = parseInt(req.params.id);
       await storage.likeForumPost(postId);
-      res.json({ success: true });
+      res.json({ success: true, data: { success: true } });
     } catch (error) {
       console.error("Error liking forum post:", error);
-      res.status(500).json({ message: "Failed to like forum post" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to like forum post" } });
     }
   });
 
   // Reading progress routes
-  app.post('/api/reading-progress', isAuthenticated, async (req: any, res) => {
+  app.post('/api/reading-progress', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const progressData = insertReadingProgressSchema.parse(req.body);
       const userId = req.user.id;
@@ -2981,42 +3061,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       progressData.userId = userId;
       
       const progress = await storage.updateReadingProgress(progressData);
-      res.json(progress);
+      res.json({ success: true, data: progress });
     } catch (error) {
       console.error("Error updating reading progress:", error);
-      res.status(500).json({ message: "Failed to update reading progress" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to update reading progress" } });
     }
   });
 
-  app.get('/api/reading-progress/:bookId', isAuthenticated, async (req: any, res) => {
+  app.get('/api/reading-progress/:bookId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user.id;
       const bookId = parseInt(req.params.bookId);
       
       const progress = await storage.getReadingProgress(userId, bookId);
-      res.json(progress || { progressPercentage: 0, currentChapter: 1, conceptsApplied: 0 });
+      res.json({ success: true, data: progress || { progressPercentage: 0, currentChapter: 1, conceptsApplied: 0 } });
     } catch (error) {
       console.error("Error fetching reading progress:", error);
-      res.status(500).json({ message: "Failed to fetch reading progress" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch reading progress" } });
     }
   });
 
   // Unified Tagging System API Routes
   
   // Get all tags with filtering
-  app.get('/api/tags', isAuthenticated, async (req: any, res) => {
+  app.get('/api/tags', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { category, isPublic, limit = 50, offset = 0, search } = req.query;
       
       let tags;
       if (search) {
-        tags = await storage.searchTags(search, parseInt(limit));
+        tags = await storage.searchTags(search, parseInt(limit as string));
       } else {
         const filters = {
           category: category || undefined,
           isPublic: isPublic !== undefined ? isPublic === 'true' : undefined,
-          limit: parseInt(limit),
-          offset: parseInt(offset),
+          limit: parseInt(limit as string),
+          offset: parseInt(offset as string),
         };
         tags = await storage.getAllTags(filters);
       }
@@ -3029,7 +3109,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create new tag
-  app.post('/api/tags', isAuthenticated, async (req: any, res) => {
+  app.post('/api/tags', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user.id;
       const tagData = {
@@ -3048,7 +3128,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Tag Intelligence API Endpoints (must come before /api/tags/:id)
   
   // Automatic tag creation from custom user inputs
-  app.post('/api/tags/auto-create', isAuthenticated, async (req: any, res) => {
+  app.post('/api/tags/auto-create', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { tagName } = req.body;
       
@@ -3079,7 +3159,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         slug: normalizedTagName.toLowerCase().replace(/\s+/g, '-'),
         category: category,
         description: `User-created tag: ${tagName}`,
-        createdById: req.user?.id || 'system'
+        createdById: req.user.id || 'system'
       });
       
       console.log(`✓ Created new searchable tag: "${newTag.name}" (ID: ${newTag.id}) in category: ${category}`);
@@ -3097,7 +3177,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Enhanced tag application to content  
-  app.post('/api/tags/apply', isAuthenticated, async (req: any, res) => {
+  app.post('/api/tags/apply', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { contentId, contentType, tag } = req.body;
       
@@ -3165,9 +3245,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Tag Intelligence API Endpoints (must come before /api/tags/:id)
   
   // AI-powered tag suggestions - Updated to handle frontend parameters
-  app.post('/api/tags/ai-suggestions', isAuthenticated, async (req: any, res) => {
+  app.post('/api/tags/ai-suggestions', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const user = await storage.getUser(req.user.id);
+      const userId = req.user.id;
+      const user = await storage.getUser(userId);
       const userTier = user?.subscriptionTier || 'free';
       
       // Platform Owners have access to all features
@@ -3195,7 +3276,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         text: textContent,
         currentTags,
         analysisPhase,
-        userId: req.user.id
+        userId: userId
       });
 
       res.json(suggestion);
@@ -3206,9 +3287,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Personalized tag recommendations (must come before /api/tags/:id routes)
-  app.get('/api/tags/recommendations', isAuthenticated, async (req: any, res) => {
+  app.get('/api/tags/recommendations', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const user = await storage.getUser(req.user.id);
+      const userId = req.user.id;
+      const user = await storage.getUser(userId);
       const userTier = user?.subscriptionTier || 'free';
       
       // Check tier access - recommendations available from Reader tier
@@ -3239,9 +3321,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Content analysis for tagging
-  app.post('/api/tags/analyze-content', isAuthenticated, async (req: any, res) => {
+  app.post('/api/tags/analyze-content', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const user = await storage.getUser(req.user.id);
+      const userId = req.user.id;
+      const user = await storage.getUser(userId);
       const userTier = user?.subscriptionTier || 'free';
       
       // Check tier access - content analysis available from Self-Publisher tier
@@ -3253,7 +3336,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      const { content, contentType = 'book', userId } = req.body;
+      const { content, contentType = 'book' } = req.body;
       
       if (!content || content.length < 20) {
         return res.status(400).json({ error: 'Content must be at least 20 characters long for analysis' });
@@ -3285,9 +3368,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Auto-tagging with confidence threshold
-  app.post('/api/tags/auto-tag', isAuthenticated, async (req: any, res) => {
+  app.post('/api/tags/auto-tag', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const user = await storage.getUser(req.user.id);
+      const userId = req.user.id;
+      const user = await storage.getUser(userId);
       const userTier = user?.subscriptionTier || 'free';
       
       // Check tier access - auto-tagging available from Self-Publisher tier
@@ -3336,9 +3420,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Tag clustering for organization (must come before /api/tags/:id routes)
-  app.get('/api/tags/clusters', isAuthenticated, async (req: any, res) => {
+  app.get('/api/tags/clusters', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const user = await storage.getUser(req.user.id);
+      const userId = req.user.id;
+      const user = await storage.getUser(userId);
       const userTier = user?.subscriptionTier || 'free';
       
       // Check tier access - clustering available from Publisher tier
@@ -3386,12 +3471,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get tag suggestions for content (legacy endpoint)
-  app.get('/api/tags/suggestions', isAuthenticated, async (req: any, res) => {
+  app.get('/api/tags/suggestions', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { contentType = 'book', contentText, existingTags } = req.query;
-      const existingTagIds = existingTags ? existingTags.split(',').map((id: string) => parseInt(id)) : [];
+      const existingTagIds = existingTags ? (existingTags as string).split(',').map((id: string) => parseInt(id)) : [];
       
-      const suggestions = await storage.getTagSuggestions(contentType, contentText, existingTagIds);
+      const suggestions = await storage.getTagSuggestions(contentType as string, contentText as string, existingTagIds);
       res.json({ suggestions });
     } catch (error) {
       console.error('Error getting tag suggestions:', error);
@@ -3400,7 +3485,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get specific tag (this route should come after all other /api/tags/* routes)
-  app.get('/api/tags/:id', isAuthenticated, async (req: any, res) => {
+  app.get('/api/tags/:id', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       // Check if :id is actually a number to avoid conflicts with named routes
       const tagId = parseInt(req.params.id);
@@ -3422,7 +3507,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Update tag
-  app.put('/api/tags/:id', isAuthenticated, async (req: any, res) => {
+  app.put('/api/tags/:id', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const tagId = parseInt(req.params.id);
       const tag = await storage.updateTag(tagId, req.body);
@@ -3434,7 +3519,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Delete tag
-  app.delete('/api/tags/:id', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/tags/:id', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const tagId = parseInt(req.params.id);
       await storage.deleteTag(tagId);
@@ -3446,7 +3531,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get tags for specific content
-  app.get('/api/content/:type/:id/tags', isAuthenticated, async (req: any, res) => {
+  app.get('/api/content/:type/:id/tags', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { type, id } = req.params;
       const tags = await storage.getTagsByContent(type, parseInt(id));
@@ -3458,7 +3543,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Add tag to content
-  app.post('/api/content/:type/:id/tags', isAuthenticated, async (req: any, res) => {
+  app.post('/api/content/:type/:id/tags', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { type, id } = req.params;
       const { tagId } = req.body;
@@ -3473,7 +3558,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Remove tag from content
-  app.delete('/api/content/:type/:id/tags/:tagId', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/content/:type/:id/tags/:tagId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { type, id, tagId } = req.params;
       await storage.removeTagFromContent(parseInt(tagId), type, parseInt(id));
@@ -3485,12 +3570,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get tag analytics
-  app.get('/api/tags/:id/analytics', isAuthenticated, async (req: any, res) => {
+  app.get('/api/tags/:id/analytics', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const tagId = parseInt(req.params.id);
       const { timeRange = '30d' } = req.query;
       
-      const analytics = await storage.getTagAnalytics(tagId, timeRange);
+      const analytics = await storage.getTagAnalytics(tagId, timeRange as string);
       res.json({ analytics });
     } catch (error) {
       console.error('Error fetching tag analytics:', error);
@@ -3499,7 +3584,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create tag relationship
-  app.post('/api/tags/:id/relationships', isAuthenticated, async (req: any, res) => {
+  app.post('/api/tags/:id/relationships', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const sourceTagId = parseInt(req.params.id);
       const { targetTagId, relationshipType, strength } = req.body;
@@ -3521,7 +3606,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get tag relationships
-  app.get('/api/tags/:id/relationships', isAuthenticated, async (req: any, res) => {
+  app.get('/api/tags/:id/relationships', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const tagId = parseInt(req.params.id);
       const relationships = await storage.getTagRelationships(tagId);
@@ -3534,188 +3619,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Tag Intelligence API Endpoints - DUPLICATE REMOVED
 
-  // Personalized tag recommendations (must come before /api/tags/:id routes)
-  app.get('/api/tags/recommendations', isAuthenticated, async (req: any, res) => {
-    try {
-      const user = await storage.getUser(req.user.id);
-      const userTier = user?.subscriptionTier || 'free';
-      
-      // Check tier access - recommendations available from Reader tier
-      if (!['reader', 'author', 'self_publisher', 'publisher', 'platform_owner'].includes(userTier)) {
-        return res.status(403).json({ 
-          error: 'Tag recommendations require Reader tier or higher',
-          upgradeRequired: true,
-          requiredTier: 'reader'
-        });
-      }
 
-      const { limit = 10 } = req.query;
-      
-      // Mock personalized recommendations for testing
-      const recommendations = [
-        { tag: 'Adventure', score: 0.92, reasoning: 'High usage in your recent content' },
-        { tag: 'Fiction', score: 0.88, reasoning: 'Matches your writing patterns' },
-        { tag: 'Drama', score: 0.84, reasoning: 'Based on reader engagement' },
-        { tag: 'Contemporary', score: 0.79, reasoning: 'Trending in your genre' },
-        { tag: 'Character-driven', score: 0.75, reasoning: 'Your preferred story type' }
-      ].slice(0, parseInt(limit as string));
 
-      res.json({ recommendations });
-    } catch (error) {
-      console.error('Error getting personalized recommendations:', error);
-      res.status(500).json({ error: 'Failed to get personalized recommendations' });
-    }
-  });
 
-  // Content analysis for tagging
-  app.post('/api/tags/analyze-content', isAuthenticated, async (req: any, res) => {
-    try {
-      const user = await storage.getUser(req.user.id);
-      const userTier = user?.subscriptionTier || 'free';
-      
-      // Check tier access - content analysis available from Self-Publisher tier
-      if (!['self_publisher', 'publisher', 'platform_owner'].includes(userTier)) {
-        return res.status(403).json({ 
-          error: 'Content analysis requires Self-Publisher tier or higher',
-          upgradeRequired: true,
-          requiredTier: 'self_publisher'
-        });
-      }
-
-      const { content, contentType = 'book', userId } = req.body;
-      
-      if (!content || content.length < 20) {
-        return res.status(400).json({ error: 'Content must be at least 20 characters long for analysis' });
-      }
-
-      // Mock content analysis for testing - replace with actual TagIntelligenceService
-      const analysis = {
-        suggestedTags: [
-          { name: 'Literary Fiction', confidence: 0.85, reasoning: 'Content demonstrates sophisticated narrative structure' },
-          { name: 'Contemporary', confidence: 0.78, reasoning: 'Modern themes and language patterns detected' },
-          { name: 'Character Study', confidence: 0.72, reasoning: 'Focus on character development and psychology' }
-        ],
-        personalizedScore: 0.82,
-        similarContent: [
-          { title: 'Similar Work 1', similarity: 0.76 },
-          { title: 'Similar Work 2', similarity: 0.68 }
-        ],
-        trendingTags: [
-          { name: 'Rising Genre', trend: 0.23 },
-          { name: 'Popular Theme', trend: 0.18 }
-        ]
-      };
-
-      res.json(analysis);
-    } catch (error) {
-      console.error('Error analyzing content:', error);
-      res.status(500).json({ error: 'Failed to analyze content' });
-    }
-  });
-
-  // Auto-tagging with confidence threshold
-  app.post('/api/tags/auto-tag', isAuthenticated, async (req: any, res) => {
-    try {
-      const user = await storage.getUser(req.user.id);
-      const userTier = user?.subscriptionTier || 'free';
-      
-      // Check tier access - auto-tagging available from Self-Publisher tier
-      if (!['self_publisher', 'publisher', 'platform_owner'].includes(userTier)) {
-        return res.status(403).json({ 
-          error: 'Auto-tagging requires Self-Publisher tier or higher',
-          upgradeRequired: true,
-          requiredTier: 'self_publisher'
-        });
-      }
-
-      const { content, contentType = 'book', contentId, confidenceThreshold = 0.7 } = req.body;
-      
-      if (!content || !contentId) {
-        return res.status(400).json({ error: 'Content and contentId are required' });
-      }
-
-      if (confidenceThreshold < 0.5 || confidenceThreshold > 0.95) {
-        return res.status(400).json({ error: 'Confidence threshold must be between 0.5 and 0.95' });
-      }
-
-      // Mock auto-tagging results
-      const autoTagResults = {
-        appliedTags: [
-          { name: 'Adventure', confidence: 0.89, applied: true },
-          { name: 'Fantasy', confidence: 0.76, applied: true },
-          { name: 'Epic', confidence: 0.71, applied: true }
-        ],
-        suggestedTags: [
-          { name: 'Dragons', confidence: 0.65, applied: false, reason: 'Below confidence threshold' },
-          { name: 'Magic', confidence: 0.68, applied: false, reason: 'Below confidence threshold' }
-        ],
-        summary: {
-          totalSuggestions: 5,
-          appliedCount: 3,
-          rejectedCount: 2,
-          confidenceThreshold: confidenceThreshold
-        }
-      };
-
-      res.json(autoTagResults);
-    } catch (error) {
-      console.error('Error auto-tagging content:', error);
-      res.status(500).json({ error: 'Failed to auto-tag content' });
-    }
-  });
-
-  // Tag clustering for organization (must come before /api/tags/:id routes)
-  app.get('/api/tags/clusters', isAuthenticated, async (req: any, res) => {
-    try {
-      const user = await storage.getUser(req.user.id);
-      const userTier = user?.subscriptionTier || 'free';
-      
-      // Check tier access - clustering available from Publisher tier
-      if (!['publisher', 'platform_owner'].includes(userTier)) {
-        return res.status(403).json({ 
-          error: 'Tag clustering requires Publisher tier or higher',
-          upgradeRequired: true,
-          requiredTier: 'publisher'
-        });
-      }
-
-      const { minClusterSize = 3 } = req.query;
-      
-      // Mock tag clusters for testing
-      const clusters = [
-        {
-          theme: 'Literary Genres',
-          tags: ['Fiction', 'Mystery', 'Romance', 'Thriller'],
-          strength: 0.89,
-          parentTag: 'Fiction'
-        },
-        {
-          theme: 'Story Elements',
-          tags: ['Adventure', 'Character-driven', 'Plot-twist', 'Drama'],
-          strength: 0.82,
-          parentTag: 'Story'
-        },
-        {
-          theme: 'Writing Styles',
-          tags: ['Contemporary', 'Literary', 'Narrative', 'Descriptive'],
-          strength: 0.76,
-          parentTag: 'Style'
-        }
-      ];
-
-      res.json({ 
-        clusters,
-        totalTags: clusters.reduce((sum, cluster) => sum + cluster.tags.length, 0),
-        clusterCount: clusters.length
-      });
-    } catch (error) {
-      console.error('Error generating tag clusters:', error);
-      res.status(500).json({ error: 'Failed to generate tag clusters' });
-    }
-  });
 
   // Legacy content organization routes (for backward compatibility)
-  app.get('/api/content/tags', isAuthenticated, async (req: any, res) => {
+  app.get('/api/content/tags', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const tags = await storage.getAllTags({ limit: 50 });
       res.json(tags);
@@ -3726,7 +3635,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Tag usage count recalculation endpoint
-  app.post('/api/tags/recalculate-usage', isAuthenticated, async (req: any, res) => {
+  app.post('/api/tags/recalculate-usage', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { tagUsageTracker } = await import('./tag-usage-tracker');
       
@@ -3743,7 +3652,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/content/tags', isAuthenticated, async (req: any, res) => {
+  app.post('/api/content/tags', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user.id;
       const tagData = {
@@ -3759,7 +3668,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/content/series', isAuthenticated, async (req, res) => {
+  app.get('/api/content/series', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const sampleSeries = [
         {
@@ -3797,7 +3706,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/content/series', isAuthenticated, async (req, res) => {
+  app.post('/api/content/series', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const newSeries = {
         id: Date.now(),
@@ -3815,7 +3724,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/content/relationships', isAuthenticated, async (req, res) => {
+  app.get('/api/content/relationships', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const sampleRelationships = [
         {
@@ -3846,7 +3755,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/content/relationships', isAuthenticated, async (req, res) => {
+  app.post('/api/content/relationships', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const newRelationship = {
         id: Date.now(),
@@ -3862,7 +3771,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Collaborative Rewards System Routes
-  app.post('/api/collaboration/contribute', isAuthenticated, async (req: any, res) => {
+  app.post('/api/collaboration/contribute', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user.id;
       const contributionData = req.body;
@@ -3875,7 +3784,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/collaboration/stats/:userId?', isAuthenticated, async (req: any, res) => {
+  app.get('/api/collaboration/stats/:userId?', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.params.userId || req.user.id;
       const stats = await storage.getUserCollaborationStats(userId);
@@ -3886,7 +3795,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/collaboration/leaderboard/:period?', async (req: any, res) => {
+  app.get('/api/collaboration/leaderboard/:period?', async (req: Request, res: Response) => {
     try {
       const period = req.params.period || 'weekly';
       const leaderboard = await storage.getCollaborationLeaderboard();
@@ -3897,7 +3806,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/collaboration/team-stats', async (req: any, res) => {
+  app.get('/api/collaboration/team-stats', async (req: Request, res: Response) => {
     try {
       const teamStats = await storage.getTeamCollaborationStats(req.query.filter as string);
       res.json(teamStats);
@@ -3907,7 +3816,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/collaboration/rewards/view', isAuthenticated, async (req: any, res) => {
+  app.post('/api/collaboration/rewards/view', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user.id;
       const { rewardIds } = req.body;
@@ -3921,7 +3830,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Custom Reporting Dashboard Routes
-  app.get('/api/custom-dashboards', isAuthenticated, async (req: any, res) => {
+  app.get('/api/custom-dashboards', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user.id;
       const dashboards = await storage.getUserCustomDashboards(userId);
@@ -3932,7 +3841,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/custom-dashboards/shared', isAuthenticated, async (req: any, res) => {
+  app.get('/api/custom-dashboards/shared', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user.id;
       const sharedDashboards = await storage.getSharedDashboards(userId);
@@ -3943,7 +3852,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/custom-dashboards', isAuthenticated, async (req: any, res) => {
+  app.post('/api/custom-dashboards', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user.id;
       const dashboardData = {
@@ -3960,7 +3869,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Dashboard widget data endpoint
-  app.post('/api/dashboard/widget-data', isAuthenticated, async (req: any, res) => {
+  app.post('/api/dashboard/widget-data', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { dataSource, timeRange, filters, aggregation, groupBy } = req.body;
       
@@ -3980,7 +3889,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Dashboard export endpoint
-  app.post('/api/dashboard/export', isAuthenticated, async (req: any, res) => {
+  app.post('/api/dashboard/export', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { dashboardId, format } = req.body;
       
@@ -4014,7 +3923,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Dashboard data refresh endpoint
-  app.post('/api/dashboard/refresh', isAuthenticated, async (req: any, res) => {
+  app.post('/api/dashboard/refresh', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { widgetId, dataSource, timeRange } = req.body;
       
@@ -4034,7 +3943,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/custom-dashboards/:id', isAuthenticated, async (req: any, res) => {
+  app.put('/api/custom-dashboards/:id', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user.id;
       const dashboardId = req.params.id;
@@ -4053,7 +3962,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/custom-dashboards/:id', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/custom-dashboards/:id', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user.id;
       const dashboardId = req.params.id;
@@ -4072,7 +3981,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/custom-dashboards/:id/share', isAuthenticated, async (req: any, res) => {
+  app.post('/api/custom-dashboards/:id/share', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user.id;
       const dashboardId = req.params.id;
@@ -4092,7 +4001,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/custom-dashboards/data/:id', isAuthenticated, async (req: any, res) => {
+  app.get('/api/custom-dashboards/data/:id', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user.id;
       const dashboardId = req.params.id;
@@ -4114,10 +4023,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Analytics Data Seeding Routes (Development Only)
-  app.post('/api/seed-analytics-data', isAuthenticated, async (req: any, res) => {
+  app.post('/api/seed-analytics-data', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       // Only allow platform admins to seed data
-      if (!req.user?.isPlatformAdmin) {
+      if (req.user.platformRole !== 'platform_owner') {
         return res.status(403).json({ message: 'Admin access required' });
       }
 
@@ -4135,10 +4044,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/seed-analytics-data', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/seed-analytics-data', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       // Only allow platform admins to clean data
-      if (!req.user?.isPlatformAdmin) {
+      if (req.user.platformRole !== 'platform_owner') {
         return res.status(403).json({ message: 'Admin access required' });
       }
 
@@ -4151,9 +4060,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Platform Owner Analytics Data Endpoint
-  app.get('/api/platform-owner-analytics/comprehensive', isAuthenticated, async (req: any, res) => {
+  app.get('/api/platform-owner-analytics/comprehensive', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      if (!req.user?.isPlatformAdmin) {
+      if (req.user.platformRole !== 'platform_owner') {
         return res.status(403).json({ message: 'Platform admin access required' });
       }
 
@@ -4166,11 +4075,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Mobile Reading Experience Routes
-  app.get('/api/mobile/settings', isAuthenticated, async (req, res) => {
+  app.get('/api/mobile/settings', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const sampleSettings = {
         id: 1,
-        user_id: (req.user as AuthenticatedUser)?.id,
+        user_id: req.user.id,
         font_size: 16,
         font_family: "system-ui",
         line_height: 1.6,
@@ -4195,11 +4104,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/mobile/settings', isAuthenticated, async (req, res) => {
+  app.put('/api/mobile/settings', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const updatedSettings = {
         id: 1,
-        user_id: (req.user as any)?.id,
+        user_id: req.user.id,
         ...req.body,
         updated_at: new Date().toISOString()
       };
@@ -4210,7 +4119,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/mobile/gestures', isAuthenticated, async (req, res) => {
+  app.get('/api/mobile/gestures', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const sampleGestures = [
         { id: 1, gesture_type: "swipe_right", action: "next_page", sensitivity: 0.5, enabled: true },
@@ -4225,7 +4134,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/mobile/gestures', isAuthenticated, async (req, res) => {
+  app.put('/api/mobile/gestures', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       res.json({ success: true, message: "Gesture settings updated" });
     } catch (error) {
@@ -4240,7 +4149,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Mount AI Systems routes
   app.use('/api/ai-systems', aiSystemsRoutes);
 
-  app.get('/api/mobile/analytics', isAuthenticated, async (req, res) => {
+  app.get('/api/mobile/analytics', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const sampleAnalytics = {
         total_reading_time: 1800, // 30 hours in minutes
@@ -4259,9 +4168,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // AI Quote Suggestions API
-  app.post('/api/ai/quote-suggestions', isAuthenticated, async (req: any, res) => {
+  app.post('/api/ai/quote-suggestions', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = req.user.id || req.user.id;
+      const userId = req.user.id;
       const { theme } = req.body;
 
       // Sample quote suggestions based on theme
@@ -4293,9 +4202,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Photo Books Collaboration API Routes
-  app.get('/api/photo-books', isAuthenticated, async (req: any, res) => {
+  app.get('/api/photo-books', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = req.user.id || req.user.id;
+      const userId = req.user.id;
       const photoBooks = await storage.getUserPhotoBooks(userId);
       res.json(photoBooks);
     } catch (error) {
@@ -4304,9 +4213,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/photo-books', isAuthenticated, async (req: any, res) => {
+  app.post('/api/photo-books', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = req.user.id || req.user.id;
+      const userId = req.user.id;
       const photoBookData = {
         ...req.body,
         ownerId: userId,
@@ -4322,11 +4231,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/photo-books/:photoBookId/invite', isAuthenticated, async (req: any, res) => {
+  app.post('/api/photo-books/:photoBookId/invite', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { photoBookId } = req.params;
       const { email, role } = req.body;
-      const inviterUserId = req.user.id || req.user.id;
+      const inviterUserId = req.user.id;
       
       const invitation = await storage.invitePhotoBookCollaborator({
         photoBookId: parseInt(photoBookId),
@@ -4343,7 +4252,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/photo-books/:photoBookId/collaborators/:collaboratorId', isAuthenticated, async (req: any, res) => {
+  app.put('/api/photo-books/:photoBookId/collaborators/:collaboratorId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { photoBookId, collaboratorId } = req.params;
       const { role } = req.body;
@@ -4361,11 +4270,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/photos/:photoId/approval', isAuthenticated, async (req: any, res) => {
+  app.post('/api/photos/:photoId/approval', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { photoId } = req.params;
       const { action } = req.body; // 'approve' or 'reject'
-      const approverUserId = req.user.id || req.user.id;
+      const approverUserId = req.user.id;
       
       const photo = await storage.updatePhotoApprovalStatus(
         parseInt(photoId),
@@ -4380,7 +4289,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Advanced photo search endpoint
-  app.get('/api/photo-books/:photoBookId/photos/search', isAuthenticated, async (req: any, res) => {
+  app.get('/api/photo-books/:photoBookId/photos/search', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const photoBookId = parseInt(req.params.photoBookId);
       const { 
@@ -4419,7 +4328,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Photo tagging endpoints
-  app.post('/api/photos/:photoId/tags', isAuthenticated, async (req: any, res) => {
+  app.post('/api/photos/:photoId/tags', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const photoId = parseInt(req.params.photoId);
       const { tags } = req.body;
@@ -4436,7 +4345,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/photos/:photoId/tags', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/photos/:photoId/tags', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const photoId = parseInt(req.params.photoId);
       const { tags } = req.body;
@@ -4454,9 +4363,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Direct Quote Addition API - Bypasses complex photo stories system
-  app.post('/api/quote-books/:bookId/quotes-direct', isAuthenticated, async (req: any, res) => {
+  app.post('/api/quote-books/:bookId/quotes-direct', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = req.user.id || req.user.id;
+      const userId = req.user.id;
       const { bookId } = req.params;
       const { quoteText, author, source, theme, reflection } = req.body;
       
@@ -4480,7 +4389,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = req.user;
       let aiReflection = '';
       
-      if (user.isFoundingAuthor) {
+      if (user && user.isFoundingAuthor) {
         try {
           const { aiService } = await import('./aiService');
           await aiService.initializeClients(user);
@@ -4511,8 +4420,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         createdAt: new Date().toISOString(),
         contributor: {
           id: userId,
-          name: `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Anonymous',
-          profileImageUrl: user.profileImageUrl
+          name: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Anonymous',
+          profileImageUrl: user?.profileImageUrl
         }
       };
       
@@ -4554,12 +4463,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Comprehensive writing analytics seeding endpoint
-  app.post("/api/seed-writing-analytics", isAuthenticated, async (req: any, res) => {
+  app.post("/api/seed-writing-analytics", isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req.user as any)?.id;
-      if (!userId) {
-        return res.status(401).json({ message: "Unauthorized" });
-      }
+      const userId = req.user.id;
 
       // Import the comprehensive seeding function
       const { writingAnalyticsSeeder } = await import("./seed-writing-analytics");
@@ -4579,7 +4485,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Photo Story CRUD routes
-  app.post('/api/photo-stories', isAuthenticated, async (req: any, res) => {
+  app.post('/api/photo-stories', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { title, description, template, storyData, hasPhotos } = req.body;
       const userId = req.user.id;
@@ -4615,10 +4521,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/photo-stories/:id', isAuthenticatedWithBypass, async (req: any, res) => {
+  app.put('/api/photo-stories/:id', isAuthenticatedWithBypass, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const storyId = parseInt(req.params.id);
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       
       console.log('🔄 PUT /api/photo-stories/:id - Request received');
       console.log('📊 Story ID:', storyId);
@@ -4694,7 +4600,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Try multiple user lookup strategies for founding members
-      let user = await storage.getUser(userId);
+      let user = await storage.getUser(userId as string);
       
       // If direct lookup fails, try finding by email for founding members
       if (!user && req.user?.email) {
@@ -4714,7 +4620,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isFoundingAuthor: user?.isFoundingAuthor,
         isFoundingReader: user?.isFoundingReader,
         foundingMemberNumber: user?.foundingMemberNumber,
-        lookupMethod: user ? (await storage.getUser(userId) ? 'direct' : 'email') : 'none'
+        lookupMethod: user ? (await storage.getUser(userId as string) ? 'direct' : 'email') : 'none'
       });
       
       const isFoundingMember = user && (user.isFoundingAuthor || user.isFoundingReader || user.foundingMemberNumber);
@@ -4822,10 +4728,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Move quote book to community endpoint
-  app.patch('/api/photo-stories/:id/move-to-community', isAuthenticated, async (req: any, res) => {
+  app.patch('/api/photo-stories/:id/move-to-community', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const storyId = parseInt(req.params.id);
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       
       console.log('🌐 Moving quote book to community:', { storyId, userId });
       
@@ -4867,22 +4773,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/photo-stories', isAuthenticatedWithBypass, async (req: any, res) => {
+  app.get('/api/photo-stories', isAuthenticatedWithBypass, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const { search, template } = req.query;
       
       console.log('Fetching photo stories for user:', userId);
       
       let stories;
       if (search || template) {
-        stories = await storage.searchPhotoStories(userId, search, template);
+        stories = await storage.searchPhotoStories(userId as string, search as string, template as string);
       } else {
-        stories = await storage.getUserPhotoStories(userId);
+        stories = await storage.getUserPhotoStories(userId as string);
       }
       
       // For founding members, also include collaborative books they've contributed to
-      const user = await storage.getUser(userId) || await storage.getUserByEmail(req.user?.email);
+      const user = await storage.getUser(userId as string) || (req.user?.email ? await storage.getUserByEmail(req.user?.email) : null);
       const isFoundingMember = user && (user.isFoundingAuthor || user.isFoundingReader || user.foundingMemberNumber);
       
       if (isFoundingMember) {
@@ -4933,9 +4839,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Delete individual photo story/book
-  app.delete('/api/photo-stories/:id', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/photo-stories/:id', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = req.user.id || req.user.id;
+      const userId = req.user.id;
       const storyId = parseInt(req.params.id);
       
       console.log(`Delete request for story ${storyId} by user ${userId}`);
@@ -4974,9 +4880,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Clean up empty quote books
-  app.delete('/api/quote-books/cleanup-empty', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/quote-books/cleanup-empty', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = req.user.id || req.user.id;
+      const userId = req.user.id;
       console.log('Cleaning up empty quote books for user:', userId);
       
       const stories = await storage.getUserPhotoStories(userId);
@@ -5009,10 +4915,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Quote Comments API
-  app.get('/api/quote-books/:id/comments', isAuthenticated, async (req: any, res) => {
+  app.get('/api/quote-books/:id/comments', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const storyId = parseInt(req.params.id);
-      const quoteIndex = req.query.quoteIndex ? parseInt(req.query.quoteIndex) : undefined;
+      const quoteIndex = req.query.quoteIndex ? parseInt(req.query.quoteIndex as string) : undefined;
       
       const comments = await storage.getQuoteComments(storyId);
       res.json(comments);
@@ -5022,10 +4928,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/quote-books/:id/comments', isAuthenticated, async (req: any, res) => {
+  app.post('/api/quote-books/:id/comments', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const storyId = parseInt(req.params.id);
-      const userId = req.user.id || req.user.id;
+      const userId = req.user.id;
       
       const commentData = {
         ...req.body,
@@ -5043,79 +4949,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // AI Quote Suggestions API
-  app.post('/api/ai/quote-suggestions', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.id || req.user.id;
-      const { theme, context, photoStoryId } = req.body;
-      
-      // Enhanced security logging
-      console.log('AI Quote Suggestion Request:', {
-        userId,
-        userEmail: req.user.email || req.user.claims?.email,
-        timestamp: new Date().toISOString(),
-        ip: req.ip,
-        userAgent: req.headers['user-agent']
-      });
-      
-      // Strict user validation - must exist in database
-      const user = await storage.getUserById(userId);
-      if (!user) {
-        console.error('SECURITY ALERT: Authenticated user not found in database', {
-          userId,
-          userEmail: req.user.email || req.user.claims?.email,
-          timestamp: new Date().toISOString(),
-          ip: req.ip
-        });
-        return res.status(401).json({ message: 'User not found in database' });
-      }
-      
-      // Additional validation for user integrity
-      if (!user.email || !user.id) {
-        console.error('SECURITY ALERT: Invalid user data structure', {
-          userId,
-          userHasEmail: !!user.email,
-          userHasId: !!user.id,
-          timestamp: new Date().toISOString()
-        });
-        return res.status(401).json({ message: 'Invalid user data' });
-      }
 
-      // Generate AI quote suggestion
-      const startTime = Date.now();
-      const suggestion = await aiService.generateQuoteSuggestion(user, {
-        theme,
-        context,
-        photoStoryId
-      });
-      const responseTime = Date.now() - startTime;
-
-      // Save suggestion to database
-      const suggestionData = {
-        userId,
-        photoStoryId,
-        theme,
-        prompt: `Generate a meaningful quote for theme: ${theme}${context ? ` with context: ${context}` : ''}`,
-        suggestedQuote: suggestion.quote,
-        suggestedAuthor: suggestion.author,
-        suggestedReflection: suggestion.reflection,
-        aiProvider: suggestion.provider,
-        model: suggestion.model,
-        tokensUsed: suggestion.tokensUsed,
-        cost: suggestion.cost,
-        responseTime,
-        createdAt: new Date()
-      };
-
-      const savedSuggestion = await storage.createAiQuoteSuggestion(suggestionData);
-      res.json(savedSuggestion);
-    } catch (error) {
-      console.error('Error generating AI quote suggestion:', error);
-      res.status(500).json({ message: 'Failed to generate quote suggestion' });
-    }
-  });
-
-  app.put('/api/ai/quote-suggestions/:id/feedback', isAuthenticated, async (req: Request, res: Response) => {
+  app.put('/api/ai/quote-suggestions/:id/feedback', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const suggestionId = parseInt(req.params.id);
       const { isAccepted, isRejected, feedback } = req.body;
@@ -5134,12 +4969,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Subscription Management APIs
-  app.post('/api/create-subscription', isAuthenticated, async (req: any, res) => {
+  app.post('/api/create-subscription', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = req.user.id || req.user.id;
+      const userId = req.user.id;
       const { tier, priceId } = req.body;
       
-      const user = await storage.getUserById(userId);
+      const user = await storage.getUser(userId);
       if (!user) {
         return res.status(404).json({ message: 'User not found' });
       }
@@ -5207,11 +5042,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/cancel-subscription', isAuthenticated, async (req: any, res) => {
+  app.post('/api/cancel-subscription', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = req.user.id || req.user.id;
+      const userId = req.user.id;
       
-      const user = await storage.getUserById(userId);
+      const user = await storage.getUser(userId);
       if (!user || !user.stripeSubscriptionId) {
         return res.status(404).json({ message: 'No active subscription found' });
       }
@@ -5226,11 +5061,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/subscription-status', isAuthenticated, async (req: any, res) => {
+  app.get('/api/subscription-status', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = req.user.id || req.user.id;
+      const userId = req.user.id;
       
-      const user = await storage.getUserById(userId);
+      const user = await storage.getUser(userId);
       if (!user) {
         return res.status(404).json({ message: 'User not found' });
       }
@@ -5260,10 +5095,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Payment System Test Endpoints
-  app.get('/api/payment/test-payment-intent', isAuthenticated, async (req: any, res) => {
+  app.get('/api/payment/test-payment-intent', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       // Extract user ID from authenticated user object
-      const userId = req.user?.id || 'unknown';
+      const userId = req.user.id;
       const testAmount = 2999; // $29.99 in cents
       const paymentIntent = await stripe.paymentIntents.create({
         amount: testAmount,
@@ -5289,10 +5124,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/payment/test-subscription-creation', isAuthenticated, async (req: any, res) => {
+  app.get('/api/payment/test-subscription-creation', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
-      const user = userId ? await storage.getUserById(userId) : null;
+      const userId = req.user.id;
+      const user = userId ? await storage.getUser(userId) : null;
       
       if (!user) {
         return res.status(404).json({
@@ -5336,7 +5171,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/payment/test-webhook-validation', isAuthenticated, async (req: any, res) => {
+  app.get('/api/payment/test-webhook-validation', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       // Test webhook endpoint validation
       const testPayload = {
@@ -5369,7 +5204,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/payment/test-promo-codes', isAuthenticated, async (req: any, res) => {
+  app.get('/api/payment/test-promo-codes', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       // Test promo code validation system
       const testPromoCodes = [
@@ -5399,10 +5234,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/payment/test-billing-management', isAuthenticated, async (req: any, res) => {
+  app.get('/api/payment/test-billing-management', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
-      const user = userId ? await storage.getUserById(userId) : null;
+      const userId = req.user.id;
+      const user = userId ? await storage.getUser(userId) : null;
 
       if (!user) {
         return res.status(404).json({
@@ -5458,7 +5293,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Missing Payment API Endpoints
-  app.get('/api/payment/plans', isAuthenticated, async (req: any, res) => {
+  app.get('/api/payment/plans', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const subscriptionPlans = [
         {
@@ -5491,10 +5326,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/payment/subscription', isAuthenticated, async (req: any, res) => {
+  app.get('/api/payment/subscription', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
-      const user = userId ? await storage.getUserById(userId) : null;
+      const userId = req.user.id;
+      const user = userId ? await storage.getUser(userId) : null;
 
       if (!user) {
         return res.status(404).json({ message: 'User not found' });
@@ -5530,7 +5365,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/subscription/user-tier', isAuthenticated, async (req: AuthenticatedRequest, res) => {
+  app.get('/api/subscription/user-tier', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const user = req.user;
       if (!user) {
@@ -5552,7 +5387,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/subscription/increment-usage', isAuthenticated, async (req: AuthenticatedRequest, res) => {
+  app.post('/api/subscription/increment-usage', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { resourceType, amount = 1 } = req.body;
       const user = req.user;
@@ -5578,7 +5413,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/subscription/usage/:resourceType', isAuthenticated, async (req: AuthenticatedRequest, res) => {
+  app.get('/api/subscription/usage/:resourceType', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { resourceType } = req.params;
       const user = req.user;
@@ -5622,7 +5457,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/stripe/create-subscription', isAuthenticated, async (req: AuthenticatedRequest, res) => {
+  app.post('/api/stripe/create-subscription', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { planId, paymentMethodId } = req.body;
       const user = req.user;
@@ -5675,7 +5510,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/stripe/cancel-subscription', isAuthenticated, async (req: AuthenticatedRequest, res) => {
+  app.post('/api/stripe/cancel-subscription', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const user = req.user;
       const subscription = await subscriptionBackend.getUserSubscription(user.id);
@@ -5697,7 +5532,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/payment/set-default-method', isAuthenticated, async (req: any, res) => {
+  app.post('/api/payment/set-default-method', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { paymentMethodId } = req.body;
       
@@ -5712,7 +5547,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/payment/methods/:methodId', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/payment/methods/:methodId', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { methodId } = req.params;
       
@@ -5727,10 +5562,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/payment/methods', isAuthenticated, async (req: any, res) => {
+  app.get('/api/payment/methods', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       // Extract user ID from authenticated user object
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       
       if (!userId) {
         console.log('Payment methods - User object structure:', req.user);
@@ -5759,9 +5594,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/payment/billing-history', isAuthenticated, async (req: any, res) => {
+  app.get('/api/payment/billing-history', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       
       // Return sample billing history for testing
       const billingHistory = [
@@ -5782,9 +5617,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/payment/usage-overages', isAuthenticated, async (req: any, res) => {
+  app.get('/api/payment/usage-overages', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       
       // Return empty array - no overages for testing
       const usageOverages: any[] = [];
@@ -5796,7 +5631,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/payment/validate-promo', isAuthenticated, async (req: any, res) => {
+  app.post('/api/payment/validate-promo', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { code } = req.body;
       
@@ -5816,7 +5651,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/payment/add-method', isAuthenticated, async (req: any, res) => {
+  app.post('/api/payment/add-method', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       // Simulate adding payment method
       res.json({ 
@@ -5829,9 +5664,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/payment/cancel-subscription', isAuthenticated, async (req: any, res) => {
+  app.post('/api/payment/cancel-subscription', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const { reason } = req.body;
       
       // Update user subscription to free tier
@@ -6544,10 +6379,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/photo-stories/:id', isAuthenticated, async (req: any, res) => {
+  app.get('/api/photo-stories/:id', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const storyId = parseInt(req.params.id);
-      const userId = req.user.id || req.user.id;
+      const userId = req.user.id;
       
       if (isNaN(storyId)) {
         return res.status(400).json({ message: 'Invalid story ID' });
@@ -6585,10 +6420,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/photo-stories/:id', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/photo-stories/:id', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const storyId = parseInt(req.params.id);
-      const userId = req.user.id || req.user.id;
+      const userId = req.user.id;
       
       // Check ownership
       const existingStory = await storage.getPhotoStory(storyId);
@@ -6605,11 +6440,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Delete specific quote from a photo story
-  app.delete('/api/photo-stories/:id/quotes/:quoteId', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/photo-stories/:id/quotes/:quoteId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const storyId = parseInt(req.params.id);
       const quoteId = parseInt(req.params.quoteId);
-      const userId = req.user.id || req.user.id;
+      const userId = req.user.id;
       
       console.log('🗑️ Backend quote deletion:', { storyId, quoteId, userId });
       
@@ -6719,7 +6554,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get all available tags for a photo book
-  app.get('/api/photo-books/:photoBookId/tags', isAuthenticated, async (req: any, res) => {
+  app.get('/api/photo-books/:photoBookId/tags', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const photoBookId = parseInt(req.params.photoBookId);
       const tags = await storage.getPhotoBookTags(photoBookId);
@@ -6731,7 +6566,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Bulk tag operations
-  app.post('/api/photo-books/:photoBookId/photos/bulk-tag', isAuthenticated, async (req: any, res) => {
+  app.post('/api/photo-books/:photoBookId/photos/bulk-tag', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const photoBookId = parseInt(req.params.photoBookId);
       const { photoIds, tags, action } = req.body;
@@ -6754,7 +6589,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get photo metadata and suggestions
-  app.get('/api/photos/:photoId/metadata', isAuthenticated, async (req: any, res) => {
+  app.get('/api/photos/:photoId/metadata', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const photoId = parseInt(req.params.photoId);
       const metadata = await storage.getPhotoMetadata(photoId);
@@ -6766,7 +6601,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Auto-suggest tags based on photo content
-  app.post('/api/photos/:photoId/suggest-tags', isAuthenticated, async (req: any, res) => {
+  app.post('/api/photos/:photoId/suggest-tags', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const photoId = parseInt(req.params.photoId);
       const suggestedTags = await storage.suggestPhotoTags(photoId);
@@ -6777,7 +6612,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/photo-books/:photoBookId/photos', isAuthenticated, async (req: any, res) => {
+  app.get('/api/photo-books/:photoBookId/photos', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { photoBookId } = req.params;
       const photos = await storage.getPhotoBookPhotos(parseInt(photoBookId));
@@ -6788,10 +6623,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/photo-books/:photoBookId/photos', isAuthenticated, async (req: any, res) => {
+  app.post('/api/photo-books/:photoBookId/photos', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { photoBookId } = req.params;
-      const contributorId = req.user.id || req.user.id;
+      const contributorId = req.user.id;
       const photoData = {
         ...req.body,
         photoBookId: parseInt(photoBookId),
@@ -6808,10 +6643,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/photos/:photoId/comments', isAuthenticated, async (req: any, res) => {
+  app.post('/api/photos/:photoId/comments', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { photoId } = req.params;
-      const authorId = req.user.id || req.user.id;
+      const authorId = req.user.id;
       const commentData = {
         ...req.body,
         photoId: parseInt(photoId),
@@ -6828,7 +6663,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/photo-books/:photoBookId/collaborators', isAuthenticated, async (req: any, res) => {
+  app.get('/api/photo-books/:photoBookId/collaborators', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { photoBookId } = req.params;
       const collaborators = await storage.getPhotoBookCollaborators(parseInt(photoBookId));
@@ -6839,7 +6674,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/photo-books/:photoBookId/pending-approvals', isAuthenticated, async (req: any, res) => {
+  app.get('/api/photo-books/:photoBookId/pending-approvals', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { photoBookId } = req.params;
       const pendingPhotos = await storage.getPendingPhotoApprovals(photoBookId);
@@ -6864,10 +6699,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/book-clubs/:id', isAuthenticated, async (req: any, res) => {
+  app.get('/api/book-clubs/:id', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const clubId = parseInt(req.params.id);
-      const userId = req.user?.id;
+      const userId = req.user.id;
       
       const club = await storage.getBookClub(clubId, userId);
       if (!club) {
@@ -6881,10 +6716,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/book-clubs', isAuthenticated, async (req: any, res) => {
+  app.post('/api/book-clubs', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { name, description, privacy, category, maxMembers, guidelines } = req.body;
-      const userId = req.user?.id;
+      const userId = req.user.id;
       
       if (!name || !description) {
         return res.status(400).json({ error: 'Name and description are required' });
@@ -6908,10 +6743,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/book-clubs/:id/join', isAuthenticated, async (req: any, res) => {
+  app.post('/api/book-clubs/:id/join', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const clubId = parseInt(req.params.id);
-      const userId = req.user?.id;
+      const userId = req.user.id;
       
       const membership = await storage.joinBookClub(userId, clubId);
       res.json({ success: true, membership });
@@ -6927,10 +6762,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/book-clubs/:id/leave', isAuthenticated, async (req: any, res) => {
+  app.post('/api/book-clubs/:id/leave', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const clubId = parseInt(req.params.id);
-      const userId = req.user?.id;
+      const userId = req.user.id;
       
       await storage.leaveBookClub(userId, clubId);
       res.json({ success: true });
@@ -6941,9 +6776,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Book Clubs Statistics API - Real-time data for dashboard
-  app.get('/api/book-clubs/stats', isAuthenticated, async (req: any, res) => {
+  app.get('/api/book-clubs/stats', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = req.user?.id;
+      const userId = req.user.id;
       const stats = await storage.getBookClubsStats(userId);
       res.json(stats);
     } catch (error) {
@@ -6952,7 +6787,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/book-clubs/:id/members', isAuthenticated, async (req: any, res) => {
+  app.get('/api/book-clubs/:id/members', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const clubId = parseInt(req.params.id);
       
@@ -6964,7 +6799,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/book-clubs/:id/discussions', isAuthenticated, async (req: any, res) => {
+  app.get('/api/book-clubs/:id/discussions', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const clubId = parseInt(req.params.id);
       const { type } = req.query;
@@ -6977,11 +6812,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/book-clubs/:id/discussions', isAuthenticated, async (req: any, res) => {
+  app.post('/api/book-clubs/:id/discussions', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const clubId = parseInt(req.params.id);
       const { title, content, discussionType, chapterReference } = req.body;
-      const userId = req.user?.id;
+      const userId = req.user.id;
       
       if (!title || !content) {
         return res.status(400).json({ error: 'Title and content are required' });
@@ -7004,7 +6839,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/book-clubs/:id/events', isAuthenticated, async (req: any, res) => {
+  app.get('/api/book-clubs/:id/events', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const clubId = parseInt(req.params.id);
       const { upcoming } = req.query;
@@ -7017,11 +6852,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/book-clubs/:id/events', isAuthenticated, async (req: any, res) => {
+  app.post('/api/book-clubs/:id/events', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const clubId = parseInt(req.params.id);
       const { title, description, eventType, scheduledAt, duration, maxAttendees, meetingUrl } = req.body;
-      const userId = req.user?.id;
+      const userId = req.user.id;
       
       if (!title || !eventType || !scheduledAt) {
         return res.status(400).json({ error: 'Title, event type, and scheduled time are required' });
@@ -7047,11 +6882,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/book-clubs/:clubId/events/:eventId/rsvp', isAuthenticated, async (req: any, res) => {
+  app.post('/api/book-clubs/:clubId/events/:eventId/rsvp', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { clubId, eventId } = req.params;
       const { status } = req.body; // 'attending', 'maybe', 'not_attending'
-      const userId = req.user?.id;
+      const userId = req.user.id;
       
       if (!['attending', 'maybe', 'not_attending'].includes(status)) {
         return res.status(400).json({ error: 'Invalid RSVP status' });
@@ -7066,11 +6901,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Reading Progress API
-  app.post('/api/book-clubs/:id/progress', isAuthenticated, async (req: any, res) => {
+  app.post('/api/book-clubs/:id/progress', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const clubId = parseInt(req.params.id);
       const { progress } = req.body;
-      const userId = req.user?.id;
+      const userId = req.user.id;
       
       if (typeof progress !== 'number' || progress < 0 || progress > 100) {
         return res.status(400).json({ error: 'Progress must be a number between 0 and 100' });
@@ -7085,10 +6920,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Enhanced Routes: Get club analytics for admin users
-  app.get('/api/book-clubs/:id/analytics', isAuthenticated, async (req: any, res) => {
+  app.get('/api/book-clubs/:id/analytics', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const clubId = parseInt(req.params.id);
-      const userId = req.user?.id;
+      const userId = req.user.id;
       
       // Check if user is admin/moderator of the club
       const club = await storage.getBookClub(clubId, userId);
@@ -7105,12 +6940,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Route to get all user activities in book clubs
-  app.get('/api/book-clubs/activities', isAuthenticated, async (req: any, res) => {
+  app.get('/api/book-clubs/activities', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = req.user?.id;
+      const userId = req.user.id;
       const { limit = 50 } = req.query;
       
-      const activities = await storage.getUserBookClubActivities(userId, parseInt(limit));
+      const activities = await storage.getUserBookClubActivities(userId, parseInt(limit as string));
       res.json(activities);
     } catch (error) {
       console.error('Error fetching activities:', error);
@@ -7118,7 +6953,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/book-clubs/:id/discussion/:discussionId', isAuthenticated, async (req: any, res) => {
+  app.get('/api/book-clubs/:id/discussion/:discussionId', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const discussionId = parseInt(req.params.discussionId);
       
@@ -7134,11 +6969,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/book-clubs/:id/discussion/:discussionId/reply', isAuthenticated, async (req: any, res) => {
+  app.post('/api/book-clubs/:id/discussion/:discussionId/reply', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const discussionId = parseInt(req.params.discussionId);
       const { content, parentReplyId } = req.body;
-      const userId = req.user?.id;
+      const userId = req.user.id;
       
       if (!content) {
         return res.status(400).json({ error: 'Content is required' });
@@ -7161,11 +6996,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Book Clubs Enhanced Feature Routes Complete
 
-  app.post('/api/book-club-events/:eventId/rsvp', isAuthenticated, async (req: any, res) => {
+  app.post('/api/book-club-events/:eventId/rsvp', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const eventId = parseInt(req.params.eventId);
       const { status } = req.body;
-      const userId = req.user?.id;
+      const userId = req.user.id;
       
       if (!['attending', 'maybe', 'not_attending'].includes(status)) {
         return res.status(400).json({ error: 'Invalid RSVP status' });
@@ -7179,9 +7014,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/user/book-clubs', isAuthenticated, async (req: any, res) => {
+  app.get('/api/user/book-clubs', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = req.user?.id;
+      const userId = req.user.id;
       
       const userClubs = await storage.getUserBookClubs(userId);
       res.json(userClubs);
@@ -7192,7 +7027,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Initialize Family Book of Quotes club for Founding Members
-  app.post('/api/book-clubs/initialize-founding-club', isAuthenticated, async (req: any, res) => {
+  app.post('/api/book-clubs/initialize-founding-club', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const user = req.user;
       
@@ -7423,10 +7258,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/forum/posts/:postId/like', isAuthenticated, async (req: any, res) => {
+  app.post('/api/forum/posts/:postId/like', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { postId } = req.params;
-      const userId = req.user.id || req.user.id;
+      const userId = req.user.id;
       
       // In a real implementation, this would toggle the like in the database
       res.json({ success: true, message: 'Post liked successfully' });
@@ -7436,10 +7271,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/forum/replies/:replyId/like', isAuthenticated, async (req: any, res) => {
+  app.post('/api/forum/replies/:replyId/like', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { replyId } = req.params;
-      const userId = req.user.id || req.user.id;
+      const userId = req.user.id;
       
       // In a real implementation, this would toggle the like in the database
       res.json({ success: true, message: 'Reply liked successfully' });
@@ -7462,9 +7297,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Organization Author Management Routes
-  app.get('/api/organization/authors', isAuthenticated, async (req: any, res) => {
+  app.get('/api/organization/authors', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = req.user.id || req.user.id;
+      const userId = req.user.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -7477,9 +7312,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/organization/stats', isAuthenticated, async (req: any, res) => {
+  app.get('/api/organization/stats', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = req.user.id || req.user.id;
+      const userId = req.user.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -7492,9 +7327,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/organization/author-metrics', isAuthenticated, async (req: any, res) => {
+  app.get('/api/organization/author-metrics', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = req.user.id || req.user.id;
+      const userId = req.user.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -7507,9 +7342,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/organization/invite-author', isAuthenticated, async (req: any, res) => {
+  app.post('/api/organization/invite-author', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = req.user.id || req.user.id;
+      const userId = req.user.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -7523,9 +7358,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/organization/author-role', isAuthenticated, async (req: any, res) => {
+  app.patch('/api/organization/author-role', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = req.user.id || req.user.id;
+      const userId = req.user.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -7539,9 +7374,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/organization/authors/:authorId', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/organization/authors/:authorId', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = req.user.id || req.user.id;
+      const userId = req.user.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -7555,7 +7390,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/book-clubs/my-clubs', isAuthenticated, async (req, res) => {
+  app.get('/api/book-clubs/my-clubs', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const sampleMyClubs = [
         {
@@ -7616,14 +7451,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/book-clubs', isAuthenticated, async (req, res) => {
+  app.post('/api/book-clubs', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const newClub = {
         id: Date.now(),
         ...req.body,
         member_count: 1,
         created_at: new Date().toISOString(),
-        creator_id: (req.user as any)?.id,
+        creator_id: req.user.id,
         current_book: null,
         reading_schedule: null,
         status: "active",
@@ -7638,7 +7473,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/book-clubs/:id/join', isAuthenticated, async (req, res) => {
+  app.post('/api/book-clubs/:id/join', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const clubId = parseInt(req.params.id);
       res.json({ success: true, message: "Successfully joined book club" });
@@ -7649,12 +7484,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Platform Settings Management (Platform Owner Only)
-  app.get('/api/platform-settings', isAuthenticated, async (req: any, res) => {
+  app.get('/api/platform-settings', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
-      if (!user || !user.isPlatformAdmin) {
+      if (!user || user.platformRole !== 'platform_owner') {
         return res.status(403).json({ message: "Access denied. Platform admin required." });
       }
 
@@ -7667,12 +7502,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/platform-settings/:setting', isAuthenticated, async (req: any, res) => {
+  app.put('/api/platform-settings/:setting', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
-      if (!user || !user.isPlatformAdmin) {
+      if (!user || user.platformRole !== 'platform_owner') {
         return res.status(403).json({ message: "Access denied. Platform admin required." });
       }
 
@@ -7691,12 +7526,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/founding-members/limits', isAuthenticated, async (req: any, res) => {
+  app.get('/api/founding-members/limits', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
-      if (!user || !user.isPlatformAdmin) {
+      if (!user || user.platformRole !== 'platform_owner') {
         return res.status(403).json({ message: "Access denied. Platform admin required." });
       }
 
@@ -7716,9 +7551,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/users/founding-members', isAuthenticated, async (req: any, res) => {
+  app.get('/api/users/founding-members', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (!user || !user.isPlatformAdmin) {
@@ -7772,9 +7607,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin Role Management (Platform Owner Only)
-  app.post('/api/admin/assign-role', isAuthenticated, async (req: any, res) => {
+  app.post('/api/admin/assign-role', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (!user || !user.isPlatformAdmin) {
@@ -7804,9 +7639,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/admin/remove-role/:email', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/admin/remove-role/:email', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (!user || !user.isPlatformAdmin) {
@@ -7831,9 +7666,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/users', isAuthenticated, async (req: any, res) => {
+  app.get('/api/admin/users', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (!user || !user.isPlatformAdmin) {
@@ -7849,9 +7684,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Platform Owner Analytics (Advanced Analytics)
-  app.get('/api/platform-owner/analytics', isAuthenticated, async (req: any, res) => {
+  app.get('/api/platform-owner/analytics', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (!user || !user.isPlatformAdmin) {
@@ -7921,9 +7756,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Featuring Now API endpoints
-  app.get('/api/community-stats', isAuthenticated, async (req, res) => {
+  app.get('/api/community-stats', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       // Check if user is a founding member for access to collaborative content
@@ -7977,9 +7812,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/featured-content', isAuthenticated, async (req, res) => {
+  app.get('/api/featured-content', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       // Check if user is a founding member
@@ -8018,9 +7853,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/recent-contributions', isAuthenticated, async (req, res) => {
+  app.get('/api/recent-contributions', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       // Check if user is a founding member
@@ -8072,17 +7907,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/book-clubs/:id/leave', isAuthenticated, async (req, res) => {
-    try {
-      const clubId = parseInt(req.params.id);
-      res.json({ success: true, message: "Successfully left book club" });
-    } catch (error) {
-      console.error('Error leaving book club:', error);
-      res.status(500).json({ error: 'Failed to leave book club' });
-    }
-  });
 
-  app.get('/api/book-clubs/:id/members', isAuthenticated, async (req, res) => {
+  app.get('/api/book-clubs/:id/members', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const sampleMembers = [
         {
@@ -8123,50 +7949,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/book-clubs/:id/discussions', isAuthenticated, async (req, res) => {
-    try {
-      const sampleDiscussions = [
-        {
-          id: 1,
-          club_id: parseInt(req.params.id),
-          title: "Character Analysis: Elizabeth Bennet's Development",
-          content: "I found Elizabeth's character arc fascinating in the first few chapters. Her initial prejudice against Darcy really sets up the entire narrative...",
-          author: {
-            id: "user456",
-            username: "LiteraryMind",
-            profile_image_url: "/avatars/user2.jpg"
-          },
-          created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-          replies_count: 12,
-          likes_count: 8,
-          is_pinned: true,
-          chapter_reference: 3
-        },
-        {
-          id: 2,
-          club_id: parseInt(req.params.id),
-          title: "Themes of Social Class in Regency England",
-          content: "The way Austen weaves social commentary into the romance is brilliant. The class distinctions really drive the conflict...",
-          author: {
-            id: "user789",
-            username: "PageTurner",
-            profile_image_url: "/avatars/user3.jpg"
-          },
-          created_at: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-          replies_count: 7,
-          likes_count: 15,
-          is_pinned: false,
-          chapter_reference: 5
-        }
-      ];
-      res.json(sampleDiscussions);
-    } catch (error) {
-      console.error('Error fetching discussions:', error);
-      res.status(500).json({ error: 'Failed to fetch discussions' });
-    }
-  });
 
-  app.get('/api/book-clubs/:id/events', isAuthenticated, async (req, res) => {
+  app.get('/api/book-clubs/:id/events', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const sampleEvents = [
         {
@@ -8216,7 +8000,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/my-reading-progress', isAuthenticated, async (req: any, res) => {
+  app.get('/api/my-reading-progress', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const userId = req.user.id;
       const progress = await storage.getUserReadingProgress(userId);
@@ -8241,17 +8025,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/live-sessions', isAuthenticated, async (req: any, res) => {
+  app.post('/api/live-sessions', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      let userId;
-      if (req.user?.id) {
-        userId = req.user.id;
-      } else if (req.user?.id) {
-        userId = req.user.id;
-      } else {
-        return res.status(401).json({ message: "Unauthorized" });
-      }
-
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       if (!user?.isAuthor) {
         return res.status(403).json({ message: "Only authors can create live sessions" });
@@ -8275,17 +8051,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/live-sessions/:id', isAuthenticated, async (req: any, res) => {
+  app.put('/api/live-sessions/:id', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const sessionId = parseInt(req.params.id);
-      let userId;
-      if (req.user?.id) {
-        userId = req.user.id;
-      } else if (req.user?.id) {
-        userId = req.user.id;
-      } else {
-        return res.status(401).json({ message: "Unauthorized" });
-      }
+      const userId = req.user.id;
 
       // Check if user owns this session
       const sessions = await storage.getLiveSessions(userId);
@@ -8309,17 +8078,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/live-sessions/:id', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/live-sessions/:id', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const sessionId = parseInt(req.params.id);
-      let userId;
-      if (req.user?.id) {
-        userId = req.user.id;
-      } else if (req.user?.id) {
-        userId = req.user.id;
-      } else {
-        return res.status(401).json({ message: "Unauthorized" });
-      }
+      const userId = req.user.id;
 
       // Check if user owns this session
       const sessions = await storage.getLiveSessions(userId);
@@ -8337,17 +8099,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/live-sessions/:id/join', isAuthenticated, async (req: any, res) => {
+  app.post('/api/live-sessions/:id/join', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const sessionId = parseInt(req.params.id);
-      let userId;
-      if (req.user?.id) {
-        userId = req.user.id;
-      } else if (req.user?.id) {
-        userId = req.user.id;
-      } else {
-        return res.status(401).json({ message: "Unauthorized" });
-      }
+      const userId = req.user.id;
 
       // Get session details
       const sessions = await storage.getLiveSessions();
@@ -8404,9 +8159,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Platform Analytics API Endpoints
-  app.get('/api/analytics/user-growth', isAuthenticated, async (req: any, res) => {
+  app.get('/api/analytics/user-growth', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = await storage.getUser(req.user.id || req.user.id);
+      const user = await storage.getUser(req.user.id);
       if (!user?.isPlatformAdmin) {
         return res.status(403).json({ message: "Admin access required" });
       }
@@ -8420,9 +8175,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/analytics/content-metrics', isAuthenticated, async (req: any, res) => {
+  app.get('/api/analytics/content-metrics', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = await storage.getUser(req.user.id || req.user.id);
+      const user = await storage.getUser(req.user.id);
       if (!user?.isPlatformAdmin) {
         return res.status(403).json({ message: "Admin access required" });
       }
@@ -8435,9 +8190,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/analytics/engagement-metrics', isAuthenticated, async (req: any, res) => {
+  app.get('/api/analytics/engagement-metrics', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = await storage.getUser(req.user.id || req.user.id);
+      const user = await storage.getUser(req.user.id);
       if (!user?.isPlatformAdmin) {
         return res.status(403).json({ message: "Admin access required" });
       }
@@ -8450,9 +8205,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/analytics/platform-health', isAuthenticated, async (req: any, res) => {
+  app.get('/api/analytics/platform-health', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = await storage.getUser(req.user.id || req.user.id);
+      const user = await storage.getUser(req.user.id);
       if (!user?.isPlatformAdmin) {
         return res.status(403).json({ message: "Admin access required" });
       }
@@ -8466,7 +8221,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Content Authenticity & Validation API Endpoints
-  app.post('/api/content/validate', isAuthenticated, async (req: any, res) => {
+  app.post('/api/content/validate', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { contentId, contentType } = req.body;
       
@@ -8482,9 +8237,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/analytics/community-content', isAuthenticated, async (req: any, res) => {
+  app.get('/api/analytics/community-content', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = await storage.getUser(req.user.id || req.user.id);
+      const user = await storage.getUser(req.user.id);
       if (!user?.isPlatformAdmin) {
         return res.status(403).json({ message: "Admin access required" });
       }
@@ -8497,9 +8252,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/analytics/content-quality', isAuthenticated, async (req: any, res) => {
+  app.get('/api/analytics/content-quality', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = await storage.getUser(req.user.id || req.user.id);
+      const user = await storage.getUser(req.user.id);
       if (!user?.isPlatformAdmin) {
         return res.status(403).json({ message: "Admin access required" });
       }
@@ -8512,10 +8267,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/content/flag', isAuthenticated, async (req: any, res) => {
+  app.post('/api/content/flag', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { contentId, contentType, reason } = req.body;
-      const reporterId = req.user.id || req.user.id;
+      const reporterId = req.user.id;
       
       if (!contentId || !contentType || !reason) {
         return res.status(400).json({ message: "Content ID, type, and reason are required" });
@@ -8529,10 +8284,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/content/verify', isAuthenticated, async (req: any, res) => {
+  app.post('/api/content/verify', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { contentId, contentType } = req.body;
-      const verifierId = req.user.id || req.user.id;
+      const verifierId = req.user.id;
       
       const user = await storage.getUser(verifierId);
       if (!user?.isPlatformAdmin) {
@@ -8552,10 +8307,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // AI Chat endpoint (mock implementation)
-  app.post('/api/ai-chat', isAuthenticated, async (req: Request, res: Response) => {
+  app.post('/api/ai-chat', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { question, bookId } = req.body;
-      const userId = (req as any).user.id;
+      const userId = req.user.id;
       
       // Verify user owns the book
       if (bookId) {
@@ -8592,9 +8347,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Enhanced AI endpoints for document analysis
-  app.post('/api/ai/analyze-document', isAuthenticated, async (req: Request, res: Response) => {
+  app.post('/api/ai/analyze-document', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const { content, analysisType, genre, targetWordCount, existingCharacters } = req.body;
 
       if (!userId) {
@@ -8630,9 +8385,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/ai/writing-assistance', isAuthenticated, async (req: Request, res: Response) => {
+  app.post('/api/ai/writing-assistance', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const { text, assistanceType, context, genre, targetAudience } = req.body;
 
       if (!userId) {
@@ -8668,9 +8423,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/ai/generate-content', isAuthenticated, async (req: any, res) => {
+  app.post('/api/ai/generate-content', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const { 
         draftText, 
         expansionType, 
@@ -8719,9 +8474,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/ai/generate-book', isAuthenticated, async (req: any, res) => {
+  app.post('/api/ai/generate-book', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const { 
         prompt,
         genre,
@@ -8787,9 +8542,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // AI Conversations endpoints
-  app.post('/api/ai/conversations', isAuthenticated, async (req: any, res) => {
+  app.post('/api/ai/conversations', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -8810,9 +8565,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/ai/conversations/:conversationId/messages', isAuthenticated, async (req: any, res) => {
+  app.post('/api/ai/conversations/:conversationId/messages', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const conversationId = parseInt(req.params.conversationId);
       
       if (!userId) {
@@ -8860,9 +8615,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/ai/conversations', isAuthenticated, async (req: any, res) => {
+  app.get('/api/ai/conversations', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -8875,9 +8630,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/ai/messages/:conversationId', isAuthenticated, async (req: any, res) => {
+  app.get('/api/ai/messages/:conversationId', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const conversationId = parseInt(req.params.conversationId);
       
       if (!userId) {
@@ -8892,9 +8647,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/ai/usage-stats', isAuthenticated, async (req: Request, res: Response) => {
+  app.get('/api/ai/usage-stats', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -8907,9 +8662,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/ai/providers', isAuthenticated, async (req: Request, res: Response) => {
+  app.get('/api/ai/providers', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
 
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
@@ -8944,9 +8699,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/ai/configure', isAuthenticated, async (req: Request, res: Response) => {
+  app.post('/api/ai/configure', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const { openaiKey, anthropicKey } = req.body;
 
       if (!userId) {
@@ -8984,10 +8739,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // ===============================
 
   // Get motivation dashboard data
-  app.get('/api/motivation/dashboard', isAuthenticated, async (req: any, res) => {
+  app.get('/api/motivation/dashboard', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = req.user as any;
-      const userId = user?.id || user?.id || user?.sub;
+      const user = req.user;
+      const userId = user.id;
       
       console.log('Motivation dashboard - User object:', user);
       console.log('Motivation dashboard - Extracted userId:', userId);
@@ -9091,9 +8846,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get user's writing goals
-  app.get('/api/motivation/goals', isAuthenticated, async (req: any, res) => {
+  app.get('/api/motivation/goals', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -9108,9 +8863,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Seed sample writing data endpoint
-  app.post("/api/seed-writing-data", isAuthenticated, async (req: any, res) => {
+  app.post("/api/seed-writing-data", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
@@ -9194,10 +8949,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get mood entries for a date range
-  app.get('/api/writing/mood-entries', isAuthenticated, async (req: any, res) => {
+  app.get('/api/writing/mood-entries', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = req.user as any;
-      const userId = user?.id || user?.id || user?.sub;
+      const user = req.user;
+      const userId = user.id;
       
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
@@ -9435,29 +9190,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Delete a book
-  app.delete('/api/books/:bookId', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/books/:bookId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       // Handle both OAuth and email/password sessions
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       console.log('DELETE book request - User:', req.user, 'UserId:', userId);
       if (!userId) {
-        return res.status(401).json({ message: "Unauthorized" });
+        return res.status(401).json({ success: false, error: { code: 'UNAUTHENTICATED', message: "User not properly authenticated" } });
       }
 
       const bookId = parseInt(req.params.bookId);
       
       if (!bookId || isNaN(bookId)) {
-        return res.status(400).json({ message: "Invalid book ID" });
+        return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: "Invalid book ID" } });
       }
 
       // Check if the book exists and belongs to the user
       const book = await storage.getBook(bookId);
       if (!book) {
-        return res.status(404).json({ message: "Book not found" });
+        return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: "Book not found" } });
       }
 
-      if (book.authorUserId !== userId && !req.user.isPlatformAdmin) {
-        return res.status(403).json({ message: "Not authorized to delete this book" });
+      if (book.authorUserId !== userId && req.user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: "Not authorized to delete this book" } });
       }
 
       // Delete the book
@@ -10173,7 +9928,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.id;
       const { targetTier, billingCycle, prorationPreview = false } = req.body;
       
-      const user = await storage.getUserById(userId);
+      const user = await storage.getUser(userId);
       if (!user) {
         return res.status(404).json({ error: 'User not found' });
       }
@@ -10240,7 +9995,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.id;
       const { targetTier, billingCycle } = req.body;
       
-      const user = await storage.getUserById(userId);
+      const user = await storage.getUser(userId);
       if (!user) {
         return res.status(404).json({ error: 'User not found' });
       }
@@ -10431,7 +10186,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { paymentMethodId } = req.body;
       
       // Update default payment method in Stripe
-      const user = await storage.getUserById(userId);
+      const user = await storage.getUser(userId);
       if (user?.stripeCustomerId) {
         await stripe.customers.update(user.stripeCustomerId, {
           invoice_settings: {
@@ -10560,7 +10315,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Stripe subscription payment routes
-  app.post('/api/stripe/create-subscription', isAuthenticated, async (req: any, res) => {
+  app.post('/api/stripe/create-subscription', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const userId = req.user.id;
       const user = await storage.getUser(userId);
@@ -10661,7 +10416,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/stripe/cancel-subscription', isAuthenticated, async (req: any, res) => {
+  app.post('/api/stripe/cancel-subscription', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const userId = req.user.id;
       const subscription = await storage.getUserSubscription(userId);
@@ -10750,9 +10505,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // ===============================
 
   // Get reading analytics dashboard data
-  app.get('/api/reading/analytics', isAuthenticated, async (req, res) => {
+  app.get('/api/reading/analytics', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any).id;
+      const userId = req.user.id;
       const analytics = await readingDashboardService.getReadingAnalytics(userId);
       res.json(analytics);
     } catch (error) {
@@ -10762,9 +10517,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get reading goals
-  app.get('/api/reading/goals', isAuthenticated, async (req, res) => {
+  app.get('/api/reading/goals', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any).id;
+      const userId = req.user.id;
       const goals = await readingDashboardService.getReadingGoals(userId);
       res.json(goals);
     } catch (error) {
@@ -10774,9 +10529,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create reading goal
-  app.post('/api/reading/goals', isAuthenticated, async (req, res) => {
+  app.post('/api/reading/goals', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any).id;
+      const userId = req.user.id;
       const goalData = req.body;
       const newGoal = await readingDashboardService.createReadingGoal(userId, goalData);
       
@@ -10788,9 +10543,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Record reading session
-  app.post('/api/reading/sessions', isAuthenticated, async (req, res) => {
+  app.post('/api/reading/sessions', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any).id;
+      const userId = req.user.id;
       const sessionData = req.body;
       const session = await readingDashboardService.recordReadingSession(userId, sessionData);
       
@@ -10804,9 +10559,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
   // Get reading achievements
-  app.get('/api/reading/achievements', isAuthenticated, async (req, res) => {
+  app.get('/api/reading/achievements', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any).id;
+      const userId = req.user.id;
       const achievements = await readingDashboardService.getReadingAchievements(userId);
       res.json(achievements);
     } catch (error) {
@@ -10818,9 +10573,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // === ADVANCED GAMIFICATION SYSTEM API ENDPOINTS ===
 
   // Mood-based achievement tracking
-  app.post('/api/gamification/reading-mood', isAuthenticated, async (req, res) => {
+  app.post('/api/gamification/reading-mood', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req as any).user.claims.sub;
+      const userId = req.user.id;
       const { sessionId, mood, intensity, context, bookId, chapterId, pageNumber, quote } = req.body;
       
       const { enhancedReadingAchievementService } = await import('./enhanced-reading-achievement-service');
@@ -10835,9 +10590,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/gamification/mood-achievements', isAuthenticated, async (req, res) => {
+  app.get('/api/gamification/mood-achievements', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req as any).user.claims.sub;
+      const userId = req.user.id;
       const { enhancedReadingAchievementService } = await import('./enhanced-reading-achievement-service');
       const recommendations = await enhancedReadingAchievementService.getMoodAchievementRecommendations(userId);
       res.json(recommendations);
@@ -10848,9 +10603,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Reading companion matching
-  app.get('/api/gamification/reading-companions', isAuthenticated, async (req, res) => {
+  app.get('/api/gamification/reading-companions', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req as any).user.claims.sub;
+      const userId = req.user.id;
       const { enhancedReadingAchievementService } = await import('./enhanced-reading-achievement-service');
       const companions = await enhancedReadingAchievementService.findReadingCompanions(userId);
       res.json({ companions });
@@ -10861,9 +10616,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Writing accountability partnerships
-  app.get('/api/gamification/writing-partners', isAuthenticated, async (req, res) => {
+  app.get('/api/gamification/writing-partners', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req as any).user.claims.sub;
+      const userId = req.user.id;
       const { writingAccountabilityService } = await import('./writing-accountability-service');
       const partners = await writingAccountabilityService.findWritingPartners(userId);
       res.json({ partners });
@@ -10873,9 +10628,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/gamification/partnerships', isAuthenticated, async (req, res) => {
+  app.post('/api/gamification/partnerships', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req as any).user.claims.sub;
+      const userId = req.user.id;
       const { partnerId, partnershipType, goals } = req.body;
       const { writingAccountabilityService } = await import('./writing-accountability-service');
       const partnership = await writingAccountabilityService.createPartnership(userId, partnerId, partnershipType, goals);
@@ -10886,9 +10641,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/gamification/partnerships', isAuthenticated, async (req, res) => {
+  app.get('/api/gamification/partnerships', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req as any).user.claims.sub;
+      const userId = req.user.id;
       const { writingAccountabilityService } = await import('./writing-accountability-service');
       const partnerships = await writingAccountabilityService.getUserPartnerships(userId);
       res.json({ partnerships });
@@ -10898,9 +10653,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/gamification/partnerships/:partnershipId/checkin', isAuthenticated, async (req, res) => {
+  app.post('/api/gamification/partnerships/:partnershipId/checkin', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req as any).user.claims.sub;
+      const userId = req.user.id;
       const { partnershipId } = req.params;
       const checkInData = req.body;
       const { writingAccountabilityService } = await import('./writing-accountability-service');
@@ -10913,9 +10668,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Predictive analytics
-  app.get('/api/gamification/predictions/achievements', isAuthenticated, async (req, res) => {
+  app.get('/api/gamification/predictions/achievements', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req as any).user.claims.sub;
+      const userId = req.user.id;
       const { predictiveAchievementAnalytics } = await import('./predictive-achievement-analytics');
       const predictions = await predictiveAchievementAnalytics.generateAchievementPredictions(userId);
       res.json({ predictions });
@@ -10925,9 +10680,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/gamification/predictions/goals/:goalId', isAuthenticated, async (req, res) => {
+  app.get('/api/gamification/predictions/goals/:goalId', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req as any).user.claims.sub;
+      const userId = req.user.id;
       const { goalId } = req.params;
       const { goalType = 'writing' } = req.query;
       const { predictiveAchievementAnalytics } = await import('./predictive-achievement-analytics');
@@ -10940,9 +10695,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Social achievement sharing
-  app.post('/api/gamification/share/book-clubs', isAuthenticated, async (req, res) => {
+  app.post('/api/gamification/share/book-clubs', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req as any).user.claims.sub;
+      const userId = req.user.id;
       const { achievementId, bookClubIds, celebrationMessage } = req.body;
       const { socialAchievementSharingService } = await import('./social-achievement-sharing-service');
       const share = await socialAchievementSharingService.shareAchievementWithBookClubs(
@@ -10955,9 +10710,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/gamification/share/partners', isAuthenticated, async (req, res) => {
+  app.post('/api/gamification/share/partners', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req as any).user.claims.sub;
+      const userId = req.user.id;
       const { achievementId, celebrationMessage } = req.body;
       const { socialAchievementSharingService } = await import('./social-achievement-sharing-service');
       const share = await socialAchievementSharingService.shareAchievementWithPartners(userId, achievementId, celebrationMessage);
@@ -10968,7 +10723,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/gamification/celebrations/book-club', isAuthenticated, async (req, res) => {
+  app.post('/api/gamification/celebrations/book-club', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { bookClubId, milestoneType, participantsData } = req.body;
       const { socialAchievementSharingService } = await import('./social-achievement-sharing-service');
@@ -10983,9 +10738,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Cross-platform notifications
-  app.post('/api/gamification/notifications/achievement', isAuthenticated, async (req, res) => {
+  app.post('/api/gamification/notifications/achievement', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req as any).user.claims.sub;
+      const userId = req.user.id;
       const { achievementData, options } = req.body;
       const { crossPlatformAchievementNotifications } = await import('./cross-platform-achievement-notifications');
       const notification = await crossPlatformAchievementNotifications.sendAchievementNotification(
@@ -10998,9 +10753,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/gamification/notifications/milestone', isAuthenticated, async (req, res) => {
+  app.post('/api/gamification/notifications/milestone', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req as any).user.claims.sub;
+      const userId = req.user.id;
       const { milestoneData } = req.body;
       const { crossPlatformAchievementNotifications } = await import('./cross-platform-achievement-notifications');
       await crossPlatformAchievementNotifications.sendMilestoneNotification(userId, milestoneData);
@@ -11051,9 +10806,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get reading achievement stats
-  app.get('/api/reading/achievement-stats', isAuthenticated, async (req, res) => {
+  app.get('/api/reading/achievement-stats', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any).id;
+      const userId = req.user.id;
       const stats = await readingDashboardService.getAchievementStats(userId);
       res.json(stats);
     } catch (error) {
@@ -11063,9 +10818,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Writing Progress Tracking Endpoints for Author Tier Notifications
-  app.post('/api/writing/track-progress', isAuthenticated, async (req, res) => {
+  app.post('/api/writing/track-progress', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any).id;
+      const userId = req.user.id;
       const { wordsWritten, chaptersCompleted, sessionDuration } = req.body;
 
       // Record today's writing progress
@@ -11116,12 +10871,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/writing/progress-summary/:userId', isAuthenticated, async (req, res) => {
+  app.get('/api/writing/progress-summary/:userId', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const userId = req.params.userId;
       
       // Verify user can access this data
-      if (req.user && ((req.user as any).id !== userId && (req.user as any).platformRole !== 'platform_owner')) {
+      if (req.user && (req.user.id !== userId && req.user.platformRole !== 'platform_owner')) {
         return res.status(403).json({ error: 'Access denied' });
       }
 
@@ -11191,9 +10946,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/writing/goals', isAuthenticated, async (req, res) => {
+  app.post('/api/writing/goals', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any).id;
+      const userId = req.user.id;
       const { title, description, type, targetValue, targetDate, priority, category } = req.body;
 
       const newGoal = await db
@@ -11218,12 +10973,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/writing/goals/:userId', isAuthenticated, async (req, res) => {
+  app.get('/api/writing/goals/:userId', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const userId = req.params.userId;
       
       // Verify user can access this data  
-      if ((req.user as any).id !== userId && (req.user as any).platformRole !== 'platform_owner') {
+      if (req.user.id !== userId && req.user.platformRole !== 'platform_owner') {
         return res.status(403).json({ error: 'Access denied' });
       }
 
@@ -11241,12 +10996,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Manual trigger for weekly progress summaries (testing/admin)
-  app.post('/api/writing/send-weekly-summary/:userId', isAuthenticated, async (req, res) => {
+  app.post('/api/writing/send-weekly-summary/:userId', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const userId = req.params.userId;
       
       // Only platform owners can trigger summaries for other users
-      if ((req.user as any).id !== userId && (req.user as any).platformRole !== 'platform_owner') {
+      if (req.user.id !== userId && req.user.platformRole !== 'platform_owner') {
         return res.status(403).json({ error: 'Access denied' });
       }
 
@@ -11260,10 +11015,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Generate weekly summaries for all eligible users (scheduled task)
-  app.post('/api/writing/send-all-weekly-summaries', isAuthenticated, async (req, res) => {
+  app.post('/api/writing/send-all-weekly-summaries', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       // Only platform owners can trigger bulk summaries
-      if ((req.user as any).platformRole !== 'platform_owner') {
+      if (req.user.platformRole !== 'platform_owner') {
         return res.status(403).json({ error: 'Access denied' });
       }
 
@@ -11292,9 +11047,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Author notification settings endpoints
-  app.get('/api/author/notification-settings', isAuthenticated, async (req, res) => {
+  app.get('/api/author/notification-settings', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any).id;
+      const userId = req.user.id;
       let settings = await storage.getAuthorNotificationSettings(userId);
       
       // Create default settings if none exist
@@ -11327,9 +11082,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/author/notification-settings', isAuthenticated, async (req, res) => {
+  app.put('/api/author/notification-settings', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any).id;
+      const userId = req.user.id;
       const updates = req.body;
       
       // Ensure user owns these settings
@@ -11347,13 +11102,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Test milestone achievements (testing/admin)
-  app.post('/api/writing/test-milestone/:userId', isAuthenticated, async (req, res) => {
+  app.post('/api/writing/test-milestone/:userId', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const userId = req.params.userId;
       const { wordCount } = req.body;
       
       // Only platform owners can trigger milestone tests for other users
-      if ((req.user as any).id !== userId && (req.user as any).platformRole !== 'platform_owner') {
+      if (req.user.id !== userId && req.user.platformRole !== 'platform_owner') {
         return res.status(403).json({ error: 'Access denied' });
       }
 
@@ -11380,9 +11135,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Self-Publishing Author Sales Analytics Endpoints
-  app.post('/api/sales/track-sale', isAuthenticated, async (req, res) => {
+  app.post('/api/sales/track-sale', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any).id;
+      const userId = req.user.id;
       const { bookId, saleAmount, platform, currency, royaltyRate } = req.body;
 
       const today = new Date();
@@ -11439,12 +11194,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/sales/analytics/:userId', isAuthenticated, async (req, res) => {
+  app.get('/api/sales/analytics/:userId', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const userId = req.params.userId;
       
       // Verify user can access this data
-      if ((req.user as any).id !== userId && (req.user as any).platformRole !== 'platform_owner') {
+      if (req.user.id !== userId && req.user.platformRole !== 'platform_owner') {
         return res.status(403).json({ error: 'Access denied' });
       }
 
@@ -11494,12 +11249,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/sales/send-weekly-report/:userId', isAuthenticated, async (req, res) => {
+  app.post('/api/sales/send-weekly-report/:userId', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const userId = req.params.userId;
       
       // Only platform owners can trigger reports for other users
-      if ((req.user as any).id !== userId && (req.user as any).platformRole !== 'platform_owner') {
+      if (req.user.id !== userId && req.user.platformRole !== 'platform_owner') {
         return res.status(403).json({ error: 'Access denied' });
       }
 
@@ -11511,12 +11266,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/sales/market-intelligence/:userId', isAuthenticated, async (req, res) => {
+  app.get('/api/sales/market-intelligence/:userId', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const userId = req.params.userId;
       
       // Verify user can access this data
-      if ((req.user as any).id !== userId && (req.user as any).platformRole !== 'platform_owner') {
+      if (req.user.id !== userId && req.user.platformRole !== 'platform_owner') {
         return res.status(403).json({ error: 'Access denied' });
       }
 
@@ -11558,9 +11313,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Record reading mood
-  app.post('/api/reading/mood', isAuthenticated, async (req, res) => {
+  app.post('/api/reading/mood', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any).id;
+      const userId = req.user.id;
       const { moodLevel, energyLevel, focusLevel, readingContext } = req.body;
       
       const moodData = {
@@ -11581,9 +11336,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Record writing mood
-  app.post('/api/writing/mood', isAuthenticated, async (req, res) => {
+  app.post('/api/writing/mood', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any).id;
+      const userId = req.user.id;
       const { mood, energy, motivation, notes } = req.body;
       
       const moodData = {
@@ -11604,9 +11359,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get writing mood history
-  app.get('/api/writing/mood-history', isAuthenticated, async (req, res) => {
+  app.get('/api/writing/mood-history', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any).id;
+      const userId = req.user.id;
       const limit = parseInt(req.query.limit as string) || 30;
       
       const moodHistory = await db
@@ -11624,9 +11379,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get writing mood entries (for specific date)
-  app.get('/api/writing/mood-entries', isAuthenticated, async (req, res) => {
+  app.get('/api/writing/mood-entries', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any).id;
+      const userId = req.user.id;
       const { date } = req.query;
       
       if (date) {
@@ -11658,64 +11413,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Create or update writing mood entry
-  app.post('/api/writing/mood-entries', isAuthenticated, async (req, res) => {
-    try {
-      const userId = (req.user as any)?.id as string;
-      const { mood, energy, motivation, notes, date } = req.body;
-      
-      const moodData = {
-        userId,
-        date: date || new Date().toISOString().split('T')[0],
-        mood: mood || 3,
-        energy: energy || 3,
-        motivation: motivation || 3,
-        notes: notes || null
-      };
-      
-      // Check if entry exists for this date
-      const existingEntry = await db
-        .select()
-        .from(writingMoodEntries)
-        .where(and(
-          eq(writingMoodEntries.userId, userId),
-          eq(writingMoodEntries.date, moodData.date)
-        ))
-        .limit(1);
-      
-      let result;
-      if (existingEntry.length > 0) {
-        // Update existing entry
-        [result] = await db
-          .update(writingMoodEntries)
-          .set({
-            mood: moodData.mood,
-            energy: moodData.energy,
-            motivation: moodData.motivation,
-            notes: moodData.notes,
-            updatedAt: new Date()
-          })
-          .where(eq(writingMoodEntries.id, existingEntry[0].id))
-          .returning();
-      } else {
-        // Create new entry
-        [result] = await db
-          .insert(writingMoodEntries)
-          .values(moodData)
-          .returning();
-      }
-      
-      res.json(result);
-    } catch (error) {
-      console.error('Error creating/updating writing mood entry:', error);
-      res.status(500).json({ message: 'Failed to save writing mood entry' });
-    }
-  });
 
   // Get reading trends
-  app.get('/api/reading/trends', isAuthenticated, async (req, res) => {
+  app.get('/api/reading/trends', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id as string;
+      const userId = req.user.id;
       const trends = await readingDashboardService.getReadingTrends(userId);
       res.json(trends);
     } catch (error) {
@@ -11809,9 +11511,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const publishingService = new PublishingEcosystemService(storage);
 
   // Traditional Publisher Organization Management
-  app.post('/api/publishing/publisher/organizations', isAuthenticated, async (req: Request, res: Response) => {
+  app.post('/api/publishing/publisher/organizations', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const user = getAuthenticatedUser(req);
+      const user = req.user;
       if (!user) return res.status(401).json({ success: false, error: 'Unauthorized' });
       
       const result = await publishingService.createPublisherOrganization({
@@ -11824,7 +11526,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/publishing/publisher/organizations/:id/dashboard', isAuthenticated, async (req: Request, res: Response) => {
+  app.get('/api/publishing/publisher/organizations/:id/dashboard', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const organizationId = parseInt(req.params.id);
       const result = await publishingService.getPublisherDashboard(organizationId);
@@ -11835,9 +11537,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Self-Publishing Project Management
-  app.post('/api/publishing/self-publishing/projects', isAuthenticated, async (req: Request, res: Response) => {
+  app.post('/api/publishing/self-publishing/projects', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const user = getAuthenticatedUser(req);
+      const user = req.user;
       if (!user) return res.status(401).json({ success: false, error: 'Unauthorized' });
       
       const projectData = {
@@ -11853,7 +11555,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Publishing Analytics
-  app.get('/api/publishing/analytics/:userId', isAuthenticated, async (req: Request, res: Response) => {
+  app.get('/api/publishing/analytics/:userId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { userId } = req.params;
       const timeframe = (req.query.timeframe as string) || 'month';
@@ -11865,7 +11567,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Market Intelligence
-  app.get('/api/publishing/market-intelligence/:genre', isAuthenticated, async (req: Request, res: Response) => {
+  app.get('/api/publishing/market-intelligence/:genre', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { genre } = req.params;
       const { subgenre } = req.query;
@@ -11877,7 +11579,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Pricing Optimization
-  app.post('/api/publishing/pricing/:bookId', isAuthenticated, async (req: Request, res: Response) => {
+  app.post('/api/publishing/pricing/:bookId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const bookId = parseInt(req.params.bookId);
       const { currentPrice, genre } = req.body;
@@ -11889,7 +11591,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Business Plan Generation
-  app.post('/api/publishing/business-plan/:userId', isAuthenticated, async (req: Request, res: Response) => {
+  app.post('/api/publishing/business-plan/:userId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { userId } = req.params;
       const { goals } = req.body;
@@ -11917,11 +11619,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // ===============================
 
   // Get comprehensive analytics dashboard data
-  app.get('/api/analytics/comprehensive', isAuthenticated, async (req: any, res) => {
+  app.get('/api/analytics/comprehensive', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       // Check admin access
-      const user = req.user as any;
-      const userId = user?.id || user?.id;
+      const userId = req.user.id;
       const dbUser = await storage.getUser(userId);
       
       if (!dbUser?.isPlatformAdmin) {
@@ -12040,7 +11741,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get comprehensive dashboard analytics
-  app.get('/api/analytics/dashboard', isAuthenticated, async (req: any, res) => {
+  app.get('/api/analytics/dashboard', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { timeRange = '30d', viewType = 'overview' } = req.query;
       
@@ -12060,7 +11761,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get platform-wide metrics
-  app.get('/api/analytics/platform-metrics', isAuthenticated, async (req: any, res) => {
+  app.get('/api/analytics/platform-metrics', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { timeRange = '30d' } = req.query;
       
@@ -12097,7 +11798,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get user engagement analytics
-  app.get('/api/analytics/user-engagement', isAuthenticated, async (req: any, res) => {
+  app.get('/api/analytics/user-engagement', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { timeRange = '30d' } = req.query;
       
@@ -12110,7 +11811,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get revenue analytics
-  app.get('/api/analytics/revenue', isAuthenticated, async (req: any, res) => {
+  app.get('/api/analytics/revenue', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { timeRange = '30d' } = req.query;
       
@@ -12161,7 +11862,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get content performance metrics
-  app.get('/api/analytics/content-metrics', isAuthenticated, async (req: any, res) => {
+  app.get('/api/analytics/content-metrics', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { timeRange = '30d' } = req.query;
       
@@ -12174,7 +11875,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get AI usage analytics
-  app.get('/api/analytics/ai-usage', isAuthenticated, async (req: Request, res: Response) => {
+  app.get('/api/analytics/ai-usage', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { timeRange = '30d' } = req.query;
       
@@ -12216,7 +11917,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get real-time analytics summary
-  app.get('/api/analytics/realtime', isAuthenticated, async (req: Request, res: Response) => {
+  app.get('/api/analytics/realtime', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const realtime = {
         activeUsers: 1247,
@@ -12254,7 +11955,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Export analytics data
-  app.post('/api/analytics/export', isAuthenticated, async (req: any, res) => {
+  app.post('/api/analytics/export', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { timeRange, metrics, format } = req.body;
       
@@ -12279,14 +11980,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // ===============================
 
   // Get all photo books for the authenticated user
-  app.get('/api/photo-books', isAuthenticated, async (req: any, res) => {
+  app.get('/api/photo-books', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       
-      if (!userId) {
-        return res.status(401).json({ message: "User not authenticated" });
-      }
-
       // Check user access - only readers and authors can access photo books
       const user = await storage.getUser(userId);
       if (!user) {
@@ -12363,15 +12060,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create a new photo book
-  app.post('/api/photo-books', isAuthenticated, async (req: any, res) => {
+  app.post('/api/photo-books', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const { title, description, isPublic = false, tags = [] } = req.body;
       
-      if (!userId) {
-        return res.status(401).json({ message: "User not authenticated" });
-      }
-
       if (!title) {
         return res.status(400).json({ message: "Title is required" });
       }
@@ -12401,15 +12094,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get photos from a specific photo book
-  app.get('/api/photo-books/:bookId/photos', isAuthenticated, async (req: any, res) => {
+  app.get('/api/photo-books/:bookId/photos', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const bookId = parseInt(req.params.bookId);
       
-      if (!userId) {
-        return res.status(401).json({ message: "User not authenticated" });
-      }
-
       if (!bookId || isNaN(bookId)) {
         return res.status(400).json({ message: "Invalid photo book ID" });
       }
@@ -12518,15 +12207,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Upload photos to a photo book
-  app.post('/api/photo-books/upload', isAuthenticated, async (req: any, res) => {
+  app.post('/api/photo-books/upload', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const { photoBookId } = req.body;
       
-      if (!userId) {
-        return res.status(401).json({ message: "User not authenticated" });
-      }
-
       if (!photoBookId) {
         return res.status(400).json({ message: "Photo book ID is required" });
       }
@@ -12566,14 +12251,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get storage information for the user
-  app.get('/api/photo-books/storage', isAuthenticated, async (req: any, res) => {
+  app.get('/api/photo-books/storage', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       
-      if (!userId) {
-        return res.status(401).json({ message: "User not authenticated" });
-      }
-
       // Check user's founding member status for enhanced benefits
       const user = await storage.getUser(userId);
       const isFoundingMember = user?.isFoundingAuthor || user?.isFoundingReader || user?.lifetimeMembership;
@@ -12626,16 +12307,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Update photo metadata
-  app.patch('/api/photo-books/photos/:photoId', isAuthenticated, async (req: any, res) => {
+  app.patch('/api/photo-books/photos/:photoId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const photoId = parseInt(req.params.photoId);
       const { title, description, tags, people, location } = req.body;
       
-      if (!userId) {
-        return res.status(401).json({ message: "User not authenticated" });
-      }
-
       if (!photoId || isNaN(photoId)) {
         return res.status(400).json({ message: "Invalid photo ID" });
       }
@@ -12658,15 +12335,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Delete a photo book
-  app.delete('/api/photo-books/:bookId', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/photo-books/:bookId', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const bookId = parseInt(req.params.bookId);
       
-      if (!userId) {
-        return res.status(401).json({ message: "User not authenticated" });
-      }
-
       if (!bookId || isNaN(bookId)) {
         return res.status(400).json({ message: "Invalid photo book ID" });
       }
@@ -12683,16 +12356,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Share a photo book
-  app.post('/api/photo-books/:bookId/share', isAuthenticated, async (req: any, res) => {
+  app.post('/api/photo-books/:bookId/share', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const bookId = parseInt(req.params.bookId);
       const { shareType, recipients } = req.body;
       
-      if (!userId) {
-        return res.status(401).json({ message: "User not authenticated" });
-      }
-
       if (!bookId || isNaN(bookId)) {
         return res.status(400).json({ message: "Invalid photo book ID" });
       }
@@ -12714,16 +12383,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Export photo book (Premium Feature)
-  app.post('/api/photo-books/:bookId/export', isAuthenticated, async (req: any, res) => {
+  app.post('/api/photo-books/:bookId/export', isAuthenticated, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const bookId = parseInt(req.params.bookId);
       const { format, quality, includeMetadata } = req.body;
       
-      if (!userId) {
-        return res.status(401).json({ message: "User not authenticated" });
-      }
-
       if (!bookId || isNaN(bookId)) {
         return res.status(400).json({ message: "Invalid photo book ID" });
       }
@@ -12898,9 +12563,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Usage limit endpoints
-  app.get('/api/user/usage-summary', isAuthenticated, async (req: any, res) => {
+  app.get('/api/user/usage-summary', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
@@ -13004,39 +12669,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/users', async (req: any, res) => {
-    try {
-      // Check if user is authenticated via passport session
-      if (req.isAuthenticated && req.isAuthenticated()) {
-        const user = req.user as any;
-        
-        // Check if it's platform admin (direct admin login)
-        if (user?.isPlatformAdmin) {
-          // Admin authenticated via session - proceed
-        } else {
-          // Check regular authenticated user for admin privileges
-          const userId = user?.id || user?.id;
-          const dbUser = await storage.getUser(userId);
-          
-          if (!dbUser?.isPlatformAdmin) {
-            return res.status(403).json({ message: "Access denied. Platform admin required." });
-          }
-        }
-      } else {
-        return res.status(401).json({ message: "Unauthorized" });
-      }
-
-      const page = parseInt(req.query.page as string) || 1;
-      const limit = parseInt(req.query.limit as string) || 50;
-      
-      const result = await storage.getAdminUsers(page, limit);
-      res.json(result);
-    } catch (error) {
-      console.error("Error fetching users:", error);
-      res.status(500).json({ message: "Failed to fetch users" });
-    }
-  });
-
   app.get('/api/admin/revenue-analytics', isAuthenticated, async (req: any, res) => {
     try {
       const userId = (req.user as any)?.id;
@@ -13114,27 +12746,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // New User Analytics Endpoints
-  app.get('/api/admin/user-analytics', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = (req.user as any)?.id;
-      const user = await storage.getUser(userId);
-      
-      if (!user || !user.isPlatformAdmin) {
-        return res.status(403).json({ message: "Access denied. Platform admin required." });
-      }
 
-      const analytics = await storage.getUserAnalytics(1, 100);
-      res.json(analytics);
-    } catch (error) {
-      console.error("Error fetching user analytics:", error);
-      res.status(500).json({ message: "Failed to fetch user analytics" });
-    }
-  });
-
-  app.get('/api/admin/advanced-user-metrics', isAuthenticated, async (req: any, res) => {
+  app.get('/api/admin/advanced-user-metrics', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (!user || !user.isPlatformAdmin) {
@@ -13149,87 +12764,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/platform-admin/active-users-detail', async (req: any, res) => {
+
+
+  app.get('/api/admin/platform-enhancements', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       // Check if user is authenticated via passport session
-      if (req.isAuthenticated && req.isAuthenticated()) {
-        const user = req.user as any;
+        const user = req.user;
         
         // Check if it's platform admin (direct admin login)
         if (user?.isPlatformAdmin) {
           // Admin authenticated via session - proceed
         } else {
           // Check regular authenticated user for admin privileges
-          const userId = user?.id || user?.id;
+          const userId = user?.id;
           const dbUser = await storage.getUser(userId);
           
           if (!dbUser?.isPlatformAdmin) {
             return res.status(403).json({ message: "Access denied. Platform admin required." });
           }
         }
-      } else {
-        return res.status(401).json({ message: "Unauthorized" });
-      }
-
-      const activeUsersDetail = await storage.getActiveUsersDetail();
-      res.json(activeUsersDetail);
-    } catch (error) {
-      console.error("Error fetching active users detail:", error);
-      res.status(500).json({ message: "Failed to fetch active users detail" });
-    }
-  });
-
-  app.get('/api/platform-admin/online-users', async (req: any, res) => {
-    try {
-      // Check if user is authenticated via passport session
-      if (req.isAuthenticated && req.isAuthenticated()) {
-        const user = req.user as any;
-        
-        // Check if it's platform admin (direct admin login)
-        if (user?.isPlatformAdmin) {
-          // Admin authenticated via session - proceed
-        } else {
-          // Check regular authenticated user for admin privileges
-          const userId = user?.id || user?.id;
-          const dbUser = await storage.getUser(userId);
-          
-          if (!dbUser?.isPlatformAdmin) {
-            return res.status(403).json({ message: "Access denied. Platform admin required." });
-          }
-        }
-      } else {
-        return res.status(401).json({ message: "Unauthorized" });
-      }
-
-      const onlineUsers = await storage.getOnlineUsers();
-      res.json(onlineUsers);
-    } catch (error) {
-      console.error("Error fetching online users:", error);
-      res.status(500).json({ message: "Failed to fetch online users" });
-    }
-  });
-
-  app.get('/api/admin/platform-enhancements', async (req: any, res) => {
-    try {
-      // Check if user is authenticated via passport session
-      if (req.isAuthenticated && req.isAuthenticated()) {
-        const user = req.user as any;
-        
-        // Check if it's platform admin (direct admin login)
-        if (user?.isPlatformAdmin) {
-          // Admin authenticated via session - proceed
-        } else {
-          // Check regular authenticated user for admin privileges
-          const userId = user?.id || user?.id;
-          const dbUser = await storage.getUser(userId);
-          
-          if (!dbUser?.isPlatformAdmin) {
-            return res.status(403).json({ message: "Access denied. Platform admin required." });
-          }
-        }
-      } else {
-        return res.status(401).json({ message: "Unauthorized" });
-      }
 
       const platformEnhancements = await storage.getPlatformEnhancements();
       res.json(platformEnhancements);
@@ -13271,94 +12824,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Drill-down endpoints for platform admin dashboard
-  app.get('/api/platform-admin/online-users', async (req: any, res) => {
+  app.get('/api/platform-admin/online-users', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      // Check if user is authenticated via passport session
-      if (req.isAuthenticated && req.isAuthenticated()) {
-        const user = req.user as any;
-        
-        // Check if it's platform admin (direct admin login)
-        if (user?.isPlatformAdmin) {
-          // Admin authenticated via session - proceed
-        } else {
-          // Check regular authenticated user for admin privileges
-          const userId = user?.id || user?.id;
-          const dbUser = await storage.getUser(userId);
-          
-          if (!dbUser?.isPlatformAdmin) {
-            return res.status(403).json({ message: "Access denied. Platform admin required." });
-          }
-        }
-      } else {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (req.user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: "Access denied. Platform admin required." } });
       }
 
       // Get users who have been active in the last 5 minutes
       const onlineUsers = await storage.getOnlineUsers();
-      res.json(onlineUsers);
+      res.json({ success: true, data: onlineUsers });
     } catch (error) {
       console.error("Error fetching online users:", error);
-      res.status(500).json({ message: "Failed to fetch online users" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch online users" } });
     }
   });
 
-  app.get('/api/platform-admin/active-users-detail', async (req: any, res) => {
-    try {
-      // Check if user is authenticated via passport session
-      if (req.isAuthenticated && req.isAuthenticated()) {
-        const user = req.user as any;
-        
-        // Check if it's platform admin (direct admin login)
-        if (user?.isPlatformAdmin) {
-          // Admin authenticated via session - proceed
-        } else {
-          // Check regular authenticated user for admin privileges
-          const userId = user?.id || user?.id;
-          const dbUser = await storage.getUser(userId);
-          
-          if (!dbUser?.isPlatformAdmin) {
-            return res.status(403).json({ message: "Access denied. Platform admin required." });
-          }
-        }
-      } else {
-        return res.status(401).json({ message: "Unauthorized" });
-      }
 
-      const activeUsersDetail = await storage.getActiveUsersDetail();
-      res.json(activeUsersDetail);
-    } catch (error) {
-      console.error("Error fetching active users detail:", error);
-      res.status(500).json({ message: "Failed to fetch active users detail" });
-    }
-  });
-
-  app.get('/api/platform-admin/revenue-analytics', async (req: any, res) => {
+  app.get('/api/platform-admin/revenue-analytics', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      // Check if user is authenticated via passport session
-      if (req.isAuthenticated && req.isAuthenticated()) {
-        const user = req.user as any;
-        
-        // Check if it's platform admin (direct admin login)
-        if (user?.isPlatformAdmin) {
-          // Admin authenticated via session - proceed
-        } else {
-          // Check regular authenticated user for admin privileges
-          const userId = user?.id || user?.id;
-          const dbUser = await storage.getUser(userId);
-          
-          if (!dbUser?.isPlatformAdmin) {
-            return res.status(403).json({ message: "Access denied. Platform admin required." });
-          }
-        }
-      } else {
-        return res.status(401).json({ message: "Unauthorized" });
+      if (req.user.platformRole !== 'platform_owner') {
+        return res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: "Access denied. Platform admin required." } });
       }
 
       const revenueAnalytics = await storage.getDetailedRevenueAnalytics();
-      res.json(revenueAnalytics);
+      res.json({ success: true, data: revenueAnalytics });
     } catch (error) {
       console.error("Error fetching revenue analytics:", error);
-      res.status(500).json({ message: "Failed to fetch revenue analytics" });
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_SERVER_ERROR', message: "Failed to fetch revenue analytics" } });
     }
   });
 
@@ -16011,7 +15503,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/predictive-analytics/models', isAuthenticated, async (req, res) => {
+  app.get('/api/predictive-analytics/models', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const models = await enhancedPredictiveAnalyticsService.getActiveModels();
       res.json(models);
@@ -16021,7 +15513,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/predictive-analytics/validation', isAuthenticated, async (req, res) => {
+  app.get('/api/predictive-analytics/validation', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const validationData = await enhancedPredictiveAnalyticsService.getValidationMetrics();
       res.json(validationData);
@@ -16031,7 +15523,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/predictive-analytics/performance', isAuthenticated, async (req, res) => {
+  app.get('/api/predictive-analytics/performance', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const performanceData = await enhancedPredictiveAnalyticsService.getModelPerformance();
       res.json(performanceData);
@@ -16041,9 +15533,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/predictive-analytics', isAuthenticated, async (req, res) => {
+  app.get('/api/predictive-analytics', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user?.id;
       const predictions = await enhancedPredictiveAnalyticsService.generatePredictions(userId);
       res.json(predictions);
     } catch (error) {
@@ -16053,7 +15545,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Prediction Reports endpoint
-  app.get('/api/prediction-reports', isAuthenticated, async (req, res) => {
+  app.get('/api/prediction-reports', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const reports = [
         {
@@ -16084,15 +15576,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Generate specific prediction endpoint with enhanced error handling
-  app.post('/api/predictive-analytics/generate', isAuthenticated, async (req, res) => {
+  app.post('/api/predictive-analytics/generate', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user?.id;
       const { type = 'revenue', timeframe = '3months' } = req.body;
       
       console.log(`Generating prediction for user ${userId}: ${type} over ${timeframe}`);
       
       // Get user with API keys for AI integration
-      const userWithKeys = await storage.getUserById(userId);
+      const userWithKeys = await storage.getUser(userId);
       
       const prediction = await enhancedPredictiveAnalyticsService.generateEnhancedPrediction(type, timeframe, userWithKeys);
       
@@ -16118,7 +15610,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Fast comprehensive analytics data seeding
-  app.post('/api/predictive-analytics/seed-comprehensive', isAuthenticated, async (req, res) => {
+  app.post('/api/predictive-analytics/seed-comprehensive', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       console.log('Starting fast comprehensive data generation...');
       
@@ -16905,9 +16397,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Enhanced Notification System API Routes
-  app.post('/api/notifications/test/all', isAuthenticated, async (req, res) => {
+  app.post('/api/notifications/test/all', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user?.id;
       if (!userId) {
         return res.status(400).json({ message: 'User ID not found' });
       }
@@ -16926,9 +16418,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/notifications/test/author-progress', isAuthenticated, async (req, res) => {
+  app.post('/api/notifications/test/author-progress', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user?.id;
       if (!userId) {
         return res.status(400).json({ message: 'User ID not found' });
       }
@@ -16947,9 +16439,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/notifications/test/sales-milestone', isAuthenticated, async (req, res) => {
+  app.post('/api/notifications/test/sales-milestone', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user?.id;
       if (!userId) {
         return res.status(400).json({ message: 'User ID not found' });
       }
@@ -16968,9 +16460,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/notifications/test/reader-engagement', isAuthenticated, async (req, res) => {
+  app.post('/api/notifications/test/reader-engagement', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user?.id;
       if (!userId) {
         return res.status(400).json({ message: 'User ID not found' });
       }
@@ -18140,10 +17632,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/tier-notifications', isAuthenticated, async (req, res) => {
+  app.post('/api/tier-notifications', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { type, title, message, priority = 'medium', metadata = {} } = req.body;
-      const userId = (req.user as any).id;
+      const userId = req.user.id;
       
       // Create notification in database
       const testNotification = {
@@ -18166,9 +17658,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Email Templates API Endpoints (Platform Admin Only)
-  app.get('/api/email-templates', isAuthenticated, async (req, res) => {
+  app.get('/api/email-templates', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = req.user as any;
+      const user = req.user;
       
       if (!user.isPlatformAdmin) {
         return res.status(403).json({ error: 'Platform Admin access required' });
@@ -18241,9 +17733,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // PUT endpoint for updating email templates
-  app.put('/api/email-templates/:id', isAuthenticated, async (req, res) => {
+  app.put('/api/email-templates/:id', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = req.user as any;
+      const user = req.user;
       
       if (!user.isPlatformAdmin) {
         return res.status(403).json({ error: 'Platform Admin access required' });
@@ -18357,10 +17849,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Bullet Journal API endpoints
-  app.post("/api/bullet-journal/entries", isAuthenticated, async (req, res) => {
+  app.post("/api/bullet-journal/entries", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { entryType, content, tags } = req.body;
-      const userId = (req.user as any)?.id;
+      const userId = req.user?.id;
       const user = await storage.getUser(userId);
 
       const entryData = {
@@ -18405,9 +17897,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/bullet-journal/entries", isAuthenticated, async (req, res) => {
+  app.get("/api/bullet-journal/entries", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user?.id;
       const entries = await storage.getBulletJournalEntriesByUserId(userId);
       res.json(entries);
     } catch (error) {
@@ -18461,10 +17953,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/bullet-journal/goals", isAuthenticated, async (req, res) => {
+  app.post("/api/bullet-journal/goals", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { title, description, category, targetValue, targetDate } = req.body;
-      const userId = (req.user as any)?.id;
+      const userId = req.user?.id;
 
       const goalData = {
         userId,
@@ -18485,9 +17977,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/bullet-journal/goals", isAuthenticated, async (req, res) => {
+  app.get("/api/bullet-journal/goals", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user?.id;
       const goals = await storage.getBulletJournalGoalsByUserId(userId);
       res.json(goals);
     } catch (error) {
@@ -18518,10 +18010,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/bullet-journal/prompts/generate", isAuthenticated, async (req, res) => {
+  app.post("/api/bullet-journal/prompts/generate", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { keywords } = req.body;
-      const userId = (req.user as any)?.id;
+      const userId = req.user?.id;
       const user = await storage.getUser(userId);
 
       if (!user) {
@@ -18585,10 +18077,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/bullet-journal/prompts", isAuthenticated, async (req, res) => {
+  app.get("/api/bullet-journal/prompts", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
-      const prompts = await storage.getBulletJournalPromptsByUserId(userId);
+      const user = req.user;
+      const prompts = await storage.getBulletJournalPromptsByUserId(user.id);
       res.json(prompts);
     } catch (error) {
       console.error("Error fetching bullet journal prompts:", error);
@@ -18647,9 +18139,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Bullet Journal Gamification endpoints
-  app.get("/api/bullet-journal/streak", isAuthenticated, async (req, res) => {
+  app.get("/api/bullet-journal/streak", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user?.id;
       const streak = await storage.getBulletJournalStreak(userId);
       res.json(streak);
     } catch (error) {
@@ -18658,9 +18150,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/bullet-journal/achievements", isAuthenticated, async (req, res) => {
+  app.get("/api/bullet-journal/achievements", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any)?.id;
+      const userId = req.user?.id;
       const achievements = await storage.getBulletJournalAchievements(userId);
       res.json(achievements);
     } catch (error) {
@@ -18812,7 +18304,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Gamification API endpoints for testing
-  app.get('/api/gamification/achievements', isAuthenticated, async (req, res) => {
+  app.get('/api/gamification/achievements', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       // Mock achievement data for testing
       const achievements = [
@@ -18828,9 +18320,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/gamification/points', isAuthenticated, async (req, res) => {
+  app.get('/api/gamification/points', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any).id;
+      const userId = req.user.id;
       const userStories = await storage.getUserPhotoStories(userId);
       const userQuotes = userStories.filter((story: any) => story.template === 'quote_book')
         .reduce((total: number, book: any) => total + (book.storyData?.quotes?.length || 0), 0);
@@ -18848,9 +18340,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/gamification/milestones', isAuthenticated, async (req, res) => {
+  app.get('/api/gamification/milestones', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any).id;
+      const userId = req.user.id;
       const userStories = await storage.getUserPhotoStories(userId);
       const quoteCount = userStories.filter((story: any) => story.template === 'quote_book')
         .reduce((total: number, book: any) => total + (book.storyData?.quotes?.length || 0), 0);
@@ -18876,7 +18368,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/gamification/test-celebration', isAuthenticated, async (req, res) => {
+  app.post('/api/gamification/test-celebration', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       const { type, data } = req.body;
       res.json({
@@ -18890,7 +18382,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/gamification/leaderboards', isAuthenticated, async (req, res) => {
+  app.get('/api/gamification/leaderboards', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       res.json({
         categories: ['Daily Quotes', 'Weekly Writing', 'Community Help'],
@@ -18907,9 +18399,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/gamification/badges', isAuthenticated, async (req, res) => {
+  app.get('/api/gamification/badges', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any).id;
+      const userId = req.user.id;
       const userStories = await storage.getUserPhotoStories(userId);
       const quoteCount = userStories.filter((story: any) => story.template === 'quote_book')
         .reduce((total: number, book: any) => total + (book.storyData?.quotes?.length || 0), 0);
@@ -18929,9 +18421,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/gamification/streak', isAuthenticated, async (req, res) => {
+  app.get('/api/gamification/streak', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any).id;
+      const userId = req.user.id;
       const userStories = await storage.getUserPhotoStories(userId);
       const quoteCount = userStories.filter((story: any) => story.template === 'quote_book')
         .reduce((total: number, book: any) => total + (book.storyData?.quotes?.length || 0), 0);
@@ -18953,9 +18445,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/gamification/analytics', isAuthenticated, async (req, res) => {
+  app.get('/api/gamification/analytics', isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const userId = (req.user as any).id;
+      const userId = req.user.id;
       const userStories = await storage.getUserPhotoStories(userId);
       const quoteCount = userStories.filter((story: any) => story.template === 'quote_book')
         .reduce((total: number, book: any) => total + (book.storyData?.quotes?.length || 0), 0);
@@ -19117,9 +18609,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Platform Owner Analytics with Tagging Metrics
-  app.get("/api/platform-owner-analytics/comprehensive", isAuthenticated, async (req, res) => {
+  app.get("/api/admin/email-config-status", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = req.user as any;
+      const user = req.user;
       if (user.platformRole !== 'platform_owner') {
         return res.status(403).json({ error: "Platform Owner access required" });
       }
@@ -19154,9 +18646,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // AI-Powered Real-Time Tag Suggestions - DUPLICATE REMOVED, handled above
 
-  app.post("/api/tags/auto-save", isAuthenticated, async (req, res) => {
+  app.post("/api/tags/auto-save", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = req.user as any;
+      const user = req.user;
       const { contentType, contentId, suggestedTags, userApproval } = req.body;
 
       console.log('🏷️ Auto-save API called with:', {
@@ -19190,9 +18682,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/tags/suggestion-stats", isAuthenticated, async (req, res) => {
+  app.get("/api/tags/suggestion-stats", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = req.user as any;
+      const user = req.user;
       const stats = await aiTagSuggestionService.getTagSuggestionStats(user.id);
       res.json(stats);
     } catch (error) {
@@ -19202,9 +18694,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Email configuration diagnostic endpoint
-  app.get("/api/admin/email-config-status", isAuthenticated, async (req, res) => {
+  app.post("/api/nexus-one/save-persona", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = req.user as any;
+      const user = req.user;
       if (user.platformRole !== 'platform_owner') {
         return res.status(403).json({ error: "Platform Owner access required" });
       }
@@ -19228,9 +18720,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Nexus-One Character Builder data seeding endpoint
-  app.post("/api/nexus-one/seed-traits", isAuthenticated, async (req, res) => {
+  app.post("/api/nexus-one/seed-traits", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = req.user as any;
+      const user = req.user;
       if (user.platformRole !== 'platform_owner') {
         return res.status(403).json({ error: "Platform Owner access required" });
       }
@@ -19530,9 +19022,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Nexus-One Character Builder API endpoints
-  app.get("/api/nexus-one/traits", isAuthenticated, async (req, res) => {
+  app.get("/api/platform-owner-analytics/comprehensive", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = req.user as any;
+      const user = req.user;
       if (user.platformRole !== 'platform_owner') {
         return res.status(403).json({ error: "Platform Owner access required" });
       }
@@ -19545,9 +19037,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/nexus-one/communication-styles", isAuthenticated, async (req, res) => {
+  app.get("/api/nexus-one/personas/:id", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = req.user as any;
+      const user = req.user;
       if (user.platformRole !== 'platform_owner') {
         return res.status(403).json({ error: "Platform Owner access required" });
       }
@@ -19560,24 +19052,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/nexus-one/communication-styles", isAuthenticated, async (req, res) => {
+  app.post("/api/nexus-one/traits", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = req.user as any;
-      if (user.platformRole !== 'platform_owner') {
-        return res.status(403).json({ error: "Platform Owner access required" });
-      }
-
-      const styles = await db.select().from(communicationStyles).where(eq(communicationStyles.isActive, true));
-      res.json(styles);
-    } catch (error) {
-      console.error("Error fetching communication styles:", error);
-      res.status(500).json({ error: "Failed to fetch communication styles" });
-    }
-  });
-
-  app.post("/api/nexus-one/personas", isAuthenticated, async (req, res) => {
-    try {
-      const user = req.user as any;
+      const user = req.user;
       if (user.platformRole !== 'platform_owner') {
         return res.status(403).json({ error: "Platform Owner access required" });
       }
@@ -19595,9 +19072,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/nexus-one/personas/:id", isAuthenticated, async (req, res) => {
+  app.put("/api/nexus-one/personas/:id", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = req.user as any;
+      const user = req.user;
       if (user.platformRole !== 'platform_owner') {
         return res.status(403).json({ error: "Platform Owner access required" });
       }
@@ -19617,9 +19094,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/nexus-one/personas/:id", isAuthenticated, async (req, res) => {
+  app.post("/api/nexus-one/save-persona", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = req.user as any;
+      const user = req.user;
       if (user.platformRole !== 'platform_owner') {
         return res.status(403).json({ error: "Platform Owner access required" });
       }
@@ -19643,9 +19120,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/nexus-one/save-persona", isAuthenticated, async (req, res) => {
+  app.post("/api/nexus-one/personas", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = req.user as any;
+      const user = req.user;
       if (user.platformRole !== 'platform_owner') {
         return res.status(403).json({ error: "Platform Owner access required" });
       }
@@ -19691,10 +19168,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Email Broadcast API routes for Platform Owners
-  app.get("/api/admin/user-stats", isAuthenticated, async (req, res) => {
+  app.get("/api/admin/user-stats", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       // Check Platform Owner access
-      const user = req.user as any;
+      const user = req.user;
       if (user.platformRole !== 'platform_owner') {
         return res.status(403).json({ error: "Platform Owner access required" });
       }
@@ -19707,10 +19184,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/admin/email-broadcast/test", isAuthenticated, async (req, res) => {
+  app.post("/api/admin/email-broadcast/test", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       // Check Platform Owner access
-      const user = req.user as any;
+      const user = req.user;
       if (user.platformRole !== 'platform_owner') {
         return res.status(403).json({ error: "Platform Owner access required" });
       }
@@ -19728,10 +19205,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/admin/email-broadcast", isAuthenticated, async (req, res) => {
+  app.post("/api/admin/email-broadcast", isAuthenticated, async (req: AuthenticatedRequest, res) => {
     try {
       // Check Platform Owner access
-      const user = req.user as any;
+      const user = req.user;
       if (user.platformRole !== 'platform_owner') {
         return res.status(403).json({ error: "Platform Owner access required" });
       }

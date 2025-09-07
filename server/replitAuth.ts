@@ -7,6 +7,7 @@ import type { Express, RequestHandler } from "express";
 import memoize from "memoizee";
 import connectPg from "connect-pg-simple";
 import { storage } from "./storage";
+import { AuthenticatedUser } from "@shared/schema";
 
 if (!process.env.REPLIT_DOMAINS) {
   throw new Error("Environment variable REPLIT_DOMAINS not provided");
@@ -49,8 +50,15 @@ export function getSession() {
   });
 }
 
+type ReplitUser = AuthenticatedUser & {
+  claims: client.UserinfoResponse;
+  access_token?: string;
+  refresh_token?: string;
+  expires_at?: number;
+};
+
 function updateUserSession(
-  user: any,
+  user: Partial<ReplitUser>,
   tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers
 ) {
   user.claims = tokens.claims();
@@ -60,14 +68,15 @@ function updateUserSession(
 }
 
 async function upsertUser(
-  claims: any,
+  claims: client.UserinfoResponse,
 ) {
   const userData = {
-    id: claims["sub"],
-    email: claims["email"],
-    firstName: claims["first_name"],
-    lastName: claims["last_name"],
-    profileImageUrl: claims["profile_image_url"],
+    id: claims.sub,
+    email: claims.email,
+    username: claims.preferred_username,
+    firstName: claims.given_name,
+    lastName: claims.family_name,
+    profileImageUrl: claims.picture,
   };
 
   // Check if this is a new user
@@ -108,7 +117,7 @@ export async function setupAuth(app: Express) {
     tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers,
     verified: passport.AuthenticateCallback
   ) => {
-    const user = {};
+    const user: Partial<ReplitUser> = {};
     updateUserSession(user, tokens);
     await upsertUser(tokens.claims());
     verified(null, user);
@@ -145,64 +154,23 @@ export async function setupAuth(app: Express) {
   }
 
   passport.serializeUser((user: Express.User, cb) => {
-    // Store user ID for more reliable session management
-    const userObj = user as { id?: string; claims?: { sub?: string } };
+    const userObj = user as ReplitUser;
     const userId = userObj.id || userObj.claims?.sub;
-    cb(null, { id: userId, user: user });
+    cb(null, { id: userId, ...userObj });
   });
-  
-  passport.deserializeUser(async (sessionData: any, cb) => {
+
+  passport.deserializeUser(async (sessionData: { id: string }, cb) => {
     try {
-      // Handle new serialized format with ID
       if (sessionData && sessionData.id) {
-        try {
-          const dbUser = await storage.getUserById(sessionData.id);
-          if (dbUser) {
-            return cb(null, dbUser);
-          }
-        } catch (dbError) {
-          console.log('Database error during ID-based deserialization:', dbError);
+        const dbUser = await storage.getUser(sessionData.id);
+        if (dbUser) {
+          const userToReturn: ReplitUser = {
+            ...dbUser,
+            ...sessionData,
+          };
+          return cb(null, userToReturn);
         }
       }
-      
-      // Fallback to legacy format
-      if (!sessionData || typeof sessionData !== 'object') {
-        return cb(null, false);
-      }
-      
-      const userObj = sessionData.user || sessionData;
-      
-      // Handle OAuth users (with claims structure)
-      if (userObj.claims && userObj.claims.sub) {
-        try {
-          const dbUser = await storage.getUserById(userObj.claims.sub);
-          if (dbUser) {
-            const enhancedUser = {
-              ...userObj,
-              dbUser: dbUser
-            };
-            console.log('Successfully deserialized OAuth user:', userObj.claims.sub);
-            return cb(null, enhancedUser);
-          }
-        } catch (dbError) {
-          console.log('Database error during OAuth user verification:', dbError);
-        }
-      }
-      
-      // Handle direct database users (with id field)
-      if (userObj.id) {
-        try {
-          const dbUser = await storage.getUserById(userObj.id);
-          if (dbUser) {
-            console.log('Successfully deserialized database user:', userObj.id);
-            return cb(null, dbUser);
-          }
-        } catch (dbError) {
-          console.log('Database error during direct user verification:', dbError);
-        }
-      }
-      
-      console.log('User deserialization failed - no valid user identifier found');
       cb(null, false);
     } catch (error) {
       console.error('Error during user deserialization:', error);
@@ -242,14 +210,7 @@ export const isAuthenticatedWithBypass: RequestHandler = async (req, res, next) 
 };
 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
-  const user = req.user as { id?: string; [key: string]: any };
-  
-  // Reduce console logging noise
-  if (req.path !== '/api/notifications/unread-count') {
-    console.log('Auth middleware - Path:', req.path, 'Method:', req.method);
-    console.log('Auth middleware - req.isAuthenticated():', req.isAuthenticated());
-    console.log('Auth middleware - req.user:', user ? 'exists' : 'null');
-  }
+  const user = req.user as ReplitUser;
 
   if (!req.isAuthenticated()) {
     // Try to restore authentication from session if passport data exists

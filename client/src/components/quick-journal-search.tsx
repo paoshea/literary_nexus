@@ -141,7 +141,7 @@ export function QuickJournalSearch({
       onStorySelect(story);
     } else {
       // Route to appropriate editor based on template
-      const getEditorUrl = (template: string, storyId: number) => {
+      const getEditorUrl = (template: string, storyId: string) => {
         switch (template) {
           case 'journal':
             return `/journal-library?edit=${storyId}`;

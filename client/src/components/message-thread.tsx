@@ -24,11 +24,10 @@ export function MessageThread({ recipientId, bookId, recipientName }: MessageThr
   const [newMessage, setNewMessage] = useState("");
   const [messageType, setMessageType] = useState<"direct" | "consultation">("direct");
 
-  const { data: messages = [], isLoading } = useQuery({
+  const { data: messages = [], isLoading } = useQuery<Message[]>({
     queryKey: ["/api/messages/thread", recipientId, bookId],
-    queryFn: async () => {
-      const response = await apiRequest("GET", `/api/messages/thread/${recipientId}${bookId ? `/${bookId}` : ""}`);
-      return response.json();
+    queryFn: () => {
+      return apiRequest<Message[]>("GET", `/api/messages/thread/${recipientId}${bookId ? `/${bookId}` : ""}`);
     }
   });
 

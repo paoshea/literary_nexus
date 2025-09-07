@@ -11,23 +11,7 @@ import { FileText, Upload, BarChart3, Star, Clock, BookOpen } from 'lucide-react
 import { useMutation } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
-
-interface AnalysisResult {
-  analysis: {
-    strengths: string[];
-    weaknesses: string[];
-    suggestions: string[];
-  };
-  score: {
-    overall: number;
-    prose: number;
-    plot: number;
-    character: number;
-    pacing: number;
-  };
-  wordCount: number;
-  readingTime: number;
-}
+import { AnalysisResult } from '@shared/schema';
 
 export function DocumentAnalysis() {
   const [content, setContent] = useState('');
@@ -38,11 +22,8 @@ export function DocumentAnalysis() {
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const { toast } = useToast();
 
-  const analyzeDocument = useMutation({
-    mutationFn: async (data: any) => {
-      const response = await apiRequest('POST', '/api/ai/analyze-document', data);
-      return response.json();
-    },
+  const analyzeDocument = useMutation<AnalysisResult, Error, any>({
+    mutationFn: (data: any) => apiRequest<AnalysisResult>('POST', '/api/ai/analyze-document', data),
     onSuccess: (data) => {
       setResult(data);
       toast({
