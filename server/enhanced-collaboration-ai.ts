@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import type { ContentBlock } from '@anthropic-ai/sdk/resources';
 import { db } from './db';
 import { collaborationInsights, collaborationSessions, users, books, chapters } from '@shared/schema';
 import { eq, and, desc } from 'drizzle-orm';
@@ -74,6 +75,18 @@ export interface SessionMetrics {
  * Enhanced Collaboration AI - Intelligent collaboration assistance and conflict resolution
  */
 export class EnhancedCollaborationAI {
+
+  private safelyParseJSON<T>(content: ContentBlock[]): T {
+    const text = content[0]?.text || '';
+    try {
+      return JSON.parse(text) as T;
+    } catch (error) {
+      console.error('Error parsing JSON from Anthropic response:', error);
+      // Return a default value or handle the error as appropriate
+      // For now, we'll throw a new error to be caught by the calling function
+      throw new Error('Invalid JSON response from AI');
+    }
+  }
   
   /**
    * Analyze collaboration session for conflicts and opportunities
@@ -159,7 +172,7 @@ ${recentEdits.map(edit => `User ${edit.userId}: "${edit.content}" at ${edit.posi
         }]
       });
       
-      const conflicts = JSON.parse(response.content[0].text);
+      const conflicts = this.safelyParseJSON<CollaborationConflict[]>(response.content);
       
       // Store conflict insights
       for (const conflict of conflicts) {
@@ -217,7 +230,7 @@ ${writingSamples[id] || 'No sample available'}
         }]
       });
       
-      const suggestions = JSON.parse(response.content[0].text);
+      const suggestions = this.safelyParseJSON<CollaborationSuggestion[]>(response.content);
       
       // Store suggestions
       for (const suggestion of suggestions) {
@@ -277,7 +290,7 @@ Content: "${edit.content}"
         }]
       });
       
-      const recommendations = JSON.parse(response.content[0].text);
+      const recommendations = this.safelyParseJSON<CollaborationSuggestion[]>(response.content);
       
       // Store merge recommendations
       for (const rec of recommendations) {

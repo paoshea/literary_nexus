@@ -29,7 +29,11 @@ import {
   BarChart3
 } from "lucide-react";
 
-import type { ContentValidation } from "@shared/schema";
+interface ContentValidation {
+  isAuthentic: boolean;
+  confidence: number;
+  flags: string[];
+}
 
 interface CommunityMetrics {
   totalContent: number;
@@ -60,14 +64,14 @@ export default function ContentAuthenticityDashboard() {
   const [flagReason, setFlagReason] = useState("");
   const { toast } = useToast();
 
-  const { data: communityMetrics, isLoading: isLoadingCommunity } = useQuery<CommunityMetrics>({
+  const { data: communityMetrics, isLoading: isLoadingCommunity } = useQuery({
     queryKey: ['/api/analytics/community-content'],
-    queryFn: () => apiRequest('GET', '/api/analytics/community-content'),
+    queryFn: (): Promise<CommunityMetrics> => apiRequest('GET', '/api/analytics/community-content'),
   });
 
-  const { data: qualityReport, isLoading: isLoadingQuality } = useQuery<QualityReport>({
+  const { data: qualityReport, isLoading: isLoadingQuality } = useQuery({
     queryKey: ['/api/analytics/content-quality'],
-    queryFn: () => apiRequest('GET', '/api/analytics/content-quality'),
+    queryFn: (): Promise<QualityReport> => apiRequest('GET', '/api/analytics/content-quality'),
   });
 
   const validateContentMutation = useMutation({
@@ -76,7 +80,7 @@ export default function ContentAuthenticityDashboard() {
         contentId: parseInt(contentId),
         contentType
       }),
-    onSuccess: (data: ContentValidation) => {
+    onSuccess: (data) => {
       toast({
         title: "Content Validated",
         description: `Authenticity: ${data.isAuthentic ? 'Verified' : 'Questionable'} (${data.confidence}% confidence)`,

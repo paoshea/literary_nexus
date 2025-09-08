@@ -50,6 +50,13 @@ import subscriptionRoutes from './routes/subscription-routes.js';
 import { setupPlatformAnalyticsAPI } from './platform-analytics-api';
 import { comprehensiveAnalyticsService } from './comprehensive-analytics-service';
 
+function getAuthenticatedUser(req: Request): AuthenticatedUser {
+  if (isAuthenticatedRequest(req)) {
+    return req.user;
+  }
+  throw new Error("User not authenticated");
+}
+
 // Helper functions for smart tag categorization
 function getSmartCategory(tagName: string): string {
   const tag = tagName.toLowerCase();
@@ -19567,7 +19574,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Style Analysis and Adaptation
   app.post('/api/ai/analyze-style', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -19616,7 +19623,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Plot Structure Analysis
   app.post('/api/ai/analyze-plot', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -19665,7 +19672,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Character Voice Analysis
   app.post('/api/ai/analyze-character-voice', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -19713,7 +19720,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Comprehensive Content Enhancement
   app.post('/api/ai/enhance-content', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -19780,7 +19787,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Real-time Writing Analysis
   app.post('/api/ai/real-time-analysis', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -19841,7 +19848,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Context AI Feedback API
   app.post('/api/ai/context-feedback', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -19912,7 +19919,7 @@ Keep your response focused, practical, and directly applicable to the text provi
   // Grammar Check Status Endpoint (GET)
   app.get('/api/ai/grammar-check', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -19954,7 +19961,7 @@ Keep your response focused, practical, and directly applicable to the text provi
   // Advanced Grammar Check - Platform Owner and Founding Members have access
   app.post('/api/ai/grammar-check', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -20037,7 +20044,7 @@ Format your response as a structured analysis with clear sections.`;
   // Context-aware Content Generation
   app.post('/api/ai/generate-context-aware', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -20109,7 +20116,7 @@ Format your response as a structured analysis with clear sections.`;
   // Collaborative Edit Processing
   app.post('/api/ai/collaborative-edit', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -20175,7 +20182,7 @@ Format your response as a structured analysis with clear sections.`;
   // Context AI endpoint
   app.post('/api/ai/context-ai', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -20255,7 +20262,7 @@ ${genre ? `Genre-specific note: ${genre} writing benefits from ${genre === 'myst
   // Style Analysis AI endpoint
   app.post('/api/ai/style-analysis', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -20332,7 +20339,7 @@ ${genre ? `Genre-specific note: ${genre} writing benefits from ${genre === 'myst
   // Grammar Check AI endpoint
   app.post('/api/ai/grammar-check', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -20408,7 +20415,7 @@ Your text demonstrates ${checkLevel === 'professional' ? 'publication-ready qual
   // Structure Analysis AI endpoint
   app.post('/api/ai/structure-analysis', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -20492,7 +20499,7 @@ Your text demonstrates ${checkLevel === 'professional' ? 'publication-ready qual
   // Enhancement AI endpoint
   app.post('/api/ai/enhancement', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -20578,7 +20585,7 @@ Your text shows strong potential. With focused improvements on ${enhancementType
   // Collaboration AI endpoint
   app.post('/api/ai/collaboration', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -20669,7 +20676,7 @@ ${context ? `Based on your context: "${context}"` : 'General collaboration guida
   // AI Assistant Favorites endpoints
   app.get('/api/ai-assistant/favorites', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -20685,7 +20692,7 @@ ${context ? `Based on your context: "${context}"` : 'General collaboration guida
 
   app.get('/api/ai-assistant/favorites/:category', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -20703,7 +20710,7 @@ ${context ? `Based on your context: "${context}"` : 'General collaboration guida
 
   app.post('/api/ai-assistant/favorites', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -20732,7 +20739,7 @@ ${context ? `Based on your context: "${context}"` : 'General collaboration guida
 
   app.delete('/api/ai-assistant/favorites/:id', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -20751,7 +20758,7 @@ ${context ? `Based on your context: "${context}"` : 'General collaboration guida
   // Style Analysis endpoint
   app.post('/api/ai/style-analysis', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -20815,7 +20822,7 @@ Focus on actionable feedback the writer can implement.`;
   // Test Zone API endpoints for Favorites testing
   app.post('/api/ai/custom-fields/test', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -20845,7 +20852,7 @@ Focus on actionable feedback the writer can implement.`;
 
   app.post('/api/ai/favorites/test', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -20875,7 +20882,7 @@ Focus on actionable feedback the writer can implement.`;
 
   app.get('/api/ai/favorites/test/:tabName', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -20899,7 +20906,7 @@ Focus on actionable feedback the writer can implement.`;
 
   app.put('/api/ai/favorites/test/:id/usage', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -20920,7 +20927,7 @@ Focus on actionable feedback the writer can implement.`;
 
   app.delete('/api/ai/favorites/test/:id', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -20941,7 +20948,7 @@ Focus on actionable feedback the writer can implement.`;
   // Grammar Check endpoint  
   app.post('/api/ai/grammar-check', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -21025,7 +21032,7 @@ ${checkLevel === 'advanced' ? '- Optimize word choice for clarity and impact' : 
   // Structure Analysis endpoint
   app.post('/api/ai/structure-analysis', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -21141,7 +21148,7 @@ Provide specific analysis with actionable recommendations.`;
   // Context Generation endpoint
   app.post('/api/ai/context-generation', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -21222,7 +21229,7 @@ This AI-generated continuation demonstrates understanding of your context and pr
   // Save custom field
   app.post('/api/ai/custom-fields', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -21254,7 +21261,7 @@ This AI-generated continuation demonstrates understanding of your context and pr
   // Get custom fields for a tab
   app.get('/api/ai/custom-fields/:tabName', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -21273,7 +21280,7 @@ This AI-generated continuation demonstrates understanding of your context and pr
   // Create favorite
   app.post('/api/ai/favorites', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -21306,7 +21313,7 @@ This AI-generated continuation demonstrates understanding of your context and pr
   // Get favorites for a tab
   app.get('/api/ai/favorites/:tabName', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -21334,7 +21341,7 @@ This AI-generated continuation demonstrates understanding of your context and pr
   // Update favorite usage count
   app.post('/api/ai/favorites/:favoriteId/use', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }
@@ -21353,7 +21360,7 @@ This AI-generated continuation demonstrates understanding of your context and pr
   // Delete favorite
   app.delete('/api/ai/favorites/:favoriteId', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await getAuthenticatedUser(req);
+      const user = getAuthenticatedUser(req);
       if (!user) {
         return res.status(401).json({ error: "Authentication required" });
       }

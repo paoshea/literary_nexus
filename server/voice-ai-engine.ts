@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import type { ContentBlock } from '@anthropic-ai/sdk/resources';
 import { db } from './db';
 import { voiceProfiles, voiceLearningProgress, audiobooks, users } from '@shared/schema';
 import { eq, and, desc } from 'drizzle-orm';
@@ -88,6 +89,16 @@ export interface Annotation {
  * Voice AI Engine - Core voice processing and synthesis system
  */
 export class VoiceAIEngine {
+
+  private safelyParseJSON<T>(content: ContentBlock[]): T {
+    const text = content[0]?.text || '';
+    try {
+      return JSON.parse(text) as T;
+    } catch (error) {
+      console.error('Error parsing JSON from Anthropic response:', error);
+      throw new Error('Invalid JSON response from AI');
+    }
+  }
   
   /**
    * Generate audiobook from book content with voice customization
@@ -239,7 +250,7 @@ export class VoiceAIEngine {
         }]
       });
       
-      const result = JSON.parse(response.content[0].text);
+      const result = this.safelyParseJSON<LanguageResult>(response.content);
       
       return {
         language: result.language || 'en',
@@ -314,7 +325,7 @@ export class VoiceAIEngine {
         }]
       });
       
-      const segments = JSON.parse(response.content[0].text);
+      const segments = this.safelyParseJSON<string[]>(response.content);
       return Array.isArray(segments) ? segments : [content];
       
     } catch (error) {

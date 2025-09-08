@@ -105,7 +105,7 @@ export class PaymentManagementService {
     // Store subscription in database
     const subscription = await storage.createUserSubscription({
       userId,
-      planId: parseInt(planId),
+      planId: parseInt(planId, 10),
       status: 'pending',
       stripeCustomerId,
       stripeSubscriptionId: stripeSubscription.id,
@@ -147,7 +147,7 @@ export class PaymentManagementService {
 
     // Update database
     await storage.updateUserSubscription(userId, {
-      planId: parseInt(newPlanId),
+      planId: parseInt(newPlanId, 10),
       billingCycle
     });
 
@@ -189,7 +189,7 @@ export class PaymentManagementService {
 
     // Update database with pending downgrade
     await storage.updateUserSubscription(userId, {
-      planId: parseInt(newPlanId),
+      planId: parseInt(newPlanId, 10),
       billingCycle,
       pendingDowngrade: true
     });

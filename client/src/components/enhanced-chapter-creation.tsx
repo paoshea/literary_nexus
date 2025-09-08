@@ -40,7 +40,7 @@ interface StoryChapter {
   date?: string;
   endDate?: string;
   layout?: 'text-first' | 'image-first' | 'grid' | 'carousel';
-  style?: {
+  style: {
     textAlign: 'left' | 'center' | 'right';
     fontSize: 'small' | 'medium' | 'large';
     backgroundColor: string;
@@ -62,14 +62,17 @@ interface EnhancedChapterCreationProps {
   className?: string;
 }
 
-const chapterLayouts = [
+const chapterLayouts: { id: string; name: string; description: string; icon: React.ElementType }[] = [
   { id: 'text-first', name: 'Text First', description: 'Text above images', icon: FileText },
   { id: 'image-first', name: 'Image First', description: 'Images above text', icon: Image },
   { id: 'grid', name: 'Grid Layout', description: 'Mixed text and images', icon: Palette },
   { id: 'carousel', name: 'Carousel', description: 'Scrollable image gallery', icon: Move }
 ];
 
-const textStyles = {
+const textStyles: {
+  fontSize: { id: string; name: string; class: string }[];
+  textAlign: { id: string; name: string; icon: React.ElementType }[];
+} = {
   fontSize: [
     { id: 'small', name: 'Small', class: 'text-sm' },
     { id: 'medium', name: 'Medium', class: 'text-base' },
@@ -116,7 +119,7 @@ export function EnhancedChapterCreation({
       photos: newChapter.photos || [],
       order: chapters.length,
       layout: newChapter.layout || 'text-first',
-      style: newChapter.style || {
+      style: newChapter.style ?? {
         textAlign: 'left',
         fontSize: 'medium',
         backgroundColor: '#ffffff',
@@ -152,6 +155,7 @@ export function EnhancedChapterCreation({
         ? { 
             ...chapter, 
             ...updates,
+            style: { ...chapter.style, ...updates.style },
             metadata: {
               ...chapter.metadata,
               wordCount: updates.content ? updates.content.split(/\s+/).filter(word => word.length > 0).length : chapter.metadata?.wordCount || 0,

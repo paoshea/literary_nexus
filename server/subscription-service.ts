@@ -52,7 +52,7 @@ export class SubscriptionService {
       stripeCustomerId: customerId,
       stripeSubscriptionId: stripeSubscription.id,
       status: stripeSubscription.status,
-      billingPeriod: stripeSubscription.items.data[0]?.price.recurring?.interval || "monthly",
+      billingPeriod: stripeSubscription.items.data[0]?.price.recurring?.interval ?? "month",
       currentPeriodStart: new Date(stripeSubscription.current_period_start * 1000),
       currentPeriodEnd: new Date(stripeSubscription.current_period_end * 1000),
       cancelAtPeriodEnd: stripeSubscription.cancel_at_period_end,
@@ -97,7 +97,7 @@ export class SubscriptionService {
     const updateData = {
       planId: plan.id,
       status: stripeSubscription.status,
-      billingPeriod: stripeSubscription.items.data[0]?.price.recurring?.interval || "monthly",
+      billingPeriod: stripeSubscription.items.data[0]?.price.recurring?.interval ?? "month",
       currentPeriodStart: new Date(stripeSubscription.current_period_start * 1000),
       currentPeriodEnd: new Date(stripeSubscription.current_period_end * 1000),
       cancelAtPeriodEnd: stripeSubscription.cancel_at_period_end,
@@ -235,7 +235,7 @@ export class SubscriptionService {
       userId: user.id,
       subscriptionId: subscription.id,
       stripePaymentIntentId: paymentIntent.id,
-      amount: (paymentIntent.amount / 100).toString(),
+      amount: (paymentIntent.amount / 100).toString(), // Convert cents to dollars
       currency: paymentIntent.currency,
       status: "failed",
       paymentMethod: paymentIntent.payment_method_types[0] || "unknown",
@@ -444,7 +444,10 @@ export class SubscriptionService {
       .select()
       .from(subscriptionPlans)
       .where(
-        sql`${subscriptionPlans.stripePriceIdMonthly} = ${priceId} OR ${subscriptionPlans.stripePriceIdYearly} = ${priceId}`
+        or(
+          eq(subscriptionPlans.stripePriceIdMonthly, priceId),
+          eq(subscriptionPlans.stripePriceIdYearly, priceId)
+        )
       )
       .limit(1);
 
@@ -510,7 +513,7 @@ export class SubscriptionService {
 
     for (const plan of plans) {
       // Count new subscriptions for this day
-      const newSubscriptions = await db
+      const newSubscriptionsResult = await db
         .select({ count: sql<number>`count(*)` })
         .from(userSubscriptions)
         .where(
@@ -520,9 +523,10 @@ export class SubscriptionService {
             lte(userSubscriptions.createdAt, endOfDay)
           )
         );
+      const newSubscriptions = newSubscriptionsResult[0]?.count || 0;
 
       // Count canceled subscriptions for this day
-      const canceledSubscriptions = await db
+      const canceledSubscriptionsResult = await db
         .select({ count: sql<number>`count(*)` })
         .from(userSubscriptions)
         .where(
@@ -532,9 +536,10 @@ export class SubscriptionService {
             lte(userSubscriptions.canceledAt, endOfDay)
           )
         );
+      const canceledSubscriptions = canceledSubscriptionsResult[0]?.count || 0;
 
       // Count total active subscriptions
-      const activeSubscriptions = await db
+      const activeSubscriptionsResult = await db
         .select({ count: sql<number>`count(*)` })
         .from(userSubscriptions)
         .where(
@@ -543,9 +548,10 @@ export class SubscriptionService {
             eq(userSubscriptions.status, "active")
           )
         );
+      const activeSubscriptions = activeSubscriptionsResult[0]?.count || 0;
 
       // Calculate revenue for this day
-      const revenue = await db
+      const revenueResult = await db
         .select({ 
           total: sql<number>`coalesce(sum(cast(${paymentHistory.amount} as decimal)), 0)` 
         })
@@ -559,14 +565,15 @@ export class SubscriptionService {
             lte(paymentHistory.createdAt, endOfDay)
           )
         );
+      const revenue = revenueResult[0]?.total || 0;
 
       // Calculate MRR (Monthly Recurring Revenue)
       const monthlyPrice = parseFloat(plan.priceMonthly);
-      const mrr = (activeSubscriptions[0]?.count || 0) * monthlyPrice;
+      const mrr = activeSubscriptions * monthlyPrice;
 
       // Calculate churn rate (simplified - canceled this period / active at start of period)
-      const churnRate = activeSubscriptions[0]?.count > 0 
-        ? (canceledSubscriptions[0]?.count || 0) / (activeSubscriptions[0]?.count || 1)
+      const churnRate = activeSubscriptions > 0
+        ? canceledSubscriptions / activeSubscriptions
         : 0;
 
       // Insert analytics record
@@ -575,20 +582,20 @@ export class SubscriptionService {
         .values({
           date: startOfDay,
           planId: plan.id,
-          newSubscriptions: newSubscriptions[0]?.count || 0,
-          canceledSubscriptions: canceledSubscriptions[0]?.count || 0,
-          activeSubscriptions: activeSubscriptions[0]?.count || 0,
-          totalRevenue: revenue[0]?.total?.toString() || "0",
+          newSubscriptions,
+          canceledSubscriptions,
+          activeSubscriptions,
+          totalRevenue: revenue.toString(),
           monthlyRecurringRevenue: mrr.toString(),
           churnRate: churnRate.toString(),
         })
         .onConflictDoUpdate({
           target: [subscriptionAnalytics.date, subscriptionAnalytics.planId],
           set: {
-            newSubscriptions: newSubscriptions[0]?.count || 0,
-            canceledSubscriptions: canceledSubscriptions[0]?.count || 0,
-            activeSubscriptions: activeSubscriptions[0]?.count || 0,
-            totalRevenue: revenue[0]?.total?.toString() || "0",
+            newSubscriptions,
+            canceledSubscriptions,
+            activeSubscriptions,
+            totalRevenue: revenue.toString(),
             monthlyRecurringRevenue: mrr.toString(),
             churnRate: churnRate.toString(),
           },

@@ -247,12 +247,10 @@ export interface IStorage {
   updateUserRole(userId: string, roleData: { isAuthor?: boolean; platformRole?: string; isPlatformAdmin?: boolean; subscriptionTier?: string }): Promise<AuthenticatedUser>;
 
   // Password reset operations
-  createPasswordResetToken(userId: string, token: string, expiresAt: Date): Promise<void>;
   createPasswordResetToken(userId: string, email: string, token: string, expiresAt: Date): Promise<void>;
   getPasswordResetToken(token: string): Promise<{ userId: string; expiresAt: Date; used: boolean } | null>;
   markPasswordResetTokenUsed(token: string): Promise<void>;
-  updateUserPassword(userId: string, hashedPassword: string): Promise<AuthenticatedUser>;
-  updateUserPassword(userId: string, currentPassword: string, newPassword: string): Promise<boolean>;
+  updateUserPassword(userId: string, currentPassword: string, newPassword?: string): Promise<AuthenticatedUser | boolean>;
   
   // Profile Settings operations
   updateUserProfile(userId: string, profileData: { firstName?: string; lastName?: string; email?: string; bio?: string }): Promise<AuthenticatedUser>;
@@ -407,7 +405,6 @@ export interface IStorage {
 
   cancelUserSubscription(userId: string): Promise<UserSubscription>;
   getUserSubscriptionByStripeId(stripeSubscriptionId: string): Promise<UserSubscription | undefined>;
-  getSubscriptionPlan(planId: number): Promise<SubscriptionPlan | undefined>;
   
   // Usage tracking operations
   getUsageTracking(userId: string, resourceType: string, period: string, periodStart: Date): Promise<UsageTracking | undefined>;
@@ -971,8 +968,6 @@ export class DatabaseStorage implements IStorage {
     return user as AuthenticatedUser;
   }
 
-  async updateUserSubscription(userId: string, tier: string, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<AuthenticatedUser>;
-  async updateUserSubscription(userId: string, updates: Partial<InsertUserSubscription>): Promise<AuthenticatedUser>;
   async updateUserSubscription(userId: string, tierOrUpdates: string | Partial<InsertUserSubscription>, stripeCustomerId?: string, stripeSubscriptionId?: string): Promise<AuthenticatedUser> {
     const updateData: any = {
       updatedAt: new Date()
@@ -984,8 +979,7 @@ export class DatabaseStorage implements IStorage {
       if (stripeSubscriptionId) updateData.stripeSubscriptionId = stripeSubscriptionId;
     } else {
       // For subscription object updates, only update user fields that exist
-      if (stripeCustomerId) updateData.stripeCustomerId = stripeCustomerId;
-      if (stripeSubscriptionId) updateData.stripeSubscriptionId = stripeSubscriptionId;
+      Object.assign(updateData, tierOrUpdates);
     }
     
     const [user] = await db
@@ -2540,13 +2534,13 @@ export class DatabaseStorage implements IStorage {
 
   async updateUserPassword(userId: string, hashedPassword: string): Promise<AuthenticatedUser>;
   async updateUserPassword(userId: string, currentPassword: string, newPassword: string): Promise<boolean>;
-  async updateUserPassword(userId: string, passwordOrCurrent: string, newPassword?: string): Promise<AuthenticatedUser | boolean> {
+  async updateUserPassword(userId: string, currentPassword: string, newPassword?: string): Promise<AuthenticatedUser | boolean> {
     if (newPassword === undefined) {
       // Single parameter overload: direct hash update
       const [updatedUser] = await db
         .update(users)
         .set({ 
-          password: passwordOrCurrent,
+          password: currentPassword,
           updatedAt: new Date()
         })
         .where(eq(users.id, userId))
@@ -2560,7 +2554,7 @@ export class DatabaseStorage implements IStorage {
       return false;
     }
 
-    const isCurrentPasswordValid = await bcrypt.compare(passwordOrCurrent, user.password);
+    const isCurrentPasswordValid = await bcrypt.compare(currentPassword, user.password);
     if (!isCurrentPasswordValid) {
       return false;
     }
@@ -2985,13 +2979,6 @@ export class DatabaseStorage implements IStorage {
     return await query.orderBy(asc(subscriptionPlans.priceMonthly));
   }
 
-  async getSubscriptionPlan(id: number): Promise<SubscriptionPlan | undefined> {
-    const [plan] = await db
-      .select()
-      .from(subscriptionPlans)
-      .where(eq(subscriptionPlans.id, id));
-    return plan;
-  }
 
   // User subscription operations
   async createUserSubscription(subscription: InsertUserSubscription): Promise<UserSubscription> {
@@ -5926,25 +5913,14 @@ export class DatabaseStorage implements IStorage {
 
   // Password reset methods
   async createPasswordResetToken(userId: string, email: string, token: string, expiresAt: Date): Promise<void>;
-  async createPasswordResetToken(userId: string, tokenOrEmail: string, expiresAtOrToken: Date | string, expiresAt?: Date): Promise<void> {
+  async createPasswordResetToken(userId: string, email: string, token: string, expiresAt: Date): Promise<void> {
     try {
-      if (expiresAt === undefined) {
-        // Three parameter overload: userId, token, expiresAt
-        await db.insert(passwordResetTokens).values({
-          userId,
-          email: '', // Default empty email for compatibility
-          token: tokenOrEmail,
-          expiresAt: expiresAtOrToken as Date,
-        });
-      } else {
-        // Four parameter overload: userId, email, token, expiresAt
-        await db.insert(passwordResetTokens).values({
-          userId,
-          email: tokenOrEmail,
-          token: expiresAtOrToken as string,
-          expiresAt,
-        });
-      }
+      await db.insert(passwordResetTokens).values({
+        userId,
+        email,
+        token,
+        expiresAt,
+      });
     } catch (error) {
       console.error('Error creating password reset token:', error);
       throw error;

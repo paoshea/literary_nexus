@@ -1,4 +1,12 @@
 import { Router } from 'express';
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return String(error);
+}
+
 import { voiceAIEngine } from '../voice-ai-engine';
 import { voiceLearningCenter } from '../voice-learning-center';
 import { workflowAutomationEngine } from '../workflow-automation-engine';
@@ -17,7 +25,7 @@ router.get('/voice/audiobooks/:bookId', async (req, res) => {
     const audiobook = await voiceAIEngine.generateAudiobook(bookId, options as any);
     res.json({ success: true, data: audiobook });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -28,7 +36,7 @@ router.post('/voice/synthesize', async (req, res) => {
     const audioBuffer = await voiceAIEngine.synthesizeText(text, voiceProfile);
     res.json({ success: true, data: { audioBuffer: audioBuffer.toString('base64') } });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -39,7 +47,7 @@ router.post('/voice/detect-language', async (req, res) => {
     const result = await voiceAIEngine.detectLanguage(text);
     res.json({ success: true, data: result });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -50,7 +58,7 @@ router.post('/voice/translate-narrate', async (req, res) => {
     const result = await voiceAIEngine.translateAndNarrate(text, targetLanguage);
     res.json({ success: true, data: result });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -62,7 +70,7 @@ router.post('/voice-learning/pronunciation', async (req, res) => {
     const guide = await voiceLearningCenter.learnPronunciation(userId, words);
     res.json({ success: true, data: guide });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -74,7 +82,7 @@ router.post('/voice-learning/voice-query', async (req, res) => {
     const response = await voiceLearningCenter.processVoiceQuery(userId, audioBuffer);
     res.json({ success: true, data: response });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -86,7 +94,7 @@ router.post('/voice-learning/annotation', async (req, res) => {
     const annotation = await voiceLearningCenter.processVoiceAnnotation(userId, audioBuffer, context);
     res.json({ success: true, data: annotation });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -97,7 +105,7 @@ router.post('/voice-learning/qa-session', async (req, res) => {
     const session = await voiceLearningCenter.startVoiceQASession(bookId, userId);
     res.json({ success: true, data: session });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -108,7 +116,7 @@ router.get('/voice-learning/metrics/:userId', async (req, res) => {
     const metrics = await voiceLearningCenter.getLearningMetrics(userId);
     res.json({ success: true, data: metrics });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -120,7 +128,7 @@ router.get('/workflows/templates', async (req, res) => {
     const templates = await workflowAutomationEngine.getWorkflowTemplates(category as string);
     res.json({ success: true, data: templates });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -131,7 +139,7 @@ router.post('/workflows/create', async (req, res) => {
     const workflowId = await workflowAutomationEngine.createWorkflowFromTemplate(templateId, name, createdBy);
     res.json({ success: true, data: { workflowId } });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -142,7 +150,7 @@ router.post('/workflows/start', async (req, res) => {
     const executionId = await workflowAutomationEngine.startWorkflow(workflowId, entityId, entityType, triggeredBy);
     res.json({ success: true, data: { executionId } });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -153,7 +161,7 @@ router.get('/workflows/execution/:executionId', async (req, res) => {
     const status = await workflowAutomationEngine.getExecutionStatus(parseInt(executionId));
     res.json({ success: true, data: status });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -164,7 +172,7 @@ router.post('/workflows/next-step', async (req, res) => {
     const result = await workflowAutomationEngine.processNextStep(executionId);
     res.json({ success: true, data: result });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -174,7 +182,7 @@ router.get('/personalities/templates', async (req, res) => {
     const templates = await aiPersonalitiesEngine.getPersonalityTemplates();
     res.json({ success: true, data: templates });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -185,7 +193,7 @@ router.post('/personalities/create', async (req, res) => {
     const personalityId = await aiPersonalitiesEngine.createPersonality(userId, config);
     res.json({ success: true, data: { personalityId } });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -196,7 +204,7 @@ router.post('/personalities/create-from-template', async (req, res) => {
     const personalityId = await aiPersonalitiesEngine.createFromTemplate(userId, templateName, customizations);
     res.json({ success: true, data: { personalityId } });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -207,7 +215,7 @@ router.post('/personalities/chat', async (req, res) => {
     const response = await aiPersonalitiesEngine.generateResponse(context, userMessage);
     res.json({ success: true, data: { response } });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -218,7 +226,7 @@ router.post('/personalities/feedback', async (req, res) => {
     await aiPersonalitiesEngine.updatePersonalityFromFeedback(personalityId, feedback);
     res.json({ success: true, message: 'Feedback processed successfully' });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -229,7 +237,7 @@ router.get('/personalities/analytics/:personalityId', async (req, res) => {
     const analytics = await aiPersonalitiesEngine.getPersonalityAnalytics(parseInt(personalityId));
     res.json({ success: true, data: analytics });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -241,7 +249,7 @@ router.post('/voice-reading/command', async (req, res) => {
     const result = await voiceReadingAssistant.processVoiceCommand(userId, audioCommand);
     res.json({ success: true, data: result });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -253,7 +261,7 @@ router.post('/voice-reading/bookmark', async (req, res) => {
     const bookmark = await voiceReadingAssistant.createVoiceBookmark(userId, bookId, chapterId, audioBuffer, position);
     res.json({ success: true, data: bookmark });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -264,7 +272,7 @@ router.post('/voice-reading/assistance', async (req, res) => {
     const assistance = await voiceReadingAssistant.getReadingAssistance(userId, query, context);
     res.json({ success: true, data: { assistance } });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -275,7 +283,7 @@ router.post('/voice-reading/navigate', async (req, res) => {
     const result = await voiceReadingAssistant.handleNavigationCommand(userId, command, currentContext);
     res.json({ success: true, data: result });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -287,7 +295,7 @@ router.get('/voice-reading/bookmarks/:userId', async (req, res) => {
     const bookmarks = await voiceReadingAssistant.getUserBookmarks(userId, bookId ? parseInt(bookId as string) : undefined);
     res.json({ success: true, data: bookmarks });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -298,7 +306,7 @@ router.get('/voice-reading/analytics/:userId', async (req, res) => {
     const analytics = await voiceReadingAssistant.getVoiceCommandAnalytics(userId);
     res.json({ success: true, data: analytics });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -310,7 +318,7 @@ router.post('/collaboration/analyze', async (req, res) => {
     const analysis = await enhancedCollaborationAI.analyzeCollaborationSession(sessionId);
     res.json({ success: true, data: analysis });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -321,7 +329,7 @@ router.post('/collaboration/conflicts', async (req, res) => {
     const conflicts = await enhancedCollaborationAI.detectRealTimeConflicts(sessionId, newEdit);
     res.json({ success: true, data: conflicts });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -332,7 +340,7 @@ router.post('/collaboration/style-harmonization', async (req, res) => {
     const suggestions = await enhancedCollaborationAI.generateStyleHarmonization(sessionId, participantIds);
     res.json({ success: true, data: suggestions });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -343,7 +351,7 @@ router.post('/collaboration/merge-recommendations', async (req, res) => {
     const recommendations = await enhancedCollaborationAI.generateMergeRecommendations(sessionId, conflictingEdits);
     res.json({ success: true, data: recommendations });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -354,7 +362,7 @@ router.get('/collaboration/insights/:sessionId', async (req, res) => {
     const insights = await enhancedCollaborationAI.getSessionInsights(parseInt(sessionId));
     res.json({ success: true, data: insights });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
@@ -365,7 +373,7 @@ router.get('/collaboration/score/:sessionId', async (req, res) => {
     const score = await enhancedCollaborationAI.calculateCollaborationScore(parseInt(sessionId));
     res.json({ success: true, data: score });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: getErrorMessage(error) });
   }
 });
 
