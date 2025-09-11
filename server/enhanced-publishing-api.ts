@@ -375,7 +375,7 @@ export function createEnhancedPublishingAPI(storage: DatabaseStorage): Router {
       
       // Get user's publishing projects, subscriptions, and analytics
       const projects = await storage.getUserPublishingProjects(userId);
-      const subscription = await storage.getUserSelfPublishingSubscription(userId);
+      const subscription = await storage.getSelfPublishingSubscription(userId);
       const analytics = await publishingService.getPublishingAnalytics(userId, 'month');
       
       const dashboard = {
