@@ -56,6 +56,32 @@ const apiKeysSchema = z.object({
   deepseekApiKey: z.string().optional(),
 });
 
+type AiProvider = "openai" | "anthropic" | "deepseek";
+
+interface UserSettings {
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  bio?: string;
+
+  // notifications
+  emailNotifications?: boolean;
+
+  // preferences
+  preferredAiProvider?: AiProvider;
+  themePreference?: "light" | "dark" | "system";
+  language?: "en" | "es" | "fr" | "de";
+  timezone?: string;
+
+  // api keys (presence indicates stored)
+  openaiApiKey?: string | null;
+  anthropicApiKey?: string | null;
+  deepseekApiKey?: string | null;
+
+  // media
+  profileImageUrl?: string | null;
+}
+
 export default function ProfileSettings() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -63,7 +89,7 @@ export default function ProfileSettings() {
   const [profileImage, setProfileImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>("");
 
-  const { data: userSettings, isLoading } = useQuery({
+  const { data: userSettings, isLoading } = useQuery<UserSettings>({
     queryKey: ["/api/auth/user"],
     enabled: !!user,
   });
@@ -119,26 +145,27 @@ export default function ProfileSettings() {
 
   useEffect(() => {
     if (userSettings) {
+      // ✅ use ?? to provide defaults
       profileForm.reset({
-        firstName: userSettings.firstName || "",
-        lastName: userSettings.lastName || "",
-        email: userSettings.email || "",
-        bio: userSettings.bio || "",
+        firstName: userSettings.firstName ?? "",
+        lastName: userSettings.lastName ?? "",
+        email: userSettings.email ?? "",
+        bio: userSettings.bio ?? "",
       });
 
       notificationForm.reset({
         emailNotifications: userSettings.emailNotifications ?? true,
-        pushNotifications: false, // Not implemented yet
-        marketingEmails: false, // Not implemented yet
-        weeklyDigest: true, // Not implemented yet
-        newFeatures: true, // Not implemented yet
+        pushNotifications: false,
+        marketingEmails: false,
+        weeklyDigest: true,
+        newFeatures: true,
       });
 
       preferencesForm.reset({
-        preferredAiProvider: userSettings.preferredAiProvider || "openai",
-        themePreference: "light", // Not implemented yet
-        language: "en", // Not implemented yet
-        timezone: "UTC", // Not implemented yet
+        preferredAiProvider: userSettings.preferredAiProvider ?? "openai",
+        themePreference: "light",
+        language: "en",
+        timezone: "UTC",
       });
 
       apiKeysForm.reset({
