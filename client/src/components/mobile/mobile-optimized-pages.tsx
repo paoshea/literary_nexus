@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -31,17 +31,45 @@ import { TouchButton } from './touch-optimized-controls';
 import { MobileResponsiveLayout, MobileBookCard, MobileGrid } from './mobile-responsive-layout';
 import { useMobileDetection } from '@/hooks/useMobileDetection';
 
-// Mobile-optimized Dashboard
+/** ---------- Types ---------- */
+type DashboardStats = {
+  totalWords: number;
+  booksPublished: number;
+  currentStreak: number;
+  totalRevenue: number;
+};
+
+type BookItem = {
+  id: string | number;
+  readingProgress: number; // 0..100
+  // other fields are allowed; MobileBookCard may use them
+  [key: string]: any;
+};
+
+type WeeklyPoint = {
+  name: string;
+  words: number;
+};
+
+type AnalyticsData = {
+  totalWords: number;
+  sessionsCount: number;
+  averageSession: number;
+  currentStreak?: number;
+  weeklyData: WeeklyPoint[];
+};
+
+/** ===================== Mobile-optimized Dashboard ===================== */
 export function MobileDashboard() {
   const { isMobile } = useMobileDetection();
   const [activeTab, setActiveTab] = useState('overview');
 
-  const { data: dashboardData, isLoading } = useQuery({
+  const { data: dashboardData, isLoading } = useQuery<DashboardStats>({
     queryKey: ['/api/writing/analytics'],
     refetchInterval: 30000
   });
 
-  const stats = dashboardData || {
+  const stats: DashboardStats = dashboardData ?? {
     totalWords: 0,
     booksPublished: 0,
     currentStreak: 0,
@@ -66,28 +94,28 @@ export function MobileDashboard() {
           <StatCard
             icon={PenTool}
             title="Words Written"
-            value={stats.totalWords?.toLocaleString() || '0'}
+            value={stats.totalWords.toLocaleString()}
             change="+12% this week"
             color="text-blue-600"
           />
           <StatCard
             icon={Book}
             title="Books"
-            value={stats.booksPublished?.toString() || '0'}
+            value={stats.booksPublished.toString()}
             change="+1 this month"
             color="text-green-600"
           />
           <StatCard
             icon={Zap}
             title="Streak"
-            value={`${stats.currentStreak || 0} days`}
+            value={`${stats.currentStreak} days`}
             change="Keep it up!"
             color="text-orange-600"
           />
           <StatCard
             icon={TrendingUp}
             title="Revenue"
-            value={`$${stats.totalRevenue?.toFixed(2) || '0.00'}`}
+            value={`$${stats.totalRevenue.toFixed(2)}`}
             change="+5% this month"
             color="text-purple-600"
           />
@@ -162,19 +190,19 @@ export function MobileDashboard() {
   );
 }
 
-// Mobile-optimized Book Library
+/** ===================== Mobile-optimized Book Library ===================== */
 export function MobileBookLibrary() {
   const [viewMode, setViewMode] = useState<'grid' | 'list' | 'card'>('card');
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState<'all' | 'reading' | 'completed' | 'unread'>('all');
 
-  const { data: books, isLoading } = useQuery({
+  const { data: books, isLoading } = useQuery<BookItem[]>({
     queryKey: ['/api/user-books'],
     refetchInterval: 60000
   });
 
-  const bookList = books || [];
+  const bookList: BookItem[] = books ?? [];
 
-  const filteredBooks = bookList.filter(book => {
+  const filteredBooks: BookItem[] = bookList.filter((book: BookItem) => {
     if (filter === 'reading') return book.readingProgress > 0 && book.readingProgress < 100;
     if (filter === 'completed') return book.readingProgress >= 100;
     if (filter === 'unread') return book.readingProgress === 0;
@@ -187,11 +215,12 @@ export function MobileBookLibrary() {
       searchable
       filterable
       viewModes={['card', 'list', 'grid']}
-      onViewModeChange={setViewMode}
+      // Adapter fixes the type mismatch: prop expects (mode: string) => void
+      onViewModeChange={(mode: string) => setViewMode(mode as 'card' | 'list' | 'grid')}
     >
       <div className="space-y-4">
         {/* Filter Tabs */}
-        <Tabs value={filter} onValueChange={setFilter} className="w-full">
+        <Tabs value={filter} onValueChange={(v) => setFilter(v as typeof filter)} className="w-full">
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="all">All</TabsTrigger>
             <TabsTrigger value="reading">Reading</TabsTrigger>
@@ -209,7 +238,7 @@ export function MobileBookLibrary() {
           </div>
         ) : (
           <div className={viewMode === 'grid' ? 'grid grid-cols-2 gap-4' : 'space-y-4'}>
-            {filteredBooks.map((book) => (
+            {filteredBooks.map((book: BookItem) => (
               <MobileBookCard
                 key={book.id}
                 book={book}
@@ -244,19 +273,20 @@ export function MobileBookLibrary() {
   );
 }
 
-// Mobile-optimized Analytics
+/** ===================== Mobile-optimized Analytics ===================== */
 export function MobileAnalytics() {
-  const [timeRange, setTimeRange] = useState('7d');
-  
-  const { data: analytics, isLoading } = useQuery({
+  const [timeRange, setTimeRange] = useState<'7d' | '30d' | '90d' | '1y'>('7d');
+
+  const { data: analytics, isLoading } = useQuery<AnalyticsData>({
     queryKey: ['/api/writing/analytics', timeRange],
     refetchInterval: 30000
   });
 
-  const data = analytics || {
+  const data: AnalyticsData = analytics ?? {
     totalWords: 0,
     sessionsCount: 0,
     averageSession: 0,
+    currentStreak: 0,
     weeklyData: []
   };
 
@@ -264,7 +294,7 @@ export function MobileAnalytics() {
     <MobileResponsiveLayout title="Analytics">
       <div className="space-y-4">
         {/* Time Range Selector */}
-        <Tabs value={timeRange} onValueChange={setTimeRange} className="w-full">
+        <Tabs value={timeRange} onValueChange={(v) => setTimeRange(v as typeof timeRange)} className="w-full">
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="7d">7d</TabsTrigger>
             <TabsTrigger value="30d">30d</TabsTrigger>
@@ -278,14 +308,14 @@ export function MobileAnalytics() {
           <StatCard
             icon={PenTool}
             title="Total Words"
-            value={data.totalWords?.toLocaleString() || '0'}
+            value={data.totalWords.toLocaleString()}
             change="+15% vs last period"
             color="text-blue-600"
           />
           <StatCard
             icon={Clock}
             title="Sessions"
-            value={data.sessionsCount?.toString() || '0'}
+            value={data.sessionsCount.toString()}
             change="+8% vs last period"
             color="text-green-600"
           />
@@ -302,7 +332,7 @@ export function MobileAnalytics() {
           <CardContent>
             <div className="text-center py-4">
               <div className="text-3xl font-bold text-orange-600 mb-2">
-                {data.currentStreak || 0}
+                {data.currentStreak ?? 0}
               </div>
               <div className="text-sm text-muted-foreground">
                 Days in a row
@@ -318,7 +348,7 @@ export function MobileAnalytics() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {data.weeklyData?.slice(0, 5).map((day: any, index: number) => (
+              {data.weeklyData.slice(0, 5).map((day: WeeklyPoint, index: number) => (
                 <div key={index} className="flex items-center justify-between">
                   <div>
                     <div className="font-medium">{day.name}</div>
@@ -340,7 +370,7 @@ export function MobileAnalytics() {
   );
 }
 
-// Helper Components
+/** ===================== Helper Components ===================== */
 function StatCard({ icon: Icon, title, value, change, color }: {
   icon: React.ComponentType<any>;
   title: string;
@@ -393,7 +423,7 @@ function GoalProgress({ title, current, target, unit }: {
   unit: string;
 }) {
   const progress = (current / target) * 100;
-  
+
   return (
     <div>
       <div className="flex justify-between text-sm mb-2">

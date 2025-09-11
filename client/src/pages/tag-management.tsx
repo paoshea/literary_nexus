@@ -30,6 +30,12 @@ interface Tag {
   updatedAt: string;
 }
 
+type TagsResponse = { tags: Tag[]; total?: number } | Tag[];
+
+interface User {
+  platformRole?: 'platform_owner' | 'admin' | 'user' | string;
+}
+
 const TAG_CATEGORIES = [
   { value: 'genre', label: 'Genre', color: '#3B82F6' },
   { value: 'theme', label: 'Theme', color: '#10B981' },
@@ -41,9 +47,9 @@ const TAG_CATEGORIES = [
 
 export default function TagManagement() {
   // Check if user is platform owner
-  const { data: user } = useQuery({ queryKey: ['/api/auth/user'] });
+  const { data: user } = useQuery<User>({ queryKey: ['/api/auth/user'] });
   const isPlatformOwner = user?.platformRole === 'platform_owner';
-  
+
   if (!isPlatformOwner) {
     return (
       <div className="container mx-auto px-4 py-8">
@@ -61,6 +67,7 @@ export default function TagManagement() {
       </div>
     );
   }
+
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -75,7 +82,7 @@ export default function TagManagement() {
   const queryClient = useQueryClient();
 
   // Fetch all tags
-  const { data: tagsData, isLoading } = useQuery({
+  const { data: tagsData, isLoading } = useQuery<TagsResponse>({
     queryKey: ['/api/tags', { category: selectedCategory, search: searchQuery, limit: 100 }]
   });
 
@@ -128,7 +135,8 @@ export default function TagManagement() {
     }
   });
 
-  const tags = tagsData?.tags || [];
+  // Support both { tags: Tag[] } and Tag[] payloads
+  const tags: Tag[] = Array.isArray(tagsData) ? tagsData : (tagsData?.tags ?? []);
 
   const handleCreateTag = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -152,13 +160,13 @@ export default function TagManagement() {
     deleteTagMutation.mutate(tagId);
   };
 
-  // Group tags by category
-  const tagsByCategory = tags.reduce((acc: Record<string, Tag[]>, tag: Tag) => {
+  // Group tags by category (ensure proper type for the accumulator)
+  const tagsByCategory: Record<string, Tag[]> = tags.reduce((acc, tag) => {
     const category = tag.category || 'uncategorized';
     if (!acc[category]) acc[category] = [];
     acc[category].push(tag);
     return acc;
-  }, {});
+  }, {} as Record<string, Tag[]>);
 
   // Calculate stats
   const totalTags = tags.length;
@@ -426,7 +434,7 @@ export default function TagManagement() {
         </TabsContent>
 
         <TabsContent value="category" className="space-y-6">
-          {Object.entries(tagsByCategory).map(([category, categoryTags]) => (
+          {(Object.entries(tagsByCategory) as [string, Tag[]][]).map(([category, categoryTags]) => (
             <Card key={category}>
               <CardHeader>
                 <CardTitle className="capitalize flex items-center gap-2">

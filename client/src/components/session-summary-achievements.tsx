@@ -3,7 +3,6 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { SessionSummaryData } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -31,6 +30,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 
+/** ========================= Types ========================= */
 interface ReadingSession {
   id: number;
   startTime: string;
@@ -40,8 +40,8 @@ interface ReadingSession {
   bookTitle: string;
   bookAuthor: string;
   chapterProgress: number;
-  wordsRead: number;
-  averageWPM: number;
+  wordsRead?: number;
+  averageWPM?: number;
   goalMet: boolean;
 }
 
@@ -61,13 +61,14 @@ interface SessionStats {
   totalTime: number;
   totalPages: number;
   currentStreak: number;
-  weeklyGoalProgress: number;
-  monthlyGoalProgress: number;
+  weeklyGoalProgress?: number;
+  monthlyGoalProgress?: number;
   averageSessionLength: number;
-  preferredReadingTime: string;
-  improvementAreas: string[];
+  preferredReadingTime?: string;
+  improvementAreas?: string[];
 }
 
+/** ========================= Component ========================= */
 interface SessionSummaryAchievementsProps {
   sessionId?: number;
   session?: ReadingSession;
@@ -88,68 +89,30 @@ export function SessionSummaryAchievements({
   const [showCelebration, setShowCelebration] = useState(false);
 
   // Fetch session data if not provided
-  const { data: session } = useQuery({
+  const { data: fetchedSession } = useQuery<ReadingSession>({
     queryKey: ['/api/reading/session', sessionId],
-    enabled: !!sessionId && !providedSession && isAuthenticated,
+    enabled: !!sessionId && !providedSession && !!isAuthenticated,
   });
 
   // Fetch achievements unlocked in this session
-  const { data: newAchievements = [] } = useQuery({
+  const { data: newAchievements = [] } = useQuery<Achievement[]>({
     queryKey: ['/api/reading/session-achievements', sessionId],
-    enabled: !!(sessionId || providedSession) && isAuthenticated,
+    enabled: !!(sessionId || providedSession) && !!isAuthenticated,
   });
 
   // Fetch overall reading stats
-  const { data: stats } = useQuery({
+  const { data: stats } = useQuery<SessionStats>({
     queryKey: ['/api/reading/user-stats'],
-    enabled: isAuthenticated && showFullStats,
+    enabled: !!isAuthenticated && showFullStats,
   });
 
-  const currentSession = providedSession || session;
-
-  const shareSessionMutation = useMutation({
-    mutationFn: async (shareData: { platform: string; message: string }) => {
-      return apiRequest('POST', '/api/reading/share-session', {
-        sessionId: (currentSession as any)?.id,
-        ...shareData
-      });
-    },
-    onSuccess: () => {
-      toast({
-        title: "Shared Successfully! 🎉",
-        description: "Your reading achievement has been shared.",
-      });
-    }
-  });
-
-  const exportSessionMutation = useMutation({
-    mutationFn: async () => {
-      return apiRequest('POST', '/api/reading/export-session', {
-        sessionId: (currentSession as any)?.id
-      });
-    },
-    onSuccess: (data) => {
-      // Download the exported data
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `reading-session-${(currentSession as any)?.id}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      
-      toast({
-        title: "Session Exported! 📊",
-        description: "Your reading data has been downloaded.",
-      });
-    }
-  });
+  const currentSessionCandidate: ReadingSession | undefined = providedSession ?? fetchedSession;
 
   // Trigger celebration for new achievements
   useEffect(() => {
-    if ((newAchievements as any[]).length > 0) {
+    if (newAchievements.length > 0) {
       setShowCelebration(true);
-      
+
       // Fire confetti for new achievements
       confetti({
         particleCount: 100,
@@ -158,7 +121,7 @@ export function SessionSummaryAchievements({
       });
 
       // Additional confetti for high-level achievements
-      const hasGoldOrPlatinum = (newAchievements as any[]).some((a: any) => ['gold', 'platinum'].includes(a.level));
+      const hasGoldOrPlatinum = newAchievements.some((a) => ['gold', 'platinum'].includes(a.level));
       if (hasGoldOrPlatinum) {
         setTimeout(() => {
           confetti({
@@ -174,15 +137,15 @@ export function SessionSummaryAchievements({
   const formatDuration = (seconds: number) => {
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
-    
+
     if (hours > 0) {
       return `${hours}h ${minutes}m`;
     }
     return `${minutes}m`;
   };
 
-  const getAchievementIcon = (iconName: string) => {
-    const iconMap: Record<string, any> = {
+  const getAchievementIcon = (iconName: string): React.ComponentType<any> => {
+    const iconMap: Record<string, React.ComponentType<any>> = {
       trophy: Trophy,
       clock: Clock,
       flame: Flame,
@@ -206,15 +169,13 @@ export function SessionSummaryAchievements({
     }
   };
 
-  const getSessionRating = () => {
-    if (!currentSession) return { rating: 'good', emoji: '📚', message: 'Great reading session!' };
-    
-    const { duration, goalMet, pagesRead } = (currentSession as any);
-    const minutes = duration / 60;
-    
-    if (goalMet && minutes >= 45 && pagesRead >= 15) {
+  const getSessionRating = (s?: ReadingSession) => {
+    if (!s) return { rating: 'good', emoji: '📚', message: 'Great reading session!' };
+
+    const minutes = s.duration / 60;
+    if (s.goalMet && minutes >= 45 && s.pagesRead >= 15) {
       return { rating: 'excellent', emoji: '🌟', message: 'Outstanding reading session!' };
-    } else if (goalMet && minutes >= 30) {
+    } else if (s.goalMet && minutes >= 30) {
       return { rating: 'great', emoji: '🎉', message: 'Great job reaching your goal!' };
     } else if (minutes >= 20) {
       return { rating: 'good', emoji: '👍', message: 'Solid reading progress!' };
@@ -223,9 +184,48 @@ export function SessionSummaryAchievements({
     }
   };
 
-  const sessionRating = getSessionRating();
+  if (!isAuthenticated || !currentSessionCandidate) return null;
+  const currentSession: ReadingSession = currentSessionCandidate;
+  const sessionRating = getSessionRating(currentSession);
 
-  if (!isAuthenticated || !currentSession) return null;
+  // Mutations (place after we know we have a session)
+  const shareSessionMutation = useMutation({
+    mutationFn: async (shareData: { platform: string; message: string }) => {
+      return apiRequest('POST', '/api/reading/share-session', {
+        sessionId: currentSession.id,
+        ...shareData
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Shared Successfully! 🎉",
+        description: "Your reading achievement has been shared.",
+      });
+    }
+  });
+
+  const exportSessionMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest('POST', '/api/reading/export-session', {
+        sessionId: currentSession.id
+      });
+    },
+    onSuccess: (data: unknown) => {
+      // Download the exported data
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `reading-session-${currentSession.id}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      toast({
+        title: "Session Exported! 📊",
+        description: "Your reading data has been downloaded.",
+      });
+    }
+  });
 
   return (
     <div className="space-y-6">
@@ -258,7 +258,7 @@ export function SessionSummaryAchievements({
               "{currentSession.bookTitle}" by {currentSession.bookAuthor}
             </CardDescription>
           </CardHeader>
-          
+
           <CardContent className="space-y-6">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="text-center">
@@ -267,24 +267,24 @@ export function SessionSummaryAchievements({
                 </div>
                 <div className="text-xs text-muted-foreground">Reading Time</div>
               </div>
-              
+
               <div className="text-center">
                 <div className="text-2xl font-bold text-primary">
                   {currentSession.pagesRead}
                 </div>
                 <div className="text-xs text-muted-foreground">Pages Read</div>
               </div>
-              
+
               <div className="text-center">
                 <div className="text-2xl font-bold text-primary">
-                  {currentSession.wordsRead?.toLocaleString() || '—'}
+                  {currentSession.wordsRead?.toLocaleString() ?? '—'}
                 </div>
                 <div className="text-xs text-muted-foreground">Words Read</div>
               </div>
-              
+
               <div className="text-center">
                 <div className="text-2xl font-bold text-primary">
-                  {currentSession.averageWPM || '—'}
+                  {currentSession.averageWPM ?? '—'}
                 </div>
                 <div className="text-xs text-muted-foreground">Avg WPM</div>
               </div>
@@ -333,11 +333,11 @@ export function SessionSummaryAchievements({
                   You've earned {newAchievements.length} new achievement{newAchievements.length > 1 ? 's' : ''}
                 </CardDescription>
               </CardHeader>
-              
+
               <CardContent className="space-y-4">
                 {newAchievements.map((achievement, index) => {
                   const IconComponent = getAchievementIcon(achievement.icon);
-                  
+
                   return (
                     <motion.div
                       key={achievement.id}
@@ -383,7 +383,7 @@ export function SessionSummaryAchievements({
                 Your Reading Journey
               </CardTitle>
             </CardHeader>
-            
+
             <CardContent className="space-y-4">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="text-center">
@@ -392,7 +392,7 @@ export function SessionSummaryAchievements({
                   </div>
                   <div className="text-xs text-muted-foreground">Total Sessions</div>
                 </div>
-                
+
                 <div className="text-center">
                   <div className="text-lg font-bold text-primary flex items-center justify-center gap-1">
                     <Flame className="h-4 w-4" />
@@ -400,14 +400,14 @@ export function SessionSummaryAchievements({
                   </div>
                   <div className="text-xs text-muted-foreground">Day Streak</div>
                 </div>
-                
+
                 <div className="text-center">
                   <div className="text-lg font-bold text-primary">
                     {formatDuration(stats.averageSessionLength)}
                   </div>
                   <div className="text-xs text-muted-foreground">Avg Session</div>
                 </div>
-                
+
                 <div className="text-center">
                   <div className="text-lg font-bold text-primary">
                     {stats.totalPages}
@@ -417,7 +417,7 @@ export function SessionSummaryAchievements({
               </div>
 
               {/* Weekly Goal Progress */}
-              {stats.weeklyGoalProgress && (
+              {typeof stats.weeklyGoalProgress === 'number' && (
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
                     <span>Weekly Goal</span>
@@ -449,7 +449,7 @@ export function SessionSummaryAchievements({
             <ArrowRight className="h-4 w-4 ml-2" />
           </Button>
         )}
-        
+
         <Button
           variant="outline"
           onClick={() => shareSessionMutation.mutate({ platform: 'general', message: 'Just completed a great reading session!' })}
@@ -458,7 +458,7 @@ export function SessionSummaryAchievements({
           <Share2 className="h-4 w-4 mr-2" />
           Share
         </Button>
-        
+
         <Button
           variant="outline"
           onClick={() => exportSessionMutation.mutate()}
@@ -467,7 +467,7 @@ export function SessionSummaryAchievements({
           <Download className="h-4 w-4 mr-2" />
           Export
         </Button>
-        
+
         {onClose && (
           <Button variant="ghost" onClick={onClose}>
             Close
