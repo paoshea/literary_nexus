@@ -3478,6 +3478,10 @@ export interface AuthenticatedUser {
   password?: string | null;
   firstName: string | null;
   lastName: string | null;
+  // Missing properties for authentication compatibility
+  username?: string | null;
+  displayName?: string | null;
+  avatar?: string | null;
   profileImageUrl: string | null;
   primaryOrganizationId: number | null;
   platformRole: string | null;
