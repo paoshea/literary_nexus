@@ -21,6 +21,34 @@ declare module 'express-session' {
   }
 }
 
+// Express type augmentation for minimal req.user compatibility
+declare global {
+  namespace Express {
+    interface Request {
+      user?: AuthenticatedUser;
+    }
+  }
+}
+
+// withAuth wrapper for authenticated route handlers (runtime security)
+function withAuth<T = any>(
+  handler: (req: Request & { user: AuthenticatedUser }, res: Response<T>) => Promise<any>
+): (req: Request, res: Response<T>) => Promise<any> {
+  return async (req: Request, res: Response<T>) => {
+    if (!req.user) {
+      return res.status(401).json({ success: false, error: 'Authentication required' });
+    }
+    
+    const authenticatedUser = getAuthenticatedUser(req);
+    if (!authenticatedUser) {
+      return res.status(401).json({ success: false, error: 'Invalid authentication' });
+    }
+    
+    const authReq = req as Request & { user: AuthenticatedUser };
+    return handler(authReq, res);
+  };
+}
+
 // Utility function for safe user type casting
 function getAuthenticatedUser(req: Request): AuthenticatedUser | null {
   const user = req.user as AuthenticatedUser;
@@ -29,7 +57,7 @@ function getAuthenticatedUser(req: Request): AuthenticatedUser | null {
 
 // Type guard for AuthenticatedRequest
 function isAuthenticatedRequest(req: Request): req is AuthenticatedRequest {
-  return req.user && typeof (req.user as any).id === 'string';
+  return !!(req.user && typeof (req.user as any).id === 'string');
 }
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, isAuthenticatedWithBypass } from "./replitAuth";
@@ -5583,6 +5611,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { resourceType } = req.params;
       const user = req.user;
       
+      if (!user) {
+        return res.status(401).json({ success: false, error: 'User not authenticated' });
+      }
+      
       const usage = await subscriptionBackend.getUsageForUser(user.id, resourceType);
       res.json({ success: true, data: usage });
     } catch (error) {
@@ -6917,10 +6949,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true, membership });
     } catch (error) {
       console.error('Error joining book club:', error);
-      if (error.message.includes('Already a member')) {
-        return res.status(400).json({ error: error.message });
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      if (errorMessage.includes('Already a member')) {
+        return res.status(400).json({ error: errorMessage });
       }
-      if (error.message.includes('maximum capacity')) {
+      if (errorMessage.includes('maximum capacity')) {
         return res.status(400).json({ error: 'Club is at maximum capacity' });
       }
       res.status(500).json({ error: 'Failed to join book club' });
@@ -13124,7 +13157,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied. Platform admin required." });
       }
 
-      const analytics = await storage.getUserAnalytics(1, 100);
+      const analytics = await storage.getAllUsersAnalytics(1, 100);
       res.json(analytics);
     } catch (error) {
       console.error("Error fetching user analytics:", error);
@@ -20007,6 +20040,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Note: WebSocket Server already initialized above for Live Q&A Sessions
   // Reuse existing wss and activeConnections for real-time analytics
+  
+  // Declare activeConnections Map for WebSocket management
+  const activeConnections = new Map<string, WebSocket>();
 
   wss.on('connection', (ws, req) => {
     console.log('🔌 WebSocket connection established');

@@ -342,7 +342,8 @@ export interface IStorage {
   
   // Admin Analytics operations
   getRevenueAnalytics(): Promise<{totalRevenue: number, totalActiveSubscriptions: number, monthlyRevenue: any[], subscriptionBreakdown: any[]}>;
-  getUserAnalytics(page?: number, limit?: number): Promise<{users: any[], totalUsers: number, usersByType: any[], recentActivity: any[]}>;
+  getUserAnalytics(userId: string, startDate?: Date, endDate?: Date): Promise<any[]>;
+  getAllUsersAnalytics(page?: number, limit?: number): Promise<{users: any[], totalUsers: number, usersByType: any[], recentActivity: any[]}>;
   getAdvancedUserMetrics(): Promise<{activeUsers: number, newUsersThisMonth: number, userRetention: number, topContributors: any[]}>;
   
   // Chapter operations
@@ -1504,7 +1505,7 @@ export class DatabaseStorage implements IStorage {
   async getEngagementMetrics(): Promise<{sessions: number, activeUsers: number, avgSessionTime: number}> {
     try {
       const [sessionsCount, activeUsersCount] = await Promise.all([
-        db.select({ count: sql<number>`COUNT(*)`.as('count') }).from(sessions),
+        db.select({ count: sql<number>`COUNT(*)`.as('count') }).from(qaSessions),
         db.select({ count: sql<number>`COUNT(DISTINCT user_id)`.as('count') })
           .from(activityLogs)
           .where(gte(activityLogs.createdAt, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)))
@@ -1651,6 +1652,7 @@ export class DatabaseStorage implements IStorage {
           .where(eq(forumReplies.postId, contentId));
         
         const replyCount = engagementCount[0]?.count || 0;
+        const daysSincePublish = publishDate ? (Date.now() - new Date(publishDate).getTime()) / (1000 * 60 * 60 * 24) : 0;
         if (replyCount === 0 && daysSincePublish > 7) {
           flags.push('low_engagement');
           confidence -= 10;
@@ -1940,7 +1942,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getUserAnalytics(page = 1, limit = 10): Promise<{users: any[], totalUsers: number, usersByType: any[], recentActivity: any[]}> {
+  async getAllUsersAnalytics(page = 1, limit = 10): Promise<{users: any[], totalUsers: number, usersByType: any[], recentActivity: any[]}> {
     try {
       const offset = (page - 1) * limit;
 
@@ -4717,45 +4719,6 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async getRevenueAnalytics(): Promise<any> {
-    const monthlyRevenue = await db.select({
-      month: sql<string>`TO_CHAR(created_at, 'YYYY-MM')`,
-      revenue: sql<number>`SUM(CASE 
-        WHEN subscription_tier = 'essential' THEN 19
-        WHEN subscription_tier = 'professional' THEN 49
-        WHEN subscription_tier = 'enterprise' THEN 99
-        ELSE 0
-      END)`,
-      newSubscriptions: sql<number>`COUNT(CASE WHEN subscription_tier != 'free' THEN 1 END)`,
-      totalUsers: sql<number>`COUNT(*)`
-    })
-    .from(users)
-    .where(gte(users.createdAt, sql`NOW() - INTERVAL '12 months'`))
-    .groupBy(sql`TO_CHAR(created_at, 'YYYY-MM')`)
-    .orderBy(sql`TO_CHAR(created_at, 'YYYY-MM')`);
-
-    const subscriptionBreakdown = await db.select({
-      tier: users.subscriptionTier,
-      count: sql<number>`COUNT(*)`,
-      revenue: sql<number>`SUM(CASE 
-        WHEN subscription_tier = 'essential' THEN 19
-        WHEN subscription_tier = 'professional' THEN 49
-        WHEN subscription_tier = 'enterprise' THEN 99
-        ELSE 0
-      END)`
-    })
-    .from(users)
-    .groupBy(users.subscriptionTier);
-
-    return {
-      monthlyRevenue,
-      subscriptionBreakdown,
-      totalRevenue: subscriptionBreakdown.reduce((sum: number, tier: any) => sum + (tier.revenue || 0), 0),
-      totalActiveSubscriptions: subscriptionBreakdown.reduce((sum: number, tier: any) => 
-        tier.tier !== 'free' ? sum + (tier.count || 0) : sum, 0
-      )
-    };
-  }
 
   // Drill-down analytics methods
   async getOnlineUsers(): Promise<any[]> {
