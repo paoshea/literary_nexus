@@ -872,15 +872,15 @@ export default function PhotoBooks() {
                         <span className="font-medium text-purple-900 dark:text-purple-100">Founding Member Benefits</span>
                       </div>
                       <div className="grid grid-cols-2 gap-2 text-xs text-purple-800 dark:text-purple-200">
-                        <div>✓ {storageInfo.foundingMemberBenefits.storage}</div>
-                        <div>✓ {storageInfo.foundingMemberBenefits.formats}</div>
+                        <div>✓ {storageInfo?.foundingMemberBenefits?.storage}</div>
+                        <div>✓ {storageInfo?.foundingMemberBenefits?.formats}</div>
                         <div>✓ Priority processing</div>
                         <div>✓ Custom branding</div>
                       </div>
                     </div>
                     <div className="text-center">
                       <p className="text-sm font-medium text-gray-900 dark:text-white">
-                        Plan: {storageInfo.plan}
+                        Plan: {storageInfo?.plan}
                       </p>
                       <p className="text-xs text-gray-500">Lifetime access to all premium features</p>
                     </div>
@@ -890,12 +890,12 @@ export default function PhotoBooks() {
                     <div>
                       <p className="text-sm text-gray-600 dark:text-gray-400">Current plan: {storageInfo?.plan || mockStorageInfo.plan}</p>
                       {storageInfo?.nextPlan && (
-                        <p className="text-xs text-gray-500">Upgrade to {storageInfo.nextPlan} for more storage</p>
+                        <p className="text-xs text-gray-500">Upgrade to {storageInfo?.nextPlan} for more storage</p>
                       )}
                     </div>
                     {storageInfo?.upgradePrice && (
                       <Button variant="outline" size="sm">
-                        Upgrade ({storageInfo.upgradePrice})
+                        Upgrade ({storageInfo?.upgradePrice})
                       </Button>
                     )}
                   </div>
