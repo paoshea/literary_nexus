@@ -8,7 +8,7 @@ import type { AuthenticatedUser } from "@shared/schema";
 
 // Enhanced request interface for authenticated routes
 interface AuthenticatedRequest extends Request {
-  user?: AuthenticatedUser;
+  user: AuthenticatedUser;
 }
 
 // Enhanced session interface for proper typing
@@ -24,8 +24,9 @@ declare module 'express-session' {
 // Express type augmentation for minimal req.user compatibility
 declare global {
   namespace Express {
+    interface User extends AuthenticatedUser {}
     interface Request {
-      user?: AuthenticatedUser;
+      user?: User;
     }
   }
 }
@@ -36,12 +37,12 @@ function withAuth<T = any>(
 ): (req: Request, res: Response<T>) => Promise<any> {
   return async (req: Request, res: Response<T>) => {
     if (!req.user) {
-      return res.status(401).json({ success: false, error: 'Authentication required' });
+      return res.status(401).json({ success: false, error: 'Authentication required' } as T);
     }
     
     const authenticatedUser = getAuthenticatedUser(req);
     if (!authenticatedUser) {
-      return res.status(401).json({ success: false, error: 'Invalid authentication' });
+      return res.status(401).json({ success: false, error: 'Invalid authentication' } as T);
     }
     
     const authReq = req as Request & { user: AuthenticatedUser };
@@ -5558,7 +5559,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/subscription/user-tier', isAuthenticated, async (req: AuthenticatedRequest, res) => {
+  app.get('/api/subscription/user-tier', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const user = req.user;
       if (!user) {
@@ -5580,7 +5581,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/subscription/increment-usage', isAuthenticated, async (req: AuthenticatedRequest, res) => {
+  app.post('/api/subscription/increment-usage', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const { resourceType, amount = 1 } = req.body;
       const user = req.user;
@@ -5606,7 +5607,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/subscription/usage/:resourceType', isAuthenticated, async (req: AuthenticatedRequest, res) => {
+  app.get('/api/subscription/usage/:resourceType', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const { resourceType } = req.params;
       const user = req.user;
@@ -5654,7 +5655,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/stripe/create-subscription', isAuthenticated, async (req: AuthenticatedRequest, res) => {
+  app.post('/api/stripe/create-subscription', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const { planId, paymentMethodId } = req.body;
       const user = req.user;
@@ -5669,10 +5670,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Create or get customer
-      let customerId = user.stripeCustomerId;
+      let customerId = user?.stripeCustomerId;
       if (!customerId) {
         const customer = await stripe.customers.create({
-          email: user.email || undefined,
+          email: user?.email || undefined,
           payment_method: paymentMethodId,
           invoice_settings: { default_payment_method: paymentMethodId }
         });
@@ -5688,7 +5689,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Create local subscription record
       const subscription = await subscriptionBackend.createSubscription(
-        user.id,
+        user?.id || '',
         planId,
         customerId,
         stripeSubscription.id
@@ -5707,7 +5708,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/stripe/cancel-subscription', isAuthenticated, async (req: AuthenticatedRequest, res) => {
+  app.post('/api/stripe/cancel-subscription', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const user = req.user;
       const subscription = await subscriptionBackend.getUserSubscription(user.id);
