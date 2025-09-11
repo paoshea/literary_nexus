@@ -886,7 +886,7 @@ export default function EnhancedPredictiveAnalytics() {
             </CardContent>
           </Card>
 
-          {modelsData?.activeCount > 0 && (
+          {(modelsData?.activeCount ?? 0) > 0 && (
             <Card>
               <CardHeader>
                 <CardTitle>Model Performance Metrics</CardTitle>
@@ -898,19 +898,19 @@ export default function EnhancedPredictiveAnalytics() {
                 <div className="grid gap-4 md:grid-cols-3">
                   <div className="text-center p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
                     <div className="text-2xl font-bold text-blue-600">
-                      {modelsData.activeCount}
+                      {modelsData?.activeCount ?? 0}
                     </div>
                     <div className="text-sm text-muted-foreground">Active Models</div>
                   </div>
                   <div className="text-center p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
                     <div className="text-2xl font-bold text-green-600">
-                      {Math.round(modelsData.models.filter((m: any) => m.isActive).reduce((acc: number, m: any) => acc + m.accuracy, 0) / modelsData.activeCount * 100)}%
+                      {Math.round((modelsData?.models?.filter((m: any) => m.isActive).reduce((acc: number, m: any) => acc + m.accuracy, 0) ?? 0) / (modelsData?.activeCount ?? 1) * 100)}%
                     </div>
                     <div className="text-sm text-muted-foreground">Avg. Accuracy</div>
                   </div>
                   <div className="text-center p-4 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
                     <div className="text-2xl font-bold text-purple-600">
-                      ${(modelsData.models.filter((m: any) => m.isActive).reduce((acc: number, m: any) => acc + m.cost, 0) / modelsData.activeCount).toFixed(3)}
+                      ${((modelsData?.models?.filter((m: any) => m.isActive).reduce((acc: number, m: any) => acc + m.cost, 0) ?? 0) / (modelsData?.activeCount ?? 1)).toFixed(3)}
                     </div>
                     <div className="text-sm text-muted-foreground">Avg. Cost/1K</div>
                   </div>
