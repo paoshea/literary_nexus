@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useParams } from "wouter";
@@ -39,7 +39,55 @@ import {
   Crown
 } from "lucide-react";
 
-// Form schemas
+// ---------- Types ----------
+type DeadlinePolicy = "strict" | "flexible" | "none";
+type RevenueShareModel = "equal" | "word_count_based" | "custom";
+type AuthorCrediting = "chapter_based" | "co_author" | "contributor";
+type EditingRights = "own_chapter_only" | "all_chapters" | "with_approval";
+type InvitationStatus = "pending" | "accepted" | "declined" | "completed";
+type ContributorRole = "chapter_author" | "co_author" | "editor";
+type CompensationType = "none" | "fixed_amount" | "revenue_share";
+
+interface CollaborationSettings {
+  isCollaborationEnabled: boolean;
+  allowChapterInvitations: boolean;
+  requireApprovalForEdits: boolean;
+  maxCollaborators: number;
+  invitationMessage?: string;
+  collaborationGuidelines?: string;
+  deadlinePolicy: DeadlinePolicy;
+  qualityStandards?: string;
+  revenueShareModel: RevenueShareModel;
+  authorCrediting: AuthorCrediting;
+  editingRights: EditingRights;
+}
+
+interface ChapterInvitation {
+  id: number | string;
+  invitedEmail: string;
+  chapterTitle: string;
+  chapterNumber: number;
+  chapterDescription?: string;
+  chapterColor: string;
+  wordCountTarget?: number;
+  deadline?: string;
+  contributorRole: ContributorRole;
+  compensationType: CompensationType;
+  compensationAmount?: number;
+  revenueSharePercentage?: number;
+  status: InvitationStatus;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+interface BookChapter {
+  id: number | string;
+  title: string;
+  number: number;
+  status?: string;
+}
+
+// ---------- Form schemas ----------
 const collaborationSettingsSchema = z.object({
   isCollaborationEnabled: z.boolean(),
   allowChapterInvitations: z.boolean(),
@@ -88,17 +136,17 @@ export default function BookCollaboration() {
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false);
 
   // Fetch book collaboration settings
-  const { data: collaborationSettings, isLoading: settingsLoading } = useQuery({
+  const { data: collaborationSettings, isLoading: settingsLoading } = useQuery<CollaborationSettings>({
     queryKey: ['/api/books', bookId, 'collaboration-settings'],
   });
 
   // Fetch chapter invitations
-  const { data: invitations, isLoading: invitationsLoading } = useQuery({
+  const { data: invitations, isLoading: invitationsLoading } = useQuery<ChapterInvitation[]>({
     queryKey: ['/api/books', bookId, 'chapter-invitations'],
   });
 
   // Fetch book chapters
-  const { data: chapters } = useQuery({
+  const { data: chapters } = useQuery<BookChapter[]>({
     queryKey: ['/api/books', bookId, 'chapters'],
   });
 
@@ -110,12 +158,35 @@ export default function BookCollaboration() {
       allowChapterInvitations: collaborationSettings?.allowChapterInvitations ?? true,
       requireApprovalForEdits: collaborationSettings?.requireApprovalForEdits ?? false,
       maxCollaborators: collaborationSettings?.maxCollaborators ?? 10,
-      deadlinePolicy: collaborationSettings?.deadlinePolicy ?? "flexible",
-      revenueShareModel: collaborationSettings?.revenueShareModel ?? "equal",
-      authorCrediting: collaborationSettings?.authorCrediting ?? "chapter_based",
-      editingRights: collaborationSettings?.editingRights ?? "own_chapter_only",
+      deadlinePolicy: (collaborationSettings?.deadlinePolicy ?? "flexible") as DeadlinePolicy,
+      revenueShareModel: (collaborationSettings?.revenueShareModel ?? "equal") as RevenueShareModel,
+      authorCrediting: (collaborationSettings?.authorCrediting ?? "chapter_based") as AuthorCrediting,
+      editingRights: (collaborationSettings?.editingRights ?? "own_chapter_only") as EditingRights,
+      invitationMessage: collaborationSettings?.invitationMessage ?? "",
+      collaborationGuidelines: collaborationSettings?.collaborationGuidelines ?? "",
+      qualityStandards: collaborationSettings?.qualityStandards ?? "",
     },
   });
+
+  // Keep form in sync when settings load/change
+  useEffect(() => {
+    if (collaborationSettings) {
+      settingsForm.reset({
+        isCollaborationEnabled: collaborationSettings.isCollaborationEnabled,
+        allowChapterInvitations: collaborationSettings.allowChapterInvitations,
+        requireApprovalForEdits: collaborationSettings.requireApprovalForEdits,
+        maxCollaborators: collaborationSettings.maxCollaborators,
+        deadlinePolicy: collaborationSettings.deadlinePolicy,
+        revenueShareModel: collaborationSettings.revenueShareModel,
+        authorCrediting: collaborationSettings.authorCrediting,
+        editingRights: collaborationSettings.editingRights,
+        invitationMessage: collaborationSettings.invitationMessage ?? "",
+        collaborationGuidelines: collaborationSettings.collaborationGuidelines ?? "",
+        qualityStandards: collaborationSettings.qualityStandards ?? "",
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [collaborationSettings]);
 
   // Invitation form
   const invitationForm = useForm<z.infer<typeof chapterInvitationSchema>>({
@@ -180,7 +251,7 @@ export default function BookCollaboration() {
     inviteAuthorMutation.mutate(data);
   };
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (status: InvitationStatus) => {
     switch (status) {
       case 'pending':
         return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200';
@@ -195,7 +266,7 @@ export default function BookCollaboration() {
     }
   };
 
-  const getStatusIcon = (status: string) => {
+  const getStatusIcon = (status: InvitationStatus) => {
     switch (status) {
       case 'pending':
         return <Clock className="h-4 w-4" />;
@@ -265,7 +336,7 @@ export default function BookCollaboration() {
                         <span className="sm:hidden">Pay</span>
                       </TabsTrigger>
                     </TabsList>
-                    
+
                     <TabsContent value="general" className="space-y-4">
                       <FormField
                         control={settingsForm.control}
@@ -747,7 +818,7 @@ export default function BookCollaboration() {
             </div>
             <div className="text-center">
               <div className="text-2xl font-bold">
-                {invitations?.filter((inv: any) => inv.status === 'accepted').length || 0}
+                {invitations?.filter((inv: ChapterInvitation) => inv.status === 'accepted').length || 0}
               </div>
               <div className="text-sm text-muted-foreground">Active Contributors</div>
             </div>
@@ -770,7 +841,7 @@ export default function BookCollaboration() {
         <CardContent>
           {invitations && invitations.length > 0 ? (
             <div className="space-y-4">
-              {invitations.map((invitation: any) => (
+              {invitations.map((invitation: ChapterInvitation) => (
                 <div 
                   key={invitation.id} 
                   className="flex items-center justify-between p-4 border rounded-lg"

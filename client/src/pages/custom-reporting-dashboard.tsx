@@ -26,7 +26,6 @@ import {
   Settings, 
   Save, 
   Share2, 
-  Copy, 
   Download, 
   Plus, 
   Trash2, 
@@ -40,7 +39,8 @@ import {
   Target,
   Globe,
   Building2,
-  Crown
+  Crown,
+  RefreshCw
 } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LineChart as RechartsLineChart, Line, PieChart as RechartsPieChart, Cell, AreaChart, Area, RadialBarChart, RadialBar, ScatterChart, Scatter } from 'recharts';
 
@@ -58,6 +58,8 @@ interface DashboardWidget {
     filters?: Record<string, any>;
     colors?: string[];
     size?: 'small' | 'medium' | 'large';
+    /** allow configuration override */
+    dataSource?: string;
   };
   position: { x: number; y: number; width: number; height: number };
 }
@@ -112,6 +114,12 @@ const TIME_RANGES = [
   { value: '1y', label: 'Last Year' }
 ];
 
+// Default color palette for charts
+const CHART_COLORS = [
+  '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6',
+  '#06B6D4', '#84CC16', '#F43F5E', '#A855F7', '#0EA5E9'
+];
+
 export default function CustomReportingDashboard() {
   const { user, isAuthenticated, isLoading } = useAuth();
   const [selectedDashboard, setSelectedDashboard] = useState<CustomDashboard | null>(null);
@@ -131,7 +139,7 @@ export default function CustomReportingDashboard() {
   const queryClient = useQueryClient();
 
   // Fetch user dashboards
-  const { data: dashboards = [], isLoading: dashboardsLoading } = useQuery({
+  const { data: dashboards = [], isLoading: dashboardsLoading } = useQuery<CustomDashboard[]>({
     queryKey: ['/api/custom-dashboards'],
     enabled: isAuthenticated,
   });
@@ -157,10 +165,8 @@ export default function CustomReportingDashboard() {
   // Mutation for fetching widget data
   const fetchWidgetDataMutation = useMutation({
     mutationFn: async (params: { dataSource: string; timeRange: string; filters?: any }) => {
-      return apiRequest('/api/dashboard/widget-data', {
-        method: 'POST',
-        body: params
-      });
+      // apiRequest signature: (url, method, body)
+      return apiRequest('/api/dashboard/widget-data', 'POST', params);
     }
   });
 
@@ -172,9 +178,9 @@ export default function CustomReportingDashboard() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(params)
       });
-      
+
       if (!response.ok) throw new Error('Export failed');
-      
+
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -198,22 +204,24 @@ export default function CustomReportingDashboard() {
     if (!selectedDashboard?.widgets) return;
 
     const newWidgetData: Record<string, any> = {};
-    
+
     for (const widget of selectedDashboard.widgets) {
       try {
-        const response = await fetchWidgetDataMutation.mutateAsync({
+        const response: any = await fetchWidgetDataMutation.mutateAsync({
           dataSource: widget.configuration?.dataSource || widget.dataSource || 'platform_analytics',
           timeRange: widget.configuration?.timeRange || globalTimeRange,
           filters: widget.configuration?.filters
         });
-        
-        newWidgetData[widget.id] = response.data;
+
+        // normalize possible shapes {data: ...} or raw array/object
+        const payload = response && 'data' in (response as any) ? (response as any).data : response;
+        newWidgetData[widget.id] = payload;
       } catch (error) {
         console.error(`Error loading data for widget ${widget.id}:`, error);
         newWidgetData[widget.id] = [];
       }
     }
-    
+
     setWidgetData(newWidgetData);
     setLastRefresh(new Date());
   };
@@ -227,17 +235,19 @@ export default function CustomReportingDashboard() {
   // Refresh single widget
   const refreshWidget = async (widget: DashboardWidget) => {
     try {
-      const response = await fetchWidgetDataMutation.mutateAsync({
+      const response: any = await fetchWidgetDataMutation.mutateAsync({
         dataSource: widget.configuration?.dataSource || widget.dataSource || 'platform_analytics',
         timeRange: widget.configuration?.timeRange || globalTimeRange,
         filters: widget.configuration?.filters
       });
-      
+
+      const payload = response && 'data' in (response as any) ? (response as any).data : response;
+
       setWidgetData(prev => ({
         ...prev,
-        [widget.id]: response.data
+        [widget.id]: payload
       }));
-      
+
       toast({ title: "Widget refreshed", description: `${widget.title} data has been updated.` });
     } catch (error) {
       toast({ title: "Refresh failed", description: "Failed to refresh widget data.", variant: "destructive" });
@@ -247,7 +257,7 @@ export default function CustomReportingDashboard() {
   // Export dashboard
   const handleExport = (format: 'json' | 'csv' | 'pdf') => {
     if (!selectedDashboard) return;
-    
+
     exportDashboardMutation.mutate({
       dashboardId: selectedDashboard.id,
       format
@@ -255,13 +265,13 @@ export default function CustomReportingDashboard() {
   };
 
   // Fetch shared dashboards
-  const { data: sharedDashboards = [], isLoading: sharedLoading } = useQuery({
+  const { data: sharedDashboards = [], isLoading: sharedLoading } = useQuery<CustomDashboard[]>({
     queryKey: ['/api/custom-dashboards/shared'],
     enabled: isAuthenticated,
   });
 
   // Fetch dashboard data for preview
-  const { data: dashboardData = {}, isLoading: dataLoading } = useQuery({
+  const { data: dashboardData = {}, isLoading: dataLoading } = useQuery<Record<string, any[]>>({
     queryKey: ['/api/custom-dashboards/data', selectedDashboard?.id],
     enabled: !!selectedDashboard?.id,
     refetchInterval: 30000, // Refresh every 30 seconds
@@ -269,8 +279,8 @@ export default function CustomReportingDashboard() {
 
   // Create dashboard mutation
   const createDashboardMutation = useMutation({
-    mutationFn: async (dashboardData: Partial<CustomDashboard>) => {
-      return await apiRequest('POST', '/api/custom-dashboards', dashboardData);
+    mutationFn: async (data: Partial<CustomDashboard>) => {
+      return await apiRequest('/api/custom-dashboards', 'POST', data);
     },
     onSuccess: () => {
       toast({
@@ -292,8 +302,8 @@ export default function CustomReportingDashboard() {
 
   // Update dashboard mutation
   const updateDashboardMutation = useMutation({
-    mutationFn: async (dashboardData: CustomDashboard) => {
-      return await apiRequest('PUT', `/api/custom-dashboards/${dashboardData.id}`, dashboardData);
+    mutationFn: async (data: CustomDashboard) => {
+      return await apiRequest(`/api/custom-dashboards/${data.id}`, 'PUT', data);
     },
     onSuccess: () => {
       toast({
@@ -314,7 +324,7 @@ export default function CustomReportingDashboard() {
   // Share dashboard mutation
   const shareDashboardMutation = useMutation({
     mutationFn: async ({ dashboardId, collaborators }: { dashboardId: string; collaborators: string[] }) => {
-      return await apiRequest('POST', `/api/custom-dashboards/${dashboardId}/share`, { collaborators });
+      return await apiRequest(`/api/custom-dashboards/${dashboardId}/share`, 'POST', { collaborators });
     },
     onSuccess: () => {
       toast({
@@ -449,6 +459,7 @@ export default function CustomReportingDashboard() {
             <RechartsPieChart>
               <Tooltip />
               <Legend />
+              {/* Cells will be provided by DashboardWidgetRenderer if needed */}
             </RechartsPieChart>
           </ResponsiveContainer>
         );
@@ -474,7 +485,7 @@ export default function CustomReportingDashboard() {
         );
 
       case 'metric':
-        const metricValue = data.length > 0 ? data[0].value : 0;
+        const metricValue = data && data.length > 0 ? (data[0]?.value ?? 0) : 0;
         return (
           <div className="flex flex-col items-center justify-center h-full">
             <div className="text-3xl font-bold text-primary">{metricValue}</div>
@@ -524,17 +535,17 @@ export default function CustomReportingDashboard() {
                   ))}
                 </SelectContent>
               </Select>
-              
+
               <Button onClick={() => setShowFiltersDialog(true)} variant="outline">
                 <Filter className="w-4 h-4 mr-2" />
                 Filters
               </Button>
-              
+
               <Button onClick={refreshAllWidgets} variant="outline" disabled={fetchWidgetDataMutation.isPending}>
                 <RefreshCw className={`w-4 h-4 mr-2 ${fetchWidgetDataMutation.isPending ? 'animate-spin' : ''}`} />
                 Refresh
               </Button>
-              
+
               <Dialog>
                 <DialogTrigger asChild>
                   <Button variant="outline">
@@ -576,7 +587,7 @@ export default function CustomReportingDashboard() {
               </Dialog>
             </>
           )}
-          
+
           <Button 
             onClick={() => setShowBrandingEditor(true)}
             variant="outline"
@@ -586,7 +597,7 @@ export default function CustomReportingDashboard() {
             <span className="hidden sm:inline">White-Label Config</span>
             <span className="sm:hidden">Branding</span>
           </Button>
-          <Button className="w-full sm:w-auto">
+          <Button className="w-full sm:w-auto" onClick={handleCreateDashboard}>
             <Plus className="w-4 h-4 mr-2" />
             <span className="hidden sm:inline">Create Dashboard</span>
             <span className="sm:hidden">Create</span>
@@ -639,11 +650,11 @@ export default function CustomReportingDashboard() {
                   </div>
                 </div>
                 <Button 
-                  onClick={() => {}}
-                  disabled={false}
+                  onClick={handleCreateDashboard}
+                  disabled={createDashboardMutation.isPending}
                   className="w-full sm:w-auto"
                 >
-                  Create Dashboard
+                  {createDashboardMutation.isPending ? 'Creating...' : 'Create Dashboard'}
                 </Button>
               </CardContent>
             </Card>
@@ -752,11 +763,12 @@ export default function CustomReportingDashboard() {
                     </div>
                     <div className="flex flex-col sm:flex-row gap-2">
                       <Button
-                        onClick={() => {}}
-                        disabled={false}
+                        onClick={handleSaveDashboard}
+                        disabled={updateDashboardMutation.isPending}
                         className="w-full sm:w-auto"
                       >
-                        Save
+                        <Save className="w-4 h-4 mr-2" />
+                        {updateDashboardMutation.isPending ? 'Saving...' : 'Save'}
                       </Button>
                       <Button
                         variant="outline"
@@ -784,7 +796,7 @@ export default function CustomReportingDashboard() {
                           key={widgetType.value}
                           variant="outline"
                           size="sm"
-                          onClick={() => {}}
+                          onClick={() => addWidget(widgetType.value)}
                           className="flex flex-col h-auto p-3 sm:p-4"
                         >
                           <Icon className="w-5 h-5 mb-2" />
@@ -817,7 +829,7 @@ export default function CustomReportingDashboard() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            onClick={() => {}}
+                            onClick={() => removeWidget(widget.id)}
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>
@@ -938,7 +950,7 @@ export default function CustomReportingDashboard() {
                   </SelectContent>
                 </Select>
               </div>
-              
+
               <div className="space-y-2">
                 <Label>Data Source Filter</Label>
                 <Select>

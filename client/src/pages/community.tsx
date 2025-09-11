@@ -18,8 +18,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Navbar } from "@/components/navbar";
-import { ForumInterface } from "@/components/forum-interface";
-import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { 
@@ -30,40 +28,74 @@ import {
   Pin, 
   Clock,
   BookOpen,
-  ThumbsUp,
-  Reply,
   Send
 } from "lucide-react";
 
+/** Types */
+interface Book {
+  id: number;
+  title: string;
+  author?: string;
+  description?: string;
+  category?: string;
+  publishedYear?: number;
+  authorUserId?: number;
+}
+
+interface ForumUser {
+  firstName?: string;
+  lastName?: string;
+  profileImageUrl?: string;
+}
+
+interface Post {
+  id: number;
+  bookId: number;
+  title: string;
+  content: string;
+  createdAt: string;
+  user: ForumUser;
+  isPinned?: boolean;
+  likes?: number;
+  replyCount?: number;
+}
+
+interface ReplyItem {
+  id: number;
+  content: string;
+  createdAt: string;
+  user: ForumUser;
+}
+
 export default function Community() {
   const params = useParams();
-  const { user } = useAuth();
   const { toast } = useToast();
   const bookId = params.bookId ? parseInt(params.bookId) : null;
-  
+
   const [newPostTitle, setNewPostTitle] = useState("");
   const [newPostContent, setNewPostContent] = useState("");
-  const [selectedPost, setSelectedPost] = useState<any>(null);
+  const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [newReplyContent, setNewReplyContent] = useState("");
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
 
-  const { data: book } = useQuery({
+  const { data: book } = useQuery<Book>({
     queryKey: ["/api/books", bookId],
     enabled: !!bookId,
   });
 
-  const { data: posts = [], isLoading: postsLoading } = useQuery({
+  const { data: posts = [], isLoading: postsLoading } = useQuery<Post[]>({
     queryKey: ["/api/forum/posts/book", bookId],
     enabled: !!bookId,
   });
 
-  const { data: selectedPostReplies = [] } = useQuery({
+  const { data: selectedPostReplies = [] } = useQuery<ReplyItem[]>({
     queryKey: ["/api/forum/posts", selectedPost?.id, "replies"],
     enabled: !!selectedPost?.id,
   });
 
   const createPostMutation = useMutation({
-    mutationFn: (postData: any) => apiRequest("POST", "/api/forum/posts", postData),
+    mutationFn: (postData: { bookId: number | null; title: string; content: string }) =>
+      apiRequest("POST", "/api/forum/posts", postData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/forum/posts/book", bookId] });
       setNewPostTitle("");
@@ -77,19 +109,23 @@ export default function Community() {
     onError: (error: any) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to create post",
+        description: error?.message || "Failed to create post",
         variant: "destructive",
       });
     },
   });
 
   const createReplyMutation = useMutation({
-    mutationFn: (replyData: any) => 
-      apiRequest("POST", `/api/forum/posts/${selectedPost.id}/replies`, replyData),
+    mutationFn: (replyData: { content: string }) => {
+      if (!selectedPost) throw new Error("No post selected");
+      return apiRequest("POST", `/api/forum/posts/${selectedPost.id}/replies`, replyData);
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ 
-        queryKey: ["/api/forum/posts", selectedPost?.id, "replies"] 
-      });
+      if (selectedPost) {
+        queryClient.invalidateQueries({ 
+          queryKey: ["/api/forum/posts", selectedPost.id, "replies"] 
+        });
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/forum/posts/book", bookId] });
       setNewReplyContent("");
       toast({
@@ -100,7 +136,7 @@ export default function Community() {
     onError: (error: any) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to post reply",
+        description: error?.message || "Failed to post reply",
         variant: "destructive",
       });
     },
@@ -137,23 +173,20 @@ export default function Community() {
 
   const handleCreateReply = () => {
     if (!newReplyContent.trim()) return;
-
-    createReplyMutation.mutate({
-      content: newReplyContent,
-    });
+    createReplyMutation.mutate({ content: newReplyContent });
   };
 
   const formatTimeAgo = (date: string) => {
     const now = new Date();
     const postDate = new Date(date);
     const diffInHours = Math.floor((now.getTime() - postDate.getTime()) / (1000 * 60 * 60));
-    
+
     if (diffInHours < 1) return "Less than an hour ago";
     if (diffInHours < 24) return `${diffInHours} hours ago`;
-    
+
     const diffInDays = Math.floor(diffInHours / 24);
     if (diffInDays < 7) return `${diffInDays} days ago`;
-    
+
     return postDate.toLocaleDateString();
   };
 
@@ -177,7 +210,7 @@ export default function Community() {
   return (
     <div className="min-h-screen bg-gray-50">
       <Navbar />
-      
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-8">
@@ -199,13 +232,13 @@ export default function Community() {
                   <div className="flex items-center space-x-1">
                     <MessageSquare className="w-4 h-4" />
                     <span>
-                      {posts.reduce((sum: number, post: any) => sum + (post.replyCount || 0), 0)} replies
+                      {posts.reduce((sum: number, post: Post) => sum + (post.replyCount || 0), 0)} replies
                     </span>
                   </div>
                 </div>
               </div>
             </div>
-            
+
             <Dialog open={isCreatePostOpen} onOpenChange={setIsCreatePostOpen}>
               <DialogTrigger asChild>
                 <Button className="flex items-center space-x-2">
@@ -298,13 +331,14 @@ export default function Community() {
                   </div>
                 ) : (
                   <div className="space-y-6">
-                    {posts.map((post: any) => (
+                    {posts.map((post) => (
                       <div key={post.id} className="border-b border-gray-200 pb-6 last:border-b-0">
                         <div className="flex items-start space-x-3">
                           <Avatar className="w-10 h-10">
                             <AvatarImage src={post.user.profileImageUrl || ""} />
                             <AvatarFallback>
-                              {post.user.firstName?.charAt(0)}{post.user.lastName?.charAt(0)}
+                              {post.user.firstName?.charAt(0)}
+                              {post.user.lastName?.charAt(0)}
                             </AvatarFallback>
                           </Avatar>
                           <div className="flex-1">
@@ -440,7 +474,7 @@ export default function Community() {
                   <span>{formatTimeAgo(selectedPost.createdAt)}</span>
                 </div>
               </DialogHeader>
-              
+
               <div className="space-y-6">
                 <div className="prose prose-sm max-w-none">
                   <p>{selectedPost.content}</p>
@@ -453,9 +487,9 @@ export default function Community() {
                   <h3 className="font-medium mb-4">
                     Replies ({selectedPostReplies.length})
                   </h3>
-                  
+
                   <div className="space-y-4 mb-6">
-                    {selectedPostReplies.map((reply: any) => (
+                    {selectedPostReplies.map((reply) => (
                       <div key={reply.id} className="flex items-start space-x-3 p-3 bg-gray-50 rounded-lg">
                         <Avatar className="w-8 h-8">
                           <AvatarImage src={reply.user.profileImageUrl || ""} />

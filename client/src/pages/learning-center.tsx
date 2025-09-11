@@ -48,7 +48,18 @@ interface LearningProgress {
   streak: number;
   vocabularyMastered: number;
   pronunciationAccuracy: number;
-  comprehensionLevel: string;
+  comprehensionLevel: 'beginner' | 'intermediate' | 'advanced' | string;
+}
+
+// Helper to get typed JSON from apiRequest (which returns a fetch Response)
+async function apiJson<T>(method: string, url: string, body?: any): Promise<T> {
+  const res: Response = await apiRequest(method, url, body);
+  // Optional: throw for non-2xx
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(text || `Request failed: ${res.status}`);
+  }
+  return (await res.json()) as T;
 }
 
 export default function LearningCenter() {
@@ -64,7 +75,7 @@ export default function LearningCenter() {
   const [sessions, setSessions] = useState<LearningSession[]>([]);
   const [progress, setProgress] = useState<LearningProgress | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  
+
   const audioRef = useRef<HTMLAudioElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -110,8 +121,8 @@ export default function LearningCenter() {
 
   const loadLearningProgress = async () => {
     try {
-      const response = await apiRequest("GET", "/api/learning/progress");
-      setProgress(response);
+      const data = await apiJson<LearningProgress>("GET", "/api/learning/progress");
+      setProgress(data);
     } catch (error) {
       console.error("Failed to load learning progress:", error);
     }
@@ -119,8 +130,8 @@ export default function LearningCenter() {
 
   const loadRecentSessions = async () => {
     try {
-      const response = await apiRequest("GET", "/api/learning/sessions");
-      setSessions(response);
+      const data = await apiJson<LearningSession[]>("GET", "/api/learning/sessions");
+      setSessions(data);
     } catch (error) {
       console.error("Failed to load learning sessions:", error);
     }
@@ -129,12 +140,12 @@ export default function LearningCenter() {
   const generateLearningText = async () => {
     setIsLoading(true);
     try {
-      const response = await apiRequest("POST", "/api/learning/generate-text", {
+      const data = await apiJson<{ text: string }>("POST", "/api/learning/generate-text", {
         language: selectedLanguage,
         difficulty,
         type: "reading"
       });
-      setCurrentText(response.text);
+      setCurrentText(data.text);
       toast({
         title: "New Text Generated",
         description: "AI has created a personalized learning text for you!"
@@ -155,7 +166,7 @@ export default function LearningCenter() {
 
   const speakText = () => {
     if (!currentText) return;
-    
+
     if (isPlaying) {
       speechSynthesis.cancel();
       setIsPlaying(false);
@@ -165,7 +176,7 @@ export default function LearningCenter() {
     const utterance = new SpeechSynthesisUtterance(currentText);
     utterance.lang = selectedLanguage;
     utterance.rate = speechRate[0];
-    
+
     utterance.onstart = () => setIsPlaying(true);
     utterance.onend = () => setIsPlaying(false);
     utterance.onerror = () => {
@@ -197,7 +208,7 @@ export default function LearningCenter() {
 
       mediaRecorderRef.current.start();
       setIsRecording(true);
-      
+
       toast({
         title: "Recording Started",
         description: "Read the text aloud for pronunciation analysis."
@@ -215,7 +226,7 @@ export default function LearningCenter() {
     if (mediaRecorderRef.current && isRecording) {
       mediaRecorderRef.current.stop();
       setIsRecording(false);
-      
+
       // Stop all tracks to release microphone
       mediaRecorderRef.current.stream?.getTracks().forEach(track => track.stop());
     }
@@ -229,31 +240,36 @@ export default function LearningCenter() {
       formData.append('text', currentText);
       formData.append('language', selectedLanguage);
 
-      const response = await apiRequest("POST", "/api/learning/analyze-pronunciation", formData);
-      
+      const data = await apiJson<{ score: number; feedback?: string }>(
+        "POST",
+        "/api/learning/analyze-pronunciation",
+        formData
+      );
+
       const newSession: LearningSession = {
         id: Date.now().toString(),
         text: currentText,
         language: selectedLanguage,
         difficulty,
         type: 'pronunciation',
-        score: response.score,
-        feedback: response.feedback
+        score: data.score,
+        feedback: data.feedback
       };
 
       setSessions(prev => [newSession, ...prev.slice(0, 9)]);
-      
+
       toast({
-        title: `Score: ${response.score}%`,
-        description: response.feedback || "Great pronunciation practice!"
+        title: `Score: ${data.score}%`,
+        description: data.feedback || "Great pronunciation practice!"
       });
     } catch (error) {
       // Simulate analysis for demo
       const score = Math.floor(Math.random() * 30) + 70; // 70-100%
-      const feedback = score > 85 ? "Excellent pronunciation!" : 
-                      score > 75 ? "Good job! Keep practicing." : 
-                      "Practice more for better accuracy.";
-      
+      const feedback =
+        score > 85 ? "Excellent pronunciation!" :
+        score > 75 ? "Good job! Keep practicing." :
+        "Practice more for better accuracy.";
+
       const newSession: LearningSession = {
         id: Date.now().toString(),
         text: currentText,
@@ -265,7 +281,7 @@ export default function LearningCenter() {
       };
 
       setSessions(prev => [newSession, ...prev.slice(0, 9)]);
-      
+
       toast({
         title: `Score: ${score}%`,
         description: feedback
@@ -435,7 +451,7 @@ export default function LearningCenter() {
                     placeholder="Generate or type text to practice..."
                     className="min-h-[120px]"
                   />
-                  
+
                   {/* Audio Controls */}
                   <div className="flex gap-2">
                     <Button
@@ -447,7 +463,7 @@ export default function LearningCenter() {
                       {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                       {isPlaying ? "Pause" : "Listen"}
                     </Button>
-                    
+
                     <Button
                       onClick={isRecording ? stopRecording : startRecording}
                       disabled={!currentText || isLoading}
@@ -544,7 +560,7 @@ export default function LearningCenter() {
                         </div>
                         <Progress value={progress.pronunciationAccuracy} />
                       </div>
-                      
+
                       <div>
                         <div className="flex justify-between text-sm mb-1">
                           <span>Vocabulary Mastery</span>
@@ -552,7 +568,7 @@ export default function LearningCenter() {
                         </div>
                         <Progress value={(progress.vocabularyMastered / 1000) * 100} />
                       </div>
-                      
+
                       <div>
                         <div className="flex justify-between text-sm mb-1">
                           <span>Comprehension Level</span>
@@ -587,7 +603,7 @@ export default function LearningCenter() {
                               {languages.find(l => l.code === session.language)?.flag} {session.difficulty}
                             </div>
                           </div>
-                          {session.score && (
+                          {session.score !== undefined && (
                             <Badge variant={session.score > 85 ? "default" : session.score > 75 ? "secondary" : "outline"}>
                               {session.score}%
                             </Badge>

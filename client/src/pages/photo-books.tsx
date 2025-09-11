@@ -515,7 +515,17 @@ export default function PhotoBooks() {
       likes: 18,
       collaborators: [],
       isCollaborative: false,
-      collaborationSettings: null,
+      collaborationSettings: {
+        allowContributions: false,
+        requireApproval: true,
+        maxCollaborators: 5,
+        permissions: {
+          canAddPhotos: false,
+          canEditPhotos: false,
+          canDeletePhotos: false,
+          canEditBook: false
+        }
+      },
       status: "published"
     },
     {
@@ -533,7 +543,17 @@ export default function PhotoBooks() {
       likes: 42,
       collaborators: [],
       isCollaborative: false,
-      collaborationSettings: null,
+      collaborationSettings: {
+        allowContributions: false,
+        requireApproval: true,
+        maxCollaborators: 5,
+        permissions: {
+          canAddPhotos: false,
+          canEditPhotos: false,
+          canDeletePhotos: false,
+          canEditBook: false
+        }
+      },
       status: "published"
     }
   ];

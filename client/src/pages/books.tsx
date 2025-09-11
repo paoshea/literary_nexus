@@ -23,21 +23,32 @@ import {
   TrendingUp
 } from "lucide-react";
 
+interface ReadingProgress {
+  progressPercentage: number;
+  lastReadAt?: string;
+}
+
 interface Book {
   id: number;
   title: string;
-  author: string;
+  author?: string;
+  /** Some APIs may return `authorName`; keep optional for compatibility */
+  authorName?: string;
   description: string;
   category: string;
   publishedYear: number;
   status: string;
   coverImageUrl?: string;
-  readingProgress?: {
-    progressPercentage: number;
-    lastReadAt: string;
-  };
+  /** Optional; omit when not available (never set to null) */
+  readingProgress?: ReadingProgress;
   collaborators?: number;
   totalChapters?: number;
+}
+
+interface UserBookProgress {
+  bookId: number;
+  progressPercentage: number;
+  lastReadAt?: string;
 }
 
 export default function Books() {
@@ -52,19 +63,19 @@ export default function Books() {
   const isReader = userRole === 'reader';
 
   // Fetch all books (including drafts)
-  const { data: books = [], isLoading } = useQuery({
+  const { data: books = [], isLoading } = useQuery<Book[]>({
     queryKey: ['/api/books'],
     enabled: isAuthenticated,
   });
 
   // Fetch user's own books (including drafts)
-  const { data: userOwnedBooks = [] } = useQuery({
+  const { data: userOwnedBooks = [] } = useQuery<Book[]>({
     queryKey: ['/api/author/books'],
     enabled: isAuthenticated,
   });
 
   // Fetch user's reading progress
-  const { data: userBooks = [] } = useQuery({
+  const { data: userBooks = [] } = useQuery<UserBookProgress[]>({
     queryKey: ['/api/user/books'],
     enabled: isAuthenticated,
   });
@@ -73,37 +84,45 @@ export default function Books() {
   const categories = ["all", "Technology", "Fiction", "Science", "Business", "Education", "Health"];
 
   // Combine all books (published + user's drafts)
-  const allBooks = [...books, ...userOwnedBooks];
-  
+  const allBooks: Book[] = [...books, ...userOwnedBooks];
+
   // Filter books based on search and category
-  const filteredBooks = allBooks.filter((book: Book) => {
-    const matchesSearch = book.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         (book.author || '').toLowerCase().includes(searchQuery.toLowerCase());
+  const filteredBooks: Book[] = allBooks.filter((book) => {
+    const matchesSearch =
+      book.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (book.author || book.authorName || "").toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = selectedCategory === "all" || book.category === selectedCategory;
     return matchesSearch && matchesCategory;
   });
 
   // Get books with reading progress
-  const booksWithProgress = filteredBooks.map((book: Book) => {
-    const progress = userBooks.find((ub: any) => ub.bookId === book.id);
+  const booksWithProgress: Book[] = filteredBooks.map((book) => {
+    const progress = userBooks.find((ub) => ub.bookId === book.id);
     return {
       ...book,
-      readingProgress: progress ? {
-        progressPercentage: progress.progressPercentage || 0,
-        lastReadAt: progress.lastReadAt
-      } : null
+      readingProgress: progress
+        ? {
+            progressPercentage: progress.progressPercentage ?? 0,
+            lastReadAt: progress.lastReadAt,
+          }
+        : undefined, // do NOT set to null to keep typing consistent
     };
   });
 
   // Separate books into categories
-  const currentlyReading = booksWithProgress.filter((book: Book) => 
-    book.readingProgress && book.readingProgress.progressPercentage > 0 && book.readingProgress.progressPercentage < 100
+  const currentlyReading = booksWithProgress.filter(
+    (book) =>
+      !!book.readingProgress &&
+      book.readingProgress.progressPercentage > 0 &&
+      book.readingProgress.progressPercentage < 100
   );
-  const availableBooks = booksWithProgress.filter((book: Book) => 
-    !book.readingProgress || book.readingProgress.progressPercentage === 0
+
+  const availableBooks = booksWithProgress.filter(
+    (book) => !book.readingProgress || book.readingProgress.progressPercentage === 0
   );
-  const completedBooks = booksWithProgress.filter((book: Book) => 
-    book.readingProgress && book.readingProgress.progressPercentage === 100
+
+  const completedBooks = booksWithProgress.filter(
+    (book) => !!book.readingProgress && book.readingProgress.progressPercentage === 100
   );
 
   if (!isAuthenticated) {
@@ -148,7 +167,7 @@ export default function Books() {
             />
           )}
         </div>
-        
+
         <div className="flex items-center gap-2 mt-2">
           <Badge variant="secondary" className="text-xs">{book.category || 'General'}</Badge>
           {book.publishedYear && <Badge variant="outline" className="text-xs">{book.publishedYear}</Badge>}
@@ -157,10 +176,10 @@ export default function Books() {
           {(!book.status || book.status === 'in_progress') && <Badge variant="outline" className="text-xs text-blue-600 border-blue-300">In Progress</Badge>}
         </div>
       </CardHeader>
-      
+
       <CardContent className="pt-0">
         <p className="text-sm text-gray-600 line-clamp-2 mb-4">{book.description}</p>
-        
+
         {book.readingProgress && (
           <div className="mb-4">
             <div className="flex justify-between items-center mb-1">
@@ -175,7 +194,7 @@ export default function Books() {
             </div>
           </div>
         )}
-        
+
         <div className="flex gap-2">
           <Button asChild className="flex-1">
             <Link href={`/books/${book.id}/read`}>
@@ -183,14 +202,14 @@ export default function Books() {
               {book.readingProgress && book.readingProgress.progressPercentage > 0 ? 'Continue Reading' : 'Start Reading'}
             </Link>
           </Button>
-          
+
           <Button variant="outline" size="sm" asChild>
             <Link href={`/book/${book.id}/view`}>
               <Eye className="w-4 h-4" />
             </Link>
           </Button>
         </div>
-        
+
         {book.readingProgress?.lastReadAt && (
           <p className="text-xs text-gray-500 mt-2">
             <Clock className="w-3 h-3 inline mr-1" />
@@ -229,7 +248,7 @@ export default function Books() {
               className="pl-10"
             />
           </div>
-          
+
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
@@ -258,7 +277,7 @@ export default function Books() {
               </div>
             </CardContent>
           </Card>
-          
+
           <Card>
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -270,7 +289,7 @@ export default function Books() {
               </div>
             </CardContent>
           </Card>
-          
+
           <Card>
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -282,7 +301,7 @@ export default function Books() {
               </div>
             </CardContent>
           </Card>
-          
+
           <Card>
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -310,7 +329,7 @@ export default function Books() {
 
         <TabsContent value="all" className="mt-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredBooks.map((book: Book) => (
+            {filteredBooks.map((book) => (
               <BookCard key={book.id} book={book} />
             ))}
           </div>
@@ -325,7 +344,7 @@ export default function Books() {
 
         <TabsContent value="reading" className="mt-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {currentlyReading.map((book: Book) => (
+            {currentlyReading.map((book) => (
               <BookCard key={book.id} book={book} />
             ))}
           </div>
@@ -340,7 +359,7 @@ export default function Books() {
 
         <TabsContent value="available" className="mt-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {availableBooks.map((book: Book) => (
+            {availableBooks.map((book) => (
               <BookCard key={book.id} book={book} />
             ))}
           </div>
@@ -348,7 +367,7 @@ export default function Books() {
 
         <TabsContent value="completed" className="mt-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {completedBooks.map((book: Book) => (
+            {completedBooks.map((book) => (
               <BookCard key={book.id} book={book} />
             ))}
           </div>
@@ -374,14 +393,14 @@ export default function Books() {
               </Link>
             </Button>
           )}
-          
+
           <Button variant="outline" asChild>
             <Link href="/search">
               <Search className="w-4 h-4 mr-2" />
               Advanced Search
             </Link>
           </Button>
-          
+
           {(isAuthor || isPublisher) && (
             <Button variant="outline" asChild>
               <Link href="/analytics">

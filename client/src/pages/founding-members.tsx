@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -48,37 +48,37 @@ export default function FoundingMembersPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [enrollmentType, setEnrollmentType] = useState<'author' | 'reader' | null>(null);
+  const [enrollmentType, setEnrollmentType] = useState<"author" | "reader" | null>(null);
 
   // Fetch eligibility data
-  const { data: eligibility, isLoading: eligibilityLoading } = useQuery({
-    queryKey: ['/api/founding-members/eligibility'],
+  const { data: eligibility, isLoading: eligibilityLoading } = useQuery<EligibilityData>({
+    queryKey: ["/api/founding-members/eligibility"],
   });
 
   // Fetch user's founding status
-  const { data: userStatus, isLoading: statusLoading } = useQuery({
-    queryKey: ['/api/user/founding-status'],
+  const { data: userStatus, isLoading: statusLoading } = useQuery<FoundingMemberStatus>({
+    queryKey: ["/api/user/founding-status"],
     enabled: !!user,
   });
 
   // Fetch all founding members
-  const { data: foundingMembers, isLoading: membersLoading } = useQuery({
-    queryKey: ['/api/founding-members'],
+  const { data: foundingMembers, isLoading: membersLoading } = useQuery<FoundingMembers>({
+    queryKey: ["/api/founding-members"],
   });
 
   // Enrollment mutation
   const enrollMutation = useMutation({
-    mutationFn: async (memberType: 'author' | 'reader') => {
-      return await apiRequest('POST', '/api/founding-members/enroll', { memberType });
+    mutationFn: async (memberType: "author" | "reader") => {
+      return await apiRequest("POST", "/api/founding-members/enroll", { memberType });
     },
     onSuccess: (data) => {
       toast({
         title: "Congratulations!",
         description: (data as any).message,
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/founding-members/eligibility'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/user/founding-status'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/founding-members'] });
+      queryClient.invalidateQueries({ queryKey: ["/api/founding-members/eligibility"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user/founding-status"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/founding-members"] });
       setEnrollmentType(null);
     },
     onError: (error: any) => {
@@ -90,7 +90,7 @@ export default function FoundingMembersPage() {
     },
   });
 
-  const handleEnroll = (memberType: 'author' | 'reader') => {
+  const handleEnroll = (memberType: "author" | "reader") => {
     setEnrollmentType(memberType);
     enrollMutation.mutate(memberType);
   };
@@ -107,9 +107,11 @@ export default function FoundingMembersPage() {
     );
   }
 
-  const isFoundingMember = (userStatus as any)?.isFoundingAuthor || (userStatus as any)?.isFoundingReader;
-  const canEnrollAsAuthor = (eligibility as any)?.authorsAvailable && !(userStatus as any)?.isFoundingAuthor && !(userStatus as any)?.isFoundingReader;
-  const canEnrollAsReader = (eligibility as any)?.readersAvailable && !(userStatus as any)?.isFoundingReader && !(userStatus as any)?.isFoundingAuthor;
+  const isFoundingMember = !!(userStatus?.isFoundingAuthor || userStatus?.isFoundingReader);
+  const canEnrollAsAuthor =
+    !!(eligibility?.authorsAvailable && !userStatus?.isFoundingAuthor && !userStatus?.isFoundingReader);
+  const canEnrollAsReader =
+    !!(eligibility?.readersAvailable && !userStatus?.isFoundingReader && !userStatus?.isFoundingAuthor);
 
   return (
     <div className="container mx-auto p-6 space-y-8">
@@ -123,7 +125,8 @@ export default function FoundingMembersPage() {
           <Crown className="h-8 w-8 text-yellow-500" />
         </div>
         <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
-          Be among the first 100 authors or 100 readers to join our platform and receive lifetime membership with special recognition!
+          Be among the first 100 authors or 100 readers to join our platform and receive lifetime membership with
+          special recognition!
         </p>
       </div>
 
@@ -141,7 +144,7 @@ export default function FoundingMembersPage() {
               <div className="flex items-center space-x-2">
                 <Crown className="h-5 w-5 text-yellow-500" />
                 <span className="font-semibold">
-                  Founding {(userStatus as any)?.isFoundingAuthor ? 'Author' : 'Reader'} #{(userStatus as any)?.foundingMemberNumber}
+                  Founding {userStatus?.isFoundingAuthor ? "Author" : "Reader"} #{userStatus?.foundingMemberNumber}
                 </span>
               </div>
               <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">
@@ -159,38 +162,31 @@ export default function FoundingMembersPage() {
       {/* Eligibility Cards */}
       <div className="grid md:grid-cols-2 gap-6">
         {/* Authors Program */}
-        <Card className={`transition-all ${canEnrollAsAuthor ? 'border-blue-200 hover:border-blue-300' : 'opacity-75'}`}>
+        <Card className={`transition-all ${canEnrollAsAuthor ? "border-blue-200 hover:border-blue-300" : "opacity-75"}`}>
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
               <Star className="h-5 w-5 text-blue-500" />
               <span>Founding Authors</span>
             </CardTitle>
-            <CardDescription>
-              First 100 authors to publish on our platform
-            </CardDescription>
+            <CardDescription>First 100 authors to publish on our platform</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
                 <span>Progress</span>
-                <span>{(eligibility as any)?.authorsCount || 0}/100</span>
+                <span>{eligibility?.authorsCount || 0}/100</span>
               </div>
-              <Progress 
-                value={(((eligibility as any)?.authorsCount || 0) / 100) * 100} 
-                className="h-2"
-              />
-              <p className="text-sm text-muted-foreground">
-                {(eligibility as any)?.authorsRemaining || 0} spots remaining
-              </p>
+              <Progress value={(((eligibility?.authorsCount || 0) / 100) * 100)} className="h-2" />
+              <p className="text-sm text-muted-foreground">{eligibility?.authorsRemaining || 0} spots remaining</p>
             </div>
-            
+
             {canEnrollAsAuthor ? (
-              <Button 
-                onClick={() => handleEnroll('author')}
+              <Button
+                onClick={() => handleEnroll("author")}
                 disabled={enrollMutation.isPending}
                 className="w-full bg-blue-600 hover:bg-blue-700"
               >
-                {enrollmentType === 'author' && enrollMutation.isPending ? (
+                {enrollmentType === "author" && enrollMutation.isPending ? (
                   <>
                     <Clock className="h-4 w-4 mr-2 animate-spin" />
                     Enrolling...
@@ -202,29 +198,25 @@ export default function FoundingMembersPage() {
                   </>
                 )}
               </Button>
-            ) : eligibility?.authorsCount >= 100 ? (
+            ) : (eligibility?.authorsCount ?? 0) >= 100 ? (
               <Button disabled className="w-full">
                 <Trophy className="h-4 w-4 mr-2" />
                 Author Program Full
               </Button>
             ) : (
-              <Button disabled className="w-full">
-                Already a Founding Member
-              </Button>
+              <Button disabled className="w-full">Already a Founding Member</Button>
             )}
           </CardContent>
         </Card>
 
         {/* Readers Program */}
-        <Card className={`transition-all ${canEnrollAsReader ? 'border-green-200 hover:border-green-300' : 'opacity-75'}`}>
+        <Card className={`transition-all ${canEnrollAsReader ? "border-green-200 hover:border-green-300" : "opacity-75"}`}>
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
               <Users className="h-5 w-5 text-green-500" />
               <span>Founding Readers</span>
             </CardTitle>
-            <CardDescription>
-              First 100 readers to join our community
-            </CardDescription>
+            <CardDescription>First 100 readers to join our community</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -232,22 +224,17 @@ export default function FoundingMembersPage() {
                 <span>Progress</span>
                 <span>{eligibility?.readersCount || 0}/100</span>
               </div>
-              <Progress 
-                value={((eligibility?.readersCount || 0) / 100) * 100} 
-                className="h-2"
-              />
-              <p className="text-sm text-muted-foreground">
-                {eligibility?.readersRemaining || 0} spots remaining
-              </p>
+              <Progress value={(((eligibility?.readersCount || 0) / 100) * 100)} className="h-2" />
+              <p className="text-sm text-muted-foreground">{eligibility?.readersRemaining || 0} spots remaining</p>
             </div>
-            
+
             {canEnrollAsReader ? (
-              <Button 
-                onClick={() => handleEnroll('reader')}
+              <Button
+                onClick={() => handleEnroll("reader")}
                 disabled={enrollMutation.isPending}
                 className="w-full bg-green-600 hover:bg-green-700"
               >
-                {enrollmentType === 'reader' && enrollMutation.isPending ? (
+                {enrollmentType === "reader" && enrollMutation.isPending ? (
                   <>
                     <Clock className="h-4 w-4 mr-2 animate-spin" />
                     Enrolling...
@@ -259,15 +246,13 @@ export default function FoundingMembersPage() {
                   </>
                 )}
               </Button>
-            ) : eligibility?.readersCount >= 100 ? (
+            ) : (eligibility?.readersCount ?? 0) >= 100 ? (
               <Button disabled className="w-full">
                 <Trophy className="h-4 w-4 mr-2" />
                 Reader Program Full
               </Button>
             ) : (
-              <Button disabled className="w-full">
-                Already a Founding Member
-              </Button>
+              <Button disabled className="w-full">Already a Founding Member</Button>
             )}
           </CardContent>
         </Card>
@@ -280,9 +265,7 @@ export default function FoundingMembersPage() {
             <Gift className="h-5 w-5 text-purple-500" />
             <span>Founding Member Benefits</span>
           </CardTitle>
-          <CardDescription>
-            Exclusive perks for our first 200 community members
-          </CardDescription>
+          <CardDescription>Exclusive perks for our first 200 community members</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid md:grid-cols-2 gap-4">
@@ -291,36 +274,28 @@ export default function FoundingMembersPage() {
                 <Crown className="h-4 w-4 text-yellow-500" />
                 <span>Lifetime Membership</span>
               </h4>
-              <p className="text-sm text-muted-foreground">
-                Never pay subscription fees - unlimited access forever
-              </p>
+              <p className="text-sm text-muted-foreground">Never pay subscription fees - unlimited access forever</p>
             </div>
             <div className="space-y-2">
               <h4 className="font-semibold flex items-center space-x-2">
                 <Trophy className="h-4 w-4 text-yellow-500" />
                 <span>Special Recognition</span>
               </h4>
-              <p className="text-sm text-muted-foreground">
-                Unique founding member badge and member number
-              </p>
+              <p className="text-sm text-muted-foreground">Unique founding member badge and member number</p>
             </div>
             <div className="space-y-2">
               <h4 className="font-semibold flex items-center space-x-2">
                 <Star className="h-4 w-4 text-yellow-500" />
                 <span>Priority Support</span>
               </h4>
-              <p className="text-sm text-muted-foreground">
-                Enhanced customer service and feature requests
-              </p>
+              <p className="text-sm text-muted-foreground">Enhanced customer service and feature requests</p>
             </div>
             <div className="space-y-2">
               <h4 className="font-semibold flex items-center space-x-2">
                 <Users className="h-4 w-4 text-yellow-500" />
                 <span>Exclusive Community</span>
               </h4>
-              <p className="text-sm text-muted-foreground">
-                Access to founding members-only events and discussions
-              </p>
+              <p className="text-sm text-muted-foreground">Access to founding members-only events and discussions</p>
             </div>
           </div>
         </CardContent>
@@ -334,9 +309,7 @@ export default function FoundingMembersPage() {
               <Users className="h-5 w-5 text-blue-500" />
               <span>Our Founding Members</span>
             </CardTitle>
-            <CardDescription>
-              Celebrating our early adopters and community builders
-            </CardDescription>
+            <CardDescription>Celebrating our early adopters and community builders</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid md:grid-cols-2 gap-6">
@@ -348,7 +321,7 @@ export default function FoundingMembersPage() {
                     <span>Founding Authors ({foundingMembers.authors.length})</span>
                   </h4>
                   <div className="space-y-2 max-h-48 overflow-y-auto">
-                    {foundingMembers.authors.map((author) => (
+                    {foundingMembers.authors.map((author: FoundingMembers["authors"][number]) => (
                       <div key={author.id} className="flex items-center justify-between p-2 bg-blue-50 rounded">
                         <div>
                           <span className="font-medium">
@@ -373,7 +346,7 @@ export default function FoundingMembersPage() {
                     <span>Founding Readers ({foundingMembers.readers.length})</span>
                   </h4>
                   <div className="space-y-2 max-h-48 overflow-y-auto">
-                    {foundingMembers.readers.map((reader) => (
+                    {foundingMembers.readers.map((reader: FoundingMembers["readers"][number]) => (
                       <div key={reader.id} className="flex items-center justify-between p-2 bg-green-50 rounded">
                         <div>
                           <span className="font-medium">

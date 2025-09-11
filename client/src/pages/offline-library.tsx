@@ -26,7 +26,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-interface OfflineBook {
+// ✅ Rename local type to avoid collision with service's type name
+interface LocalOfflineBook {
   id: string;
   title: string;
   author?: string;
@@ -34,15 +35,23 @@ interface OfflineBook {
   chapters: any[];
   downloadedAt: Date;
   lastReadAt?: Date;
-  progress: number;
-  size: number;
+  progress?: number; // optional (service might not return it)
+  size?: number;     // optional (service might not return it)
   coverImage?: string;
 }
+
+// ✅ Locally extend the manager's type for methods your code uses
+type OfflineManager = typeof offlineContentManager & {
+  removeBook: (bookId: string) => Promise<void>;
+  clearAllBooks: () => Promise<void>;
+  syncReadingProgress: () => Promise<void>;
+};
+const manager = offlineContentManager as OfflineManager;
 
 export default function OfflineLibrary() {
   const [location, setLocation] = useLocation();
   const { toast } = useToast();
-  const [offlineBooks, setOfflineBooks] = useState<OfflineBook[]>([]);
+  const [offlineBooks, setOfflineBooks] = useState<LocalOfflineBook[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState("recent");
@@ -54,10 +63,10 @@ export default function OfflineLibrary() {
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
     const handleOffline = () => setIsOnline(false);
-    
+
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
-    
+
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
@@ -69,10 +78,25 @@ export default function OfflineLibrary() {
     const loadOfflineBooks = async () => {
       try {
         setLoading(true);
-        const books = await offlineContentManager.getOfflineBooks();
+        const raw = await offlineContentManager.getOfflineBooks();
+
+        // ✅ Normalize into our local shape with defaults
+        const books: LocalOfflineBook[] = (raw as any[]).map((b) => ({
+          id: b.id,
+          title: b.title,
+          author: b.author,
+          genre: b.genre,
+          chapters: Array.isArray(b.chapters) ? b.chapters : [],
+          downloadedAt: b.downloadedAt ? new Date(b.downloadedAt) : new Date(),
+          lastReadAt: b.lastReadAt ? new Date(b.lastReadAt) : undefined,
+          progress: typeof b.progress === "number" ? b.progress : 0,
+          size: typeof b.size === "number" ? b.size : 0,
+          coverImage: b.coverImage,
+        }));
+
         setOfflineBooks(books);
-        
-        // Calculate total storage size
+
+        // ✅ Calculate total storage size using the normalized list
         const size = books.reduce((total, book) => total + (book.size || 0), 0);
         setTotalSize(size);
       } catch (error) {
@@ -92,15 +116,15 @@ export default function OfflineLibrary() {
 
   const handleDeleteBook = async (bookId: string) => {
     try {
-      await offlineContentManager.removeBook(bookId);
+      await manager.removeBook(bookId); // ✅ typed extension
       setOfflineBooks(prev => prev.filter(book => book.id !== bookId));
-      
+
       // Update total size
       const removedBook = offlineBooks.find(book => book.id === bookId);
       if (removedBook) {
         setTotalSize(prev => prev - (removedBook.size || 0));
       }
-      
+
       toast({
         title: "Book Removed",
         description: "Book removed from offline storage",
@@ -117,10 +141,10 @@ export default function OfflineLibrary() {
 
   const handleClearAllBooks = async () => {
     try {
-      await offlineContentManager.clearAllBooks();
+      await manager.clearAllBooks(); // ✅ typed extension
       setOfflineBooks([]);
       setTotalSize(0);
-      
+
       toast({
         title: "All Books Removed",
         description: "All offline books have been removed",
@@ -146,7 +170,7 @@ export default function OfflineLibrary() {
     }
 
     try {
-      await offlineContentManager.syncReadingProgress();
+      await manager.syncReadingProgress(); // ✅ typed extension
       toast({
         title: "Synced",
         description: "Reading progress has been synced",
@@ -177,7 +201,7 @@ export default function OfflineLibrary() {
         case "title":
           return a.title.localeCompare(b.title);
         case "progress":
-          return b.progress - a.progress;
+          return (b.progress || 0) - (a.progress || 0);
         case "size":
           return (b.size || 0) - (a.size || 0);
         default:
@@ -185,8 +209,14 @@ export default function OfflineLibrary() {
       }
     });
 
-  // Get unique genres for filtering
-  const genres = Array.from(new Set(offlineBooks.map(book => book.genre).filter(Boolean)));
+  // ✅ Get unique genres as string[] (type guard ensures not undefined)
+  const genres: string[] = Array.from(
+    new Set(
+      offlineBooks
+        .map(book => book.genre)
+        .filter((g): g is string => Boolean(g))
+    )
+  );
 
   const formatFileSize = (bytes: number) => {
     if (bytes === 0) return '0 B';
@@ -242,18 +272,18 @@ export default function OfflineLibrary() {
                 </div>
                 <div className="text-center space-y-1">
                   <div className="text-2xl font-bold text-primary">
-                    {offlineBooks.filter(book => book.progress > 0).length}
+                    {offlineBooks.filter(book => (book.progress || 0) > 0).length}
                   </div>
                   <div className="text-sm text-muted-foreground">In Progress</div>
                 </div>
                 <div className="text-center space-y-1">
                   <div className="text-2xl font-bold text-primary">
-                    {offlineBooks.filter(book => book.progress >= 100).length}
+                    {offlineBooks.filter(book => (book.progress || 0) >= 100).length}
                   </div>
                   <div className="text-sm text-muted-foreground">Completed</div>
                 </div>
               </div>
-              
+
               <div className="flex gap-2 flex-wrap">
                 <Button
                   variant="outline"
@@ -265,7 +295,7 @@ export default function OfflineLibrary() {
                   <RefreshCw className="w-4 h-4" />
                   Sync Progress
                 </Button>
-                
+
                 {offlineBooks.length > 0 && (
                   <Button
                     variant="destructive"
@@ -297,7 +327,7 @@ export default function OfflineLibrary() {
                       />
                     </div>
                   </div>
-                  
+
                   <Select value={sortBy} onValueChange={setSortBy}>
                     <SelectTrigger className="w-full md:w-48">
                       <SelectValue placeholder="Sort by" />
@@ -309,7 +339,7 @@ export default function OfflineLibrary() {
                       <SelectItem value="size">File Size</SelectItem>
                     </SelectContent>
                   </Select>
-                  
+
                   {genres.length > 0 && (
                     <Select value={filterGenre} onValueChange={setFilterGenre}>
                       <SelectTrigger className="w-full md:w-48">
@@ -318,7 +348,7 @@ export default function OfflineLibrary() {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">All Genres</SelectItem>
-                        {genres.map(genre => (
+                        {genres.map((genre) => (
                           <SelectItem key={genre} value={genre}>
                             {genre}
                           </SelectItem>
@@ -369,7 +399,7 @@ export default function OfflineLibrary() {
                         <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>
-                    
+
                     <div className="flex items-center gap-2 flex-wrap">
                       {book.genre && (
                         <Badge variant="secondary" className="text-xs">
@@ -384,22 +414,22 @@ export default function OfflineLibrary() {
                       </Badge>
                     </div>
                   </CardHeader>
-                  
+
                   <CardContent className="space-y-4">
                     {/* Progress Bar */}
                     <div className="space-y-2">
                       <div className="flex items-center justify-between text-sm">
                         <span className="text-muted-foreground">Progress</span>
-                        <span className="font-medium">{Math.round(book.progress)}%</span>
+                        <span className="font-medium">{Math.round(book.progress || 0)}%</span>
                       </div>
                       <div className="w-full bg-muted rounded-full h-2">
                         <div 
                           className="bg-primary h-2 rounded-full transition-all duration-300"
-                          style={{ width: `${book.progress}%` }}
+                          style={{ width: `${book.progress || 0}%` }}
                         />
                       </div>
                     </div>
-                    
+
                     {/* Last Read */}
                     {book.lastReadAt && (
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -409,14 +439,14 @@ export default function OfflineLibrary() {
                         </span>
                       </div>
                     )}
-                    
+
                     {/* Action Button */}
                     <Button
                       onClick={() => setLocation(`/mobile-reader/${book.id}`)}
                       className="w-full"
                     >
                       <BookOpen className="w-4 h-4 mr-2" />
-                      {book.progress > 0 ? 'Continue Reading' : 'Start Reading'}
+                      {(book.progress || 0) > 0 ? 'Continue Reading' : 'Start Reading'}
                     </Button>
                   </CardContent>
                 </Card>
