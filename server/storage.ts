@@ -59,6 +59,7 @@ import {
   realtimeNotifications,
   publishedPhotoStories,
   publishedStoryViews,
+  publishingProjects,
   quoteComments,
   qaSessions,
   qaParticipants,
@@ -746,6 +747,9 @@ export interface IStorage {
   
   getUserWritingGoals(userId: string): Promise<WritingGoal[]>;
   updateWritingGoal(goalId: number, updates: Partial<InsertWritingGoal>): Promise<WritingGoal>;
+  
+  // Publishing Projects
+  getUserPublishingProjects(userId: string): Promise<any[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -10927,6 +10931,22 @@ export class DatabaseStorage implements IStorage {
 
   async getUserWritingGoals(userId: string): Promise<any[]> {
     return [];
+  }
+
+  // Publishing Projects
+  async getUserPublishingProjects(userId: string): Promise<any[]> {
+    try {
+      const projects = await db
+        .select()
+        .from(publishingProjects)
+        .where(eq(publishingProjects.userId, userId))
+        .orderBy(desc(publishingProjects.createdAt));
+      
+      return projects;
+    } catch (error) {
+      console.error('Error fetching user publishing projects:', error);
+      return [];
+    }
   }
 }
 

@@ -154,7 +154,10 @@ export function createEnhancedPublishingAPI(storage: DatabaseStorage): Router {
       });
 
       const data = bookServiceSchema.parse(req.body);
-      const result = await publishingService.bookService(data);
+      const result = await publishingService.bookService({
+        ...data,
+        requirements: data.requirements || {}
+      });
 
       if (result.success) {
         res.json(result);
