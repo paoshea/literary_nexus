@@ -101,7 +101,10 @@ export function createEnhancedPublishingAPI(storage: DatabaseStorage): Router {
       });
 
       const data = createProjectSchema.parse(req.body);
-      const result = await publishingService.createSelfPublishingProject(data);
+      const result = await publishingService.createSelfPublishingProject({
+        ...data,
+        timeline: data.timeline || {}
+      });
 
       if (result.success) {
         res.json(result);

@@ -10,56 +10,107 @@ import { apiRequest } from '@/lib/queryClient';
 import { TagIntelligencePanel } from '@/components/tag-intelligence-panel';
 import { 
   Brain, 
-  Sparkles, 
   TrendingUp, 
   Target, 
   Network,
   BarChart3,
   Search,
   Tags,
-  Zap,
-  Users,
-  BookOpen,
-  PenTool,
-  Filter,
   ArrowUpRight,
   ArrowDownRight,
   Minus
 } from 'lucide-react';
 
+// ---- Types for responses ----
+type ContentTypeStat = { type: string; count: number };
+type TagAnalyticsItem = {
+  tag: string;
+  usageCount: number;
+  trendingScore: number;
+  lastUsed: string;
+  contentTypes?: ContentTypeStat[];
+  relatedTags?: string[];
+};
+
+type RecommendationItem = {
+  tag: string;
+  score: number;      // 0..1
+  reasoning: string;
+};
+
+type RecommendationsResponse = {
+  recommendations: RecommendationItem[];
+};
+
+type ClusterItem = {
+  theme: string;
+  suggestedParentTag?: string;
+  cluster: string[];
+};
+
+type ClustersResponse = {
+  clusters: ClusterItem[];
+};
+
+type TagItem = {
+  name: string;
+  category: string;
+  createdAt: string;
+};
+
 export default function TagIntelligenceDashboard() {
-  const [selectedTimeRange, setSelectedTimeRange] = useState('30d');
-  const [selectedContentType, setSelectedContentType] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedTimeRange, setSelectedTimeRange] = useState<'7d' | '30d' | '90d' | '1y'>('30d');
+  const [selectedContentType, setSelectedContentType] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Get tag analytics
-  const { data: analytics, isLoading: analyticsLoading } = useQuery({
+  const { data: analytics, isLoading: analyticsLoading } = useQuery<TagAnalyticsItem[]>({
     queryKey: ['/api/tags/analytics', selectedTimeRange],
-    queryFn: () => apiRequest(`/api/tags/analytics?timeRange=${selectedTimeRange}`)
+    queryFn: async () => {
+      const res = await apiRequest('GET', `/api/tags/analytics?timeRange=${selectedTimeRange}`);
+      return res.json();
+    },
   });
 
   // Get personalized recommendations
-  const { data: recommendations, isLoading: recommendationsLoading } = useQuery({
+  const { data: recommendations, isLoading: recommendationsLoading } = useQuery<RecommendationsResponse>({
     queryKey: ['/api/tags/recommendations'],
-    queryFn: () => apiRequest('/api/tags/recommendations?limit=10')
+    queryFn: async () => {
+      const res = await apiRequest('GET', '/api/tags/recommendations?limit=10');
+      return res.json();
+    },
   });
 
   // Get tag clusters
-  const { data: clusters, isLoading: clustersLoading } = useQuery({
+  const { data: clusters, isLoading: clustersLoading } = useQuery<ClustersResponse>({
     queryKey: ['/api/tags/clusters'],
-    queryFn: () => apiRequest('/api/tags/clusters')
+    queryFn: async () => {
+      const res = await apiRequest('GET', '/api/tags/clusters');
+      return res.json();
+    },
   });
 
   // Get all tags for search
-  const { data: allTags, isLoading: tagsLoading } = useQuery({
+  const { data: allTags, isLoading: tagsLoading } = useQuery<TagItem[]>({
     queryKey: ['/api/tags'],
-    queryFn: () => apiRequest('/api/tags')
+    queryFn: async () => {
+      const res = await apiRequest('GET', '/api/tags');
+      return res.json();
+    },
   });
 
-  const filteredTags = allTags?.filter((tag: any) =>
-    tag.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
-    (selectedContentType === 'all' || tag.category === selectedContentType)
-  ) || [];
+  // Safe lists for rendering
+  const analyticsList: TagAnalyticsItem[] = analytics ?? [];
+  const recs: RecommendationItem[] = recommendations?.recommendations ?? [];
+  const clustersList: ClusterItem[] = clusters?.clusters ?? [];
+  const allTagsList: TagItem[] = allTags ?? [];
+
+  const filteredTags: TagItem[] =
+    allTagsList
+      .filter((tag) =>
+        tag.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
+        (selectedContentType === 'all' || tag.category === selectedContentType)
+      );
 
   const getTrendIcon = (trendingScore: number) => {
     if (trendingScore > 10) return <ArrowUpRight className="h-4 w-4 text-green-600" />;
@@ -86,9 +137,9 @@ export default function TagIntelligenceDashboard() {
             AI-powered insights for optimized content tagging and discovery
           </p>
         </div>
-        
+
         <div className="flex items-center space-x-3">
-          <Select value={selectedTimeRange} onValueChange={setSelectedTimeRange}>
+          <Select value={selectedTimeRange} onValueChange={(v) => setSelectedTimeRange(v as typeof selectedTimeRange)}>
             <SelectTrigger className="w-[140px]">
               <SelectValue placeholder="Time Range" />
             </SelectTrigger>
@@ -110,7 +161,7 @@ export default function TagIntelligenceDashboard() {
             <Tags className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{allTags?.length || 0}</div>
+            <div className="text-2xl font-bold">{allTagsList.length}</div>
             <p className="text-xs text-muted-foreground">
               Across all content types
             </p>
@@ -124,7 +175,7 @@ export default function TagIntelligenceDashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {analytics?.filter((tag: any) => tag.trendingScore > 10).length || 0}
+              {analyticsList.filter((tag) => tag.trendingScore > 10).length}
             </div>
             <p className="text-xs text-muted-foreground">
               High growth rate
@@ -138,7 +189,7 @@ export default function TagIntelligenceDashboard() {
             <Network className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{clusters?.clusters?.length || 0}</div>
+            <div className="text-2xl font-bold">{clustersList.length}</div>
             <p className="text-xs text-muted-foreground">
               Related tag groups
             </p>
@@ -151,7 +202,7 @@ export default function TagIntelligenceDashboard() {
             <Target className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{recommendations?.recommendations?.length || 0}</div>
+            <div className="text-2xl font-bold">{recs.length}</div>
             <p className="text-xs text-muted-foreground">
               Personalized for you
             </p>
@@ -186,9 +237,9 @@ export default function TagIntelligenceDashboard() {
                       <div key={i} className="h-12 bg-muted rounded animate-pulse" />
                     ))}
                   </div>
-                ) : analytics?.length > 0 ? (
+                ) : analyticsList.length > 0 ? (
                   <div className="space-y-3">
-                    {analytics.slice(0, 8).map((tag: any, index: number) => (
+                    {analyticsList.slice(0, 8).map((tag, index) => (
                       <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
                         <div className="flex items-center space-x-3">
                           {getTrendIcon(tag.trendingScore)}
@@ -230,9 +281,9 @@ export default function TagIntelligenceDashboard() {
                       <div key={i} className="h-12 bg-muted rounded animate-pulse" />
                     ))}
                   </div>
-                ) : recommendations?.recommendations?.length > 0 ? (
+                ) : recs.length > 0 ? (
                   <div className="space-y-3">
-                    {recommendations.recommendations.slice(0, 8).map((rec: any, index: number) => (
+                    {recs.slice(0, 8).map((rec, index) => (
                       <div key={index} className="p-3 border rounded-lg">
                         <div className="flex items-center justify-between mb-2">
                           <span className="font-medium">{rec.tag}</span>
@@ -274,9 +325,9 @@ export default function TagIntelligenceDashboard() {
                     <div key={i} className="h-24 bg-muted rounded animate-pulse" />
                   ))}
                 </div>
-              ) : clusters?.clusters?.length > 0 ? (
+              ) : clustersList.length > 0 ? (
                 <div className="grid gap-4 md:grid-cols-2">
-                  {clusters.clusters.slice(0, 6).map((cluster: any, index: number) => (
+                  {clustersList.slice(0, 6).map((cluster, index) => (
                     <div key={index} className="p-4 border rounded-lg">
                       <div className="flex items-center justify-between mb-3">
                         <h4 className="font-medium">{cluster.theme}</h4>
@@ -285,7 +336,7 @@ export default function TagIntelligenceDashboard() {
                         </Badge>
                       </div>
                       <div className="flex flex-wrap gap-1">
-                        {cluster.cluster.slice(0, 5).map((tag: string, tagIndex: number) => (
+                        {cluster.cluster.slice(0, 5).map((tag, tagIndex) => (
                           <Badge
                             key={tagIndex}
                             variant={tag === cluster.suggestedParentTag ? "default" : "secondary"}
@@ -362,7 +413,7 @@ export default function TagIntelligenceDashboard() {
                       <div key={i} className="h-16 bg-muted rounded animate-pulse" />
                     ))}
                   </div>
-                ) : analytics?.length > 0 ? (
+                ) : analyticsList.length > 0 ? (
                   <div className="space-y-4">
                     <div className="grid grid-cols-5 gap-4 py-2 px-4 bg-muted rounded-lg text-sm font-medium">
                       <span>Tag</span>
@@ -371,7 +422,7 @@ export default function TagIntelligenceDashboard() {
                       <span>Content Types</span>
                       <span>Related Tags</span>
                     </div>
-                    {analytics.map((tag: any, index: number) => (
+                    {analyticsList.map((tag, index) => (
                       <div key={index} className="grid grid-cols-5 gap-4 py-3 px-4 border rounded-lg items-center">
                         <div>
                           <div className="font-medium">{tag.tag}</div>
@@ -388,14 +439,14 @@ export default function TagIntelligenceDashboard() {
                           </div>
                         </div>
                         <div className="space-y-1">
-                          {tag.contentTypes?.slice(0, 2).map((ct: any, ctIndex: number) => (
+                          {tag.contentTypes?.slice(0, 2).map((ct, ctIndex) => (
                             <Badge key={ctIndex} variant="outline" className="text-xs">
                               {ct.type} ({ct.count})
                             </Badge>
                           ))}
                         </div>
                         <div className="space-y-1">
-                          {tag.relatedTags?.slice(0, 2).map((rt: string, rtIndex: number) => (
+                          {tag.relatedTags?.slice(0, 2).map((rt, rtIndex) => (
                             <Badge key={rtIndex} variant="secondary" className="text-xs">
                               {rt}
                             </Badge>
@@ -458,7 +509,7 @@ export default function TagIntelligenceDashboard() {
                 </div>
               ) : filteredTags.length > 0 ? (
                 <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-                  {filteredTags.map((tag: any, index: number) => (
+                  {filteredTags.map((tag, index) => (
                     <div key={index} className="p-4 border rounded-lg">
                       <div className="flex items-center justify-between mb-2">
                         <span className="font-medium">{tag.name}</span>

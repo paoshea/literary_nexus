@@ -72,6 +72,16 @@ interface OnboardingProgress {
   featureUnlocks: Record<string, any>;
 }
 
+// Helper to fetch typed JSON from apiRequest (which returns a Response)
+async function apiJson<T>(method: string, url: string, body?: any): Promise<T> {
+  const res: Response = await apiRequest(method, url, body);
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(text || `Request failed: ${res.status}`);
+  }
+  return (await res.json()) as T;
+}
+
 const readingGenres = [
   { id: "fiction", label: "Fiction", icon: "📚" },
   { id: "non-fiction", label: "Non-Fiction", icon: "📖" },
@@ -100,7 +110,7 @@ export default function ReaderOnboarding() {
   const [, setLocation] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
-  
+
   const [currentStepData, setCurrentStepData] = useState<any>({});
   const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
   const [selectedReadingTime, setSelectedReadingTime] = useState("");
@@ -111,20 +121,23 @@ export default function ReaderOnboarding() {
   const [showCompletionDialog, setShowCompletionDialog] = useState(false);
 
   // Get onboarding progress
-  const { data: progress, isLoading: progressLoading } = useQuery({
+  const { data: progress, isLoading: progressLoading } = useQuery<OnboardingProgress>({
     queryKey: ["/api/onboarding/progress"],
+    queryFn: () => apiJson<OnboardingProgress>("GET", "/api/onboarding/progress"),
     retry: false,
   });
 
   // Get all steps with progress
-  const { data: steps, isLoading: stepsLoading } = useQuery({
+  const { data: steps, isLoading: stepsLoading } = useQuery<OnboardingStep[]>({
     queryKey: ["/api/onboarding/steps"],
+    queryFn: () => apiJson<OnboardingStep[]>("GET", "/api/onboarding/steps"),
     retry: false,
   });
 
   // Get current step
-  const { data: currentStep, isLoading: currentStepLoading } = useQuery({
+  const { data: currentStep, isLoading: currentStepLoading } = useQuery<OnboardingStep>({
     queryKey: ["/api/onboarding/current-step"],
+    queryFn: () => apiJson<OnboardingStep>("GET", "/api/onboarding/current-step"),
     retry: false,
     enabled: !progress?.onboardingCompleted
   });
@@ -153,13 +166,17 @@ export default function ReaderOnboarding() {
   // Complete step mutation
   const completeStepMutation = useMutation({
     mutationFn: ({ stepKey, stepData }: { stepKey: string; stepData?: any }) =>
-      apiRequest("POST", `/api/onboarding/complete-step/${stepKey}`, stepData || {}),
-    onSuccess: (data, variables) => {
+      apiJson<{ onboardingCompleted?: boolean }>(
+        "POST",
+        `/api/onboarding/complete-step/${stepKey}`,
+        stepData || {}
+      ),
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/onboarding/progress"] });
       queryClient.invalidateQueries({ queryKey: ["/api/onboarding/steps"] });
       queryClient.invalidateQueries({ queryKey: ["/api/onboarding/current-step"] });
-      
-      if (data.onboardingCompleted) {
+
+      if (data?.onboardingCompleted) {
         setShowCompletionDialog(true);
       } else {
         toast({
@@ -205,8 +222,8 @@ export default function ReaderOnboarding() {
       setSelectedReadingTime(prefs.readingTime || "");
       setDailyGoal(progress.dailyReadingGoal || 15);
       setWeeklyGoal(progress.weeklyReadingGoal || 2);
-      
-      const reminders = progress.reminderSettings as any || {};
+
+      const reminders = (progress.reminderSettings as any) || {};
       setReminderEnabled(reminders.enabled !== false);
       setReminderTime(reminders.time || "20:00");
     }
@@ -411,7 +428,7 @@ export default function ReaderOnboarding() {
                     Click the button below to browse our library and add your first book
                   </p>
                 </div>
-                
+
                 <Button 
                   onClick={() => setLocation("/books")}
                   variant="outline"
@@ -622,7 +639,7 @@ export default function ReaderOnboarding() {
               ))}
             </div>
 
-            <Card className="p-6 bg-gradient-to-r from-green-50 to-blue-50 dark:from-green-900/20 dark:to-blue-900/20">
+            <Card className="p-6 bg-gradient-to-r from-green-50 to blue-50 dark:from-green-900/20 dark:to-blue-900/20">
               <div className="text-center space-y-2">
                 <Sparkles className="w-8 h-8 mx-auto text-yellow-500" />
                 <h3 className="font-bold text-lg">What's Next?</h3>
@@ -716,7 +733,7 @@ export default function ReaderOnboarding() {
   }
 
   const progressPercentage = progress ? (progress.currentStep / 7) * 100 : 0;
-  const completedStepsCount = steps?.filter(step => step.completed).length || 0;
+  const completedStepsCount = steps?.filter((step: OnboardingStep) => step.completed).length || 0;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
@@ -740,7 +757,7 @@ export default function ReaderOnboarding() {
 
         {/* Progress Overview */}
         <div className="grid grid-cols-7 gap-2 mb-8">
-          {steps?.map((step, index) => (
+          {steps?.map((step: OnboardingStep, index: number) => (
             <div
               key={step.stepKey}
               className={`text-center p-2 rounded-lg border ${

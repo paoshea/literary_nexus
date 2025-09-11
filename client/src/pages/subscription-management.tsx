@@ -50,6 +50,11 @@ interface UserSubscription {
   stripeSubscriptionId: string | null;
 }
 
+interface UserTier {
+  tier: string;
+  subscription?: UserSubscription | null;
+}
+
 interface UsageData {
   aiQueriesUsed: number;
   booksPublished: number;
@@ -80,25 +85,20 @@ export default function SubscriptionManagement() {
     enabled: !!user,
   });
 
-  const { data: userTierResponse, isLoading: tierLoading } = useQuery({
+  const { data: userTier, isLoading: tierLoading } = useQuery<UserTier>({
     queryKey: ['/api/subscription/user-tier'],
     enabled: !!user,
   });
 
-  const { data: usageResponse, isLoading: usageLoading } = useQuery({
+  const { data: usage, isLoading: usageLoading } = useQuery<UsageData>({
     queryKey: ['/api/subscription/usage', 'all'],
     enabled: !!user,
   });
 
-  const userTier = userTierResponse?.data;
-  const usage = usageResponse?.data;
-
-  const { data: paymentHistoryResponse, isLoading: historyLoading } = useQuery({
+  const { data: paymentHistory = [], isLoading: historyLoading } = useQuery<PaymentHistory[]>({
     queryKey: ['/api/subscription/payment-history'],
     enabled: !!user,
   });
-
-  const paymentHistory = paymentHistoryResponse?.data || [];
 
   // Cancel subscription mutation
   const cancelSubscriptionMutation = useMutation({
@@ -123,7 +123,7 @@ export default function SubscriptionManagement() {
     return priceInCents === 0 ? 'Free' : `$${(priceInCents / 100).toFixed(2)}`;
   };
 
-  const getUsagePercentage = (used: number, limit: number) => {
+  const getUsagePercentage = (used: number, limit: number | null) => {
     if (limit === -1 || limit === null) return 0; // Unlimited
     return Math.min((used / limit) * 100, 100);
   };
@@ -139,7 +139,8 @@ export default function SubscriptionManagement() {
 
   const getCurrentPlan = () => {
     if (!userTier?.subscription || !plans.length) return null;
-    return plans.find(plan => plan.id === userTier.subscription.planId);
+    return plans.find(plan => plan.id === userTier.subscription!.planId) || null;
+    // ^ return null if not found to keep consumers safe
   };
 
   const currentPlan = getCurrentPlan();
@@ -244,7 +245,7 @@ export default function SubscriptionManagement() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  ${paymentHistory.reduce((sum, payment) => sum + payment.amount, 0).toFixed(2)}
+                  ${paymentHistory.reduce((sum: number, payment: PaymentHistory) => sum + payment.amount, 0).toFixed(2)}
                 </div>
                 <p className="text-xs text-gray-600 dark:text-gray-400">
                   {paymentHistory.length} payments
@@ -267,21 +268,21 @@ export default function SubscriptionManagement() {
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
                       <span>AI Queries</span>
-                      <span>{usage.aiQueriesUsed} / {currentPlan.features.aiQueries || 'Unlimited'}</span>
+                      <span>{usage.aiQueriesUsed} / {currentPlan.features.aiQueries ?? 'Unlimited'}</span>
                     </div>
                     <Progress 
-                      value={getUsagePercentage(usage.aiQueriesUsed, currentPlan.features.aiQueries || -1)} 
+                      value={getUsagePercentage(usage.aiQueriesUsed, (currentPlan.features.aiQueries ?? -1) as number)} 
                       className="h-2"
                     />
                   </div>
-                  
+
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
                       <span>Books Published</span>
-                      <span>{usage.booksPublished} / {currentPlan.maxBooks || 'Unlimited'}</span>
+                      <span>{usage.booksPublished} / {currentPlan.maxBooks ?? 'Unlimited'}</span>
                     </div>
                     <Progress 
-                      value={getUsagePercentage(usage.booksPublished, currentPlan.maxBooks || -1)} 
+                      value={getUsagePercentage(usage.booksPublished, currentPlan.maxBooks)} 
                       className="h-2"
                     />
                   </div>
@@ -333,7 +334,7 @@ export default function SubscriptionManagement() {
                           <span>AI Queries Used</span>
                           <Badge variant="secondary">{usage.aiQueriesUsed}</Badge>
                         </div>
-                        <Progress value={getUsagePercentage(usage.aiQueriesUsed, currentPlan?.features?.aiQueries || -1)} />
+                        <Progress value={getUsagePercentage(usage.aiQueriesUsed, (currentPlan?.features?.aiQueries ?? -1) as number)} />
                       </div>
                     </div>
 
@@ -344,7 +345,7 @@ export default function SubscriptionManagement() {
                           <span>Books Published</span>
                           <Badge variant="secondary">{usage.booksPublished}</Badge>
                         </div>
-                        <Progress value={getUsagePercentage(usage.booksPublished, currentPlan?.maxBooks || -1)} />
+                        <Progress value={getUsagePercentage(usage.booksPublished, currentPlan?.maxBooks ?? -1)} />
                       </div>
                     </div>
 
@@ -398,7 +399,7 @@ export default function SubscriptionManagement() {
             <CardContent>
               {paymentHistory.length > 0 ? (
                 <div className="space-y-4">
-                  {paymentHistory.map((payment) => (
+                  {paymentHistory.map((payment: PaymentHistory) => (
                     <div key={payment.id} className="flex items-center justify-between p-4 border rounded-lg">
                       <div className="space-y-1">
                         <p className="font-medium">{payment.description}</p>
@@ -429,8 +430,8 @@ export default function SubscriptionManagement() {
         {/* Plans Tab - Enhanced */}
         <TabsContent value="plans" className="space-y-6 bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-600">
           <EnhancedSubscriptionManager 
-            currentTier={userTier?.tier as any || 'free'}
-            currentPlan={currentPlan}
+            currentTier={(userTier?.tier as any) || 'free'}
+            currentPlan={currentPlan || undefined}
             onUpgrade={() => {
               queryClient.invalidateQueries({ queryKey: ['/api/subscription/user-tier'] });
             }}

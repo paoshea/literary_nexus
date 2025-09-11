@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +10,81 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { TrendingUp, Brain, Target, BarChart3, Calendar, Zap } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
+/** ---------- Types for query responses ---------- */
+type SalesPoint = {
+  month: string;
+  predicted: number;
+  confidence_lower?: number;
+  confidence_upper?: number;
+};
+
+type SalesForecast = {
+  forecastData: SalesPoint[];
+  insights?: {
+    growthRate?: string;
+    confidence?: string;
+    peakMonth?: string;
+    summary?: string;
+  };
+};
+
+type BehaviorPoint = {
+  timeSlot: string;
+  engagement: number;
+};
+
+type ReaderBehavior = {
+  patterns: BehaviorPoint[];
+  insights?: {
+    primaryTime?: string;
+    preferredGenre?: string;
+    engagementScore?: string;
+    recommendation?: string;
+  };
+};
+
+type ContentPerformance = {
+  predictions?: {
+    views?: string | number;
+    engagement?: string;
+    successProbability?: string;
+  };
+  suggestions?: string[];
+};
+
+type TrendPoint = {
+  period: string;
+  demand: number;
+  supply: number;
+};
+
+type MarketTrends = {
+  trendData: TrendPoint[];
+  insights?: {
+    sentiment?: string;
+    growthPotential?: string;
+    competition?: string;
+    recommendation?: string;
+  };
+};
+
+type ModelInfo = {
+  id: string | number;
+  name: string;
+  status: string;
+  isActive: boolean;
+  description?: string;
+  provider?: string;
+  accuracy: number; // 0..1
+  cost: number; // per 1k tokens (or whatever unit)
+};
+
+type ModelsResponse = {
+  activeCount: number;
+  ensembleEnabled?: boolean;
+  models: ModelInfo[];
+};
+
 export default function PredictiveAnalytics() {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("sales-forecast");
@@ -18,35 +93,83 @@ export default function PredictiveAnalytics() {
   const [category, setCategory] = useState("all");
 
   // Sales Forecast Query
-  const { data: salesForecast, isLoading: loadingSales, refetch: refetchSales } = useQuery({
-    queryKey: ['/api/predictive-analytics/sales-forecast', timeframe],
+  const {
+    data: salesForecast,
+    isLoading: loadingSales,
+    refetch: refetchSales,
+  } = useQuery<SalesForecast>({
+    queryKey: ["/api/predictive-analytics/sales-forecast", timeframe],
     enabled: activeTab === "sales-forecast",
+    queryFn: async () => {
+      const res = await apiRequest(
+        "GET",
+        `/api/predictive-analytics/sales-forecast?timeframe=${encodeURIComponent(timeframe)}`
+      );
+      return res.json();
+    },
   });
 
   // Reader Behavior Query
-  const { data: readerBehavior, isLoading: loadingBehavior, refetch: refetchBehavior } = useQuery({
-    queryKey: ['/api/predictive-analytics/reader-behavior', timeframe],
+  const {
+    data: readerBehavior,
+    isLoading: loadingBehavior,
+    refetch: refetchBehavior,
+  } = useQuery<ReaderBehavior>({
+    queryKey: ["/api/predictive-analytics/reader-behavior", timeframe],
     enabled: activeTab === "reader-behavior",
+    queryFn: async () => {
+      const res = await apiRequest(
+        "GET",
+        `/api/predictive-analytics/reader-behavior?timeframe=${encodeURIComponent(timeframe)}`
+      );
+      return res.json();
+    },
   });
 
   // Content Performance Query
-  const { data: contentPerformance, isLoading: loadingContent, refetch: refetchContent } = useQuery({
-    queryKey: ['/api/predictive-analytics/content-performance', contentId],
+  const {
+    data: contentPerformance,
+    isLoading: loadingContent,
+    refetch: refetchContent,
+  } = useQuery<ContentPerformance>({
+    queryKey: ["/api/predictive-analytics/content-performance", contentId],
     enabled: Boolean(activeTab === "content-performance" && contentId && contentId.trim() !== ""),
+    queryFn: async () => {
+      const res = await apiRequest(
+        "GET",
+        `/api/predictive-analytics/content-performance?contentId=${encodeURIComponent(contentId)}`
+      );
+      return res.json();
+    },
   });
 
   // Market Trends Query
-  const { data: marketTrends, isLoading: loadingTrends, refetch: refetchTrends } = useQuery({
-    queryKey: ['/api/predictive-analytics/market-trends', category, timeframe],
+  const {
+    data: marketTrends,
+    isLoading: loadingTrends,
+    refetch: refetchTrends,
+  } = useQuery<MarketTrends>({
+    queryKey: ["/api/predictive-analytics/market-trends", category, timeframe],
     enabled: activeTab === "market-trends",
+    queryFn: async () => {
+      const res = await apiRequest(
+        "GET",
+        `/api/predictive-analytics/market-trends?category=${encodeURIComponent(
+          category
+        )}&timeframe=${encodeURIComponent(timeframe)}`
+      );
+      return res.json();
+    },
   });
 
   // Predictive Models Query
-  const { data: models, isLoading: loadingModels } = useQuery({
-    queryKey: ['/api/predictive-analytics/models'],
+  const { data: models, isLoading: loadingModels } = useQuery<ModelsResponse>({
+    queryKey: ["/api/predictive-analytics/models"],
+    queryFn: async () => {
+      const res = await apiRequest("GET", "/api/predictive-analytics/models");
+      return res.json();
+    },
   });
-
-  console.log('Predictive Analytics Models Data:', models);
 
   const handleTimeframeChange = (value: string) => {
     setTimeframe(value);
@@ -78,7 +201,9 @@ export default function PredictiveAnalytics() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Predictive Analytics</h1>
-          <p className="text-sm sm:text-base text-gray-600 mt-2">AI-powered insights and forecasting for your content strategy</p>
+          <p className="text-sm sm:text-base text-gray-600 mt-2">
+            AI-powered insights and forecasting for your content strategy
+          </p>
         </div>
         <div className="flex items-center space-x-2">
           <Brain className="h-5 w-5 sm:h-6 sm:w-6 text-blue-600" />
@@ -90,19 +215,31 @@ export default function PredictiveAnalytics() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
         <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto">
-          <TabsTrigger value="sales-forecast" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 p-2 sm:p-3 text-xs sm:text-sm">
+          <TabsTrigger
+            value="sales-forecast"
+            className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 p-2 sm:p-3 text-xs sm:text-sm"
+          >
             <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4" />
             <span className="text-center">Sales Forecast</span>
           </TabsTrigger>
-          <TabsTrigger value="reader-behavior" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 p-2 sm:p-3 text-xs sm:text-sm">
+          <TabsTrigger
+            value="reader-behavior"
+            className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 p-2 sm:p-3 text-xs sm:text-sm"
+          >
             <Target className="h-3 w-3 sm:h-4 sm:w-4" />
             <span className="text-center">Reader Behavior</span>
           </TabsTrigger>
-          <TabsTrigger value="content-performance" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 p-2 sm:p-3 text-xs sm:text-sm">
+          <TabsTrigger
+            value="content-performance"
+            className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 p-2 sm:p-3 text-xs sm:text-sm"
+          >
             <BarChart3 className="h-3 w-3 sm:h-4 sm:w-4" />
             <span className="text-center">Content Performance</span>
           </TabsTrigger>
-          <TabsTrigger value="market-trends" className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 p-2 sm:p-3 text-xs sm:text-sm">
+          <TabsTrigger
+            value="market-trends"
+            className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 p-2 sm:p-3 text-xs sm:text-sm"
+          >
             <Calendar className="h-3 w-3 sm:h-4 sm:w-4" />
             <span className="text-center">Market Trends</span>
           </TabsTrigger>
@@ -175,13 +312,12 @@ export default function PredictiveAnalytics() {
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm font-medium">Peak Revenue Month</span>
-                    <Badge variant="outline">
-                      {salesForecast.insights?.peakMonth || "March 2025"}
-                    </Badge>
+                    <Badge variant="outline">{salesForecast.insights?.peakMonth || "March 2025"}</Badge>
                   </div>
                   <div className="mt-4 p-3 bg-gray-50 rounded-lg">
                     <p className="text-sm text-gray-700">
-                      {salesForecast.insights?.summary || "AI analysis suggests steady growth with seasonal peaks in spring months."}
+                      {salesForecast.insights?.summary ||
+                        "AI analysis suggests steady growth with seasonal peaks in spring months."}
                     </p>
                   </div>
                 </CardContent>
@@ -249,9 +385,7 @@ export default function PredictiveAnalytics() {
                 <CardContent className="space-y-4">
                   <div className="flex justify-between items-center">
                     <span className="text-sm font-medium">Primary Reading Time</span>
-                    <Badge variant="outline">
-                      {readerBehavior.insights?.primaryTime || "Evening (7-9 PM)"}
-                    </Badge>
+                    <Badge variant="outline">{readerBehavior.insights?.primaryTime || "Evening (7-9 PM)"}</Badge>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm font-medium">Preferred Genre</span>
@@ -267,7 +401,8 @@ export default function PredictiveAnalytics() {
                   </div>
                   <div className="mt-4 p-3 bg-gray-50 rounded-lg">
                     <p className="text-sm text-gray-700">
-                      {readerBehavior.insights?.recommendation || "Readers show highest engagement with serialized content released on weekdays."}
+                      {readerBehavior.insights?.recommendation ||
+                        "Readers show highest engagement with serialized content released on weekdays."}
                     </p>
                   </div>
                 </CardContent>
@@ -321,19 +456,19 @@ export default function PredictiveAnalytics() {
                   <div className="flex justify-between items-center">
                     <span className="text-sm font-medium">Predicted Views</span>
                     <Badge variant="outline" className="bg-blue-50 text-blue-700">
-                      {contentPerformance.predictions?.views || "2.4K"}
+                      {contentPerformance.predictions?.views ?? "2.4K"}
                     </Badge>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm font-medium">Engagement Rate</span>
                     <Badge variant="outline" className="bg-green-50 text-green-700">
-                      {contentPerformance.predictions?.engagement || "15.7%"}
+                      {contentPerformance.predictions?.engagement ?? "15.7%"}
                     </Badge>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm font-medium">Success Probability</span>
                     <Badge variant="outline" className="bg-purple-50 text-purple-700">
-                      {contentPerformance.predictions?.successProbability || "78%"}
+                      {contentPerformance.predictions?.successProbability ?? "78%"}
                     </Badge>
                   </div>
                 </CardContent>
@@ -346,11 +481,11 @@ export default function PredictiveAnalytics() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
-                    {(contentPerformance.suggestions || [
+                    {(contentPerformance.suggestions ?? [
                       "Consider adding more visual elements",
                       "Optimize for mobile reading experience",
-                      "Include interactive elements for engagement"
-                    ]).map((suggestion, index) => (
+                      "Include interactive elements for engagement",
+                    ]).map((suggestion: string, index: number) => (
                       <div key={index} className="flex items-start space-x-2">
                         <div className="w-2 h-2 bg-blue-600 rounded-full mt-2"></div>
                         <p className="text-sm text-gray-700">{suggestion}</p>
@@ -456,7 +591,8 @@ export default function PredictiveAnalytics() {
                   </div>
                   <div className="mt-4 p-3 bg-gray-50 rounded-lg">
                     <p className="text-sm text-gray-700">
-                      {marketTrends.insights?.recommendation || "Market shows strong growth potential with moderate competition. Consider targeting emerging sub-genres."}
+                      {marketTrends.insights?.recommendation ||
+                        "Market shows strong growth potential with moderate competition. Consider targeting emerging sub-genres."}
                     </p>
                   </div>
                 </CardContent>
@@ -491,7 +627,7 @@ export default function PredictiveAnalytics() {
             <div className="space-y-4">
               <div className="mb-4 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
                 <div className="text-sm font-medium text-green-800 dark:text-green-200">
-                  {models.activeCount} AI model{models.activeCount > 1 ? 's' : ''} configured
+                  {models.activeCount} AI model{models.activeCount > 1 ? "s" : ""} configured
                 </div>
                 {models.ensembleEnabled && (
                   <div className="text-sm text-green-700 dark:text-green-300">
@@ -500,20 +636,22 @@ export default function PredictiveAnalytics() {
                 )}
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {models.models.map((model: any) => (
-                  <div key={model.id} className={`p-4 border rounded-lg ${
-                    model.isActive ? 'bg-green-50 dark:bg-green-900/10 border-green-200 dark:border-green-800' : 
-                    'bg-gray-50 dark:bg-gray-900/20 border-gray-200 dark:border-gray-700'
-                  }`}>
+                {models.models.map((model: ModelInfo) => (
+                  <div
+                    key={model.id}
+                    className={`p-4 border rounded-lg ${
+                      model.isActive
+                        ? "bg-green-50 dark:bg-green-900/10 border-green-200 dark:border-green-800"
+                        : "bg-gray-50 dark:bg-gray-900/20 border-gray-200 dark:border-gray-700"
+                    }`}
+                  >
                     <div className="flex items-center justify-between mb-2">
                       <h4 className="font-medium">{model.name}</h4>
-                      <Badge variant={model.isActive ? 'default' : 'secondary'}>
-                        {model.status}
-                      </Badge>
+                      <Badge variant={model.isActive ? "default" : "secondary"}>{model.status}</Badge>
                     </div>
-                    <p className="text-sm text-gray-600 mb-2">{model.description}</p>
+                    {model.description && <p className="text-sm text-gray-600 mb-2">{model.description}</p>}
                     <div className="text-xs text-gray-500">
-                      <div>Provider: {model.provider}</div>
+                      <div>Provider: {model.provider ?? "—"}</div>
                       <div>Accuracy: {(model.accuracy * 100).toFixed(1)}%</div>
                       <div>Cost: ${model.cost}/1K tokens</div>
                     </div>
@@ -525,10 +663,7 @@ export default function PredictiveAnalytics() {
             <div className="text-center py-8">
               <div className="text-gray-500 text-center py-4">No AI models currently active</div>
               <div className="mt-4">
-                <Button 
-                  onClick={() => window.open('/profile-settings', '_blank')}
-                  variant="outline"
-                >
+                <Button onClick={() => window.open("/profile-settings", "_blank")} variant="outline">
                   Configure AI Settings
                 </Button>
               </div>

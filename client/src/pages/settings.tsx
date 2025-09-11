@@ -18,7 +18,7 @@ import {
   Key, 
   Bot, 
   Globe, 
-  User, 
+  User as UserIcon, 
   Shield, 
   Bell, 
   Moon, 
@@ -35,16 +35,70 @@ import {
   Zap
 } from "lucide-react";
 
+// ---- Types to fix TS errors and provide strong typing ----
+interface ProviderStatus {
+  name: string;
+  isConfigured: boolean;
+  models?: string[];
+}
+
+interface SubscriptionInfo {
+  planName?: string;
+  status?: string;
+  amount?: number;
+  nextBillingDate?: string;
+}
+
+interface User {
+  lifetimeMembership?: boolean;
+  [key: string]: any;
+}
+
+interface UserSettingsData {
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  bio?: string;
+  timezone?: string;
+  language?: string;
+  preferredAiProvider?: "openai" | "anthropic";
+  notifications?: Partial<{
+    emailNotifications: boolean;
+    pushNotifications: boolean;
+    achievementNotifications: boolean;
+    bookUpdates: boolean;
+    collaborationUpdates: boolean;
+    weeklyDigest: boolean;
+    marketingEmails: boolean;
+  }>;
+  privacy?: Partial<{
+    profileVisibility: "public" | "organization" | "private";
+    allowMessages: boolean;
+    showReadingProgress: boolean;
+    shareWritingStats: boolean;
+    dataCollection: boolean;
+    analyticsTracking: boolean;
+  }>;
+  general?: Partial<{
+    theme: "light" | "dark" | "system";
+    autoSave: boolean;
+    autoBackup: boolean;
+    collaborationMode: "real-time" | "async" | "review-only";
+    defaultBookVisibility: "public" | "organization" | "private";
+    editorMode: "rich-text" | "markdown" | "distraction-free";
+  }>;
+}
+
 export default function SettingsPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  
+
   // AI Provider state
   const [openaiKey, setOpenaiKey] = useState("");
   const [anthropicKey, setAnthropicKey] = useState("");
   const [showOpenaiKey, setShowOpenaiKey] = useState(false);
   const [showAnthropicKey, setShowAnthropicKey] = useState(false);
-  
+
   // Account settings state
   const [accountSettings, setAccountSettings] = useState({
     firstName: "",
@@ -55,7 +109,7 @@ export default function SettingsPage() {
     language: "en",
     preferredAiProvider: "openai"
   });
-  
+
   // Notification settings state
   const [notificationSettings, setNotificationSettings] = useState({
     emailNotifications: true,
@@ -66,7 +120,7 @@ export default function SettingsPage() {
     weeklyDigest: true,
     marketingEmails: false
   });
-  
+
   // Privacy settings state
   const [privacySettings, setPrivacySettings] = useState({
     profileVisibility: "public",
@@ -76,7 +130,7 @@ export default function SettingsPage() {
     dataCollection: true,
     analyticsTracking: true
   });
-  
+
   // General settings state
   const [generalSettings, setGeneralSettings] = useState({
     theme: "light",
@@ -88,50 +142,61 @@ export default function SettingsPage() {
   });
 
   // Get current user data
-  const { data: user } = useQuery({
+  const { data: user } = useQuery<User>({
     queryKey: ["/api/auth/user"],
   });
 
   // Get current subscription info
-  const { data: subscription } = useQuery({
+  const { data: subscription } = useQuery<SubscriptionInfo>({
     queryKey: ["/api/subscription/current"],
   });
 
   // Get current API providers status
-  const { data: providers } = useQuery({
+  const { data: providers } = useQuery<ProviderStatus[]>({
     queryKey: ["/api/ai/providers"],
   });
 
-  // Get current user settings
-  const { data: userSettings } = useQuery({
+  // Get current user settings (NOTE: React Query v5 removed onSuccess here — handle in effect)
+  const { data: userSettings } = useQuery<UserSettingsData>({
     queryKey: ["/api/settings/user"],
-    onSuccess: (data) => {
-      if (data) {
-        setAccountSettings(prev => ({
-          ...prev,
-          firstName: data.firstName || "",
-          lastName: data.lastName || "",
-          email: data.email || "",
-          bio: data.bio || "",
-          timezone: data.timezone || "UTC",
-          language: data.language || "en",
-          preferredAiProvider: data.preferredAiProvider || "openai"
-        }));
-        setNotificationSettings(prev => ({
-          ...prev,
-          ...data.notifications
-        }));
-        setPrivacySettings(prev => ({
-          ...prev,
-          ...data.privacy
-        }));
-        setGeneralSettings(prev => ({
-          ...prev,
-          ...data.general
-        }));
-      }
-    }
   });
+
+  // Sync userSettings into local state when it arrives
+  useEffect(() => {
+    if (!userSettings) return;
+
+    setAccountSettings(prev => ({
+      ...prev,
+      firstName: userSettings.firstName ?? "",
+      lastName: userSettings.lastName ?? "",
+      email: userSettings.email ?? "",
+      bio: userSettings.bio ?? "",
+      timezone: userSettings.timezone ?? "UTC",
+      language: userSettings.language ?? "en",
+      preferredAiProvider: userSettings.preferredAiProvider ?? "openai",
+    }));
+
+    if (userSettings.notifications) {
+      setNotificationSettings(prev => ({
+        ...prev,
+        ...userSettings.notifications,
+      }));
+    }
+
+    if (userSettings.privacy) {
+      setPrivacySettings(prev => ({
+        ...prev,
+        ...userSettings.privacy,
+      }));
+    }
+
+    if (userSettings.general) {
+      setGeneralSettings(prev => ({
+        ...prev,
+        ...userSettings.general,
+      }));
+    }
+  }, [userSettings]);
 
   // Save API keys mutation
   const saveKeysMutation = useMutation({
@@ -250,10 +315,10 @@ export default function SettingsPage() {
       });
       return response.json();
     },
-    onSuccess: (data) => {
+    onSuccess: (data: any) => {
       toast({
         title: "Notification Settings Updated",
-        description: data.message,
+        description: data?.message ?? "Email notification preference saved.",
       });
       queryClient.invalidateQueries({ queryKey: ['/api/auth/user'] });
     },
@@ -272,7 +337,7 @@ export default function SettingsPage() {
       const response = await apiRequest("POST", "/api/data/export");
       return response.blob();
     },
-    onSuccess: (blob) => {
+    onSuccess: (blob: Blob) => {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -358,7 +423,7 @@ export default function SettingsPage() {
             AI Providers
           </TabsTrigger>
           <TabsTrigger value="account" className="flex items-center gap-2">
-            <User className="h-4 w-4" />
+            <UserIcon className="h-4 w-4" />
             Account
           </TabsTrigger>
           <TabsTrigger value="privacy" className="flex items-center gap-2">
@@ -385,7 +450,7 @@ export default function SettingsPage() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {providers?.map((provider: any) => (
+                {providers?.map((provider) => (
                   <div key={provider.name} className="flex items-center justify-between p-4 border rounded-lg">
                     <div>
                       <h4 className="font-semibold">{provider.name}</h4>
@@ -418,8 +483,8 @@ export default function SettingsPage() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h4 className="text-lg font-semibold">OpenAI</h4>
-                  <Badge variant={providers?.find((p: any) => p.name === 'OpenAI')?.isConfigured ? "default" : "outline"}>
-                    {providers?.find((p: any) => p.name === 'OpenAI')?.isConfigured ? "Configured" : "Not Configured"}
+                  <Badge variant={providers?.find((p) => p.name === 'OpenAI')?.isConfigured ? "default" : "outline"}>
+                    {providers?.find((p) => p.name === 'OpenAI')?.isConfigured ? "Configured" : "Not Configured"}
                   </Badge>
                 </div>
                 <div className="space-y-2">
@@ -459,8 +524,8 @@ export default function SettingsPage() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h4 className="text-lg font-semibold">Anthropic (Claude)</h4>
-                  <Badge variant={providers?.find((p: any) => p.name === 'Anthropic')?.isConfigured ? "default" : "outline"}>
-                    {providers?.find((p: any) => p.name === 'Anthropic')?.isConfigured ? "Configured" : "Not Configured"}
+                  <Badge variant={providers?.find((p) => p.name === 'Anthropic')?.isConfigured ? "default" : "outline"}>
+                    {providers?.find((p) => p.name === 'Anthropic')?.isConfigured ? "Configured" : "Not Configured"}
                   </Badge>
                 </div>
                 <div className="space-y-2">
@@ -522,7 +587,7 @@ export default function SettingsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
-                <User className="h-5 w-5" />
+                <UserIcon className="h-5 w-5" />
                 <span>Account Information</span>
                 {user?.lifetimeMembership && (
                   <Badge variant="secondary" className="bg-gradient-to-r from-yellow-400 to-yellow-600 text-white">
@@ -760,7 +825,7 @@ export default function SettingsPage() {
                       Choose who can view your profile
                     </p>
                   </div>
-                  <Select value={privacySettings.profileVisibility} onValueChange={(value) => setPrivacySettings(prev => ({ ...prev, profileVisibility: value }))}>
+                  <Select value={privacySettings.profileVisibility} onValueChange={(value) => setPrivacySettings(prev => ({ ...prev, profileVisibility: value as any }))}>
                     <SelectTrigger className="w-40">
                       <SelectValue />
                     </SelectTrigger>
