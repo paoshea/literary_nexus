@@ -586,7 +586,18 @@ export default function PhotoBooks() {
           shutter: "1/60",
           iso: 100
         }
-      }
+      },
+      contributor: {
+        id: "user-1",
+        name: "You",
+        profileImageUrl: undefined
+      },
+      uploadedAt: "2024-07-18T20:00:00Z",
+      approvalStatus: "approved",
+      comments: [],
+      likes: 15,
+      order: 1,
+      isCollaborative: false
     },
     {
       id: 2,
@@ -615,7 +626,18 @@ export default function PhotoBooks() {
           shutter: "1/30",
           iso: 200
         }
-      }
+      },
+      contributor: {
+        id: "user-1", 
+        name: "You",
+        profileImageUrl: undefined
+      },
+      uploadedAt: "2024-07-19T21:00:00Z",
+      approvalStatus: "approved",
+      comments: [],
+      likes: 8,
+      order: 2,
+      isCollaborative: false
     }
   ];
 
