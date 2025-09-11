@@ -10,19 +10,45 @@ import { useLocation } from "wouter";
 import SubscriptionStatusCard from "@/components/subscription-status-card";
 import { PersistentContinueReading } from "@/components/persistent-continue-reading";
 
+/* ---- Add minimal types for query results ---- */
+interface OwnedBook {
+  id: string | number;
+  book?: {
+    title?: string;
+    author?: string;
+    category?: string;
+  };
+}
+
+interface ReadingProgress {
+  id: string | number;
+  book?: { title?: string; author?: string };
+  currentChapter: number;
+  progressPercentage: number;
+  conceptsApplied: number;
+}
+
+interface RecentMessage {
+  id: string | number;
+  fromUser?: { firstName?: string; lastName?: string };
+  content?: string;
+  createdAt: string;
+  isRead?: boolean;
+}
+
 export default function ReaderDashboard() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
 
-  const { data: ownedBooks } = useQuery({
+  const { data: ownedBooks } = useQuery<OwnedBook[]>({
     queryKey: ["/api/user/owned-books"],
   });
 
-  const { data: readingProgress } = useQuery({
+  const { data: readingProgress } = useQuery<ReadingProgress[]>({
     queryKey: ["/api/user/reading-progress"],
   });
 
-  const { data: recentMessages } = useQuery({
+  const { data: recentMessages } = useQuery<RecentMessage[]>({
     queryKey: ["/api/user/messages"],
   });
 
@@ -65,7 +91,7 @@ export default function ReaderDashboard() {
             </div>
           </CardHeader>
           <CardContent className="relative z-10">
-            <div className="font-display text-2xl font-bold text-primary-amber">{Array.isArray(ownedBooks) ? ownedBooks.length : 0}</div>
+            <div className="font-display text-2xl font-bold text-primary-amber">{ownedBooks?.length ?? 0}</div>
             <p className="font-body text-xs text-text-secondary">Verified books</p>
           </CardContent>
         </Card>
@@ -93,7 +119,7 @@ export default function ReaderDashboard() {
             </div>
           </CardHeader>
           <CardContent className="relative z-10">
-            <div className="font-display text-2xl font-bold text-primary-amber">{Array.isArray(recentMessages) ? recentMessages.length : 0}</div>
+            <div className="font-display text-2xl font-bold text-primary-amber">{recentMessages?.length ?? 0}</div>
             <p className="font-body text-xs text-text-secondary">Active conversations</p>
           </CardContent>
         </Card>
@@ -131,8 +157,8 @@ export default function ReaderDashboard() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {Array.isArray(ownedBooks) && ownedBooks.length > 0 ? (
-              ownedBooks.map((ownership: any) => (
+            {(ownedBooks?.length ?? 0) > 0 ? (
+              (ownedBooks ?? []).map((ownership: OwnedBook) => (
                 <Card key={ownership.id} className="glass-card group hover:glass-hover-effect content-reveal swipeable">
                   <div className="shimmer-loading absolute inset-0 group-hover:active"></div>
                   <CardContent className="p-6 relative z-10">
@@ -175,10 +201,10 @@ export default function ReaderDashboard() {
 
         <TabsContent value="progress" className="space-y-6">
           <h2 className="text-2xl font-semibold">Reading Progress</h2>
-          
+
           <div className="space-y-4">
-            {readingProgress?.length > 0 ? (
-              readingProgress.map((progress: any) => (
+            {(readingProgress?.length ?? 0) > 0 ? (
+              (readingProgress ?? []).map((progress: ReadingProgress) => (
                 <Card key={progress.id}>
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between mb-4">
@@ -221,10 +247,10 @@ export default function ReaderDashboard() {
 
         <TabsContent value="messages" className="space-y-6">
           <h2 className="text-2xl font-semibold">Recent Conversations</h2>
-          
+
           <div className="space-y-4">
-            {recentMessages?.length > 0 ? (
-              recentMessages.map((message: any) => (
+            {(recentMessages?.length ?? 0) > 0 ? (
+              (recentMessages ?? []).map((message: RecentMessage) => (
                 <Card key={message.id} className="hover:shadow-md transition-shadow cursor-pointer">
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between">
@@ -267,7 +293,7 @@ export default function ReaderDashboard() {
 
         <TabsContent value="community" className="space-y-6">
           <h2 className="text-2xl font-semibold">Community Activity</h2>
-          
+
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-12">
               <Users className="h-12 w-12 text-muted-foreground mb-4" />

@@ -59,6 +59,12 @@ interface EngagementMetrics {
   retentionRate: number;
 }
 
+interface PublishingAnalytics {
+  totalRevenue: number;
+  totalBooksPublished: number;
+  averageRating: number;
+}
+
 const COLORS = ['#8884d8', '#82ca9d', '#ffc658', '#ff7300', '#8dd1e1'];
 
 export default function PublishingDashboardPage() {
@@ -67,25 +73,25 @@ export default function PublishingDashboardPage() {
   const [selectedTimeRange, setSelectedTimeRange] = useState('30d');
 
   // Revenue Analytics Query
-  const { data: revenueData, isLoading: revenueLoading } = useQuery({
+  const { data: revenueData = [], isLoading: revenueLoading } = useQuery<RevenueData[]>({
     queryKey: ['/api/publishing/revenue-analytics', selectedTimeRange],
     enabled: !!user?.isAuthor || !!user?.isPlatformAdmin,
   });
 
   // Book Performance Query
-  const { data: bookPerformance, isLoading: booksLoading } = useQuery({
+  const { data: bookPerformance = [], isLoading: booksLoading } = useQuery<BookPerformance[]>({
     queryKey: ['/api/publishing/book-performance', selectedTimeRange],
     enabled: !!user?.isAuthor || !!user?.isPlatformAdmin,
   });
 
   // Engagement Metrics Query
-  const { data: engagementMetrics, isLoading: engagementLoading } = useQuery({
+  const { data: engagementMetrics, isLoading: engagementLoading } = useQuery<EngagementMetrics>({
     queryKey: ['/api/publishing/engagement-metrics', selectedTimeRange],
     enabled: !!user?.isAuthor || !!user?.isPlatformAdmin,
   });
 
   // Publishing Analytics Query
-  const { data: publishingAnalytics, isLoading: analyticsLoading } = useQuery({
+  const { data: publishingAnalytics, isLoading: analyticsLoading } = useQuery<PublishingAnalytics>({
     queryKey: ['/api/publishing/analytics-overview', selectedTimeRange],
     enabled: !!user?.isAuthor || !!user?.isPlatformAdmin,
   });
@@ -267,7 +273,7 @@ export default function PublishingDashboardPage() {
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
-                  <AreaChart data={revenueData || []}>
+                  <AreaChart data={revenueData}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="month" />
                     <YAxis />
@@ -437,6 +443,7 @@ export default function PublishingDashboardPage() {
                 <ResponsiveContainer width="100%" height={300}>
                   <RechartsPieChart>
                     <Tooltip formatter={(value) => formatCurrency(Number(value))} />
+                    {/* (Keeping structure as-is; feel free to switch to <Pie> if you later want actual slices) */}
                     <RechartsPieChart data={[
                       { name: 'Royalties', value: 65, amount: 6500 },
                       { name: 'Subscriptions', value: 25, amount: 2500 },
@@ -458,7 +465,7 @@ export default function PublishingDashboardPage() {
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={revenueData || []}>
+                  <BarChart data={revenueData}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="month" />
                     <YAxis />
@@ -526,11 +533,11 @@ export default function PublishingDashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {bookPerformance?.map((book: BookPerformance) => (
+                {bookPerformance.map((book: BookPerformance) => (
                   <div key={book.id} className="border rounded-lg p-4">
                     <div className="flex items-start justify-between">
                       <div className="space-y-2">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items中心 gap-2">
                           <h3 className="font-semibold">{book.title}</h3>
                           <Badge variant={getStatusBadgeVariant(book.status)}>
                             {book.status.replace('_', ' ')}
@@ -549,7 +556,7 @@ export default function PublishingDashboardPage() {
                         <p className="text-sm text-muted-foreground">Total Revenue</p>
                       </div>
                     </div>
-                    
+
                     <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div>
                         <p className="text-sm font-medium">Engagement Score</p>

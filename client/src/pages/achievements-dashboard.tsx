@@ -67,12 +67,16 @@ interface AchievementStats {
   }>;
 }
 
+interface CheckAchievementsResponse {
+  newAchievements: UserAchievement[];
+}
+
 const iconMap = {
   Trophy, Award, Star, Target, Calendar, TrendingUp, CheckCircle, Clock, Zap,
   BookOpen, Type, Tag, Layers, Brain, Grid, Crown, Quote, PenTool, Heart, Lightbulb
 };
 
-const tierColors = {
+const tierColors: Record<Achievement['tier'], string> = {
   bronze: 'bg-orange-100 text-orange-800 border-orange-200',
   silver: 'bg-gray-100 text-gray-800 border-gray-200',
   gold: 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -80,7 +84,7 @@ const tierColors = {
   diamond: 'bg-blue-100 text-blue-800 border-blue-200'
 };
 
-const categoryColors = {
+const categoryColors: Record<Achievement['category'], string> = {
   milestone: 'bg-green-100 text-green-800',
   consistency: 'bg-blue-100 text-blue-800',
   productivity: 'bg-orange-100 text-orange-800',
@@ -91,25 +95,26 @@ export default function AchievementsDashboard() {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [celebrationAchievement, setCelebrationAchievement] = useState<UserAchievement | null>(null);
 
-  const { data: userAchievements = [], isLoading: loadingAchievements } = useQuery({
+  const { data: userAchievements = [], isLoading: loadingAchievements } = useQuery<UserAchievement[]>({
     queryKey: ['/api/achievements/user'],
     staleTime: 30000
   });
 
-  const { data: achievementStats, isLoading: loadingStats } = useQuery({
+  const { data: achievementStats, isLoading: loadingStats } = useQuery<AchievementStats>({
     queryKey: ['/api/achievements/stats'],
     staleTime: 30000
   });
 
-  const { data: checkResult, refetch: checkAchievements } = useQuery({
+  const { refetch: checkAchievements } = useQuery<CheckAchievementsResponse>({
     queryKey: ['/api/achievements/check'],
     enabled: false
   });
 
   const handleCheckAchievements = async () => {
     const result = await checkAchievements();
-    if (result.data?.newAchievements?.length > 0) {
-      setCelebrationAchievement(result.data.newAchievements[0]);
+    const newOnes = result.data?.newAchievements ?? [];
+    if (newOnes.length > 0) {
+      setCelebrationAchievement(newOnes[0]);
     }
   };
 
@@ -117,9 +122,9 @@ export default function AchievementsDashboard() {
     selectedCategory === 'all' || ua.achievement.category === selectedCategory
   );
 
-  const completedAchievements = filteredAchievements.filter((ua: UserAchievement) => ua.isCompleted);
-  const inProgressAchievements = filteredAchievements.filter((ua: UserAchievement) => !ua.isCompleted && ua.progress > 0);
-  const lockedAchievements = filteredAchievements.filter((ua: UserAchievement) => ua.progress === 0);
+  const completedAchievements: UserAchievement[] = filteredAchievements.filter((ua: UserAchievement) => ua.isCompleted);
+  const inProgressAchievements: UserAchievement[] = filteredAchievements.filter((ua: UserAchievement) => !ua.isCompleted && ua.progress > 0);
+  const lockedAchievements: UserAchievement[] = filteredAchievements.filter((ua: UserAchievement) => ua.progress === 0);
 
   const AchievementCard = ({ userAchievement, showProgress = false }: { userAchievement: UserAchievement; showProgress?: boolean }) => {
     const { achievement, isCompleted, progress, progressRequired, progressPercentage } = userAchievement;
@@ -271,7 +276,7 @@ export default function AchievementsDashboard() {
 
             <TabsContent value="completed" className="mt-3 sm:mt-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                {completedAchievements.map((ua) => (
+                {completedAchievements.map((ua: UserAchievement) => (
                   <AchievementCard key={ua.achievement.id} userAchievement={ua} />
                 ))}
               </div>
@@ -284,7 +289,7 @@ export default function AchievementsDashboard() {
 
             <TabsContent value="progress" className="mt-3 sm:mt-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                {inProgressAchievements.map((ua) => (
+                {inProgressAchievements.map((ua: UserAchievement) => (
                   <AchievementCard key={ua.achievement.id} userAchievement={ua} showProgress />
                 ))}
               </div>
@@ -297,7 +302,7 @@ export default function AchievementsDashboard() {
 
             <TabsContent value="locked" className="mt-3 sm:mt-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                {lockedAchievements.map((ua) => (
+                {lockedAchievements.map((ua: UserAchievement) => (
                   <AchievementCard key={ua.achievement.id} userAchievement={ua} />
                 ))}
               </div>
@@ -312,7 +317,7 @@ export default function AchievementsDashboard() {
       </Tabs>
 
       {/* Recent Achievements */}
-      {achievementStats?.recentAchievements?.length > 0 && (
+      {(achievementStats?.recentAchievements?.length ?? 0) > 0 && (
         <Card className="mt-6 sm:mt-8">
           <CardHeader className="pb-3 sm:pb-6">
             <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
@@ -322,22 +327,24 @@ export default function AchievementsDashboard() {
           </CardHeader>
           <CardContent className="pt-0">
             <div className="space-y-2 sm:space-y-3">
-              {achievementStats.recentAchievements.map((recent, index) => (
-                <div key={index} className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 bg-gray-50 rounded-lg">
-                  <div className="p-1.5 sm:p-2 bg-green-100 rounded-full flex-shrink-0">
-                    <Trophy className="h-3 w-3 sm:h-4 sm:w-4 text-green-600" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-medium text-sm sm:text-base truncate">{recent.achievement.name}</div>
-                    <div className="text-xs sm:text-sm text-gray-600">
-                      Earned {recent.pointsEarned} points
+              {achievementStats?.recentAchievements?.map(
+                (recent: AchievementStats['recentAchievements'][number], index: number) => (
+                  <div key={index} className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 bg-gray-50 rounded-lg">
+                    <div className="p-1.5 sm:p-2 bg-green-100 rounded-full flex-shrink-0">
+                      <Trophy className="h-3 w-3 sm:h-4 sm:w-4 text-green-600" />
                     </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-sm sm:text-base truncate">{recent.achievement.name}</div>
+                      <div className="text-xs sm:text-sm text-gray-600">
+                        Earned {recent.pointsEarned} points
+                      </div>
+                    </div>
+                    <Badge className={`text-xs flex-shrink-0 ${tierColors[recent.achievement.tier]}`}>
+                      {recent.achievement.tier}
+                    </Badge>
                   </div>
-                  <Badge className={`text-xs flex-shrink-0 ${tierColors[recent.achievement.tier]}`}>
-                    {recent.achievement.tier}
-                  </Badge>
-                </div>
-              ))}
+                )
+              )}
             </div>
           </CardContent>
         </Card>

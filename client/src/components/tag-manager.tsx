@@ -67,42 +67,42 @@ export function TagManager({
   const queryClient = useQueryClient();
 
   // Fetch content tags
-  const { data: contentTagsData } = useQuery({
+  const { data: contentTagsData } = useQuery<{ tags: Tag[] }>({
     queryKey: ['/api/content', entityType, entityId, 'tags'],
     enabled: !!entityId
   });
 
   // Search tags
-  const { data: searchResults } = useQuery({
+  const { data: searchResults } = useQuery<{ tags: Tag[] }>({
     queryKey: ['/api/tags', { search: searchQuery, category: selectedCategory, limit: 20 }],
     enabled: searchQuery.length > 2
   });
 
   // Get tag suggestions
-  const { data: suggestionsData } = useQuery({
+  const { data: suggestionsData } = useQuery<{ suggestions: Tag[] }>({
     queryKey: ['/api/tags/suggestions', { contentType: entityType }],
     enabled: !!entityType
   });
 
   // Create tag mutation
   const createTagMutation = useMutation({
-    mutationFn: async (tagData: any) => {
+    mutationFn: async (tagData: Partial<Tag>) => {
       const response = await fetch('/api/tags', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(tagData),
       });
       if (!response.ok) throw new Error('Failed to create tag');
-      return response.json();
+      return response.json() as Promise<Tag>;
     },
-    onSuccess: (newTag) => {
+    onSuccess: (created: Tag) => {
       queryClient.invalidateQueries({ queryKey: ['/api/tags'] });
       queryClient.invalidateQueries({ queryKey: ['/api/tags/suggestions'] });
       setIsCreateDialogOpen(false);
       setNewTag({ name: '', description: '', category: '', color: '#6366f1' });
       // Auto-add the newly created tag to current content if entityId exists
-      if (entityId && newTag?.id) {
-        addTagMutation.mutate(newTag.id);
+      if (entityId && created?.id) {
+        addTagMutation.mutate(created.id);
       }
     }
   });
@@ -137,9 +137,10 @@ export function TagManager({
     }
   });
 
-  const currentTags = contentTagsData?.tags || existingTags;
-  const suggestions = suggestionsData?.suggestions || [];
-  const searchTags = searchResults?.tags || [];
+  // Derived data with explicit typing & safe fallbacks
+  const currentTags: Tag[] = contentTagsData?.tags ?? existingTags ?? [];
+  const suggestions: Tag[] = suggestionsData?.suggestions ?? [];
+  const searchTags: Tag[] = searchResults?.tags ?? [];
 
   const handleAddTag = async (tag: Tag) => {
     if (entityId) {
@@ -152,7 +153,7 @@ export function TagManager({
     if (entityId) {
       removeTagMutation.mutate(tagId);
     }
-    onTagsChange?.(currentTags.filter(tag => tag.id !== tagId));
+    onTagsChange?.(currentTags.filter((tag: Tag) => tag.id !== tagId));
   };
 
   const handleCreateTag = async (e: React.FormEvent) => {
@@ -160,8 +161,8 @@ export function TagManager({
     createTagMutation.mutate(newTag);
   };
 
-  const filteredSuggestions = suggestions.filter(suggestion =>
-    !currentTags.some(current => current.id === suggestion.id)
+  const filteredSuggestions: Tag[] = suggestions.filter(
+    (suggestion: Tag) => !currentTags.some((current: Tag) => current.id === suggestion.id)
   );
 
   return (
@@ -173,7 +174,7 @@ export function TagManager({
           {currentTags.length === 0 ? (
             <p className="text-sm text-muted-foreground">No tags assigned</p>
           ) : (
-            currentTags.map((tag) => (
+            currentTags.map((tag: Tag) => (
               <Badge
                 key={tag.id}
                 variant="secondary"
@@ -199,7 +200,7 @@ export function TagManager({
       {/* Search Tags */}
       <div className="space-y-3">
         <Label className="text-sm font-medium">Add Tags</Label>
-        
+
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
@@ -210,7 +211,7 @@ export function TagManager({
               className="pl-9"
             />
           </div>
-          <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+          <Select value={selectedCategory} onValueChange={(value: string) => setSelectedCategory(value)}>
             <SelectTrigger className="w-32">
               <SelectValue placeholder="Category" />
             </SelectTrigger>
@@ -234,8 +235,8 @@ export function TagManager({
                 <p className="text-sm text-muted-foreground">No tags found</p>
               ) : (
                 searchTags
-                  .filter(tag => !currentTags.some(current => current.id === tag.id))
-                  .map((tag) => (
+                  .filter((tag: Tag) => !currentTags.some((current: Tag) => current.id === tag.id))
+                  .map((tag: Tag) => (
                     <Badge
                       key={tag.id}
                       variant="outline"
@@ -263,7 +264,7 @@ export function TagManager({
             Suggested Tags
           </Label>
           <div className="flex flex-wrap gap-2">
-            {filteredSuggestions.slice(0, 6).map((tag) => (
+            {filteredSuggestions.slice(0, 6).map((tag: Tag) => (
               <Badge
                 key={tag.id}
                 variant="outline"

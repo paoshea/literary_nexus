@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
@@ -12,23 +11,18 @@ import { Slider } from '@/components/ui/slider';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
 import type { TagIntelligenceResponse } from '@shared/schema';
-import { 
-  Sparkles, 
-  Tags, 
-  Brain, 
-  TrendingUp, 
-  Users,
-  Zap,
+import {
+  Sparkles,
+  Brain,
+  TrendingUp,
   Target,
   BarChart3,
   Search,
   Plus,
   CheckCircle,
   AlertCircle,
-  Lightbulb,
   Network,
-  Filter,
-  RefreshCw
+  RefreshCw,
 } from 'lucide-react';
 
 interface TagSuggestion {
@@ -56,6 +50,23 @@ interface ContentAnalysis {
   personalizationScore: number;
 }
 
+type TagSuggestionResponse = { suggestions: TagSuggestion[] };
+type TagRecommendationsResponse = { recommendations: TagRecommendation[] };
+type TagAnalyticsItem = {
+  tag: string;
+  usageCount: number;
+  trendingScore: number; // 0–100
+  relatedTags: string[];
+};
+type TagClustersResponse = {
+  clusters: Array<{
+    theme: string;
+    strength: number; // 0–1
+    suggestedParentTag: string;
+    cluster: string[];
+  }>;
+};
+
 interface TagIntelligencePanelProps {
   contentId?: string;
   contentType?: string;
@@ -69,65 +80,88 @@ export function TagIntelligencePanel({
   contentType = 'book',
   content = '',
   existingTags = [],
-  onTagsUpdated
+  onTagsUpdated,
 }: TagIntelligencePanelProps) {
   const [activeTab, setActiveTab] = useState('suggestions');
   const [analysisContent, setAnalysisContent] = useState(content);
   const [confidenceThreshold, setConfidenceThreshold] = useState(0.7);
   const [autoTagEnabled, setAutoTagEnabled] = useState(false);
   const [selectedSuggestions, setSelectedSuggestions] = useState<Set<string>>(new Set());
-  
+
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Get AI-powered tag suggestions
-  const { data: suggestions, isLoading: suggestionsLoading, refetch: refetchSuggestions } = useQuery({
+  // Suggestions
+  const {
+    data: suggestions,
+    isLoading: suggestionsLoading,
+    refetch: refetchSuggestions,
+  } = useQuery<TagSuggestionResponse>({
     queryKey: ['/api/tags/suggestions', analysisContent, contentType, existingTags],
-    queryFn: () => apiRequest('/api/tags/suggestions', 'POST', {
-      content: analysisContent,
-      contentType,
-      existingTags
-    }),
-    enabled: analysisContent.length > 20
+    queryFn: async () => {
+      const res = await apiRequest(
+        'POST',
+        '/api/tags/suggestions',
+        { content: analysisContent, contentType, existingTags },
+      );
+      return res.json();
+    },
+    enabled: analysisContent.length > 20,
   });
 
-  // Get personalized tag recommendations
-  const { data: recommendations, isLoading: recommendationsLoading } = useQuery({
-    queryKey: ['/api/tags/recommendations'],
-    queryFn: () => apiRequest('/api/tags/recommendations?limit=15', 'GET')
-  });
+  // Recommendations
+  const { data: recommendations, isLoading: recommendationsLoading } =
+    useQuery<TagRecommendationsResponse>({
+      queryKey: ['/api/tags/recommendations'],
+      queryFn: async () => {
+        const res = await apiRequest('GET', '/api/tags/recommendations?limit=15');
+        return res.json();
+      },
+    });
 
-  // Get content analysis if contentId is provided
-  const { data: analysis, isLoading: analysisLoading } = useQuery({
+  // Content analysis (requires contentId)
+  const { data: analysis, isLoading: analysisLoading } = useQuery<ContentAnalysis>({
     queryKey: ['/api/tags/analyze-content', contentId, contentType],
-    queryFn: () => apiRequest('/api/tags/analyze-content', 'POST', { contentId, contentType }),
-    enabled: !!contentId
+    queryFn: async () => {
+      const res = await apiRequest('POST', '/api/tags/analyze-content', { contentId, contentType });
+      return res.json();
+    },
+    enabled: !!contentId,
   });
 
-  // Get tag analytics
-  const { data: analytics, isLoading: analyticsLoading } = useQuery({
+  // Tag analytics (array)
+  const { data: analytics = [], isLoading: analyticsLoading } = useQuery<TagAnalyticsItem[]>({
     queryKey: ['/api/tags/analytics'],
-    queryFn: () => apiRequest('/api/tags/analytics', 'GET')
+    queryFn: async () => {
+      const res = await apiRequest('GET', '/api/tags/analytics');
+      return res.json();
+    },
   });
 
-  // Get tag clusters
-  const { data: clusters, isLoading: clustersLoading } = useQuery({
+  // Tag clusters
+  const { data: clusters, isLoading: clustersLoading } = useQuery<TagClustersResponse>({
     queryKey: ['/api/tags/clusters'],
-    queryFn: () => apiRequest('/api/tags/clusters', 'GET')
+    queryFn: async () => {
+      const res = await apiRequest('GET', '/api/tags/clusters');
+      return res.json();
+    },
   });
 
   // Auto-tag mutation
-  const autoTagMutation = useMutation({
-    mutationFn: () => apiRequest('/api/tags/auto-tag', 'POST', {
-      contentId,
-      contentType,
-      confidenceThreshold
-    }),
-    onSuccess: (data: TagIntelligenceResponse) => {
-      if (data.appliedTags) {
+  const autoTagMutation = useMutation<TagIntelligenceResponse, Error, void>({
+    mutationFn: async () => {
+      const res = await apiRequest('POST', '/api/tags/auto-tag', {
+        contentId,
+        contentType,
+        confidenceThreshold,
+      });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      if (data.appliedTags?.length) {
         toast({
           title: 'Auto-tagging Complete',
-          description: `Applied ${data.appliedTags.length} tags automatically`
+          description: `Applied ${data.appliedTags.length} tags automatically`,
         });
         onTagsUpdated?.(data.appliedTags);
       }
@@ -137,44 +171,27 @@ export function TagIntelligencePanel({
       toast({
         title: 'Auto-tagging Failed',
         description: 'Failed to automatically apply tags',
-        variant: 'destructive'
+        variant: 'destructive',
       });
-    }
+    },
   });
 
-  // Apply selected suggestions
   const applySelectedTags = () => {
     const tagsToApply = Array.from(selectedSuggestions);
     onTagsUpdated?.(tagsToApply);
     setSelectedSuggestions(new Set());
-    
-    toast({
-      title: 'Tags Applied',
-      description: `Applied ${tagsToApply.length} suggested tags`
-    });
+    toast({ title: 'Tags Applied', description: `Applied ${tagsToApply.length} suggested tags` });
   };
 
   const toggleSuggestionSelection = (tag: string) => {
-    const newSelected = new Set(selectedSuggestions);
-    if (newSelected.has(tag)) {
-      newSelected.delete(tag);
-    } else {
-      newSelected.add(tag);
-    }
-    setSelectedSuggestions(newSelected);
+    const next = new Set(selectedSuggestions);
+    next.has(tag) ? next.delete(tag) : next.add(tag);
+    setSelectedSuggestions(next);
   };
 
-  const getConfidenceColor = (confidence: number) => {
-    if (confidence >= 0.8) return 'bg-green-100 text-green-800';
-    if (confidence >= 0.6) return 'bg-yellow-100 text-yellow-800';
-    return 'bg-red-100 text-red-800';
-  };
-
-  const getConfidenceLabel = (confidence: number) => {
-    if (confidence >= 0.8) return 'High';
-    if (confidence >= 0.6) return 'Medium';
-    return 'Low';
-  };
+  const getConfidenceColor = (c: number) =>
+    c >= 0.8 ? 'bg-green-100 text-green-800' : c >= 0.6 ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800';
+  const getConfidenceLabel = (c: number) => (c >= 0.8 ? 'High' : c >= 0.6 ? 'Medium' : 'Low');
 
   return (
     <div className="space-y-6">
@@ -216,7 +233,7 @@ export function TagIntelligencePanel({
           </TabsTrigger>
         </TabsList>
 
-        {/* AI Suggestions Tab */}
+        {/* Suggestions */}
         <TabsContent value="suggestions" className="space-y-4">
           <Card>
             <CardHeader>
@@ -226,7 +243,7 @@ export function TagIntelligencePanel({
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {/* Content Input */}
+              {/* Content input */}
               <div className="space-y-2">
                 <label className="text-sm font-medium">Content to Analyze</label>
                 <Textarea
@@ -236,9 +253,7 @@ export function TagIntelligencePanel({
                   className="min-h-[100px]"
                 />
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">
-                    {analysisContent.length} characters
-                  </span>
+                  <span className="text-xs text-muted-foreground">{analysisContent.length} characters</span>
                   <Button
                     variant="outline"
                     size="sm"
@@ -251,22 +266,17 @@ export function TagIntelligencePanel({
                 </div>
               </div>
 
-              {/* Auto-tag Settings */}
+              {/* Auto-tag settings */}
               {contentId && (
                 <div className="p-4 bg-muted rounded-lg space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
                       <div className="font-medium">Auto-tag Content</div>
-                      <div className="text-sm text-muted-foreground">
-                        Automatically apply high-confidence tags
-                      </div>
+                      <div className="text-sm text-muted-foreground">Automatically apply high-confidence tags</div>
                     </div>
-                    <Switch
-                      checked={autoTagEnabled}
-                      onCheckedChange={setAutoTagEnabled}
-                    />
+                    <Switch checked={autoTagEnabled} onCheckedChange={setAutoTagEnabled} />
                   </div>
-                  
+
                   {autoTagEnabled && (
                     <div className="space-y-2">
                       <label className="text-sm font-medium">
@@ -274,21 +284,17 @@ export function TagIntelligencePanel({
                       </label>
                       <Slider
                         value={[confidenceThreshold]}
-                        onValueChange={([value]) => setConfidenceThreshold(value)}
+                        onValueChange={([v]) => setConfidenceThreshold(v)}
                         min={0.5}
                         max={0.95}
                         step={0.05}
                         className="w-full"
                       />
-                      <Button
-                        onClick={() => autoTagMutation.mutate()}
-                        disabled={autoTagMutation.isPending}
-                        className="w-full"
-                      >
+                      <Button onClick={() => autoTagMutation.mutate()} disabled={autoTagMutation.isPending} className="w-full">
                         {autoTagMutation.isPending ? (
                           <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
                         ) : (
-                          <Zap className="h-4 w-4 mr-2" />
+                          <Sparkles className="h-4 w-4 mr-2" />
                         )}
                         Auto-tag Content
                       </Button>
@@ -297,61 +303,49 @@ export function TagIntelligencePanel({
                 </div>
               )}
 
-              {/* Suggestions Display */}
+              {/* Suggestions display */}
               {suggestionsLoading ? (
                 <div className="flex items-center justify-center py-8">
                   <RefreshCw className="h-6 w-6 animate-spin mr-2" />
                   Generating AI suggestions...
                 </div>
-              ) : suggestions?.suggestions?.length > 0 ? (
+              ) : (suggestions?.suggestions?.length ?? 0) > 0 ? (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <h4 className="font-medium">Suggested Tags</h4>
                     {selectedSuggestions.size > 0 && (
-                      <Button
-                        onClick={applySelectedTags}
-                        size="sm"
-                      >
+                      <Button onClick={applySelectedTags} size="sm">
                         <Plus className="h-4 w-4 mr-2" />
                         Apply {selectedSuggestions.size} Tags
                       </Button>
                     )}
                   </div>
-                  
+
                   <div className="grid gap-3">
-                    {suggestions.suggestions.map((suggestion: TagSuggestion, index: number) => (
+                    {(suggestions?.suggestions ?? []).map((s, i) => (
                       <div
-                        key={index}
+                        key={`${s.tag}-${i}`}
                         className={`p-3 border rounded-lg cursor-pointer transition-colors ${
-                          selectedSuggestions.has(suggestion.tag)
-                            ? 'border-primary bg-primary/5'
-                            : 'border-border hover:border-primary/50'
+                          selectedSuggestions.has(s.tag) ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'
                         }`}
-                        onClick={() => toggleSuggestionSelection(suggestion.tag)}
+                        onClick={() => toggleSuggestionSelection(s.tag)}
                       >
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center space-x-2">
                             <Badge variant="outline" className="capitalize">
-                              {suggestion.category}
+                              {s.category}
                             </Badge>
-                            <span className="font-medium">{suggestion.tag}</span>
-                            {selectedSuggestions.has(suggestion.tag) && (
-                              <CheckCircle className="h-4 w-4 text-primary" />
-                            )}
+                            <span className="font-medium">{s.tag}</span>
+                            {selectedSuggestions.has(s.tag) && <CheckCircle className="h-4 w-4 text-primary" />}
                           </div>
-                          <Badge className={getConfidenceColor(suggestion.confidence)}>
-                            {getConfidenceLabel(suggestion.confidence)} ({Math.round(suggestion.confidence * 100)}%)
+                          <Badge className={getConfidenceColor(s.confidence)}>
+                            {getConfidenceLabel(s.confidence)} ({Math.round(s.confidence * 100)}%)
                           </Badge>
                         </div>
                         <div className="flex items-center space-x-2">
-                          <Progress
-                            value={suggestion.confidence * 100}
-                            className="flex-1 h-2"
-                          />
+                          <Progress value={s.confidence * 100} className="flex-1 h-2" />
                         </div>
-                        <p className="text-sm text-muted-foreground mt-2">
-                          {suggestion.reasoning}
-                        </p>
+                        <p className="text-sm text-muted-foreground mt-2">{s.reasoning}</p>
                       </div>
                     ))}
                   </div>
@@ -371,7 +365,7 @@ export function TagIntelligencePanel({
           </Card>
         </TabsContent>
 
-        {/* Personalized Recommendations Tab */}
+        {/* Recommendations */}
         <TabsContent value="recommendations" className="space-y-4">
           <Card>
             <CardHeader>
@@ -389,25 +383,18 @@ export function TagIntelligencePanel({
                   <RefreshCw className="h-6 w-6 animate-spin mr-2" />
                   Loading recommendations...
                 </div>
-              ) : recommendations?.recommendations?.length > 0 ? (
+              ) : (recommendations?.recommendations?.length ?? 0) > 0 ? (
                 <div className="grid gap-3">
-                  {recommendations.recommendations.map((rec: TagRecommendation, index: number) => (
-                    <div key={index} className="p-3 border rounded-lg">
+                  {(recommendations?.recommendations ?? []).map((rec, i) => (
+                    <div key={`${rec.tag}-${i}`} className="p-3 border rounded-lg">
                       <div className="flex items-center justify-between mb-2">
                         <span className="font-medium">{rec.tag}</span>
                         <div className="flex items-center space-x-2">
-                          <Progress
-                            value={rec.score * 100}
-                            className="w-16 h-2"
-                          />
-                          <span className="text-xs text-muted-foreground">
-                            {Math.round(rec.score * 100)}%
-                          </span>
+                          <Progress value={rec.score * 100} className="w-16 h-2" />
+                          <span className="text-xs text-muted-foreground">{Math.round(rec.score * 100)}%</span>
                         </div>
                       </div>
-                      <p className="text-sm text-muted-foreground">
-                        {rec.reasoning}
-                      </p>
+                      <p className="text-sm text-muted-foreground">{rec.reasoning}</p>
                     </div>
                   ))}
                 </div>
@@ -421,7 +408,7 @@ export function TagIntelligencePanel({
           </Card>
         </TabsContent>
 
-        {/* Content Analysis Tab */}
+        {/* Analysis */}
         <TabsContent value="analysis" className="space-y-4">
           {contentId ? (
             <Card>
@@ -444,13 +431,10 @@ export function TagIntelligencePanel({
                       <div className="flex items-center justify-between mb-2">
                         <span className="font-medium">Personalization Score</span>
                         <span className="text-lg font-bold">
-                          {Math.round((analysis as ContentAnalysis).personalizationScore * 100)}%
+                          {Math.round(analysis.personalizationScore * 100)}%
                         </span>
                       </div>
-                      <Progress
-                        value={(analysis as ContentAnalysis).personalizationScore * 100}
-                        className="h-2"
-                      />
+                      <Progress value={analysis.personalizationScore * 100} className="h-2" />
                       <p className="text-xs text-muted-foreground mt-1">
                         How well the suggested tags match your content style
                       </p>
@@ -463,8 +447,8 @@ export function TagIntelligencePanel({
                         Trending Tags
                       </h4>
                       <div className="flex flex-wrap gap-2">
-                        {(analysis as ContentAnalysis).trendingTags.map((tag, index) => (
-                          <Badge key={index} variant="secondary">
+                        {analysis.trendingTags.map((tag, i) => (
+                          <Badge key={`${tag}-${i}`} variant="secondary">
                             {tag}
                           </Badge>
                         ))}
@@ -472,15 +456,15 @@ export function TagIntelligencePanel({
                     </div>
 
                     {/* Similar Content */}
-                    {(analysis as ContentAnalysis).semanticSimilarity.length > 0 && (
+                    {analysis.semanticSimilarity.length > 0 && (
                       <div>
                         <h4 className="font-medium mb-3 flex items-center">
                           <Search className="h-4 w-4 mr-2" />
                           Similar Content
                         </h4>
                         <div className="space-y-2">
-                          {(analysis as ContentAnalysis).semanticSimilarity.slice(0, 3).map((similar, index) => (
-                            <div key={index} className="p-3 border rounded-lg">
+                          {analysis.semanticSimilarity.slice(0, 3).map((similar, i) => (
+                            <div key={i} className="p-3 border rounded-lg">
                               <div className="flex items-center justify-between mb-2">
                                 <span className="font-medium">Content #{similar.content}</span>
                                 <span className="text-sm text-muted-foreground">
@@ -488,9 +472,9 @@ export function TagIntelligencePanel({
                                 </span>
                               </div>
                               <div className="flex flex-wrap gap-1">
-                                {similar.sharedTags.map((tag, tagIndex) => (
-                                  <Badge key={tagIndex} variant="outline" className="text-xs">
-                                    {tag}
+                                {similar.sharedTags.map((t, j) => (
+                                  <Badge key={`${t}-${j}`} variant="outline" className="text-xs">
+                                    {t}
                                   </Badge>
                                 ))}
                               </div>
@@ -512,15 +496,13 @@ export function TagIntelligencePanel({
             <Card>
               <CardContent className="text-center py-8">
                 <AlertCircle className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                <p className="text-muted-foreground">
-                  Content analysis requires a specific content ID
-                </p>
+                <p className="text-muted-foreground">Content analysis requires a specific content ID</p>
               </CardContent>
             </Card>
           )}
         </TabsContent>
 
-        {/* Tag Analytics Tab */}
+        {/* Tag Analytics */}
         <TabsContent value="analytics" className="space-y-4">
           <Card>
             <CardHeader>
@@ -535,11 +517,11 @@ export function TagIntelligencePanel({
                   <RefreshCw className="h-6 w-6 animate-spin mr-2" />
                   Loading analytics...
                 </div>
-              ) : analytics?.length > 0 ? (
+              ) : analytics.length > 0 ? (
                 <div className="space-y-4">
                   <div className="grid gap-4">
-                    {analytics.slice(0, 10).map((tag: any, index: number) => (
-                      <div key={index} className="p-4 border rounded-lg">
+                    {analytics.slice(0, 10).map((tag, i) => (
+                      <div key={`${tag.tag}-${i}`} className="p-4 border rounded-lg">
                         <div className="flex items-center justify-between mb-2">
                           <span className="font-medium">{tag.tag}</span>
                           <div className="flex items-center space-x-4 text-sm text-muted-foreground">
@@ -552,9 +534,9 @@ export function TagIntelligencePanel({
                           {tag.relatedTags.length > 0 && (
                             <div className="flex flex-wrap gap-1">
                               <span className="text-xs text-muted-foreground mr-2">Related:</span>
-                              {tag.relatedTags.slice(0, 3).map((relatedTag: string, relIndex: number) => (
-                                <Badge key={relIndex} variant="outline" className="text-xs">
-                                  {relatedTag}
+                              {tag.relatedTags.slice(0, 3).map((rt, j) => (
+                                <Badge key={`${rt}-${j}`} variant="outline" className="text-xs">
+                                  {rt}
                                 </Badge>
                               ))}
                             </div>
@@ -574,7 +556,7 @@ export function TagIntelligencePanel({
           </Card>
         </TabsContent>
 
-        {/* Tag Clusters Tab */}
+        {/* Tag Clusters */}
         <TabsContent value="clusters" className="space-y-4">
           <Card>
             <CardHeader>
@@ -582,9 +564,7 @@ export function TagIntelligencePanel({
                 <Network className="h-5 w-5 mr-2" />
                 Tag Clusters
               </CardTitle>
-              <p className="text-sm text-muted-foreground">
-                Related tags grouped by theme and usage patterns
-              </p>
+              <p className="text-sm text-muted-foreground">Related tags grouped by theme and usage patterns</p>
             </CardHeader>
             <CardContent>
               {clustersLoading ? (
@@ -592,26 +572,22 @@ export function TagIntelligencePanel({
                   <RefreshCw className="h-6 w-6 animate-spin mr-2" />
                   Detecting clusters...
                 </div>
-              ) : clusters?.clusters?.length > 0 ? (
+              ) : (clusters?.clusters?.length ?? 0) > 0 ? (
                 <div className="space-y-4">
-                  {clusters.clusters.map((cluster: any, index: number) => (
-                    <div key={index} className="p-4 border rounded-lg">
+                  {(clusters?.clusters ?? []).map((cluster, i) => (
+                    <div key={`${cluster.theme}-${i}`} className="p-4 border rounded-lg">
                       <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center space-x-2">
                           <h4 className="font-medium">Cluster: {cluster.theme}</h4>
-                          <Badge variant="outline">
-                            {Math.round(cluster.strength * 100)}% strength
-                          </Badge>
+                          <Badge variant="outline">{Math.round(cluster.strength * 100)}% strength</Badge>
                         </div>
-                        <Badge variant="secondary">
-                          Parent: {cluster.suggestedParentTag}
-                        </Badge>
+                        <Badge variant="secondary">Parent: {cluster.suggestedParentTag}</Badge>
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        {cluster.cluster.map((tag: string, tagIndex: number) => (
+                        {cluster.cluster.map((tag, j) => (
                           <Badge
-                            key={tagIndex}
-                            variant={tag === cluster.suggestedParentTag ? "default" : "outline"}
+                            key={`${tag}-${j}`}
+                            variant={tag === cluster.suggestedParentTag ? 'default' : 'outline'}
                           >
                             {tag}
                           </Badge>
