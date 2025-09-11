@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -14,6 +14,10 @@ interface TagRecommendation {
   category: 'genre' | 'theme' | 'style' | 'audience' | 'mood' | 'topic';
   reasoning: string;
   source: 'ai' | 'trending' | 'personal' | 'similar';
+}
+
+interface RecommendationsResponse {
+  recommendations: TagRecommendation[];
 }
 
 interface TagRecommendationCarouselProps {
@@ -37,23 +41,28 @@ export default function TagRecommendationCarousel({
   const queryClient = useQueryClient();
 
   // Fetch personalized recommendations
-  const { data: recommendations, isLoading } = useQuery({
+  const { data: recommendations, isLoading } = useQuery<RecommendationsResponse>({
     queryKey: ['/api/tags/recommendations', contentType, contentId],
-    queryFn: () => apiRequest(`/api/tags/recommendations?contentType=${contentType}${contentId ? `&contentId=${contentId}` : ''}`),
+    queryFn: async () => {
+      const url = `/api/tags/recommendations?contentType=${contentType}${
+        contentId ? `&contentId=${contentId}` : ''
+      }`;
+      const res = await apiRequest('GET', url);
+      return res.json();
+    },
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
   // Apply tag mutation
-  const applyTagMutation = useMutation({
-    mutationFn: (tag: string) => 
-      apiRequest('/api/tags/apply', {
-        method: 'POST',
-        body: JSON.stringify({
-          contentId,
-          contentType,
-          tag
-        })
-      }),
+  const applyTagMutation = useMutation<void, Error, string>({
+    mutationFn: async (tag: string) => {
+      const res = await apiRequest('POST', '/api/tags/apply', {
+        contentId,
+        contentType,
+        tag,
+      });
+      if (!res.ok) throw new Error('Failed to apply tag');
+    },
     onSuccess: (_, tag) => {
       toast({
         title: "Tag Applied",
@@ -73,7 +82,7 @@ export default function TagRecommendationCarousel({
 
   const handlePrevious = () => {
     if (recommendations?.recommendations) {
-      setCurrentIndex(prev => 
+      setCurrentIndex(prev =>
         prev === 0 ? Math.max(0, recommendations.recommendations.length - maxVisible) : prev - 1
       );
     }
@@ -81,7 +90,7 @@ export default function TagRecommendationCarousel({
 
   const handleNext = () => {
     if (recommendations?.recommendations) {
-      setCurrentIndex(prev => 
+      setCurrentIndex(prev =>
         prev >= recommendations.recommendations.length - maxVisible ? 0 : prev + 1
       );
     }
@@ -100,7 +109,7 @@ export default function TagRecommendationCarousel({
     }
   };
 
-  const getSourceIcon = (source: string) => {
+  const getSourceIcon = (source: TagRecommendation['source']) => {
     switch (source) {
       case 'ai': return <Sparkles className="h-3 w-3" />;
       case 'trending': return <TrendingUp className="h-3 w-3" />;
@@ -109,7 +118,7 @@ export default function TagRecommendationCarousel({
     }
   };
 
-  const getSourceColor = (source: string) => {
+  const getSourceColor = (source: TagRecommendation['source']) => {
     switch (source) {
       case 'ai': return 'bg-purple-100 text-purple-700 border-purple-200';
       case 'trending': return 'bg-blue-100 text-blue-700 border-blue-200';
@@ -118,7 +127,7 @@ export default function TagRecommendationCarousel({
     }
   };
 
-  const getCategoryColor = (category: string) => {
+  const getCategoryColor = (category: TagRecommendation['category']) => {
     switch (category) {
       case 'genre': return 'bg-red-50 text-red-600';
       case 'theme': return 'bg-blue-50 text-blue-600';
@@ -178,7 +187,7 @@ export default function TagRecommendationCarousel({
               Personalized suggestions based on your content and preferences
             </p>
           </div>
-          
+
           {recommendations.recommendations.length > maxVisible && (
             <div className="flex items-center space-x-2">
               <Button
@@ -235,8 +244,8 @@ export default function TagRecommendationCarousel({
                   <div className="flex items-center space-x-2">
                     <div className="flex-1 bg-gray-200 rounded-full h-2">
                       <div 
-                        className="bg-blue-500 h-2 rounded-full transition-all duration-300"
-                        style={{ width: `${recommendation.confidence * 100}%` }}
+                        className="h-2 rounded-full transition-all duration-300"
+                        style={{ width: `${recommendation.confidence * 100}%`, backgroundColor: '#3b82f6' }}
                       />
                     </div>
                     <span className="text-xs text-gray-500 font-medium">

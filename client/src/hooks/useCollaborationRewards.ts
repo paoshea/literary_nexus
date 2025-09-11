@@ -64,9 +64,9 @@ export function useCollaborationRewards() {
   // Record collaboration contribution
   const contributionMutation = useMutation<ContributionResponse, Error, ContributionData>({
     mutationFn: async (contributionData: ContributionData) => {
-      // Ensure apiRequest is typed to return parsed JSON matching ContributionResponse
-      const response = await apiRequest('POST', '/api/collaboration/contribute', contributionData);
-      return await response.json();
+      const res = await apiRequest('POST', '/api/collaboration/contribute', contributionData);
+      const data: ContributionResponse = await res.json();
+      return data;
     },
     onSuccess: (data) => {
       // Show achievement notifications
