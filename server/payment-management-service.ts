@@ -98,7 +98,7 @@ export class PaymentManagementService {
       metadata: {
         userId,
         planId,
-        billingCycle
+        billingPeriod: billingCycle
       }
     });
 
@@ -147,7 +147,7 @@ export class PaymentManagementService {
     // Update database
     await storage.updateUserSubscription(userId, {
       planId: parseInt(newPlanId),
-      billingCycle
+      billingPeriod: billingCycle
     });
 
     // Send upgrade confirmation email
@@ -189,7 +189,7 @@ export class PaymentManagementService {
     // Update database with pending downgrade
     await storage.updateUserSubscription(userId, {
       planId: parseInt(newPlanId),
-      billingCycle,
+      billingPeriod: billingCycle,
       pendingDowngrade: true
     });
 
@@ -224,8 +224,7 @@ export class PaymentManagementService {
 
     // Update database
     await storage.updateUserSubscription(userId, {
-      status: 'canceling',
-      cancellationReason: reason
+      status: 'canceling'
     });
 
     // Send cancellation confirmation
@@ -430,7 +429,7 @@ export class PaymentManagementService {
     const userSubscription = await storage.getUserSubscription(userId);
     if (userSubscription?.stripeSubscriptionId) {
       await stripe.subscriptions.update(userSubscription.stripeSubscriptionId, {
-        promotion_code: promotionCodes.data[0].id,
+        discounts: [{ promotion_code: promotionCodes.data[0].id }],
       });
     }
   }
