@@ -39,6 +39,16 @@ interface CollaborationStats {
   };
 }
 
+/** Result the contribute API returns */
+interface ContributionResponse {
+  newAchievements?: Achievement[];
+  contribution?: {
+    pointsEarned?: number;
+    [key: string]: any;
+  };
+  [key: string]: any;
+}
+
 export function useCollaborationRewards() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -52,13 +62,15 @@ export function useCollaborationRewards() {
   });
 
   // Record collaboration contribution
-  const contributionMutation = useMutation({
+  const contributionMutation = useMutation<ContributionResponse, Error, ContributionData>({
     mutationFn: async (contributionData: ContributionData) => {
-      return await apiRequest('POST', '/api/collaboration/contribute', contributionData);
+      // Ensure apiRequest is typed to return parsed JSON matching ContributionResponse
+      const response = await apiRequest('POST', '/api/collaboration/contribute', contributionData);
+      return await response.json();
     },
     onSuccess: (data) => {
       // Show achievement notifications
-      if (data.newAchievements && data.newAchievements.length > 0) {
+      if (data?.newAchievements && data.newAchievements.length > 0) {
         data.newAchievements.forEach((achievement: Achievement) => {
           toast({
             title: "🏆 Achievement Unlocked!",
@@ -70,7 +82,7 @@ export function useCollaborationRewards() {
       }
 
       // Show points earned notification
-      if (data.contribution?.pointsEarned) {
+      if (data?.contribution?.pointsEarned) {
         toast({
           title: "Points Earned",
           description: `You earned ${data.contribution.pointsEarned} collaboration points!`,
@@ -81,7 +93,7 @@ export function useCollaborationRewards() {
       // Refresh stats
       queryClient.invalidateQueries({ queryKey: ['/api/collaboration/stats'] });
     },
-    onError: (error) => {
+    onError: () => {
       toast({
         title: "Error",
         description: "Failed to record contribution",
